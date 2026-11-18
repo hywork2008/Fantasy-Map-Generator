@@ -16,6 +16,13 @@ export interface Market {
    * id; the pass prices from it and starts it again (docs/plan/raw-good-processing-demand.md).
    */
   rawProcessingUse?: Record<number, number>;
+  /**
+   * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
+   * (docs/plan/rural-goods-farmgate-payment.md §3.3).
+   */
+  rawGoodDemand?: Record<number, number>;
+  /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
+  unsoldRuralGoods?: Record<number, number>;
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */
   saltProcessingInputBags?: number;
   /** Latest cash-funded Salt wholesale unit cost including freight. */
@@ -354,6 +361,11 @@ export interface MarketTreasury {
   farmgateCostByMonth?: number[];
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
   ruralHayPayable?: number;
+  /**
+   * Rural goods (wool, honey, fibres, ...) bought from the farms on credit when the cash ran short,
+   * repaid after the grain (docs/plan/rural-goods-farmgate-payment.md §3.1).
+   */
+  ruralGoodsPayable?: number;
   /** Lots of the Fodder stock that are the farms' hay, sold for them on credit: its proceeds go to them. */
   ruralHayConsignedLots?: number;
   /**
@@ -487,6 +499,10 @@ export interface FoodLedger {
    * exporting market priced its own glut at the ceiling (docs/plan/staple-price-harvest-coverage.md §7).
    */
   brewingGrainDemand?: number;
+  /** Long-run average of a year's farmer offers, the normal harvest the staple price weighs against. */
+  normalAnnualOffer?: number;
+  /** Months the offer history has been complete, up to the month the normal harvest is first taken. */
+  offerHistoryMonths?: number;
   /** Grain farmers offered this market in each calendar month (index 0 = January) over the last year. */
   offeredIntakeByMonth?: number[];
   /**

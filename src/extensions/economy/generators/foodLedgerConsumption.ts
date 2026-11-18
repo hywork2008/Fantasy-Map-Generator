@@ -39,6 +39,11 @@ const SEVERE_DEFICIT_QUARTERS_BEFORE_DEATH = 2;
 export const URBAN_FOOD_FAMINE_DEATH_BAND = 0.85;
 /** Months of demand kept back before the first full year of farmers' offers is known. */
 const BRIDGE_FLOOR_MONTHS = 3;
+const STOCK_GUARD_FLOOR_MONTHS = 1;
+/** Months of complete offer history before the normal harvest is first taken. */
+const NORMAL_OFFER_START_MONTHS = 13;
+/** Monthly weight of the normal-harvest average: a five-year half-life (provisional). */
+const NORMAL_OFFER_MONTHLY_WEIGHT = 1 - pow(0.5, 1 / 60);
 /**
  * King's law (Davenant 1699, 1690s England): harvest shortfall -> price relative to a normal year
  * (docs/plan/staple-price-harvest-coverage.md §3.2).
@@ -65,13 +70,16 @@ function kingLawMultiplier(shortfall: number): number {
   return pb + ((pb - pa) * (shortfall - sb)) / (sb - sa);
 }
 
-/** Staple price multiple for stock / (demand until the next harvest + normal carry-over). */
-export function getStaplePriceMultiplier(coverage: number): number {
+/**
+ * Staple price multiple for the harvest against a normal one (or stock against need), times
+ * the seasonal storage rise, within the floor and ceiling.
+ */
+export function getStaplePriceMultiplier(coverage: number, seasonal = 1): number {
   const { staplePriceCeiling, staplePriceFloor, stapleSurplusElasticity } = getMarketSettings();
   if (!(coverage > 0)) return staplePriceCeiling;
   const multiplier =
     coverage < 1 ? kingLawMultiplier(1 - coverage) : pow(coverage, -1 / Math.abs(stapleSurplusElasticity));
-  return minmax(multiplier, staplePriceFloor, staplePriceCeiling);
+  return minmax(multiplier * seasonal, staplePriceFloor, staplePriceCeiling);
 }
 const DAYS_PER_YEAR = 365.2425;
 
@@ -419,19 +427,50 @@ function settleGrainPrice(
     urbanPopulation * GROSS_FOOD_NEED +
     Math.max(0, ledger.ruralMarketDraw ?? 0) +
     Math.max(0, ledger.brewingGrainDemand ?? 0);
-  // Stock is held to the next harvest, so it is weighed against the demand until the farmers'
-  // next offers restock it plus a normal carry-over (docs/plan/staple-price-harvest-coverage.md §3.1).
-  // This month's purchase lands after this settlement (generateMonthlyLedger), so no offer is in yet.
   const month = ((simulationMonth - 1) % 12) + 1;
-  const neededStock =
-    getHarvestBridgeReserve(annualDemand, ledger.offeredIntakeByMonth, month, BRIDGE_FLOOR_MONTHS, 0) +
-    (annualDemand / 12) * getMarketSettings().stapleCarryoverMonths;
-  // King's law relates price to the year's supply, so the gap to the needed stock is counted as a
-  // share of a year's demand: half a month short before harvest is about 4%, not a third of the
-  // few months left (docs/plan/staple-price-harvest-coverage.md §7).
-  const yearSupplyNeed = annualDemand * (1 + getMarketSettings().stapleCarryoverMonths / 12);
-  const coverageRatio = yearSupplyNeed > 0 ? Math.max(0, 1 + (currentStock - neededStock) / yearSupplyNeed) : 1;
-  const priceMultiplier = getStaplePriceMultiplier(coverageRatio);
+  const { stapleCarryoverMonths, stapleSeasonalRisePerMonth } = getMarketSettings();
+  const yearSupplyNeed = annualDemand * (1 + stapleCarryoverMonths / 12);
+  const offers = ledger.offeredIntakeByMonth;
+  let coverageRatio = 1;
+  let seasonal = 1;
+  if (offers?.length === 12 && offers.every(offer => offer >= 0)) {
+    // King's law weighs a harvest against a normal one: the year's offers against this market's
+    // long-run average, so surplus regions that offer more than their towns eat are not priced
+    // at the floor. Stock short of the need until the next sales (at least a month) raises the
+    // price however the harvest went.
+    // Within the year the price climbs by storage cost and interest from the farmers' main sales
+    // month, centred on the year (docs/plan/staple-price-harvest-coverage.md §9).
+    const yearOffers = offers.reduce((sum, offer) => sum + offer, 0);
+    // The first year of sales after the map starts empties larders seeded full, so it overstates a
+    // normal year; the normal starts from the year after it (staple-price-20261118.md §11).
+    const knownMonths = (ledger.offerHistoryMonths ?? 0) + 1;
+    ledger.offerHistoryMonths = Math.min(knownMonths, NORMAL_OFFER_START_MONTHS);
+    const normal = ledger.normalAnnualOffer;
+    if (knownMonths >= NORMAL_OFFER_START_MONTHS)
+      ledger.normalAnnualOffer = rn(
+        normal === undefined || !(normal > 0)
+          ? yearOffers
+          : normal + (yearOffers - normal) * NORMAL_OFFER_MONTHLY_WEIGHT,
+        2
+      );
+    const harvestCoverage =
+      ledger.normalAnnualOffer !== undefined && ledger.normalAnnualOffer > 0
+        ? yearOffers / ledger.normalAnnualOffer
+        : 1;
+    const bridgeNeed = getHarvestBridgeReserve(annualDemand, offers, month, STOCK_GUARD_FLOOR_MONTHS, 0);
+    const stockCoverage = yearSupplyNeed > 0 ? 1 + (currentStock - bridgeNeed) / yearSupplyNeed : 1;
+    coverageRatio = Math.max(0, Math.min(harvestCoverage, stockCoverage));
+    const mainSalesMonth = offers.indexOf(Math.max(...offers)) + 1;
+    const monthsSinceSales = (month - mainSalesMonth + 12) % 12;
+    seasonal = 1 + stapleSeasonalRisePerMonth * (monthsSinceSales - 5.5);
+  } else if (yearSupplyNeed > 0) {
+    // Until a year of sales is known, the stock is weighed against a floor of months to come.
+    const neededStock =
+      getHarvestBridgeReserve(annualDemand, offers, month, BRIDGE_FLOOR_MONTHS, 0) +
+      (annualDemand / 12) * stapleCarryoverMonths;
+    coverageRatio = Math.max(0, 1 + (currentStock - neededStock) / yearSupplyNeed);
+  }
+  const priceMultiplier = getStaplePriceMultiplier(coverageRatio, seasonal);
   return rn(basePrice * priceMultiplier, 2);
 }
 

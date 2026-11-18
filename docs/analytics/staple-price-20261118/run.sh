@@ -19,3 +19,10 @@ done
 echo done-carry
 # Why the price rises before harvest although towns are not short (§9): yeargap defaults, 24 months.
 FMG_SETTINGS='{}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/staple-price-20261118/probe.mts $M/world-2103.fmg $R/probe-yeargap-2103.json 24 > $R/probe-yeargap-2103.log 2>&1
+# Crop-year coverage times the seasonal storage rise (staple-price-harvest-coverage.md §9).
+FMG_SETTINGS='{}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/household-basket-20261116/basket.mts $M/world-2103.fmg $R/cropyear-2103.json 36 > $R/cropyear-2103.log 2>&1
+# Harvest against the normal offers, with a stock guard, times the seasonal rise (§9 revised).
+FMG_SETTINGS='{}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/household-basket-20261116/basket.mts $M/world-2103.fmg $R/normal-2103.json 36 > $R/normal-2103.log 2>&1
+FMG_SETTINGS='{}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/staple-price-20261118/probe.mts $M/world-2103.fmg $R/probe-normal-2103.json 36 > $R/probe-normal-2103.log 2>&1
+# Normal harvest first taken from the second year of sales (§11).
+FMG_SETTINGS='{}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/household-basket-20261116/basket.mts $M/world-2103.fmg $R/normal2-2103.json 36 > $R/normal2-2103.log 2>&1

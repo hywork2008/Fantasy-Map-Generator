@@ -569,6 +569,18 @@ export function repayRuralHay(market: Market, amount: number): number {
   return repay;
 }
 
+/** Pays the farms up to `amount` of the rural goods the market owes them; returns what it paid. */
+export function repayRuralGoods(market: Market, amount: number): number {
+  const treasury = market.marketTreasury;
+  if (!treasury?.ruralGoodsPayable) return 0;
+  const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralGoodsPayable), 2);
+  if (!(repay > 0)) return 0;
+  treasury.ruralGoodsPayable = rn(treasury.ruralGoodsPayable - repay, 2);
+  treasury.balance = rn(treasury.balance - repay, 2);
+  creditRuralHouseholdWealth(market, repay);
+  return repay;
+}
+
 /** Share of a market's cash above its reserve paid out each month. */
 export const MARKET_SURPLUS_PAYOUT_SHARE = 0.2;
 
@@ -624,6 +636,8 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
     }
     // And for the hay it bought on credit, from cash the Fodder sales alone did not repay (army orders).
     paid = rn(paid + repayRuralHay(market, Number.POSITIVE_INFINITY), 2);
+    // Then for the wool, honey and fibres it bought on credit (rural-goods-farmgate-payment.md §3.1).
+    paid = rn(paid + repayRuralGoods(market, Number.POSITIVE_INFINITY), 2);
     // Then the houses whose cargo it bought on credit (long-distance-merchant-reach-capital.md §5.1).
     MerchantTradeCapital.repayPayables(market);
     const excess = treasury.balance - reserve;

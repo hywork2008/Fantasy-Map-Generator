@@ -325,6 +325,8 @@ export type MarketSettings = {
   stateReserveFloor: StateReserveFloorMode;
   stateReserveYears: number;
   stapleCarryoverMonths: number;
+  stapleSeasonalRisePerMonth: number;
+  ruralGoodsStockMonths: number;
   staplePriceCeiling: number;
   staplePriceFloor: number;
   stapleSurplusElasticity: number;
@@ -466,6 +468,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   stateReserveFloor: "incomeOnly",
   stateReserveYears: 0.75,
   stapleCarryoverMonths: 1,
+  stapleSeasonalRisePerMonth: 0.025,
+  ruralGoodsStockMonths: 2,
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
   stapleSurplusElasticity: -0.5,
@@ -561,6 +565,8 @@ export const MARKET_SETTING_LIMITS = {
   cheeseStorageLossPerMonth: { min: 0, max: 0.1, step: 0.005 },
   stateReserveYears: { min: 0.25, max: 3, step: 0.25 },
   stapleCarryoverMonths: { min: 0, max: 6, step: 0.5 },
+  stapleSeasonalRisePerMonth: { min: 0, max: 0.06, step: 0.005 },
+  ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
   stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
@@ -865,6 +871,8 @@ export function getMarketSettings(): MarketSettings {
     stateReserveFloor: stateReserveFloorMode(parsed.stateReserveFloor),
     stateReserveYears: clamp("stateReserveYears", parsed.stateReserveYears),
     stapleCarryoverMonths: clamp("stapleCarryoverMonths", parsed.stapleCarryoverMonths),
+    stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", parsed.stapleSeasonalRisePerMonth),
+    ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", parsed.ruralGoodsStockMonths),
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
@@ -981,6 +989,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     stateReserveFloor: stateReserveFloorMode(next.stateReserveFloor),
     stateReserveYears: clamp("stateReserveYears", next.stateReserveYears),
     stapleCarryoverMonths: clamp("stapleCarryoverMonths", next.stapleCarryoverMonths),
+    stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", next.stapleSeasonalRisePerMonth),
+    ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),

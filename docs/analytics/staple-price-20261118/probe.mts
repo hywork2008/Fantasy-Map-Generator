@@ -35,11 +35,12 @@ for (let month = 1; month <= months; month++) {
         ruralMarketDraw: l.ruralMarketDraw,
         brewingGrainDemand: l.brewingGrainDemand,
         urbanFoodStats: l.urbanNeed,
+        normalAnnualOffer: l.normalAnnualOffer,
         ruralNeed: l.ruralNeed,
         foodProduced: l.foodProduced,
         exportable: l.exportable,
         exportReserve: l.exportReserve,
-        offered: l.offeredIntakeByMonth,
+        offered: l.offeredIntakeByMonth ? [...l.offeredIntakeByMonth] : undefined,
         spoiled: l.storageSpoiled,
         price: m.goods?.[staple.i]?.price,
         priceLevel: getMarketPriceLevel(m)

@@ -74,6 +74,7 @@ import {
   recordOrchardCaskFilling,
   recordWineCaskFilling
 } from "./foodProcessingLedger";
+import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { getFellableWood, harvestWood, woodUnitsForCoverage } from "./forestStock";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
@@ -92,7 +93,7 @@ import { floorToRetailLot, getMarketTradeMinimumUnits, getRetailLotSize } from "
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "./heating";
 import { applyFodderValue, applyHouseholdGoodValues } from "./householdGoodValues";
-import { getRuralPopulationByMarket, moveRuralPursesWithFarms } from "./householdWealth";
+import { creditRuralHouseholdWealth, getRuralPopulationByMarket, moveRuralPursesWithFarms } from "./householdWealth";
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
@@ -1007,6 +1008,8 @@ export class MarketsModule {
     // must debit its source herd once, including repeated cycles in one quarter.
     const cells = this.worldContext.pack.cells;
     const marketIds = new Set(getMarkets().map(market => market.i));
+    // What the farms keep over the purchase cap is counted per month of intake.
+    for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
     const biomeProduction = Goods.getBiomesProduction();
     // Home-eaten yard birds: the flock's increase leaves the herd in full, but only the market's room
@@ -1731,11 +1734,13 @@ export class MarketsModule {
     const good = Goods.get(goodId);
     if (!market || !good || !isGoodEnabled(good)) return;
 
-    // Live arrivals have already been selected and debited in real animals at source.
-    const resolvedAmount = amount;
+    const marketGood = this.getMarketGood(market, good);
+    // Live arrivals have already been selected and debited in real animals at source. Other rural
+    // goods are bought from the farms up to what the market can sell and paid for at the farmgate;
+    // the rest stays with the farms (docs/plan/rural-goods-farmgate-payment.md §3).
+    const resolvedAmount = isFarmgatePaidRuralGood(good) ? this.buyRuralGood(market, good, marketGood, amount) : amount;
     if (resolvedAmount <= 0) return;
 
-    const marketGood = this.getMarketGood(market, good);
     marketGood.stock =
       isOrchardDrink(good.name) || good.tags.includes("liveAnimal")
         ? marketGood.stock + resolvedAmount
@@ -1782,6 +1787,42 @@ export class MarketsModule {
         ? (marketProductionTable[key] ?? 0) + resolvedAmount
         : rn((marketProductionTable[key] ?? 0) + resolvedAmount, 2);
     }
+  }
+
+  /**
+   * Buys up to the market's purchase room for a rural good and pays the farms for it at the farmgate,
+   * on credit for what the cash does not cover. Returns the units bought.
+   */
+  private buyRuralGood(market: Market, good: Good, marketGood: Market["goods"][number], offered: number): number {
+    const demandRecord = market.rawGoodDemand;
+    const baseValue = good.value * getMarketPriceLevel(market);
+    let bought = offered;
+    // Dealers buy all that is offered while the good fetches its value or more, so a market whose
+    // stock ran out (and whose recorded use fell to nothing) buys again. Below the value the market
+    // holds back to the months of demand it can sell. Before the first raw-good pricing there is no
+    // demand to cap by, so the start buys everything.
+    if (demandRecord && marketGood.price < baseValue) {
+      const demand = demandRecord[good.i] ?? getMonthlyHouseholdDemand(market, good.name);
+      const room = Math.max(0, demand * getMarketSettings().ruralGoodsStockMonths - Math.max(0, marketGood.stock));
+      bought = Math.min(offered, room);
+      if (bought < offered) {
+        market.unsoldRuralGoods ??= {};
+        market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
+      }
+    }
+    if (!(bought > 0)) return 0;
+    const treasury = market.marketTreasury;
+    const price = marketGood.price > 0 ? marketGood.price : baseValue;
+    const owed = rn(bought * price * FARMGATE_PRICE_SHARE, 2);
+    if (treasury && owed > 0) {
+      const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
+      if (cash > 0) {
+        treasury.balance = rn(treasury.balance - cash, 2);
+        creditRuralHouseholdWealth(market, cash);
+      }
+      if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
+    }
+    return bought;
   }
 
   private addRuralGoodTotal(
@@ -1875,6 +1916,7 @@ export class MarketsModule {
       const processingUse =
         getMarketSettings().rawGoodDemand === "withProcessingUse" ? (market.rawProcessingUse ?? {}) : undefined;
       market.rawProcessingUse = {};
+      market.rawGoodDemand = {};
 
       // First pass: raw goods - price from demand/supply ratio
       for (const good of goods) {
@@ -1928,6 +1970,7 @@ export class MarketsModule {
           ) + (mineOrFurnaceGood ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) : 0);
         // The larger, not the sum: the modelled demand already holds the rural weaving orders.
         const demand = Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
+        market.rawGoodDemand[good.i] = rn(demand, 4);
         const baseValue = good.value * priceLevel;
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
@@ -3935,4 +3978,14 @@ function hashNumbers(values: ArrayLike<number> | undefined): string {
     hash = Math.imul(hash, 0x01000193);
   }
   return `${values.length}:${hash >>> 0}`;
+}
+
+/**
+ * Rural goods the market buys from the farms and pays for when they come in. Live animals are paid
+ * at slaughter, Wood and Peat when they heat a house, Grain and hay through the food ledger; Cheese
+ * waits on its flow check (docs/plan/rural-goods-farmgate-payment.md §3.2, §5).
+ */
+function isFarmgatePaidRuralGood(good: Good): boolean {
+  if (good.tags.includes("liveAnimal") || good.tags.includes("stapleFood")) return false;
+  return !["Wood", "Peat", "Fodder", "Cheese"].includes(good.name);
 }

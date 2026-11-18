@@ -2225,6 +2225,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.ruralGoodsStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.ruralGoodsStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralGoodsStockMonths"
+                min={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.min}
+                max={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.max}
+                step={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.step}
+                value={marketSettings.ruralGoodsStockMonths}
+                onChange={v => updateMarketSetting("ruralGoodsStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stapleSeasonalRisePerMonthTip")}>
+            <td />
+            <td>{t("simulation.stapleSeasonalRisePerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="stapleSeasonalRisePerMonth"
+                min={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.min}
+                max={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.max}
+                step={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.step}
+                value={marketSettings.stapleSeasonalRisePerMonth}
+                onChange={v => updateMarketSetting("stapleSeasonalRisePerMonth", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.staplePriceCeilingTip")}>
             <td />
             <td>{t("simulation.staplePriceCeiling")}</td>
