@@ -1802,8 +1802,16 @@ export class MarketsModule {
     // holds back to the months of demand it can sell. Before the first raw-good pricing there is no
     // demand to cap by, so the start buys everything.
     if (demandRecord && marketGood.price < baseValue) {
-      const demand = demandRecord[good.i] ?? getMonthlyHouseholdDemand(market, good.name);
-      const room = Math.max(0, demand * getMarketSettings().ruralGoodsStockMonths - Math.max(0, marketGood.stock));
+      // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
+      const demand = (demandRecord[good.i] ?? 0) + getMonthlyHouseholdDemand(market, good.name);
+      // Cheese, wine, cider and raisins are made once a year and held to their year's reserve; the
+      // pressing is already held to it, and the market buys what the pressing may make.
+      const reserveRoom = getFoodProcessingProductionHeadroom(market, good.name, 0);
+      const room = Math.max(
+        0,
+        demand * getMarketSettings().ruralGoodsStockMonths - Math.max(0, marketGood.stock),
+        Number.isFinite(reserveRoom) ? reserveRoom : 0
+      );
       bought = Math.min(offered, room);
       if (bought < offered) {
         market.unsoldRuralGoods ??= {};
@@ -1812,7 +1820,15 @@ export class MarketsModule {
     }
     if (!(bought > 0)) return 0;
     const treasury = market.marketTreasury;
-    const price = marketGood.price > 0 ? marketGood.price : baseValue;
+    // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
+    // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
+    // that for the whole year's crop gave the wine farms twice its value.
+    const terms = market.ruralPriceTerms?.[good.i];
+    const price = terms
+      ? getRuralIntakePrice(good, baseValue, terms, Math.max(0, marketGood.stock) + bought)
+      : marketGood.price > 0
+        ? marketGood.price
+        : baseValue;
     const owed = rn(bought * price * FARMGATE_PRICE_SHARE, 2);
     if (treasury && owed > 0) {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
@@ -1917,6 +1933,7 @@ export class MarketsModule {
         getMarketSettings().rawGoodDemand === "withProcessingUse" ? (market.rawProcessingUse ?? {}) : undefined;
       market.rawProcessingUse = {};
       market.rawGoodDemand = {};
+      market.ruralPriceTerms = {};
 
       // First pass: raw goods - price from demand/supply ratio
       for (const good of goods) {
@@ -1928,6 +1945,7 @@ export class MarketsModule {
           const marketGood = this.getMarketGood(market, good);
           const baseValue = good.value * priceLevel;
           const demand = townTargets.get(market.i)?.get(good.i) ?? 0;
+          market.ruralPriceTerms[good.i] = [0, baseValue, demand];
           const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
           const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
           marketGood.price = relaxMarketPrice(
@@ -1972,6 +1990,7 @@ export class MarketsModule {
         const demand = Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
         market.rawGoodDemand[good.i] = rn(demand, 4);
         const baseValue = good.value * priceLevel;
+        market.ruralPriceTerms[good.i] = [0, baseValue, demand];
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
         const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
@@ -2036,6 +2055,12 @@ export class MarketsModule {
                   textileOrders
                 );
         if (startLine(good)) seedStartLineStock(marketGood, demand);
+        if (
+          market.ruralPriceTerms &&
+          isFarmgatePaidRuralGood(good) &&
+          (isOrchardDrink(good.name) || isPricedByHouseholdDemand(good))
+        )
+          market.ruralPriceTerms[good.i] = [avgMarketCost, baseMarkup, demand];
         const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (marketGood.stock + LAPLACE_PRICE_SMOOTHING);
         const demandMarkup = baseMarkup * minmax(supplyRatio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR);
 
@@ -3982,10 +4007,26 @@ function hashNumbers(values: ArrayLike<number> | undefined): string {
 
 /**
  * Rural goods the market buys from the farms and pays for when they come in. Live animals are paid
- * at slaughter, Wood and Peat when they heat a house, Grain and hay through the food ledger; Cheese
- * waits on its flow check (docs/plan/rural-goods-farmgate-payment.md §3.2, §5).
+ * at slaughter, Wood and Peat when they heat a house, Grain and hay through the food ledger
+ * (docs/plan/rural-goods-farmgate-payment.md §3.2).
  */
 function isFarmgatePaidRuralGood(good: Good): boolean {
-  if (good.tags.includes("liveAnimal") || good.tags.includes("stapleFood")) return false;
-  return !["Wood", "Peat", "Fodder", "Cheese"].includes(good.name);
+  if (good.tags.includes("liveAnimal") || good.tags.includes("stapleFood") || good.tags.includes("stapleCrop"))
+    return false;
+  return !["Wood", "Peat", "Fodder"].includes(good.name);
+}
+
+/** The price a market's pricing terms give with `stock` lots in stock, floor to ceiling. */
+function getRuralIntakePrice(
+  good: Good,
+  baseValue: number,
+  [fixedCost, markup, demand]: [number, number, number],
+  stock: number
+): number {
+  const ratio = (demand + LAPLACE_PRICE_SMOOTHING) / (stock + LAPLACE_PRICE_SMOOTHING);
+  return minmax(
+    fixedCost + markup * minmax(ratio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR),
+    getPriceFloor(good, baseValue),
+    baseValue * PRICE_CEILING_FACTOR
+  );
 }

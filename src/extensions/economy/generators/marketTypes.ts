@@ -21,6 +21,12 @@ export interface Market {
    * (docs/plan/rural-goods-farmgate-payment.md §3.3).
    */
   rawGoodDemand?: Record<number, number>;
+  /**
+   * Last pricing's terms by Good for the rural goods bought from the farms: [fixed cost, markup, monthly
+   * demand]. The farms are paid the price these give with the bought lots in stock, the new crop's price
+   * (docs/plan/rural-goods-farmgate-payment.md §3.1).
+   */
+  ruralPriceTerms?: Record<number, [number, number, number]>;
   /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
   unsoldRuralGoods?: Record<number, number>;
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */

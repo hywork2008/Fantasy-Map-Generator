@@ -50,6 +50,7 @@ let produced = 0, used = 0;
 let craft: Record<string, number> = {};
 let byGood: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
+let ruralIn: Record<string, [number, number]> = {};
 setGoodFlowObserver(flow => {
   if (!(flow.units > 0)) return;
   if (flow.direction === "source" && SOURCES.has(flow.category)) {
@@ -57,6 +58,11 @@ setGoodFlowObserver(flow => {
     produced += value;
     const key = `${flow.category}:${goodById.get(flow.goodId)?.name ?? flow.goodId}`;
     byGood[key] = (byGood[key] ?? 0) + value;
+    if (flow.category === "ruralHarvest") {
+      const row = (ruralIn[goodById.get(flow.goodId)?.name ?? String(flow.goodId)] ??= [0, 0]);
+      row[0] += flow.units;
+      row[1] += value;
+    }
     if (flow.category === "burgCraft") {
       const n = goodById.get(flow.goodId)?.name ?? String(flow.goodId);
       craft[n] = (craft[n] ?? 0) + flow.units;
@@ -122,7 +128,7 @@ function medians() {
 }
 const snaps: unknown[] = [];
 for (let month = 1; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {};
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
   let services = 0, hhIn = 0;
@@ -229,7 +235,15 @@ for (let month = 1; month <= months; month++) {
   }
   snap.tailoring = { urban, rural, textilePoints, unusedPoints, workforcePoints };
   snap.textileStocks = stocks;
+  const ruralStockNames = ["Wine", "Cider", "Honey", "Cheese", "Raisins", "Beeswax", "Wool"];
+  snap.ruralStocks = Object.fromEntries(ruralStockNames.map(name => {
+    const g = getGoods().find(x => x.name === name);
+    let total = 0;
+    if (g) for (const m of marketById.values()) total += Math.max(0, m.goods?.[g.i]?.stock ?? 0);
+    return [name, Math.round(total)];
+  }));
   snap.sinks = Object.fromEntries(Object.entries(used2).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
+  snap.ruralIn = Object.fromEntries(Object.entries(ruralIn).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
   if (month % 12 === 0) {
     const cheese = getGoods().find(g => g.name === "Cheese");
