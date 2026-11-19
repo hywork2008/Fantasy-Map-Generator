@@ -51,8 +51,17 @@ let craft: Record<string, number> = {};
 let byGood: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
 let ruralIn: Record<string, [number, number]> = {};
+// Wool by market (docs/analytics/wool-markets-20261119.md): every flow of wool, wool cloth and blankets.
+const WOOL_TRACKED = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
+let woolFlows: Record<number, Record<string, number>> = {};
 setGoodFlowObserver(flow => {
   if (!(flow.units > 0)) return;
+  const trackedName = goodById.get(flow.goodId)?.name;
+  if (trackedName && WOOL_TRACKED.has(trackedName) && flow.marketId != null) {
+    const row = (woolFlows[flow.marketId] ??= {});
+    const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${trackedName}`;
+    row[key] = (row[key] ?? 0) + flow.units;
+  }
   if (flow.direction === "source" && SOURCES.has(flow.category)) {
     const value = flow.units * priceOf(flow.goodId, flow.marketId);
     produced += value;
@@ -128,7 +137,7 @@ function medians() {
 }
 const snaps: unknown[] = [];
 for (let month = 1; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {};
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
   let services = 0, hhIn = 0;
@@ -245,6 +254,19 @@ for (let month = 1; month <= months; month++) {
   snap.sinks = Object.fromEntries(Object.entries(used2).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.ruralIn = Object.fromEntries(Object.entries(ruralIn).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
+  {
+    const wool = getGoods().find(g => g.name === "Wool");
+    const cloth = getGoods().find(g => g.name === "Wool Cloth");
+    snap.woolMarkets = [...marketById.values()].map(m => ({
+      i: m.i,
+      unsold: wool ? (m.unsoldRuralGoods?.[wool.i] ?? 0) : 0,
+      homeShort: (m as any).ruralTextileProduction?.woolShortLots ?? 0,
+      stock: wool ? m.goods?.[wool.i]?.stock : undefined,
+      priceRatio: wool ? (m.goods?.[wool.i]?.price ?? 0) / wool.value : undefined,
+      clothStock: cloth ? m.goods?.[cloth.i]?.stock : undefined,
+      flows: woolFlows[m.i] ?? {}
+    }));
+  }
   if (month % 12 === 0) {
     const cheese = getGoods().find(g => g.name === "Cheese");
     snap.dairyMarkets = [...marketById.values()].map(m => ({ i: m.i, tradition: m.dairyTraditionLitersPerHead, cheesePrice: cheese ? m.goods?.[cheese.i]?.price : undefined, cheeseStock: cheese ? m.goods?.[cheese.i]?.stock : undefined }));

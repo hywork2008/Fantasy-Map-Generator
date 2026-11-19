@@ -23,6 +23,7 @@ import {
   getBeddingCashBudget,
   getBlanketsPerHousehold,
   getClothingClimateMultiplier,
+  getLinenWardrobeShare,
   getWardrobesPerPersonYear,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
   PEOPLE_PER_TEXTILE_MARKET_LOT
@@ -61,10 +62,22 @@ export const MIN_TEXTILE_ORDER_LOTS = 2;
 export const MIN_TEXTILE_MARGIN_FLOOR = MIN_TEXTILE_ORDER_LOTS * MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER;
 /** Legacy points-scale burg-size floor, restored when applyCalibration is off. */
 const MIN_TEXTILE_WORKERS = 2;
+const LINEN_GARMENTS = "Linen Garments";
+
 export function getHouseholdGarmentInventory(inventory: readonly number[]): number {
   return getGoods()
     .filter(good => HOUSEHOLD_GARMENT_NAMES.has(good.name))
     .reduce((sum, good) => sum + Math.max(0, inventory[good.i] ?? 0), 0);
+}
+
+/** The linen part of a wardrobe, or none where the catalogue has no linen garments to buy. */
+function marketLinenShare(): number {
+  return getGoods().some(good => good.name === LINEN_GARMENTS && isGoodEnabled(good)) ? getLinenWardrobeShare() : 0;
+}
+
+function commissionLinen(jobs: readonly { productGoodId: number; productUnits: number }[]): number {
+  const linen = getGoods().find(good => good.name === LINEN_GARMENTS);
+  return linen ? jobs.reduce((sum, job) => sum + (job.productGoodId === linen.i ? job.productUnits : 0), 0) : 0;
 }
 
 export type TextileDemandProfile = {
@@ -274,7 +287,9 @@ function settleHouseholdTextiles(
   homeProduction = 0,
   homeSpending = 0,
   commissionProduction = 0,
-  commissionSpending = 0
+  commissionSpending = 0,
+  /** Wardrobes only: the linen part, and the linen wardrobes among the home and commission ones. */
+  fibre?: { linenShare: number; madeLinen: number }
 ): TextileLedger {
   const consumptionByBuyer = new Map<TextileBuyer, number>();
   const paidByBuyer = new Map<TextileBuyer, number>();
@@ -302,14 +317,36 @@ function settleHouseholdTextiles(
         market.goods[good.i].price > 0
     )
     .sort((a, b) => market.goods[a.i].price - market.goods[b.i].price || a.i - b.i);
+  const needOf = (buyer: TextileBuyer) =>
+    profile.populationLots > 0 ? (profile.monthlyDemand * buyer.populationLots) / profile.populationLots : 0;
+  // Linen wardrobes bought or made, by buyer; the rest of each buyer's wardrobes are the wool part.
+  const linenByBuyer = new Map<TextileBuyer, number>();
+  if (rural && fibre) linenByBuyer.set(rural, fibre.madeLinen);
+  const partLeft = (buyer: TextileBuyer, linen: boolean) => {
+    const consumed = consumptionByBuyer.get(buyer) ?? 0;
+    const linenPart = needOf(buyer) * fibre!.linenShare;
+    // Linen beyond its own part stands in for wool.
+    const linenCounted = Math.min(consumed, linenByBuyer.get(buyer) ?? 0, linenPart);
+    return linen
+      ? Math.max(0, linenPart - linenCounted)
+      : Math.max(0, needOf(buyer) - linenPart - (consumed - linenCounted));
+  };
+  const toBuy = (buyer: TextileBuyer, good: { name: string }, substitute: boolean) => {
+    if (!fibre) return Math.max(0, needOf(buyer) - (consumptionByBuyer.get(buyer) ?? 0));
+    // Each part from its own fibre first; then linen may stand in for the wool part (§12).
+    return partLeft(buyer, !substitute && good.name === LINEN_GARMENTS);
+  };
+  const passes: { good: (typeof available)[number]; substitute: boolean }[] = available.map(good => ({
+    good,
+    substitute: false
+  }));
+  if (fibre)
+    for (const good of available.filter(good => good.name === LINEN_GARMENTS)) passes.push({ good, substitute: true });
   // Divide each available lot by outstanding paid orders so the first town cannot take all stock.
-  for (const good of available) {
+  for (const { good, substitute } of passes) {
     const row = market.goods[good.i];
-    const orders = buyers.map(buyer => {
-      const need =
-        profile.populationLots > 0 ? (profile.monthlyDemand * buyer.populationLots) / profile.populationLots : 0;
-      return Math.min(Math.max(0, need - (consumptionByBuyer.get(buyer) ?? 0)), buyer.budget / row.price);
-    });
+    if (!(row.stock > 0)) continue;
+    const orders = buyers.map(buyer => Math.min(toBuy(buyer, good, substitute), buyer.budget / row.price));
     const totalOrders = orders.reduce((sum, units) => sum + units, 0);
     const stockShare = totalOrders > 0 ? Math.min(1, Math.max(0, row.stock) / totalOrders) : 0;
     for (const [index, buyer] of buyers.entries()) {
@@ -323,6 +360,8 @@ function settleHouseholdTextiles(
       marketUnitsByBuyer.set(buyer, (marketUnitsByBuyer.get(buyer) ?? 0) + units);
       buyer.budget = Math.max(0, buyer.budget - paid);
       consumptionByBuyer.set(buyer, (consumptionByBuyer.get(buyer) ?? 0) + units);
+      if (fibre && !substitute && good.name === LINEN_GARMENTS)
+        linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
       row.stock = Math.max(0, row.stock - units);
       market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
       const treasury = market.marketTreasury;
@@ -517,7 +556,8 @@ export function settleTextileHouseholdDemand(onCommissionLabor?: (burgId: number
       home.garments,
       home.garmentSpending,
       commission.garments,
-      commission.garmentSpending
+      commission.garmentSpending,
+      { linenShare: marketLinenShare(), madeLinen: (home.linenGarments ?? 0) + commissionLinen(commission.jobs) }
     );
     // Hold money back only for wardrobes the market still has on its shelf this month: cash held for
     // wardrobes that cannot be bought would never reach bedding (docs/plan/textile-basket-scale.md §3.4).

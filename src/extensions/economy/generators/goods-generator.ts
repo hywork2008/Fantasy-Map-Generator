@@ -2466,8 +2466,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-wool",
     color: "#f2e9d8",
-    // 1,000 fleeces = 1.5 t at 4 times the grain price per kilogram (goods-physical-units.md §21).
-    value: 13,
+    // 1,000 fleeces = 1.5 t at 12 times the grain price per kilogram: the wool of c.1300 cheap cloth
+    // (docs/plan/wool-chain-prices-1300.md §3); was 13.
+    value: 39,
     chance: 0,
     unit: "fleece"
   },
@@ -3545,7 +3546,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b5a2bd",
-    value: 7,
+    // Wool plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 7.
+    value: 16,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Cloth"],
     unit: "bale"
@@ -3557,7 +3559,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing", "luxury"],
     icon: "good-garments",
     color: "#754b8e",
-    value: 12,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 12.
+    value: 21,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Garments"],
     unit: "wardrobe lot",
@@ -3583,7 +3586,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b9afa0",
-    value: 98,
+    // Wool plus labour at the 1300 wage (multiple 5) at 90% of value
+    // (docs/plan/wool-chain-prices-1300.md §3); was 98.
+    value: 215,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Cloth"],
     unit: "wardrobe bolt",
@@ -3595,8 +3600,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#a28b73",
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 130.
-    value: 180,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 180.
+    value: 315,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Garments"],
     unit: "wardrobe lot",
@@ -3608,8 +3613,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#a69b89",
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 8.
-    value: 10,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 10.
+    value: 18,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Blankets"],
     unit: "blanket lot",
@@ -5648,9 +5653,30 @@ export const WAGE_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, 
 };
 
 export function migrateWage1300Values(): boolean {
+  return applyValueChanges(WAGE_1300_VALUE_CHANGES);
+}
+
+/**
+ * Wool at the price of the wool in c.1300 cheap cloth, and the wool goods at materials and labour
+ * under it (docs/plan/wool-chain-prices-1300.md §3). Only a good still at its former value changes.
+ */
+export const WOOL_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Wool: [13, 39],
+  "Wool Cloth": [98, 215],
+  "Wool Garments": [180, 315],
+  "Wool Blankets": [10, 18],
+  "Fine Wool Cloth": [7, 16],
+  "Fine Wool Garments": [12, 21]
+};
+
+export function migrateWool1300Values(): boolean {
+  return applyValueChanges(WOOL_1300_VALUE_CHANGES);
+}
+
+function applyValueChanges(changes: Readonly<Record<string, readonly [number, number]>>): boolean {
   let changed = false;
   for (const good of getGoods()) {
-    const change = WAGE_1300_VALUE_CHANGES[good.name];
+    const change = changes[good.name];
     if (!change || good.value !== change[0]) continue;
     good.value = change[1];
     changed = true;

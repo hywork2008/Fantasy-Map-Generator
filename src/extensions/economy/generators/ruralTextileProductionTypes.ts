@@ -50,6 +50,8 @@ export interface RuralTextileProduction {
   beddingDiagnostic?: RuralBeddingDiagnostic;
   homeDiagnostic?: HomeTextileDiagnostic;
   garments: number;
+  /** Of `garments`, the linen wardrobes: they count to the linen part (docs/plan/wardrobe-fibre-mix.md §12). */
+  linenGarments?: number;
   blankets: number;
   garmentSpending: number;
   blanketSpending: number;
@@ -59,4 +61,6 @@ export interface RuralTextileProduction {
   purchasedClothSpending?: number;
   laborUsed: number;
   laborCapacity: number;
+  /** Raw wool lots the families' wool clothes and blankets went without this month. */
+  woolShortLots?: number;
 }

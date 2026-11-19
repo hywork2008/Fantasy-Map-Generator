@@ -24,6 +24,7 @@ import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import {
   getCommercialRecipeByproducts,
+  getWoolDealerRoom,
   isWartimeImportDemandGood,
   MarketsModule,
   wartimeTradeReserveMultiplier
@@ -1892,6 +1893,28 @@ describe("MarketsModule craft calibration demand", () => {
     } finally {
       if (previousGet) vi.mocked(Goods.get).mockImplementation(previousGet);
     }
+  });
+});
+
+describe("wool dealers", () => {
+  afterEach(() => clearEconomyContext());
+  it("buy the sheep country's unsold wool for the other markets' families, shared by what each left", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const wool = { i: 1, name: "Wool", tags: [], unit: "fleece", value: 10, icon: "", color: "", demandCoverage: {} };
+    setGoods([wool as Good]);
+    const market = (i: number, unsold: number, short: number) =>
+      ({
+        i,
+        unsoldRuralGoods: unsold ? { 1: unsold } : {},
+        ruralTextileProduction: { woolShortLots: short }
+      }) as unknown as Market;
+    // 30 lots short in all; market 1 left 30 unsold and market 2 left 10, market 3 is short itself.
+    const room = getWoolDealerRoom([market(1, 30, 0), market(2, 10, 10), market(3, 0, 20)]);
+    expect(room.get(1)).toBeCloseTo((30 * 30) / 40, 8);
+    // A market's own shortfall is already in its demand; the dealers buy only for the others.
+    expect(room.get(2)).toBeCloseTo(Math.min(10, (20 * 10) / 40), 8);
+    expect(room.has(3)).toBe(false);
+    expect(getWoolDealerRoom([market(1, 30, 0), market(2, 0, 0)]).size).toBe(0);
   });
 });
 

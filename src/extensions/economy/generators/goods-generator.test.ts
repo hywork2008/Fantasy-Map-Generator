@@ -62,6 +62,7 @@ import {
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
+  migrateWool1300Values,
   migrateWoolBlanketGoods,
   migrateWoolClothYield,
   SMELTED_METAL_REPRICING,
@@ -328,7 +329,11 @@ describe("GoodsModule", () => {
 
         // The physical resin route costs more than Tar at baseline prices; it is a fallback
         // for locally cheap resin, rather than a reason to create 45 kg of material for free.
-        if (good.name === "Tar" && Object.keys(recipe).some(id => goodsById.get(+id)?.name === "Resin")) {
+        // Cloth from wool is the same: Wool Cloth is the wool route, and Cloth takes wool only where
+        // it sells well under its value (docs/plan/wool-chain-prices-1300.md §4).
+        const fallback = (name: string, input: string) =>
+          good.name === name && Object.keys(recipe).some(id => goodsById.get(+id)?.name === input);
+        if (fallback("Tar", "Resin") || fallback("Cloth", "Wool")) {
           expect(hasViableFoodProcessingMargin(good.name, good.value, ingredientCost * 0.5, 0)).toBe(true);
           continue;
         }
@@ -451,6 +456,20 @@ describe("GoodsModule", () => {
     expect(sails.value).toBe(50);
     expect(garments.value).toBe(140);
     expect(migrateWage1300Values()).toBe(false);
+  });
+
+  it("carries a pre-1300-wage wool garment value on to the c.1300 wool price, keeping edited values", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const garments = goods.find(good => good.name === "Wool Garments")!;
+    const wool = goods.find(good => good.name === "Wool")!;
+    garments.value = 130;
+    wool.value = 20;
+    migrateWage1300Values();
+    expect(migrateWool1300Values()).toBe(true);
+    expect(garments.value).toBe(315);
+    expect(wool.value).toBe(20);
+    expect(migrateWool1300Values()).toBe(false);
   });
 
   it("appends ordinary wool goods by saved ids without rewriting existing stocks or custom goods", () => {

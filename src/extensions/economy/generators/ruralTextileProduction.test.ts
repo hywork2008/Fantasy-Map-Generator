@@ -188,6 +188,16 @@ describe("rural household wool processing", () => {
     expect(fallback.garmentSpending).toBe(0);
   });
 
+  it("records the wool the wool part of the clothes and the blankets went without", () => {
+    const market = addPlantRoutes();
+    market.goods[byName("Wool").i] = { stock: 0, price: 1 };
+    const home = settleRuralTextileProduction(market, 1, 1, 1000, 1000);
+    expect(home.garments + home.blankets).toBe(0);
+    const woolPerGarment = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Garments"][0]["Wool Cloth"];
+    const woolPerBlanket = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Blankets"][0]["Wool Cloth"];
+    expect(home.woolShortLots).toBeCloseTo((1 - getLinenWardrobeShare()) * woolPerGarment + woolPerBlanket, 8);
+  });
+
   it("uses cheaper fiber first then falls back within one need, budget and labor limit", () => {
     const market = addPlantRoutes();
     const cottonPerGarment = TEXTILE_RECIPES.Cloth[2].Cotton * TEXTILE_RECIPES.Garments[0].Cloth;

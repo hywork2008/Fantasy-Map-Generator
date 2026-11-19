@@ -175,6 +175,7 @@ import {
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
+  migrateWool1300Values,
   migrateWoolBlanketGoods,
   migrateWoolClothYield
 } from "./generators/goods-generator";
@@ -402,7 +403,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   // docs/analytics/wool-sources-20261117.md: 4 lots of wool a lot of cloth, not 6.
   migrateWoolClothYield,
   // docs/plan/wage-multiple-1300.md §4: values that fit materials and labour at the 1300 wage.
-  migrateWage1300Values
+  migrateWage1300Values,
+  // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
+  migrateWool1300Values
 ];
 
 /**

@@ -28,6 +28,7 @@ import {
   getWardrobesPerPersonYear,
   settleTextileHouseholdDemand
 } from "./textileDemand";
+import { getLinenWardrobeShare } from "./textileHouseholdPolicy";
 
 describe("textile household demand", () => {
   // The settlement cases count in one 4 kg wool wardrobe a person every four years; the clothing
@@ -142,7 +143,8 @@ describe("textile household demand", () => {
     );
   });
 
-  it("shares replacement demand across wool, linen and ordinary garments, without consuming fine apparel", () => {
+  it("buys the wool and linen parts of the wardrobes from their own fibre, then linen for wool, never fine apparel", () => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const garments = getGoods()[5];
     setGoods([
       ...getGoods(),
@@ -156,12 +158,18 @@ describe("textile household demand", () => {
     market.goods[7] = { stock: 9, price: 30 };
     expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
     const demand = getMarketTextileDemandProfile(1).monthlyDemand;
+    const linenPart = demand * getLinenWardrobeShare();
     settleTextileHouseholdDemand();
-    expect(market.goods[6].stock).toBe(0);
+    // The cheaper linen does not make the wool part while wool and cloth garments are on the shelf.
+    expect(market.goods[6].stock).toBeCloseTo(2 - linenPart, 2);
     expect(market.goods[8].stock).toBe(0);
-    expect(4 - market.goods[5].stock + 2 - market.goods[6].stock + 0.5).toBeCloseTo(demand, 2);
+    expect(4 - market.goods[5].stock + 0.5).toBeCloseTo(demand - linenPart, 2);
     expect(market.goods[7].stock).toBe(9);
+    // Without wool on the shelf, linen stands in for the wool part.
     market.goods[5].stock = 0;
+    const linenLeft = market.goods[6].stock;
+    settleTextileHouseholdDemand();
+    expect(linenLeft - market.goods[6].stock).toBeCloseTo(Math.min(linenLeft, demand), 2);
     market.goods[6].stock = 0.5;
     expect(getGarmentProductionHeadroom(market, 0.25)).toBeCloseTo(demand - 0.75, 10);
   });

@@ -195,7 +195,8 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
     flow.direction === "sink" &&
     flow.category === "recipeInput" &&
     flow.marketId !== undefined &&
-    good?.distribution
+    // Wool is shorn from the standing flock and has no cell distribution, but it is priced the same way.
+    (good?.distribution || good?.name === "Wool")
   ) {
     const market = findById(getMarkets(), flow.marketId);
     if (market) {

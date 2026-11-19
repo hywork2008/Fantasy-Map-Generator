@@ -19,7 +19,12 @@ import type { Market } from "./marketTypes";
 import { getRuralTextileChains, type RuralTextileChain } from "./ruralTextileChains";
 import type { HomeTextileRouteDiagnostic, RuralTextileProduction } from "./ruralTextileProductionTypes";
 import { getBeddingCashBudget, getLinenWardrobeShare } from "./textileHouseholdPolicy";
-import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
+import {
+  CLOTH_LOTS_PER_GARMENT,
+  HOUSEHOLD_GARMENT_NAMES,
+  WOOL_CLOTH_LOTS_PER_BLANKET_LOT,
+  WOOL_LOTS_PER_CLOTH
+} from "./textileRecipeContracts";
 
 export type {
   BeddingRouteDiagnostic,
@@ -381,6 +386,7 @@ function runRuralTextileProduction(
     ? garmentNeed * getLinenWardrobeShare()
     : garmentNeed;
   let linenMade = 0;
+  let woolMade = 0;
   const garmentRoom = (product: string, partOnly: boolean) => {
     const room = Math.max(0, garmentNeed - result.garments);
     return partOnly && product === "Linen Garments" ? Math.min(room, Math.max(0, linenPart - linenMade)) : room;
@@ -464,6 +470,7 @@ function runRuralTextileProduction(
       result.garments += produced.units;
       result.garmentSpending += produced.cost;
       if (chain.product.name === "Linen Garments") linenMade += produced.units;
+      else woolMade += produced.units;
     } else {
       result.blankets += produced.units;
       result.blanketSpending += produced.cost;
@@ -483,9 +490,22 @@ function runRuralTextileProduction(
     );
     result.garments += produced.units;
     result.garmentSpending += produced.cost;
+    if (chain.product.name === "Linen Garments") linenMade += produced.units;
+    else woolMade += produced.units;
   }
   captureBedding(beddingCash());
   if (result.beddingDiagnostic) result.beddingDiagnostic.releasedLaborToGarments = result.laborUsed - beforeRelease;
+  // The wool the families went without: the market buys the farms' wool for it next month
+  // (docs/plan/wardrobe-fibre-mix.md §7). What they did draw is already in the recipes' record.
+  const spins = (product: string) =>
+    chains.some(chain => chain.input.name === "Wool" && chain.product.name === product);
+  const woolPart = spins("Wool Garments") ? Math.max(0, garmentNeed - linenPart) : 0;
+  result.woolShortLots =
+    Math.max(0, woolPart - woolMade) * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT +
+    (spins("Wool Blankets") ? Math.max(0, blanketNeed - result.blankets) : 0) *
+      WOOL_LOTS_PER_CLOTH *
+      WOOL_CLOTH_LOTS_PER_BLANKET_LOT;
+  result.linenGarments = linenMade;
   completeDiagnostics();
   return result;
 }
@@ -556,6 +576,7 @@ export function estimateRuralTextileProduction(...request: RuralTextileRequest):
     ...local,
     inputOrders: inputs,
     garments: local.garments + imported.garments,
+    linenGarments: (local.linenGarments ?? 0) + (imported.linenGarments ?? 0),
     blankets: local.blankets + imported.blankets,
     garmentSpending: local.garmentSpending + imported.garmentSpending,
     blanketSpending: local.blanketSpending + imported.blanketSpending,

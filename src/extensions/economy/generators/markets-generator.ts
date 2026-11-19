@@ -489,6 +489,8 @@ export class MarketsModule {
   private marketById: Market[] = [];
   private tradeRouteCache: { key: string; durationKey: string; routes: MarketTradeRoutes } | null = null;
   private ruralProductionIndex: RuralProductionIndex | null = null;
+  /** Wool the dealers may buy this month for other markets' families, by market (wardrobe-fibre-mix.md §8). */
+  private woolDealerRoom = new Map<number, number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -1008,6 +1010,7 @@ export class MarketsModule {
     // must debit its source herd once, including repeated cycles in one quarter.
     const cells = this.worldContext.pack.cells;
     const marketIds = new Set(getMarkets().map(market => market.i));
+    this.woolDealerRoom = getWoolDealerRoom(getMarkets());
     // What the farms keep over the purchase cap is counted per month of intake.
     for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
@@ -1803,7 +1806,10 @@ export class MarketsModule {
     // demand to cap by, so the start buys everything.
     if (demandRecord && marketGood.price < baseValue) {
       // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
-      const demand = (demandRecord[good.i] ?? 0) + getMonthlyHouseholdDemand(market, good.name);
+      // The families' spinning wheels want the wool their clothes and blankets went without; their
+      // own draws are in the record, so a short month must not hold the next month's buying short.
+      const homeShort = good.name === "Wool" ? Math.max(0, market.ruralTextileProduction?.woolShortLots ?? 0) : 0;
+      const demand = (demandRecord[good.i] ?? 0) + getMonthlyHouseholdDemand(market, good.name) + homeShort;
       // Cheese, wine, cider and raisins are made once a year and held to their year's reserve; the
       // pressing is already held to it, and the market buys what the pressing may make.
       const reserveRoom = getFoodProcessingProductionHeadroom(market, good.name, 0);
@@ -1812,7 +1818,9 @@ export class MarketsModule {
         demand * getMarketSettings().ruralGoodsStockMonths - Math.max(0, marketGood.stock),
         Number.isFinite(reserveRoom) ? reserveRoom : 0
       );
-      bought = Math.min(offered, room);
+      const dealer = good.name === "Wool" ? (this.woolDealerRoom.get(market.i) ?? 0) : 0;
+      bought = Math.min(offered, room + dealer);
+      if (dealer > 0) this.woolDealerRoom.set(market.i, Math.max(0, dealer - Math.max(0, bought - room)));
       if (bought < offered) {
         market.unsoldRuralGoods ??= {};
         market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
@@ -2924,7 +2932,9 @@ export class MarketsModule {
     // Mined and smelted Goods have neither a cell distribution nor a recipe — mines and furnaces
     // supply them — and were skipped here, so Ore and Ingots never left their mining district
     // while the towns' smiths stood idle (docs/plan/farm-labour-calibration.md §17).
-    if (!good.distribution && !good.recipes?.length && !isMineOrFurnaceGood(good)) return;
+    // Wool comes from the standing flock, with no cell distribution or recipe, and was never traded, so
+    // the sheep country's clip could not reach the weavers elsewhere (docs/plan/wardrobe-fibre-mix.md §9).
+    if (!good.distribution && !good.recipes?.length && !isMineOrFurnaceGood(good) && good.name !== "Wool") return;
 
     const {
       consumerDemandFactors,
@@ -2937,7 +2947,11 @@ export class MarketsModule {
     } = ctx;
     const minUnit = getMarketTradeMinimumUnits(good);
     const observe = getTradeStageObserver();
-    const cargo = { metal: isMineOrFurnaceGood(good), highValue: isHighValueTradeGood(good) };
+    const cargo = {
+      metal: isMineOrFurnaceGood(good),
+      wool: good.name === "Wool",
+      highValue: isHighValueTradeGood(good)
+    };
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both
     // ends, and send an agent (long-distance-merchant-reach-capital.md §4.3).
     const hearsRumours = ctx.longDistanceTrade && cargo.highValue;
@@ -3064,7 +3078,17 @@ export class MarketsModule {
             known.importerPrice -
             (known.exporterPrice + transportCost + portStorageCost + exporterTaxPerUnit + importerDutyPerUnit);
           if (unitProfit <= 0) {
-            observe?.({ stage: "unprofitable", ...leg });
+            observe?.({
+              stage: "unprofitable",
+              ...leg,
+              unitCosts: {
+                exporterPrice: known.exporterPrice,
+                importerPrice: known.importerPrice,
+                transport: transportCost,
+                portStorage: portStorageCost,
+                taxAndDuty: exporterTaxPerUnit + importerDutyPerUnit
+              }
+            });
             continue;
           }
           observe?.({ stage: "candidate", ...leg, units });
@@ -4010,6 +4034,30 @@ function hashNumbers(values: ArrayLike<number> | undefined): string {
  * at slaughter, Wood and Peat when they heat a house, Grain and hay through the food ledger
  * (docs/plan/rural-goods-farmgate-payment.md §3.2).
  */
+/**
+ * Wool dealers buy in the sheep country for the families elsewhere who went without (wardrobe-fibre-mix.md
+ * §8): the other markets' home wool shortfall, shared by last month's wool the farms could not sell.
+ */
+export function getWoolDealerRoom(markets: readonly Market[]): Map<number, number> {
+  const room = new Map<number, number>();
+  const wool = getGoods().find(good => good.name === "Wool");
+  if (!wool) return room;
+  let short = 0;
+  let unsold = 0;
+  for (const market of markets) {
+    short += Math.max(0, market.ruralTextileProduction?.woolShortLots ?? 0);
+    unsold += Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
+  }
+  if (!(short > 0) || !(unsold > 0)) return room;
+  for (const market of markets) {
+    const left = Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
+    if (!(left > 0)) continue;
+    const others = short - Math.max(0, market.ruralTextileProduction?.woolShortLots ?? 0);
+    if (others > 0) room.set(market.i, Math.min(left, (others * left) / unsold));
+  }
+  return room;
+}
+
 function isFarmgatePaidRuralGood(good: Good): boolean {
   if (good.tags.includes("liveAnimal") || good.tags.includes("stapleFood") || good.tags.includes("stapleCrop"))
     return false;

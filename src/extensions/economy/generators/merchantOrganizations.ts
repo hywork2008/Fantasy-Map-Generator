@@ -48,6 +48,8 @@ export const HIGH_VALUE_MAX_TRADE_DAYS = 90;
 export interface TradeCargo {
   /** Ore and ingots: not held to the village limit (farm-labour-calibration.md §17). */
   metal?: boolean;
+  /** Raw wool: not held to the village limit (wardrobe-fibre-mix.md §10). */
+  wool?: boolean;
   /** Luxuries and other high-value goods: a longer day cap (§4.2). */
   highValue?: boolean;
 }
@@ -148,6 +150,8 @@ export function clearMerchantOrganizations(): void {
  * village, except where the village had a mine: the Fugger at Schwaz, the Hanse at Falun's copper.
  * Metal still keeps the house's reach and home ground, but not the village limit
  * (docs/plan/farm-labour-calibration.md §17).
+ * `cargo.wool`: raw wool. Italian and Flemish houses bought the clip of monasteries and sheep
+ * country directly, however small the place (docs/plan/wardrobe-fibre-mix.md §10).
  */
 export function isMarketTradePermitted(
   source: Market,
@@ -229,7 +233,7 @@ function organizationTradeRefusal(
   }
 
   if (organization.scale === "major") {
-    if (cargo.metal) return null;
+    if (cargo.metal || cargo.wool) return null;
     const hasTinyRuralEndpoint =
       sourcePopulation < SMALL_RURAL_POPULATION_THRESHOLD || targetPopulation < SMALL_RURAL_POPULATION_THRESHOLD;
     if (!hasTinyRuralEndpoint || durationDays <= getOrganizationMaxTradeDays("local")) return null;

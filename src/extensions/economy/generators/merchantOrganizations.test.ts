@@ -111,4 +111,10 @@ describe("great house reach with fmg-long-distance-trade (long-distance-merchant
     expect(isMarketTradePermitted(market(1), market(2), 20, { highValue: true })).toBe(true);
     expect(explainMarketTradeRefusal(market(1), market(2), 20)).toBe("smallVillage");
   });
+
+  it("buys raw wool from small sheep country, within the day cap", () => {
+    (worldContext.pack.burgs[2] as Burg).population = 5;
+    expect(isMarketTradePermitted(market(1), market(2), 20, { wool: true })).toBe(true);
+    expect(isMarketTradePermitted(market(1), market(2), 51, { wool: true })).toBe(false);
+  });
 });
