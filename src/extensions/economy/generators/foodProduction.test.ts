@@ -35,7 +35,8 @@ vi.mock("./foodProcessingLedger", () => ({
     waterSafetyDemand: 0,
     monthlyDemand: 0,
     drinkingWaterRisk: 0
-  }))
+  })),
+  refreshAleHouseholdDemand: vi.fn()
 }));
 
 import {

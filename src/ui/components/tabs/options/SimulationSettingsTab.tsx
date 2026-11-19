@@ -2267,6 +2267,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.clothingWoolKgPerPersonYearTip")}>
+            <td />
+            <td>{t("simulation.clothingWoolKgPerPersonYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="clothingWoolKgPerPersonYear"
+                min={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.min}
+                max={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.max}
+                step={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.step}
+                value={marketSettings.clothingWoolKgPerPersonYear}
+                onChange={v => updateMarketSetting("clothingWoolKgPerPersonYear", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.clothingLinenKgPerPersonYearTip")}>
+            <td />
+            <td>{t("simulation.clothingLinenKgPerPersonYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="clothingLinenKgPerPersonYear"
+                min={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.min}
+                max={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.max}
+                step={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.step}
+                value={marketSettings.clothingLinenKgPerPersonYear}
+                onChange={v => updateMarketSetting("clothingLinenKgPerPersonYear", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.stapleSeasonalRisePerMonthTip")}>
             <td />
             <td>{t("simulation.stapleSeasonalRisePerMonth")}</td>

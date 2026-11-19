@@ -23,9 +23,9 @@ import {
   getBeddingCashBudget,
   getBlanketsPerHousehold,
   getClothingClimateMultiplier,
+  getWardrobesPerPersonYear,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT,
-  WARDROBE_REPLACEMENT_YEARS
+  PEOPLE_PER_TEXTILE_MARKET_LOT
 } from "./textileHouseholdPolicy";
 import {
   CLOTH_LOTS_PER_GARMENT,
@@ -41,9 +41,9 @@ export {
   BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
   getClothingClimateMultiplier,
+  getWardrobesPerPersonYear,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT,
-  WARDROBE_REPLACEMENT_YEARS
+  PEOPLE_PER_TEXTILE_MARKET_LOT
 } from "./textileHouseholdPolicy";
 
 export const INITIAL_TEXTILE_WORK_MONTHS = 3;
@@ -166,7 +166,7 @@ export function getMarketTextileDemandProfile(marketId: number): TextileDemandPr
     .reduce((total, burg) => total + actualUrbanPopulation(burg), 0);
   const populationLots = (urbanPopulation + actualRuralPopulation(marketId)) / PEOPLE_PER_TEXTILE_MARKET_LOT;
   const climateMultiplier = getClothingClimateMultiplier(getMarketTemperature(marketId));
-  const annualDemand = (populationLots / WARDROBE_REPLACEMENT_YEARS) * climateMultiplier;
+  const annualDemand = populationLots * getWardrobesPerPersonYear().total * climateMultiplier;
   return { populationLots, climateMultiplier, annualDemand, monthlyDemand: annualDemand / 12 };
 }
 

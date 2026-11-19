@@ -1,11 +1,12 @@
 /** Explicit household targets and handcraft labor assumptions; see the wool-products plan. */
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { WorldContext } from "../../hostCore";
+import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
 import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
 
 export const PEOPLE_PER_TEXTILE_MARKET_LOT = 1_000;
-export const WARDROBE_REPLACEMENT_YEARS = 4;
 export const BEDDING_HOUSEHOLD_SIZE = 5;
 export const BLANKETS_PER_LOT = 100;
 export const BLANKET_REPLACEMENT_YEARS = 8;
@@ -16,6 +17,31 @@ export function getClothingClimateMultiplier(temperatureC: number): number {
   if (temperatureC < 5) return 1.2;
   if (temperatureC >= 15) return 0.9;
   return 1;
+}
+
+const DEFAULT_WOOL_WARDROBE_KG = 4;
+const DEFAULT_LINEN_WARDROBE_KG = 2.16;
+
+function wardrobeKg(name: string, fallback: number): number {
+  const kg = GOOD_MEASURES[name]?.kg;
+  return kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : fallback;
+}
+
+/**
+ * Wardrobes a person wears out in a year, before the climate: the wool part counted in wool wardrobes
+ * and the linen part in the lighter linen ones (docs/plan/wardrobe-fibre-mix.md §3.2).
+ */
+export function getWardrobesPerPersonYear(): { wool: number; linen: number; total: number } {
+  const { clothingWoolKgPerPersonYear: woolKg, clothingLinenKgPerPersonYear: linenKg } = getMarketSettings();
+  const wool = Math.max(0, woolKg) / wardrobeKg("Wool Garments", DEFAULT_WOOL_WARDROBE_KG);
+  const linen = Math.max(0, linenKg) / wardrobeKg("Linen Garments", DEFAULT_LINEN_WARDROBE_KG);
+  return { wool, linen, total: wool + linen };
+}
+
+/** The share of the wardrobes that is linen; garden and market linen first meet only this part. */
+export function getLinenWardrobeShare(): number {
+  const { linen, total } = getWardrobesPerPersonYear();
+  return total > 0 ? linen / total : 0;
 }
 
 export function getBlanketsPerHousehold(temperatureC: number): number {
@@ -29,10 +55,21 @@ export function getRuralTextileRequiredWorkers(
   goods: readonly Good[]
 ): number {
   const chains = getRuralTextileChains(goods);
-  const garmentLabor = Math.max(
+  const garments = chains.filter(chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name));
+  const linenLabor = Math.max(
     0,
-    ...chains.filter(chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name)).map(chain => chain.laborPerProduct)
+    ...garments.filter(chain => chain.product.name === "Linen Garments").map(chain => chain.laborPerProduct)
   );
+  const woolLabor = Math.max(
+    0,
+    ...garments.filter(chain => chain.product.name !== "Linen Garments").map(chain => chain.laborPerProduct)
+  );
+  // Each part of the wardrobe takes its own fibre's work; with one fibre missing, the other makes it all.
+  const linenShare = getLinenWardrobeShare();
+  const garmentLabor =
+    woolLabor > 0 && linenLabor > 0
+      ? woolLabor * (1 - linenShare) + linenLabor * linenShare
+      : Math.max(woolLabor, linenLabor);
   const blanketLabor = Math.max(
     0,
     ...chains.filter(chain => chain.product.name === "Wool Blankets").map(chain => chain.laborPerProduct)
@@ -42,7 +79,7 @@ export function getRuralTextileRequiredWorkers(
   const temperature = world.grid?.cells?.temp?.[cells.g?.[cellId]] ?? 10;
   const wardrobes =
     garmentLabor > 0
-      ? (people / PEOPLE_PER_TEXTILE_MARKET_LOT / WARDROBE_REPLACEMENT_YEARS / 12) *
+      ? (((people / PEOPLE_PER_TEXTILE_MARKET_LOT) * getWardrobesPerPersonYear().total) / 12) *
         getClothingClimateMultiplier(temperature)
       : 0;
   const blankets =
@@ -52,7 +89,6 @@ export function getRuralTextileRequiredWorkers(
         12 /
         BLANKETS_PER_LOT
       : 0;
-  // Reserve enough for any supported fiber, never sum alternative wardrobe routes.
   return wardrobes * garmentLabor + blankets * blanketLabor;
 }
 

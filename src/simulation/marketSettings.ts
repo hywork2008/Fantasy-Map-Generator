@@ -331,6 +331,10 @@ export type MarketSettings = {
   gardenFibreSquareMetresPerPerson: number;
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number;
+  /** Wool clothes a person wears out in a year, kg (docs/plan/wardrobe-fibre-mix.md §3.2). */
+  clothingWoolKgPerPersonYear: number;
+  /** Linen clothes a person wears out in a year, kg (same plan §3.2). */
+  clothingLinenKgPerPersonYear: number;
   staplePriceCeiling: number;
   staplePriceFloor: number;
   stapleSurplusElasticity: number;
@@ -476,6 +480,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralGoodsStockMonths: 2,
   gardenFibreSquareMetresPerPerson: 15,
   gardenFibreKgPerSquareMetre: 0.04,
+  clothingWoolKgPerPersonYear: 0.45,
+  clothingLinenKgPerPersonYear: 0.15,
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
   stapleSurplusElasticity: -0.5,
@@ -575,6 +581,8 @@ export const MARKET_SETTING_LIMITS = {
   ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
   gardenFibreSquareMetresPerPerson: { min: 0, max: 60, step: 1 },
   gardenFibreKgPerSquareMetre: { min: 0.01, max: 0.1, step: 0.005 },
+  clothingWoolKgPerPersonYear: { min: 0.1, max: 1.5, step: 0.05 },
+  clothingLinenKgPerPersonYear: { min: 0, max: 0.6, step: 0.05 },
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
   stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
@@ -886,6 +894,8 @@ export function getMarketSettings(): MarketSettings {
       parsed.gardenFibreSquareMetresPerPerson
     ),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", parsed.gardenFibreKgPerSquareMetre),
+    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", parsed.clothingWoolKgPerPersonYear),
+    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
@@ -1006,6 +1016,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
     gardenFibreSquareMetresPerPerson: clamp("gardenFibreSquareMetresPerPerson", next.gardenFibreSquareMetresPerPerson),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", next.gardenFibreKgPerSquareMetre),
+    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", next.clothingWoolKgPerPersonYear),
+    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),

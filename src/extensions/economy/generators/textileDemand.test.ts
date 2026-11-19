@@ -25,12 +25,20 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   getTextileGuildWorkPlan,
-  settleTextileHouseholdDemand,
-  WARDROBE_REPLACEMENT_YEARS
+  getWardrobesPerPersonYear,
+  settleTextileHouseholdDemand
 } from "./textileDemand";
 
 describe("textile household demand", () => {
+  // The settlement cases count in one 4 kg wool wardrobe a person every four years; the clothing
+  // kilograms have their own case below.
+  const FOUR_YEAR_WARDROBES = {
+    ...DEFAULT_MARKET_SETTINGS,
+    clothingWoolKgPerPersonYear: 1,
+    clothingLinenKgPerPersonYear: 0
+  };
   beforeEach(() => {
+    setMarketSettings(FOUR_YEAR_WARDROBES);
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
     worldContext.populationRate = 1_000;
     worldContext.urbanization = 1;
@@ -87,13 +95,17 @@ describe("textile household demand", () => {
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
   });
 
-  it("derives four-year replacement demand from real urban and rural residents with a cold-climate multiplier", () => {
+  it("derives wardrobe demand from the clothing kilograms of real urban and rural residents with a cold-climate multiplier", () => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const profile = getMarketTextileDemandProfile(1);
     // 2 urban population points + 98 rural points, each worth 1,000 people = 100 market lots.
     expect(profile.populationLots).toBe(100);
     expect(profile.climateMultiplier).toBe(1.4);
-    expect(profile.annualDemand).toBeCloseTo((100 / WARDROBE_REPLACEMENT_YEARS) * 1.4, 6);
-    expect(profile.monthlyDemand).toBeCloseTo(((100 / WARDROBE_REPLACEMENT_YEARS) * 1.4) / 12, 6);
+    // 0.45 kg of wool clothes in 4 kg wardrobes and 0.15 kg of linen in 2.16 kg ones, a person a year.
+    const wardrobes = 0.45 / 4 + 0.15 / 2.16;
+    expect(getWardrobesPerPersonYear().total).toBeCloseTo(wardrobes, 8);
+    expect(profile.annualDemand).toBeCloseTo(100 * wardrobes * 1.4, 6);
+    expect(profile.monthlyDemand).toBeCloseTo((100 * wardrobes * 1.4) / 12, 6);
   });
 
   it("records household consumption separately from wholesale intake and retains unmet demand", () => {
@@ -212,7 +224,7 @@ describe("textile household demand", () => {
 
   it("shares one monthly cash allocation between clothing and bedding and preserves missing-goods reserves", () => {
     // The old rule: cash is held for the whole unmet wardrobe need, even with no wardrobes on the shelf.
-    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, beddingCashReserve: "wardrobeNeed" });
+    setMarketSettings({ ...FOUR_YEAR_WARDROBES, beddingCashReserve: "wardrobeNeed" });
     addBlankets();
     const market = getMarkets()[0];
     worldContext.pack.burgs[1]!.population = 0;

@@ -26,7 +26,7 @@ import {
   getTextileMarketOrders,
   settleTextileHouseholdDemand
 } from "./textileDemand";
-import { getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
+import { getLinenWardrobeShare, getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
 import { TEXTILE_RECIPES } from "./textileRecipeContracts";
 
 const byName = (name: string) => getGoods().find(good => good.name === name)!;
@@ -169,6 +169,25 @@ describe("rural household wool processing", () => {
     }
   });
 
+  it("makes the linen part from the garden flax first and buys wool only for the wool part", () => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    const market = addPlantRoutes();
+    const woolPerGarment = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Garments"][0]["Wool Cloth"];
+    market.goods[byName("Wool").i] = { stock: 100, price: 1 };
+    const home = settleRuralTextileProduction(market, 1, 0, 1000, 0);
+    const linen = getLinenWardrobeShare();
+    expect(home.garments).toBeCloseTo(1, 8);
+    const route = home.homeDiagnostic!.routes[0];
+    expect(route.pass).toBe("garden");
+    expect(route.producedLots).toBeCloseTo(linen, 8);
+    expect(100 - market.goods[byName("Wool").i].stock).toBeCloseTo((1 - linen) * woolPerGarment, 1);
+    // Without wool the garden flax stands in for the wool part too, after bedding.
+    const bare = addPlantRoutes();
+    const fallback = settleRuralTextileProduction(bare, 1, 0, 1000, 0);
+    expect(fallback.garments).toBeCloseTo(1, 8);
+    expect(fallback.garmentSpending).toBe(0);
+  });
+
   it("uses cheaper fiber first then falls back within one need, budget and labor limit", () => {
     const market = addPlantRoutes();
     const cottonPerGarment = TEXTILE_RECIPES.Cloth[2].Cotton * TEXTILE_RECIPES.Garments[0].Cloth;
@@ -184,7 +203,7 @@ describe("rural household wool processing", () => {
     expect(market.foodLedger!.ruralHouseholdWealth).toBeCloseTo(100_000 - home.garmentSpending, 8);
   });
 
-  it("reserves labor with no wool chain and counts alternative fibers only once", () => {
+  it("reserves labor with no wool chain and weighs each fibre by its wardrobe part", () => {
     addPlantRoutes();
     const goods = getGoods();
     const linenOnly = goods.filter(good => ["Flax", "Linen", "Linen Garments"].includes(good.name));
@@ -192,8 +211,10 @@ describe("rural household wool processing", () => {
     const linen = getRuralTextileRequiredWorkers(worldContext, 0, linenOnly);
     const wool = getRuralTextileRequiredWorkers(worldContext, 0, woolOnly);
     expect(linen).toBeGreaterThan(0);
+    // Each part of the wardrobe takes its own fibre's work (docs/plan/wardrobe-fibre-mix.md §4).
+    const share = getLinenWardrobeShare();
     expect(getRuralTextileRequiredWorkers(worldContext, 0, [...linenOnly, ...woolOnly])).toBeCloseTo(
-      Math.max(linen, wool),
+      linen * share + wool * (1 - share),
       8
     );
   });
@@ -233,7 +254,9 @@ describe("rural household wool processing", () => {
     expect(market.foodLedger!.ruralHouseholdWealth).toBeCloseTo(100_000 - home.purchasedClothSpending!, 8);
     expect(market.marketTreasury!.balance).toBeCloseTo(10 + home.purchasedClothSpending!, 8);
     expect(flows.filter(flow => flow.goodId === byName(cloth).i && flow.direction === "source")).toHaveLength(0);
-    expect(flows.filter(flow => flow.goodId === byName(cloth).i && flow.direction === "sink")).toHaveLength(1);
+    // Linen buys its wardrobe part first and the rest after bedding (wardrobe-fibre-mix.md §3.1).
+    const drawn = flows.filter(flow => flow.goodId === byName(cloth).i && flow.direction === "sink");
+    expect(drawn.reduce((sum, flow) => sum + flow.units, 0)).toBeCloseTo(produced * clothPerProduct, 8);
     expect(market.goods[byName(product).i].stock).toBe(0);
   });
 

@@ -18,7 +18,7 @@ import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdW
 import type { Market } from "./marketTypes";
 import { getRuralTextileChains, type RuralTextileChain } from "./ruralTextileChains";
 import type { HomeTextileRouteDiagnostic, RuralTextileProduction } from "./ruralTextileProductionTypes";
-import { getBeddingCashBudget } from "./textileHouseholdPolicy";
+import { getBeddingCashBudget, getLinenWardrobeShare } from "./textileHouseholdPolicy";
 import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
 
 export type {
@@ -362,23 +362,41 @@ function runRuralTextileProduction(
     });
     return { units: produced, cost: paid };
   };
-  // The clothes the market's fibre and cloth could not make are spun and woven from the gardens'
-  // flax, with the work left. The flax is the family's own: nothing is paid and no stock moves.
-  const produceFromGarden = () => {
-    const chain = chains.find(
-      row => row.weavesCloth && row.input.name === "Flax" && row.product.name === "Linen Garments"
-    );
-    const monthly = chain ? getMonthlyGardenFlaxLots(market) : 0;
-    if (!chain || !(monthly > 0)) return;
-    // Flax pulled in summer is spun in the slack months: the crop waits for the work, up to a year's.
-    const garden = Math.min(monthly * 12, Math.max(0, market.gardenFlaxStock ?? 0) + monthly);
+  // The families clothe themselves first from their gardens' flax, with the work they have, and buy
+  // fibre and cloth for the rest (docs/plan/garden-flax-hemp.md §3.1). The flax is the family's own:
+  // nothing is paid and no stock moves.
+  const gardenChain = chains.find(
+    row => row.weavesCloth && row.input.name === "Flax" && row.product.name === "Linen Garments"
+  );
+  const gardenMonthly = useGarden && gardenChain ? getMonthlyGardenFlaxLots(market) : 0;
+  // Flax pulled in summer is spun in the slack months: the crop waits for the work, up to a year's.
+  const gardenHeld =
+    gardenMonthly > 0 ? Math.min(gardenMonthly * 12, Math.max(0, market.gardenFlaxStock ?? 0) + gardenMonthly) : 0;
+  let gardenUsed = 0;
+  // Linen first makes only the linen part of the wardrobes; the wool part waits for wool and cloth
+  // (docs/plan/wardrobe-fibre-mix.md §3.1). Without a wool route the linen makes them all.
+  const linenPart = chains.some(
+    chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name) && chain.product.name !== "Linen Garments"
+  )
+    ? garmentNeed * getLinenWardrobeShare()
+    : garmentNeed;
+  let linenMade = 0;
+  const garmentRoom = (product: string, partOnly: boolean) => {
+    const room = Math.max(0, garmentNeed - result.garments);
+    return partOnly && product === "Linen Garments" ? Math.min(room, Math.max(0, linenPart - linenMade)) : room;
+  };
+  const produceFromGarden = (laborCeiling: number, partOnly: boolean) => {
+    const chain = gardenChain;
+    if (!chain || !(gardenMonthly > 0)) return;
+    const garden = Math.max(0, gardenHeld - gardenUsed);
     const keep = (used: number) => {
-      if (!estimate) market.gardenFlaxStock = Math.max(0, garden - used);
+      gardenUsed += used;
+      if (!estimate) market.gardenFlaxStock = Math.max(0, gardenHeld - gardenUsed);
     };
-    const need = Math.max(0, garmentNeed - result.garments);
+    const need = garmentRoom(chain.product.name, partOnly);
     const inputPerProduct = chain.clothPerProduct * chain.inputPerCloth;
     const gardenLimit = garden / inputPerProduct;
-    const laborLimit = Math.max(0, result.laborCapacity - result.laborUsed) / chain.laborPerProduct;
+    const laborLimit = Math.max(0, laborCeiling - result.laborUsed) / chain.laborPerProduct;
     const units = Math.min(need, gardenLimit, laborLimit);
     const route: HomeTextileRouteDiagnostic | undefined = !estimate
       ? {
@@ -401,6 +419,7 @@ function runRuralTextileProduction(
     if (route) result.homeDiagnostic!.routes.push(route);
     if (!(units > 0)) return keep(0);
     result.garments += units;
+    linenMade += units;
     result.laborUsed += units * chain.laborPerProduct;
     keep(units * inputPerProduct);
     if (estimate) return;
@@ -421,6 +440,7 @@ function runRuralTextileProduction(
     ] as const)
       recordGoodFlow({ ...flow, marketId: market.i });
   };
+  produceFromGarden(result.laborCapacity - beddingLaborReserved, true);
   for (const chain of chains) {
     const garment = HOUSEHOLD_GARMENT_NAMES.has(chain.product.name);
     const beddingBudget = beddingCash();
@@ -434,7 +454,7 @@ function runRuralTextileProduction(
       : blanketNeed;
     const produced = produce(
       chain,
-      Math.max(0, (garment ? garmentNeed : beddingNeed) - (garment ? result.garments : result.blankets)),
+      garment ? garmentRoom(chain.product.name, true) : Math.max(0, beddingNeed - result.blankets),
       Math.max(
         0,
         (garment ? garmentBudget : beddingBudget) - (garment ? result.garmentSpending : result.blanketSpending)
@@ -443,6 +463,7 @@ function runRuralTextileProduction(
     if (garment) {
       result.garments += produced.units;
       result.garmentSpending += produced.cost;
+      if (chain.product.name === "Linen Garments") linenMade += produced.units;
     } else {
       result.blankets += produced.units;
       result.blanketSpending += produced.cost;
@@ -451,6 +472,9 @@ function runRuralTextileProduction(
   // Unused bedding work returns to clothing, with the same remaining cash, stock and need.
   firstGarmentPass = false;
   const beforeRelease = result.laborUsed;
+  // Bedding work left over spins more of the garden flax before any is bought, now for any part the
+  // wool could not make.
+  if (garmentNeed - result.garments > 0) produceFromGarden(result.laborCapacity, false);
   for (const chain of chains.filter(chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name))) {
     const produced = produce(
       chain,
@@ -460,7 +484,6 @@ function runRuralTextileProduction(
     result.garments += produced.units;
     result.garmentSpending += produced.cost;
   }
-  if (useGarden) produceFromGarden();
   captureBedding(beddingCash());
   if (result.beddingDiagnostic) result.beddingDiagnostic.releasedLaborToGarments = result.laborUsed - beforeRelease;
   completeDiagnostics();
