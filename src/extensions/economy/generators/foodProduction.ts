@@ -20,7 +20,7 @@ import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { resolveFoodImportNetwork } from "./foodImportNetwork";
 import { GRAIN_LOTS_PER_BEER_LOT } from "./foodLots";
-import { getAleDemandSnapshot } from "./foodProcessingLedger";
+import { getAleDemandSnapshot, refreshAleHouseholdDemand } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
 import {
   getHarvestBridgeReserve,
@@ -339,6 +339,7 @@ export class FoodProductionModule {
     const dailyNeedPerPerson = GROSS_FOOD_NEED / 365.2425;
     const economyProfile = getEconomyStartProfile(this.worldContext.options);
     const harvestProfiles = markets.some(market => !market.foodLedger) ? this.getMarketHarvestProfiles() : null;
+    if (harvestProfiles) refreshAleHouseholdDemand();
     const startMonth = getSimulationMonth();
 
     // A newly generated world gets one year of private rural provisions just
@@ -556,6 +557,9 @@ export class FoodProductionModule {
     const marketCellColumn = getMarketCellColumn();
 
     if (!markets.length || !pack.cells || !pack.burgs) return;
+    // The brewers' grain is this month's ale demand, not a snapshot left by last month's production
+    // pass, which a reloaded world does not have.
+    refreshAleHouseholdDemand();
 
     const populationRate = this.worldContext.populationRate ?? 1000;
     const urbanization = this.worldContext.urbanization ?? 1;

@@ -29,6 +29,11 @@ export interface Market {
   ruralPriceTerms?: Record<number, [number, number, number]>;
   /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
   unsoldRuralGoods?: Record<number, number>;
+  /**
+   * Garden flax the farm families hold, bundles: pulled in summer, spun and woven when the work is
+   * free, up to a year's garden crop (docs/plan/garden-flax-hemp.md §3.1). Never market stock.
+   */
+  gardenFlaxStock?: number;
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */
   saltProcessingInputBags?: number;
   /** Latest cash-funded Salt wholesale unit cost including freight. */

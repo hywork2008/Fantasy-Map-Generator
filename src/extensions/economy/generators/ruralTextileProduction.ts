@@ -1,5 +1,6 @@
 /** Rural families buy fiber or cloth and use their reserved handcraft labor for their own needs. */
 
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import {
   getFarmLaborRequired,
@@ -10,6 +11,7 @@ import {
   getSimulationYear,
   getWorldContext
 } from "../economyContext";
+import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
@@ -47,6 +49,28 @@ function getLaborCapacity(market: Market): number {
   return capacity;
 }
 
+/**
+ * Flax a month the market's farm families grow in their own gardens, in market bundles. The peasants
+ * grew flax and hemp in their crofts for their own linen (docs/plan/garden-flax-hemp.md §2); the
+ * map's flax cells are the trade crop. The families hold up to a year's crop (`gardenFlaxStock`).
+ */
+function getMonthlyGardenFlaxLots(market: Market): number {
+  const { gardenFibreSquareMetresPerPerson: area, gardenFibreKgPerSquareMetre: yieldKg } = getMarketSettings();
+  const bundleKg = GOOD_MEASURES.Flax?.kg ?? 0;
+  if (!(area > 0) || !(yieldKg > 0) || !(bundleKg > 0)) return 0;
+  const world = getWorldContext();
+  const cells = world.pack.cells;
+  if (!cells?.i?.length) return 0;
+  const markets = getMarketCellColumn();
+  const rate = Math.max(1, world.populationRate || 1);
+  let people = 0;
+  for (const cell of cells.i) {
+    if (cells.h[cell] < 20 || markets[cell] !== market.i) continue;
+    people += Math.max(0, cells.pop[cell] ?? 0) * rate;
+  }
+  return (people * area * yieldKg) / 12 / bundleKg;
+}
+
 interface RuralBeddingReservation {
   wardrobeNeed: number;
   wardrobePrice: number;
@@ -66,7 +90,8 @@ function runRuralTextileProduction(
   shareLabor = true,
   stockLimitedPreview = false,
   laborCapacityOverride?: number,
-  cashOverride?: number
+  cashOverride?: number,
+  useGarden = true
 ): RuralTextileProduction {
   const result: RuralTextileProduction = {
     inputOrders: {},
@@ -337,6 +362,65 @@ function runRuralTextileProduction(
     });
     return { units: produced, cost: paid };
   };
+  // The clothes the market's fibre and cloth could not make are spun and woven from the gardens'
+  // flax, with the work left. The flax is the family's own: nothing is paid and no stock moves.
+  const produceFromGarden = () => {
+    const chain = chains.find(
+      row => row.weavesCloth && row.input.name === "Flax" && row.product.name === "Linen Garments"
+    );
+    const monthly = chain ? getMonthlyGardenFlaxLots(market) : 0;
+    if (!chain || !(monthly > 0)) return;
+    // Flax pulled in summer is spun in the slack months: the crop waits for the work, up to a year's.
+    const garden = Math.min(monthly * 12, Math.max(0, market.gardenFlaxStock ?? 0) + monthly);
+    const keep = (used: number) => {
+      if (!estimate) market.gardenFlaxStock = Math.max(0, garden - used);
+    };
+    const need = Math.max(0, garmentNeed - result.garments);
+    const inputPerProduct = chain.clothPerProduct * chain.inputPerCloth;
+    const gardenLimit = garden / inputPerProduct;
+    const laborLimit = Math.max(0, result.laborCapacity - result.laborUsed) / chain.laborPerProduct;
+    const units = Math.min(need, gardenLimit, laborLimit);
+    const route: HomeTextileRouteDiagnostic | undefined = !estimate
+      ? {
+          productGoodId: chain.product.i,
+          pass: "garden",
+          inputGoodId: chain.input.i,
+          weavesCloth: true,
+          inputPrice: 0,
+          inputStock: garden,
+          needLimitLots: need,
+          cashLimitLots: Infinity,
+          stockLimitLots: gardenLimit,
+          laborLimitLots: laborLimit,
+          producedLots: Math.max(0, units),
+          belowPaymentPrecision: false,
+          primary: !(need > 0) ? "noNeed" : units >= need ? null : gardenLimit <= laborLimit ? "materials" : "labor",
+          constraints: []
+        }
+      : undefined;
+    if (route) result.homeDiagnostic!.routes.push(route);
+    if (!(units > 0)) return keep(0);
+    result.garments += units;
+    result.laborUsed += units * chain.laborPerProduct;
+    keep(units * inputPerProduct);
+    if (estimate) return;
+    const linen = units * chain.clothPerProduct;
+    // The flax is not a recipe draw on the market: a draw would count toward the market's flax demand
+    // and price (rawProcessingUse). The home-woven linen carries the garden's value.
+    for (const flow of [
+      { direction: "source", category: "ruralCraft", goodId: chain.cloth.i, units: linen },
+      {
+        direction: "sink",
+        category: "recipeInput",
+        goodId: chain.cloth.i,
+        units: linen,
+        relatedGoodId: chain.product.i
+      },
+      { direction: "source", category: "ruralCraft", goodId: chain.product.i, units },
+      { direction: "sink", category: "householdTextiles", goodId: chain.product.i, units }
+    ] as const)
+      recordGoodFlow({ ...flow, marketId: market.i });
+  };
   for (const chain of chains) {
     const garment = HOUSEHOLD_GARMENT_NAMES.has(chain.product.name);
     const beddingBudget = beddingCash();
@@ -376,6 +460,7 @@ function runRuralTextileProduction(
     result.garments += produced.units;
     result.garmentSpending += produced.cost;
   }
+  if (useGarden) produceFromGarden();
   captureBedding(beddingCash());
   if (result.beddingDiagnostic) result.beddingDiagnostic.releasedLaborToGarments = result.laborUsed - beforeRelease;
   completeDiagnostics();
@@ -439,7 +524,8 @@ export function estimateRuralTextileProduction(...request: RuralTextileRequest):
     true,
     false,
     workLeft,
-    cashLeft
+    cashLeft,
+    false
   );
   const inputs = { ...local.inputOrders };
   for (const [id, units] of Object.entries(imported.inputOrders ?? {})) inputs[+id] = (inputs[+id] ?? 0) + units;

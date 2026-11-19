@@ -31,7 +31,7 @@ export interface RuralBeddingDiagnostic {
 
 export interface HomeTextileRouteDiagnostic extends BeddingRouteDiagnostic {
   productGoodId: number;
-  pass: "initial" | "releasedLabor";
+  pass: "initial" | "releasedLabor" | "garden";
   primary: string | null;
   constraints: string[];
 }

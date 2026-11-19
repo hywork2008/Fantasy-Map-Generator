@@ -587,26 +587,24 @@ function allocateRuralOccupationsFromCalendar(
       getReservedAdultOutflowPoints(cells, cellId)
     );
     const textileAdults = Math.max(0, residentAdults - reservedOutflow * populationRate);
-    const textileOffField = Array.from({ length: 12 }, (_, month) => getOffFieldLeft(offField, cellId * 12 + month));
-    const textileAssigned =
-      textileRequired *
-      getMaximumAssignableFactor(
-        // A field month over capacity must not eat into the off-field days.
-        currentDays.map(
-          (days, month) => Math.min(days, textileAdults * workDaysPerAdult[month]) - textileOffField[month]
-        ),
-        textileRequired,
-        UNIFORM_MONTHLY_WEIGHTS,
-        textileAdults,
-        workDaysPerAdult
+    // Spinning and weaving wait for the slack months (docs/plan/seasonal-home-textile-labour.md §3.1):
+    // the year's textile days follow each month's free days, none in a harvest month with no slack.
+    const textileSlack = Array.from({ length: 12 }, (_, month) => {
+      const capacity = textileAdults * workDaysPerAdult[month];
+      // A field month over capacity must not eat into the off-field days.
+      return (
+        Math.max(0, capacity - Math.min(currentDays[month], capacity)) + getOffFieldLeft(offField, cellId * 12 + month)
       );
-    householdTextileWorkers[cellId] = textileAssigned;
-    const textileMonthlyDays = (textileAssigned * WORKABLE_DAYS_PER_ADULT) / 12;
+    });
+    const totalSlack = textileSlack.reduce((sum, days) => sum + days, 0);
+    const textileDays = totalSlack > 0 ? Math.min(textileRequired * WORKABLE_DAYS_PER_ADULT, totalSlack) : 0;
+    householdTextileWorkers[cellId] = textileDays / WORKABLE_DAYS_PER_ADULT;
     for (let month = 0; month < 12; month++) {
-      const offFieldDays = spendOffField(offField, cellId * 12 + month, textileMonthlyDays);
-      currentDays[month] += textileMonthlyDays - offFieldDays;
-      minimumDays[month] += textileMonthlyDays - offFieldDays;
-      desiredDays[month] += textileMonthlyDays - offFieldDays;
+      const monthDays = textileDays > 0 ? (textileDays * textileSlack[month]) / totalSlack : 0;
+      const offFieldDays = spendOffField(offField, cellId * 12 + month, monthDays);
+      currentDays[month] += monthDays - offFieldDays;
+      minimumDays[month] += monthDays - offFieldDays;
+      desiredDays[month] += monthDays - offFieldDays;
     }
 
     writeMonthlyDays(currentDaysByCell, cellId, currentDays);

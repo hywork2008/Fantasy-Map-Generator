@@ -5,6 +5,7 @@ import { getTreelessTownAleWoodland } from "../../../simulation/townAleSettings"
 import { getTownMeadLiters } from "../../../simulation/townMeadSettings";
 import { getSeasonalTemperatureOffset } from "../../../utils/seasonUtils";
 import { rn } from "../../hostUtils";
+import { registerContextFallbackReset } from "../context/economyApi";
 import {
   getGoods,
   getMarkets,
@@ -98,6 +99,8 @@ export type AleDemandSnapshot = {
 };
 
 const aleDemandByMarket = new Map<number, AleDemandSnapshot>();
+// A world's ale demand must not reach the next world loaded in the same process.
+registerContextFallbackReset(() => aleDemandByMarket.clear());
 
 /** Cheese can hold for a year, unlike the same-month Milk/Grapes retail pools. */
 export const CHEESE_RESERVE_MONTHS = 12;

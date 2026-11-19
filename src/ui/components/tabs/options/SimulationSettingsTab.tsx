@@ -2239,6 +2239,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.gardenFibreSquareMetresPerPersonTip")}>
+            <td />
+            <td>{t("simulation.gardenFibreSquareMetresPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="gardenFibreSquareMetresPerPerson"
+                min={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.min}
+                max={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.max}
+                step={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.step}
+                value={marketSettings.gardenFibreSquareMetresPerPerson}
+                onChange={v => updateMarketSetting("gardenFibreSquareMetresPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.gardenFibreKgPerSquareMetreTip")}>
+            <td />
+            <td>{t("simulation.gardenFibreKgPerSquareMetre")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="gardenFibreKgPerSquareMetre"
+                min={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.min}
+                max={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.max}
+                step={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.step}
+                value={marketSettings.gardenFibreKgPerSquareMetre}
+                onChange={v => updateMarketSetting("gardenFibreKgPerSquareMetre", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.stapleSeasonalRisePerMonthTip")}>
             <td />
             <td>{t("simulation.stapleSeasonalRisePerMonth")}</td>

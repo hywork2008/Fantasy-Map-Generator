@@ -70,6 +70,8 @@ describe("rural household wool processing", () => {
     ]);
     flows = [];
     setGoodFlowObserver(flow => flows.push(flow));
+    // The market routes below are tested without the families' garden flax; its own case turns it on.
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, gardenFibreSquareMetresPerPerson: 0 });
   });
   afterEach(() => {
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
@@ -132,6 +134,40 @@ describe("rural household wool processing", () => {
       expect(flows.some(flow => flow.goodId === byName(product).i && flow.category === "householdTextiles")).toBe(true);
     }
   );
+
+  it("makes linen clothes from the families' garden flax, unpaid and outside the market stock", () => {
+    setMarketSettings({
+      ...DEFAULT_MARKET_SETTINGS,
+      gardenFibreSquareMetresPerPerson: 1,
+      gardenFibreKgPerSquareMetre: 0.01
+    });
+    const market = addPlantRoutes();
+    const before = market.foodLedger!.ruralHouseholdWealth!;
+    settleTextileHouseholdDemand();
+    const home = market.ruralTextileProduction!;
+    // 100,000 people x 1 m2 x 0.01 kg a year, a month, in 25 kg bundles.
+    const garden = (100_000 * 0.01) / 12 / 25;
+    const flaxPerProduct = TEXTILE_RECIPES.Linen[0].Flax * TEXTILE_RECIPES["Linen Garments"][0].Linen;
+    expect(home.garments).toBeCloseTo(
+      Math.min(garden / flaxPerProduct, getMarketTextileDemandProfile(1).monthlyDemand),
+      8
+    );
+    expect(home.garmentSpending).toBe(0);
+    expect(market.foodLedger!.ruralHouseholdWealth).toBe(before);
+    expect(market.goods[byName("Flax").i].stock).toBe(0);
+    // What the month's work could not spin waits with the families.
+    expect(market.gardenFlaxStock).toBeCloseTo(garden - home.garments * flaxPerProduct, 8);
+    // The garden flax is no recipe draw on the market, so it does not price the market's flax.
+    expect(flows.some(flow => flow.goodId === byName("Flax").i)).toBe(false);
+    const route = home.homeDiagnostic!.routes.find(row => row.pass === "garden")!;
+    expect(route.producedLots).toBeCloseTo(home.garments, 8);
+    for (const name of ["Flax", "Linen", "Linen Garments"]) {
+      const balance = flows
+        .filter(flow => flow.goodId === byName(name).i && flow.category !== "householdTextiles")
+        .reduce((sum, flow) => sum + (flow.direction === "source" ? flow.units : -flow.units), 0);
+      expect(balance).toBeCloseTo(name === "Linen Garments" ? home.garments : 0, 8);
+    }
+  });
 
   it("uses cheaper fiber first then falls back within one need, budget and labor limit", () => {
     const market = addPlantRoutes();
