@@ -14,7 +14,9 @@
  *   smelting, livestock feed), each at its market's current price;
  * - staple food: what the food ledger supplied to rural, town and lodger mouths at the local retail price
  *   (rural food from the household's own store at the farmgate share);
- * - services: money paid into town households and characters by the state and nobility steps;
+ * - services: money paid into town households and characters by the state and nobility steps (the old
+ *   definition); serviceIncome and ruralRent: the stockless payments and the farm houses' imputed rent
+ *   (docs/plan/rent-and-services-1300.md §3, §4, gdpAccounts.ts);
  * plus money holders, and every 6 months the price medians and craft output by good.
  *
  *   FMG_SETTINGS='{"wageSubsistenceMultiple":8}' npx tsx docs/analytics/wage-cost-20261116/gdp.mts <map.fmg> <out.json> <months>
@@ -32,6 +34,7 @@ import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import { getStateFiscalReportState } from "../../../src/extensions/economy/state/stateFiscalReportStore";
 import { getOrCreateFaunaStockTable } from "../../../src/extensions/economy/context/cellTables";
 import { LIVESTOCK_1300_VALUE_CHANGES } from "../../../src/extensions/economy/generators/goods-generator";
+import { getRuralImputedRent, getServiceIncome, type PurseFlowRow } from "../../../src/extensions/economy/generators/gdpAccounts";
 import { getUrbanCraftCapacityRecords } from "../../../src/extensions/economy/generators/urbanCraftCapacity";
 
 const [input, output, monthsArg] = process.argv.slice(2);
@@ -106,13 +109,14 @@ setGoodFlowObserver(flow => {
 const recorder = createMoneyFlowRecorder(() => host.world);
 setTickStepObserver(recorder.observer);
 const staple = getStapleFoodGood()!;
-function stapleValue() {
+function stapleValue(ruralOnly = false) {
   let v = 0;
   for (const m of marketById.values()) {
     const c = m.foodLedger?.monthlyConsumption;
     if (!c) continue;
     const p = priceOf(staple.i, m.i);
-    v += (c.ruralFromHousehold * FARMGATE_PRICE_SHARE + (c.ruralSupplied - c.ruralFromHousehold) + c.urbanSupplied + c.lodgerSupplied) * p;
+    const rural = c.ruralFromHousehold * FARMGATE_PRICE_SHARE + (c.ruralSupplied - c.ruralFromHousehold);
+    v += (ruralOnly ? rural : rural + c.urbanSupplied + c.lodgerSupplied) * p;
   }
   return v;
 }
@@ -209,7 +213,7 @@ for (let month = 1; month <= months; month++) {
       ruralGoods.unsold[name] = (ruralGoods.unsold[name] ?? 0) + units;
     }
   }
-  const snap: Record<string, unknown> = { ruralGoods, stapleSpread, stateIncome, publicSpending, emptyTownShare, urbanFood, householdFlows, month, goodsVA: produced - used, produced, used, staple: stapleValue(), services, hhIn, totals: recorder.totals(), heads: heads(), stapleMedianPrice: medians()[staple.name], ...(month % 12 === 0 ? { prices: medians(), values: Object.fromEntries(getGoods().map(g => [g.name, g.value])) } : {}) };
+  const snap: Record<string, unknown> = { ruralGoods, stapleSpread, stateIncome, publicSpending, emptyTownShare, urbanFood, householdFlows, month, goodsVA: produced - used, produced, used, staple: stapleValue(), services, serviceIncome: getServiceIncome(flows as PurseFlowRow[]), ruralRent: getRuralImputedRent(stapleValue(true)), hhIn, totals: recorder.totals(), heads: heads(), stapleMedianPrice: medians()[staple.name], ...(month % 12 === 0 ? { prices: medians(), values: Object.fromEntries(getGoods().map(g => [g.name, g.value])) } : {}) };
   snap.ledgers = ledgers();
   // Where unmet household textiles stop (docs/plan/textile-basket-scale.md §3.1): the ledger's gap partition, summed.
   const gaps: Record<string, Record<string, number>> = {};

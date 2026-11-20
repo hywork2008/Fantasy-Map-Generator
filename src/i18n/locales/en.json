@@ -2274,6 +2274,8 @@
     "ruralSpendElasticityBelowTip": "How their spending follows a purse below the reserve: below 1 they cut back less than the purse falls, so it does not reach zero. Used with Need.",
     "ruralTownServices": "Farm town need",
     "ruralTownServicesTip": "Multiplier on the per-head town need, which is fixed at a market's first month from the Purse share amount and then follows the local wage. Used with Need.",
+    "ruralImputedRent": "Farm house rent (× rural staple)",
+    "ruralImputedRentTip": "Imputed rent of farm houses as a share of the rural staple value. No money moves; it is counted in GDP only. Default 0.1 is the 1299 ratio of rent to grain in a peasant budget.",
     "footwearDemand": "Footwear buyers",
     "footwearDemandTip": "Who buys shoes and the other leather goods. Everyone: the towns and the farm families, who pay from their month's spending in town, at the pairs a person below. Towns only: the towns at a quarter pair a person a year, and no other leather goods.",
     "footwearDemand_everyone": "Everyone",

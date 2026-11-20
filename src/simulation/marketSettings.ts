@@ -221,6 +221,8 @@ export type MarketSettings = {
   ruralSpendElasticityBelow: number;
   /** Multiplier on the per-head need fixed at a market's first month from the `purseShare` amount. */
   ruralTownServices: number;
+  /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
+  ruralImputedRent: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -420,6 +422,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
+  ruralImputedRent: 0.1,
   footwearDemand: "everyone",
   footwearPairsPerPerson: 1,
   leatherGoodsShare: 0.5,
@@ -545,6 +548,7 @@ export const MARKET_SETTING_LIMITS = {
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
+  ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -834,6 +838,7 @@ export function getMarketSettings(): MarketSettings {
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
+    ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -961,6 +966,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
+    ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),
