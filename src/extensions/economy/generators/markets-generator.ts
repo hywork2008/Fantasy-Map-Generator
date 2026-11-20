@@ -2047,8 +2047,12 @@ export class MarketsModule {
             market.i,
             textileOrders
           ) + (mineOrFurnaceGood ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) : 0);
+        // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
+        // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
+        // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
+        const woodDraw = good.name === "Wood" ? market.woodSupply?.smoothedDraw : undefined;
         // The larger, not the sum: the modelled demand already holds the rural weaving orders.
-        const demand = Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
+        const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
         market.rawGoodDemand[good.i] = rn(demand, 4);
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, demand];
@@ -2058,7 +2062,8 @@ export class MarketsModule {
             ? Math.max(getPriceFloor(good, baseValue), getWoolExportPrice(market, good))
             : getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
-        const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
+        const pricedStock = woodDraw === undefined ? marketGood.stock : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
+        const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
       }

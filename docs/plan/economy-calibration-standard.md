@@ -22,12 +22,12 @@
 | 馬 | 1.01 | 幅に入る（2026-11-20、市場の引き取りの上限） | livestock-values-20261120.md §6 |
 | 羊毛の値段 | 0.48〜0.55（安い等級の羊毛 小麦の21〜24倍に対して） | 幅の下の端（2026-11-20、港からの輸出と自家の羊毛） | [wool-export-20261120.md](../analytics/wool-export-20261120.md) §5 |
 | 亜麻布の衣服 | 0.51〜1.02（重さで比べ直した） | 幅に入る（2026-11-20。前の2.5〜3は1揃いと肌着1枚を同じに置いた誤り） | [linen-garments-1300-20261120.md](../analytics/linen-garments-1300-20261120.md) |
-| 1人あたりの GDP | 0.49〜0.65（主食1.94年分、小麦1人389 kg で0.53〜0.65。前の定義では0.41〜0.55、2026-11-20） | 幅の中（年数の目安では下の端） | [gdp-sectors-20261120.md](../analytics/gdp-sectors-20261120.md) §5、[rent-and-services-1300.md](rent-and-services-1300.md) |
+| 1人あたりの GDP | 0.50〜0.66（主食1.99年分、小麦1人397 kg で0.54〜0.66、薪の値付けの後の回 firewood-price-20261120.md §6。その前は1.94年分・389 kg。前の定義では0.41〜0.55、2026-11-20） | 幅の中（年数の目安では下の端） | [gdp-sectors-20261120.md](../analytics/gdp-sectors-20261120.md) §5、[rent-and-services-1300.md](rent-and-services-1300.md) |
 | 貨幣の量 | 1300年の史料が無い | 史料を探すか、許容 | [per-capita-income-scale.md](per-capita-income-scale.md) §5.3 |
 | 肉 | 0.88〜1.16 | 幅に入る（2026-11-20） | [meat-salt-iron-wood-1300-20261120.md](../analytics/meat-salt-iron-wood-1300-20261120.md) |
 | 鉄 | 値段1.68〜1.82（値は0.78〜0.84。前は2.32〜2.51） | 幅に入る（2026-11-20、町の道具の目標を1300年から出し直した） | [salt-iron-price-20261120.md](../analytics/salt-iron-price-20261120.md) §5、[tools-iron-1300.md](tools-iron-1300.md) |
 | 塩 | 値段0.78〜1.53（値は0.46〜0.90。前は1.83〜3.58） | 幅に入る（不足の輸入・9か月の備え・7か月の掛け。salt-season-trade.md・salt-credit-reserve.md。1ブッシェルの重さはモデルの値） | [salt-iron-price-20261120.md](../analytics/salt-iron-price-20261120.md) §7・[salt-credit-20261120.md](../analytics/salt-credit-20261120.md) §5 |
-| 薪 | 値段0.05〜0.68（値は0.14〜1.85） | 幅の外（値段が値の約0.3、そだの重さはモデルの値） | 同上 |
+| 薪 | 値段0.13〜1.75（値は0.14〜1.91。前は0.05〜0.68） | 許容（2026-11-21、[settled-questions.md](settled-questions.md)。引き出し量での値付け、firewood-pricing.md。Galloway ほかの系列では0.39〜1.45で幅に入り、Clark の系列では0.11〜0.35で下。2つの史料が約3〜4倍違い、そだの重さはモデルの値） | [firewood-price-20261120.md](../analytics/firewood-price-20261120.md) §6・§7 |
 
 ## 3. 後に回したもの
 

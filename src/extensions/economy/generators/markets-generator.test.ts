@@ -732,6 +732,34 @@ describe("MarketsModule", () => {
       expect(market2.goods[0].price).toBeGreaterThan(0);
     });
 
+    it("prices Wood from the woodcutters' draw against six months of it in stock", () => {
+      setGoods([{ ...getGoods()[0], name: "Wood", value: 1 }]);
+      const priceAfterTwoYears = (stock: number) => {
+        const market = {
+          i: 1,
+          centerBurgId: 1,
+          color: "#fff",
+          goods: { 0: { stock, price: 1 } },
+          woodSupply: {
+            monthKey: 0,
+            ruralFuelDemand: 0,
+            ruralFuelWood: 0,
+            marketWood: 0,
+            clearanceBurned: 0,
+            stockAfterSupply: 0,
+            smoothedDraw: 100
+          }
+        } as Market;
+        setMarkets([market]);
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        expect(market.rawGoodDemand?.[0]).toBe(100);
+        return market.goods[0].price;
+      };
+      // Six months of a 100-unit draw prices Wood at its value; twelve months at about half.
+      expect(priceAfterTwoYears(600)).toBeCloseTo(1, 1);
+      expect(priceAfterTwoYears(1200)).toBeCloseTo(0.5, 1);
+    });
+
     it("reprices empty source-cell fruit quotes toward the farmgate reference", () => {
       const fruit = { ...getGoods()[0], name: "Apples", tags: ["food", "freshFood"], value: 0.7 };
       delete fruit.distribution;
