@@ -303,6 +303,10 @@ export type MarketSettings = {
   byproductExportShare: number;
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: ByproductExportMode;
+  /** `staple`: foreign buyers take the port markets' wool beyond their keep for silver (docs/plan/wool-export.md); `off`: no wool leaves the map. */
+  woolExport: ByproductExportMode;
+  /** Price the foreign buyers pay for wool at a port market, a share of its value. */
+  woolExportPriceShare: number;
   /** Months of its own use of a return good below which a port market takes it for its hides and tallow. */
   byproductReturnMonths: number;
   /** Months of its own use of hides and tallow a market keeps before the rest starts to spoil. */
@@ -461,6 +465,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
+  woolExport: "staple",
+  woolExportPriceShare: 1,
   byproductReturnMonths: 3,
   byproductKeepMonths: 12,
   byproductExcessSpoil: 0.1,
@@ -563,6 +569,7 @@ export const MARKET_SETTING_LIMITS = {
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
   byproductExportShare: { min: 0, max: 1, step: 0.05 },
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
+  woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
   byproductKeepMonths: { min: 0, max: 60, step: 1 },
   byproductExcessSpoil: { min: 0, max: 0.5, step: 0.01 },
   fuelPriceElasticity: { min: 1, max: 20, step: 1 },
@@ -644,7 +651,7 @@ const householdGoodValueMode = (value: unknown): HouseholdGoodValueMode =>
 
 const byproductExportMode = (
   value: unknown,
-  key: "byproductExport" | "beeswaxExport" = "byproductExport"
+  key: "byproductExport" | "beeswaxExport" | "woolExport" = "byproductExport"
 ): ByproductExportMode =>
   BYPRODUCT_EXPORT_MODES.includes(value as ByproductExportMode)
     ? (value as ByproductExportMode)
@@ -870,6 +877,8 @@ export function getMarketSettings(): MarketSettings {
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", parsed.curryingTallowKgPerHide),
     byproductExport: byproductExportMode(parsed.byproductExport),
     beeswaxExport: byproductExportMode(parsed.beeswaxExport, "beeswaxExport"),
+    woolExport: byproductExportMode(parsed.woolExport, "woolExport"),
+    woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", parsed.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", parsed.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", parsed.byproductReturnMonths),
@@ -995,6 +1004,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", next.curryingTallowKgPerHide),
     byproductExport: byproductExportMode(next.byproductExport),
     beeswaxExport: byproductExportMode(next.beeswaxExport, "beeswaxExport"),
+    woolExport: byproductExportMode(next.woolExport, "woolExport"),
+    woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", next.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", next.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", next.byproductReturnMonths),

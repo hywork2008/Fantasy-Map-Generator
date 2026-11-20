@@ -63,4 +63,6 @@ export interface RuralTextileProduction {
   laborCapacity: number;
   /** Raw wool lots the families' wool clothes and blankets went without this month. */
   woolShortLots?: number;
+  /** Raw wool lots the families' wool clothes and blankets need in a month, made or not (docs/plan/wool-export.md §6). */
+  woolNeedLots?: number;
 }

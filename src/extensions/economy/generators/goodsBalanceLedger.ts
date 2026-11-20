@@ -324,6 +324,7 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         hearthAsh: categoryTotal(flows, "hearthAsh", good.i),
         forestGlass: categoryTotal(flows, "forestGlass", good.i),
         theft: categoryTotal(flows, "theft", good.i),
+        farmReturn: categoryTotal(flows, "farmReturn", good.i),
         accountingGap: opening + sources - sinks - closing
       };
     });

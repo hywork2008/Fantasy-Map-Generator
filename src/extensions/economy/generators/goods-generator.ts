@@ -824,7 +824,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "draft", "liveAnimal"],
     icon: "good-cattle",
     color: "#56b000",
-    value: 5,
+    // A beast at about 10.5s, oxen and cows on the Berkeley estates in 1281-1307, some 475 kg of wheat at
+    // 0.265 d/kg (docs/plan/livestock-values-1300.md §3); was 5.
+    value: 1,
     chance: 4,
     distribution:
       '(biomeTag("grassland") || biomeTag("nomadic")) && !elevation() || (biomeTag("forest") && random(70))',
@@ -996,7 +998,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["supply", "military", "draft", "liveAnimal"],
     icon: "good-horses",
     color: "#ba7447",
-    value: 10,
+    // A market head is 25 horses, each a carthorse at about 16s 10d (Langdon, after Farmer's 1276-1300
+    // averages), some 762 kg of wheat (docs/plan/livestock-values-1300.md §3); was 10.
+    value: 41,
     chance: 4,
     distribution: 'biomeTag("nomadic") || biomeTag("grassland") || (biome(2) && nth(4))',
     unit: "head",
@@ -1233,7 +1237,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "clothing", "liveAnimal"],
     icon: "good-sheep",
     color: "#53b574",
-    value: 1,
+    // A fat sheep at 1s 6d to 2s on the Berkeley estates in 1281-1307, some 79 kg of wheat
+    // (docs/plan/livestock-values-1300.md §3); was 1.
+    value: 0.17,
     chance: 3,
     distribution: '(biomeTag("grassland") && !elevation()) || (biomeTag("forest") && random(70)) || biomeTag("scrub")',
     unit: "head",
@@ -2407,7 +2413,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "clothing", "supply", "liveAnimal"],
     icon: "good-goats",
     color: "#a98f75",
-    value: 3,
+    // Model value: no c.1300 English goat price was found, so a goat is priced as a sheep
+    // (docs/plan/livestock-values-1300.md §3); was 3.
+    value: 0.17,
     chance: 3,
     distribution: 'biomeTag("scrub") || biomeTag("mountain") || biomeTag("dry") && random(50)',
     unit: "head",
@@ -2420,7 +2428,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "liveAnimal"],
     icon: "good-pig",
     color: "#e8a0a0",
-    value: 2,
+    // A bacon pig at 5s on the Berkeley estates in 1281-1307, some 226 kg of wheat
+    // (docs/plan/livestock-values-1300.md §3); was 2.
+    value: 0.5,
     chance: 3,
     // Forest pannage (mast/acorns) and village scrap-feeding, not open grassland droving — pigs
     // historically don't herd well over long distances or arid/nomadic terrain (unlike sheep/goats).
@@ -5671,6 +5681,22 @@ export const WOOL_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, 
 
 export function migrateWool1300Values(): boolean {
   return applyValueChanges(WOOL_1300_VALUE_CHANGES);
+}
+
+/**
+ * Livestock at c.1300 English prices (docs/plan/livestock-values-1300.md §3). Only a good still at its
+ * former value changes.
+ */
+export const LIVESTOCK_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Cattle: [5, 1],
+  Sheep: [1, 0.17],
+  Pig: [2, 0.5],
+  Goats: [3, 0.17],
+  Horses: [10, 41]
+};
+
+export function migrateLivestock1300Values(): boolean {
+  return applyValueChanges(LIVESTOCK_1300_VALUE_CHANGES);
 }
 
 function applyValueChanges(changes: Readonly<Record<string, readonly [number, number]>>): boolean {

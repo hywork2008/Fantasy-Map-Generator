@@ -43,7 +43,9 @@ export type GoodFlowCategory =
   /** Glass from the market's forest glasshouses (forestGlasshouses.ts). */
   | "forestGlass"
   /** Finished weapons stolen from an unsold market stock (armsTheft.ts). */
-  | "theft";
+  | "theft"
+  /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */
+  | "farmReturn";
 
 export interface GoodFlowRecord {
   /** Recorded source cell; absent for legacy stock, imports and unknown origins. */

@@ -198,6 +198,25 @@ describe("rural household wool processing", () => {
     expect(home.woolShortLots).toBeCloseTo((1 - getLinenWardrobeShare()) * woolPerGarment + woolPerBlanket, 8);
   });
 
+  it("spins the families' own clip first, unpaid and outside the market stock, and buys only the rest", () => {
+    const market = addPlantRoutes();
+    const woolPerBlanket = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Blankets"][0]["Wool Cloth"];
+    market.goods[byName("Wool").i] = { stock: 100, price: 1 };
+    market.homeWoolStock = woolPerBlanket / 2;
+    const before = market.foodLedger!.ruralHouseholdWealth!;
+    const home = settleRuralTextileProduction(market, 0, 1, 0, 1000);
+    // The bought half is paid in whole hundredths, so a sliver short of a whole blanket.
+    expect(home.blankets).toBeCloseTo(1, 1);
+    expect(market.homeWoolStock).toBe(0);
+    // Half the blanket's wool was the families' own: only the other half came off the market and was paid.
+    expect(100 - market.goods[byName("Wool").i].stock).toBeCloseTo(home.blanketSpending, 8);
+    expect(home.blanketSpending).toBeCloseTo(woolPerBlanket / 2, 2);
+    expect(market.foodLedger!.ruralHouseholdWealth).toBeCloseTo(before - home.blanketSpending, 8);
+    const draws = flows.filter(flow => flow.goodId === byName("Wool").i && flow.category === "recipeInput");
+    expect(draws.reduce((sum, flow) => sum + flow.units, 0)).toBeCloseTo(home.blanketSpending, 8);
+    expect(home.woolNeedLots).toBeCloseTo(woolPerBlanket, 8);
+  });
+
   it("uses cheaper fiber first then falls back within one need, budget and labor limit", () => {
     const market = addPlantRoutes();
     const cottonPerGarment = TEXTILE_RECIPES.Cloth[2].Cotton * TEXTILE_RECIPES.Garments[0].Cloth;

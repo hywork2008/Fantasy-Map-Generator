@@ -147,6 +147,7 @@ import {
   migrateLiveAnimalTags,
   migrateLiveCatsGood,
   migrateLiveDogsGood,
+  migrateLivestock1300Values,
   migrateLivestockFeedDemand,
   migrateMeadGood,
   migrateMeasuredCargoSlots,
@@ -405,7 +406,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   // docs/plan/wage-multiple-1300.md §4: values that fit materials and labour at the 1300 wage.
   migrateWage1300Values,
   // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
-  migrateWool1300Values
+  migrateWool1300Values,
+  // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
+  migrateLivestock1300Values
 ];
 
 /**

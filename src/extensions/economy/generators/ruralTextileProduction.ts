@@ -168,6 +168,10 @@ function runRuralTextileProduction(
   const chains = getRuralTextileChains(goods);
   if (!chains.length && result.homeDiagnostic) result.homeDiagnostic.status = "noRecipe";
   let cash = Math.max(0, cashOverride ?? getRuralHouseholdWealth(market));
+  // The families' own clip, kept from the market for their homes: spun before any wool is bought, and
+  // never paid for (docs/plan/wool-export.md §6).
+  let ownWool = Math.max(0, market.homeWoolStock ?? 0);
+  const ownInput = (chain: RuralTextileChain) => (chain.weavesCloth && chain.input.name === "Wool" ? ownWool : 0);
   const inputPrice = (chain: RuralTextileChain) =>
     market.goods[chain.input.i]?.price ?? (quoteInputs ? chain.input.value : 0);
   const inputCost = (chain: RuralTextileChain): number => {
@@ -213,7 +217,10 @@ function runRuralTextileProduction(
       if (!(need > 0) || !(budget > 0) || !Number.isFinite(cost)) continue;
       const stock = quoteInputs
         ? Infinity
-        : Math.max(0, (market.goods[chain.input.i]?.stock ?? 0) - (clothing.inputOrders?.[chain.input.i] ?? 0));
+        : Math.max(
+            0,
+            (market.goods[chain.input.i]?.stock ?? 0) + ownInput(chain) - (clothing.inputOrders?.[chain.input.i] ?? 0)
+          );
       const units = Math.min(
         need,
         stock / (chain.inputPerCloth * chain.clothPerProduct),
@@ -238,12 +245,15 @@ function runRuralTextileProduction(
     const availableStock = stockLimitedPreview
       ? (previewStocks.get(input.i) ?? Math.max(0, inputRow?.stock ?? 0))
       : Math.max(0, inputRow?.stock ?? 0);
-    const stockLimit = availableStock / inputPerProduct;
+    const own = ownInput(chain);
+    const stockLimit = (availableStock + own) / inputPerProduct;
     const garment = HOUSEHOLD_GARMENT_NAMES.has(good.name);
     const laborCeiling =
       garment && firstGarmentPass ? result.laborCapacity - beddingLaborReserved : result.laborCapacity;
     const laborLimit = Math.max(0, laborCeiling - result.laborUsed) / laborPerProduct;
-    const cashLimit = Number.isFinite(costPerProduct) ? Math.max(0, Math.min(budget, cash)) / costPerProduct : 0;
+    const cashLimit =
+      own / inputPerProduct +
+      (Number.isFinite(costPerProduct) ? Math.max(0, Math.min(budget, cash)) / costPerProduct : 0);
     const route: HomeTextileRouteDiagnostic | undefined = !estimate
       ? {
           productGoodId: good.i,
@@ -265,14 +275,14 @@ function runRuralTextileProduction(
     if (route) {
       const reasons = route.constraints;
       if (!(need > 0)) reasons.push("noNeed");
-      if (!(budget > 0) || cashLimit < need) reasons.push("budget");
+      if ((!(budget > 0) && !(own > 0)) || cashLimit < need) reasons.push("budget");
       if (!Number.isFinite(costPerProduct)) reasons.push("missingPrice");
       if (!inputRow) reasons.push("noInputMarket");
       if (stockLimit < need) reasons.push("materials");
       if (laborLimit < need) reasons.push("labor");
       route.primary = !(need > 0)
         ? "noNeed"
-        : !(budget > 0)
+        : !(budget > 0) && !(own > 0)
           ? "budget"
           : !Number.isFinite(costPerProduct)
             ? "missingPrice"
@@ -288,11 +298,13 @@ function runRuralTextileProduction(
       result.homeDiagnostic!.routes.push(route);
       if (good.name === "Wool Blankets") result.beddingDiagnostic?.routes.push(route);
     }
-    if (!(need > 0) || !(budget > 0) || !Number.isFinite(costPerProduct) || (!quoteInputs && !inputRow))
+    if (!(need > 0) || (!(budget > 0) && !(own > 0)) || !Number.isFinite(costPerProduct) || (!quoteInputs && !inputRow))
       return { units: 0, cost: 0 };
     const units = Math.min(need, quoteInputs ? Infinity : stockLimit, laborLimit, cashLimit);
-    const cost = Math.floor(Math.max(0, units) * inputPerProduct * inputPrice(chain) * 100 + 1e-9) / 100;
-    if (!(cost > 0)) {
+    const ownUsed = Math.min(own, Math.max(0, units) * inputPerProduct);
+    const boughtInput = Math.max(0, units) * inputPerProduct - ownUsed;
+    const cost = Math.floor(boughtInput * inputPrice(chain) * 100 + 1e-9) / 100;
+    if (!(cost > 0) && !(ownUsed > 0)) {
       if (route && units > 0) {
         route.belowPaymentPrecision = true;
         // A sliver left by the binding limit rounds to no payment; keep that limit as the reason.
@@ -301,8 +313,9 @@ function runRuralTextileProduction(
       }
       return { units: 0, cost: 0 };
     }
-    const paid = estimate ? cost : debitRuralHouseholdWealth(market, cost);
-    const produced = paid / (inputPerProduct * inputPrice(chain));
+    const paid = !(cost > 0) ? 0 : estimate ? cost : debitRuralHouseholdWealth(market, cost);
+    const paidInput = paid > 0 ? paid / inputPrice(chain) : 0;
+    const produced = (ownUsed + paidInput) / inputPerProduct;
     if (!(produced > 0)) {
       if (route) {
         route.primary = "debitFailed";
@@ -312,24 +325,28 @@ function runRuralTextileProduction(
     }
     if (route) route.producedLots = produced;
     cash = Math.max(0, cash - paid);
-    result.inputOrders![input.i] = (result.inputOrders![input.i] ?? 0) + produced * inputPerProduct;
+    result.inputOrders![input.i] = (result.inputOrders![input.i] ?? 0) + paidInput;
     result.laborUsed += produced * laborPerProduct;
+    ownWool = Math.max(0, ownWool - ownUsed);
     if (estimate) {
-      if (stockLimitedPreview) previewStocks.set(input.i, Math.max(0, availableStock - produced * inputPerProduct));
+      if (stockLimitedPreview) previewStocks.set(input.i, Math.max(0, availableStock - paidInput));
       return { units: produced, cost: paid };
     }
-    inputRow.stock = Math.max(0, inputRow.stock - produced * inputPerProduct);
+    market.homeWoolStock = ownWool;
+    inputRow.stock = Math.max(0, inputRow.stock - paidInput);
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
     market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
     if (chain.weavesCloth) {
-      recordGoodFlow({
-        direction: "sink",
-        category: "recipeInput",
-        goodId: input.i,
-        units: produced * inputPerProduct,
-        marketId: market.i,
-        relatedGoodId: cloth.i
-      });
+      // Only the bought wool is a draw on the market; the families' own clip never stood in its stock.
+      if (paidInput > 0)
+        recordGoodFlow({
+          direction: "sink",
+          category: "recipeInput",
+          goodId: input.i,
+          units: paidInput,
+          marketId: market.i,
+          relatedGoodId: cloth.i
+        });
       // Home-woven cloth is consumed immediately, never added to market stock.
       recordGoodFlow({
         direction: "source",
@@ -500,11 +517,11 @@ function runRuralTextileProduction(
   const spins = (product: string) =>
     chains.some(chain => chain.input.name === "Wool" && chain.product.name === product);
   const woolPart = spins("Wool Garments") ? Math.max(0, garmentNeed - linenPart) : 0;
-  result.woolShortLots =
-    Math.max(0, woolPart - woolMade) * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT +
-    (spins("Wool Blankets") ? Math.max(0, blanketNeed - result.blankets) : 0) *
-      WOOL_LOTS_PER_CLOTH *
-      WOOL_CLOTH_LOTS_PER_BLANKET_LOT;
+  const woolLots = (garments: number, blankets: number) =>
+    garments * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT +
+    (spins("Wool Blankets") ? blankets : 0) * WOOL_LOTS_PER_CLOTH * WOOL_CLOTH_LOTS_PER_BLANKET_LOT;
+  result.woolShortLots = woolLots(Math.max(0, woolPart - woolMade), Math.max(0, blanketNeed - result.blankets));
+  result.woolNeedLots = woolLots(woolPart, blanketNeed);
   result.linenGarments = linenMade;
   completeDiagnostics();
   return result;

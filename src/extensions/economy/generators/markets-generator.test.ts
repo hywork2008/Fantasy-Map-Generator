@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { planSettlementLandUse } from "../../../generators/settlementClearance";
+import { DEFAULT_MARKET_SETTINGS } from "../../../simulation/marketSettings";
 import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
 import { States, worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -25,7 +26,9 @@ import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import {
   getCommercialRecipeByproducts,
   getWoolDealerRoom,
+  HOME_WOOL_KEEP_MONTHS,
   isWartimeImportDemandGood,
+  keepHomeWool,
   MarketsModule,
   wartimeTradeReserveMultiplier
 } from "./markets-generator";
@@ -1915,6 +1918,43 @@ describe("wool dealers", () => {
     expect(room.get(2)).toBeCloseTo(Math.min(10, (20 * 10) / 40), 8);
     expect(room.has(3)).toBe(false);
     expect(getWoolDealerRoom([market(1, 30, 0), market(2, 0, 0)]).size).toBe(0);
+  });
+});
+
+describe("home wool", () => {
+  it("keeps up to a year of the homes' wool need from the clip before offering the rest", () => {
+    const market = {
+      i: 1,
+      goods: {},
+      ruralTextileProduction: { woolNeedLots: 2 },
+      homeWoolStock: 20
+    } as unknown as Market;
+    expect(keepHomeWool(market, 10)).toBeCloseTo(10 - (2 * HOME_WOOL_KEEP_MONTHS - 20), 8);
+    expect(market.homeWoolStock).toBeCloseTo(2 * HOME_WOOL_KEEP_MONTHS, 8);
+    expect(keepHomeWool(market, 10)).toBe(10);
+  });
+});
+
+describe("uneaten live animals", () => {
+  afterEach(() => clearEconomyContext());
+  it("takes horses up to the months of demand, leaving the rest unbred and sending a larger stock back", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const horses = { i: 1, name: "Horses", tags: ["draft", "liveAnimal"], unit: "head", value: 40 } as unknown as Good;
+    setGoods([horses]);
+    const market = { i: 1, goods: { 1: { stock: 1, price: 10 } }, rawGoodDemand: { 1: 2 } } as unknown as Market;
+    const take = (offered: number) =>
+      // biome-ignore lint/complexity/useLiteralKeys: private intake
+      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+    const room = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - 1;
+    expect(take(50)).toBeCloseTo(room, 8);
+    expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(50 - room, 4);
+    // A stock above the keep goes back to the farms.
+    market.goods[1].stock = 10;
+    expect(take(50)).toBe(0);
+    expect(market.goods[1].stock).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths, 8);
+    // Even at its value the market keeps to the months of demand, so no stock is filled to send back.
+    market.goods[1].price = 40;
+    expect(take(50)).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - market.goods[1].stock, 8);
   });
 });
 

@@ -1955,6 +1955,45 @@ export const SimulationSettingsTab: React.FC = () => {
               </select>
             </td>
           </tr>
+          <tr data-tip={t("simulation.woolExportTip")}>
+            <td />
+            <td>
+              <label htmlFor="woolExport">{t("simulation.woolExport")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="woolExport"
+                value={marketSettings.woolExport}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      woolExport: e.target.value as ByproductExportMode
+                    })
+                  )
+                }
+              >
+                {BYPRODUCT_EXPORT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.woolExport_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolExportPriceShareTip")}>
+            <td />
+            <td>{t("simulation.woolExportPriceShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolExportPriceShare"
+                min={MARKET_SETTING_LIMITS.woolExportPriceShare.min}
+                max={MARKET_SETTING_LIMITS.woolExportPriceShare.max}
+                step={MARKET_SETTING_LIMITS.woolExportPriceShare.step}
+                value={marketSettings.woolExportPriceShare}
+                onChange={v => updateMarketSetting("woolExportPriceShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.fuelChoiceTip")}>
             <td />
             <td>

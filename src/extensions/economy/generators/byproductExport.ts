@@ -19,6 +19,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_STOCK_CYCLES, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
 import type { LuxuryTier } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
+import { settleWoolExport } from "./woolExport";
 
 export const EXPORTED_BYPRODUCTS = ["Leather", "Tallow"] as const;
 /** By-products that spoil beyond the months kept; wax keeps for years (docs/plan/wax-export.md). */
@@ -105,8 +106,15 @@ function recordShipped(market: Market, good: Good, units: number): void {
   entry.stock = Math.max(0, market.goods[good.i]?.stock ?? 0);
 }
 
-/** Updates each market's running use of the by-products and return goods, and ships the ports' surplus. Returns the value exported. */
+/**
+ * Ships the ports' wool for silver (woolExport.ts), then updates each market's running use of the
+ * by-products and return goods and ships the ports' surplus. Returns the value exported.
+ */
 export function settleByproductExport(): number {
+  return rn(settleWoolExport() + settleHideAndTallowExport(), 4);
+}
+
+function settleHideAndTallowExport(): number {
   const settings = getMarketSettings();
   const withWax = settings.beeswaxExport === "staple" || settings.waxSurplus === "tithe";
   const byproducts = findGoods(withWax ? [...EXPORTED_BYPRODUCTS, EXPORTED_WAX] : EXPORTED_BYPRODUCTS);

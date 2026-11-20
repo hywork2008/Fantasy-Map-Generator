@@ -219,6 +219,7 @@ import {
   transportRoomSlots
 } from "./tradeTransportRoom";
 import { TransportAssetOrders } from "./transportAssetOrders";
+import { EXPORTED_WOOL, getWoolExportPortIds, getWoolExportPrice } from "./woolExport";
 
 /** A cask, pot or bottle a drink goes out in (returnableContainers.ts). */
 function isDrinkContainerId(goodId: number): boolean {
@@ -491,6 +492,8 @@ export class MarketsModule {
   private ruralProductionIndex: RuralProductionIndex | null = null;
   /** Wool the dealers may buy this month for other markets' families, by market (wardrobe-fibre-mix.md §8). */
   private woolDealerRoom = new Map<number, number>();
+  /** Port markets whose wool the foreign buyers take (docs/plan/wool-export.md). */
+  private woolExportPorts = new Set<number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -1011,6 +1014,7 @@ export class MarketsModule {
     const cells = this.worldContext.pack.cells;
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.woolDealerRoom = getWoolDealerRoom(getMarkets());
+    this.woolExportPorts = getWoolExportPortIds();
     // What the farms keep over the purchase cap is counted per month of intake.
     for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
@@ -1741,7 +1745,13 @@ export class MarketsModule {
     // Live arrivals have already been selected and debited in real animals at source. Other rural
     // goods are bought from the farms up to what the market can sell and paid for at the farmgate;
     // the rest stays with the farms (docs/plan/rural-goods-farmgate-payment.md §3).
-    const resolvedAmount = isFarmgatePaidRuralGood(good) ? this.buyRuralGood(market, good, marketGood, amount) : amount;
+    const offered = good.name === EXPORTED_WOOL ? keepHomeWool(market, amount) : amount;
+    if (offered <= 0) return;
+    const resolvedAmount = isFarmgatePaidRuralGood(good)
+      ? this.buyRuralGood(market, good, marketGood, offered)
+      : isUneatenLiveAnimal(good)
+        ? this.takeUneatenLiveAnimals(market, good, marketGood, amount)
+        : amount;
     if (resolvedAmount <= 0) return;
 
     marketGood.stock =
@@ -1757,7 +1767,8 @@ export class MarketsModule {
           ? undefined
           : shareCohorts(
               getLivestockDispatchTable()?.[`${sourceCellId}:${good.name}`]?.observation?.cohortHeads,
-              dispatchedShare
+              // The ages of the animals the market took, when it took fewer than were offered.
+              (dispatchedShare * resolvedAmount) / amount
             ),
       goodId,
       units: resolvedAmount,
@@ -1804,7 +1815,9 @@ export class MarketsModule {
     // stock ran out (and whose recorded use fell to nothing) buys again. Below the value the market
     // holds back to the months of demand it can sell. Before the first raw-good pricing there is no
     // demand to cap by, so the start buys everything.
-    if (demandRecord && marketGood.price < baseValue) {
+    // At a port the foreign buyers take whatever wool the market does not use (docs/plan/wool-export.md).
+    const exportPort = good.name === EXPORTED_WOOL && this.woolExportPorts.has(market.i);
+    if (demandRecord && marketGood.price < baseValue && !exportPort) {
       // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
       // The families' spinning wheels want the wool their clothes and blankets went without; their
       // own draws are in the record, so a short month must not hold the next month's buying short.
@@ -1832,11 +1845,13 @@ export class MarketsModule {
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
     const terms = market.ruralPriceTerms?.[good.i];
-    const price = terms
+    const intakePrice = terms
       ? getRuralIntakePrice(good, baseValue, terms, Math.max(0, marketGood.stock) + bought)
       : marketGood.price > 0
         ? marketGood.price
         : baseValue;
+    // At a port the clip is bought for the foreign buyers' price, which the farms are paid on too.
+    const price = exportPort ? Math.max(intakePrice, getWoolExportPrice(market, good)) : intakePrice;
     const owed = rn(bought * price * FARMGATE_PRICE_SHARE, 2);
     if (treasury && owed > 0) {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
@@ -1847,6 +1862,43 @@ export class MarketsModule {
       if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
     }
     return bought;
+  }
+
+  /**
+   * Horses and the other live animals nobody eats are taken up to the months of demand the market can
+   * sell, at any price: taking every horse once the price reached the value filled the stock for the
+   * next month to send back. Their keepers bred no more foals than were wanted, so
+   * the rest are counted as unsold and never reach the market: herd sales had put 13 times the horses
+   * used into the stocks, holding the price at its floor (docs/plan/livestock-values-1300.md §7).
+   */
+  private takeUneatenLiveAnimals(
+    market: Market,
+    good: Good,
+    marketGood: Market["goods"][number],
+    offered: number
+  ): number {
+    const demand = market.rawGoodDemand?.[good.i];
+    if (demand === undefined) return offered;
+    const keep = demand * getMarketSettings().ruralGoodsStockMonths;
+    // Dealers keep no more than they can sell; the rest, years of unused horses in a save from before
+    // this rule, go back to the farms' work.
+    if (marketGood.stock > keep) {
+      recordGoodFlow({
+        direction: "sink",
+        category: "farmReturn",
+        goodId: good.i,
+        units: marketGood.stock - keep,
+        marketId: market.i
+      });
+      marketGood.stock = keep;
+    }
+    const room = Math.max(0, keep - Math.max(0, marketGood.stock));
+    const taken = Math.min(offered, room);
+    if (taken < offered) {
+      market.unsoldRuralGoods ??= {};
+      market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - taken, 4);
+    }
+    return taken;
   }
 
   private addRuralGoodTotal(
@@ -1927,6 +1979,7 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
 
+    const woolExportPorts = getWoolExportPortIds();
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
       const textileOrders = getTextileMarketOrders(market);
@@ -1999,7 +2052,11 @@ export class MarketsModule {
         market.rawGoodDemand[good.i] = rn(demand, 4);
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, demand];
-        const floor = getPriceFloor(good, baseValue);
+        // The foreign buyers' price holds the ports' wool up (docs/plan/wool-export.md).
+        const floor =
+          shornGood && woolExportPorts.has(market.i)
+            ? Math.max(getPriceFloor(good, baseValue), getWoolExportPrice(market, good))
+            : getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
         const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
@@ -4056,6 +4113,27 @@ export function getWoolDealerRoom(markets: readonly Market[]): Map<number, numbe
     if (others > 0) room.set(market.i, Math.min(left, (others * left) / unsold));
   }
   return room;
+}
+
+/** Months of their homes' wool need the farm families keep from a clip shorn once a year. */
+export const HOME_WOOL_KEEP_MONTHS = 12;
+
+/**
+ * Keeps the farm families' own wool from the clip before any is offered to the market, up to a year of
+ * their homes' need, and returns the rest (docs/plan/wool-export.md §6). They spun their own sheep's
+ * wool; selling it all and buying it back put every rise in its price on the homes' clothes.
+ */
+export function keepHomeWool(market: Market, amount: number): number {
+  const need = Math.max(0, market.ruralTextileProduction?.woolNeedLots ?? 0) * HOME_WOOL_KEEP_MONTHS;
+  const kept = Math.min(amount, Math.max(0, need - Math.max(0, market.homeWoolStock ?? 0)));
+  if (!(kept > 0)) return amount;
+  market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;
+  return amount - kept;
+}
+
+/** Live animals kept for work, war or company, not for meat (no "food" tag). */
+function isUneatenLiveAnimal(good: Good): boolean {
+  return good.tags.includes("liveAnimal") && !good.tags.includes("food");
 }
 
 function isFarmgatePaidRuralGood(good: Good): boolean {

@@ -215,6 +215,7 @@ const STOCK_FIELDS = [
 export function absorbMarketHoldings(from: Market, into: Market): void {
   if (from.marketTreasury) mergeTreasury(from.marketTreasury, into);
   if (from.gardenFlaxStock) into.gardenFlaxStock = (into.gardenFlaxStock ?? 0) + from.gardenFlaxStock;
+  if (from.homeWoolStock) into.homeWoolStock = (into.homeWoolStock ?? 0) + from.homeWoolStock;
   // What `into` and `from` owed each other is now owed to itself.
   delete into.marketTreasury?.tradePayables?.[String(from.i)];
   delete into.marketTreasury?.tradePayables?.[String(into.i)];
