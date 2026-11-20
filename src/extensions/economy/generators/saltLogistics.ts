@@ -1,3 +1,4 @@
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import {
   getGoods,
@@ -114,8 +115,13 @@ function repayRuralSaltReceivable(market: Market, allowance: number): number {
 
 const SALTWORK_ANNUAL_CAPACITY_BAGS = 900;
 const SALTWORK_OPERATING_RESERVE = 1.15;
-/** City markets keep a small physical reserve without turning Salt into an infinite stockpile. */
-const SALT_MARKET_RESERVE_MONTHS = 3;
+/**
+ * Months of their need the markets keep in salt (setting `saltReserveMonths`): the summer's salt from
+ * the pans has to carry the winter (docs/plan/salt-season-trade.md §3.2).
+ */
+function saltReserveMonths(): number {
+  return getMarketSettings().saltReserveMonths;
+}
 const PRODUCTION_CYCLE_DAYS = 30;
 
 type MarketDemand = {
@@ -309,7 +315,7 @@ export function seedWorldBirthSaltStock(): void {
     for (const demand of demands)
       needByMarket.set(demand.market.i, (needByMarket.get(demand.market.i) ?? 0) + demand.provisionBags);
   for (const market of getMarkets()) {
-    const reserve = (needByMarket.get(market.i) ?? 0) * SALT_MARKET_RESERVE_MONTHS;
+    const reserve = (needByMarket.get(market.i) ?? 0) * saltReserveMonths();
     if (!(reserve > 0)) continue;
     const good = getMarketGood(market, salt.i, salt.value);
     good.stock = rn(Math.max(good.stock, reserve), 4);
@@ -527,6 +533,7 @@ export class SaltLogisticsModule {
 
     for (const operation of operations) {
       operation.monthlyOutputBags = 0;
+      operation.monthlyLimitBags = { ordered: 0, capacity: 0, buyerCash: 0, ownerCash: 0, labour: 0, fuel: 0 };
     }
 
     const ledgers: StateSaltLedger[] = [];
@@ -570,17 +577,38 @@ export class SaltLogisticsModule {
     for (const market of getMarkets()) {
       const need = (pricedNeedBagsById.get(market.i) ?? 0) + (livestockNeedBagsById.get(market.i) ?? 0);
       pricedNeedBagsById.set(market.i, need);
-      marketReserveBagsById.set(market.i, need * SALT_MARKET_RESERVE_MONTHS);
+      marketReserveBagsById.set(market.i, need * saltReserveMonths());
       const allowance = getRuralHouseholdWealth(market) * SALT_LIVESTOCK_CASH_SHARE;
       livestockAllowanceByMarket.set(market.i, Math.max(0, allowance - repayRuralSaltReceivable(market, allowance)));
     }
     // Secure each salt-producing state's domestic reserve before landlocked buyers enter the same
     // merchant pool. This makes foreign Salt an actual surplus purchase rather than an implicit levy.
+    // Producers go from the best supplied this month (capacity over need) down, and a state buys abroad
+    // only from states already served, so it never takes salt a producer still needs for its own
+    // (docs/plan/salt-season-trade.md §3.1).
+    const monthCapacityByStateId = new Map<number, number>();
+    for (const operation of operations)
+      if (operation.active)
+        monthCapacityByStateId.set(
+          operation.stateId,
+          (monthCapacityByStateId.get(operation.stateId) ?? 0) + (remainingCapacityBySaltworksId.get(operation.i) ?? 0)
+        );
+    const supplyRatio = (stateId: number) => {
+      const need = (demandsByStateId.get(stateId) ?? []).reduce((sum, demand) => sum + demand.provisionBags, 0);
+      return (monthCapacityByStateId.get(stateId) ?? 0) / Math.max(1e-9, need);
+    };
     const stateIds = [...demandsByStateId.keys()].sort((left, right) => {
       const leftProduces = operations.some(operation => operation.active && operation.stateId === left);
       const rightProduces = operations.some(operation => operation.active && operation.stateId === right);
-      return Number(left === 0) - Number(right === 0) || Number(rightProduces) - Number(leftProduces) || left - right;
+      return (
+        Number(left === 0) - Number(right === 0) ||
+        Number(rightProduces) - Number(leftProduces) ||
+        supplyRatio(right) - supplyRatio(left) ||
+        left - right
+      );
     });
+    const servedStateIds = new Set<number>();
+    const importsShortfall = getMarketSettings().saltImports === "shortfall";
     for (const market of getMarkets()) {
       priceSalt(market, salt, pricedNeedBagsById.get(market.i) ?? 0);
       const price = Math.max(0.0001, market.goods[salt.i]?.price ?? salt.value);
@@ -643,7 +671,7 @@ export class SaltLogisticsModule {
       for (const demand of demands) {
         const destinationGood = getMarketGood(demand.market, salt.i, salt.value);
         const needBags = demand.householdBags + demand.processingBags + demand.livestockBags;
-        const reserveBags = needBags * SALT_MARKET_RESERVE_MONTHS;
+        const reserveBags = needBags * saltReserveMonths();
         const inboundBags = inboundBagsByMarketId.get(demand.market.i) ?? 0;
         // A market split between states is stocked by each for its own people: each counts only its
         // share of the stock, or every state would count the whole shelf as its own reserve.
@@ -653,26 +681,32 @@ export class SaltLogisticsModule {
           demand.householdBags + demand.livestockBags + reserveBags - destinationGood.stock * stockShare - inboundBags
         );
         // Neutral households can use existing local retail stock, but do not order state-funded cargo.
-        const supplierOperations = (
-          stateId === 0
-            ? []
-            : stateOperations.length
-              ? stateOperations
-              : operations.filter(
-                  operation =>
-                    operation.active &&
-                    operation.stateId !== stateId &&
-                    getWorldContext().pack.states[operation.stateId]?.i &&
-                    !getWorldContext().pack.states[operation.stateId].removed
-                )
-        ).toSorted((left, right) => {
+        const byTravel = (left: Saltworks, right: Saltworks) => {
           const leftMarket = marketsById.get(left.marketId);
           const rightMarket = marketsById.get(right.marketId);
           return (
             marketTravelDays(leftMarket ?? demand.market, demand.market) -
               marketTravelDays(rightMarket ?? demand.market, demand.market) || left.i - right.i
           );
-        });
+        };
+        const foreignOperations = () =>
+          operations
+            .filter(
+              operation =>
+                operation.active &&
+                operation.stateId !== stateId &&
+                getWorldContext().pack.states[operation.stateId]?.i &&
+                !getWorldContext().pack.states[operation.stateId].removed &&
+                (!importsShortfall || !stateOperations.length || servedStateIds.has(operation.stateId))
+            )
+            .toSorted(byTravel);
+        // Own works first; abroad when there are none, or for the shortfall with `saltImports` shortfall.
+        const supplierOperations =
+          stateId === 0
+            ? []
+            : !stateOperations.length
+              ? foreignOperations()
+              : [...stateOperations.toSorted(byTravel), ...(importsShortfall ? foreignOperations() : [])];
 
         // First release historical surplus. A source market retains its own reserve, so rebalancing old
         // stock cannot starve the city that hosts a saltworks or export a producer state's ration.
@@ -745,6 +779,13 @@ export class SaltLogisticsModule {
             stockShare
           );
           const cashLimit = (cash + credit) / (quote + freight);
+          const limits = operation.monthlyLimitBags;
+          const afterCapacity = Math.min(remaining, remainingCapacity);
+          if (limits) {
+            limits.ordered += remaining;
+            limits.capacity += remaining - afterCapacity;
+            limits.buyerCash += afterCapacity - Math.min(afterCapacity, cashLimit);
+          }
           const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit));
           if (output <= 0) continue;
           const payment = paySaltWholesale(
@@ -940,6 +981,7 @@ export class SaltLogisticsModule {
         inTransitBags: rn(inTransit, 4),
         saltworksIds: stateOperations.map(operation => operation.i)
       });
+      servedStateIds.add(stateId);
     }
     for (const ledger of ledgers) {
       ledger.monthlyImportsPaid = rn(

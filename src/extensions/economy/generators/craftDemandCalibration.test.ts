@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   calibratedReserveFactor,
   consumerCoverageForCategory,
   domainShare,
   GOOD_DEMAND_CALIBRATION,
+  getAnnualLotsPerTownPerson,
   getCalibratedMonthlyLots,
   getGoodDemandCalibration,
   laborPointsForLots,
@@ -115,5 +117,20 @@ describe("craftDemandCalibration", () => {
     const on = recipesForIndustrialDemand(beer, true, recipe => Object.values(recipe).reduce((sum, n) => sum + n, 0));
     expect(on).toHaveLength(1);
     expect(on[0]?.[2]).toBe(0.08);
+  });
+
+  it("sets the towns' Tools floor and its forging charcoal from townToolsKgPerPerson", () => {
+    const tools = getGoodDemandCalibration("Tools")!;
+    const charcoal = getGoodDemandCalibration("Charcoal")!;
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townToolsKgPerPerson: 10 });
+      expect(getAnnualLotsPerTownPerson(tools)).toBeCloseTo(0.02);
+      expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.0232);
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townToolsKgPerPerson: 1.4 });
+      expect(getAnnualLotsPerTownPerson(tools)).toBeCloseTo(0.0028);
+      expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.006);
+    } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
   });
 });

@@ -127,15 +127,17 @@ export function createSaltProductionBudget() {
         ...fuels.filter(fuel => fuel.stock > 0).map(fuel => fuel.costPerBag)
       );
       const cashLimit = Math.max(0, saltOwnerCash(operation) - 0.02) / Math.max(1e-12, wagesPerBag + fundedFuelPerBag);
-      const output = Math.max(
-        0,
-        Math.min(
-          requestedBags,
-          cashLimit,
-          availablePoints / pointsPerBag,
-          fuelPerBag > 0 ? fuels.reduce((sum, fuel) => sum + fuel.stock / fuel.unitsPerBag, 0) : Infinity
-        )
-      );
+      const labourLimit = availablePoints / pointsPerBag;
+      const fuelLimit = fuelPerBag > 0 ? fuels.reduce((sum, fuel) => sum + fuel.stock / fuel.unitsPerBag, 0) : Infinity;
+      const output = Math.max(0, Math.min(requestedBags, cashLimit, labourLimit, fuelLimit));
+      const limits = operation.monthlyLimitBags;
+      if (limits && requestedBags > 0) {
+        const afterCash = Math.min(requestedBags, cashLimit);
+        const afterLabour = Math.min(afterCash, labourLimit);
+        limits.ownerCash += requestedBags - afterCash;
+        limits.labour += afterCash - afterLabour;
+        limits.fuel += afterLabour - Math.min(afterLabour, fuelLimit);
+      }
       if (!(output > 0)) return 0;
       const wages = saltInvoice(output * wagesPerBag);
       // Each fuel its price share of the bags first (fuelChoice priceShare), then the cheaper fuel

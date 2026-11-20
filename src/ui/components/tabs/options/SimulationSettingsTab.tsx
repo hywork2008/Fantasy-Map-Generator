@@ -114,6 +114,8 @@ import {
   type RuralRestDaysMode,
   type RuralTownSpendingMode,
   type RuralWorkYearMode,
+  SALT_IMPORT_MODES,
+  type SaltImportMode,
   STATE_BUDGET_INCOME_MODES,
   STATE_RESERVE_FLOOR_MODES,
   type StateBudgetIncomeMode,
@@ -1036,6 +1038,59 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.ruralImputedRent.step}
                 value={marketSettings.ruralImputedRent}
                 onChange={v => updateMarketSetting("ruralImputedRent", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townToolsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townToolsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townToolsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townToolsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townToolsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townToolsKgPerPerson.step}
+                value={marketSettings.townToolsKgPerPerson}
+                onChange={v => updateMarketSetting("townToolsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltImportsTip")}>
+            <td />
+            <td>
+              <label htmlFor="saltImports">{t("simulation.saltImports")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="saltImports"
+                value={marketSettings.saltImports}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      saltImports: e.target.value as SaltImportMode
+                    })
+                  )
+                }
+              >
+                {SALT_IMPORT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.saltImports_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.saltReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltReserveMonths"
+                min={MARKET_SETTING_LIMITS.saltReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.saltReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.saltReserveMonths.step}
+                value={marketSettings.saltReserveMonths}
+                onChange={v => updateMarketSetting("saltReserveMonths", v)}
               />
             </td>
           </tr>

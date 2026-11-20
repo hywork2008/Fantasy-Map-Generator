@@ -117,10 +117,13 @@ function setUpWorld(): void {
 
 describe("SaltLogisticsModule", () => {
   beforeEach(() => {
+    // The mechanics below were written for the three months' reserve and imports only without works.
+    setMarketSettings({ saltReserveMonths: 3, saltImports: "withoutWorks" });
     initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
     setUpWorld();
   });
   afterEach(() => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     clearCharactersContext();
     clearNobilityContext();
     setGoodFlowObserver(null);
@@ -845,6 +848,23 @@ describe("SaltLogisticsModule", () => {
     const importerLedger = getStateSaltLedgers().find(ledger => ledger.stateId === 2);
     expect(importerLedger).toMatchObject({ monthlyOutputBags: 0 });
     expect(importerLedger?.monthlyImportedBags ?? 0).toBeGreaterThan(0);
+  });
+
+  it("buys a producing state's shortfall from a state already served, with saltImports shortfall", () => {
+    const shortStateImports = (saltImports: "shortfall" | "withoutWorks") => {
+      setSaltShipments([]);
+      setMarketSettings({ saltImports });
+      SaltLogistics.generate();
+      // North holds its reserve and orders only the month's need; South starts empty, so its reserve
+      // order exceeds its own works' monthly capacity.
+      getMarkets()[0].goods[1] = { stock: 300, price: 1 };
+      getMarkets()[1].goods[1] = { stock: 0, price: 1 };
+      SaltLogistics.settleMonth();
+      return getSaltShipments().filter(shipment => shipment.exporterStateId === 1 && shipment.importerStateId === 2);
+    };
+    expect(shortStateImports("withoutWorks")).toHaveLength(0);
+    setUpWorld();
+    expect(shortStateImports("shortfall").length).toBeGreaterThan(0);
   });
 
   it("keeps cargo in transit until its travel time elapses", () => {

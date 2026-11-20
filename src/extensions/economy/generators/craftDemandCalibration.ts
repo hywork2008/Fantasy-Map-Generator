@@ -4,6 +4,7 @@
  */
 
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "../../../generators/settlementClearance";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
@@ -306,7 +307,10 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     fixtureLotsPerMonth: 15,
     laborPointsPerLotAtDefaultRate: 0.00252,
     residualWeight: 0,
-    sources: ["0.02 set/person/year replacement"]
+    sources: [
+      "0.02 set/person/year replacement, authored before a set weighed 500 kg",
+      "overridden by townToolsKgPerPerson ÷ TOOLS_KG_PER_SET (docs/plan/tools-iron-1300.md)"
+    ]
   },
   {
     goodName: "Arms",
@@ -693,11 +697,25 @@ export function laborPointsForLots(goodName: string, lots: number, populationRat
  * A per-head floor's lots a year for each town person: footwear and leather goods for everyone
  * count the town's share of its market's countryside too (docs/plan/leather-uses.md §4.1).
  */
+/** Kilograms of tools in a set: the recipe's half tonne of Iron Ingot (docs/plan/goods-physical-units.md). */
+export const TOOLS_KG_PER_SET = 500;
+/** Tools sets a person a year in the Charcoal floor's authored 0.0232 sacks (one sack a set). */
+const CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS = 0.02;
+
+/** Sets of Tools a town person wears out a year (setting `townToolsKgPerPerson`, docs/plan/tools-iron-1300.md). */
+export function getTownToolsSetsPerPerson(): number {
+  return getMarketSettings().townToolsKgPerPerson / TOOLS_KG_PER_SET;
+}
+
 export function getAnnualLotsPerTownPerson(
   row: Pick<GoodDemandCalibrationRow, "goodName" | "annualLotsPerPerson">,
   market?: Pick<Market, "i">
 ): number | undefined {
   if (row.annualLotsPerPerson == null) return undefined;
+  if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
+  // The towns' forging fuel follows their Tools floor, a sack a set.
+  if (row.goodName === "Charcoal")
+    return Math.max(0, row.annualLotsPerPerson - CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS + getTownToolsSetsPerPerson());
   if (!isCountrysideGood(row.goodName)) return row.annualLotsPerPerson;
   return (getCountrysideAnnualLotsPerPerson(row.goodName) ?? 0) * getMarketBuyerFactor(market);
 }

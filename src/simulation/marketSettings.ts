@@ -81,6 +81,14 @@ export const FOOTWEAR_DEMAND_MODES = ["everyone", "townsOnly"] as const;
 export type FootwearDemandMode = (typeof FOOTWEAR_DEMAND_MODES)[number];
 
 /**
+ * Where a state's markets buy the salt its own saltworks cannot make (docs/plan/salt-season-trade.md):
+ * `shortfall` from the works of states that have already met their own needs this month;
+ * `withoutWorks` only states with no saltworks of their own buy abroad, as before.
+ */
+export const SALT_IMPORT_MODES = ["shortfall", "withoutWorks"] as const;
+export type SaltImportMode = (typeof SALT_IMPORT_MODES)[number];
+
+/**
  * Base values of Boots, Leather Goods and Candles: `historical` against grain and the medieval
  * prices; `legacy` the authored values (docs/plan/household-goods-values.md §5).
  */
@@ -223,6 +231,11 @@ export type MarketSettings = {
   ruralTownServices: number;
   /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
   ruralImputedRent: number;
+  /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
+  townToolsKgPerPerson: number;
+  saltImports: SaltImportMode;
+  /** Months of their need the markets keep in salt: the salt pans stand idle about seven months a year. */
+  saltReserveMonths: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -423,6 +436,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
   ruralImputedRent: 0.1,
+  townToolsKgPerPerson: 1.4,
+  saltImports: "shortfall",
+  saltReserveMonths: 7,
   footwearDemand: "everyone",
   footwearPairsPerPerson: 1,
   leatherGoodsShare: 0.5,
@@ -549,6 +565,8 @@ export const MARKET_SETTING_LIMITS = {
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
+  townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
+  saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -642,6 +660,9 @@ const ruralTownSpendingMode = (value: unknown): RuralTownSpendingMode =>
   RURAL_TOWN_SPENDING_MODES.includes(value as RuralTownSpendingMode)
     ? (value as RuralTownSpendingMode)
     : DEFAULT_MARKET_SETTINGS.ruralTownSpending;
+
+const saltImportMode = (value: unknown): SaltImportMode =>
+  SALT_IMPORT_MODES.includes(value as SaltImportMode) ? (value as SaltImportMode) : DEFAULT_MARKET_SETTINGS.saltImports;
 
 const footwearDemandMode = (value: unknown): FootwearDemandMode =>
   FOOTWEAR_DEMAND_MODES.includes(value as FootwearDemandMode)
@@ -839,6 +860,9 @@ export function getMarketSettings(): MarketSettings {
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
+    townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
+    saltImports: saltImportMode(parsed.saltImports),
+    saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -967,6 +991,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
+    townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
+    saltImports: saltImportMode(next.saltImports),
+    saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),

@@ -30,7 +30,22 @@ export interface Saltworks {
   monthlyFuelPaid?: number;
   monthlyWholesaleReceived?: number;
   monthlyFreightPaid?: number;
+  /**
+   * Diagnostics: bags this month's orders asked of the works, and the bags each limit held back, in
+   * the order applied (capacity, the buyers' cash and credit, the owner's cash, labour, fuel). An
+   * order passed on to the next works counts again there.
+   */
+  monthlyLimitBags?: SaltworksLimitBags;
   active: boolean;
+}
+
+export interface SaltworksLimitBags {
+  ordered: number;
+  capacity: number;
+  buyerCash: number;
+  ownerCash: number;
+  labour: number;
+  fuel: number;
 }
 
 /** A wholesale shipment from a state saltworks to a city market. */
