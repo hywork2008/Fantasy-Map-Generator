@@ -45,6 +45,20 @@ export interface Market {
   saltLandedUnitCost?: number;
   /** Prior interval's actual processing inputs, used only as a replenishment forecast. */
   saltProcessingForecastBags?: number;
+  /**
+   * Diagnostics of the month's Salt wholesale order, counted once per market however many works it
+   * tries: the bags ordered (need and reserve), made for it, left unmade for want of the buyer's cash
+   * and credit while capacity remained, and the cash and credit it had when it first ordered. `needBags`
+   * is the month's priced need (people, herds, processing) the Salt price is set from.
+   */
+  saltOrderLimit?: {
+    needBags: number;
+    orderedBags: number;
+    filledBags: number;
+    buyerCashBags: number;
+    cash: number;
+    credit: number;
+  };
   /** Town hearth ash bought for the market and its monthly Ash use (hearthAsh.ts). */
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */

@@ -3,7 +3,8 @@ import json
 import statistics
 import sys
 
-RAW = "docs/analytics/raw/salt-iron-price-20261120/"
+import os
+RAW = os.environ.get("RAW", "docs/analytics/raw/salt-iron-price-20261120/")
 WHEAT_D_PER_KG = 0.265
 GRAIN_KG = json.load(open("docs/analytics/prices-1300-20261119/measures.json"))["Grain"]["kg"]
 SOURCE = (0.28, 0.55)  # wheat kg per kg of salt, Rogers Table II (meat-salt-iron-wood-1300-20261120.md)

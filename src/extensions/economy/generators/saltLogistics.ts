@@ -25,7 +25,7 @@ import {
   paySaltWholesale,
   priceSalt,
   repaySaltPayables,
-  SALT_CREDIT_MONTHS,
+  SALT_LIVESTOCK_CREDIT_MONTHS,
   saltCreditRoom,
   saltFreightPerBag,
   saltInvoice,
@@ -497,6 +497,7 @@ export class SaltLogisticsModule {
     for (const market of getMarkets()) {
       market.saltProcessingForecastBags = Math.max(0, market.saltProcessingInputBags ?? 0);
       market.saltProcessingInputBags = 0;
+      delete market.saltOrderLimit;
     }
     const marketsById = new Map(getMarkets().map(market => [market.i, market]));
     const committedCash = getOpenAccountCommitments();
@@ -611,12 +612,20 @@ export class SaltLogisticsModule {
     const importsShortfall = getMarketSettings().saltImports === "shortfall";
     for (const market of getMarkets()) {
       priceSalt(market, salt, pricedNeedBagsById.get(market.i) ?? 0);
+      market.saltOrderLimit = {
+        needBags: pricedNeedBagsById.get(market.i) ?? 0,
+        orderedBags: 0,
+        filledBags: 0,
+        buyerCashBags: 0,
+        cash: 0,
+        credit: 0
+      };
       const price = Math.max(0.0001, market.goods[salt.i]?.price ?? salt.value);
       livestockCreditRoomByMarket.set(
         market.i,
         Math.max(
           0,
-          (livestockNeedBagsById.get(market.i) ?? 0) * price * SALT_CREDIT_MONTHS -
+          (livestockNeedBagsById.get(market.i) ?? 0) * price * SALT_LIVESTOCK_CREDIT_MONTHS -
             (market.marketTreasury?.ruralSaltReceivable ?? 0)
         )
       );
@@ -759,6 +768,17 @@ export class SaltLogisticsModule {
         // Make only the shortfall that existing domestic stock could not cover, limited by each
         // saltwork's sustainable monthly capacity. This is what prevents unused preservation capacity
         // from accumulating indefinitely at the origin market.
+        demand.market.saltOrderLimit ??= {
+          needBags: 0,
+          orderedBags: 0,
+          filledBags: 0,
+          buyerCashBags: 0,
+          cash: 0,
+          credit: 0
+        };
+        const orderLimit = demand.market.saltOrderLimit;
+        const orderedBags = remaining;
+        let firstQuote = true;
         for (const operation of supplierOperations) {
           if (remaining <= 0) break;
           const source = marketsById.get(operation.marketId);
@@ -779,6 +799,11 @@ export class SaltLogisticsModule {
             stockShare
           );
           const cashLimit = (cash + credit) / (quote + freight);
+          if (firstQuote) {
+            orderLimit.cash += cash;
+            orderLimit.credit += credit;
+            firstQuote = false;
+          }
           const limits = operation.monthlyLimitBags;
           const afterCapacity = Math.min(remaining, remainingCapacity);
           if (limits) {
@@ -840,6 +865,15 @@ export class SaltLogisticsModule {
           else inboundBagsByMarketId.set(demand.market.i, (inboundBagsByMarketId.get(demand.market.i) ?? 0) + output);
           shipments.push(shipment);
           dispatchedShipmentIds.add(shipment.i);
+        }
+        if (orderedBags > 0) {
+          const capacityLeft = supplierOperations.reduce(
+            (sum, operation) => sum + (remainingCapacityBySaltworksId.get(operation.i) ?? 0),
+            0
+          );
+          orderLimit.orderedBags += orderedBags;
+          orderLimit.filledBags += orderedBags - Math.max(0, remaining);
+          orderLimit.buyerCashBags += Math.min(Math.max(0, remaining), capacityLeft);
         }
 
         const purchase = buyHouseholdSalt(

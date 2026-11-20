@@ -26,7 +26,7 @@
 | 貨幣の量 | 1300年の史料が無い | 史料を探すか、許容 | [per-capita-income-scale.md](per-capita-income-scale.md) §5.3 |
 | 肉 | 0.88〜1.16 | 幅に入る（2026-11-20） | [meat-salt-iron-wood-1300-20261120.md](../analytics/meat-salt-iron-wood-1300-20261120.md) |
 | 鉄 | 値段1.68〜1.82（値は0.78〜0.84。前は2.32〜2.51） | 幅に入る（2026-11-20、町の道具の目標を1300年から出し直した） | [salt-iron-price-20261120.md](../analytics/salt-iron-price-20261120.md) §5、[tools-iron-1300.md](tools-iron-1300.md) |
-| 塩 | 値段1.08〜2.12（値は0.46〜0.90。前は1.83〜3.58） | 境目（上の端は1ブッシェル36 kg（モデルの値）の側で2を少し超える。不足の輸入と7か月の備え（salt-season-trade.md）で冬の不足は年41.5万袋から8.6万袋になったが、値段はなお値の1.7〜2.2倍。夏に買い手の現金と掛けが止める量が増えた） | [salt-iron-price-20261120.md](../analytics/salt-iron-price-20261120.md) §2・§7 |
+| 塩 | 値段0.78〜1.53（値は0.46〜0.90。前は1.83〜3.58） | 幅に入る（不足の輸入・9か月の備え・7か月の掛け。salt-season-trade.md・salt-credit-reserve.md。1ブッシェルの重さはモデルの値） | [salt-iron-price-20261120.md](../analytics/salt-iron-price-20261120.md) §7・[salt-credit-20261120.md](../analytics/salt-credit-20261120.md) §5 |
 | 薪 | 値段0.05〜0.68（値は0.14〜1.85） | 幅の外（値段が値の約0.3、そだの重さはモデルの値） | 同上 |
 
 ## 3. 後に回したもの

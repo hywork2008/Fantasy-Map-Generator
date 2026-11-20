@@ -234,8 +234,10 @@ export type MarketSettings = {
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
   townToolsKgPerPerson: number;
   saltImports: SaltImportMode;
-  /** Months of their need the markets keep in salt: the salt pans stand idle about seven months a year. */
+  /** Months of their need the markets keep in salt: the summer's pans must carry them from October to June. */
   saltReserveMonths: number;
+  /** Months of their salt need the saltworks sell a market on credit, so summer orders can lay in the reserve. */
+  saltCreditMonths: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -438,7 +440,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralImputedRent: 0.1,
   townToolsKgPerPerson: 1.4,
   saltImports: "shortfall",
-  saltReserveMonths: 7,
+  saltReserveMonths: 9,
+  saltCreditMonths: 7,
   footwearDemand: "everyone",
   footwearPairsPerPerson: 1,
   leatherGoodsShare: 0.5,
@@ -567,6 +570,7 @@ export const MARKET_SETTING_LIMITS = {
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
+  saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -863,6 +867,7 @@ export function getMarketSettings(): MarketSettings {
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
+    saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -994,6 +999,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
+    saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),

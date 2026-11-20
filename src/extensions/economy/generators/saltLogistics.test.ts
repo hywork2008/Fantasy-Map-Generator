@@ -117,8 +117,8 @@ function setUpWorld(): void {
 
 describe("SaltLogisticsModule", () => {
   beforeEach(() => {
-    // The mechanics below were written for the three months' reserve and imports only without works.
-    setMarketSettings({ saltReserveMonths: 3, saltImports: "withoutWorks" });
+    // The mechanics below were written for three months of reserve and credit, and imports only without works.
+    setMarketSettings({ saltReserveMonths: 3, saltImports: "withoutWorks", saltCreditMonths: 3 });
     initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
     setUpWorld();
   });
@@ -865,6 +865,14 @@ describe("SaltLogisticsModule", () => {
     expect(shortStateImports("withoutWorks")).toHaveLength(0);
     setUpWorld();
     expect(shortStateImports("shortfall").length).toBeGreaterThan(0);
+  });
+
+  it("sells a market Salt on credit up to saltCreditMonths of its provision, less what it owes", () => {
+    const market = getMarkets()[0];
+    market.marketTreasury!.saltPayables = { 1: 4 };
+    expect(saltCreditRoom(market, 10)).toBe(26);
+    setMarketSettings({ saltCreditMonths: 7 });
+    expect(saltCreditRoom(market, 10)).toBe(66);
   });
 
   it("keeps cargo in transit until its travel time elapses", () => {
