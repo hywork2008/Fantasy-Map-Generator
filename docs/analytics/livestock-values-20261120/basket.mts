@@ -36,6 +36,7 @@ import { getOrCreateFaunaStockTable } from "../../../src/extensions/economy/cont
 import { LIVESTOCK_1300_VALUE_CHANGES } from "../../../src/extensions/economy/generators/goods-generator";
 import { getRuralImputedRent, getServiceIncome, type PurseFlowRow } from "../../../src/extensions/economy/generators/gdpAccounts";
 import { getUrbanCraftCapacityRecords } from "../../../src/extensions/economy/generators/urbanCraftCapacity";
+import { scaleMoney } from "../money-1300-20261121/scaleMoney.mts";
 
 const [input, output, monthsArg] = process.argv.slice(2);
 let fiscalReportsSeen = 0;
@@ -46,6 +47,8 @@ applyConflictAutonomyFromEnv();
 await host.prepare();
 const settings = JSON.parse(process.env.FMG_SETTINGS ?? "{}");
 setMarketSettings(settings);
+// Money-stock trial (docs/analytics/money-1300-20261121.md §5): FMG_MONEY_SCALE multiplies every holder's coin once.
+if (process.env.FMG_MONEY_SCALE) scaleMoney(Number(process.env.FMG_MONEY_SCALE));
 if (process.env.LIVESTOCK_VALUES === "legacy")
   for (const g of getGoods()) {
     const change = LIVESTOCK_1300_VALUE_CHANGES[g.name];
