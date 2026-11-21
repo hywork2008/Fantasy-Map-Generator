@@ -313,6 +313,14 @@ export type MarketSettings = {
   householdGoodValues: HouseholdGoodValueMode;
   /** Kilograms of tallow the curriers stuff into a hide of shoe, leather-goods and harness leather; 0 none. */
   curryingTallowKgPerHide: number;
+  /** Rendered tallow a slaughtered cow, sheep or goat gives, as a share of its live weight. */
+  tallowLiveWeightShare: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter to salve a sheep; 0 none. */
+  sheepSalveTallowKg: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter to grease the carts of a horse; 0 none. */
+  cartGreaseTallowKg: number;
+  /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
+  byproductPriceStockMonths: number;
   byproductExport: ByproductExportMode;
   /** Months of its own use of hides and tallow a port market keeps before selling the rest off the map. */
   byproductExportReserveMonths: number;
@@ -483,6 +491,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralShoemakersPerThousand: 2,
   householdGoodValues: "historical",
   curryingTallowKgPerHide: 2,
+  tallowLiveWeightShare: 0.029,
+  sheepSalveTallowKg: 0.03,
+  cartGreaseTallowKg: 1,
+  byproductPriceStockMonths: 6,
   byproductExport: "staple",
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
@@ -592,6 +604,10 @@ export const MARKET_SETTING_LIMITS = {
   waxKeepMonths: { min: 0, max: 60, step: 1 },
   waxTitheRate: { min: 0, max: 0.5, step: 0.01 },
   curryingTallowKgPerHide: { min: 0, max: 6, step: 0.25 },
+  tallowLiveWeightShare: { min: 0, max: 0.06, step: 0.001 },
+  sheepSalveTallowKg: { min: 0, max: 0.2, step: 0.01 },
+  cartGreaseTallowKg: { min: 0, max: 5, step: 0.1 },
+  byproductPriceStockMonths: { min: 1, max: 24, step: 1 },
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
   byproductExportShare: { min: 0, max: 1, step: 0.05 },
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
@@ -909,6 +925,10 @@ export function getMarketSettings(): MarketSettings {
     ruralShoemakersPerThousand: clamp("ruralShoemakersPerThousand", parsed.ruralShoemakersPerThousand),
     householdGoodValues: householdGoodValueMode(parsed.householdGoodValues),
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", parsed.curryingTallowKgPerHide),
+    tallowLiveWeightShare: clamp("tallowLiveWeightShare", parsed.tallowLiveWeightShare),
+    sheepSalveTallowKg: clamp("sheepSalveTallowKg", parsed.sheepSalveTallowKg),
+    cartGreaseTallowKg: clamp("cartGreaseTallowKg", parsed.cartGreaseTallowKg),
+    byproductPriceStockMonths: clamp("byproductPriceStockMonths", parsed.byproductPriceStockMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
     beeswaxExport: byproductExportMode(parsed.beeswaxExport, "beeswaxExport"),
     woolExport: byproductExportMode(parsed.woolExport, "woolExport"),
@@ -1041,6 +1061,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralShoemakersPerThousand: clamp("ruralShoemakersPerThousand", next.ruralShoemakersPerThousand),
     householdGoodValues: householdGoodValueMode(next.householdGoodValues),
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", next.curryingTallowKgPerHide),
+    tallowLiveWeightShare: clamp("tallowLiveWeightShare", next.tallowLiveWeightShare),
+    sheepSalveTallowKg: clamp("sheepSalveTallowKg", next.sheepSalveTallowKg),
+    cartGreaseTallowKg: clamp("cartGreaseTallowKg", next.cartGreaseTallowKg),
+    byproductPriceStockMonths: clamp("byproductPriceStockMonths", next.byproductPriceStockMonths),
     byproductExport: byproductExportMode(next.byproductExport),
     beeswaxExport: byproductExportMode(next.beeswaxExport, "beeswaxExport"),
     woolExport: byproductExportMode(next.woolExport, "woolExport"),

@@ -2005,7 +2005,10 @@ export class MarketsModule {
         if (townTargets && isStockPricedByproduct(good)) {
           const marketGood = this.getMarketGood(market, good);
           const baseValue = good.value * priceLevel;
-          const demand = townTargets.get(market.i)?.get(good.i) ?? 0;
+          // A slaughter by-product keeps months of use in stock before it spoils or ships, so its price
+          // compares the stock with that many months (docs/plan/tallow-supply-and-farm-uses.md §7).
+          const months = SLAUGHTER_BYPRODUCTS.has(good.name) ? getMarketSettings().byproductPriceStockMonths : 1;
+          const demand = (townTargets.get(market.i)?.get(good.i) ?? 0) * months;
           market.ruralPriceTerms[good.i] = [0, baseValue, demand];
           const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
           const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;

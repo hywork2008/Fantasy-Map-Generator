@@ -1884,6 +1884,62 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.tallowLiveWeightShareTip")}>
+            <td />
+            <td>{t("simulation.tallowLiveWeightShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tallowLiveWeightShare"
+                min={MARKET_SETTING_LIMITS.tallowLiveWeightShare.min}
+                max={MARKET_SETTING_LIMITS.tallowLiveWeightShare.max}
+                step={MARKET_SETTING_LIMITS.tallowLiveWeightShare.step}
+                value={marketSettings.tallowLiveWeightShare}
+                onChange={v => updateMarketSetting("tallowLiveWeightShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepSalveTallowKgTip")}>
+            <td />
+            <td>{t("simulation.sheepSalveTallowKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepSalveTallowKg"
+                min={MARKET_SETTING_LIMITS.sheepSalveTallowKg.min}
+                max={MARKET_SETTING_LIMITS.sheepSalveTallowKg.max}
+                step={MARKET_SETTING_LIMITS.sheepSalveTallowKg.step}
+                value={marketSettings.sheepSalveTallowKg}
+                onChange={v => updateMarketSetting("sheepSalveTallowKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cartGreaseTallowKgTip")}>
+            <td />
+            <td>{t("simulation.cartGreaseTallowKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cartGreaseTallowKg"
+                min={MARKET_SETTING_LIMITS.cartGreaseTallowKg.min}
+                max={MARKET_SETTING_LIMITS.cartGreaseTallowKg.max}
+                step={MARKET_SETTING_LIMITS.cartGreaseTallowKg.step}
+                value={marketSettings.cartGreaseTallowKg}
+                onChange={v => updateMarketSetting("cartGreaseTallowKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.byproductPriceStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.byproductPriceStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="byproductPriceStockMonths"
+                min={MARKET_SETTING_LIMITS.byproductPriceStockMonths.min}
+                max={MARKET_SETTING_LIMITS.byproductPriceStockMonths.max}
+                step={MARKET_SETTING_LIMITS.byproductPriceStockMonths.step}
+                value={marketSettings.byproductPriceStockMonths}
+                onChange={v => updateMarketSetting("byproductPriceStockMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.byproductExportTip")}>
             <td />
             <td>
