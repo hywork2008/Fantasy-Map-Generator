@@ -166,6 +166,7 @@ import {
   migrateRennetCalfContract,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
+  migrateSoap1300,
   migrateStapleCropGoods,
   migrateSyntheticAmmoniaGoods,
   migrateTallowByproduct,
@@ -409,7 +410,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
   migrateWool1300Values,
   // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
-  migrateLivestock1300Values
+  migrateLivestock1300Values,
+  // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
+  migrateSoap1300
 ];
 
 /**

@@ -346,11 +346,27 @@ export const BARILLA_BARRELS_PER_SOAP = 0.38;
  */
 export const SODA_ASH_BARRELS_PER_CASTILE_SOAP = 0.12;
 /**
+ * A 120 kg barrel of soft soap at c.1300 English prices: under 1d the pound in nine entries of 1282-97,
+ * mostly Kent (Rogers, *History of Agriculture and Prices* i, p.467), about 8 kg of wheat a kilogram at
+ * 0.265 d/kg, so 120 x 8 / 465 = 2.06 (docs/plan/soap-value-1300.md §2).
+ */
+const SOFT_SOAP_VALUE = 2;
+/**
+ * Tallow and lye in a barrel of soft soap. The soft soap of potash holds much water, so about 45% of
+ * it is fat: 54 kg, half a 108 kg barrel of tallow (a model value). The lye is in the same ratio to the
+ * fat as before, 0.3 barrel of potash or 0.15 of caustic soda to a barrel of tallow, the caustic
+ * soda trimmed to the alkali the fat takes (docs/plan/soap-value-1300.md §3).
+ */
+export const TALLOW_BARRELS_PER_SOFT_SOAP = 0.5;
+export const POTASH_BARRELS_PER_SOFT_SOAP = 0.15;
+export const CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP = 0.06;
+/**
  * The white hard soap of olive oil and soda is worth twice the black soft soap of potash: a livre of
  * white soap 2.5 sols and of black soap 1.25 sols in Saintonge about 1778 (docs/plan/castile-soap.md
- * §2). It falls in the fine luxury tier, which buys it apart from Soap.
+ * §2), twice SOFT_SOAP_VALUE (docs/plan/soap-value-1300.md §3). It falls in the fine luxury tier,
+ * which buys it apart from Soap.
  */
-const CASTILE_SOAP_VALUE = 12;
+const CASTILE_SOAP_VALUE = 4;
 /** Pressed grape pomace in one 200 L cask of pomace wine: 120 kg, a tenth of a lot, with water (§29). */
 const POMACE_LOTS_PER_POMACE_WINE_CASK = 0.12;
 const shipClassById = new Map(SHIP_CLASS_DEFINITIONS.map(shipClass => [shipClass.id, shipClass]));
@@ -2297,16 +2313,16 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["luxury", "ritual"],
     icon: "good-soap",
     color: "#e0e4cc",
-    value: 6,
+    value: SOFT_SOAP_VALUE,
     chance: 0,
-    // The cheap soft (black) soap of animal fat and wood-ash lye. Olive oil soap is the dearer white
-    // hard soap, Castile Soap (docs/plan/soap-by-period.md §3.2). Third recipe: hard/curd soap once
-    // industrial Caustic Soda is available (see its own comment above) — NaOH is a stronger
-    // saponifying alkali than wood-ash Potash, hence the lower ratio.
+    // The cheap soft (black) soap of tallow and wood-ash lye. Olive oil soap is the dearer white
+    // hard soap, Castile Soap (docs/plan/soap-by-period.md §3.2). Second recipe: once industrial
+    // Caustic Soda is available (see its own comment above) — NaOH is a stronger saponifying
+    // alkali than wood-ash Potash, hence the lower ratio. The fat comes rendered as Tallow
+    // (slaughter.ts), not as a live cow (docs/plan/soap-value-1300.md §3).
     recipes: [
-      { Cattle: 1, Potash: 0.3 },
-      { Tallow: 1, Potash: 0.3 },
-      { Tallow: 1, "Caustic Soda": 0.15 }
+      { Tallow: TALLOW_BARRELS_PER_SOFT_SOAP, Potash: POTASH_BARRELS_PER_SOFT_SOAP },
+      { Tallow: TALLOW_BARRELS_PER_SOFT_SOAP, "Caustic Soda": CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP }
     ],
     unit: "barrel",
     demandCoverage: { utilities: 0.4, luxury: 0.6 }
@@ -5697,6 +5713,53 @@ export const LIVESTOCK_1300_VALUE_CHANGES: Readonly<Record<string, readonly [num
 
 export function migrateLivestock1300Values(): boolean {
   return applyValueChanges(LIVESTOCK_1300_VALUE_CHANGES);
+}
+
+/**
+ * Soft soap at c.1300 English prices and the white soap at twice it (docs/plan/soap-value-1300.md §3).
+ * Only a good still at its former value changes.
+ */
+export const SOAP_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Soap: [6, SOFT_SOAP_VALUE],
+  "Castile Soap": [12, CASTILE_SOAP_VALUE]
+};
+
+const LEGACY_TALLOW_BARRELS_PER_SOFT_SOAP = 1;
+const LEGACY_SOFT_SOAP_ALKALI: Readonly<Record<string, readonly [number, number]>> = {
+  Potash: [0.3, POTASH_BARRELS_PER_SOFT_SOAP],
+  "Caustic Soda": [0.15, CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP]
+};
+
+/**
+ * Soft soap of half a barrel of tallow, without the live-cow recipe (docs/plan/soap-value-1300.md §3):
+ * drops Soap's Cattle recipes, sets a barrel of tallow with its former lye to the new amounts, and
+ * moves the soaps' values when they are still the former ones. A recipe the user edited is kept.
+ */
+export function migrateSoap1300(): boolean {
+  const goods = getGoods();
+  const soap = goods.find(good => good.name === "Soap");
+  let changed = applyValueChanges(SOAP_1300_VALUE_CHANGES);
+  if (!soap?.recipes) return changed;
+  const cattle = goods.find(good => good.name === "Cattle");
+  const tallow = goods.find(good => good.name === "Tallow");
+  if (cattle && soap.recipes.some(recipe => cattle.i in recipe)) {
+    soap.recipes = soap.recipes.filter(recipe => !(cattle.i in recipe));
+    changed = true;
+  }
+  if (!tallow) return changed;
+  for (const [name, [before, after]] of Object.entries(LEGACY_SOFT_SOAP_ALKALI)) {
+    const alkali = goods.find(good => good.name === name);
+    if (!alkali) continue;
+    for (const recipe of soap.recipes) {
+      const keys = Object.keys(recipe);
+      if (keys.length !== 2 || recipe[tallow.i] !== LEGACY_TALLOW_BARRELS_PER_SOFT_SOAP) continue;
+      if (recipe[alkali.i] !== before) continue;
+      recipe[tallow.i] = TALLOW_BARRELS_PER_SOFT_SOAP;
+      recipe[alkali.i] = after;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function applyValueChanges(changes: Readonly<Record<string, readonly [number, number]>>): boolean {

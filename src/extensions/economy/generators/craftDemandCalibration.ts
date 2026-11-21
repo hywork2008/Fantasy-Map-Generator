@@ -551,13 +551,13 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.02,
     portShare: 0.02,
     provenances: ["recipeDerived"],
-    annualLotsPerPerson: 0.3 / 120,
+    annualLotsPerPerson: 0.15 / 120,
     floorFromSoapPotash: true,
-    fixtureLotsPerMonth: 1.875,
+    fixtureLotsPerMonth: 0.9375,
     laborPointsPerLotAtDefaultRate: 0.0001,
     residualWeight: 1,
     sources: [
-      "soft soap ingredient: 0.3 barrel a barrel of soft soap (goods-generator.ts) over the town soap floor (docs/plan/town-soap.md §3.5)",
+      "soft soap ingredient: 0.15 barrel a barrel of soft soap (goods-generator.ts, docs/plan/soap-value-1300.md §3) over the town soap floor (docs/plan/town-soap.md §3.5)",
       "0.1 person-month a barrel: leached from 24 sacks of hearth ash and boiled down"
     ]
   },

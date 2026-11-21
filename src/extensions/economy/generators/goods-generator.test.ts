@@ -54,6 +54,7 @@ import {
   migrateRennetCalfContract,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
+  migrateSoap1300,
   migrateStapleCropGoods,
   migrateSyntheticAmmoniaGoods,
   migrateTextileQualityGoods,
@@ -1472,7 +1473,7 @@ describe("GoodsModule", () => {
     // A save of docs/plan/barilla-soap.md made the hard soap a fifth Soap recipe.
     soap.recipes = [...soap.recipes!, { [oil.i]: 0.65, 901: 0.38 }];
     expect(migrateCastileSoapGood()).toBe(true);
-    expect(soap.recipes).toHaveLength(3);
+    expect(soap.recipes).toHaveLength(2);
     expect(soap.recipes!.some(recipe => 901 in recipe)).toBe(false);
     const castile = getGoods().find(good => good.name === "Castile Soap")!;
     expect(castile.i).toBe(902);
@@ -1493,8 +1494,33 @@ describe("GoodsModule", () => {
 
     expect(migrateOliveSoapRecipe()).toBe(true);
     expect(soap.recipes!.some(recipe => olives.i in recipe)).toBe(false);
-    expect(soap.recipes).toHaveLength(3);
+    expect(soap.recipes).toHaveLength(2);
     expect(migrateOliveSoapRecipe()).toBe(false);
+  });
+
+  it("takes the live-cow recipe from Soap and halves the tallow of a saved catalogue", () => {
+    goodsModule.restoreDefaults();
+    const byName = new Map(getGoods().map(good => [good.name, good]));
+    const soap = byName.get("Soap")!;
+    const [cattle, tallow, potash, caustic] = ["Cattle", "Tallow", "Potash", "Caustic Soda"].map(
+      name => byName.get(name)!.i
+    );
+    soap.value = 6;
+    byName.get("Castile Soap")!.value = 12;
+    soap.recipes = [
+      { [cattle]: 1, [potash]: 0.3 },
+      { [tallow]: 1, [potash]: 0.3 },
+      { [tallow]: 1, [caustic]: 0.15 }
+    ];
+
+    expect(migrateSoap1300()).toBe(true);
+    expect(soap.value).toBe(2);
+    expect(byName.get("Castile Soap")!.value).toBe(4);
+    expect(soap.recipes).toEqual([
+      { [tallow]: 0.5, [potash]: 0.15 },
+      { [tallow]: 0.5, [caustic]: 0.06 }
+    ]);
+    expect(migrateSoap1300()).toBe(false);
   });
 
   it("adds Mead to a saved catalogue on that save's own Honey and Barrels ids", () => {
