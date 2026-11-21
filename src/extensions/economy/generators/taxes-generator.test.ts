@@ -16,6 +16,7 @@ import type { Market } from "./marketTypes";
 import {
   clearStrategicProcurementExpenses,
   clearVoyageIncome,
+  recordReserveIncome,
   registerStrategicProcurementExpense,
   registerVoyageIncome,
   TaxesModule
@@ -613,5 +614,17 @@ describe("TaxesModule", () => {
         expect(state1.treasury).toBeDefined();
       });
     });
+  });
+});
+
+describe("recordReserveIncome", () => {
+  it("keeps the reserve on the mean of the last twelve months, so a lean season does not lower it at once", () => {
+    const state: { reserveIncomeMonths?: number[] } = {};
+    for (let month = 0; month < 3; month++) recordReserveIncome(state, 30);
+    // A thin month barely moves the yearly income: (30 + 30 + 30 + 6) / 4 × 12.
+    expect(recordReserveIncome(state, 6)).toBeCloseTo(288);
+    for (let month = 0; month < 12; month++) recordReserveIncome(state, 10);
+    expect(state.reserveIncomeMonths).toHaveLength(12);
+    expect(recordReserveIncome(state, 10)).toBeCloseTo(120);
   });
 });

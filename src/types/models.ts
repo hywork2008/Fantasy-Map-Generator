@@ -1061,6 +1061,12 @@ export interface State {
   /** L2 public treasury stock (institutional cash). */
   treasury?: number;
   /**
+   * The State's income of its last twelve tax cycles, newest last. Its reserve is kept against their
+   * yearly mean, so a harvest season's thin sales tax is not read as a lasting fall
+   * (docs/plan/state-reserve-annual-income.md).
+   */
+  reserveIncomeMonths?: number[];
+  /**
    * L1 crown household purse — court/institutional household cash, distinct from the ruler's
    * personal Character.wealth (L0) and from public treasury (L2).
    * docs/plan/multi-ledger-fiscal-architecture.md PR-2.

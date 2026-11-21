@@ -98,6 +98,18 @@ const STATE_SURPLUS_SPEND_SHARE = 0.25;
  */
 export const STATE_RESERVE_MONEY_SHARE_CAP = 0.3;
 
+/**
+ * Records this cycle's income and returns the State's yearly income: the mean of its last twelve
+ * cycles (fewer on a new map) times twelve (docs/plan/state-reserve-annual-income.md).
+ */
+export function recordReserveIncome(state: { reserveIncomeMonths?: number[] }, cycleIncome: number): number {
+  const months = state.reserveIncomeMonths ?? [];
+  months.push(rn(Math.max(0, cycleIncome), 2));
+  if (months.length > CYCLES_PER_YEAR) months.splice(0, months.length - CYCLES_PER_YEAR);
+  state.reserveIncomeMonths = months;
+  return (months.reduce((sum, value) => sum + value, 0) / months.length) * CYCLES_PER_YEAR;
+}
+
 const _voyageIncomeByState = new Map<number, number>();
 // Procurement spends between fold-ins must be buffered here and folded into the next
 // carry-forward update, since they happen outside collectTaxes()/foldBufferedStateIncome().
@@ -368,13 +380,14 @@ export class TaxesModule {
       // Above its reserve a State spends: public works, court and garrison payroll in its towns.
       const cycleIncome =
         rawDomesticIncome + (salesTaxByState.get(state.i) ?? 0) + (importDutyByState.get(state.i) ?? 0);
+      const annualIncome = recordReserveIncome(state, cycleIncome);
       const stateMoney = moneyStocks.get(state.i)?.money;
       const reserveSettings = getMarketSettings();
       const reserveTarget = Math.min(
         reserveSettings.stateReserveFloor === "incomeOnly"
-          ? cycleIncome * CYCLES_PER_YEAR * reserveSettings.stateReserveYears
+          ? annualIncome * reserveSettings.stateReserveYears
           : Math.max(
-              cycleIncome * CYCLES_PER_YEAR * STATE_RESERVE_YEARS,
+              annualIncome * STATE_RESERVE_YEARS,
               ((state.urban || 0) + (state.rural || 0)) * profile.stateTreasuryPerPopulation
             ),
         stateMoney === undefined ? Infinity : stateMoney * STATE_RESERVE_MONEY_SHARE_CAP

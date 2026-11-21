@@ -5,6 +5,7 @@
 ## 状態
 
 - 実装済み（2026-11-17）。計測は [state-reserve-20261117.md](../analytics/state-reserve-20261117.md)。国庫は81万 → 29万（収入の約1.1年分の見込み）、差は家計と市場へ移り、GDP はほぼ同じ。新しく作った地図では1年目の支出の山が無く、国庫は収入の約1.0年分（毎月余りの25%しか使わない遅れによる）。`src/simulation/__golden__/node.json` を更新、browser.json は未更新。
+- 2026-11-21: 備えの収入を直近12か月の平均にし、開始時の国庫の2.5を1.4にした（[state-reserve-annual-income.md](state-reserve-annual-income.md)）。
 
 ## 1. 問題
 

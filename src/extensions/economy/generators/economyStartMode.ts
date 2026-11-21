@@ -3,11 +3,12 @@ import type { EconomyStartMode, WorldOptions } from "../../../types/WorldState";
 import { getMoneyScale } from "./moneyScale";
 
 /**
- * Start treasury per population point for each year of reserve. Under the per-head floor of 8 the
- * treasury settled at about 3.2 years of its income on map 2103, so one year is 8 / 3.2
- * (docs/analytics/income-scale-20261117.md).
+ * Start treasury per population point for each year of reserve: a State's yearly income per point. On
+ * map 2103 it was 1.39 in the second year and 1.50 in the third, once the reserve followed the yearly
+ * income (docs/plan/state-reserve-annual-income.md). The former 2.5 (8 / 3.2 years of income on the
+ * earlier economy) put new maps at about twice their reserve.
  */
-const START_TREASURY_PER_POPULATION_PER_RESERVE_YEAR = 2.5;
+const START_TREASURY_PER_POPULATION_PER_RESERVE_YEAR = 1.4;
 
 /** New maps use a modest, pre-industrial economy. */
 export const DEFAULT_NEW_MAP_ECONOMY_START_MODE: EconomyStartMode = "balanced";
