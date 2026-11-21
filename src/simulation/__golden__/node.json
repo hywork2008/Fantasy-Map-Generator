@@ -9,7 +9,7 @@
   ],
   "checkpoints": {
     "day-0": {
-      "digest": "4d4a076db2d51d1540ecf2923ea7df05116262c051dc3da0dc208ca80f29e236",
+      "digest": "1001a6b53c64d9f26689fd07ab8381d1fda6acda9fd39f288cba0cf9c5a9d94e",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -56,7 +56,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "e143dd8eb206d07e962a19994050bc80970bef77b905ae0cd33bda6cdf28eb3b",
-        "simulation.extensions.economy": "332b64a21dde5aabbe3fc618d0dc1cd7b769e5978454bf126c2aa49ee4e78396",
+        "simulation.extensions.economy": "e87e44559349dca10c32e4ccaca8e81400cd670c6b6666c1e3f4acfa7314cd54",
         "simulation.extensions.nobility": "312e13194da15e8bbad19d418b9907c532466e0d2a49f83d415a3aab64637369",
         "simulation.extensions.shipbuilding": "03753d059fc730021cf3f22fb1bbc03c9f953b2bf81f59fceef87073bce347cc",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",
@@ -78,7 +78,7 @@
       }
     },
     "day-30": {
-      "digest": "25ee9e32e7b1baedf79b78599303ace436c08f6e48c8d1e21d2498ef4bbe52d9",
+      "digest": "620d463e062a97775d6a484752efa3acc49f3f3504818fa0795f92b80d8e328c",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -125,7 +125,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "8c2bd54d0c137f60a8ba238d863476d2fc95c47bc0efc62a8ff802c3167ceb03",
-        "simulation.extensions.economy": "16f780c80bb169db9c97645585741c94f337fb766a6878329f2c3a5dbb421715",
+        "simulation.extensions.economy": "05ab73f20c4b8d3df80fbe30eee69116e164b2da513b1e4dad10c8cf3f4f931e",
         "simulation.extensions.nobility": "312e13194da15e8bbad19d418b9907c532466e0d2a49f83d415a3aab64637369",
         "simulation.extensions.shipbuilding": "bb99f7cf48740ce54c9dda2b3b12bddff6cfcd3e1c952f5ccfe952591f2a88c7",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",
@@ -148,7 +148,7 @@
       }
     },
     "day-365": {
-      "digest": "4d90a35adbd6627bc758ead4a762414c93f7f0eaa8f70c62c377b401c3001ed7",
+      "digest": "8810a13a8f1165941b0b33ab6e9c42ddc56290b1e2d9f7b040ce70910ab2ab65",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -195,7 +195,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "225023d278deefa827a17a65dffe6c32b8a71f66f983a8dba9ecc998ba2ebc47",
-        "simulation.extensions.economy": "e6fce9b6ff7b6a5d7e4e671155a0383979033816a3a3f24b0e0dab2bcfdff77b",
+        "simulation.extensions.economy": "0e4b3f14e2caf35cc5e7a8710e31461c9b9306d98193cff0e6a6b60e3120006e",
         "simulation.extensions.nobility": "312e13194da15e8bbad19d418b9907c532466e0d2a49f83d415a3aab64637369",
         "simulation.extensions.shipbuilding": "791b577f6bf3aec3169caa239b3cd4c541dbd277fbfdbcfd9de970eaf1f5042b",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",

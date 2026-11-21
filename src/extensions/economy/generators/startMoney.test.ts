@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import type { ExtensionAPI } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setBurgMarketLedgers, setMarkets } from "../economyContext";
 import type { Market } from "./marketTypes";
-import { applyPendingStartMoney, settleStartMoney } from "./startMoney";
+import { settleStartMoney } from "./startMoney";
 
-function setUpWorld(tickCount: number) {
+function setUpWorld(startMoneyScale?: number) {
   const world = {
+    options: { startMoneyScale },
     pack: {
       states: [{ i: 0 }, { i: 1, treasury: 100, householdPurse: 10, departmentBalances: { publicWorks: 4 } }],
       burgs: [{ i: 0 }, { i: 1, treasury: 50 }]
@@ -14,7 +14,7 @@ function setUpWorld(tickCount: number) {
   };
   initEconomyContext({
     worldContext: world,
-    simulationContext: { tickCount, extensions: {} }
+    simulationContext: { tickCount: 0, extensions: {} }
   } as unknown as ExtensionAPI);
   const market = {
     i: 1,
@@ -29,19 +29,11 @@ function setUpWorld(tickCount: number) {
 }
 
 describe("settleStartMoney", () => {
-  afterEach(() => {
-    setMarketSettings(DEFAULT_MARKET_SETTINGS);
-    clearEconomyContext();
-  });
+  afterEach(() => clearEconomyContext());
 
-  it("scales every holder's coin once at world birth, leaving debts and committed capital", () => {
-    const { world, market } = setUpWorld(0);
+  it("scales every holder's coin by the world's option, leaving debts and committed capital", () => {
+    const { world, market } = setUpWorld(2);
     settleStartMoney();
-    // The setting may change until the first month takes it.
-    setMarketSettings({ startMoneyScale: 2 });
-    expect(applyPendingStartMoney()).toBe(true);
-    settleStartMoney();
-    expect(applyPendingStartMoney()).toBe(false);
     expect(world.pack.states[1]).toMatchObject({
       treasury: 200,
       householdPurse: 20,
@@ -52,11 +44,9 @@ describe("settleStartMoney", () => {
     expect(market.foodLedger?.ruralHouseholdWealth).toBe(80);
   });
 
-  it("leaves an advanced world's money as it is", () => {
-    setMarketSettings({ startMoneyScale: 3 });
-    const { world } = setUpWorld(5);
+  it("leaves the money of a map without the option as it is", () => {
+    const { world } = setUpWorld();
     settleStartMoney();
-    expect(applyPendingStartMoney()).toBe(false);
     expect(world.pack.states[1].treasury).toBe(100);
   });
 });

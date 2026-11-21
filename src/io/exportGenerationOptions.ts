@@ -27,6 +27,7 @@ import {
   PROVINCE_SCOPE_DEFAULT_CELLS,
   scopeTargetCells
 } from "../utils/mapScope";
+import { normalizeStartMoneyScale } from "../utils/moneyScale";
 import { VERSION } from "../versioning";
 
 export const GENERATION_OPTIONS_KIND = "fmg-generation-options";
@@ -105,6 +106,7 @@ const NUMBER_KEYS = [
   "warFrequency",
   "maxWarDisparityRatio",
   "ironDepositsPerState",
+  "startMoneyScale",
   "populationRate",
   "distanceScale",
   "urbanization",
@@ -178,6 +180,10 @@ export function sanitizeGenerationOptions(raw: unknown): Partial<GenerationOptio
     if (key === "oikoumeneLandShare") {
       const share = value > 1 ? value / 100 : value;
       if (share >= 0.1 && share <= 0.95) updates.oikoumeneLandShare = share;
+      continue;
+    }
+    if (key === "startMoneyScale") {
+      updates.startMoneyScale = normalizeStartMoneyScale(value);
       continue;
     }
     if (key === "siteBonusFullHabitability") {

@@ -238,8 +238,6 @@ export type MarketSettings = {
   saltReserveMonths: number;
   /** Months of their salt need the saltworks sell a market on credit, so summer orders can lay in the reserve. */
   saltCreditMonths: number;
-  /** Multiple of the start money every holder gets at world birth (docs/plan/start-money-scale.md). */
-  startMoneyScale: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -444,7 +442,6 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
-  startMoneyScale: 1,
   footwearDemand: "everyone",
   footwearPairsPerPerson: 1,
   leatherGoodsShare: 0.5,
@@ -574,7 +571,6 @@ export const MARKET_SETTING_LIMITS = {
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
-  startMoneyScale: { min: 1, max: 3, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -872,7 +868,6 @@ export function getMarketSettings(): MarketSettings {
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
-    startMoneyScale: clamp("startMoneyScale", parsed.startMoneyScale),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -1005,7 +1000,6 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
-    startMoneyScale: clamp("startMoneyScale", next.startMoneyScale),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),

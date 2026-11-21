@@ -254,7 +254,7 @@ import { migrateSaltworksOwnership } from "./generators/saltOwnership";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
 import { clearPrepaidStapleBills, recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
-import { applyPendingStartMoney, settleStartMoney } from "./generators/startMoney";
+import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
@@ -1797,7 +1797,6 @@ function register(api: SimulationExtensionAPI): () => void {
           VolcanicOperations.generate();
           ConstructionOperations.generate();
           settleStartProvisioning();
-          settleStartMoney();
           Minting.generate();
           MilitaryResources.generate();
           TradeSecurity.generate();
@@ -1849,6 +1848,8 @@ function register(api: SimulationExtensionAPI): () => void {
           rebuildCullJobPostings({ clearAll: true });
           // Escort (護衛) job board — all culture sets.
           rebuildEscortJobPostings({ clearAll: true });
+          // Last of the generation money: guild capital, chapters and the first production are seeded above.
+          settleStartMoney();
           // Balance History's first row and the redraw happen in the view (ECONOMY_INITIALIZED_EVENT).
           api.events.dispatchEvent(new CustomEvent(ECONOMY_INITIALIZED_EVENT));
         } finally {
@@ -1908,7 +1909,6 @@ function register(api: SimulationExtensionAPI): () => void {
     else markWorldBirthHerdsSettled();
     // Last year's salt, clothes and bedding for a world saved at birth (start-provisioning.md).
     settleStartProvisioning();
-    settleStartMoney();
     if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
       SmelterOperations.generate();
     }
@@ -2238,9 +2238,6 @@ function register(api: SimulationExtensionAPI): () => void {
   };
 
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {
-    // The start money takes `startMoneyScale` at the first month, before anything spends it
-    // (docs/plan/start-money-scale.md).
-    applyPendingStartMoney();
     // Incorporate last tick's political claims before this cycle's rural
     // production. Same-tick claims are stamped in the finalize-phase sync.
     if (Markets.syncStateBoundedTerritories()) {

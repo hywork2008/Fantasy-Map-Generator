@@ -1,17 +1,13 @@
 /**
- * The coin people hold when the map is made, scaled by Simulation settings `startMoneyScale`
+ * The coin people hold when the map is made, scaled by the generation option `startMoneyScale`
  * (docs/plan/start-money-scale.md). England held about 2.2–8 months of its output in coin around 1300
- * (docs/analytics/money-1300-20261121.md); the default gives about 2.1. Applied once per world, at its first
- * month: a later change of the setting leaves an advanced world's money as it is.
+ * (docs/analytics/money-1300-20261121.md); the default gives about 2.1. Applied once, at the end of a new
+ * map's economy generation; loaded maps keep the money they were saved with.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getEconomySlice, getWorldContext } from "../context/economyApi";
+import { normalizeStartMoneyScale } from "../../../utils/moneyScale";
+import { getWorldContext } from "../context/economyApi";
 import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge";
 import { getBurgMarketLedgers, getMarkets } from "../context/trade";
-import { isUnadvancedWorld } from "./worldBirthHerds";
-
-/** Saved in the economy slice: "pending" until the first month, then the scale applied (1 for none). */
-export const START_MONEY_KEY = "startMoneyScale";
 
 /**
  * Multiplies every holder's coin by `scale`: state treasuries, purses and departments, town treasuries
@@ -49,25 +45,7 @@ export function scaleHeldMoney(scale: number): void {
   }
 }
 
-const PENDING = "pending";
-
-/**
- * On generation or load: a world not yet advanced waits for its first month to take the setting, so
- * it can be changed until then; a world already advanced keeps the money it has.
- */
+/** At the end of a new map's economy generation: scales the start money by the world's option. */
 export function settleStartMoney(): void {
-  const slice = getEconomySlice();
-  if (!slice || slice[START_MONEY_KEY] !== undefined) return;
-  slice[START_MONEY_KEY] = isUnadvancedWorld() ? PENDING : 1;
-}
-
-/** At the first month, before anything spends: scales the start money once. Returns true when it scaled. */
-export function applyPendingStartMoney(): boolean {
-  const slice = getEconomySlice();
-  if (!slice || slice[START_MONEY_KEY] !== PENDING) return false;
-  const scale = getMarketSettings().startMoneyScale;
-  slice[START_MONEY_KEY] = scale;
-  if (scale === 1) return false;
-  scaleHeldMoney(scale);
-  return true;
+  scaleHeldMoney(normalizeStartMoneyScale(getWorldContext().options?.startMoneyScale));
 }
