@@ -1,3 +1,5 @@
+import { sha256Hex } from "../utils/sha256";
+
 /**
  * Canonical world hashing for the simulation golden test (docs/plan/simulation-core-separation.md §8).
  *
@@ -87,8 +89,7 @@ function write(value: unknown, out: string[]): void {
 }
 
 async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(new TextEncoder().encode(text));
 }
 
 /** Per-section and overall digests of a decoded world document. */

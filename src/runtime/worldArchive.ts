@@ -15,6 +15,7 @@ import type { BiomesData } from "../types/WorldState";
 import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
 import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
 import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
+import { sha256Hex } from "../utils/sha256";
 import { validUrbanMorphology } from "../utils/urbanMorphology";
 import { validateWorldLanguages } from "../utils/worldLanguages";
 import {
@@ -399,8 +400,7 @@ function typedArrayFromBytes(type: TypedArrayType, bytes: Uint8Array): TypedArra
 }
 
 async function checksum(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer);
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(bytes);
 }
 
 function assertChecksum(path: string, expected: string, actual: string): void {

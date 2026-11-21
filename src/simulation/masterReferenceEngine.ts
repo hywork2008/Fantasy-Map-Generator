@@ -5,6 +5,7 @@ import type { MapReadyTask } from "../runtime/mapReadyTaskCoordinator";
 import { worldRuntime } from "../runtime/worldRuntime";
 import { optionsStore } from "../state/optionsStore";
 import { uiPreferencesStore } from "../state/uiPreferencesStore";
+import { sha256Hex } from "../utils/sha256";
 import { simEvents } from "./events";
 import { createSimulationHost } from "./host";
 import type { MasterReferenceMessage, MasterReferenceRequest } from "./masterReferenceProtocol";
@@ -44,8 +45,7 @@ export async function evaluateMasterReference(
         request.preferences
       ])
     );
-    const digest = await crypto.subtle.digest("SHA-256", inputBytes);
-    const hash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+    const hash = await sha256Hex(inputBytes);
     const ordered: MapReadyTask[] = [],
       visiting = new Set<string>();
     const visit = (task: MapReadyTask) => {
