@@ -956,6 +956,40 @@ export const GenerationSettingsTab: React.FC = () => {
             </td>
           </tr>
 
+          <tr data-tip={t("generation.maxWarDisparityRatioEnabledTip")}>
+            <td>
+              <LockIconButton id="maxWarDisparityRatioEnabled" />
+            </td>
+            <th>
+              <label htmlFor="maxWarDisparityRatioEnabled">{t("generation.maxWarDisparityRatioEnabled")}</label>
+            </th>
+            <td colSpan={2}>
+              <input
+                id="maxWarDisparityRatioEnabled"
+                type="checkbox"
+                checked={options.maxWarDisparityRatioEnabled}
+                onChange={e => updateOptionAndLock("maxWarDisparityRatioEnabled", e.target.checked)}
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("generation.maxWarDisparityRatioTip")}>
+            <td>
+              <LockIconButton id="maxWarDisparityRatio" />
+            </td>
+            <th>{t("generation.maxWarDisparityRatio")}</th>
+            <td colSpan={2}>
+              <SliderInput
+                min="1"
+                max="20"
+                step="0.5"
+                value={options.maxWarDisparityRatio}
+                disabled={!options.maxWarDisparityRatioEnabled}
+                onChange={v => updateOptionAndLock("maxWarDisparityRatio", Number(v))}
+              />
+            </td>
+          </tr>
+
           <tr data-tip={t("generation.religionsNumberTip")}>
             <td>
               <LockIconButton id="religionsNumber" />
