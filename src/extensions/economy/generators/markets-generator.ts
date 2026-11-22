@@ -471,6 +471,23 @@ export class MarketsModule {
   }
 
   /**
+   * The exporter's tax on a trade between two markets, as a share of its price. Within one state the
+   * cargo pays the tolls of the towns and bridges on the way (`domesticTradeToll`), not the state's sales
+   * tax: c.1300 market tolls, murage and pontage seldom came to more than about 1% of the goods' value
+   * each (docs/plan/wool-domestic-trade.md §2). Across a border the exporter's state charges its sales tax.
+   */
+  private getTradeExportTax(
+    exporterCenter: { state?: number } | undefined,
+    importerCenter: { state?: number } | undefined
+  ): number {
+    const exporterStateId = exporterCenter?.state || 0;
+    if (!exporterStateId) return 0;
+    if (exporterStateId === (importerCenter?.state || 0))
+      return Math.min(getMarketSettings().domesticTradeToll, this.getSalesTax(exporterCenter!));
+    return this.getSalesTax(exporterCenter!);
+  }
+
+  /**
    * Import duty the importer's state charges on this trade — 0 whenever the trade is domestic
    * (both center burgs belong to the same state, including both neutral/unclaimed). Unlike
    * `getSalesTax`, which taxes every sale regardless of who the buyer is, a duty only exists at
@@ -3058,7 +3075,6 @@ export class MarketsModule {
         if (available < minUnit) continue;
 
         const exporterCenter = this.worldContext.pack.burgs[exporter.market.centerBurgId];
-        const exporterTaxPerUnit = this.getSalesTax(exporterCenter) * exporterGood.price;
         const refrigeratedTransport = isTechnologyStageAtLeast(
           getTechnologyStage("mechanicalRefrigeration", exporterCenter?.state ?? 0),
           "adopted"
@@ -3092,6 +3108,7 @@ export class MarketsModule {
             continue;
           }
           const importerCenter = this.worldContext.pack.burgs[importer.market.centerBurgId];
+          const exporterTaxPerUnit = this.getTradeExportTax(exporterCenter, importerCenter) * exporterGood.price;
           const importerDutyPerUnit = this.getImportDuty(exporterCenter, importerCenter) * importerGood.price;
           const transportCost = getTransportCost(route.distance, mapDiagonal, good, route.segments);
           const hearOfPriceGap = () => {
@@ -3603,7 +3620,6 @@ export class MarketsModule {
         ...exporterGood,
         price: this.getTradeQuotedPrice(exporter, good, exporterGood.price)
       };
-      const exporterTaxPerUnit = this.getSalesTax(exporterCenter) * exporterGood.price;
       const refrigeratedTransport = isTechnologyStageAtLeast(
         getTechnologyStage("mechanicalRefrigeration", exporterCenter?.state ?? 0),
         "adopted"
@@ -3633,6 +3649,7 @@ export class MarketsModule {
           price: this.getTradeQuotedPrice(importer, good, importerGood.price)
         };
         const importerCenter = this.worldContext.pack.burgs[importer.centerBurgId];
+        const exporterTaxPerUnit = this.getTradeExportTax(exporterCenter, importerCenter) * exporterGood.price;
         const importerDutyPerUnit = this.getImportDuty(exporterCenter, importerCenter) * importerGood.price;
         const estimate = estimateSpeculativeTrade({
           good,

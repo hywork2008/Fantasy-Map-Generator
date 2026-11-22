@@ -951,6 +951,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.urbanHouseholdReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.urbanHouseholdReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="urbanHouseholdReserveMonths"
+                min={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.step}
+                value={marketSettings.urbanHouseholdReserveMonths}
+                onChange={v => updateMarketSetting("urbanHouseholdReserveMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.ruralSpendElasticityAboveTip")}>
             <td />
             <td>{t("simulation.ruralSpendElasticityAbove")}</td>
@@ -990,6 +1004,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.ruralTownServices.step}
                 value={marketSettings.ruralTownServices}
                 onChange={v => updateMarketSetting("ruralTownServices", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralTownPaymentShareTip")}>
+            <td />
+            <td>{t("simulation.ruralTownPaymentShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralTownPaymentShare"
+                min={MARKET_SETTING_LIMITS.ruralTownPaymentShare.min}
+                max={MARKET_SETTING_LIMITS.ruralTownPaymentShare.max}
+                step={MARKET_SETTING_LIMITS.ruralTownPaymentShare.step}
+                value={marketSettings.ruralTownPaymentShare}
+                onChange={v => updateMarketSetting("ruralTownPaymentShare", v)}
               />
             </td>
           </tr>
@@ -2096,6 +2124,34 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.woolExportPriceShare.step}
                 value={marketSettings.woolExportPriceShare}
                 onChange={v => updateMarketSetting("woolExportPriceShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolExportDomesticMonthsTip")}>
+            <td />
+            <td>{t("simulation.woolExportDomesticMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolExportDomesticMonths"
+                min={MARKET_SETTING_LIMITS.woolExportDomesticMonths.min}
+                max={MARKET_SETTING_LIMITS.woolExportDomesticMonths.max}
+                step={MARKET_SETTING_LIMITS.woolExportDomesticMonths.step}
+                value={marketSettings.woolExportDomesticMonths}
+                onChange={v => updateMarketSetting("woolExportDomesticMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.domesticTradeTollTip")}>
+            <td />
+            <td>{t("simulation.domesticTradeToll")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="domesticTradeToll"
+                min={MARKET_SETTING_LIMITS.domesticTradeToll.min}
+                max={MARKET_SETTING_LIMITS.domesticTradeToll.max}
+                step={MARKET_SETTING_LIMITS.domesticTradeToll.step}
+                value={marketSettings.domesticTradeToll}
+                onChange={v => updateMarketSetting("domesticTradeToll", v)}
               />
             </td>
           </tr>

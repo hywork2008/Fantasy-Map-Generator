@@ -118,6 +118,16 @@ function getBurgDailyNeed(burg: Burg, populationRate: number, urbanization: numb
   return (burg.population ?? 0) * populationRate * urbanization * dailyNeedPerPerson();
 }
 
+/** A town's food bill this month at its market's retail staple price (docs/plan/town-household-reserve.md). */
+export function getBurgMonthlyFoodBill(burg: Burg, market: Market): number {
+  const world = getWorldContext();
+  const staple = getStapleFoodGood();
+  const price = staple ? (market.goods[staple.i]?.price ?? 0) : 0;
+  if (!(price > 0)) return 0;
+  const need = getBurgDailyNeed(burg, world.populationRate ?? 1000, world.urbanization ?? 1) * (DAYS_PER_YEAR / 12);
+  return need * price;
+}
+
 function getTemporaryLodgerDailyNeed(populationPoints: number, populationRate: number, urbanization: number): number {
   return Math.max(0, populationPoints) * populationRate * urbanization * dailyNeedPerPerson();
 }

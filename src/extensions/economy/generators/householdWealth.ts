@@ -28,7 +28,9 @@ import {
 } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { getHarvestCashReserve } from "./harvestCashReserve";
+import { getBurgAverageMonthlyFuelCost } from "./heating";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import {
@@ -389,18 +391,20 @@ export function spendInBurg(burgId: number | undefined, amount: number): boolean
   return true;
 }
 
-/** Months of the start profile's household cash a town keeps before spending on trades and services. */
-export const URBAN_HOUSEHOLD_BUFFER_MONTHS = 12;
 /** Share of the cash above that buffer spent each month in the town. */
 export const URBAN_HOUSEHOLD_SPEND_SHARE = 0.2;
 
 /**
- * A town's household cash above the buffer it keeps for food and rent: what it can spend on trades,
- * services and the market's drinks and foods (docs/plan/market-goods-settlement.md §2.1).
+ * A town's household cash above the reserve it keeps for food and fuel: what it can spend on trades,
+ * services and the market's drinks and foods (docs/plan/market-goods-settlement.md §2.1). The reserve
+ * is `urbanHouseholdReserveMonths` of its essentials at today's prices (docs/plan/town-household-reserve.md):
+ * the old fixed coin buffer (the start profile's cash) was about 10 months of food at the start prices
+ * and 5 once grain had doubled, so it shrank as prices rose.
  */
-export function getUrbanHouseholdSpendable(burg: Pick<Burg, "i" | "population">): number {
-  const profile = getEconomyStartProfile(getWorldContext().options ?? {});
-  const buffer = (burg.population ?? 0) * profile.householdWealthPerPopulation * (URBAN_HOUSEHOLD_BUFFER_MONTHS / 12);
+export function getUrbanHouseholdSpendable(burg: Burg): number {
+  const market = burg.market ? getMarkets().find(candidate => candidate?.i === burg.market) : undefined;
+  const monthly = market ? getBurgMonthlyFoodBill(burg, market) + getBurgAverageMonthlyFuelCost(burg, market) : 0;
+  const buffer = monthly * getMarketSettings().urbanHouseholdReserveMonths;
   return Math.max(0, getHouseholdWealth(burg.i) - buffer);
 }
 
@@ -475,16 +479,21 @@ export function getRuralTownSpend(market: Market): number {
 
 /**
  * Opens this month's town budget for the goods farm families buy from the market's stock (the
- * household goods of foodProcessingLedger.ts, footwear), once a month; returns what is left of it.
+ * household goods of foodProcessingLedger.ts, footwear), once a month; returns what is left of the
+ * goods' part. The goods take at most `1 − ruralTownPaymentShare` of the budget: bought first from
+ * the whole of it, they left nothing for the towns where the purse was thin, and the payments to the
+ * towns are most of the town households' income (docs/plan/rural-town-payment-share.md).
  */
 export function openRuralTownBudget(market: Market): number {
   const ledger = market.foodLedger;
+  const goodsShare = 1 - getMarketSettings().ruralTownPaymentShare;
   if (ledger?.ruralTownBudget !== undefined)
-    return Math.max(0, ledger.ruralTownBudget - (ledger.ruralTownGoodsPaid ?? 0));
+    return Math.max(0, ledger.ruralTownBudget * goodsShare - (ledger.ruralTownGoodsPaid ?? 0));
   const budget = getRuralTownSpend(market);
   if (ledger && getMarketSettings().ruralTownSpending === "need") {
     ledger.ruralTownBudget = budget;
     ledger.ruralTownGoodsPaid = 0;
+    return budget * goodsShare;
   }
   return budget;
 }

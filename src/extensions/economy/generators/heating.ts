@@ -234,6 +234,25 @@ function localHeatingFuels(
   return fuels.sort((a, b) => a.price / a.heatPerUnit - b.price / b.heatPerUnit || a.goodId - b.goodId);
 }
 
+/**
+ * A town's fuel bill in an average month: its heating and cooking at the cell's annual mean
+ * temperature, at the cheapest heat its market sells. Used to size the households' reserve
+ * (docs/plan/town-household-reserve.md); 0 where the market sells no fuel.
+ */
+export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): number {
+  const world = getWorldContext();
+  const people =
+    Math.max(0, burg.population ?? 0) * Math.max(1, world.populationRate ?? 1) * Math.max(0, world.urbanization ?? 1);
+  if (!(people > 0)) return 0;
+  const wood = getGoods().find(good => good.name === "Wood" && isGoodEnabled(good));
+  const fuel = localHeatingFuels(market, wood, getPeatGood())[0];
+  if (!fuel || !(fuel.price > 0)) return 0;
+  const annualMean = world.grid.cells.temp?.[world.pack.cells.g[burg.cell]];
+  const temperature = Number.isFinite(annualMean) ? (annualMean as number) : COMFORT_TEMPERATURE_C;
+  const units = (people / PEOPLE_PER_HEATING_MARKET_LOT) * getFuelPerLot(market.heatingLedger, temperature);
+  return (units * fuel.price) / fuel.heatPerUnit;
+}
+
 /** Returns the persisted heating record for a market, if it has settled at least once. */
 export function getHeatingLedger(marketId: number): HeatingLedger | undefined {
   return getMarkets().find(market => market.i === marketId)?.heatingLedger;

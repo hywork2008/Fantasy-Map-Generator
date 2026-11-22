@@ -32,6 +32,7 @@ describe("wool export", () => {
     const port = market(1);
     const inland = market(2);
     setMarkets([port, inland]);
+    setMarketSettings({ woolExportDomesticMonths: 0 });
     const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
     const paid = settleWoolExport();
     expect(port.goods[1].stock).toBeCloseTo(keep, 4);
@@ -41,5 +42,33 @@ describe("wool export", () => {
     setMarketSettings({ woolExport: "off" });
     port.goods[1].stock = 20;
     expect(settleWoolExport()).toBe(0);
+  });
+
+  it("holds back the inland markets' shortfall for their months of use at the ports, by port stock", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.pack = {
+      burgs: [{}, { i: 1, market: 1, port: 1 }, { i: 2, market: 2, port: 1 }, { i: 3, market: 3 }],
+      cells: { i: [] },
+      states: []
+    } as unknown as PackedGraph;
+    setGoods([{ i: 1, name: "Wool", tags: [], unit: "lot", value: 40, icon: "", color: "" } as unknown as Good]);
+    const market = (i: number, stock: number, demand: number) =>
+      ({
+        i,
+        goods: { 1: { stock, price: 40 } },
+        rawGoodDemand: { 1: demand },
+        marketTreasury: { balance: 0 }
+      }) as unknown as Market;
+    const portA = market(1, 60, 1);
+    const portB = market(2, 20, 1);
+    const inland = market(3, 4, 2);
+    setMarkets([portA, portB, inland]);
+    setMarketSettings({ woolExportDomesticMonths: 12 });
+    // Inland lacks 12 × 2 − 4 = 20 lots, held 3:1 by the ports' stock (15 and 5) above their own keep.
+    const own = DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+    settleWoolExport();
+    expect(portA.goods[1].stock).toBeCloseTo(own + 15, 4);
+    expect(portB.goods[1].stock).toBeCloseTo(own + 5, 4);
+    expect(inland.goods[1].stock).toBe(4);
   });
 });

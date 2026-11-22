@@ -229,6 +229,8 @@ export type MarketSettings = {
   ruralSpendElasticityBelow: number;
   /** Multiplier on the per-head need fixed at a market's first month from the `purseShare` amount. */
   ruralTownServices: number;
+  /** Share of farm families' town budget kept for their payments to the towns; goods from stock take at most the rest. */
+  ruralTownPaymentShare: number;
   /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
   ruralImputedRent: number;
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
@@ -321,6 +323,11 @@ export type MarketSettings = {
   cartGreaseTallowKg: number;
   /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
   byproductPriceStockMonths: number;
+  /**
+   * Months of a town's essentials (its food at the local retail price and an average month's fuel)
+   * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).
+   */
+  urbanHouseholdReserveMonths: number;
   byproductExport: ByproductExportMode;
   /** Months of its own use of hides and tallow a port market keeps before selling the rest off the map. */
   byproductExportReserveMonths: number;
@@ -332,6 +339,16 @@ export type MarketSettings = {
   woolExport: ByproductExportMode;
   /** Price the foreign buyers pay for wool at a port market, a share of its value. */
   woolExportPriceShare: number;
+  /**
+   * Months of the inland markets' wool use the ports hold back from the foreign buyers, so the
+   * once-a-year clip can reach inland weavers all year (docs/plan/wool-domestic-trade.md).
+   */
+  woolExportDomesticMonths: number;
+  /**
+   * Tolls a cargo pays on a trade between two markets of one state, as a share of its price, in place
+   * of the state's sales tax (docs/plan/wool-domestic-trade.md).
+   */
+  domesticTradeToll: number;
   /** Months of its own use of a return good below which a port market takes it for its hides and tallow. */
   byproductReturnMonths: number;
   /** Months of its own use of hides and tallow a market keeps before the rest starts to spoil. */
@@ -445,6 +462,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
+  ruralTownPaymentShare: 0.3,
   ruralImputedRent: 0.1,
   townToolsKgPerPerson: 1.4,
   saltImports: "shortfall",
@@ -495,12 +513,15 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   sheepSalveTallowKg: 0.03,
   cartGreaseTallowKg: 1,
   byproductPriceStockMonths: 6,
+  urbanHouseholdReserveMonths: 6,
   byproductExport: "staple",
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
   woolExport: "staple",
   woolExportPriceShare: 1,
+  woolExportDomesticMonths: 12,
+  domesticTradeToll: 0.02,
   byproductReturnMonths: 3,
   byproductKeepMonths: 12,
   byproductExcessSpoil: 0.1,
@@ -579,6 +600,7 @@ export const MARKET_SETTING_LIMITS = {
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
+  ruralTownPaymentShare: { min: 0, max: 1, step: 0.05 },
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
@@ -608,10 +630,13 @@ export const MARKET_SETTING_LIMITS = {
   sheepSalveTallowKg: { min: 0, max: 0.2, step: 0.01 },
   cartGreaseTallowKg: { min: 0, max: 5, step: 0.1 },
   byproductPriceStockMonths: { min: 1, max: 24, step: 1 },
+  urbanHouseholdReserveMonths: { min: 0, max: 12, step: 0.5 },
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
   byproductExportShare: { min: 0, max: 1, step: 0.05 },
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
   woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
+  woolExportDomesticMonths: { min: 0, max: 24, step: 1 },
+  domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
   byproductKeepMonths: { min: 0, max: 60, step: 1 },
   byproductExcessSpoil: { min: 0, max: 0.5, step: 0.01 },
   fuelPriceElasticity: { min: 1, max: 20, step: 1 },
@@ -879,6 +904,7 @@ export function getMarketSettings(): MarketSettings {
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
+    ruralTownPaymentShare: clamp("ruralTownPaymentShare", parsed.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     saltImports: saltImportMode(parsed.saltImports),
@@ -929,10 +955,13 @@ export function getMarketSettings(): MarketSettings {
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", parsed.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", parsed.cartGreaseTallowKg),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", parsed.byproductPriceStockMonths),
+    urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", parsed.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
     beeswaxExport: byproductExportMode(parsed.beeswaxExport, "beeswaxExport"),
     woolExport: byproductExportMode(parsed.woolExport, "woolExport"),
     woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
+    woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
+    domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", parsed.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", parsed.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", parsed.byproductReturnMonths),
@@ -1015,6 +1044,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
+    ruralTownPaymentShare: clamp("ruralTownPaymentShare", next.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     saltImports: saltImportMode(next.saltImports),
@@ -1065,10 +1095,13 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", next.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", next.cartGreaseTallowKg),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", next.byproductPriceStockMonths),
+    urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", next.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(next.byproductExport),
     beeswaxExport: byproductExportMode(next.beeswaxExport, "beeswaxExport"),
     woolExport: byproductExportMode(next.woolExport, "woolExport"),
     woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
+    woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
+    domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", next.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", next.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", next.byproductReturnMonths),
