@@ -45,7 +45,7 @@ import {
   ConstructionOperations,
   getConstructionProductivityMultiplier
 } from "./constructionEmployment";
-import { drawCraftCredit, recordCraftSpend } from "./craftCredit";
+import { drawCraftCredit, recordCraftIncome, recordCraftSpend } from "./craftCredit";
 import {
   calibratedReserveFactor,
   domainShare,
@@ -379,6 +379,14 @@ export class ProductionModule {
     return this.worldContext.pack.states?.[stateId]?.salesTax ?? 0;
   }
 
+  /**
+   * What a town workshop pays when it sells to its own market: a market toll in place of the
+   * State sales tax, never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
+   */
+  private getCraftSaleToll(burg: { state?: number }): number {
+    return Math.min(getMarketSettings().craftSaleToll, this.getSalesTax(burg));
+  }
+
   produce(feedPeriod?: number): void {
     withLivestockFeedPeriod(feedPeriod, () => withTextileDemandCycleCache(() => this.produceCycle()));
   }
@@ -613,6 +621,7 @@ export class ProductionModule {
 
     const phaseRevenue = this.sellInventoryToMarket(state, cycle.saleBudgetByBurg);
     burg.treasury = rn((burg.treasury || 0) + phaseRevenue, 2);
+    recordCraftIncome(burg.i, phaseRevenue);
     burg.product = rn(Math.max(0, phaseRevenue - state.ingredientCosts), 2);
     // Gives a treasury=0 Burg with no local resource a recovery chance even without new product
     // this cycle, drawing only from its own domain guilds' accumulated capital (docs/plan/
@@ -621,7 +630,7 @@ export class ProductionModule {
     // The fraternities spend what they hold beyond their working capital in the town (docs/plan/guild-spending.md).
     GuildTreasury.spendGuildSurplus(burg);
     // The guild master lives on their own workshop's earnings (docs/plan/guild-master-workshop.md).
-    GuildTreasury.settleWorkshopEarnings(burg);
+    recordCraftIncome(burg.i, -GuildTreasury.settleWorkshopEarnings(burg));
 
     setBurgProductionRecords(burg, state.records);
   }
@@ -1953,7 +1962,7 @@ export class ProductionModule {
 
   private sellInventoryToMarket(state: BurgProductionState, saleBudgetByBurg: ReadonlyMap<number, number>): number {
     let phaseRevenue = 0;
-    const taxRate = this.getSalesTax(state.burg);
+    const taxRate = this.getCraftSaleToll(state.burg);
     let remainingBudget = saleBudgetByBurg.get(state.burg.i!) ?? 0;
     // What the market's cash cannot buy it holds on consignment instead of the town losing it
     // (docs/plan/market-goods-settlement.md §2.2).
@@ -2366,7 +2375,7 @@ export class ProductionModule {
         ? 1
         : modifier * (smithingProgram?.outputMultiplier ?? 1));
     const ingredientCost = marketCostTotal / actualUnits;
-    const salesTaxRate = this.getSalesTax(state.burg);
+    const salesTaxRate = this.getCraftSaleToll(state.burg);
     const postTaxSellValue = sellValue * (1 - salesTaxRate);
     if (!hasViableFoodProcessingMargin(recipe.good.name, sellValue, ingredientCost, salesTaxRate)) {
       constraints?.add("profitability");

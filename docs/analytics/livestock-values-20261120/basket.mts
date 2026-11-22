@@ -24,6 +24,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { advanceWorld, createNodeSimulationHost } from "../../../src/simulation/adapters/node";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
+import { openCheckpoint } from "../../../scripts/lib/resumableRun.mts";
 import { createMoneyFlowRecorder } from "../../../scripts/lib/observeViews.mts";
 import { setTickStepObserver } from "../../../src/generators/tickProfiler";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
@@ -40,10 +41,10 @@ import { scaleMoney } from "../money-1300-20261121/scaleMoney.mts";
 import { moveStartTreasury } from "../state-reserve-annual-20261121/startTreasury.mts";
 
 const [input, output, monthsArg] = process.argv.slice(2);
-let fiscalReportsSeen = 0;
 const months = Number(monthsArg ?? 36);
 const host = createNodeSimulationHost();
-await host.loadArchive(new Uint8Array(readFileSync(input)));
+const run = openCheckpoint<{ snaps: unknown[]; craft: Record<string, number> }>(output);
+await host.loadArchive(run.archive ?? new Uint8Array(readFileSync(input)));
 applyConflictAutonomyFromEnv();
 await host.prepare();
 const settings = JSON.parse(process.env.FMG_SETTINGS ?? "{}");
@@ -69,7 +70,7 @@ const priceOf = (goodId: number, marketId?: number) => {
   return p && p > 0 ? p : goodById.get(goodId)?.value ?? 0;
 };
 let produced = 0, used = 0;
-let craft: Record<string, number> = {};
+let craft: Record<string, number> = run.state?.craft ?? {};
 let byGood: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
 let ruralIn: Record<string, [number, number]> = {};
@@ -158,8 +159,10 @@ function medians() {
   }
   return out;
 }
-const snaps: unknown[] = [];
-for (let month = 1; month <= months; month++) {
+// Reports already in the loaded world (a resumed run's) were counted before the checkpoint.
+let fiscalReportsSeen = getStateFiscalReportState().reports.length;
+const snaps: unknown[] = run.state?.snaps ?? [];
+for (let month = run.nextMonth; month <= months; month++) {
   produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {};
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
@@ -314,6 +317,8 @@ for (let month = 1; month <= months; month++) {
   }
   snaps.push(snap);
   console.log(`month ${month}`);
+  await run.save(host, month, { snaps, craft });
 }
 setTickStepObserver(null);
 writeFileSync(output, JSON.stringify({ input, settings, snaps }));
+run.finish();

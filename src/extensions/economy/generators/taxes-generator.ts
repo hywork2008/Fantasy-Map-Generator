@@ -15,6 +15,8 @@ import { applyFiscalEvents } from "./fiscalEvents";
 import {
   drawStateRuralHouseholdWealth,
   drawStateUrbanHouseholdWealth,
+  getStateRuralHouseholdWealth,
+  getStateUrbanHouseholdWealth,
   payStateHouseholds,
   resetRuralHouseholdWealthCycleTracking,
   stateHasBurgs,
@@ -26,7 +28,7 @@ import type { Deal } from "./marketTypes";
 import { getStateMilitaryUpkeep } from "./militaryLogistics";
 import { nominal } from "./moneyScale";
 import { settleRosterCash } from "./personalCash";
-import { applyFormRevenueMix } from "./revenueMix";
+import { applyFormRevenueMix, getWarSubsidyDemand } from "./revenueMix";
 import { recordStateFiscalReport } from "./stateFiscalReport";
 import { getStateMoneyStocks } from "./stateMoneySupply";
 import { applyTradeSanctionToIncome, refreshTradeSanctions } from "./tradeSanctions";
@@ -325,20 +327,20 @@ export class TaxesModule {
         applyCivilAdministrationUpkeep(state, administrativeUpkeepTotal, burgs)
       );
       // PR-6 form revenue mix: wartime Monarchy subsidy, Theocracy tithe, Anarchy plunder share.
-      // Wartime aid is an extra levy on the same household purses as the poll tax, split like it
-      // (docs/plan/money-scale-calibration.md §8.3); it used to be credited from nowhere.
-      const levyWartimeAid = (amount: number) => {
-        const pollDemand = urbanPollTaxDemand + ruralPollTaxDemand;
-        if (!(pollDemand > 0)) return 0;
-        const urbanShare = amount * (urbanPollTaxDemand / pollDemand);
-        const urban = stateHasBurgs(state.i) ? drawStateUrbanHouseholdWealth(state.i, urbanShare) : urbanShare;
-        const rural = stateOwnsRuralLand(state.i)
-          ? drawStateRuralHouseholdWealth(state.i, amount - urbanShare)
-          : amount - urbanShare;
-        return urban + rural;
+      // The wartime subsidy is the tax on movables: a year's tenth of the towns' household cash and
+      // fifteenth of the countryside's, one twelfth a month (docs/plan/workshop-toll-war-subsidy.md §2.2).
+      const levyWarSubsidy = () => {
+        const demand = getWarSubsidyDemand(
+          state,
+          stateHasBurgs(state.i) ? getStateUrbanHouseholdWealth(state.i) : 0,
+          stateOwnsRuralLand(state.i) ? getStateRuralHouseholdWealth(state.i) : 0
+        );
+        return (
+          drawStateUrbanHouseholdWealth(state.i, demand.urban) + drawStateRuralHouseholdWealth(state.i, demand.rural)
+        );
       };
       const mix = measureTickStep("taxes:formRevenueMix", () =>
-        applyFormRevenueMix(state, rawDomesticIncome, levyWartimeAid)
+        applyFormRevenueMix(state, rawDomesticIncome, levyWarSubsidy)
       );
       // PR-7: council failure / tax farm / public debt — may scale income and move L2 cash.
       const events = measureTickStep("taxes:fiscalEvents", () => applyFiscalEvents(state, mix.adjustedDomesticIncome));

@@ -12,10 +12,11 @@
  * above two months of that spending. Money only moves between the market's cash and the purse.
  */
 import { getCraftCreditMonths } from "../../../simulation/craftCreditSettings";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
-import { getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
+import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";
 import type { Market } from "./marketTypes";
 
@@ -38,6 +39,17 @@ export function recordCraftSpend(burgId: number | undefined, amount: number): vo
   if (!(amount > 0) || !Number.isFinite(amount)) return;
   const ledger = ledgerOf(burgId);
   if (ledger) ledger.spendThisMonth += amount;
+}
+
+/**
+ * Records what a town's purse took in for its crafts' goods — consignments settled and sales to its
+ * market, after tolls and the guild's share. A negative amount is a share of the workshops'
+ * earnings paid out of the purse (the guild master's).
+ */
+export function recordCraftIncome(burgId: number | undefined, amount: number): void {
+  if (!amount || !Number.isFinite(amount)) return;
+  const ledger = ledgerOf(burgId);
+  if (ledger) ledger.incomeThisMonth = (ledger.incomeThisMonth ?? 0) + amount;
 }
 
 /** What the town's purse owes its market for its crafts' materials. */
@@ -84,26 +96,48 @@ export function drawCraftCredit(burg: Burg): number {
 /** Rolls each town's craft spending and repays its market after the month's income. */
 export function settleCraftCredit(): number {
   if (!isEconomyContextReady()) return 0;
+  const profitShare = Math.max(0, Math.min(1, getMarketSettings().townWorkshopProfitShare));
   let repaid = 0;
   for (const burg of getWorldContext().pack.burgs ?? []) {
     if (!burg?.i || burg.removed) continue;
     const ledger = getBurgMarketLedger(burg.i)?.craftCredit;
     if (!ledger) continue;
+    ledger.profitCarry = rn((ledger.profitCarry ?? 0) + (ledger.incomeThisMonth ?? 0) - ledger.spendThisMonth, 2);
+    ledger.incomeThisMonth = 0;
     ledger.monthlySpend = rn(
       ledger.monthlySpend * (1 - CRAFT_SPEND_SMOOTHING) + ledger.spendThisMonth * CRAFT_SPEND_SMOOTHING,
       2
     );
     ledger.spendThisMonth = 0;
-    if (!(ledger.owed > 0)) continue;
-    const spare = (burg.treasury ?? 0) - CRAFT_CREDIT_REPAY_ABOVE_MONTHS * ledger.monthlySpend;
-    const amount = rn(Math.min(ledger.owed, spare), 2);
-    if (!(amount > 0)) continue;
-    const treasury = marketOf(burg)?.marketTreasury;
-    if (!treasury) continue;
-    burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
-    treasury.balance = rn(treasury.balance + amount, 2);
-    ledger.owed = rn(ledger.owed - amount, 2);
-    repaid += amount;
+    if (ledger.owed > 0) {
+      const spare = (burg.treasury ?? 0) - CRAFT_CREDIT_REPAY_ABOVE_MONTHS * ledger.monthlySpend;
+      const amount = rn(Math.min(ledger.owed, spare), 2);
+      const treasury = marketOf(burg)?.marketTreasury;
+      if (amount > 0 && treasury) {
+        burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
+        treasury.balance = rn(treasury.balance + amount, 2);
+        ledger.owed = rn(ledger.owed - amount, 2);
+        repaid += amount;
+      }
+    }
+    payWorkshopProfit(burg, ledger, profitShare);
   }
   return rn(repaid, 2);
+}
+
+/**
+ * Pays `share` of a town's carried workshop profit to its households — the masters' houses whose
+ * trade it was — out of what the purse holds beyond two months of its craft spending
+ * (docs/plan/town-workshop-profit.md). What the purse cannot spare stays carried. Returns the amount.
+ */
+function payWorkshopProfit(burg: Burg, ledger: CraftCreditLedger, share: number): number {
+  const carry = ledger.profitCarry ?? 0;
+  if (!(share > 0) || !(carry > 0)) return 0;
+  const spare = (burg.treasury ?? 0) - CRAFT_CREDIT_REPAY_ABOVE_MONTHS * ledger.monthlySpend;
+  const amount = rn(Math.min(carry * share, spare), 2);
+  if (!(amount > 0)) return 0;
+  burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
+  creditHouseholdWealth(burg.i!, amount);
+  ledger.profitCarry = rn(carry - amount, 2);
+  return amount;
 }

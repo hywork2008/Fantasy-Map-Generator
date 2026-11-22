@@ -7,6 +7,7 @@
  * @see docs/plan/merchant-logistics-warehouses.md Phase D
  */
 
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getCaravans, getExportStagingLots, getMarkets, getWorldContext } from "../economyContext";
@@ -161,17 +162,33 @@ export function getOpenAccountCommitments(): Map<number, number> {
   return committed;
 }
 
+/** A market's average monthly farmgate buying over the last year (harvestCashReserve.ts). */
+export function getAverageMonthlyFarmgateCost(
+  treasury: Pick<MarketTreasury, "farmgateCostByMonth"> | undefined
+): number {
+  const history = treasury?.farmgateCostByMonth;
+  if (!history?.length) return 0;
+  return history.reduce((sum, cost) => sum + Math.max(0, cost ?? 0), 0) / 12;
+}
+
 /**
- * Cash each market could still pay for inter-market cargo: its cash, less what it owes for cargo
- * that has arrived and the price of open-account cargo already booked or on the way to it (§5.1).
+ * What each market could still pay for inter-market cargo: its cash and its merchants' credit, less
+ * what it owes for cargo that has arrived and the price of open-account cargo already booked or on
+ * the way to it (§5.1). The credit is `tradeBuyerCreditMonths` of its average monthly farmgate buying
+ * (docs/plan/trade-buyer-credit.md): a market that buys nothing from its farms gets none.
  */
 export function getImporterPurchaseRoom(): Map<number, number> {
   const room = new Map<number, number>();
   const committed = getOpenAccountCommitments();
+  const creditMonths = Math.max(0, getMarketSettings().tradeBuyerCreditMonths);
   for (const market of getMarkets()) {
     if (!market?.i) continue;
     const treasury = market.marketTreasury;
-    room.set(market.i, Math.max(0, treasury?.balance ?? 0) - totalPayables(treasury) - (committed.get(market.i) ?? 0));
+    const credit = creditMonths * getAverageMonthlyFarmgateCost(treasury);
+    room.set(
+      market.i,
+      Math.max(0, treasury?.balance ?? 0) + credit - totalPayables(treasury) - (committed.get(market.i) ?? 0)
+    );
   }
   return room;
 }

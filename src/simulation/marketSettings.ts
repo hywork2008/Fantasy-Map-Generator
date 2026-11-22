@@ -349,6 +349,28 @@ export type MarketSettings = {
    * of the state's sales tax (docs/plan/wool-domestic-trade.md).
    */
   domesticTradeToll: number;
+  /**
+   * Months of its average farmgate buying a market's merchants may owe for cargo from other markets on
+   * top of its cash: the buyer's purchase room (docs/plan/trade-buyer-credit.md).
+   */
+  tradeBuyerCreditMonths: number;
+  /**
+   * Share of the sale a town workshop pays when it sells to its own market, in place of the State
+   * sales tax and never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
+   */
+  craftSaleToll: number;
+  /**
+   * Share of its towns' household cash a Monarchy at war takes in a year as the movables subsidy,
+   * one twelfth a month (the urban tenth; docs/plan/workshop-toll-war-subsidy.md §2.2). 0 takes none.
+   */
+  warSubsidyUrbanShare: number;
+  /** Share of its countryside's household cash taken the same way (the rural fifteenth). */
+  warSubsidyRuralShare: number;
+  /**
+   * Share of a town's carried workshop profit paid each month to its households, out of what its
+   * purse holds beyond two months of its craft spending (docs/plan/town-workshop-profit.md). 0 keeps it in the purse.
+   */
+  townWorkshopProfitShare: number;
   /** Months of its own use of a return good below which a port market takes it for its hides and tallow. */
   byproductReturnMonths: number;
   /** Months of its own use of hides and tallow a market keeps before the rest starts to spoil. */
@@ -522,6 +544,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
   domesticTradeToll: 0.02,
+  tradeBuyerCreditMonths: 1,
+  craftSaleToll: 0.01,
+  warSubsidyUrbanShare: 0.1,
+  warSubsidyRuralShare: 0.067,
+  townWorkshopProfitShare: 1,
   byproductReturnMonths: 3,
   byproductKeepMonths: 12,
   byproductExcessSpoil: 0.1,
@@ -637,6 +664,11 @@ export const MARKET_SETTING_LIMITS = {
   woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
   woolExportDomesticMonths: { min: 0, max: 24, step: 1 },
   domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
+  tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
+  craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
+  warSubsidyUrbanShare: { min: 0, max: 0.5, step: 0.001 },
+  warSubsidyRuralShare: { min: 0, max: 0.5, step: 0.001 },
+  townWorkshopProfitShare: { min: 0, max: 1, step: 0.05 },
   byproductKeepMonths: { min: 0, max: 60, step: 1 },
   byproductExcessSpoil: { min: 0, max: 0.5, step: 0.01 },
   fuelPriceElasticity: { min: 1, max: 20, step: 1 },
@@ -962,6 +994,11 @@ export function getMarketSettings(): MarketSettings {
     woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
+    tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
+    craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
+    warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", parsed.warSubsidyUrbanShare),
+    warSubsidyRuralShare: clamp("warSubsidyRuralShare", parsed.warSubsidyRuralShare),
+    townWorkshopProfitShare: clamp("townWorkshopProfitShare", parsed.townWorkshopProfitShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", parsed.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", parsed.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", parsed.byproductReturnMonths),
@@ -1102,6 +1139,11 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
+    tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
+    craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
+    warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", next.warSubsidyUrbanShare),
+    warSubsidyRuralShare: clamp("warSubsidyRuralShare", next.warSubsidyRuralShare),
+    townWorkshopProfitShare: clamp("townWorkshopProfitShare", next.townWorkshopProfitShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", next.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", next.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", next.byproductReturnMonths),

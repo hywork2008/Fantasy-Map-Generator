@@ -29,6 +29,8 @@ const REGIONAL_TRADE_RANGE_KM = 260;
 const MAJOR_HOME_GROUND_RADIUS_KM = 400;
 const URBAN_POPULATION_THRESHOLD = 30;
 const SMALL_RURAL_POPULATION_THRESHOLD = 10;
+/** Goods carried as `cargo.wool` (see isMarketTradePermitted). */
+export const VILLAGE_LIMIT_FREE_WOOL_GOODS: ReadonlySet<string> = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
 /** Temporary hard-coded switch until the generation options expose this setting. */
 export const MERCHANT_ORGANIZATION_STAFF_ENABLED = false;
 
@@ -48,7 +50,7 @@ export const HIGH_VALUE_MAX_TRADE_DAYS = 90;
 export interface TradeCargo {
   /** Ore and ingots: not held to the village limit (farm-labour-calibration.md §17). */
   metal?: boolean;
-  /** Raw wool: not held to the village limit (wardrobe-fibre-mix.md §10). */
+  /** Raw wool, wool cloth and blankets: not held to the village limit (wardrobe-fibre-mix.md §10, wool-cloth-village-trade.md). */
   wool?: boolean;
   /** Luxuries and other high-value goods: a longer day cap (§4.2). */
   highValue?: boolean;
@@ -151,7 +153,9 @@ export function clearMerchantOrganizations(): void {
  * Metal still keeps the house's reach and home ground, but not the village limit
  * (docs/plan/farm-labour-calibration.md §17).
  * `cargo.wool`: raw wool. Italian and Flemish houses bought the clip of monasteries and sheep
- * country directly, however small the place (docs/plan/wardrobe-fibre-mix.md §10).
+ * country directly, however small the place (docs/plan/wardrobe-fibre-mix.md §10). Wool cloth and
+ * blankets likewise: cloth was bought where it was woven and sold at fairs and by chapmen down to
+ * the villages (docs/plan/wool-cloth-village-trade.md).
  */
 export function isMarketTradePermitted(
   source: Market,

@@ -10,7 +10,7 @@ import sys
 RAW = "docs/analytics/raw"
 RUNS = {"before": f"{RAW}/tallow-supply-20261121/price-2103.json"}
 for path in sys.argv[1:] or [f"{RAW}/town-blankets-20261121/after-2103.json"]:
-    RUNS[os.path.basename(path).replace(".json", "")] = path
+    RUNS[os.path.basename(os.path.dirname(path)) + "/" + os.path.basename(path).replace(".json", "")] = path
 
 
 def wool_flows(s):

@@ -43,6 +43,7 @@ import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers"
 import { CaravanMovement } from "./caravanMovement";
 import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "./cellFoodRescue";
 import type { CellFreshFoodInput } from "./cellFoodRescueTypes";
+import { recordCraftIncome } from "./craftCredit";
 import {
   consumerCoverageForCategory,
   getCalibratedMonthlyLots,
@@ -146,7 +147,8 @@ import {
   explainMarketTradeRefusal,
   getOrganizationMaxTradeDays,
   HIGH_VALUE_MAX_TRADE_DAYS,
-  isMarketTradePermitted
+  isMarketTradePermitted,
+  VILLAGE_LIMIT_FREE_WOOL_GOODS
 } from "./merchantOrganizations";
 import {
   getImporterPurchaseRoom,
@@ -468,6 +470,14 @@ export class MarketsModule {
     const stateId = burg.state || 0;
     if (!stateId) return 0;
     return this.worldContext.pack.states?.[stateId]?.salesTax ?? 0;
+  }
+
+  /**
+   * What a town workshop pays when it sells to its own market: a market toll in place of the
+   * State sales tax, never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
+   */
+  private getCraftSaleToll(burg: { state?: number }): number {
+    return Math.min(getMarketSettings().craftSaleToll, this.getSalesTax(burg));
   }
 
   /**
@@ -2619,7 +2629,7 @@ export class MarketsModule {
       const deals = getDeals();
       for (const [burgIdStr, byGood] of Object.entries(payables)) {
         const burg = burgs[+burgIdStr];
-        const taxRate = this.getSalesTax(burg);
+        const taxRate = this.getCraftSaleToll(burg);
         for (const [goodIdStr, owed] of Object.entries(byGood)) {
           const pay = rn(owed[1] * scale, 2);
           if (!(pay > 0) || !(owed[0] > 0)) continue;
@@ -2627,6 +2637,7 @@ export class MarketsModule {
           const tax = rn(pay * taxRate, 2);
           treasury.balance = rn(Math.max(0, treasury.balance - pay), 2);
           burg.treasury = rn((burg.treasury ?? 0) + pay - tax, 2);
+          recordCraftIncome(burg.i, pay - tax);
           deals.push({
             i: deals.length,
             seller: burg.i!,
@@ -3031,7 +3042,7 @@ export class MarketsModule {
     const observe = getTradeStageObserver();
     const cargo = {
       metal: isMineOrFurnaceGood(good),
-      wool: good.name === "Wool",
+      wool: VILLAGE_LIMIT_FREE_WOOL_GOODS.has(good.name),
       highValue: isHighValueTradeGood(good)
     };
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both

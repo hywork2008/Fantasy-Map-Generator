@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { advanceWorld, createNodeSimulationHost } from "../../../src/simulation/adapters/node";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
+import { openCheckpoint } from "../../../scripts/lib/resumableRun.mts";
 import { setTickStepObserver } from "../../../src/generators/tickProfiler";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
@@ -22,7 +23,8 @@ import { getStapleFoodGood } from "../../../src/extensions/economy/generators/fo
 const [input, output, monthsArg] = process.argv.slice(2);
 const months = Number(monthsArg ?? 36);
 const host = createNodeSimulationHost();
-await host.loadArchive(new Uint8Array(readFileSync(input)));
+const run = openCheckpoint<{ snaps: unknown[] }>(output);
+await host.loadArchive(run.archive ?? new Uint8Array(readFileSync(input)));
 applyConflictAutonomyFromEnv();
 await host.prepare();
 const settings = JSON.parse(process.env.FMG_SETTINGS ?? "{}");
@@ -49,12 +51,15 @@ setTickStepObserver({
 });
 
 const staple = getStapleFoodGood()!;
-const snaps: unknown[] = [];
-for (let month = 1; month <= months; month++) {
+const snaps: unknown[] = run.state?.snaps ?? [];
+for (let month = run.nextMonth; month <= months; month++) {
   food = {};
   await advanceWorld(host, { months: 1 });
   console.log(`month ${month}`);
-  if (month <= months - 7) continue;
+  if (month <= months - 7) {
+    await run.save(host, month, { snaps });
+    continue;
+  }
   const world = getWorldContext();
   const rate = world.populationRate ?? 1000;
   const urbanization = world.urbanization ?? 1;
@@ -105,6 +110,8 @@ for (let month = 1; month <= months; month++) {
     stops: stops[b.i] ?? {}
   }));
   snaps.push({ month, markets, burgs });
+  await run.save(host, month, { snaps });
 }
 setTickStepObserver(null);
 writeFileSync(output, JSON.stringify({ input, settings, snaps }));
+run.finish();

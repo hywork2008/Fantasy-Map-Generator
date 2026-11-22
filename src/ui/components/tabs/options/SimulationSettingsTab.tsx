@@ -2155,6 +2155,76 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.tradeBuyerCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.tradeBuyerCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tradeBuyerCreditMonths"
+                min={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.step}
+                value={marketSettings.tradeBuyerCreditMonths}
+                onChange={v => updateMarketSetting("tradeBuyerCreditMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.craftSaleTollTip")}>
+            <td />
+            <td>{t("simulation.craftSaleToll")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="craftSaleToll"
+                min={MARKET_SETTING_LIMITS.craftSaleToll.min}
+                max={MARKET_SETTING_LIMITS.craftSaleToll.max}
+                step={MARKET_SETTING_LIMITS.craftSaleToll.step}
+                value={marketSettings.craftSaleToll}
+                onChange={v => updateMarketSetting("craftSaleToll", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warSubsidyUrbanShareTip")}>
+            <td />
+            <td>{t("simulation.warSubsidyUrbanShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warSubsidyUrbanShare"
+                min={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.min}
+                max={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.max}
+                step={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.step}
+                value={marketSettings.warSubsidyUrbanShare}
+                onChange={v => updateMarketSetting("warSubsidyUrbanShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warSubsidyRuralShareTip")}>
+            <td />
+            <td>{t("simulation.warSubsidyRuralShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warSubsidyRuralShare"
+                min={MARKET_SETTING_LIMITS.warSubsidyRuralShare.min}
+                max={MARKET_SETTING_LIMITS.warSubsidyRuralShare.max}
+                step={MARKET_SETTING_LIMITS.warSubsidyRuralShare.step}
+                value={marketSettings.warSubsidyRuralShare}
+                onChange={v => updateMarketSetting("warSubsidyRuralShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townWorkshopProfitShareTip")}>
+            <td />
+            <td>{t("simulation.townWorkshopProfitShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townWorkshopProfitShare"
+                min={MARKET_SETTING_LIMITS.townWorkshopProfitShare.min}
+                max={MARKET_SETTING_LIMITS.townWorkshopProfitShare.max}
+                step={MARKET_SETTING_LIMITS.townWorkshopProfitShare.step}
+                value={marketSettings.townWorkshopProfitShare}
+                onChange={v => updateMarketSetting("townWorkshopProfitShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.fuelChoiceTip")}>
             <td />
             <td>

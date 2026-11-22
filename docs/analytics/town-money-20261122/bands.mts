@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { advanceWorld, createNodeSimulationHost } from "../../../src/simulation/adapters/node";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
+import { openCheckpoint } from "../../../scripts/lib/resumableRun.mts";
 import { setTickStepObserver } from "../../../src/generators/tickProfiler";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
 import { getBurgMarketLedgers, getMarkets } from "../../../src/extensions/economy/context/trade";
@@ -19,7 +20,8 @@ import { setMarketSettings } from "../../../src/simulation/marketSettings";
 const [input, output, monthsArg] = process.argv.slice(2);
 const months = Number(monthsArg ?? 36);
 const host = createNodeSimulationHost();
-await host.loadArchive(new Uint8Array(readFileSync(input)));
+const run = openCheckpoint<{ snaps: unknown[] }>(output);
+await host.loadArchive(run.archive ?? new Uint8Array(readFileSync(input)));
 applyConflictAutonomyFromEnv();
 await host.prepare();
 setMarketSettings(JSON.parse(process.env.FMG_SETTINGS ?? "{}"));
@@ -94,8 +96,8 @@ setTickStepObserver({
   }
 });
 
-const snaps: unknown[] = [];
-for (let month = 1; month <= months; month++) {
+const snaps: unknown[] = run.state?.snaps ?? [];
+for (let month = run.nextMonth; month <= months; month++) {
   info = burgInfo();
   await advanceWorld(host, { months: 1 });
   attribute("(other)");
@@ -112,5 +114,7 @@ for (let month = 1; month <= months; month++) {
   snaps.push({ month, steps, burgs, markets, townBudget });
   townBudget = {};
   console.log("month", month);
+  await run.save(host, month, { snaps });
 }
 writeFileSync(output, JSON.stringify({ input, bands: BANDS.map(String), snaps }));
+run.finish();

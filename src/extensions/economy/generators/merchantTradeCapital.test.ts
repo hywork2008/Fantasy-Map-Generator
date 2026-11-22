@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { simulationContext } from "../../../context/simulationContext";
+import { getMarketSettings, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import { clearEconomyContext, getMarkets, initEconomyContext, setMarkets, setMintLedgers } from "../economyContext";
@@ -7,6 +8,7 @@ import { getHouseholdWealth } from "./burgMarketLedgers";
 import { MONEY_TRADE_CAPACITY_FLOOR } from "./currencySufficiency";
 import type { Market } from "./marketTypes";
 import {
+  getImporterPurchaseRoom,
   getTradeCapitalMoney,
   MerchantTradeCapital,
   TRADE_ARRIVAL_PROFIT_RATE,
@@ -152,6 +154,23 @@ describe("MerchantTradeCapital with paid cargo (fmg-long-distance-trade)", () =>
     // The remaining 4 are the deal's taxes, credited to the treasuries by collectTaxes.
     expect(money()).toBeCloseTo(before - 4);
     expect(MerchantTradeCapital.availableCapital(1)).toBeCloseTo(50);
+  });
+
+  it("lets a buyer owe its merchants' credit on top of its cash, less what it already owes", () => {
+    const months = getMarketSettings().tradeBuyerCreditMonths;
+    try {
+      setMarketSettings({ tradeBuyerCreditMonths: 2 });
+      // Market 1 bought 120 a year from its farms (10 a month); market 2 bought nothing.
+      treasuryOf(1).farmgateCostByMonth = new Array(12).fill(10);
+      treasuryOf(1).tradePayables = { 2: 15 };
+      const room = getImporterPurchaseRoom();
+      expect(room.get(1)).toBeCloseTo(80 + 2 * 10 - 15);
+      expect(room.get(2)).toBeCloseTo(30);
+      setMarketSettings({ tradeBuyerCreditMonths: 0 });
+      expect(getImporterPurchaseRoom().get(1)).toBeCloseTo(80 - 15);
+    } finally {
+      setMarketSettings({ tradeBuyerCreditMonths: months });
+    }
   });
 
   it("is paid by the importer on arrival, owing what it cannot pay and repaying it later", () => {

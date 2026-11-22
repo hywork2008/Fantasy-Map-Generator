@@ -249,6 +249,14 @@ export function drawStateUrbanHouseholdWealth(stateId: number, amount: number): 
   return rn(collected, 2);
 }
 
+/** Total cash in the household purses of State `stateId`'s towns. */
+export function getStateUrbanHouseholdWealth(stateId: number): number {
+  return rn(
+    getStateBurgs(stateId).reduce((sum, burg) => sum + Math.max(0, getHouseholdWealth(burg.i)), 0),
+    2
+  );
+}
+
 /** Rural population points of State `stateId` inside one Market's catchment. */
 function getStateRuralPopulation(stateId: number, market: Market): number {
   const { pack } = getWorldContext();
@@ -309,6 +317,16 @@ const ruralCollectedThisCycleByMarket = new Map<number, number>();
  */
 export function resetRuralHouseholdWealthCycleTracking(): void {
   ruralCollectedThisCycleByMarket.clear();
+}
+
+/** Total cash in the rural household purses of State `stateId`, by its share of each Market's countryside. */
+export function getStateRuralHouseholdWealth(stateId: number): number {
+  let total = 0;
+  for (const market of getMarkets()) {
+    const share = getStateRuralPopulationShare(stateId, market);
+    if (share > 0) total += Math.max(0, getRuralHouseholdWealth(market)) * share;
+  }
+  return rn(total, 2);
 }
 
 /**
