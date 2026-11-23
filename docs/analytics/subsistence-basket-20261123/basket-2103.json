@@ -1,0 +1,303 @@
+{
+ "input": "docs/analytics/raw/merchant-production-orders-20261123/orders-2103.json",
+ "months": [
+  25,
+  36
+ ],
+ "heads": 10391400,
+ "stapleMedianPricePerLot": [
+  1.06,
+  1.09,
+  1.11,
+  1.11,
+  0.93,
+  0.94,
+  1.01,
+  1.11,
+  1.14,
+  1.18,
+  1.21,
+  1.24
+ ],
+ "source": {
+  "perPersonPence": 128.5,
+  "perPersonStapleKg": 484.9,
+  "rows": [
+   {
+    "row": "grain",
+    "weight": 0.606,
+    "pence": 77.87,
+    "stapleKg": 293.9
+   },
+   {
+    "row": "  wheat",
+    "weight": 0.257,
+    "pence": 33.02,
+    "stapleKg": 124.6,
+    "quantity": [
+     124.62,
+     124.62,
+     "kg"
+    ]
+   },
+   {
+    "row": "  barley (incl. home-brewed malt)",
+    "weight": 0.33,
+    "pence": 42.41,
+    "stapleKg": 160.0
+   },
+   {
+    "row": "  oats",
+    "weight": 0.019,
+    "pence": 2.44,
+    "stapleKg": 9.2
+   },
+   {
+    "row": "bought ale",
+    "weight": 0.054,
+    "pence": 6.94,
+    "stapleKg": 26.2,
+    "quantity": [
+     25.24,
+     42.06,
+     "L"
+    ]
+   },
+   {
+    "row": "dairy (cheese)",
+    "weight": 0.032,
+    "pence": 4.11,
+    "stapleKg": 15.5,
+    "quantity": [
+     3.39,
+     3.39,
+     "kg"
+    ]
+   },
+   {
+    "row": "meat, poultry, eggs",
+    "weight": 0.044,
+    "pence": 5.65,
+    "stapleKg": 21.3
+   },
+   {
+    "row": "vegetables, honey, salt",
+    "weight": 0.031,
+    "pence": 3.98,
+    "stapleKg": 15.0
+   },
+   {
+    "row": "fuel and light",
+    "weight": 0.03,
+    "pence": 3.85,
+    "stapleKg": 14.5
+   },
+   {
+    "row": "  firewood",
+    "weight": 0.022,
+    "pence": 2.83,
+    "stapleKg": 10.7
+   },
+   {
+    "row": "  tallow candles",
+    "weight": 0.008,
+    "pence": 1.03,
+    "stapleKg": 3.9,
+    "quantity": [
+     0.19,
+     0.31,
+     "kg"
+    ]
+   },
+   {
+    "row": "clothing (incl. shoes)",
+    "weight": 0.115,
+    "pence": 14.78,
+    "stapleKg": 55.8,
+    "quantity": [
+     0.41,
+     0.41,
+     "wool garment set at 3 s"
+    ]
+   },
+   {
+    "row": "rent",
+    "weight": 0.06,
+    "pence": 7.71,
+    "stapleKg": 29.1
+   },
+   {
+    "row": "furnishings",
+    "weight": 0.037,
+    "pence": 4.75,
+    "stapleKg": 17.9
+   }
+  ]
+ },
+ "sim": {
+  "perPersonStapleKg": 326.0,
+  "rows": [
+   {
+    "row": "grain (staple food ledger)",
+    "stapleKg": 126.0,
+    "amounts": []
+   },
+   {
+    "row": "ale and mead",
+    "stapleKg": 24.0,
+    "amounts": [
+     [
+      "Beer L",
+      18.235
+     ],
+     [
+      "Mead L",
+      0.224
+     ]
+    ]
+   },
+   {
+    "row": "wine, cider, perry",
+    "stapleKg": 6.0,
+    "amounts": [
+     [
+      "Wine L",
+      1.881
+     ],
+     [
+      "Cider L",
+      1.898
+     ],
+     [
+      "Perry L",
+      0.005
+     ]
+    ]
+   },
+   {
+    "row": "dairy",
+    "stapleKg": 51.1,
+    "amounts": [
+     [
+      "Cheese kg",
+      7.049
+     ],
+     [
+      "Milk L",
+      4.199
+     ]
+    ]
+   },
+   {
+    "row": "meat",
+    "stapleKg": 52.3,
+    "amounts": [
+     [
+      "Meat kg",
+      22.557
+     ]
+    ]
+   },
+   {
+    "row": "honey, salt, fruit",
+    "stapleKg": 3.6,
+    "amounts": [
+     [
+      "Honey kg",
+      0.89
+     ],
+     [
+      "Salt kg",
+      3.577
+     ],
+     [
+      "Apples kg",
+      0.0
+     ],
+     [
+      "Pears kg",
+      0.0
+     ],
+     [
+      "Grapes kg",
+      0.201
+     ],
+     [
+      "Raisins kg",
+      0.048
+     ]
+    ]
+   },
+   {
+    "row": "firewood",
+    "stapleKg": 5.3,
+    "amounts": [
+     [
+      "Wood kg",
+      106.203
+     ]
+    ]
+   },
+   {
+    "row": "candles (town demand)",
+    "stapleKg": 13.9,
+    "amounts": [
+     [
+      "Candles kg",
+      0.031
+     ],
+     [
+      "Tallow Candles kg",
+      0.662
+     ]
+    ]
+   },
+   {
+    "row": "clothing",
+    "stapleKg": 25.7,
+    "amounts": [
+     [
+      "Garments sets",
+      0.056
+     ],
+     [
+      "Linen Garments sets",
+      0.054
+     ],
+     [
+      "Wool Garments sets",
+      0.048
+     ],
+     [
+      "Wool Blankets blankets",
+      0.041
+     ]
+    ]
+   },
+   {
+    "row": "boots (town demand)",
+    "stapleKg": 17.9,
+    "amounts": [
+     [
+      "Boots pairs",
+      0.695
+     ]
+    ]
+   },
+   {
+    "row": "soap",
+    "stapleKg": 0.2,
+    "amounts": [
+     [
+      "Soap kg",
+      0.017
+     ],
+     [
+      "Castile Soap kg",
+      0.0
+     ]
+    ]
+   }
+  ]
+ }
+}
