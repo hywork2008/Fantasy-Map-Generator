@@ -1,4 +1,5 @@
 import { pow } from "../../../simulation/deterministicMath";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { applyCharacterBackstory, seedRelationsWithPeers } from "../../characters/backstoryProfile";
 import { isOnDemandRosterEnabled, nextCharacterId } from "../../characters/charactersContext";
 import type { Character, CharacterRole, CharacterSkills } from "../../characters/characterTypes";
@@ -31,6 +32,11 @@ const URBAN_POPULATION_THRESHOLD = 30;
 const SMALL_RURAL_POPULATION_THRESHOLD = 10;
 /** Goods carried as `cargo.wool` (see isMarketTradePermitted). */
 export const VILLAGE_LIMIT_FREE_WOOL_GOODS: ReadonlySet<string> = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
+
+/** The wool flags of a good's cargo (`wool`, `cloth`), for every caller of isMarketTradePermitted. */
+export function getWoolTradeCargo(goodName: string): Pick<TradeCargo, "wool" | "cloth"> {
+  return { wool: VILLAGE_LIMIT_FREE_WOOL_GOODS.has(goodName), cloth: goodName === "Wool Cloth" };
+}
 /** Temporary hard-coded switch until the generation options expose this setting. */
 export const MERCHANT_ORGANIZATION_STAFF_ENABLED = false;
 
@@ -54,6 +60,11 @@ export interface TradeCargo {
   wool?: boolean;
   /** Luxuries and other high-value goods: a longer day cap (§4.2). */
   highValue?: boolean;
+  /**
+   * Ordinary wool cloth: a great house carries it up to `woolClothMaxTradeDays`. Cheap northern
+   * cloth went 1,000–3,000 km to Florence, Castile and the Levant c.1300 (docs/plan/wool-cloth-village-trade.md §7).
+   */
+  cloth?: boolean;
 }
 
 export const MERCHANT_ORGANIZATION_ROLE_SOURCE = "economy";
@@ -185,7 +196,9 @@ export function getOrganizationMaxTradeDaysFor(
   longDistanceTrade = isLongDistanceTradeEnabled()
 ): number {
   if (longDistanceTrade && scale === "major" && cargo.highValue) return HIGH_VALUE_MAX_TRADE_DAYS;
-  return getOrganizationMaxTradeDays(scale);
+  const days = getOrganizationMaxTradeDays(scale);
+  if (scale === "major" && cargo.cloth) return Math.max(days, getMarketSettings().woolClothMaxTradeDays);
+  return days;
 }
 
 interface ReachRules {

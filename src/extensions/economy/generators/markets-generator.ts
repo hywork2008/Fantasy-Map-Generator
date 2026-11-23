@@ -146,9 +146,9 @@ import {
 import {
   explainMarketTradeRefusal,
   getOrganizationMaxTradeDays,
+  getWoolTradeCargo,
   HIGH_VALUE_MAX_TRADE_DAYS,
-  isMarketTradePermitted,
-  VILLAGE_LIMIT_FREE_WOOL_GOODS
+  isMarketTradePermitted
 } from "./merchantOrganizations";
 import {
   getImporterPurchaseRoom,
@@ -3042,7 +3042,7 @@ export class MarketsModule {
     const observe = getTradeStageObserver();
     const cargo = {
       metal: isMineOrFurnaceGood(good),
-      wool: VILLAGE_LIMIT_FREE_WOOL_GOODS.has(good.name),
+      ...getWoolTradeCargo(good.name),
       highValue: isHighValueTradeGood(good)
     };
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both
@@ -3649,7 +3649,10 @@ export class MarketsModule {
             route.maxTemperatureC,
             refrigeratedTransport
           ) ||
-          !isMarketTradePermitted(exporter, importer, route.durationDays, { highValue: isHighValueTradeGood(good) })
+          !isMarketTradePermitted(exporter, importer, route.durationDays, {
+            highValue: isHighValueTradeGood(good),
+            ...getWoolTradeCargo(good.name)
+          })
         ) {
           continue;
         }

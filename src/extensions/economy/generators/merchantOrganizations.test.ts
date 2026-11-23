@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext } from "../economyContext";
@@ -116,5 +117,14 @@ describe("great house reach with fmg-long-distance-trade (long-distance-merchant
     (worldContext.pack.burgs[2] as Burg).population = 5;
     expect(isMarketTradePermitted(market(1), market(2), 20, { wool: true })).toBe(true);
     expect(isMarketTradePermitted(market(1), market(2), 51, { wool: true })).toBe(false);
+  });
+
+  it("carries ordinary wool cloth up to woolClothMaxTradeDays", () => {
+    expect(isMarketTradePermitted(market(1), market(2), 90, { cloth: true })).toBe(true);
+    expect(explainMarketTradeRefusal(market(1), market(2), 91, { cloth: true })).toBe("tooFar");
+    expect(isMarketTradePermitted(market(1), market(2), 60)).toBe(false);
+    setMarketSettings({ woolClothMaxTradeDays: 50 });
+    expect(isMarketTradePermitted(market(1), market(2), 60, { cloth: true })).toBe(false);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
   });
 });

@@ -11,7 +11,7 @@ import { Goods, isGoodEnabled } from "../generators/goods-generator";
 import { isHighValueTradeGood } from "../generators/luxuryTiers";
 import { Markets } from "../generators/markets-generator";
 import type { Market } from "../generators/marketTypes";
-import { isMarketTradePermitted } from "../generators/merchantOrganizations";
+import { getWoolTradeCargo, isMarketTradePermitted } from "../generators/merchantOrganizations";
 import {
   estimateSpeculativeTrade,
   getFreightModeFactorFromLengths,
@@ -149,7 +149,10 @@ export function refresh(): void {
       );
       if (
         !isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC, refrigeratedTransport) ||
-        !isMarketTradePermitted(source, target, durationDays, { highValue: isHighValueTradeGood(good) })
+        !isMarketTradePermitted(source, target, durationDays, {
+          highValue: isHighValueTradeGood(good),
+          ...getWoolTradeCargo(good.name)
+        })
       )
         continue;
 

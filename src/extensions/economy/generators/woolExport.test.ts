@@ -32,7 +32,7 @@ describe("wool export", () => {
     const port = market(1);
     const inland = market(2);
     setMarkets([port, inland]);
-    setMarketSettings({ woolExportDomesticMonths: 0 });
+    setMarketSettings({ woolExport: "staple", woolExportDomesticMonths: 0 });
     const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
     const paid = settleWoolExport();
     expect(port.goods[1].stock).toBeCloseTo(keep, 4);
@@ -63,7 +63,7 @@ describe("wool export", () => {
     const portB = market(2, 20, 1);
     const inland = market(3, 4, 2);
     setMarkets([portA, portB, inland]);
-    setMarketSettings({ woolExportDomesticMonths: 12 });
+    setMarketSettings({ woolExport: "staple", woolExportDomesticMonths: 12 });
     // Inland lacks 12 × 2 − 4 = 20 lots, held 3:1 by the ports' stock (15 and 5) above their own keep.
     const own = DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
     settleWoolExport();

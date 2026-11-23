@@ -335,7 +335,12 @@ export type MarketSettings = {
   byproductExportShare: number;
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: ByproductExportMode;
-  /** `staple`: foreign buyers take the port markets' wool beyond their keep for silver (docs/plan/wool-export.md); `off`: no wool leaves the map. */
+  /**
+   * `staple`: foreign buyers take the port markets' wool beyond their keep for silver (docs/plan/wool-export.md);
+   * `off` (default): no wool leaves the map. Off until an export rule that waits for the map's own demand
+   * replaces it: the staple keep follows last month's recipe draws, so a month without wool shipped the
+   * next clip, and it shipped wool priced above the export price (docs/analytics/wool-export-overlap-20261123.md).
+   */
   woolExport: ByproductExportMode;
   /** Price the foreign buyers pay for wool at a port market, a share of its value. */
   woolExportPriceShare: number;
@@ -359,6 +364,11 @@ export type MarketSettings = {
    * sales tax and never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
    */
   craftSaleToll: number;
+  /**
+   * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
+   * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
+   */
+  woolClothMaxTradeDays: number;
   /**
    * Share of its towns' household cash a Monarchy at war takes in a year as the movables subsidy,
    * one twelfth a month (the urban tenth; docs/plan/workshop-toll-war-subsidy.md §2.2). 0 takes none.
@@ -540,12 +550,13 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
-  woolExport: "staple",
+  woolExport: "off",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
   domesticTradeToll: 0.02,
   tradeBuyerCreditMonths: 1,
   craftSaleToll: 0.01,
+  woolClothMaxTradeDays: 90,
   warSubsidyUrbanShare: 0.1,
   warSubsidyRuralShare: 0.067,
   townWorkshopProfitShare: 1,
@@ -666,6 +677,7 @@ export const MARKET_SETTING_LIMITS = {
   domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
+  woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   warSubsidyUrbanShare: { min: 0, max: 0.5, step: 0.001 },
   warSubsidyRuralShare: { min: 0, max: 0.5, step: 0.001 },
   townWorkshopProfitShare: { min: 0, max: 1, step: 0.05 },
@@ -996,6 +1008,7 @@ export function getMarketSettings(): MarketSettings {
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
+    woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", parsed.warSubsidyUrbanShare),
     warSubsidyRuralShare: clamp("warSubsidyRuralShare", parsed.warSubsidyRuralShare),
     townWorkshopProfitShare: clamp("townWorkshopProfitShare", parsed.townWorkshopProfitShare),
@@ -1141,6 +1154,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
+    woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", next.warSubsidyUrbanShare),
     warSubsidyRuralShare: clamp("warSubsidyRuralShare", next.warSubsidyRuralShare),
     townWorkshopProfitShare: clamp("townWorkshopProfitShare", next.townWorkshopProfitShare),

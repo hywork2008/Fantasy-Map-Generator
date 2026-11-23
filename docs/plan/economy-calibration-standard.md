@@ -20,7 +20,7 @@
 | 毛の衣服・靴・チーズ・エール・ワイン・蝋燭・乾草・毛の布 | 0.54〜1.37 | 幅に入る | [prices-1300-20261119.md](../analytics/prices-1300-20261119.md) |
 | 家畜（牛・羊・豚） | 0.54〜0.66 | 幅に入る（2026-11-20） | [livestock-values-20261120.md](../analytics/livestock-values-20261120.md) |
 | 馬 | 1.01 | 幅に入る（2026-11-20、市場の引き取りの上限） | livestock-values-20261120.md §6 |
-| 羊毛の値段 | 0.48〜0.55（安い等級の羊毛 小麦の21〜24倍に対して） | 幅の下の端（2026-11-20、港からの輸出と自家の羊毛） | [wool-export-20261120.md](../analytics/wool-export-20261120.md) §5 |
+| 羊毛の値段 | 0.48〜0.55（安い等級の羊毛 小麦の21〜24倍に対して） | 幅の下の端（2026-11-20、港からの輸出と自家の羊毛）。2026-11-23に輸出の既定を止めた（wool-export.md §7）、計り直しが要る | [wool-export-20261120.md](../analytics/wool-export-20261120.md) §5 |
 | 亜麻布の衣服 | 0.51〜1.02（重さで比べ直した） | 幅に入る（2026-11-20。前の2.5〜3は1揃いと肌着1枚を同じに置いた誤り） | [linen-garments-1300-20261120.md](../analytics/linen-garments-1300-20261120.md) |
 | 1人あたりの GDP | 0.50〜0.66（主食1.99年分、小麦1人397 kg で0.54〜0.66、薪の値付けの後の回 firewood-price-20261120.md §6。その前は1.94年分・389 kg。前の定義では0.41〜0.55、2026-11-20） | 幅の中（年数の目安では下の端） | [gdp-sectors-20261120.md](../analytics/gdp-sectors-20261120.md) §5、[rent-and-services-1300.md](rent-and-services-1300.md) |
 | 貨幣の量 | 1人あたり0.17〜0.53（主食0.35年分。1290年の通貨£0.87〜1.22百万に0.28〜0.53、1310〜31年の£1.5〜2.0百万に0.17〜0.31。GDP に対しては約2.1か月分で、1300年ごろの2.2〜8か月分の下の端） | 許容（2026-11-21、[settled-questions.md](settled-questions.md)。既定の開始時の貨幣は1倍。地図作成の設定`startMoneyScale`（[start-money-scale.md](start-money-scale.md)）が2なら1290年に0.54〜1.01） | [money-1300-20261121.md](../analytics/money-1300-20261121.md)、[per-capita-income-scale.md](per-capita-income-scale.md) §5.3 |
