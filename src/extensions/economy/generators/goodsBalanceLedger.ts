@@ -75,6 +75,7 @@ export interface GoodBalanceInterval {
   readonly navyImport: number;
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
+  readonly lordHousehold: number;
   /** Positive means a stock mutation was not recorded by the accounting ledger. */
   readonly accountingGap: number;
 }
@@ -176,6 +177,7 @@ const GLASS_DRAW_CATEGORIES: ReadonlySet<GoodFlowCategory> = new Set([
   "burgDemand",
   "luxuryPurchase",
   "characterLuxury",
+  "lordHousehold",
   "construction"
 ]);
 
@@ -321,6 +323,7 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         navyImport: categoryTotal(flows, "navyImport", good.i),
         luxuryPurchase: categoryTotal(flows, "luxuryPurchase", good.i),
         characterLuxury: categoryTotal(flows, "characterLuxury", good.i),
+        lordHousehold: categoryTotal(flows, "lordHousehold", good.i),
         vesselSalvage: categoryTotal(flows, "vesselSalvage", good.i),
         containerReturn: categoryTotal(flows, "containerReturn", good.i),
         hearthAsh: categoryTotal(flows, "hearthAsh", good.i),

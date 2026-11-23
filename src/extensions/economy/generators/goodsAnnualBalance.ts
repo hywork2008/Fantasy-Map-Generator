@@ -92,6 +92,7 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   funeral: "usedAsIs",
   luxuryPurchase: "usedAsIs",
   characterLuxury: "usedAsIs",
+  lordHousehold: "usedAsIs",
   burgDemand: "usedAsIs",
   shipbuilding: "usedAsIs",
   marketInvestment: "usedAsIs",

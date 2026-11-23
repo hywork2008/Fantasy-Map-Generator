@@ -384,6 +384,12 @@ export type MarketSettings = {
    */
   millMultureShare: number;
   /**
+   * Share of an undetailed lord's purse its household spends each month at its seat town, split as the
+   * Earl of Lancaster's household account of 1313-14 (docs/plan/lords-share.md §2.3). No source fixes
+   * the pace; 0.25 keeps about four months of income in hand. 0 is the earlier rule: purses only fill.
+   */
+  lordPurseMonthlySpend: number;
+  /**
    * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
    * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
    */
@@ -595,6 +601,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   craftSaleToll: 0.01,
   marketTollOwner: "marketOwner",
   millMultureShare: 0.0625,
+  lordPurseMonthlySpend: 0.25,
   woolClothMaxTradeDays: 90,
   merchantProductionOrders: "on",
   mineRoyaltyOwner: "mineOwner",
@@ -722,6 +729,7 @@ export const MARKET_SETTING_LIMITS = {
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
   millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
+  lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   merchantOrderShare: { min: 0, max: 2, step: 0.05 },
   merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
@@ -1073,6 +1081,7 @@ export function getMarketSettings(): MarketSettings {
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
     millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
+    lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
@@ -1226,6 +1235,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
     millMultureShare: clamp("millMultureShare", next.millMultureShare),
+    lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),

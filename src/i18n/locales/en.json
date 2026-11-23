@@ -2354,6 +2354,8 @@
     "marketTollOwnerTip": "Market owner: the toll town workshops pay when they sell to their market goes to the owner of the town's market right, set in Market Overview; by default the lord of the town's land, the ruler in the capital, the town in a republic or union. Markets were granted by the crown to lords, who took their tolls. State: the earlier rule, the state treasury.",
     "marketTollOwner_marketOwner": "Market owner",
     "marketTollOwner_state": "State",
+    "lordPurseMonthlySpend": "Lords' monthly spending",
+    "lordPurseMonthlySpendTip": "Share of each undetailed lord's purse (market tolls, mill multure, mine royalties) that the household spends each month at its seat town. It is split as the Earl of Lancaster's household account of 1313-14: food and drink 51%, clothing 15%, horses 7%, wax and candles 4%, plate and gifts 3%, fees, messengers and the rest 20%. Goods the market lacks and the fees are paid to the town's households as cash. No source fixes the pace; 0.25 keeps about four months of income in hand. 0: purses only fill, the earlier rule.",
     "millMultureShare": "Mill multure",
     "millMultureShareTip": "Share of the grain a town's mills grind taken as multure, paid by the market to the owner of the mill right (by default the lord of the town's land). 1/16 is the working national average for England c.1300; tolls ran from about 1/32 in the south to 1/13 for northern villeins. 0: no multure, the earlier rule.",
     "merchantOrderShare": "Merchant order share of the shortfall",

@@ -103,6 +103,7 @@ import { debitRuralHouseholdWealth, openRuralTownBudget, recordRuralTownGoodsPai
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
 import { livestockFeedMonth, withLivestockFeedPeriod } from "./livestockFeedState";
+import { spendLordPurses } from "./lordHouseholds";
 import { isLuxuryValueDemandEnabled, luxuryTierWeights } from "./luxuryDemand";
 import { type LuxuryTier, luxuryTierOf } from "./luxuryTiers";
 import { beginFlowCycleCapture, recordFlowCycleEnd } from "./marketFlowDiagnostics";
@@ -531,6 +532,8 @@ export class ProductionModule {
     // Flour has to exist before the burg loop bakes Bread. The draw is the tradeable
     // surplus only, so this month's household grain reserve is still in the ledger.
     measureTickStep("production:milling", () => settleMilling());
+    // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
+    measureTickStep("production:lordHouseholds", () => spendLordPurses());
 
     return {
       index,

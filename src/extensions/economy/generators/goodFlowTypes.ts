@@ -34,6 +34,8 @@ export type GoodFlowCategory =
   | "waxTithe"
   | "luxuryPurchase"
   | "characterLuxury"
+  /** Goods an undetailed lord's household buys from its purse (lordHouseholds.ts). */
+  | "lordHousehold"
   /** Timber recovered by breaking up a one-way river craft at its destination. */
   | "vesselSalvage"
   /** Clean empty casks, pots or bottles beyond the market's refilling put back in its stock (returnableContainers.ts). */
