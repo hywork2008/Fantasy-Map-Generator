@@ -30,7 +30,11 @@ import {
   getMineOwnerOptions,
   getMineStateId,
   getRightOwnerAccount,
-  setMineOwner
+  getRightOwnerOptions,
+  getTownRightAccount,
+  getTownRightOwner,
+  setMineOwner,
+  setTownRightOwner
 } from "../generators/rightsOwnership";
 import type { RightOwner } from "../generators/rightsOwnershipTypes";
 import type { SaltworksOwner } from "../generators/saltLogisticsTypes";
@@ -158,7 +162,7 @@ export function automateActiveSaltPolicy(stateId: number, automated: boolean): v
 }
 
 export function assignSaltworksOwner(operationId: number, value: string): boolean {
-  const match = /^(state|burg|church|private):([1-9]\d*)$/.exec(value);
+  const match = /^(state|burg|church|private|holding|province):([1-9]\d*)$/.exec(value);
   const operation = getSaltworks().find(o => o.i === operationId && o.marketId === activeMarketId);
   if (!operation || !match) return false;
   if (!setSaltworksOwner(operationId, { kind: match[1] as SaltworksOwner["kind"], id: Number(match[2]) })) {
@@ -176,6 +180,19 @@ export function assignMineOwner(operationId: number, value: string): boolean {
   if (!operation || !match) return false;
   if (!setMineOwner(operationId, { kind: match[1] as RightOwner["kind"], id: Number(match[2]) })) {
     tip("The selected mine owner is unavailable. Ownership has not changed", true, "error", 5000);
+    refreshMarketOverview();
+    return false;
+  }
+  refreshMarketOverview();
+  return true;
+}
+
+export function assignTownRightOwner(kind: "mill" | "market", burgId: number, value: string): boolean {
+  const match = /^(state|church|burg|private|holding|province):([1-9]\d*)$/.exec(value);
+  const burg = getWorldContext().pack.burgs[burgId];
+  if (!match || !burg?.i || burg.removed || burg.market !== activeMarketId) return false;
+  if (!setTownRightOwner(kind, burgId, { kind: match[1] as RightOwner["kind"], id: Number(match[2]) })) {
+    tip("The selected owner is unavailable. Ownership has not changed", true, "error", 5000);
     refreshMarketOverview();
     return false;
   }
@@ -304,6 +321,21 @@ export function refreshMarketOverview(): void {
           options: getMineOwnerOptions(o)
         };
       }),
+    townRightRows: getWorldContext()
+      .pack.burgs.filter(b => b?.i && !b.removed && b.market === market.i)
+      .flatMap(b =>
+        (["mill", "market"] as const).map(kind => {
+          const owner = getTownRightOwner(kind, b.i!);
+          return {
+            kind,
+            burgId: b.i!,
+            burgName: b.name || `#${b.i}`,
+            owner: owner ? { ...owner } : null,
+            cash: getTownRightAccount(kind, b.i!)?.balance ?? null,
+            options: getRightOwnerOptions(b.state ?? 0)
+          };
+        })
+      ),
     saltPolicyRows: [...saltPolicyStateIds()].flatMap(id => {
       const country = getWorldContext().pack.states[id];
       if (!country?.i || country.removed) return [];

@@ -156,6 +156,9 @@ export const MERCHANT_PRODUCTION_ORDER_MODES = ["on", "off"] as const;
 /** Who is paid a mine's royalty (docs/plan/lords-domain.md §4.3). */
 export const MINE_ROYALTY_OWNER_MODES = ["mineOwner", "stateForm"] as const;
 export type MineRoyaltyOwnerMode = (typeof MINE_ROYALTY_OWNER_MODES)[number];
+/** Who is paid the town workshops' market toll (docs/plan/lords-domain.md §4.4). */
+export const MARKET_TOLL_OWNER_MODES = ["marketOwner", "state"] as const;
+export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
@@ -370,6 +373,17 @@ export type MarketSettings = {
    */
   craftSaleToll: number;
   /**
+   * `marketOwner`: the market toll goes to the owner of the town's market right, by default the lord
+   * of the town's land (docs/plan/lords-domain.md §4.4). `state`: the earlier rule, the state treasury.
+   */
+  marketTollOwner: MarketTollOwnerMode;
+  /**
+   * Share of the grain ground that a town's mills take as multure, paid by the market to the owner of
+   * the mill right (docs/plan/lords-domain.md §4.4). 1/16 is Langdon's working national average;
+   * tolls ran from 1/32 in the south to 1/13 for northern villeins (Holt 1988). 0 is the earlier rule.
+   */
+  millMultureShare: number;
+  /**
    * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
    * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
    */
@@ -579,6 +593,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   domesticTradeToll: 0.02,
   tradeBuyerCreditMonths: 1,
   craftSaleToll: 0.01,
+  marketTollOwner: "marketOwner",
+  millMultureShare: 0.0625,
   woolClothMaxTradeDays: 90,
   merchantProductionOrders: "on",
   mineRoyaltyOwner: "mineOwner",
@@ -705,6 +721,7 @@ export const MARKET_SETTING_LIMITS = {
   domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
+  millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   merchantOrderShare: { min: 0, max: 2, step: 0.05 },
   merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
@@ -858,6 +875,11 @@ const byproductPricingMode = (
   BYPRODUCT_PRICING_MODES.includes(value as ByproductPricingMode)
     ? (value as ByproductPricingMode)
     : DEFAULT_MARKET_SETTINGS[key];
+
+const marketTollOwnerMode = (value: unknown): MarketTollOwnerMode =>
+  MARKET_TOLL_OWNER_MODES.includes(value as MarketTollOwnerMode)
+    ? (value as MarketTollOwnerMode)
+    : DEFAULT_MARKET_SETTINGS.marketTollOwner;
 
 const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
   MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
@@ -1049,6 +1071,8 @@ export function getMarketSettings(): MarketSettings {
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
+    marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
+    millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
@@ -1200,6 +1224,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
+    marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
+    millMultureShare: clamp("millMultureShare", next.millMultureShare),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),

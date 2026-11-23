@@ -98,8 +98,10 @@ import {
   type LeanDeathMode,
   MARKET_DISSOLVE_CARGO_MODES,
   MARKET_SETTING_LIMITS,
+  MARKET_TOLL_OWNER_MODES,
   type MarketDissolveCargoMode,
   type MarketSettings,
+  type MarketTollOwnerMode,
   MERCHANT_PRODUCTION_ORDER_MODES,
   MERCHANT_PROFIT_USES,
   type MerchantProductionOrderMode,
@@ -2184,6 +2186,41 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.craftSaleToll.step}
                 value={marketSettings.craftSaleToll}
                 onChange={v => updateMarketSetting("craftSaleToll", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.marketTollOwnerTip")}>
+            <td />
+            <td>
+              <label htmlFor="marketTollOwner">{t("simulation.marketTollOwner")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="marketTollOwner"
+                value={marketSettings.marketTollOwner}
+                onChange={e =>
+                  setMarketSettingsState(setMarketSettings({ marketTollOwner: e.target.value as MarketTollOwnerMode }))
+                }
+              >
+                {MARKET_TOLL_OWNER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.marketTollOwner_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millMultureShareTip")}>
+            <td />
+            <td>{t("simulation.millMultureShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millMultureShare"
+                min={MARKET_SETTING_LIMITS.millMultureShare.min}
+                max={MARKET_SETTING_LIMITS.millMultureShare.max}
+                step={MARKET_SETTING_LIMITS.millMultureShare.step}
+                value={marketSettings.millMultureShare}
+                onChange={v => updateMarketSetting("millMultureShare", v)}
               />
             </td>
           </tr>

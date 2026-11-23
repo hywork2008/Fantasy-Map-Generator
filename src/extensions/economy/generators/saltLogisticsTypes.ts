@@ -1,5 +1,6 @@
 /** Church ids identify the existing state ecclesiastica account, not a cleric's personal purse. */
-export type SaltworksOwner = { kind: "state" | "burg" | "church" | "private"; id: number };
+/** `holding` and `province` are lords (rightsOwnership.ts, docs/plan/lords-domain.md §4). */
+export type SaltworksOwner = { kind: "state" | "burg" | "church" | "private" | "holding" | "province"; id: number };
 
 /**
  * Owned source of Salt. Capacity and output use the Salt Good's `bag` unit.

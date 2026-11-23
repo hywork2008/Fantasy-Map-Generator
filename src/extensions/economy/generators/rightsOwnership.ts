@@ -178,6 +178,11 @@ function mineSite(operation: MineOperation): MineSite | undefined {
   return { stateId, cellId, townId };
 }
 
+/** Republics, unions and free territories hold rights through their towns; every other form through a ruler. */
+function isCommuneForm(state: State): boolean {
+  return state.form === "Republic" || state.form === "Union" || state.form === "Anarchy";
+}
+
 /** The default owner of a mine under the rules above, or undefined when the site has no state. */
 export function getDefaultMineOwner(operation: MineOperation): RightOwner | undefined {
   const site = mineSite(operation);
@@ -185,19 +190,29 @@ export function getDefaultMineOwner(operation: MineOperation): RightOwner | unde
   if (!site || !state) return undefined;
   const town = liveBurg(site.townId);
   if (state.form === "Theocracy") return { kind: "church", id: state.i };
-  if (state.form !== "Monarchy") return town?.i && town.state === state.i ? { kind: "burg", id: town.i } : undefined;
+  if (isCommuneForm(state)) return town?.i && town.state === state.i ? { kind: "burg", id: town.i } : undefined;
   const capital = state.capital ? liveBurg(state.capital) : undefined;
   if (town && capital && town.i !== capital.i && (capital.population ?? 0) < (town.population ?? 0)) {
-    const lord = getLandLordHolding(state.i, site.cellId);
-    if (lord) return { kind: "holding", id: lord.id };
-    // A state without a holding ledger (not a European regime): the lord of the mine's province.
-    const provinceId = getWorldContext().pack.cells.province?.[site.cellId] ?? 0;
-    const province = getWorldContext().pack.provinces?.[provinceId];
-    const ledgerCoversState = getHoldingsLedger().some(h => h.stateId === state.i && h.retiredYear === undefined);
-    if (!ledgerCoversState && province?.i && !province.removed && province.state === state.i)
-      return { kind: "province", id: province.i };
+    const lord = getLandLordOwner(state.i, site.cellId);
+    if (lord) return lord;
   }
   return { kind: "state", id: state.i };
+}
+
+/**
+ * The lord of a cell's land as an owner: the largest holding other than the crown's, or, in a state
+ * with no holding ledger (not a European regime), the lord of the cell's province. Undefined when
+ * only the crown holds the land.
+ */
+export function getLandLordOwner(stateId: number, cellId: number): RightOwner | undefined {
+  const lord = getLandLordHolding(stateId, cellId);
+  if (lord) return { kind: "holding", id: lord.id };
+  if (getHoldingsLedger().some(h => h.stateId === stateId && h.retiredYear === undefined)) return undefined;
+  const provinceId = getWorldContext().pack.cells.province?.[cellId] ?? 0;
+  const province = getWorldContext().pack.provinces?.[provinceId];
+  return province?.i && !province.removed && province.state === stateId
+    ? { kind: "province", id: province.i }
+    : undefined;
 }
 
 /** The mine's state, for paying its owner. */
@@ -223,10 +238,15 @@ export function setMineOwner(operationId: number, owner: RightOwner): boolean {
   return true;
 }
 
-/** Owners a mine can be given: its state, church, towns, people and live holdings. */
+/** Owners a mine can be given: its state, church, towns, people, live holdings and provinces. */
 export function getMineOwnerOptions(operation: MineOperation): { owner: RightOwner; name: string }[] {
+  return getRightOwnerOptions(getMineStateId(operation));
+}
+
+/** Owners a right in `stateId` can be given: its state, church, towns, people, live holdings and provinces. */
+export function getRightOwnerOptions(stateId: number): { owner: RightOwner; name: string }[] {
   const { pack } = getWorldContext();
-  const state = liveState(getMineStateId(operation));
+  const state = liveState(stateId);
   if (!state) return [];
   const options: { owner: RightOwner; name: string }[] = [{ owner: { kind: "state", id: state.i }, name: state.name }];
   options.push({ owner: { kind: "church", id: state.i }, name: state.name });
@@ -244,4 +264,63 @@ export function getMineOwnerOptions(operation: MineOperation): { owner: RightOwn
     if (province?.i && !province.removed && province.state === state.i)
       options.push({ owner: { kind: "province", id: province.i }, name: province.name || `#${province.i}` });
   return options;
+}
+
+/**
+ * A town's mills and market are land rights of the lord of the manor (the lord's mill and market,
+ * docs/plan/lords-domain.md §4.1): by default the lord of the town's cell. The capital's belong to
+ * the ruler; a republic's, union's or free territory's to the town; a theocracy's, where no lord
+ * holds the land, to its church; where only the crown holds the land, to the ruler.
+ */
+export function getDefaultTownRightOwner(burgId: number): RightOwner | undefined {
+  const burg = liveBurg(burgId);
+  const state = burg?.state ? liveState(burg.state) : undefined;
+  if (!burg?.i || !state) return undefined;
+  if (isCommuneForm(state)) return { kind: "burg", id: burg.i };
+  if (state.capital !== burg.i) {
+    const lord = burg.cell !== undefined ? getLandLordOwner(state.i, burg.cell) : undefined;
+    // A theocracy without a holding ledger has no lay province lords: its church holds the rights.
+    if (lord && !(state.form === "Theocracy" && lord.kind === "province")) return lord;
+  }
+  return state.form === "Theocracy" ? { kind: "church", id: state.i } : { kind: "state", id: state.i };
+}
+
+export type TownRightKind = "mill" | "market";
+
+function getTownRights(): Record<string, RightOwner> {
+  const slice = getEconomySlice();
+  if (!slice) return {};
+  const existing = slice.townRights;
+  if (existing && typeof existing === "object" && !Array.isArray(existing))
+    return existing as Record<string, RightOwner>;
+  const rights: Record<string, RightOwner> = {};
+  slice.townRights = rights;
+  return rights;
+}
+
+/** The owner of a town's mills or market, set from the default on first read. */
+export function getTownRightOwner(kind: TownRightKind, burgId: number): RightOwner | undefined {
+  const rights = getTownRights();
+  const key = `${kind}:${burgId}`;
+  if (!rights[key]) {
+    const owner = getDefaultTownRightOwner(burgId);
+    if (owner) rights[key] = owner;
+  }
+  return rights[key];
+}
+
+/** The account a town's mill or market right pays into, or null when its owner is gone. */
+export function getTownRightAccount(kind: TownRightKind, burgId: number): RightOwnerAccount | null {
+  const owner = getTownRightOwner(kind, burgId);
+  const stateId = liveBurg(burgId)?.state ?? 0;
+  return owner && stateId ? getRightOwnerAccount(owner, stateId) : null;
+}
+
+/** An editor assignment of a town's mill or market right. False when the owner does not exist in its state. */
+export function setTownRightOwner(kind: TownRightKind, burgId: number, owner: RightOwner): boolean {
+  if (!owner || !RIGHT_OWNER_KINDS.includes(owner.kind)) return false;
+  const stateId = liveBurg(burgId)?.state ?? 0;
+  if (!stateId || !getRightOwnerAccount(owner, stateId)) return false;
+  getTownRights()[`${kind}:${burgId}`] = { kind: owner.kind, id: owner.id };
+  return true;
 }

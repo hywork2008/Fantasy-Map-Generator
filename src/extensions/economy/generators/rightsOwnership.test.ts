@@ -11,7 +11,14 @@ import {
 } from "../economyContext";
 import type { Market } from "./marketTypes";
 import type { MineOperation, MineralDeposit } from "./mineralResources";
-import { getLordPurses, getMineOwner, getRightOwnerAccount, setMineOwner } from "./rightsOwnership";
+import {
+  getDefaultTownRightOwner,
+  getLordPurses,
+  getMineOwner,
+  getRightOwnerAccount,
+  getTownRightAccount,
+  setMineOwner
+} from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];
 vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
@@ -43,8 +50,8 @@ describe("mine rights (docs/plan/lords-domain.md §4.3)", () => {
       states: [{ i: 0 } as State, { i: 1, capital: 1, treasury: 0, name: "S", ...state } as State],
       burgs: [
         { i: 0 } as Burg,
-        { i: 1, state: 1, population: populations[0], treasury: 0 } as unknown as Burg,
-        { i: 2, state: 1, population: populations[1], treasury: 0 } as unknown as Burg
+        { i: 1, cell: 1, state: 1, population: populations[0], treasury: 0 } as unknown as Burg,
+        { i: 2, cell: 2, state: 1, population: populations[1], treasury: 0 } as unknown as Burg
       ],
       cells: { i: [0, 1, 2, 3], state: [0, 1, 1, 1], burg: [0, 1, 2, 0], province: [0, 1, 1, 1] },
       provinces: [{ i: 0 }, { i: 1, state: 1, name: "P" }],
@@ -114,5 +121,25 @@ describe("mine rights (docs/plan/lords-domain.md §4.3)", () => {
     setUp({ form: "Monarchy" }, [10, 5]);
     expect(setMineOwner(1, { kind: "burg", id: 2 })).toBe(true);
     expect(setMineOwner(1, { kind: "holding", id: 99 })).toBe(false);
+  });
+  it("gives a town's mills and market to the lord of its land, the capital's to the ruler", () => {
+    ledger.push(
+      holding(1, "crown", [
+        [1, 2000],
+        [2, 2000]
+      ]),
+      holding(2, "character", [
+        [1, 6500],
+        [2, 6500]
+      ])
+    );
+    setUp({ form: "Monarchy" }, [10, 5]);
+    expect(getDefaultTownRightOwner(1)).toEqual({ kind: "state", id: 1 });
+    expect(getDefaultTownRightOwner(2)).toEqual({ kind: "holding", id: 2 });
+    getTownRightAccount("mill", 2)!.change(3);
+    expect(getLordPurses()["holding:2"]).toBe(3);
+    clearEconomyContext();
+    setUp({ form: "Republic" }, [10, 5]);
+    expect(getDefaultTownRightOwner(2)).toEqual({ kind: "burg", id: 2 });
   });
 });

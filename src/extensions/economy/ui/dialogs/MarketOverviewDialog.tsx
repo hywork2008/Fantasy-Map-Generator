@@ -15,6 +15,7 @@ import { formatPrice } from "../../../hostUtils";
 import {
   assignMineOwner,
   assignSaltworksOwner,
+  assignTownRightOwner,
   automateActiveSaltPolicy,
   cancelTransportAssetOrder,
   createPlayerTransportOrder,
@@ -210,6 +211,7 @@ export const MarketOverviewDialog: React.FC = () => {
   const rows = useMarketOverviewState(state => state.rows);
   const saltworksRows = useMarketOverviewState(state => state.saltworksRows);
   const mineRows = useMarketOverviewState(state => state.mineRows);
+  const townRightRows = useMarketOverviewState(state => state.townRightRows);
   const saltPolicyRows = useMarketOverviewState(state => state.saltPolicyRows);
   const burgMerchantRows = useMarketOverviewState(state => state.burgMerchantRows);
   const transportAssetRows = useMarketOverviewState(state => state.transportAssetRows);
@@ -428,7 +430,7 @@ export const MarketOverviewDialog: React.FC = () => {
             <table className="fmg-table">
               <thead>
                 <tr>
-                  <th>{t("extensions.marketOverview.tabMines")}</th>
+                  <th>{t("extensions.marketOverview.mine")}</th>
                   <th>{t("extensions.marketOverview.mineOwner")}</th>
                   <th>{t("extensions.marketOverview.mineOwnerCash")}</th>
                   <th>{t("extensions.marketOverview.mineOutput")}</th>
@@ -466,6 +468,52 @@ export const MarketOverviewDialog: React.FC = () => {
                       </td>
                       <td>{row.cash === null ? "—" : formatPrice(row.cash)}</td>
                       <td>{row.annualOutputTons.toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p>{t("extensions.marketOverview.townRightsTip")}</p>
+            <table className="fmg-table">
+              <thead>
+                <tr>
+                  <th>{t("extensions.marketOverview.townRight")}</th>
+                  <th>{t("extensions.marketOverview.mineOwner")}</th>
+                  <th>{t("extensions.marketOverview.mineOwnerCash")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {townRightRows.map(row => {
+                  const ownerKey = row.owner ? `${row.owner.kind}:${row.owner.id}` : "";
+                  const available = row.options.some(option => `${option.owner.kind}:${option.owner.id}` === ownerKey);
+                  const label = `${t(`extensions.marketOverview.townRight_${row.kind}`)}: ${row.burgName}`;
+                  return (
+                    <tr key={`${row.kind}:${row.burgId}`}>
+                      <td>{label}</td>
+                      <td>
+                        <select
+                          aria-label={`${t("extensions.marketOverview.mineOwner")} ${label}`}
+                          value={ownerKey}
+                          onChange={event => {
+                            assignTownRightOwner(row.kind, row.burgId, event.target.value);
+                          }}
+                        >
+                          {!available && (
+                            <option value={ownerKey} disabled>
+                              {t("extensions.marketOverview.mineOwnerUnavailable")}
+                            </option>
+                          )}
+                          {row.options.map(option => (
+                            <option
+                              key={`${option.owner.kind}:${option.owner.id}`}
+                              value={`${option.owner.kind}:${option.owner.id}`}
+                            >
+                              {t(`extensions.marketOverview.mineOwner_${option.owner.kind}`)}: {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>{row.cash === null ? "—" : formatPrice(row.cash)}</td>
                     </tr>
                   );
                 })}

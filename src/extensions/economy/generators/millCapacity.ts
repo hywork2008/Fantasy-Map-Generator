@@ -16,6 +16,7 @@
  */
 
 import { RiverConstants } from "../../../data/constants";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getDailyWindStats } from "../../hostCore";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
@@ -35,6 +36,7 @@ import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { FoodLedger, Market } from "./marketTypes";
+import { getTownRightAccount } from "./rightsOwnership";
 import { drawTradeableStapleCrop } from "./stapleCropInventory";
 
 export interface MillCounts {
@@ -240,6 +242,29 @@ function creditOutput(market: Market, good: Good, units: number, burgId: number 
   }
 }
 
+/**
+ * The market pays multure on the grain it had ground, out of its cash, to the owners of the mill
+ * rights, split by each town's mills (docs/plan/lords-domain.md §4.4). Created no money.
+ */
+function payMulture(
+  market: Market,
+  groundValue: number,
+  millsByBurg: readonly { burgId: number; mills: number }[],
+  mills: number
+): void {
+  const share = getMarketSettings().millMultureShare;
+  const treasury = market.marketTreasury;
+  if (!(share > 0) || !(groundValue > 0) || !treasury || !(treasury.balance > 0)) return;
+  const due = Math.min(treasury.balance, groundValue * share);
+  for (const { burgId, mills: own } of millsByBurg) {
+    const account = getTownRightAccount("mill", burgId);
+    const fee = rn((due * own) / mills, 2);
+    if (!account || !(fee > 0)) continue;
+    treasury.balance = rn(treasury.balance - fee, 2);
+    account.change(fee);
+  }
+}
+
 /** Mills every market's tradeable grain, one Flour batch per mill. Returns Flour sacks made. */
 export function settleMilling(): number {
   const goods = getGoods();
@@ -255,15 +280,18 @@ export function settleMilling(): number {
   for (const market of getMarkets()) {
     const ledger = market.foodLedger;
     if (!ledger) continue;
-    const mills = burgs
+    const millsByBurg = burgs
       .filter(burg => burg.market === market.i)
-      .reduce((sum, burg) => {
+      .map(burg => {
         const counts = millCountsForBurg(burg.i!, burgs, dams);
-        return sum + counts.wind * (counts.windUtilization ?? 1) + counts.water;
-      }, 0);
+        return { burgId: burg.i!, mills: counts.wind * (counts.windUtilization ?? 1) + counts.water };
+      })
+      .filter(entry => entry.mills > 0);
+    const mills = millsByBurg.reduce((sum, entry) => sum + entry.mills, 0);
     if (mills <= 0) continue;
     const drawn = drawTradeableGrain(ledger, mills * perBatch);
     if (!(drawn > 0)) continue;
+    payMulture(market, drawn * (market.goods[grain.i]?.price ?? grain.value), millsByBurg, mills);
     const batches = rn(drawn / perBatch, 2);
     const grainRow = market.goods[grain.i] ?? { stock: 0, price: grain.value };
     market.goods[grain.i] = grainRow;

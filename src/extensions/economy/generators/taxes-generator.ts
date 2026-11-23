@@ -29,6 +29,7 @@ import { getStateMilitaryUpkeep } from "./militaryLogistics";
 import { nominal } from "./moneyScale";
 import { settleRosterCash } from "./personalCash";
 import { applyFormRevenueMix, getWarSubsidyDemand } from "./revenueMix";
+import { getTownRightAccount, getTownRightOwner } from "./rightsOwnership";
 import { recordStateFiscalReport } from "./stateFiscalReport";
 import { getStateMoneyStocks } from "./stateMoneySupply";
 import { applyTradeSanctionToIncome, refreshTradeSanctions } from "./tradeSanctions";
@@ -200,6 +201,15 @@ export class TaxesModule {
     }
 
     for (const deal of deals) {
+      // A town workshop's sale to its own market (the only burg-to-market deals) pays the market
+      // toll, which goes to the owner of the town's market right when that is not the ruler
+      // (docs/plan/lords-domain.md §4.4).
+      const tollAccount =
+        deal.tax && deal.sellerType === "burg" && deal.buyerType === "market" ? marketTollAccount(deal.seller) : null;
+      if (tollAccount) {
+        tollAccount.change(deal.tax);
+        continue;
+      }
       const sellerStateId = deal.tax ? this.getSellerStateId(deal, burgs) : undefined;
       const sellerState = sellerStateId ? states[sellerStateId] : undefined;
       if (deal.tax && sellerStateId && sellerState) {
@@ -527,3 +537,11 @@ export class TaxesModule {
 }
 
 export const Taxes = new TaxesModule();
+
+/** The market right's account for a town's toll, or null when the ruler holds it (the state path). */
+function marketTollAccount(burgId: number) {
+  if (getMarketSettings().marketTollOwner !== "marketOwner") return null;
+  const owner = getTownRightOwner("market", burgId);
+  if (!owner || owner.kind === "state") return null;
+  return getTownRightAccount("market", burgId);
+}
