@@ -3,10 +3,17 @@ import { simulationContext } from "../../../context/simulationContext";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
-import { getGoodsAnnualBalance, recordAnnualDemand, recordAnnualUnsold } from "./goodsAnnualBalance";
+import {
+  getGoodsAnnualBalance,
+  granaryStock,
+  recordAnnualDemand,
+  recordAnnualGranaryDraw,
+  recordAnnualGranaryFlow,
+  recordAnnualUnsold
+} from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
-import type { Market } from "./marketTypes";
+import type { FoodLedger, Market } from "./marketTypes";
 
 describe("goods annual balance", () => {
   afterEach(() => {
@@ -61,5 +68,56 @@ describe("goods annual balance", () => {
     const importer = getGoodsAnnualBalance({ scope: 2 }).rows[0];
     expect(importer.unused[0]).toBe(0 - 1 + 4);
     expect(importer.demand).toBeNull();
+  });
+
+  it("counts staple crops from the granary, so their harvest, eating and losses close the balance", () => {
+    simulationContext.extensions = {};
+    initEconomyContext({ worldContext, simulationContext } as unknown as ExtensionAPI);
+    worldContext.pack = { burgs: [{}, { i: 1, state: 1, market: 1 }], states: [] } as unknown as PackedGraph;
+    setGoods([
+      { i: 1, name: "Grain", tags: ["stapleFood"], unit: "lot", value: 1, icon: "", color: "" },
+      { i: 2, name: "Wheat", tags: ["stapleCrop"], unit: "lot", value: 1, icon: "", color: "" }
+    ] as unknown as Good[]);
+    const lot = {
+      age0: 0,
+      age1: 0,
+      age2: 0,
+      age3: 0,
+      age0UnitCost: 0,
+      age1UnitCost: 0,
+      age2UnitCost: 0,
+      age3UnitCost: 0
+    };
+    const wheat = { ...lot, age1: 50, overflow: 10 };
+    const ledger = { stapleCropInventories: { 2: wheat } } as unknown as FoodLedger;
+    // The market rows show only the tradeable part; the granary holds 60.
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      foodLedger: ledger,
+      goods: { 1: { stock: 5, price: 1 }, 2: { stock: 5, price: 1 } }
+    } as unknown as Market;
+    setMarkets([market]);
+    simulationContext.currentYear = 1300;
+    simulationContext.currentMonth = 1;
+    recordAnnualGranaryFlow(market, 2, "source", "ruralHarvest", 30);
+    wheat.age0 = 30;
+    const before = granaryStock(ledger);
+    wheat.age1 = 20;
+    recordAnnualGranaryDraw(market, before, granaryStock(ledger), "householdFood");
+    recordAnnualGranaryFlow(market, 2, "sink", "spoilage", 4);
+    wheat.overflow = 6;
+    simulationContext.currentMonth = 2;
+    recordAnnualDemand(market, 2, 1);
+
+    const rows = getGoodsAnnualBalance().rows;
+    const row = rows.find(candidate => candidate.goodName === "Wheat")!;
+    expect(row.groups.harvested[0]).toBe(30);
+    expect(row.groups.usedAsIs[0]).toBe(30);
+    expect(row.groups.lost[0]).toBe(4);
+    expect(row.stockChange).toBe(56 - 60);
+    expect(row.unrecorded).toBe(0);
+    // The staple food row mirrors the crops' tradeable part and is not counted again.
+    expect(rows.find(candidate => candidate.goodName === "Grain")?.stockChange ?? 0).toBe(0);
   });
 });

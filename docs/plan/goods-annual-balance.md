@@ -4,7 +4,7 @@
 
 ## 状態
 
-- 2026-11-23、§2.1・§2.2・§2.3の1・§2.4・§2.5を実装した（§2.3の2の家の要る量は未実装）。
+- 2026-11-23、§2.1・§2.2・§2.3の1・§2.4・§2.5・§2.6を実装した（§2.3の2の家の要る量は未実装）。
   - 台帳: `src/extensions/economy/generators/goodsAnnualBalance.ts`（`recordAnnualGoodFlow` を `recordGoodFlow` から、`recordAnnualUnsold`・`recordAnnualDemand` を markets-generator.ts の農家からの買いと値段の決めから呼ぶ）。読み出しは `getGoodsAnnualBalance`。
   - 月の初めの市場の在庫（`openingStock`）も持ち、在庫の増減と「記録の無い流れ」を出す。確かめは [goods-annual-balance-20261123.md](../analytics/goods-annual-balance-20261123.md)（台帳約3.0 MB、economy slice の約4.8%）。
   - 画面: 道具のタブの「Goods Balance」と、Charts の画面の「Goods balance」ボタン（`GoodsAnnualBalanceDialog.tsx`）。CSV は `controllers/goods-annual-balance.ts`。
@@ -63,6 +63,21 @@
 3. 並べ方: 使い道の無い量の多い順（既定）、供給の多い順、名前。範囲: 世界、国を1つ。
 4. 表として CSV に書き出せる。
 
+### 2.6 主食の穀物の倉（2026-11-23）
+
+主食の穀物（Wheat・Barley・Oats・Rye など、Grain の作物）は、市場の在庫ではなく倉（`foodLedger.stapleCropInventories`、作物ごとの年の山と溢れ）にある。市場の行は倉の売れる分の写しなので、`recordGoodFlow` では記録しない（区間の収支の記録の `accountingGap` を変えない）。この台帳にだけ直接足す（`recordAnnualGranaryFlow`）。
+
+| 流れ | 区分 | 記録する所 |
+| --- | --- | --- |
+| 市場が買った収穫（作物ごと） | ruralHarvest | foodProduction.ts の `recordAnnualHarvest` |
+| 市場が買わず農家も置けなかった収穫（`unsoldHarvest`、作物の割合で分ける） | 売れ残り | 同上 |
+| 家の食べた分（町・宿の客・農家・町の蓄え） | householdFood | foodLedgerConsumption.ts（月の消費の前後の倉の差） |
+| 倉の傷み（作物ごと） | spoilage | foodProduction.ts の四半期の傷み |
+| 市場の間の穀物の船・隊（`resolveFoodImportNetwork`・隊の相乗り） | exportDeparture・importArrival、道中の傷みは買い手の spoilage | foodImportNetwork.ts・foodCoLoad.ts |
+
+- 在庫の増減は、作物の品と主食の品について倉（年の山 + 溢れ）から読む（`granaryStock`）。倉が作物ごとの山を持つ市場では、主食の品（Grain）の行は数えない。
+- 農家が手元に置いた穀物（`ruralHouseholdFoodStock`）は、家の手仕事の羊毛と同じく市場の外なので数えない。
+
 ## 3. 根拠
 
 - 使い道の足りない品は、値段が下がって作る側の利益を消し、在庫か売れ残りに積もる（羊毛、[wool-cloth-margin-20261122.md](../analytics/wool-cloth-margin-20261122.md)）。供給と使い道を全ての品で並べると、同じ形の問題を先に見つけられる。
@@ -83,4 +98,6 @@
 1. 作られる品の値段の決めの需要が、全ての品にあるか（実装で確かめる）。
 2. 国が滅んだ・分かれた時の過去の月の扱い（過去の月は記録した時の国のまま）。
 3. 市場ごとの収支（ユーザーは今回は国ごとを選んだ）。
-4. 主食の穀物（Wheat・Barley・Oats・Rye・Grain）の収穫は食料の台帳を通り、`recordGoodFlow` に入らないので、供給が0に見え「記録の無い流れ」に出る（[goods-annual-balance-20261123.md](../analytics/goods-annual-balance-20261123.md) §2）。食料の台帳の収穫を記録する所で台帳に足すか。
+4. ~~主食の穀物の収穫を台帳に入れるか~~ → 入れる（ユーザーの決定、2026-11-23）。§2.6。
+5. 製粉（millCapacity.ts の `settleMilling`）は穀物の作物の山から引くが、流れを主食の品（Grain）で記録する。作物ごとの記録に直すかは、量が小さい（12か月で約1,160）ので後で決める。
+6. Grain の市場の行の普通の取引（exportStaging の Grain の出入り、12か月で約37,600）は、行が倉の売れる分の写しなので、倉と合わない。

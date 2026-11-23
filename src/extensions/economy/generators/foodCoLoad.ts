@@ -14,6 +14,7 @@ import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { FOOD_SPOILAGE_HALF_LIFE_DAYS } from "./foodConstants";
 import { isFreshFoodGood } from "./goods-generator";
+import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import type { Caravan, FoodLedger, Market } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
 import {
@@ -302,6 +303,13 @@ export function tryCoLoadFoodOntoCaravan(caravan: Caravan, options?: { distanceS
 
   const drawn = drawFoodForExport(exporter.foodLedger, staple.i, unitsWanted);
   if (drawn.units <= UNIT_EPSILON) return 0;
+  recordAnnualGranaryFlow(
+    exporter,
+    granaryGoodId(exporter.foodLedger, staple.i),
+    "sink",
+    "exportDeparture",
+    drawn.units
+  );
   const exporterStock = exporter.goods[staple.i] ?? {
     stock: 0,
     price: staple.value
@@ -349,6 +357,22 @@ export function tryCoLoadFoodOntoCaravan(caravan: Caravan, options?: { distanceS
   return drawn.units;
 }
 
+/**
+ * Goods annual balance: a granary shipment arrives whole and loses what spoiled on the way at the
+ * importer, so the importer's balance gains only what it received and the world's records the loss.
+ */
+export function recordGranaryShipmentArrival(
+  importer: Market,
+  goodId: number,
+  loaded: number,
+  delivered: number
+): void {
+  if (!importer.foodLedger) return;
+  const booked = granaryGoodId(importer.foodLedger, goodId);
+  recordAnnualGranaryFlow(importer, booked, "source", "importArrival", loaded);
+  recordAnnualGranaryFlow(importer, booked, "sink", "spoilage", loaded - delivered);
+}
+
 /** Return food co-load cargo to the exporter ledger (cancel thin / abort). */
 export function restoreFoodCoLoadToOrigin(caravan: Caravan): void {
   if (caravan.sellerType !== "market") return;
@@ -358,6 +382,13 @@ export function restoreFoodCoLoadToOrigin(caravan: Caravan): void {
   for (const item of caravan.payload) {
     if (!item.isFoodCoLoad || item.units <= UNIT_EPSILON) continue;
     returnFoodExportToLedger(exporter.foodLedger, item.goodId, item.units, item.unitCost ?? 0);
+    recordAnnualGranaryFlow(
+      exporter,
+      granaryGoodId(exporter.foodLedger, item.goodId),
+      "source",
+      "importArrival",
+      item.units
+    );
     const good = getGoods().find(candidate => candidate.i === item.goodId);
     if (good) {
       const marketGood = exporter.goods[good.i] ?? {
@@ -399,6 +430,7 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
   for (const item of caravan.payload) {
     if (!item.isFoodCoLoad || item.units <= UNIT_EPSILON) continue;
     const delivered = rn(item.units * deliveredShare, 2);
+    recordGranaryShipmentArrival(importer, item.goodId, item.units, delivered > UNIT_EPSILON ? delivered : 0);
     if (delivered > UNIT_EPSILON) {
       receiveFoodImport(importer.foodLedger, item.goodId, delivered, item.unitCost ?? 0);
       const good = getGoods().find(candidate => candidate.i === item.goodId);

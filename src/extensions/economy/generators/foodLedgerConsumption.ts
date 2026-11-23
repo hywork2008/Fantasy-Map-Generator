@@ -16,6 +16,7 @@ import { getMarketPriceLevel } from "./currencySufficiency";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
+import { granaryStock, recordAnnualGranaryDraw } from "./goodsAnnualBalance";
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
@@ -284,6 +285,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     const ledger = market.foodLedger;
 
     const marketBurgs = pack.burgs.filter(b => b.i && !b.removed && b.market === market.i);
+    const granaryBefore = granaryStock(ledger);
     for (const burg of marketBurgs) topUpBurgFoodReserve(burg, ledger, populationRate, urbanization);
 
     const ruralSettlement = drawRuralMonthlyNeed(market.i, ledger, populationRate);
@@ -362,6 +364,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     ledger.monthlyConsumption = observation;
     urbanMonthlyNeed = rn(urbanMonthlyNeed, 2);
     urbanDrawn = rn(urbanDrawn, 2);
+    // Every draw above fed households: the burgs' own reserves, the towns, lodgers and farm families.
+    recordAnnualGranaryDraw(market, granaryBefore, granaryStock(ledger), "householdFood");
 
     settleUrbanRevenue(market, urbanRevenue);
 

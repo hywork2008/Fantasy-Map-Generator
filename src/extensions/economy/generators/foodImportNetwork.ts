@@ -8,8 +8,14 @@ import {
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { drawFoodForExport, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
+import {
+  drawFoodForExport,
+  receiveFoodImport,
+  recordGranaryShipmentArrival,
+  syncStapleFoodMarketStock
+} from "./foodCoLoad";
 import { FOOD_SPOILAGE_HALF_LIFE_DAYS, GROSS_FOOD_NEED } from "./foodConstants";
+import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { applyHeatingCapacityBonus } from "./heating";
 import { customerBuyPrice } from "./marketPricing";
 import type { FoodLedger, Market } from "./marketTypes";
@@ -184,6 +190,16 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
       const delivered = Math.min(remainingNeed, volume * deliveredShare);
       attempt.loaded = volume;
       attempt.delivered = delivered;
+      if (volume > 0) {
+        recordAnnualGranaryFlow(
+          supplier,
+          granaryGoodId(supplierLedger, exportedCrop),
+          "sink",
+          "exportDeparture",
+          volume
+        );
+        recordGranaryShipmentArrival(importer, exportedCrop, volume, Math.max(0, delivered));
+      }
       const loadLimit = Math.min(wanted, affordable, availableCrop ?? Infinity);
       attempt.outcome =
         affordable <= 0

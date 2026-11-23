@@ -22,6 +22,7 @@ import { resolveFoodImportNetwork } from "./foodImportNetwork";
 import { GRAIN_LOTS_PER_BEER_LOT } from "./foodLots";
 import { getAleDemandSnapshot, refreshAleHouseholdDemand } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
+import { recordAnnualGranaryFlow, recordAnnualUnsold } from "./goodsAnnualBalance";
 import {
   getHarvestBridgeReserve,
   getQuarterlyStorageLoss,
@@ -738,6 +739,7 @@ export class FoodProductionModule {
           keptByHouseholds += kept;
         }
       ledger.unsoldHarvest = rn(annualMarketFoodIntake - foodProduced - keptByHouseholds, 2);
+      this.recordAnnualHarvest(market, ledger, cropWholesale, foodProduced);
 
       const previousPrice = stapleFoodGood ? (market.goods[stapleFoodGood.i]?.price ?? stapleFoodGood.value) : 1;
       const farmgateUnitCost = rn(previousPrice * FARMGATE_PRICE_SHARE, 2);
@@ -765,15 +767,19 @@ export class FoodProductionModule {
         for (const goodId of trackedCropGoodIds) {
           const inventory = getStapleCropInventory(ledger, goodId);
           const produced = cropWholesale.get(goodId) ?? 0;
-          if (storageLoss)
-            spoiled += advanceStapleCropInventoryQuarterly(inventory, produced, farmgateUnitCost, storageLoss);
-          else creditStapleCropHarvest(ledger, goodId, produced, farmgateUnitCost);
+          if (storageLoss) {
+            const cropSpoiled = advanceStapleCropInventoryQuarterly(inventory, produced, farmgateUnitCost, storageLoss);
+            recordAnnualGranaryFlow(market, goodId, "sink", "spoilage", cropSpoiled);
+            spoiled += cropSpoiled;
+          } else creditStapleCropHarvest(ledger, goodId, produced, farmgateUnitCost);
         }
         applyStapleCropStorageCap(ledger, storageCap);
         refreshLegacyFoodLedgerTotals(ledger);
       } else {
-        if (storageLoss) spoiled = this.advanceQuarterlyStock(ledger, foodProduced, farmgateUnitCost, storageLoss);
-        else this.creditAggregateHarvest(ledger, foodProduced, farmgateUnitCost);
+        if (storageLoss) {
+          spoiled = this.advanceQuarterlyStock(ledger, foodProduced, farmgateUnitCost, storageLoss);
+          recordAnnualGranaryFlow(market, stapleFoodGood?.i, "sink", "spoilage", spoiled);
+        } else this.creditAggregateHarvest(ledger, foodProduced, farmgateUnitCost);
         this.applyStorageCap(ledger, storageCap);
       }
       if (storageLoss) ledger.storageSpoiled = rn(spoiled, 2);
@@ -838,6 +844,32 @@ export class FoodProductionModule {
       ...getQuarterlyStorageLoss(multiplier),
       overflow: OVERFLOW_QUARTERLY_LOSS
     };
+  }
+
+  /**
+   * The goods annual balance's staple harvest: what the market bought into its granary by crop, and
+   * what it left unsold (goods-annual-balance.md §6.4). Grain the farm families kept stays out of the
+   * market, like their home wool.
+   */
+  private recordAnnualHarvest(
+    market: Market,
+    ledger: FoodLedger,
+    cropWholesale: Map<number, number>,
+    bought: number
+  ): void {
+    const staple = getStapleFoodGood()?.i;
+    const crops = [...cropWholesale].filter(([, units]) => units > 0);
+    const cropTotal = crops.reduce((sum, [, units]) => sum + units, 0);
+    const unsold = Math.max(0, ledger.unsoldHarvest ?? 0);
+    if (!(cropTotal > 0)) {
+      recordAnnualGranaryFlow(market, staple, "source", "ruralHarvest", bought);
+      if (staple !== undefined) recordAnnualUnsold(market, staple, unsold);
+      return;
+    }
+    for (const [goodId, units] of crops) {
+      recordAnnualGranaryFlow(market, goodId, "source", "ruralHarvest", units);
+      recordAnnualUnsold(market, goodId, (unsold * units) / cropTotal);
+    }
   }
 
   private creditAggregateHarvest(ledger: FoodLedger, units: number, unitCost: number): void {

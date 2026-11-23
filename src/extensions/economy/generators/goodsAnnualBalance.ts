@@ -14,11 +14,12 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext,
+  isEconomyContextReady,
   peekEconomySlice
 } from "../context/economyApi";
 import { getGoods, getMarkets } from "../economyContext";
-import type { GoodFlowCategory, GoodFlowRecord } from "./goodFlowTypes";
-import type { Market } from "./marketTypes";
+import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
+import type { FoodLedger, Market } from "./marketTypes";
 
 /** Quantity in the good's unit and value at the market price, by entry key. */
 type Amounts = Record<string, [number, number]>;
@@ -138,21 +139,84 @@ function currentMonth(): GoodsAnnualBalanceMonth | null {
   return next;
 }
 
-/** Market pool stock by good, for the world and by the state of each market's centre. */
+function stapleFoodGoodId(): number | undefined {
+  const goods = getGoods();
+  return (
+    goods.find(good => good.name === "Grain" && good.tags?.includes("stapleFood")) ??
+    goods.find(good => good.tags?.includes("stapleFood"))
+  )?.i;
+}
+
+function hasCropLots(ledger: FoodLedger): boolean {
+  return !!ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length > 0;
+}
+
+/**
+ * The good a granary amount is booked under: the named crop when the ledger keeps crop lots,
+ * otherwise the staple food good of an aggregate-only ledger.
+ */
+export function granaryGoodId(ledger: FoodLedger, cropGoodId: number): number | undefined {
+  return hasCropLots(ledger) ? cropGoodId : stapleFoodGoodId();
+}
+
+/**
+ * Units held in a market's granary by good, overflow included. The staple crops' market rows only
+ * show the part that may leave the granary, so their stock is read here instead.
+ */
+export function granaryStock(ledger: FoodLedger | undefined): Record<number, number> {
+  const stock: Record<number, number> = {};
+  if (!ledger) return stock;
+  if (hasCropLots(ledger)) {
+    for (const [goodId, lot] of Object.entries(ledger.stapleCropInventories!)) {
+      stock[Number(goodId)] =
+        Math.max(0, lot.age0) +
+        Math.max(0, lot.age1) +
+        Math.max(0, lot.age2) +
+        Math.max(0, lot.age3 ?? 0) +
+        Math.max(0, lot.overflow);
+    }
+    return stock;
+  }
+  const staple = stapleFoodGoodId();
+  if (staple !== undefined)
+    stock[staple] =
+      Math.max(0, ledger.foodStockAge0) +
+      Math.max(0, ledger.foodStockAge1) +
+      Math.max(0, ledger.foodStockAge2) +
+      Math.max(0, ledger.foodStockAge3 ?? 0) +
+      Math.max(0, ledger.storageOverflow ?? 0);
+  return stock;
+}
+
+/**
+ * Market pool stock by good, for the world and by the state of each market's centre. Staple food
+ * and the staple crops are counted from the granary (`granaryStock`), not from their market rows.
+ */
 function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
   const world: Record<number, number> = {};
   const states: Record<number, Record<number, number>> = {};
+  const staple = stapleFoodGoodId();
+  const cropIds = new Set(
+    getGoods()
+      .filter(good => good.tags?.includes("stapleCrop"))
+      .map(good => good.i)
+  );
+  const put = (state: number, id: number, stock: number) => {
+    if (!(stock > 0)) return;
+    world[id] = rn((world[id] ?? 0) + stock, 4);
+    states[state][id] = rn((states[state][id] ?? 0) + stock, 4);
+  };
   for (const market of getMarkets()) {
     if (!market?.goods) continue;
     const state = marketState(market);
     states[state] ??= {};
+    const granary = market.foodLedger ? granaryStock(market.foodLedger) : null;
     for (const [goodId, row] of Object.entries(market.goods)) {
-      const stock = Math.max(0, row?.stock ?? 0);
-      if (!(stock > 0)) continue;
       const id = Number(goodId);
-      world[id] = rn((world[id] ?? 0) + stock, 4);
-      states[state][id] = rn((states[state][id] ?? 0) + stock, 4);
+      if (granary && (id === staple || cropIds.has(id) || id in granary)) continue;
+      put(state, id, Math.max(0, row?.stock ?? 0));
     }
+    if (granary) for (const [goodId, stock] of Object.entries(granary)) put(state, Number(goodId), stock);
   }
   return { world, states };
 }
@@ -199,6 +263,34 @@ export function recordAnnualGoodFlow(flow: GoodFlowRecord): void {
   const market = findMarket(flow.marketId);
   const state = burgState(flow.burgId) ?? marketState(market);
   addEntry(flow.goodId, `${flow.direction}:${flow.category}`, flow.units, market, state);
+}
+
+/**
+ * Adds a flow in or out of a market's granary (staple harvest, household eating, storage loss,
+ * granary-to-granary shipments). These never pass through `recordGoodFlow`: the granary is not the
+ * market's goods stock, so the interval balance would read them as an accounting gap.
+ */
+export function recordAnnualGranaryFlow(
+  market: Market,
+  goodId: number | undefined,
+  direction: Exclude<GoodFlowDirection, "transfer">,
+  category: GoodFlowCategory,
+  units: number
+): void {
+  // Isolated food-ledger tests run without an economy context, so there is no ledger to add to.
+  if (goodId === undefined || !(units > 0) || !isEconomyContextReady()) return;
+  addEntry(goodId, `${direction}:${category}`, units, market, marketState(market));
+}
+
+/** Records what left each crop of a granary between two `granaryStock` reads. */
+export function recordAnnualGranaryDraw(
+  market: Market,
+  before: Record<number, number>,
+  after: Record<number, number>,
+  category: GoodFlowCategory
+): void {
+  for (const [goodId, held] of Object.entries(before))
+    recordAnnualGranaryFlow(market, Number(goodId), "sink", category, held - (after[Number(goodId)] ?? 0));
 }
 
 /** Adds what a market's farms offered of a good and the market did not buy. */
