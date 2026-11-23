@@ -65,7 +65,10 @@ export interface LordSpendingResult {
   cash: number;
 }
 
-/** The seat town of a purse key (`holding:<id>` or `province:<id>`), else its state's capital. */
+/**
+ * The seat town of a purse key: a holding's seat, a province's town, a parish's market centre town
+ * (`holding:<id>`, `province:<id>`, `parish:<marketId>`); else its state's capital.
+ */
 function seatBurg(key: string): Burg | undefined {
   const { pack } = getWorldContext();
   const [kind, idText] = key.split(":");
@@ -76,6 +79,9 @@ function seatBurg(key: string): Burg | undefined {
     const holding = getHoldingsLedger().find(h => h.id === id);
     burgId = holding?.seatBurgId ?? 0;
     stateId = holding?.stateId ?? 0;
+  } else if (kind === "parish") {
+    burgId = getMarkets().find(market => market.i === id)?.centerBurgId ?? 0;
+    stateId = pack.burgs?.[burgId]?.state ?? 0;
   } else if (kind === "province") {
     const province = pack.provinces?.[id];
     burgId = province?.burg ?? 0;

@@ -51,7 +51,7 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
     clearEconomyContext();
   });
 
-  it("pays the tithe to the church and the rent to the holdings by their shares of each cell", () => {
+  it("pays the tithe to the market's parish and the rent to the holdings by their shares of each cell", () => {
     ledger.push(
       holding(1, "crown", [
         [1, 2000],
@@ -70,7 +70,8 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
     const result = settleLordsDues();
     expect(result).toEqual({ rent: 80, tithe: 200, rentDue: 80, titheDue: 200 });
     expect(getRuralHouseholdWealth(market)).toBe(1500 - 280);
-    expect(state.departmentBalances!.ecclesiastica).toBe(200);
+    expect(getLordPurses()["parish:1"]).toBe(200);
+    expect(state.departmentBalances!.ecclesiastica).toBe(0);
     // Cell 1: 40 = crown 8, abbey 6, baron 26. Cell 2: 40 = crown 8, baron 32.
     expect(getLordPurses()["holding:2"]).toBe(6);
     expect(getLordPurses()["holding:3"]).toBe(58);

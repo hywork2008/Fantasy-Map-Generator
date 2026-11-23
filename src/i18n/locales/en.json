@@ -2357,7 +2357,7 @@
     "lordsRentIncomeShare": "Lords' rent",
     "lordsRentIncomeShareTip": "Share of the rural households' cash income (sales, wages, repayments) paid each month as rent and banalities to the lords of their land. Each cell's rent is split among the holdings by their shares of it; the crown's share and unheld land go to the state, and a state without a nobility ledger pays its province lord. 0.16: of the lords' third of rural income in England c.1300, what remains after the demesne's profit and the tithe. 0: no rent, the earlier rule.",
     "harvestTithe": "Harvest tithe",
-    "harvestTitheTip": "On: the farm families pay a tenth of the grain harvest's value (their own store and what they offer the market, at the farmgate price) to the state church, and the wax tithe stops, being part of it. Off: the earlier rule, the wax tithe only.",
+    "harvestTitheTip": "On: the farm families pay a tenth of the grain harvest's value (their own store and what they offer the market, at the farmgate price) to the parish of their market, spent in its centre town like a lord's household, and the wax tithe stops, being part of it. Off: the earlier rule, the wax tithe only.",
     "harvestTithe_on": "On",
     "harvestTithe_off": "Off",
     "lordPurseMonthlySpend": "Lords' monthly spending",

@@ -7,7 +7,8 @@
  *   basis points; the crown's share and any land no holding covers go to the state. A state with no
  *   holding ledger pays its province lord (its church in a theocracy, its towns in a commune).
  * - Tithe: a tenth of the value of the grain harvest (the families' own store and what they offer the
- *   market, at the farmgate price) to the state's church. Only the great tithe of grain is counted.
+ *   market, at the farmgate price) to the market's parish purse, spent in its centre town like a lord's
+ *   household. Only the great tithe of grain is counted.
  *
  * Both are paid out of the rural purse, tithe first; what the purse cannot pay is not owed later.
  * A market's dues build up only while a dues setting is on, so with both off nothing changes.
@@ -21,7 +22,10 @@ import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
-import { getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
+import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
+
+/** The purse of a market's parish clergy, which receives its tithe. */
+export const parishPurseKey = (marketId: number) => `parish:${marketId}`;
 
 /** The tithe: a tenth of the harvest (fixed, docs/plan/lords-share.md §2.2). */
 export const HARVEST_TITHE_SHARE = 0.1;
@@ -140,11 +144,9 @@ export function settleLordsDues(): LordsDuesResult {
     const rent = debitRuralHouseholdWealth(market, rentDue);
     if (!(tithe > 0) && !(rent > 0)) continue;
 
-    const titheByState = new Map<number, number>();
     let paid = 0;
     let lastPayee: [RightOwner, number] | undefined;
     for (const { cellId, stateId, points } of cells) {
-      titheByState.set(stateId, (titheByState.get(stateId) ?? 0) + points);
       const state = pack.states?.[stateId];
       if (!state?.i || state.removed) continue;
       const cellRent = rn(Math.min(rent - paid, (rent * points) / total), 2);
@@ -169,22 +171,12 @@ export function settleLordsDues(): LordsDuesResult {
     if (remainder > 0 && lastPayee) pay(lastPayee[0], lastPayee[1], remainder);
     else if (remainder > 0) ledger.ruralHouseholdWealth = rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2);
 
-    let tithePaid = 0;
-    let lastChurch = 0;
-    for (const [stateId, points] of titheByState) {
-      const state = pack.states?.[stateId];
-      if (!state?.i || state.removed) continue;
-      tithePaid += pay(
-        { kind: "church", id: stateId },
-        stateId,
-        rn(Math.min(tithe - tithePaid, (tithe * points) / total), 2)
-      );
-      lastChurch = stateId;
+    // The parish clergy and the religious houses holding the parish took the tithe into local barns
+    // and spent it locally: it goes to the market's parish purse (lordHouseholds.ts spends it).
+    if (tithe > 0) {
+      const purses = getLordPurses();
+      purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + tithe, 2);
     }
-    const titheRemainder = rn(tithe - tithePaid, 2);
-    if (titheRemainder > 0 && lastChurch) pay({ kind: "church", id: lastChurch }, lastChurch, titheRemainder);
-    else if (titheRemainder > 0)
-      ledger.ruralHouseholdWealth = rn((ledger.ruralHouseholdWealth ?? 0) + titheRemainder, 2);
 
     result.rent += rent;
     result.tithe += tithe;
