@@ -726,6 +726,7 @@ export class FoodProductionModule {
       const storageCap = getGrainPurchaseCap(ledger, annualPurchaseDemand, months, periodMonths);
       const purchasable = Math.max(0, storageCap - held);
       const purchaseShare = annualMarketFoodIntake > 0 ? Math.min(1, purchasable / annualMarketFoodIntake) : 0;
+      const offeredByCrop = new Map(cropWholesale);
       if (purchaseShare < 1)
         for (const [goodId, amount] of cropWholesale) cropWholesale.set(goodId, amount * purchaseShare);
       const foodProduced = rn(annualMarketFoodIntake * purchaseShare, 2);
@@ -739,7 +740,7 @@ export class FoodProductionModule {
           keptByHouseholds += kept;
         }
       ledger.unsoldHarvest = rn(annualMarketFoodIntake - foodProduced - keptByHouseholds, 2);
-      this.recordAnnualHarvest(market, ledger, cropWholesale, foodProduced);
+      this.recordAnnualHarvest(market, ledger, cropWholesale, offeredByCrop, foodProduced);
 
       const previousPrice = stapleFoodGood ? (market.goods[stapleFoodGood.i]?.price ?? stapleFoodGood.value) : 1;
       const farmgateUnitCost = rn(previousPrice * FARMGATE_PRICE_SHARE, 2);
@@ -854,21 +855,24 @@ export class FoodProductionModule {
   private recordAnnualHarvest(
     market: Market,
     ledger: FoodLedger,
-    cropWholesale: Map<number, number>,
+    boughtByCrop: Map<number, number>,
+    offeredByCrop: Map<number, number>,
     bought: number
   ): void {
     const staple = getStapleFoodGood()?.i;
-    const crops = [...cropWholesale].filter(([, units]) => units > 0);
-    const cropTotal = crops.reduce((sum, [, units]) => sum + units, 0);
     const unsold = Math.max(0, ledger.unsoldHarvest ?? 0);
-    if (!(cropTotal > 0)) {
+    const offered = [...offeredByCrop].filter(([, units]) => units > 0);
+    const offeredTotal = offered.reduce((sum, [, units]) => sum + units, 0);
+    if (!(offeredTotal > 0)) {
       recordAnnualGranaryFlow(market, staple, "source", "ruralHarvest", bought);
       if (staple !== undefined) recordAnnualUnsold(market, staple, unsold);
       return;
     }
-    for (const [goodId, units] of crops) {
-      recordAnnualGranaryFlow(market, goodId, "source", "ruralHarvest", units);
-      recordAnnualUnsold(market, goodId, (unsold * units) / cropTotal);
+    // The unsold part is split by what each crop offered, so a market that bought nothing still
+    // books its unsold harvest under the crops.
+    for (const [goodId, units] of offered) {
+      recordAnnualGranaryFlow(market, goodId, "source", "ruralHarvest", boughtByCrop.get(goodId) ?? 0);
+      recordAnnualUnsold(market, goodId, (unsold * units) / offeredTotal);
     }
   }
 

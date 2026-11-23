@@ -4,7 +4,7 @@
 
 ## 状態
 
-- 2026-11-23、§2を実装した。計測中（[run.sh](../analytics/merchant-production-orders-20261123/run.sh)）。
+- 2026-11-23、§2を実装し、36か月を計測した（[merchant-production-orders-20261123.md](../analytics/merchant-production-orders-20261123.md)）。町の毛布は要る量の43% → 50%、市場の間の毛布の取引は2.2倍、町の毛の衣服は+11%。注文の大半（毛布で約7%しか作られない）は作られず、毛布の工房の順番（`ranking`）の止まりが倍になった。衣服・毛の布はほぼ変わらない。
   - 注文: markets-generator.ts の `openMerchantOrders`（月の取引の初めに注文を0に戻し、余った手を読む）・`placeMerchantOrders`・`getLocalMakeCost`。注文は市場の `merchantOrderLots`。取引の段の記録に `merchantOrder` を足した。
   - 作る: production-generator.ts の `getCalibratedLots`（注文を町の手の人数で分けて `orderedCalibratedLots` に足す）と、衣服・毛布の作る量の上限。
   - 設定: marketSettings.ts と Simulation settings の4つ（§2.5）。
@@ -81,3 +81,5 @@
 1. 商人の前払い（元手）。史実の注文では商人が羊毛と賃金を前払いした。計測で元手の止まりが残れば、注文の費用を作り手の市場の商人の資金から町に貸す形を設計する。
 2. 注文の品を衣服・布・毛布の外へ広げるか。
 3. 注文で作った品を、注文を出した買い手の市場へ取り置いて運ぶか（今は普通の取引に任せる）。
+4. ~~注文の品を工房の品の順番で先にするか~~ → 順番は主な止まりではなかった。毛布は作れる回の57%で1位で、作れない回が97%（[workshop-ranking-20261123.md](../analytics/workshop-ranking-20261123.md)）。町の手が余るのは工房の回の上限（`maxSteps = ceil(population)`）による。
+5. 衣服の注文の量と工房の止まりを計測で見る（今の probe.mts・stages.mts は見ない）。

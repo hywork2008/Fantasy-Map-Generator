@@ -2662,6 +2662,7 @@ export class ProductionModule {
     let chosenGoal: GoalActionPlan | null = null;
     let activeGoal: GoalActionPlan | null = null;
     const feasibleGoodIds: number[] = [];
+    const observed: RankedGoal[] | null = rankingObserver ? [] : null;
     for (const good of candidateGoods) {
       if (!isGoodManufacturableInState(good, state.burg.state || 0)) {
         recordProductionDiagnostic(state.productionDiagnostics, "planning", good.i, ["technology"]);
@@ -2690,6 +2691,7 @@ export class ProductionModule {
         continue;
       }
       feasibleGoodIds.push(good.i);
+      observed?.push(rankedGoal(good.i, goalPlan));
       if (collectCandidates) candidates.push(goalPlan.candidate);
       if (good.i === activeGoalGoodId) activeGoal = goalPlan;
       if (!chosenGoal || goalPlan.normalizedGain > chosenGoal.normalizedGain + 0.001) chosenGoal = goalPlan;
@@ -2716,6 +2718,13 @@ export class ProductionModule {
     }
 
     if (activeGoal && chosenGoal && activeGoal.normalizedGain >= chosenGoal.normalizedGain) chosenGoal = activeGoal;
+    if (observed && rankingObserver)
+      rankingObserver({
+        burgId: state.burg.i ?? 0,
+        workersLeft,
+        goals: observed,
+        chosen: chosenGoal?.goalGoodId ?? null
+      });
     for (const goodId of feasibleGoodIds)
       recordProductionDiagnostic(
         state.productionDiagnostics,
@@ -2953,5 +2962,38 @@ type GoalActionPlan = {
   action: PlannedAction;
   candidate: ProductionCandidate;
 };
+
+/** One feasible goal of a ranking step, as the ranking saw it (measurement only). */
+export interface RankedGoal {
+  goodId: number;
+  /** Projected gain of the step less its market cost. */
+  projectedGain: number;
+  /** The ranking key: gain per output lot for physical textiles, per worker point otherwise. */
+  normalizedGain: number;
+  workersNeeded: number;
+  marketCost: number;
+}
+export type ProductionRankingObserver = (step: {
+  burgId: number;
+  workersLeft: number;
+  goals: RankedGoal[];
+  chosen: number | null;
+}) => void;
+let rankingObserver: ProductionRankingObserver | null = null;
+
+/** Read-only measurement seam for audits; never set by the simulation itself. */
+export function setProductionRankingObserver(observer: ProductionRankingObserver | null): void {
+  rankingObserver = observer;
+}
+
+function rankedGoal(goodId: number, plan: GoalActionPlan): RankedGoal {
+  return {
+    goodId,
+    projectedGain: rn(plan.projectedGain, 4),
+    normalizedGain: rn(plan.normalizedGain, 4),
+    workersNeeded: rn(plan.workersNeeded, 4),
+    marketCost: rn(plan.marketCost, 4)
+  };
+}
 
 export const Production = new ProductionModule();
