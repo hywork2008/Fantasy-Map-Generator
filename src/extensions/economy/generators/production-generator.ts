@@ -1086,7 +1086,12 @@ export class ProductionModule {
         }
         lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
       }
+      // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
+      // (docs/plan/merchant-production-orders.md §2.3).
+      const merchantOrder =
+        marketLaborPeople > 0 ? ((market?.merchantOrderLots?.[good.i] ?? 0) * laborPeopleBurg) / marketLaborPeople : 0;
       const ordered =
+        merchantOrder +
         (transportMaterialDemand.get(good.i) ?? 0) +
         (row.provenances.includes("militaryLedger") ? militaryOrder(good.i) : 0) +
         (row.provenances.includes("strategicOrder") ? procurementOrder(good.i) : 0);
@@ -2606,6 +2611,9 @@ export class ProductionModule {
     const demandFocus = this.getDemandFocus(demandTargets, demandCoverage);
     const luxuryWeights = isLuxuryValueDemandEnabled() ? luxuryTierWeights(state.burg) : null;
 
+    // A merchant's order is made beyond the market's own demand (merchant-production-orders.md §2.3).
+    const merchantOrderLots = (good: Good) =>
+      state.market.merchantOrderLots?.[good.i] ? (state.orderedCalibratedLots.get(good.i) ?? 0) : 0;
     const planGoal = (
       good: Good,
       effect: DemandEffect,
@@ -2623,11 +2631,15 @@ export class ProductionModule {
         if (HOUSEHOLD_GARMENT_NAMES.has(good.name))
           units = Math.min(
             units,
-            getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory))
+            getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory)) +
+              merchantOrderLots(good)
           );
       }
       if (good.name === "Wool Blankets")
-        units = Math.min(units, getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0));
+        units = Math.min(
+          units,
+          getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0) + merchantOrderLots(good)
+        );
       if (units <= 0 && (HOUSEHOLD_GARMENT_NAMES.has(good.name) || good.name === "Wool Blankets")) {
         const blankets = good.name === "Wool Blankets";
         const demand = blankets

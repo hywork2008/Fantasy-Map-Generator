@@ -30,6 +30,11 @@ export interface Market {
   /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
   unsoldRuralGoods?: Record<number, number>;
   /**
+   * Lots merchants ordered this month from the market's towns for short markets elsewhere, by Good,
+   * made on top of the towns' own caps next cycle (docs/plan/merchant-production-orders.md).
+   */
+  merchantOrderLots?: Record<number, number>;
+  /**
    * Garden flax the farm families hold, bundles: pulled in summer, spun and woven when the work is
    * free, up to a year's garden crop (docs/plan/garden-flax-hemp.md §3.1). Never market stock.
    */

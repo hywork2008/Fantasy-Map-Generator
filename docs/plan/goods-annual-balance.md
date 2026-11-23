@@ -6,6 +6,7 @@
 
 - 2026-11-23、§2.1・§2.2・§2.3の1・§2.4・§2.5を実装した（§2.3の2の家の要る量は未実装）。
   - 台帳: `src/extensions/economy/generators/goodsAnnualBalance.ts`（`recordAnnualGoodFlow` を `recordGoodFlow` から、`recordAnnualUnsold`・`recordAnnualDemand` を markets-generator.ts の農家からの買いと値段の決めから呼ぶ）。読み出しは `getGoodsAnnualBalance`。
+  - 月の初めの市場の在庫（`openingStock`）も持ち、在庫の増減と「記録の無い流れ」を出す。確かめは [goods-annual-balance-20261123.md](../analytics/goods-annual-balance-20261123.md)（台帳約3.0 MB、economy slice の約4.8%）。
   - 画面: 道具のタブの「Goods Balance」と、Charts の画面の「Goods balance」ボタン（`GoodsAnnualBalanceDialog.tsx`）。CSV は `controllers/goods-annual-balance.ts`。
 
 ## 1. 問題
@@ -82,3 +83,4 @@
 1. 作られる品の値段の決めの需要が、全ての品にあるか（実装で確かめる）。
 2. 国が滅んだ・分かれた時の過去の月の扱い（過去の月は記録した時の国のまま）。
 3. 市場ごとの収支（ユーザーは今回は国ごとを選んだ）。
+4. 主食の穀物（Wheat・Barley・Oats・Rye・Grain）の収穫は食料の台帳を通り、`recordGoodFlow` に入らないので、供給が0に見え「記録の無い流れ」に出る（[goods-annual-balance-20261123.md](../analytics/goods-annual-balance-20261123.md) §2）。食料の台帳の収穫を記録する所で台帳に足すか。

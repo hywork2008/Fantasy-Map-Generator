@@ -16,6 +16,8 @@ export type TradeStage =
   | "unprofitable"
   | "candidate"
   | "speculative"
+  /** A merchant order placed with a making market for a short importer (merchant-production-orders.md). */
+  | "merchantOrder"
   | "routeNotViable"
   | "belowFlowBudget"
   | "quoteUnprofitable"

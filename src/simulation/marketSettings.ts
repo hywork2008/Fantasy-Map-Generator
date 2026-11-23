@@ -152,6 +152,8 @@ export const BYPRODUCT_PRICING_MODES = ["stockAndDemand", "legacy"] as const;
 export type ByproductPricingMode = (typeof BYPRODUCT_PRICING_MODES)[number];
 /** What demand a raw good's price is reckoned from (docs/plan/raw-good-processing-demand.md). */
 export const RAW_GOOD_DEMAND_MODES = ["withProcessingUse", "modelOnly"] as const;
+export const MERCHANT_PRODUCTION_ORDER_MODES = ["on", "off"] as const;
+export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
 export type CharacterReserveMode = (typeof CHARACTER_RESERVE_MODES)[number];
@@ -370,6 +372,18 @@ export type MarketSettings = {
    */
   woolClothMaxTradeDays: number;
   /**
+   * `on`: merchants order cloth, garments and blankets for short markets from towns with spare hands
+   * where making and carrying them pays, on top of the towns' own caps (docs/plan/merchant-production-orders.md).
+   * `off`: towns make only for their own market.
+   */
+  merchantProductionOrders: MerchantProductionOrderMode;
+  /** Share of a buying market's shortfall the merchants order each month. */
+  merchantOrderShare: number;
+  /** Share of a making market's spare town hands the orders may take. */
+  merchantOrderLaborShare: number;
+  /** Margin an order needs: the landed cost must stay below the buyer's price times one less this. */
+  merchantOrderMinMargin: number;
+  /**
    * Share of its towns' household cash a Monarchy at war takes in a year as the movables subsidy,
    * one twelfth a month (the urban tenth; docs/plan/workshop-toll-war-subsidy.md §2.2). 0 takes none.
    */
@@ -557,6 +571,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   tradeBuyerCreditMonths: 1,
   craftSaleToll: 0.01,
   woolClothMaxTradeDays: 90,
+  merchantProductionOrders: "on",
+  merchantOrderShare: 1,
+  merchantOrderLaborShare: 0.5,
+  merchantOrderMinMargin: 0.1,
   warSubsidyUrbanShare: 0.1,
   warSubsidyRuralShare: 0.067,
   townWorkshopProfitShare: 1,
@@ -678,6 +696,9 @@ export const MARKET_SETTING_LIMITS = {
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
+  merchantOrderShare: { min: 0, max: 2, step: 0.05 },
+  merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
+  merchantOrderMinMargin: { min: 0, max: 0.5, step: 0.01 },
   warSubsidyUrbanShare: { min: 0, max: 0.5, step: 0.001 },
   warSubsidyRuralShare: { min: 0, max: 0.5, step: 0.001 },
   townWorkshopProfitShare: { min: 0, max: 1, step: 0.05 },
@@ -827,6 +848,11 @@ const byproductPricingMode = (
   BYPRODUCT_PRICING_MODES.includes(value as ByproductPricingMode)
     ? (value as ByproductPricingMode)
     : DEFAULT_MARKET_SETTINGS[key];
+
+const merchantProductionOrderMode = (value: unknown): MerchantProductionOrderMode =>
+  MERCHANT_PRODUCTION_ORDER_MODES.includes(value as MerchantProductionOrderMode)
+    ? (value as MerchantProductionOrderMode)
+    : DEFAULT_MARKET_SETTINGS.merchantProductionOrders;
 
 const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
   RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
@@ -1009,6 +1035,10 @@ export function getMarketSettings(): MarketSettings {
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
+    merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
+    merchantOrderShare: clamp("merchantOrderShare", parsed.merchantOrderShare),
+    merchantOrderLaborShare: clamp("merchantOrderLaborShare", parsed.merchantOrderLaborShare),
+    merchantOrderMinMargin: clamp("merchantOrderMinMargin", parsed.merchantOrderMinMargin),
     warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", parsed.warSubsidyUrbanShare),
     warSubsidyRuralShare: clamp("warSubsidyRuralShare", parsed.warSubsidyRuralShare),
     townWorkshopProfitShare: clamp("townWorkshopProfitShare", parsed.townWorkshopProfitShare),
@@ -1155,6 +1185,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
+    merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
+    merchantOrderShare: clamp("merchantOrderShare", next.merchantOrderShare),
+    merchantOrderLaborShare: clamp("merchantOrderLaborShare", next.merchantOrderLaborShare),
+    merchantOrderMinMargin: clamp("merchantOrderMinMargin", next.merchantOrderMinMargin),
     warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", next.warSubsidyUrbanShare),
     warSubsidyRuralShare: clamp("warSubsidyRuralShare", next.warSubsidyRuralShare),
     townWorkshopProfitShare: clamp("townWorkshopProfitShare", next.townWorkshopProfitShare),

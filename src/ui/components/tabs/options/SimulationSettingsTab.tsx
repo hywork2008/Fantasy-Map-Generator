@@ -100,7 +100,9 @@ import {
   MARKET_SETTING_LIMITS,
   type MarketDissolveCargoMode,
   type MarketSettings,
+  MERCHANT_PRODUCTION_ORDER_MODES,
   MERCHANT_PROFIT_USES,
+  type MerchantProductionOrderMode,
   type MerchantProfitUse,
   PEAT_CUT_PLAN_MODES,
   type PeatCutPlanMode,
@@ -2194,6 +2196,73 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.woolClothMaxTradeDays.step}
                 value={marketSettings.woolClothMaxTradeDays}
                 onChange={v => updateMarketSetting("woolClothMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantProductionOrdersTip")}>
+            <td />
+            <td>
+              <label htmlFor="merchantProductionOrders">{t("simulation.merchantProductionOrders")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="merchantProductionOrders"
+                value={marketSettings.merchantProductionOrders}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      merchantProductionOrders: e.target.value as MerchantProductionOrderMode
+                    })
+                  )
+                }
+              >
+                {MERCHANT_PRODUCTION_ORDER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.merchantProductionOrders_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderShareTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderShare"
+                min={MARKET_SETTING_LIMITS.merchantOrderShare.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderShare.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderShare.step}
+                value={marketSettings.merchantOrderShare}
+                onChange={v => updateMarketSetting("merchantOrderShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderLaborShareTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderLaborShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderLaborShare"
+                min={MARKET_SETTING_LIMITS.merchantOrderLaborShare.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderLaborShare.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderLaborShare.step}
+                value={marketSettings.merchantOrderLaborShare}
+                onChange={v => updateMarketSetting("merchantOrderLaborShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderMinMarginTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderMinMargin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderMinMargin"
+                min={MARKET_SETTING_LIMITS.merchantOrderMinMargin.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderMinMargin.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderMinMargin.step}
+                value={marketSettings.merchantOrderMinMargin}
+                onChange={v => updateMarketSetting("merchantOrderMinMargin", v)}
               />
             </td>
           </tr>
