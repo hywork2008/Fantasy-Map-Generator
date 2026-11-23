@@ -1,0 +1,91 @@
+.fmg-goods-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 36em;
+  max-height: 75vh;
+}
+
+.fmg-goods-balance__controls,
+.fmg-goods-balance__legend {
+  flex-wrap: wrap;
+  gap: 0.8em;
+  align-items: center;
+}
+
+.fmg-goods-balance__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 0.85em;
+}
+
+.fmg-goods-balance__legend i {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.fmg-goods-balance__rows {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.fmg-goods-balance__row {
+  display: grid;
+  grid-template-columns: 11em 1fr 3.5em;
+  gap: 0.5em;
+  align-items: center;
+  padding: 0.15em 0;
+  cursor: pointer;
+}
+
+.fmg-goods-balance__row.selected {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.fmg-goods-balance__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fmg-goods-balance__bars {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fmg-goods-balance__bar {
+  display: flex;
+  height: 0.55em;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.fmg-goods-balance__bar span {
+  height: 100%;
+}
+
+.fmg-goods-balance__demand {
+  position: absolute;
+  top: -0.15em;
+  bottom: -0.15em;
+  width: 2px;
+  background: #000;
+}
+
+.fmg-goods-balance__demand-key {
+  width: 2px !important;
+  background: #000;
+}
+
+.fmg-goods-balance__unused {
+  text-align: right;
+  color: var(--text-light, #777);
+}
+
+.fmg-goods-balance__detail td:not(:first-child),
+.fmg-goods-balance__detail th:not(:first-child) {
+  text-align: right;
+}

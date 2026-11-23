@@ -57,6 +57,7 @@ import { CropClimateDialog } from "./ui/dialogs/CropClimateDialog";
 import { DebtNegotiationDialog } from "./ui/dialogs/DebtNegotiationDialog";
 import { DomainPollDetailDialog } from "./ui/dialogs/DomainPollDetailDialog";
 import { EmploymentOverviewDialog } from "./ui/dialogs/EmploymentOverviewDialog";
+import { GOODS_ANNUAL_BALANCE_DIALOG_ID, GoodsAnnualBalanceDialog } from "./ui/dialogs/GoodsAnnualBalanceDialog";
 import { GoodsDistributionEditorDialog } from "./ui/dialogs/GoodsDistributionEditorDialog";
 import { GoodsEditorDialog } from "./ui/dialogs/GoodsEditorDialog";
 import { GoodsProducersDialog } from "./ui/dialogs/GoodsProducersDialog";
@@ -588,6 +589,11 @@ export function init(api: ExtensionAPI): void {
     extensionId: ECONOMY_EXTENSION_ID,
     component: BalanceHistoryDialog
   });
+  api.registerDialog({
+    id: GOODS_ANNUAL_BALANCE_DIALOG_ID,
+    extensionId: ECONOMY_EXTENSION_ID,
+    component: GoodsAnnualBalanceDialog
+  });
 
   // Register Economy Style Config
   api.registerStyleConfig(economyStyleConfig);
@@ -871,6 +877,20 @@ export function init(api: ExtensionAPI): void {
   });
 
   api.registerAction({
+    id: "economy-edit-goods-annual-balance",
+    extensionId: ECONOMY_EXTENSION_ID,
+    tab: "tools",
+    section: "edit",
+    label: "Goods Balance",
+    dialogId: GOODS_ANNUAL_BALANCE_DIALOG_ID,
+    tooltip:
+      "Click to open Goods Balance — every good's supply and uses over the last twelve months, for the world or a state",
+    onClick: () => {
+      document.dispatchEvent(new CustomEvent("react-tool-action", { detail: { action: "goodsAnnualBalanceButton" } }));
+    }
+  });
+
+  api.registerAction({
     id: "economy-edit-debt-negotiation",
     extensionId: ECONOMY_EXTENSION_ID,
     tab: "tools",
@@ -941,6 +961,7 @@ export function init(api: ExtensionAPI): void {
   api.registerToolAction("overseasRelationsButton", () => toggleEditorDialog("overseasRelations", null));
   api.registerToolAction("greatLibraryOverviewButton", () => toggleEditorDialog("greatLibraryOverview", null));
   api.registerToolAction("balanceHistoryButton", () => toggleEditorDialog("balanceHistory", null));
+  api.registerToolAction("goodsAnnualBalanceButton", () => toggleEditorDialog(GOODS_ANNUAL_BALANCE_DIALOG_ID, null));
   api.registerToolAction("debtNegotiationButton", () => toggleEditorDialog("debtNegotiation", null));
   api.registerToolAction("councilSessionButton", () => toggleEditorDialog("councilSession", null));
   api.registerToolAction("domainPollDetailButton", () => toggleEditorDialog("domainPollDetail", null));
@@ -1349,6 +1370,7 @@ export function cleanup(api: ExtensionAPI): void {
   api.unregisterToolAction("overseasRelationsButton");
   api.unregisterToolAction("greatLibraryOverviewButton");
   api.unregisterToolAction("balanceHistoryButton");
+  api.unregisterToolAction("goodsAnnualBalanceButton");
   api.unregisterToolAction("debtNegotiationButton");
   api.unregisterToolAction("councilSessionButton");
   api.unregisterToolAction("domainPollDetailButton");

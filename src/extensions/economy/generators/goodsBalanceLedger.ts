@@ -12,6 +12,7 @@ import { getGoods, getMarkets } from "../economyContext";
 import { recordGlassDraw } from "./forestGlasshouses";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualGoodFlow } from "./goodsAnnualBalance";
 import { recordAshUse } from "./hearthAsh";
 import { recordLivestockLotFlow } from "./livestockLots";
 import {
@@ -245,6 +246,7 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
     if (market) recordLivestockLotFlow(flow, live.name, market.goods[live.i]?.stock ?? 0);
   }
   flowObserver?.(flow);
+  recordAnnualGoodFlow(flow);
   if (!activeInterval) return;
   const key = flowKey(flow);
   const previous = activeInterval.flows.get(key);

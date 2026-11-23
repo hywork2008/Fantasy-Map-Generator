@@ -17,7 +17,7 @@ import { downloadFile, getFileName } from "../../controllers/editors";
 import { useDialogState } from "../../store/dialogState";
 import { useExtensionState } from "../../store/extensionState";
 import { Dialog } from "./Dialog";
-import { closeDialog } from "./dialogService";
+import { closeDialog, openDialog } from "./dialogService";
 
 const ENTITY_OPTIONS = [
   { value: "states", label: "State" },
@@ -337,6 +337,15 @@ export const ChartsOverviewDialog: React.FC = () => {
               <option value="3">3</option>
               <option value="4">4</option>
             </select>
+            {economyOn ? (
+              <button
+                type="button"
+                data-tip="Open Goods Balance: every good's supply and uses over the last twelve months"
+                onClick={() => openDialog("goodsAnnualBalance")}
+              >
+                Goods balance
+              </button>
+            ) : null}
           </div>
         </form>
 

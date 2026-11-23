@@ -89,6 +89,7 @@ import {
   isGoodEnabled,
   isPreservedFoodGood
 } from "./goods-generator";
+import { recordAnnualDemand, recordAnnualUnsold } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { floorToRetailLot, getMarketTradeMinimumUnits, getRetailLotSize } from "./goodsTradeLots";
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
@@ -1864,6 +1865,7 @@ export class MarketsModule {
       if (bought < offered) {
         market.unsoldRuralGoods ??= {};
         market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
+        recordAnnualUnsold(market, good.i, offered - bought);
       }
     }
     if (!(bought > 0)) return 0;
@@ -1924,6 +1926,7 @@ export class MarketsModule {
     if (taken < offered) {
       market.unsoldRuralGoods ??= {};
       market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - taken, 4);
+      recordAnnualUnsold(market, good.i, offered - taken);
     }
     return taken;
   }
@@ -2084,6 +2087,7 @@ export class MarketsModule {
         // The larger, not the sum: the modelled demand already holds the rural weaving orders.
         const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
         market.rawGoodDemand[good.i] = rn(demand, 4);
+        recordAnnualDemand(market, good.i, demand);
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, demand];
         // The foreign buyers' price holds the ports' wool up (docs/plan/wool-export.md).
@@ -2154,6 +2158,7 @@ export class MarketsModule {
                   market.i,
                   textileOrders
                 );
+        recordAnnualDemand(market, good.i, demand);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
         if (
           market.ruralPriceTerms &&
