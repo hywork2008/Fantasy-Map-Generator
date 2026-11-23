@@ -1,4 +1,5 @@
 import { Routes } from "../../../generators/routes-generator";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import {
   getGoods,
@@ -16,6 +17,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
 import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
 
@@ -63,6 +65,13 @@ const GROUNDWATER_DRAINAGE_PENALTY_BY_DEPTH: Record<MineralDeposit["depth"], num
  * `produceMonth()` (as `workerFactor`'s denominator) and by the annual Burg-anchored
  * employment reconciliation in `basicEmployment.ts` (docs/plan/urban-employment-demand.md §3.2).
  */
+/** The mine owner's royalty account under `mineRoyaltyOwner: "mineOwner"`, else undefined (the state-form rule). */
+function mineRoyaltyAccount(operation: MineOperation) {
+  if (getMarketSettings().mineRoyaltyOwner !== "mineOwner") return undefined;
+  const owner = getMineOwner(operation);
+  return owner ? getRightOwnerAccount(owner, getMineStateId(operation)) : undefined;
+}
+
 export function getMineRequiredWorkers(deposit: Pick<MineralDeposit, "richness">): number {
   return REQUIRED_WORKERS_BASE + deposit.richness * REQUIRED_WORKERS_PER_RICHNESS;
 }
@@ -552,7 +561,8 @@ export class MineOperationsModule {
         people:
           getMineEmploymentPeople(deposit, operation) *
           Math.min(1, operation.workers / getMineRequiredWorkers(deposit)),
-        outputValue
+        outputValue,
+        royaltyAccount: mineRoyaltyAccount(operation)
       });
       deposit.exhausted = deposit.yields.every(
         yieldInfo => yieldInfo.reserveTons <= 0 && !(yieldInfo.annualRechargeTons && yieldInfo.annualRechargeTons > 0)

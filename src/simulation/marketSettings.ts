@@ -153,6 +153,9 @@ export type ByproductPricingMode = (typeof BYPRODUCT_PRICING_MODES)[number];
 /** What demand a raw good's price is reckoned from (docs/plan/raw-good-processing-demand.md). */
 export const RAW_GOOD_DEMAND_MODES = ["withProcessingUse", "modelOnly"] as const;
 export const MERCHANT_PRODUCTION_ORDER_MODES = ["on", "off"] as const;
+/** Who is paid a mine's royalty (docs/plan/lords-domain.md §4.3). */
+export const MINE_ROYALTY_OWNER_MODES = ["mineOwner", "stateForm"] as const;
+export type MineRoyaltyOwnerMode = (typeof MINE_ROYALTY_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
@@ -377,6 +380,12 @@ export type MarketSettings = {
    * `off`: towns make only for their own market.
    */
   merchantProductionOrders: MerchantProductionOrderMode;
+  /**
+   * `mineOwner`: each mine's royalty goes to its owner, set per mine, by default the ruler, or the
+   * lord of the land where the capital is smaller than the mine's town (docs/plan/lords-domain.md §4.3).
+   * `stateForm`: the earlier rule, the state treasury (the town in a republic or union).
+   */
+  mineRoyaltyOwner: MineRoyaltyOwnerMode;
   /** Share of a buying market's shortfall the merchants order each month. */
   merchantOrderShare: number;
   /** Share of a making market's spare town hands the orders may take. */
@@ -572,6 +581,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   craftSaleToll: 0.01,
   woolClothMaxTradeDays: 90,
   merchantProductionOrders: "on",
+  mineRoyaltyOwner: "mineOwner",
   merchantOrderShare: 1,
   merchantOrderLaborShare: 0.5,
   merchantOrderMinMargin: 0.1,
@@ -849,6 +859,11 @@ const byproductPricingMode = (
     ? (value as ByproductPricingMode)
     : DEFAULT_MARKET_SETTINGS[key];
 
+const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
+  MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
+    ? (value as MineRoyaltyOwnerMode)
+    : DEFAULT_MARKET_SETTINGS.mineRoyaltyOwner;
+
 const merchantProductionOrderMode = (value: unknown): MerchantProductionOrderMode =>
   MERCHANT_PRODUCTION_ORDER_MODES.includes(value as MerchantProductionOrderMode)
     ? (value as MerchantProductionOrderMode)
@@ -1036,6 +1051,7 @@ export function getMarketSettings(): MarketSettings {
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
+    mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", parsed.merchantOrderShare),
     merchantOrderLaborShare: clamp("merchantOrderLaborShare", parsed.merchantOrderLaborShare),
     merchantOrderMinMargin: clamp("merchantOrderMinMargin", parsed.merchantOrderMinMargin),
@@ -1186,6 +1202,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
+    mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", next.merchantOrderShare),
     merchantOrderLaborShare: clamp("merchantOrderLaborShare", next.merchantOrderLaborShare),
     merchantOrderMinMargin: clamp("merchantOrderMinMargin", next.merchantOrderMinMargin),

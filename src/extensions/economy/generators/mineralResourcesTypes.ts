@@ -1,3 +1,4 @@
+import type { RightOwner } from "./rightsOwnershipTypes";
 /** Metals extracted as ore; a later smelter operation turns them into ingots. */
 export const ORE_COMMODITIES = [
   "iron",
@@ -144,4 +145,9 @@ export interface MineOperation {
   toolsInvestmentStock?: number;
   annualOutputTons: Partial<Record<MineralCommodity, number>>;
   active: boolean;
+  /**
+   * Owner of the mining right, paid the royalty (docs/plan/lords-domain.md §4.3). Undefined until first
+   * read, when the state-form default is set (rightsOwnership.ts `getMineOwner`).
+   */
+  owner?: RightOwner;
 }

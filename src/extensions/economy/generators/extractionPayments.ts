@@ -89,6 +89,11 @@ export function settleExtractionPayment(args: {
   burgId: number;
   people: number;
   outputValue: number;
+  /**
+   * The owner's account for the royalty, from the site's right (rightsOwnership.ts). Omitted, or null
+   * when that owner is gone: the state-form holder below.
+   */
+  royaltyAccount?: { change: (delta: number) => void } | null;
 }): ExtractionPayment {
   if (!isEconomyContextReady() || !(args.outputValue > 0)) return NO_PAYMENT;
   const market = Markets.get(args.marketId);
@@ -118,7 +123,8 @@ export function settleExtractionPayment(args: {
     if (holder === "state" && liveState) liveState.treasury = rn((liveState.treasury ?? 0) + amount, 2);
     else burg.treasury = rn((burg.treasury ?? 0) + amount, 2);
   };
-  credit(royaltyHolder, royalty);
+  if (args.royaltyAccount && royalty > 0) args.royaltyAccount.change(royalty);
+  else credit(royaltyHolder, royalty);
   creditHouseholdWealth(burg.i, wages);
   credit(getExtractionOperator(liveState), profit);
   return { paid, royalty, wages, profit };

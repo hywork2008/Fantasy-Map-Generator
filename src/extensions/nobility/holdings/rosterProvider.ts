@@ -3,11 +3,11 @@ import { putOrganization, putRole } from "../../characters/roster/runtime";
 import type { RosterRole, WorldRoster } from "../../characters/roster/types";
 import { analyzeFrontiers, getProvinceThreats } from "../../hostCore";
 import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "../data/titleTable";
-import { getApi, getCurrentYear, getHoldingsLedger, getWorldContext, setHoldingsLedger } from "../nobilityContext";
-import { allocateEuropeanHoldings } from "./allocateEuropean";
-import { assignGaelicProvinceLords, readHoldingInput, regimeForState } from "./assignGaelicHoldings";
+import { getCurrentYear, getHoldingsLedger, getWorldContext } from "../nobilityContext";
+import { regimeForState } from "./assignGaelicHoldings";
+import { refreshStateHoldings } from "./ledgerRefresh";
 import { gaelicTitles } from "./titles";
-import type { GaelicPeriod, NobleHolding } from "./types";
+import type { NobleHolding } from "./types";
 
 export function buildNobilityRoster(roster: WorldRoster): void {
   const world = getWorldContext(),
@@ -68,25 +68,7 @@ export function buildNobilityRoster(roster: WorldRoster): void {
       role(`${court}:${office.title}`, office.title, 1, office.primarySkill ?? "stewardship");
     const regime = regimeForState(state);
     if (regime) {
-      if (regime === "gaelicProvincial") assignGaelicProvinceLords(state, frontiers.get(state.i), false);
-      else {
-        const input = readHoldingInput(state, world.options.historicalPeriod as GaelicPeriod, frontiers.get(state.i));
-        if (input) {
-          const slice = getApi().simulationContext.extensions.nobility!;
-          slice.rosterHoldingFingerprints ??= {};
-          const fingerprints = slice.rosterHoldingFingerprints as Record<string, string>;
-          const fingerprint = `${regime}:${input.period}:${input.cells.map(c => c.id).join(",")}`;
-          if (fingerprints[state.i] !== fingerprint) {
-            const existing = getHoldingsLedger();
-            const nextId = existing.reduce((max, h) => Math.max(max, h.id), 0) + 1;
-            for (const h of existing)
-              if (h.stateId === state.i && h.retiredYear === undefined) h.retiredYear = getCurrentYear();
-            const fresh = allocateEuropeanHoldings(input, regime).map((h, i) => ({ ...h, id: nextId + i }));
-            setHoldingsLedger([...existing, ...fresh]);
-            fingerprints[state.i] = fingerprint;
-          }
-        }
-      }
+      refreshStateHoldings(state, frontiers.get(state.i));
       for (const holding of getHoldingsLedger().filter(h => h.stateId === state.i && h.retiredYear === undefined)) {
         const names =
           regime === "gaelicProvincial" ? (gaelicTitles(holding) ?? holdingTitles(holding)) : holdingTitles(holding);

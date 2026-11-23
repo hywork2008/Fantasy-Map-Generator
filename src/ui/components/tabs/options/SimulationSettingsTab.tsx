@@ -104,6 +104,8 @@ import {
   MERCHANT_PROFIT_USES,
   type MerchantProductionOrderMode,
   type MerchantProfitUse,
+  MINE_ROYALTY_OWNER_MODES,
+  type MineRoyaltyOwnerMode,
   PEAT_CUT_PLAN_MODES,
   type PeatCutPlanMode,
   RAW_GOOD_DEMAND_MODES,
@@ -2219,6 +2221,31 @@ export const SimulationSettingsTab: React.FC = () => {
                 {MERCHANT_PRODUCTION_ORDER_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.merchantProductionOrders_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineRoyaltyOwnerTip")}>
+            <td />
+            <td>
+              <label htmlFor="mineRoyaltyOwner">{t("simulation.mineRoyaltyOwner")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="mineRoyaltyOwner"
+                value={marketSettings.mineRoyaltyOwner}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      mineRoyaltyOwner: e.target.value as MineRoyaltyOwnerMode
+                    })
+                  )
+                }
+              >
+                {MINE_ROYALTY_OWNER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.mineRoyaltyOwner_${mode}`)}
                   </option>
                 ))}
               </select>

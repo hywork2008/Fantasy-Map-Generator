@@ -52,6 +52,21 @@ describe("settleExtractionPayment (docs/plan/farm-labour-calibration.md §13)", 
     expect(burg.treasury).toBeCloseTo(result.royalty + result.profit, 2);
   });
 
+  it("pays the royalty to the mine's owner account instead of the state when one is given", () => {
+    setUp({ form: "Monarchy", formName: "Kingdom" });
+    let ownerCash = 0;
+    const result = settleExtractionPayment({
+      marketId: market.i,
+      burgId: 1,
+      people: 1000,
+      outputValue: 1000,
+      royaltyAccount: { change: delta => (ownerCash += delta) }
+    });
+
+    expect(ownerCash).toBeCloseTo(result.royalty, 2);
+    expect(worldContext.pack.states[1].treasury).toBe(0);
+  });
+
   it("keeps unfree workers on rations in antiquity, and an empire takes the profit", () => {
     setUp({ form: "Monarchy", formName: "Empire" }, "classicalAntiquity");
     const result = settleExtractionPayment({ marketId: market.i, burgId: 1, people: 1000, outputValue: 1000 });
