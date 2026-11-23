@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { simulationContext } from "../../../context/simulationContext";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { setRuralHouseholdFoodStock } from "../context/agriculture";
+import { setMarketCellColumn } from "../context/cellTables";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
 import {
   getGoodsAnnualBalance,
   granaryStock,
+  recordAnnualCellStoreFlow,
   recordAnnualDemand,
   recordAnnualGranaryDraw,
   recordAnnualGranaryFlow,
@@ -119,5 +122,45 @@ describe("goods annual balance", () => {
     expect(row.unrecorded).toBe(0);
     // The staple food row mirrors the crops' tradeable part and is not counted again.
     expect(rows.find(candidate => candidate.goodName === "Grain")?.stockChange ?? 0).toBe(0);
+  });
+
+  it("reads the farms' larders and kept wool as stock, so what the families keep, eat and spin closes", () => {
+    simulationContext.extensions = {};
+    initEconomyContext({ worldContext, simulationContext } as unknown as ExtensionAPI);
+    worldContext.pack = { burgs: [{}, { i: 1, state: 1, market: 1 }], states: [] } as unknown as PackedGraph;
+    setGoods([
+      { i: 1, name: "Grain", tags: ["stapleFood"], unit: "lot", value: 1, icon: "", color: "" },
+      { i: 2, name: "Wool", tags: [], unit: "lot", value: 40, icon: "", color: "" }
+    ] as unknown as Good[]);
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      homeWoolStock: 3,
+      goods: { 2: { stock: 0, price: 40 } }
+    } as unknown as Market;
+    setMarkets([market]);
+    setMarketCellColumn(new Uint16Array([0, 1, 1]));
+    const larders = new Float32Array([0, 10, 20]);
+    setRuralHouseholdFoodStock(larders);
+    simulationContext.currentYear = 1300;
+    simulationContext.currentMonth = 1;
+    // A harvest of 8 kept in cell 1, 12 eaten from cell 2 and 2 fed to the stock there; 1 wool kept, 2 spun.
+    recordAnnualGranaryFlow(market, 1, "source", "ruralHarvest", 8);
+    recordAnnualCellStoreFlow(2, 1, "sink", "householdFood", 12);
+    recordAnnualCellStoreFlow(2, 1, "sink", "livestockFeed", 2);
+    setRuralHouseholdFoodStock(new Float32Array([0, 18, 6]));
+    recordAnnualGranaryFlow(market, 2, "source", "ruralHarvest", 1);
+    recordAnnualGranaryFlow(market, 2, "sink", "recipeInput", 2);
+    market.homeWoolStock = 2;
+    simulationContext.currentMonth = 2;
+    recordAnnualDemand(market, 1, 1);
+
+    const rows = getGoodsAnnualBalance().rows;
+    const grain = rows.find(row => row.goodName === "Grain")!;
+    expect(grain.stockChange).toBe(24 - 30);
+    expect(grain.unrecorded).toBe(0);
+    const wool = rows.find(row => row.goodName === "Wool")!;
+    expect(wool.stockChange).toBe(-1);
+    expect(wool.unrecorded).toBe(0);
   });
 });

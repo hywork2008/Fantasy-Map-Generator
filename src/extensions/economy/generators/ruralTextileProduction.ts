@@ -13,6 +13,7 @@ import {
 } from "../economyContext";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
@@ -333,6 +334,7 @@ function runRuralTextileProduction(
       return { units: produced, cost: paid };
     }
     market.homeWoolStock = ownWool;
+    recordAnnualGranaryFlow(market, ownUsed > 0 ? input.i : undefined, "sink", "recipeInput", ownUsed);
     inputRow.stock = Math.max(0, inputRow.stock - paidInput);
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
     market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);

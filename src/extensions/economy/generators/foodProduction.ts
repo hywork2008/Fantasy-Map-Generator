@@ -583,6 +583,9 @@ export class FoodProductionModule {
     for (const market of markets) {
       let ruralPopulation = 0;
       let annualMarketFoodIntake = 0;
+      // The farm families' own larders, outside the market: harvest kept and surplus lost.
+      let larderIntake = 0;
+      let larderLoss = 0;
       const cropWholesale = new Map<number, number>();
       const cellWholesale: {
         cellId: number;
@@ -660,11 +663,15 @@ export class FoodProductionModule {
         } else {
           const householdTarget = ruralGrainEaters * GROSS_FOOD_NEED * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
           const surplus = ruralHouseholdFoodStock[cellId] - householdTarget;
-          if (surplus > 0)
-            ruralHouseholdFoodStock[cellId] -= (surplus * RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS * periodMonths) / 12;
+          if (surplus > 0) {
+            const loss = (surplus * RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS * periodMonths) / 12;
+            ruralHouseholdFoodStock[cellId] -= loss;
+            larderLoss += loss;
+          }
           const householdShortfall = Math.max(0, householdTarget - ruralHouseholdFoodStock[cellId]);
           const retainedByHouseholds = Math.min(harvest, householdShortfall);
           ruralHouseholdFoodStock[cellId] += retainedByHouseholds;
+          larderIntake += retainedByHouseholds;
           wholesale -= retainedByHouseholds;
           const cap = householdTarget + ruralGrainEaters * GROSS_FOOD_NEED * RURAL_HOUSEHOLD_SURPLUS_STORE_YEARS;
           if (wholesale > 0) cellWholesale.push({ cellId, wholesale, cap });
@@ -740,6 +747,8 @@ export class FoodProductionModule {
           keptByHouseholds += kept;
         }
       ledger.unsoldHarvest = rn(annualMarketFoodIntake - foodProduced - keptByHouseholds, 2);
+      recordAnnualGranaryFlow(market, stapleFoodGood?.i, "source", "ruralHarvest", larderIntake + keptByHouseholds);
+      recordAnnualGranaryFlow(market, stapleFoodGood?.i, "sink", "spoilage", larderLoss);
       this.recordAnnualHarvest(market, ledger, cropWholesale, offeredByCrop, foodProduced);
 
       const previousPrice = stapleFoodGood ? (market.goods[stapleFoodGood.i]?.price ?? stapleFoodGood.value) : 1;

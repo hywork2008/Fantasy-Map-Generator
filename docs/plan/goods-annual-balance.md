@@ -4,7 +4,7 @@
 
 ## 状態
 
-- 2026-11-23、§2.1・§2.2・§2.3の1・§2.4・§2.5・§2.6を実装した（§2.3の2の家の要る量は未実装）。
+- 2026-11-23、§2.1・§2.2・§2.3の1・§2.4・§2.5・§2.6・§2.7を実装した（§2.3の2の家の要る量は未実装）。
   - 台帳: `src/extensions/economy/generators/goodsAnnualBalance.ts`（`recordAnnualGoodFlow` を `recordGoodFlow` から、`recordAnnualUnsold`・`recordAnnualDemand` を markets-generator.ts の農家からの買いと値段の決めから呼ぶ）。読み出しは `getGoodsAnnualBalance`。
   - 月の初めの市場の在庫（`openingStock`）も持ち、在庫の増減と「記録の無い流れ」を出す。確かめは [goods-annual-balance-20261123.md](../analytics/goods-annual-balance-20261123.md)（台帳約3.0 MB、economy slice の約4.8%）。
   - 画面: 道具のタブの「Goods Balance」と、Charts の画面の「Goods balance」ボタン（`GoodsAnnualBalanceDialog.tsx`）。CSV は `controllers/goods-annual-balance.ts`。
@@ -76,7 +76,24 @@
 | 市場の間の穀物の船・隊（`resolveFoodImportNetwork`・隊の相乗り） | exportDeparture・importArrival、道中の傷みは買い手の spoilage | foodImportNetwork.ts・foodCoLoad.ts |
 
 - 在庫の増減は、作物の品と主食の品について倉（年の山 + 溢れ）から読む（`granaryStock`）。倉が作物ごとの山を持つ市場では、主食の品（Grain）の行は数えない。
-- 農家が手元に置いた穀物（`ruralHouseholdFoodStock`）は、家の手仕事の羊毛と同じく市場の外なので数えない。
+- 農家が手元に置いた穀物（`ruralHouseholdFoodStock`）は、§2.7で数える（2026-11-23まで数えていなかった）。
+
+### 2.7 農家の中の蓄え（2026-11-23、[surplus-closure.md](surplus-closure.md) §3.2）
+
+農家が市場を通さず置き、食べ、紡ぐ品も台帳に足す。蓄えは在庫の読み（`marketStocks`）に入れ、市場ごと（区画は `getMarketCellColumn` の市場）の国に数える。
+
+| 流れ | 品 | 区分 | 記録する所 |
+| --- | --- | --- | --- |
+| 収穫のうち農家の蔵に置いた分（足りない分の取り置きと、市場が買わず戻った分） | 主食（Grain） | ruralHarvest | foodProduction.ts |
+| 蔵の余りの傷み（`RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS`） | 主食 | spoilage | foodProduction.ts |
+| 農家が自分の蔵から食べた分 | 主食 | householdFood | foodLedgerConsumption.ts |
+| 農家の蔵の穀物を家畜に与えた分（`feedOwnGrain`） | 主食 | livestockFeed | livestockFeed.ts（`recordAnnualCellStoreFlow`） |
+| 刈った羊毛のうち家に取り置いた分（`keepHomeWool`） | 羊毛 | ruralHarvest | markets-generator.ts（`recordAnnualKeptWool`） |
+| 取り置いた羊毛を家で紡いだ分 | 羊毛 | recipeInput | ruralTextileProduction.ts |
+| 区画の生の食べ物（牛乳・果物・魚・獣など）の取れた分・家で生で食べた分・保存と乾しと売り物への加工の材料、自家のチーズ | 元の品・自家の品 | ruralHarvest・householdFood・recipeInput・ruralCraft | markets-generator.ts の区画の食べ物の段（`recordAnnualCellStoreFlow`） |
+
+- 蓄え: 農家の蔵（`ruralHouseholdFoodStock`、主食）、家の羊毛（`homeWoolStock`）、区画の食べ物の蓄え（`cellFoodReserves`、生の品の量）。
+- 区画の食べ物の蓄えに入れた分は蓄えの増えとして読み、流れには書かない。蓄えから食べた分は家で生で食べた分に入る。
 
 ## 3. 根拠
 

@@ -16,7 +16,7 @@ import { getMarketPriceLevel } from "./currencySufficiency";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
-import { granaryStock, recordAnnualGranaryDraw } from "./goodsAnnualBalance";
+import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
@@ -292,6 +292,14 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     ledger.ruralMarketDraw = rn((ledger.ruralMarketDraw ?? 0) * (11 / 12) + ruralSettlement.fromMarket, 2);
     const ruralMonthlyNeed = ruralSettlement.needed;
     const ruralDrawn = ruralSettlement.satisfied;
+    // What the farm families ate from their own larders (the market's share is read from the granary).
+    recordAnnualGranaryFlow(
+      market,
+      stapleFoodGood?.i,
+      "sink",
+      "householdFood",
+      ruralDrawn - ruralSettlement.fromMarket
+    );
 
     let urbanMonthlyNeed = 0;
     let urbanDrawn = 0;

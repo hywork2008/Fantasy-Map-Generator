@@ -18,9 +18,10 @@ import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
 import { GROSS_FOOD_NEED } from "./foodConstants";
-import { RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
+import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
 import {
@@ -484,6 +485,7 @@ function feedOwnGrain(
     const units = Math.min(Math.max(0, stock[entry.cell] - reserve), entry.kg / hayKgPerUnit);
     if (!(units > 0)) continue;
     stock[entry.cell] -= units;
+    recordAnnualCellStoreFlow(entry.cell, getStapleFoodGood()?.i, "sink", "livestockFeed", units);
     changed = true;
     const row = table[entry.cell];
     row.grainFeedKg = (row.grainFeedKg ?? 0) + units * hayKgPerUnit;

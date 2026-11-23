@@ -90,7 +90,12 @@ import {
   isGoodEnabled,
   isPreservedFoodGood
 } from "./goods-generator";
-import { recordAnnualDemand, recordAnnualUnsold } from "./goodsAnnualBalance";
+import {
+  recordAnnualCellStoreFlow,
+  recordAnnualDemand,
+  recordAnnualKeptWool,
+  recordAnnualUnsold
+} from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { floorToRetailLot, getMarketTradeMinimumUnits, getRetailLotSize } from "./goodsTradeLots";
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
@@ -1522,6 +1527,18 @@ export class MarketsModule {
         recordCumulativeCellFoodHarvest(sourceGood.i, outcome.producedUnits);
         const harvestedHere = harvestedBySourceGood.get(outcome.sourceGoodId) ?? 0;
         recordCellFoodHarvest(market, sourceGood.name, harvestedHere);
+        // The cell's own food never enters the market pool; book what it harvested and ate, and what
+        // it processed, so the annual balance closes (the reserve is read as a farm store).
+        recordAnnualCellStoreFlow(cellId, sourceGood.i, "source", "ruralHarvest", outcome.producedUnits);
+        recordAnnualCellStoreFlow(cellId, sourceGood.i, "sink", "householdFood", outcome.eatenFreshUnits);
+        recordAnnualCellStoreFlow(
+          cellId,
+          sourceGood.i,
+          "sink",
+          "recipeInput",
+          outcome.marketDriedInputUnits +
+            outcome.exportOutputUnits * (getPaths(sourceGood).commercialPath?.inputPerOutput ?? 0)
+        );
         // The vintage's fresh grapes the cell did not eat or press go to the market's towns, up to
         // their demand this month; what they leave spoils there (docs/plan/grape-season-and-wine-country.md).
         if (sourceGood.name === "Grapes") {
@@ -1544,6 +1561,9 @@ export class MarketsModule {
           const ownGood = Goods.get(ownPath.outputGoodId);
           recordFoodProcessingConsumption(market, sourceGood.name, ownEaten * ownPath.inputPerOutput);
           if (ownGood) recordCellFoodHouseholdConsumption(market, ownGood.name, ownEaten);
+          recordAnnualCellStoreFlow(cellId, sourceGood.i, "sink", "recipeInput", ownEaten * ownPath.inputPerOutput);
+          recordAnnualCellStoreFlow(cellId, ownGood?.i, "source", "ruralCraft", ownEaten);
+          recordAnnualCellStoreFlow(cellId, ownGood?.i, "sink", "householdFood", ownEaten);
         }
         if (outcome.reserveInputUnits > 0) {
           recordFoodProcessingConsumption(market, sourceGood.name, outcome.reserveInputUnits);
@@ -4330,6 +4350,7 @@ export function keepHomeWool(market: Market, amount: number): number {
   const kept = Math.min(amount, Math.max(0, need - Math.max(0, market.homeWoolStock ?? 0)));
   if (!(kept > 0)) return amount;
   market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;
+  recordAnnualKeptWool(market, kept);
   return amount - kept;
 }
 

@@ -6,9 +6,13 @@
  * Record-only: no system reads this ledger, so it never changes the simulation. Every recorded
  * good flow (`recordGoodFlow`) is added under its direction and category with its quantity and its
  * value at the market's price; the farms' wool and goods the markets did not buy, and the demand
- * each market priced a good from, are added directly (they never enter a market stock).
+ * each market priced a good from, are added directly (they never enter a market stock). The farms'
+ * own stores (staple larders, kept wool, cell food reserves) are read with the market stocks, so what
+ * the farm families keep, eat and spin without a market closes the balance too.
  */
 import { rn } from "../../hostUtils";
+import { getRuralHouseholdFoodStock } from "../context/agriculture";
+import { getMarketCellColumn } from "../context/cellTables";
 import {
   getEconomySlice,
   getSimulationMonth,
@@ -196,6 +200,7 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
   const world: Record<number, number> = {};
   const states: Record<number, Record<number, number>> = {};
   const staple = stapleFoodGoodId();
+  const wool = getGoods().find(good => good.name === "Wool")?.i;
   const cropIds = new Set(
     getGoods()
       .filter(good => good.tags?.includes("stapleCrop"))
@@ -217,8 +222,34 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
       put(state, id, Math.max(0, row?.stock ?? 0));
     }
     if (granary) for (const [goodId, stock] of Object.entries(granary)) put(state, Number(goodId), stock);
+    if (wool !== undefined) put(state, wool, Math.max(0, market.homeWoolStock ?? 0));
+  }
+  for (const [marketId, stocks] of farmStocks(staple)) {
+    const state = marketState(findMarket(marketId));
+    states[state] ??= {};
+    for (const [goodId, stock] of stocks) put(state, goodId, stock);
   }
   return { world, states };
+}
+
+/** The farms' staple larders and cell food reserves by market, then by good. */
+function farmStocks(staple: number | undefined): Map<number, Map<number, number>> {
+  const byMarket = new Map<number, Map<number, number>>();
+  const column = getMarketCellColumn();
+  const add = (cellId: number, goodId: number, units: number) => {
+    const marketId = column[cellId];
+    if (!marketId || !(units > 0)) return;
+    const stocks = byMarket.get(marketId) ?? new Map<number, number>();
+    byMarket.set(marketId, stocks);
+    stocks.set(goodId, (stocks.get(goodId) ?? 0) + units);
+  };
+  const larders = getRuralHouseholdFoodStock();
+  if (staple !== undefined && larders.length === column.length)
+    for (let cellId = 0; cellId < larders.length; cellId++) add(cellId, staple, larders[cellId]);
+  const reserves = peekEconomySlice()?.cellFoodReserves as Record<number, Record<number, number>> | undefined;
+  for (const [cellId, reserve] of Object.entries(reserves ?? {}))
+    for (const [goodId, units] of Object.entries(reserve ?? {})) add(Number(cellId), Number(goodId), units);
+  return byMarket;
 }
 
 function findMarket(id: number | undefined): Market | undefined {
@@ -267,8 +298,9 @@ export function recordAnnualGoodFlow(flow: GoodFlowRecord): void {
 
 /**
  * Adds a flow in or out of a market's granary (staple harvest, household eating, storage loss,
- * granary-to-granary shipments). These never pass through `recordGoodFlow`: the granary is not the
- * market's goods stock, so the interval balance would read them as an accounting gap.
+ * granary-to-granary shipments) or of its farms' own stores (larders, kept wool, cell food). These
+ * never pass through `recordGoodFlow`: they are not the market's goods stock, so the interval
+ * balance would read them as an accounting gap.
  */
 export function recordAnnualGranaryFlow(
   market: Market,
@@ -280,6 +312,26 @@ export function recordAnnualGranaryFlow(
   // Isolated food-ledger tests run without an economy context, so there is no ledger to add to.
   if (goodId === undefined || !(units > 0) || !isEconomyContextReady()) return;
   addEntry(goodId, `${direction}:${category}`, units, market, marketState(market));
+}
+
+/** Adds a flow in or out of a cell's farm store (larder, cell food reserve), booked to the cell's market. */
+export function recordAnnualCellStoreFlow(
+  cellId: number,
+  goodId: number | undefined,
+  direction: Exclude<GoodFlowDirection, "transfer">,
+  category: GoodFlowCategory,
+  units: number
+): void {
+  if (goodId === undefined || !(units > 0) || !isEconomyContextReady()) return;
+  const market = findMarket(getMarketCellColumn()[cellId]);
+  if (market) addEntry(goodId, `${direction}:${category}`, units, market, marketState(market));
+}
+
+/** Adds the wool the farm families kept from their clip for their own homes (`homeWoolStock`). */
+export function recordAnnualKeptWool(market: Market, units: number): void {
+  if (!(units > 0) || !isEconomyContextReady()) return;
+  const wool = getGoods().find(good => good.name === "Wool");
+  if (wool) addEntry(wool.i, "source:ruralHarvest", units, market, marketState(market));
 }
 
 /** Records what left each crop of a granary between two `granaryStock` reads. */
