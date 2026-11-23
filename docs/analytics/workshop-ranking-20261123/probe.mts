@@ -34,12 +34,14 @@ const nameById = new Map(getGoods().map(g => [g.i, g.name]));
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
   const record = month > months - recorded;
-  const steps: Record<number, { workersLeft: number; chosen: string | null; goals: (RankedGoal & { good: string })[] }[]> =
+  const steps: Record<number, { phase: string; phaseStartStep: number; workersLeft: number; chosen: string | null; goals: (RankedGoal & { good: string })[] }[]> =
     {};
   setProductionRankingObserver(
     record
       ? step => {
           (steps[step.burgId] ??= []).push({
+            phase: step.phase,
+            phaseStartStep: step.phaseStartStep,
             workersLeft: step.workersLeft,
             chosen: step.chosen === null ? null : (nameById.get(step.chosen) ?? String(step.chosen)),
             goals: step.goals.map(goal => ({ ...goal, good: nameById.get(goal.goodId) ?? String(goal.goodId) }))

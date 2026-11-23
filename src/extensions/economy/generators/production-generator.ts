@@ -239,6 +239,17 @@ const LOCAL_STAGE_CRAFT_CAP = 1.5;
 const SMITH_REPAIR_SHARE = 0.3;
 /** Planning attempts the local stage gives one good in a cycle. */
 const LOCAL_STAGE_ATTEMPTS_PER_GOOD = 4;
+/**
+ * Batches that did work in the preserving stage spend no step of the Burg's (workshop-step-count.md
+ * §2): the stage is bounded by its labour share, so the steps only rationed which of its goods got
+ * made and left the profit ranking none. Its own bound is a few batches a good.
+ */
+const PRIORITY_STAGE_ATTEMPTS_PER_GOOD = 4;
+/**
+ * Phase 2 batches of a calibrated good spend no step either (workshop-step-count.md §2): their lots
+ * are bounded by the good's monthly target and orders. Their own bound is a few batches a good.
+ */
+const PHASE2_CALIBRATED_ATTEMPTS_PER_GOOD = 4;
 
 const STATE_TECH_GATED_GOODS: Readonly<Record<string, (stateId: number) => boolean>> = {
   Liquor: isDistillationKnown
@@ -1205,10 +1216,16 @@ export class ProductionModule {
     // case of fresh cargo already in a Burg's market, but is intentionally capped: food safety is a
     // bounded reserve target, not permission to move the entire urban workforce away from valuable
     // construction, military, or luxury work. Cell-local fresh harvests use cellFoodRescue instead.
+    rankingPhase = "priority";
+    rankingPhaseStartStep = step;
     if (index.priorityGoods.length) {
       state.activeGoalGoodId = null;
       const priorityWorkCap = state.workforce * CELL_FOOD_PRESERVATION_LABOR_SHARE;
       let priorityWorkUsed = 0;
+      // Bounded by its labour share, the stage spends none of the Burg's steps on a batch that did
+      // work: in 372 of 693 towns it used every step and left the profit ranking none
+      // (workshop-step-count.md §1). Its own bound is a few batches a good.
+      let priorityAttemptsLeft = applyCalibration ? index.priorityGoods.length * PRIORITY_STAGE_ATTEMPTS_PER_GOOD : 0;
       for (; step < maxSteps && priorityWorkUsed < priorityWorkCap - 1e-9; step++) {
         const workersLeft = Math.min(state.workforce - workersUsed, priorityWorkCap - priorityWorkUsed);
         const workerFraction = Math.min(1, workersLeft);
@@ -1249,6 +1266,10 @@ export class ProductionModule {
         workersUsed += spent;
         priorityWorkUsed += spent;
         if (applyCalibration && laborUsed <= 1e-9) giveBackFailedStep(decision);
+        else if (priorityAttemptsLeft > 0) {
+          priorityAttemptsLeft--;
+          step--;
+        }
 
         const domain = getCraftDomainForGood(decision.action.good.name);
         if (domain) byDomain.set(domain, (byDomain.get(domain) ?? 0) + spent);
@@ -1260,6 +1281,8 @@ export class ProductionModule {
     // own monthly need, each craft up to LOCAL_STAGE_CRAFT_CAP times its urban-table headcount.
     // Ranked by profit alone, a town's shoemakers and coopers lost every step to whatever paid best
     // (§2.2). A good whose materials or margin fail is left, its reason in the planning diagnostics.
+    rankingPhase = "local";
+    rankingPhaseStartStep = step;
     if (applyCalibration) {
       let expectedArgs: ReturnType<typeof this.getExpectedWorkerArgs> | null = null;
       const craftLaborLeft = new Map<OccupationalPool, number>();
@@ -1366,6 +1389,8 @@ export class ProductionModule {
     // across 3 simulated months. getStrategicDemandMultiplier()'s own boost caps at 4.5x, which
     // cannot close an 18x margin gap either — the fix has to stop pitting these goods against each
     // other for the same production slot, not just nudge the ranking further.
+    rankingPhase = "strategic";
+    rankingPhaseStartStep = step;
     if (state.strategicDemandByGood.size) {
       const strategicGoods = index.productiveGoods.filter(good => state.strategicDemandByGood.has(good.i));
       const totalStrategicWeight = strategicGoods.reduce((total, good) => {
@@ -1447,17 +1472,23 @@ export class ProductionModule {
     // Phase 2: the normal profit-ranked loop over every productive Good, for whatever labour
     // phases 1/1b didn't use. Fresh sticky/active-goal state so the earlier phases' picks don't
     // bias phase 2's full-candidate ranking.
+    rankingPhase = "profit";
+    rankingPhaseStartStep = step;
     state.activeGoalGoodId = null;
     // Full good-ranking is O(productiveGoods); re-rank every few worker-units instead of
     // every unit. Output stays close when a burg's best craft is stable across a stretch.
     const reevalEvery = 4;
     let stickyDecision: ProductionDecision | null = null;
-    for (; step < maxSteps; step++) {
+    let iteration = 0;
+    let calibratedAttemptsLeft = applyCalibration
+      ? index.productiveGoods.length * PHASE2_CALIBRATED_ATTEMPTS_PER_GOOD
+      : 0;
+    for (; step < maxSteps; step++, iteration++) {
       const workersLeft = state.workforce - workersUsed;
       const workerFraction = Math.min(1, workersLeft);
       if (workerFraction <= 1e-9) break;
 
-      if (!stickyDecision || step % reevalEvery === 0) {
+      if (!stickyDecision || iteration % reevalEvery === 0) {
         const phase2Candidates = skippedGoodIds.size
           ? index.productiveGoods.filter(good => !skippedGoodIds.has(good.i))
           : index.productiveGoods;
@@ -1476,15 +1507,20 @@ export class ProductionModule {
       }
 
       const chosenGood = stickyDecision.action.good;
-      const laborBudget =
-        applyCalibration && state.remainingCalibratedLots.has(chosenGood.i)
-          ? this.getCalibratedLaborBudget(state, chosenGood, workersLeft, populationRate)
-          : workerFraction;
+      const calibrated = applyCalibration && state.remainingCalibratedLots.has(chosenGood.i);
+      const laborBudget = calibrated
+        ? this.getCalibratedLaborBudget(state, chosenGood, workersLeft, populationRate)
+        : workerFraction;
       const { yieldLots, laborUsed } = this.executeManufacture(state, index, stickyDecision, laborBudget);
       const spent = applyCalibration ? laborUsed : workerFraction;
       this.settleCalibratedProduction(state, chosenGood.i, yieldLots, laborUsed, applyCalibration, skippedGoodIds);
       workersUsed += spent;
       if (applyCalibration && laborUsed <= 1e-9) giveBackFailedStep(stickyDecision);
+      else if (calibrated && calibratedAttemptsLeft > 0) {
+        // A calibrated batch that did work keeps the step for the goods after it.
+        calibratedAttemptsLeft--;
+        step--;
+      }
       // A stuck good (zero output this attempt) must not keep winning the sticky slot — force a
       // fresh ranking next step so a different good gets a turn (docs/plan/craft-demand-calibration.md §3.5).
       if (skippedGoodIds.has(chosenGood.i)) stickyDecision = null;
@@ -2721,6 +2757,8 @@ export class ProductionModule {
     if (observed && rankingObserver)
       rankingObserver({
         burgId: state.burg.i ?? 0,
+        phase: rankingPhase,
+        phaseStartStep: rankingPhaseStartStep,
         workersLeft,
         goals: observed,
         chosen: chosenGoal?.goalGoodId ?? null
@@ -2975,11 +3013,18 @@ export interface RankedGoal {
 }
 export type ProductionRankingObserver = (step: {
   burgId: number;
+  phase: RankingPhase;
+  /** The Burg's steps already spent when this phase began. */
+  phaseStartStep: number;
   workersLeft: number;
   goals: RankedGoal[];
   chosen: number | null;
 }) => void;
 let rankingObserver: ProductionRankingObserver | null = null;
+/** The worker-loop phase now ranking, for the observer only. */
+let rankingPhase: RankingPhase = "profit";
+let rankingPhaseStartStep = 0;
+export type RankingPhase = "priority" | "local" | "strategic" | "profit";
 
 /** Read-only measurement seam for audits; never set by the simulation itself. */
 export function setProductionRankingObserver(observer: ProductionRankingObserver | null): void {
