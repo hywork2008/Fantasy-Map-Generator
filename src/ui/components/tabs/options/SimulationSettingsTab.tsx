@@ -74,10 +74,12 @@ import {
   type GuildSurplusUseMode,
   getMarketGenerationSpacing,
   getMarketSettings,
+  HARVEST_TITHE_MODES,
   HAY_CATCH_UP_MODES,
   HAY_PAYMENT_MODES,
   HAY_PLAN_HERD_MODES,
   HAY_TRADE_MODES,
+  type HarvestTitheMode,
   type HayCatchUpMode,
   type HayPaymentMode,
   type HayPlanHerdMode,
@@ -2236,6 +2238,41 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.lordPurseMonthlySpend}
                 onChange={v => updateMarketSetting("lordPurseMonthlySpend", v)}
               />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.lordsRentIncomeShareTip")}>
+            <td />
+            <td>{t("simulation.lordsRentIncomeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="lordsRentIncomeShare"
+                min={MARKET_SETTING_LIMITS.lordsRentIncomeShare.min}
+                max={MARKET_SETTING_LIMITS.lordsRentIncomeShare.max}
+                step={MARKET_SETTING_LIMITS.lordsRentIncomeShare.step}
+                value={marketSettings.lordsRentIncomeShare}
+                onChange={v => updateMarketSetting("lordsRentIncomeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harvestTitheTip")}>
+            <td />
+            <td>
+              <label htmlFor="harvestTithe">{t("simulation.harvestTithe")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="harvestTithe"
+                value={marketSettings.harvestTithe}
+                onChange={e =>
+                  setMarketSettingsState(setMarketSettings({ harvestTithe: e.target.value as HarvestTitheMode }))
+                }
+              >
+                {HARVEST_TITHE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.harvestTithe_${mode}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
           <tr data-tip={t("simulation.woolClothMaxTradeDaysTip")}>

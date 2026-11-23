@@ -119,10 +119,18 @@ function buyGoods(burg: Burg, goods: readonly Good[], budget: number): number {
   return rn(budget - Math.max(0, left), 2);
 }
 
+let lastSpending: LordSpendingResult | null = null;
+
+/** The last month's spending this session, for measurement probes. */
+export function getLastLordSpending(): LordSpendingResult | null {
+  return lastSpending;
+}
+
 /** One month of every undetailed lord's household. Money only moves; none is created or lost. */
 export function spendLordPurses(): LordSpendingResult {
   const share = getMarketSettings().lordPurseMonthlySpend;
   const result: LordSpendingResult = { spent: 0, goods: 0, cash: 0 };
+  lastSpending = result;
   if (!(share > 0)) return result;
   const purses = getLordPurses();
   const goodsByCategory = new Map(

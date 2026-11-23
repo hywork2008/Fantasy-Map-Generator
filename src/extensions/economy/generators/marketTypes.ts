@@ -469,6 +469,11 @@ export interface TradeCapitalAccount {
 export type TradePaymentTerms = "escrow" | "openAccount";
 
 export interface FoodLedger {
+  /**
+   * Since the last dues settlement: [rural cash income, grain harvest value] (lordsDues.ts). Kept only
+   * while rent or the harvest tithe is on.
+   */
+  lordsDuesAccrual?: [number, number];
   /** Latest actual settlement in food-ledger units; diagnostic only, never an input to allocation. */
   monthlyConsumption?: {
     month: number;

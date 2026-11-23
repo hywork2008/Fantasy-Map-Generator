@@ -158,6 +158,9 @@ export const MINE_ROYALTY_OWNER_MODES = ["mineOwner", "stateForm"] as const;
 export type MineRoyaltyOwnerMode = (typeof MINE_ROYALTY_OWNER_MODES)[number];
 /** Who is paid the town workshops' market toll (docs/plan/lords-domain.md §4.4). */
 export const MARKET_TOLL_OWNER_MODES = ["marketOwner", "state"] as const;
+/** Whether the farm families pay a tenth of the grain harvest to the church (docs/plan/lords-share.md §2.2). */
+export const HARVEST_TITHE_MODES = ["on", "off"] as const;
+export type HarvestTitheMode = (typeof HARVEST_TITHE_MODES)[number];
 export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
@@ -390,6 +393,17 @@ export type MarketSettings = {
    */
   lordPurseMonthlySpend: number;
   /**
+   * Share of the rural households' cash income paid each month as rent and banalities to the lords
+   * of their land (docs/plan/lords-share.md §2.2). 0.16: of the lords' third of rural income (Campbell
+   * 2005), what is left after the demesne's profit and the tithe. 0 is the earlier rule: no rent.
+   */
+  lordsRentIncomeShare: number;
+  /**
+   * `on`: the farm families pay a tenth of the grain harvest's value to the state church, and the wax
+   * tithe stops (it is part of the tithe). `off`: the earlier rule, the wax tithe only.
+   */
+  harvestTithe: HarvestTitheMode;
+  /**
    * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
    * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
    */
@@ -602,6 +616,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   marketTollOwner: "marketOwner",
   millMultureShare: 0.0625,
   lordPurseMonthlySpend: 0.25,
+  lordsRentIncomeShare: 0.16,
+  harvestTithe: "on",
   woolClothMaxTradeDays: 90,
   merchantProductionOrders: "on",
   mineRoyaltyOwner: "mineOwner",
@@ -730,6 +746,7 @@ export const MARKET_SETTING_LIMITS = {
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
   millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
+  lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   merchantOrderShare: { min: 0, max: 2, step: 0.05 },
   merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
@@ -888,6 +905,11 @@ const marketTollOwnerMode = (value: unknown): MarketTollOwnerMode =>
   MARKET_TOLL_OWNER_MODES.includes(value as MarketTollOwnerMode)
     ? (value as MarketTollOwnerMode)
     : DEFAULT_MARKET_SETTINGS.marketTollOwner;
+
+const harvestTitheMode = (value: unknown): HarvestTitheMode =>
+  HARVEST_TITHE_MODES.includes(value as HarvestTitheMode)
+    ? (value as HarvestTitheMode)
+    : DEFAULT_MARKET_SETTINGS.harvestTithe;
 
 const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
   MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
@@ -1082,6 +1104,8 @@ export function getMarketSettings(): MarketSettings {
     marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
     millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
+    lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
+    harvestTithe: harvestTitheMode(parsed.harvestTithe),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
@@ -1236,6 +1260,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
     millMultureShare: clamp("millMultureShare", next.millMultureShare),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
+    lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
+    harvestTithe: harvestTitheMode(next.harvestTithe),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),

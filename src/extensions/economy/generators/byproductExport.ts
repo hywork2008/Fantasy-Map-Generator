@@ -139,7 +139,8 @@ function settleHideAndTallowExport(): number {
       settings.byproductExcessSpoil,
       "spoilage"
     );
-    if (settings.waxSurplus === "tithe") {
+    // The harvest tithe already includes the wax (docs/plan/lords-share.md §2.2).
+    if (settings.waxSurplus === "tithe" && settings.harvestTithe !== "on") {
       spoilExcessByproducts(
         market,
         byproductUse.filter(({ good }) => good.name === EXPORTED_WAX),

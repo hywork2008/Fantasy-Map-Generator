@@ -204,6 +204,12 @@ export function creditRuralHouseholdWealth(market: Market | undefined, amount: n
   const current = ensureRuralHouseholdWealthSeeded(market);
   market.foodLedger.ruralHouseholdWealth = rn(current + amount, 2);
   ruralFlowObserver?.(market.i, amount);
+  // The base of the lords' rent (lordsDues.ts, docs/plan/lords-share.md §2.2).
+  if (getMarketSettings().lordsRentIncomeShare > 0) {
+    const accrual = market.foodLedger.lordsDuesAccrual ?? [0, 0];
+    accrual[0] = rn(accrual[0] + amount, 2);
+    market.foodLedger.lordsDuesAccrual = accrual;
+  }
 }
 
 /** Debits up to `amount` from a Market's rural household wallet. Returns the amount actually debited. */

@@ -31,6 +31,7 @@ import {
 } from "./grainStorage";
 import { recordFarmgateCost } from "./harvestCashReserve";
 import { creditRuralHouseholdWealth } from "./householdWealth";
+import { accrueHarvestTithe } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getCellHarvestWeights, getCropHarvestWeight, getCurrentCropMix } from "./production-utils";
 import { markRetailInventoryDirty } from "./retailInventory";
@@ -754,6 +755,8 @@ export class FoodProductionModule {
       const previousPrice = stapleFoodGood ? (market.goods[stapleFoodGood.i]?.price ?? stapleFoodGood.value) : 1;
       const farmgateUnitCost = rn(previousPrice * FARMGATE_PRICE_SHARE, 2);
       this.settleFarmgatePayment(market, months, foodProduced, farmgateUnitCost, annualPurchaseDemand);
+      // The tithe is a tenth of the whole grain harvest: the families' own store and what they offered.
+      accrueHarvestTithe(market, rn((larderIntake + annualMarketFoodIntake) * farmgateUnitCost, 2));
 
       // A market with catalogued, cell-suitable crops ages and caps stock per named crop (Wheat,
       // Rye, Barley, ...) so each one's own bucket-and-overflow bookkeeping stays real — rather
