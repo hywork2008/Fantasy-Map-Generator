@@ -14,7 +14,10 @@ const ledger: NobleHolding[] = [];
 vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
 vi.mock("../../nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
 
-const WINE = 1;
+const CLOTH = 1;
+const MEAT = 2;
+const CANDLES = 3;
+const FURS = 4;
 const good = (i: number, name: string, value: number) =>
   ({ i, name, tags: [], value, unit: "lot", icon: name, color: "#000" }) as unknown as Good;
 
@@ -31,12 +34,22 @@ describe("lord households (docs/plan/lords-share.md §2.3)", () => {
     } as unknown as PackedGraph;
     initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
     ledger.push({ id: 7, stateId: 1, seatBurgId: 2 } as NobleHolding);
-    setGoods([good(WINE, "Wine", 2)]);
+    setGoods([
+      good(CLOTH, "Fine Wool Cloth", 2),
+      good(MEAT, "Meat", 2),
+      good(CANDLES, "Candles", 2),
+      good(FURS, "Furs", 2)
+    ]);
     market = {
       i: 1,
       centerBurgId: 2,
       color: "#111",
-      goods: { [WINE]: { stock: 1000, price: 2 } },
+      goods: {
+        [CLOTH]: { stock: 1000, price: 2 },
+        [MEAT]: { stock: 1000, price: 2 },
+        [CANDLES]: { stock: 1, price: 2 },
+        [FURS]: { stock: 1000, price: 2 }
+      },
       marketTreasury: { balance: 0, ruralGrainPayable: 0 }
     } as unknown as Market;
     setMarkets([market]);
@@ -48,15 +61,21 @@ describe("lord households (docs/plan/lords-share.md §2.3)", () => {
     clearEconomyContext();
   });
 
-  it("spends a quarter of the purse at the seat town, food at its market and the rest as cash", () => {
+  it("spends a quarter of the purse at the seat town, food and services as cash", () => {
     getLordPurses()["holding:7"] = 400;
     const wealthBefore = getHouseholdWealth(2);
     const result = spendLordPurses();
     expect(getLordPurses()["holding:7"]).toBe(300);
     expect(result.spent).toBe(100);
-    // Only wine is on sale: the food share buys it; clothing, horses, wax, plate and fees go as cash.
-    expect(result.goods).toBeGreaterThan(45);
-    expect(result.goods).toBeLessThanOrEqual(51);
+    // Of the 100, only clothing (15) and wax (4, but 1 lot of candles is on sale) buy goods; food,
+    // horses (none on sale), plate and fees go to the town's households as cash.
+    const bought = (goodId: number, start: number) => start - market.goods[goodId].stock;
+    expect(bought(MEAT, 1000)).toBe(0);
+    expect(market.goods[CANDLES].stock).toBe(0);
+    // Every good costs the same here, so units bought are proportional to money spent.
+    const units = bought(CLOTH, 1000) + bought(FURS, 1000) + 1;
+    expect(bought(CLOTH, 1000)).toBeGreaterThan(0);
+    expect(Math.abs((result.goods * (units - 1)) / units - 15)).toBeLessThan(0.1);
     expect(market.marketTreasury!.balance).toBeCloseTo(result.goods, 2);
     expect(getHouseholdWealth(2) - wealthBefore).toBeCloseTo(result.cash, 2);
     expect(result.goods + result.cash).toBeCloseTo(100, 2);

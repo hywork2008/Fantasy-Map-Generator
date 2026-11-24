@@ -6,9 +6,12 @@
  * for 1313-14 (Stow, *Survay of London*; total about £7,958): pantry, buttery, kitchen, wine, groceries
  * and fish about 51%; liveries, furs, linen and the countess's wardrobe about 15%; great horses, their
  * keepers and saddles about 7%; wax and candles about 4%; silver plate and gifts about 3%; fees to
- * retainers, messengers and the rest about 20%. Goods the market lacks, and the fees and services, are
- * paid to the seat town's households as cash, so no money stays idle. A lord who is a simulated person
- * spends through that person instead (characterLuxuryPurchases.ts).
+ * retainers, messengers and the rest about 20%. The household's people (family, servants, retainers)
+ * already live in the seat town's population and eat by its demand, so the food share is paid to the
+ * town's households as cash, like the fees and services; buying food again would feed them twice. Only
+ * the goods a lord buys above a townsman's demand (fine clothing, horses, wax, plate) are bought
+ * directly. Goods the market lacks are paid as cash too, so no money stays idle. A lord who is a
+ * simulated person spends through that person instead (characterLuxuryPurchases.ts).
  */
 
 import { getMarketSettings } from "../../../simulation/marketSettings";
@@ -36,28 +39,18 @@ export const LORD_SPENDING_SHARES: Readonly<Record<LordSpendingCategory, number>
   services: 0.2
 };
 
-/** Goods each category buys, by catalogue name. Grain is the Food Ledger and is bought as flour and bread. */
-const CATEGORY_GOODS: Readonly<Record<Exclude<LordSpendingCategory, "luxuries" | "services">, readonly string[]>> = {
-  food: [
-    "Bread",
-    "Flour",
-    "Meat",
-    "Fish",
-    "Cheese",
-    "Beer",
-    "Wine",
-    "Mead",
-    "Cider",
-    "Spices",
-    "Salt",
-    "Peas",
-    "Broad Beans",
-    "Honey"
-  ],
+/** Goods the other categories buy, by catalogue name. */
+const CATEGORY_GOODS: Readonly<Record<"clothing" | "horses" | "lighting", readonly string[]>> = {
   clothing: ["Fine Wool Cloth", "Fine Wool Garments", "Cloth", "Garments", "Linen", "Linen Garments", "Furs", "Boots"],
   horses: ["Horses", "Oats", "Fodder", "Harnesses"],
   lighting: ["Candles", "Beeswax"]
 };
+
+/** One line of a household's monthly buying: its share of the budget and its goods. */
+interface SpendingLine {
+  share: number;
+  goods: Good[];
+}
 
 export interface LordSpendingResult {
   spent: number;
@@ -94,17 +87,29 @@ function seatBurg(key: string): Burg | undefined {
   return live(burgId) ?? live(pack.states?.[stateId]?.capital ?? 0);
 }
 
-function categoryGoods(category: LordSpendingCategory): Good[] {
-  if (category === "services") return [];
-  if (category === "luxuries") {
-    const byTier = luxuryGoodsByTier();
-    return [...(byTier.get("precious") ?? []), ...(byTier.get("fine") ?? [])];
-  }
-  const names = new Set(CATEGORY_GOODS[category]);
-  return getGoods().filter(good => names.has(good.name) && isGoodEnabled(good));
+function goodsByName(names: readonly string[]): Good[] {
+  const wanted = new Set(names);
+  return getGoods().filter(good => wanted.has(good.name) && isGoodEnabled(good));
 }
 
-/** Buys up to `budget` of `goods` at the burg's market, largest stock by value first. Returns the amount spent. */
+function spendingLines(): SpendingLine[] {
+  const byTier = luxuryGoodsByTier();
+  return [
+    ...(["clothing", "horses", "lighting"] as const).map(category => ({
+      share: LORD_SPENDING_SHARES[category],
+      goods: goodsByName(CATEGORY_GOODS[category])
+    })),
+    {
+      share: LORD_SPENDING_SHARES.luxuries,
+      goods: [...(byTier.get("precious") ?? []), ...(byTier.get("fine") ?? [])]
+    }
+  ];
+}
+
+/**
+ * Buys up to `budget` of `goods` at the burg's market, the largest stock by value first. Returns the
+ * amount spent.
+ */
 function buyGoods(burg: Burg, goods: readonly Good[], budget: number): number {
   const market = getMarkets().find(m => m.i === burg.market);
   if (!market || !(budget > 0.01)) return 0;
@@ -139,9 +144,7 @@ export function spendLordPurses(): LordSpendingResult {
   lastSpending = result;
   if (!(share > 0)) return result;
   const purses = getLordPurses();
-  const goodsByCategory = new Map(
-    (Object.keys(LORD_SPENDING_SHARES) as LordSpendingCategory[]).map(category => [category, categoryGoods(category)])
-  );
+  const lines = spendingLines();
   for (const key of Object.keys(purses).sort()) {
     const balance = purses[key] ?? 0;
     const budget = rn(balance * share, 2);
@@ -149,8 +152,7 @@ export function spendLordPurses(): LordSpendingResult {
     const burg = seatBurg(key);
     if (!burg?.i) continue;
     let onGoods = 0;
-    for (const [category, categoryShare] of Object.entries(LORD_SPENDING_SHARES) as [LordSpendingCategory, number][])
-      onGoods += buyGoods(burg, goodsByCategory.get(category) ?? [], budget * categoryShare);
+    for (const line of lines) onGoods += buyGoods(burg, line.goods, budget * line.share);
     const cash = rn(Math.max(0, budget - onGoods), 2);
     creditHouseholdWealth(burg.i, cash);
     purses[key] = rn(balance - onGoods - cash, 2);
