@@ -1,4 +1,5 @@
 import {
+  getDryFullYieldPrecipitation,
   getStapleCropSuitability,
   getWetPrecipitationSuitability,
   isStapleCropAvailable
@@ -21,6 +22,7 @@ import {
 } from "../../../generators/settlementClearance";
 import { pow } from "../../../simulation/deterministicMath";
 import type { LandUseSnapshot } from "../../../types/landUse";
+import { getAnnualPrecipitationProxy } from "../../../utils/precipitationUnits";
 import {
   allocateRiverWater,
   CHILD_COHORT_YEARS,
@@ -452,7 +454,7 @@ export function calculateAgriculturalLandProfile(
       ? getCropMix(world, cellId, conditions.cropGoods, { ...conditions, irrigation })
       : undefined;
     if (cropMix?.length) {
-      const precipitation = world.grid?.cells.prec?.[cells.g?.[cellId] ?? cellId] ?? 0;
+      const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, cells.g?.[cellId] ?? cellId) ?? 0;
       wetPastoralDietShare[cellId] = getWetPastoralDietShare(
         cropMix.reduce(
           (sum, entry) =>
@@ -1030,7 +1032,7 @@ function calculateEffectiveSownShare(conditions: AgriculturalConditions, cellId:
 function getCloverSuitability(world: Readonly<WorldContext>, cellId: number): number {
   const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
   const temperature = world.grid?.cells.temp?.[gridCellId] ?? 12;
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   return (
     rangeSuitability(temperature, { min: 0, idealMin: 10, idealMax: 22, max: 30 }) *
     rangeSuitability(precipitation, { min: 15, idealMin: 30, idealMax: 70, max: 90 })
@@ -1119,7 +1121,7 @@ export function getCropMix(
   const band = getCropClimateBand(
     Math.min(...temperatures),
     Math.max(...temperatures),
-    world.grid?.cells.prec?.[world.pack.cells.g?.[cellId] ?? cellId] ?? 45
+    getAnnualPrecipitationProxy(world.grid?.cells ?? {}, world.pack.cells.g?.[cellId] ?? cellId) ?? 45
   );
   const shares = getRegionalCropShares(
     band,
@@ -1251,7 +1253,7 @@ export function getCropSuitability(
     : undefined;
   if (plan && !plan.calendar.cropCycles) return 0;
   const temperature = plan?.growingMeanTemperatureC ?? climate.monthlyMeanTemperatureC[0];
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   const soil = getCellSoilType(world, cellId);
   const irrigationSupplement = water?.supplement ?? conditions.irrigation?.irrigationSupplement[cellId] ?? 0;
   return (
@@ -1291,7 +1293,7 @@ export function calculateRiverIrrigationResults(
     if (development <= 0 || area <= 0 || !intake) continue;
 
     const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
-    const rainfall = world.grid.cells.prec?.[gridCellId] ?? 45;
+    const rainfall = getAnnualPrecipitationProxy(world.grid.cells ?? {}, gridCellId) ?? 45;
     const target = getCropWaterTarget(world, cellId, cropGoods, rainfall, climateByCell);
     const deficit = Math.max(0, target - rainfall);
     const commandArea = area * development;
@@ -1382,12 +1384,12 @@ function getCropWaterTarget(
         getStapleCropSuitability(
           crop,
           plan?.growingMeanTemperatureC ?? climate.monthlyMeanTemperatureC[0],
-          crop.precipitation.idealMin,
+          getDryFullYieldPrecipitation(crop.precipitation),
           soil
         ) > 0.1
       );
     })
-    .map(crop => crop.precipitation.idealMin)
+    .map(crop => getDryFullYieldPrecipitation(crop.precipitation))
     .filter(target => target > rainfall);
   return candidates.length ? Math.min(...candidates) : rainfall;
 }
@@ -1438,7 +1440,7 @@ export function advanceAgriculturalSoils(
     );
 
     const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
-    const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+    const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
     const irrigationSupplement = conditions.irrigation?.irrigationSupplement[cellId] ?? 0;
     const irrigationShare = Math.min(
       1,
@@ -1469,7 +1471,7 @@ function calculateClimateYield(
 ): number {
   const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
   const temperature = world.grid?.cells.temp?.[gridCellId] ?? 12;
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   const temperatureFactor =
     temperature <= -5
       ? 0

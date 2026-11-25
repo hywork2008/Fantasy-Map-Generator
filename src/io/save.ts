@@ -345,7 +345,8 @@ function prepareMapDataFromSvg(): string {
     JSON.stringify(worldContext.pack.lavaFlows ?? []), // [57] pack.lavaFlows (optional on legacy maps)
     undergroundRealm, // [58] underground realm state (optional on legacy/non-Fantasy maps)
     JSON.stringify(worldContext.pack.languageWorld ?? null), // [59] world languages
-    JSON.stringify(worldContext.pack.prunedRoutes ?? []) // [60] routes removed by generation (debug record)
+    JSON.stringify(worldContext.pack.prunedRoutes ?? []), // [60] routes removed by generation (debug record)
+    worldContext.grid.cells.precHalf ? Array.from(worldContext.grid.cells.precHalf).join(",") : "" // [61] grid.cells.precHalf
   ].join("\r\n");
 
   return mapData;

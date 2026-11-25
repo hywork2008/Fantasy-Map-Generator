@@ -967,7 +967,7 @@ describe("GoodsModule", () => {
 
     expect(migrateStapleCropGoods()).toBe(true);
     expect(getGoods().find(good => good.name === "Wheat")?.crop?.precipitation).toEqual({
-      min: 3,
+      min: 2.5,
       idealMin: 7.5,
       idealMax: 9,
       max: 16

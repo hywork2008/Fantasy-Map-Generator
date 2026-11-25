@@ -13,6 +13,7 @@ import {
 import type { Good } from "../../generators/goods-generator";
 import { createAgriculturalClimateReader, getSeasonalCropPlan } from "../../generators/seasonalCropClimate";
 import "./cropClimateDialog.css";
+import { getDryFullYieldPrecipitation } from "../../../../data/stapleCrops";
 import { toTranslate } from "../../../../utils/translate";
 
 type ClimateMetric = "temperature" | "precipitation";
@@ -33,6 +34,19 @@ const CROP_KIND_KEY: Record<string, string> = {
 
 function getClimateProfile(good: Good): ClimateCropProfile | undefined {
   return good.crop ?? good.perennialCrop;
+}
+
+/**
+ * Start of the band where the simulation gives full yield. A staple's dry side reaches full low-input
+ * yield before ECOCROP's optimum (docs/plan/dry-side-crop-yield.md §4.4); perennials keep idealMin.
+ */
+function getFullYieldMin(crop: ClimateCropProfile, metric: ClimateMetric): number {
+  const range = getRange(crop, metric);
+  return metric === "precipitation" && isStapleProfile(crop) ? getDryFullYieldPrecipitation(range) : range.idealMin;
+}
+
+function isStapleProfile(crop: ClimateCropProfile): crop is NonNullable<Good["crop"]> {
+  return "yieldMultiplier" in crop;
 }
 
 function getRange(crop: ClimateCropProfile, metric: ClimateMetric) {
@@ -93,7 +107,7 @@ function getSelectedCellClimateStatus(
       ? t("extensions.cropClimate.statusWetter", { label })
       : t("extensions.cropClimate.statusAbove", { label });
   }
-  if (cellValue >= range.idealMin && cellValue <= range.idealMax) {
+  if (cellValue >= getFullYieldMin(crop, metric) && cellValue <= range.idealMax) {
     return t("extensions.cropClimate.statusIdeal", { label });
   }
   return t("extensions.cropClimate.statusViable", { label });
@@ -110,7 +124,8 @@ const ClimateRangeBar: React.FC<{
   const range = getRange(crop, metric);
   const min = rangePosition(range.min, domain);
   const max = rangePosition(range.max, domain);
-  const idealMin = rangePosition(range.idealMin, domain);
+  const fullYieldMin = getFullYieldMin(crop, metric);
+  const idealMin = rangePosition(fullYieldMin, domain);
   const idealMax = rangePosition(range.idealMax, domain);
   const marker = cellValue === null ? null : rangePosition(cellValue, domain);
 
@@ -122,7 +137,7 @@ const ClimateRangeBar: React.FC<{
       aria-label={t("extensions.cropClimate.viableIdealAria", {
         metric: t(METRIC_LABEL_KEY[metric]),
         viable: formatClimateRange(metric, range.min, range.max),
-        ideal: formatClimateRange(metric, range.idealMin, range.idealMax)
+        ideal: formatClimateRange(metric, fullYieldMin, range.idealMax)
       })}
     >
       <span className="crop-climate-range__line" />
@@ -206,6 +221,7 @@ const ClimateMetricPanel: React.FC<{
 }> = ({ crop, metric, domain, cellValue, label }) => {
   const { t } = useTranslation();
   const range = getRange(crop, metric);
+  const fullYieldMin = getFullYieldMin(crop, metric);
   const selectedCellStatus = getSelectedCellClimateStatus(crop, metric, cellValue, toTranslate(t));
   return (
     <section className="crop-climate-metric">
@@ -214,8 +230,13 @@ const ClimateMetricPanel: React.FC<{
         <span>
           {t("extensions.cropClimate.viable", { range: formatClimateRange(metric, range.min, range.max) })} ·{" "}
           {t("extensions.cropClimate.ideal", {
-            range: formatClimateRange(metric, range.idealMin, range.idealMax)
+            range: formatClimateRange(metric, fullYieldMin, range.idealMax)
           })}
+          {fullYieldMin !== range.idealMin
+            ? ` · ${t("extensions.cropClimate.ecocropIdeal", {
+                range: formatClimateRange(metric, range.idealMin, range.idealMax)
+              })}`
+            : null}
         </span>
       </div>
       <ClimateRangeBar

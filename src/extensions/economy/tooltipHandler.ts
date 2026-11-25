@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { tip } from "../hostServices";
 import { useCellInfoState } from "../hostUi";
-import { formatAnnualPrecipitation, rn } from "../hostUtils";
+import { formatAnnualPrecipitation, getAnnualPrecipitationProxy, rn } from "../hostUtils";
 import {
   getGoodCellColumn,
   getIrrigatedArea,
@@ -89,9 +89,9 @@ export function updateEconomyCellInfo(_point: [number, number], i: number, _g: n
   const world = getWorldContext();
   const gridCellId = world.pack.cells.g?.[i] ?? i;
   const temperature = world.grid.cells.temp?.[gridCellId];
-  const precipitation = world.grid.cells.prec?.[gridCellId];
+  const precipitation = getAnnualPrecipitationProxy(world.grid.cells, gridCellId);
   extra.cropClimate =
-    Number.isFinite(temperature) && Number.isFinite(precipitation)
+    Number.isFinite(temperature) && precipitation !== undefined && Number.isFinite(precipitation)
       ? `${temperature}° · annual precipitation ${formatAnnualPrecipitation(precipitation)}`
       : "n/a";
 

@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { getStapleCropSuitability, STAPLE_CROP_PROFILES, WET_TOLERANCE_AT_MAX } from "./stapleCrops";
+import {
+  getDryFullYieldPrecipitation,
+  getStapleCropSuitability,
+  STAPLE_CROP_PROFILES,
+  WET_TOLERANCE_AT_MAX
+} from "./stapleCrops";
 
 describe("staple crop precipitation profiles", () => {
   it("maps source annual-rainfall bands directly onto the 100 mm proxy scale", () => {
     expect(STAPLE_CROP_PROFILES).toMatchObject({
-      Wheat: { precipitation: { min: 3, idealMin: 7.5, idealMax: 9, max: 16 } },
+      Wheat: { precipitation: { min: 2.5, idealMin: 7.5, idealMax: 9, max: 16 } },
       Rye: { precipitation: { min: 4, idealMin: 6, idealMax: 10, max: 20 } },
       Barley: { precipitation: { min: 2, idealMin: 5, idealMax: 10, max: 20 } },
-      Oats: { precipitation: { min: 2.5, idealMin: 6, idealMax: 10, max: 15 } },
+      Oats: { precipitation: { min: 2.5, idealMin: 6, idealMax: 10, max: 18 } },
       Millet: { precipitation: { min: 2, idealMin: 5, idealMax: 7.5, max: 10 } },
       Maize: { precipitation: { min: 4, idealMin: 8, idealMax: 15, max: 25 } },
       Rice: { precipitation: { min: 10, idealMin: 15, idealMax: 20, max: 40 } },
@@ -55,6 +60,16 @@ describe("staple crop precipitation profiles", () => {
       WET_TOLERANCE_AT_MAX * Math.sqrt(16 / 45),
       5
     );
+  });
+
+  it("reaches low-input full yield a third of the way up ECOCROP's dry ramp", () => {
+    const { Wheat, Barley } = STAPLE_CROP_PROFILES;
+    expect(getDryFullYieldPrecipitation(Wheat.precipitation)).toBeCloseTo(2.5 + 5 / 3, 5);
+    expect(getStapleCropSuitability(Wheat, 15, 2.5, "loam")).toBe(0);
+    expect(getStapleCropSuitability(Wheat, 15, 3.5, "loam")).toBeCloseTo(0.6, 5);
+    expect(getStapleCropSuitability(Wheat, 15, 4.5, "loam")).toBe(1);
+    expect(getStapleCropSuitability(Barley, 10, 2.5, "loam")).toBeCloseTo(0.5, 5);
+    expect(getStapleCropSuitability(Barley, 10, 3, "loam")).toBe(1);
   });
 
   it("still treats too-dry and too-cold cells as unsuitable", () => {

@@ -4110,6 +4110,7 @@
       "precipitation": "Annual precipitation",
       "viable": "viable {{range}}",
       "ideal": "ideal {{range}}",
+      "ecocropIdeal": "ECOCROP optimum {{range}}",
       "viableIdealAria": "{{metric}}: viable {{viable}}, ideal {{ideal}}",
       "selectedCell": "Selected cell",
       "compareHint": "Temperature markers show each crop's growing-season mean; rain markers show annual precipitation.",

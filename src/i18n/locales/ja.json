@@ -4110,6 +4110,7 @@
       "precipitation": "年降水量",
       "viable": "適地 {{range}}",
       "ideal": "最適 {{range}}",
+      "ecocropIdeal": "ECOCROP の最適 {{range}}",
       "viableIdealAria": "{{metric}}：適地 {{viable}}、最適 {{ideal}}",
       "selectedCell": "選択中のセル",
       "compareHint": "気温の印は作物ごとの生育期平均、降水量の印は年降水量です。",

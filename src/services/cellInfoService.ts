@@ -24,6 +24,7 @@ import { getArea, getAreaUnit } from "../utils/domUtils";
 import { findCell, findGridCell } from "../utils/graphUtils";
 import { depthToMeters, heightToMeters } from "../utils/height";
 import { rn } from "../utils/numberUtils";
+import { getAnnualPrecipitationProxy } from "../utils/precipitationUnits";
 import { convertTemperature, formatAnnualPrecipitation, si } from "../utils/unitUtils";
 import { bearingToCompass8, getBeaufortForce, windVectorToFromDeg } from "../utils/windClimate";
 import { tooltipExtensions } from "./tooltipExtensions";
@@ -60,7 +61,7 @@ export function updateCellInfo(point: [number, number], i: number, g: number): v
     cell: String(i),
     cellId: i,
     temperature: air.annual,
-    precipitation: worldContext.grid.cells.prec[g] ?? null,
+    precipitation: getAnnualPrecipitationProxy(worldContext.grid.cells, g) ?? null,
     x: pointX,
     y: pointY,
     lat: toDMS(getLatitude(+pointY, worldContext.mapCoordinates, worldContext.graphHeight, 4), "lat"),
@@ -266,8 +267,7 @@ export function getDisplayedPrecipitation(i: number): string {
 }
 
 export function getFriendlyPrecipitation(i: number): string {
-  const prec = worldContext.grid.cells.prec[worldContext.pack.cells.g[i]];
-  return getPrecipitation(prec);
+  return getPrecipitation(getAnnualPrecipitationProxy(worldContext.grid.cells, worldContext.pack.cells.g[i]) ?? 0);
 }
 export function getRiverInfo(id: number): string {
   const r = worldContext.pack.rivers.find(r => r.i === id);

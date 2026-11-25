@@ -1824,6 +1824,7 @@ export function generatePrecipitation() {
     randomInteger: rand
   });
   gridCells.prec = model.precipitation;
+  gridCells.precHalf = model.precipitationHalf;
   drawPrecipitationWindDirections(worldContext, viewContext, model.windDirections);
 
   TIME && console.timeEnd("generatePrecipitation");
