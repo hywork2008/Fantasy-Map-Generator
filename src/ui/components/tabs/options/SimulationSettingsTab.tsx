@@ -2859,6 +2859,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.harvestVariabilityTip")}>
+            <td />
+            <td>{t("simulation.harvestVariability")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="harvestVariability"
+                min={MARKET_SETTING_LIMITS.harvestVariability.min}
+                max={MARKET_SETTING_LIMITS.harvestVariability.max}
+                step={MARKET_SETTING_LIMITS.harvestVariability.step}
+                value={marketSettings.harvestVariability}
+                onChange={v => updateMarketSetting("harvestVariability", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.dairyTraditionSourceTip")}>
             <td />
             <td>

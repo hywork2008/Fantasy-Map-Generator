@@ -484,6 +484,8 @@ export type MarketSettings = {
   staplePriceCeiling: number;
   staplePriceFloor: number;
   stapleSurplusElasticity: number;
+  /** Multiplier on the year-to-year harvest standard deviation; 0 makes every year normal (docs/plan/harvest-weather-variability.md §4.6). */
+  harvestVariability: number;
   dairyTraditionSource: DairyTraditionSourceMode;
   /** Share of a guild's treasury above its working reserve spent in its town a month, with `guildSurplusUse` spend. */
   guildSpendRate: number;
@@ -664,6 +666,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
   stapleSurplusElasticity: -0.5,
+  harvestVariability: 1,
   dairyTraditionSource: "herdsAndPurchases",
   guildSpendRate: 0.08,
   guildReserveMonths: 1,
@@ -791,6 +794,7 @@ export const MARKET_SETTING_LIMITS = {
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
   stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
+  harvestVariability: { min: 0, max: 2, step: 0.1 },
   cheesePriceElasticity: { min: -2, max: 0, step: 0.1 }
 } as const;
 
@@ -1165,6 +1169,7 @@ export function getMarketSettings(): MarketSettings {
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
+    harvestVariability: clamp("harvestVariability", parsed.harvestVariability),
     dairyTraditionSource: dairyTraditionSourceMode(parsed.dairyTraditionSource),
     guildSpendRate: clamp("guildSpendRate", parsed.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", parsed.guildReserveMonths),
@@ -1320,6 +1325,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),
+    harvestVariability: clamp("harvestVariability", next.harvestVariability),
     dairyTraditionSource: dairyTraditionSourceMode(next.dairyTraditionSource),
     guildSpendRate: clamp("guildSpendRate", next.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", next.guildReserveMonths),

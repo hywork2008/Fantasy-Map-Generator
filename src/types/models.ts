@@ -1318,29 +1318,18 @@ export interface State {
   }[];
   /** PR-13 assembly session counter. */
   councilSessionNumber?: number;
-  /**
-   * -1..1 persisted mean-reverting climate random walk (drought/heatwave dryness driver),
-   * updated once per simulation year by ClimateDisasters.settleAnnual().
-   * docs/plan/climate-disaster-drought.md §3.1.
-   */
-  climateAnomaly?: number;
-  /** Current drought/heatwave stage machine position. docs/plan/climate-disaster-drought.md §3.2. */
+  /** Harvest-failure stage machine position, judged from the State's harvest shortfall.
+   *  docs/plan/harvest-weather-variability.md §4.5. */
   droughtStage?: "calm" | "watch" | "active" | "severe" | "recovering";
-  /** 0..1 this year's post-mitigation drought/heatwave severity. docs/plan/climate-disaster-drought.md §3.1. */
+  /** 0..1 this year's weather harvest shortfall before relief (1 − weighted harvest factor). */
   droughtSeverity?: number;
   /** Consecutive years at droughtStage active/severe — feeds the severity escalation rule. */
   droughtYears?: number;
-  /**
-   * Cold-harvest (Little Ice Age / volcanic cold summer) stage machine, same thresholds and
-   * hysteresis as drought. docs/plan/wind-aspect-climate-variability.md §4.4.
-   */
+  /** The same stage while a cold episode lasts, "calm" otherwise; the chronicle calls it a cold harvest. */
   coldHarvestStage?: "calm" | "watch" | "active" | "severe" | "recovering";
-  /** 0..1 this year's cold-harvest severity. */
+  /** droughtSeverity while a cold episode lasts, 0 otherwise. */
   coldHarvestSeverity?: number;
-  /** Consecutive years at coldHarvestStage active/severe. */
-  coldHarvestYears?: number;
-  /** 0..1 this year's effective food-production drag after emergency relief mitigation, broadcast
-   *  onto cells as climateFoodStressByCell. docs/plan/climate-disaster-drought.md §3.1/§3.5. */
+  /** 0..1 this year's weather harvest shortfall after emergency relief. */
   climateFoodStress?: number;
   /** Treasury spent this cycle on emergency drought relief (0 when no disaster is active or the
    *  treasury was empty). docs/plan/climate-disaster-drought.md §3.3. */
@@ -1352,7 +1341,7 @@ export interface State {
    */
   disasterLog?: {
     id: number;
-    kind: "drought" | "coldHarvest";
+    kind: "drought" | "coldHarvest" | "wetHarvest";
     stage: "calm" | "watch" | "active" | "severe" | "recovering";
     year: number;
     severity: number;

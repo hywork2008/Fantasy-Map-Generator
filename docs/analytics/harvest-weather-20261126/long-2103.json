@@ -1,0 +1,369 @@
+{
+ "input": "docs/analytics/raw/dry-yield-20261125/maps/world-2103.fmg",
+ "years": 2000,
+ "zones": 119,
+ "adjacentZoneHarvestCorrelation": 0.384,
+ "pairCount": 272,
+ "states": [
+  {
+   "state": 3,
+   "cells": 375,
+   "zones": 21,
+   "meanPrecMm": 1124,
+   "mean": 1.001,
+   "sd": 0.093,
+   "short20": 0.015,
+   "badAfterBadRatio": 4.444,
+   "twoYearsShort10": 0.029,
+   "stageShare": {
+    "calm": 0.818,
+    "watch": 0.155,
+    "active": 0.015,
+    "severe": 0,
+    "recovering": 0.013
+   }
+  },
+  {
+   "state": 11,
+   "cells": 101,
+   "zones": 4,
+   "meanPrecMm": 2765,
+   "mean": 1.002,
+   "sd": 0.14,
+   "short20": 0.073,
+   "badAfterBadRatio": 1.783,
+   "twoYearsShort10": 0.068,
+   "stageShare": {
+    "calm": 0.681,
+    "watch": 0.187,
+    "active": 0.065,
+    "severe": 0.008,
+    "recovering": 0.059
+   }
+  },
+  {
+   "state": 20,
+   "cells": 24,
+   "zones": 1,
+   "meanPrecMm": 3248,
+   "mean": 0.991,
+   "sd": 0.178,
+   "short20": 0.146,
+   "badAfterBadRatio": 1.323,
+   "twoYearsShort10": 0.101,
+   "stageShare": {
+    "calm": 0.585,
+    "watch": 0.172,
+    "active": 0.111,
+    "severe": 0.035,
+    "recovering": 0.098
+   }
+  },
+  {
+   "state": 9,
+   "cells": 399,
+   "zones": 19,
+   "meanPrecMm": 589,
+   "mean": 1,
+   "sd": 0.133,
+   "short20": 0.066,
+   "badAfterBadRatio": 0.803,
+   "twoYearsShort10": 0.066,
+   "stageShare": {
+    "calm": 0.692,
+    "watch": 0.188,
+    "active": 0.063,
+    "severe": 0.004,
+    "recovering": 0.055
+   }
+  },
+  {
+   "state": 14,
+   "cells": 272,
+   "zones": 15,
+   "meanPrecMm": 1140,
+   "mean": 1,
+   "sd": 0.095,
+   "short20": 0.017,
+   "badAfterBadRatio": 1.73,
+   "twoYearsShort10": 0.034,
+   "stageShare": {
+    "calm": 0.813,
+    "watch": 0.155,
+    "active": 0.017,
+    "severe": 0,
+    "recovering": 0.016
+   }
+  },
+  {
+   "state": 1,
+   "cells": 35,
+   "zones": 3,
+   "meanPrecMm": 1083,
+   "mean": 0.996,
+   "sd": 0.169,
+   "short20": 0.129,
+   "badAfterBadRatio": 1.211,
+   "twoYearsShort10": 0.096,
+   "stageShare": {
+    "calm": 0.6,
+    "watch": 0.175,
+    "active": 0.111,
+    "severe": 0.018,
+    "recovering": 0.098
+   }
+  },
+  {
+   "state": 16,
+   "cells": 97,
+   "zones": 6,
+   "meanPrecMm": 2818,
+   "mean": 1.001,
+   "sd": 0.119,
+   "short20": 0.044,
+   "badAfterBadRatio": 2.066,
+   "twoYearsShort10": 0.046,
+   "stageShare": {
+    "calm": 0.734,
+    "watch": 0.186,
+    "active": 0.041,
+    "severe": 0.004,
+    "recovering": 0.037
+   }
+  },
+  {
+   "state": 7,
+   "cells": 408,
+   "zones": 25,
+   "meanPrecMm": 682,
+   "mean": 1,
+   "sd": 0.087,
+   "short20": 0.011,
+   "badAfterBadRatio": 0,
+   "twoYearsShort10": 0.022,
+   "stageShare": {
+    "calm": 0.839,
+    "watch": 0.14,
+    "active": 0.011,
+    "severe": 0,
+    "recovering": 0.011
+   }
+  },
+  {
+   "state": 17,
+   "cells": 33,
+   "zones": 3,
+   "meanPrecMm": 2817,
+   "mean": 1.006,
+   "sd": 0.157,
+   "short20": 0.094,
+   "badAfterBadRatio": 1.584,
+   "twoYearsShort10": 0.081,
+   "stageShare": {
+    "calm": 0.67,
+    "watch": 0.174,
+    "active": 0.083,
+    "severe": 0.011,
+    "recovering": 0.063
+   }
+  },
+  {
+   "state": 15,
+   "cells": 370,
+   "zones": 19,
+   "meanPrecMm": 619,
+   "mean": 1.001,
+   "sd": 0.101,
+   "short20": 0.02,
+   "badAfterBadRatio": 2.5,
+   "twoYearsShort10": 0.034,
+   "stageShare": {
+    "calm": 0.791,
+    "watch": 0.172,
+    "active": 0.02,
+    "severe": 0,
+    "recovering": 0.017
+   }
+  },
+  {
+   "state": 12,
+   "cells": 67,
+   "zones": 4,
+   "meanPrecMm": 2608,
+   "mean": 1.003,
+   "sd": 0.14,
+   "short20": 0.074,
+   "badAfterBadRatio": 1.461,
+   "twoYearsShort10": 0.069,
+   "stageShare": {
+    "calm": 0.685,
+    "watch": 0.181,
+    "active": 0.07,
+    "severe": 0.005,
+    "recovering": 0.06
+   }
+  },
+  {
+   "state": 10,
+   "cells": 93,
+   "zones": 6,
+   "meanPrecMm": 2024,
+   "mean": 1,
+   "sd": 0.132,
+   "short20": 0.069,
+   "badAfterBadRatio": 1.598,
+   "twoYearsShort10": 0.058,
+   "stageShare": {
+    "calm": 0.702,
+    "watch": 0.179,
+    "active": 0.064,
+    "severe": 0.005,
+    "recovering": 0.051
+   }
+  },
+  {
+   "state": 13,
+   "cells": 108,
+   "zones": 9,
+   "meanPrecMm": 1656,
+   "mean": 1.003,
+   "sd": 0.102,
+   "short20": 0.023,
+   "badAfterBadRatio": 1.975,
+   "twoYearsShort10": 0.026,
+   "stageShare": {
+    "calm": 0.791,
+    "watch": 0.165,
+    "active": 0.022,
+    "severe": 0.001,
+    "recovering": 0.022
+   }
+  },
+  {
+   "state": 18,
+   "cells": 260,
+   "zones": 17,
+   "meanPrecMm": 811,
+   "mean": 1.003,
+   "sd": 0.106,
+   "short20": 0.027,
+   "badAfterBadRatio": 0.686,
+   "twoYearsShort10": 0.035,
+   "stageShare": {
+    "calm": 0.77,
+    "watch": 0.175,
+    "active": 0.027,
+    "severe": 0,
+    "recovering": 0.029
+   }
+  },
+  {
+   "state": 6,
+   "cells": 90,
+   "zones": 7,
+   "meanPrecMm": 736,
+   "mean": 0.994,
+   "sd": 0.164,
+   "short20": 0.12,
+   "badAfterBadRatio": 1.597,
+   "twoYearsShort10": 0.102,
+   "stageShare": {
+    "calm": 0.618,
+    "watch": 0.186,
+    "active": 0.095,
+    "severe": 0.025,
+    "recovering": 0.077
+   }
+  },
+  {
+   "state": 8,
+   "cells": 40,
+   "zones": 4,
+   "meanPrecMm": 1784,
+   "mean": 1.001,
+   "sd": 0.132,
+   "short20": 0.061,
+   "badAfterBadRatio": 0.683,
+   "twoYearsShort10": 0.056,
+   "stageShare": {
+    "calm": 0.705,
+    "watch": 0.184,
+    "active": 0.056,
+    "severe": 0.005,
+    "recovering": 0.051
+   }
+  },
+  {
+   "state": 2,
+   "cells": 83,
+   "zones": 7,
+   "meanPrecMm": 886,
+   "mean": 1.004,
+   "sd": 0.139,
+   "short20": 0.076,
+   "badAfterBadRatio": 1.212,
+   "twoYearsShort10": 0.065,
+   "stageShare": {
+    "calm": 0.694,
+    "watch": 0.173,
+    "active": 0.069,
+    "severe": 0.007,
+    "recovering": 0.058
+   }
+  },
+  {
+   "state": 5,
+   "cells": 22,
+   "zones": 3,
+   "meanPrecMm": 1550,
+   "mean": 1.001,
+   "sd": 0.132,
+   "short20": 0.06,
+   "badAfterBadRatio": 1.25,
+   "twoYearsShort10": 0.055,
+   "stageShare": {
+    "calm": 0.693,
+    "watch": 0.197,
+    "active": 0.057,
+    "severe": 0.004,
+    "recovering": 0.051
+   }
+  },
+  {
+   "state": 4,
+   "cells": 32,
+   "zones": 2,
+   "meanPrecMm": 1994,
+   "mean": 1.004,
+   "sd": 0.162,
+   "short20": 0.106,
+   "badAfterBadRatio": 1.438,
+   "twoYearsShort10": 0.073,
+   "stageShare": {
+    "calm": 0.649,
+    "watch": 0.169,
+    "active": 0.085,
+    "severe": 0.021,
+    "recovering": 0.077
+   }
+  },
+  {
+   "state": 19,
+   "cells": 21,
+   "zones": 3,
+   "meanPrecMm": 1040,
+   "mean": 1.006,
+   "sd": 0.141,
+   "short20": 0.074,
+   "badAfterBadRatio": 2.009,
+   "twoYearsShort10": 0.072,
+   "stageShare": {
+    "calm": 0.681,
+    "watch": 0.187,
+    "active": 0.067,
+    "severe": 0.007,
+    "recovering": 0.059
+   }
+  }
+ ]
+}

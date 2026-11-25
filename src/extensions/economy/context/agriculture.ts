@@ -90,7 +90,8 @@ let _husbandryRequiredWorkersFallback: Float32Array<ArrayBufferLike> = new Float
 
 let _stateAgriculturalProductivityFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
-let _climateFoodStressFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _harvestWeatherFactorFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _harvestWeatherByZoneFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 /** Environment-derived annual food output at full agricultural labour coverage, keyed by cell id. */
 export function getFoodPotential(): Float32Array<ArrayBufferLike> {
@@ -315,17 +316,28 @@ export function setFloodProtection(value: Float32Array<ArrayBufferLike>): void {
 }
 
 /**
- * 0..1 this-year drought/heatwave stress broadcast from each State's ClimateDisasters.settleAnnual()
- * onto its cells, consumed by calculateClimateYield() the same way floodProtectionByCell is.
- * Design: docs/plan/climate-disaster-drought.md §3.1/§3.5.
+ * This year's harvest weather factor per cell (long-run mean 1) from ClimateDisasters.settleAnnual(),
+ * applied to the year's field harvest in foodProduction.ts. Empty or mismatched means a normal year.
+ * Design: docs/plan/harvest-weather-variability.md §4.4.
  */
-export function getClimateFoodStress(): Float32Array<ArrayBufferLike> {
-  return getSliceFloat32Column("climateFoodStress", _climateFoodStressFallback);
+export function getHarvestWeatherFactor(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("harvestWeatherFactor", _harvestWeatherFactorFallback);
 }
 
-export function setClimateFoodStress(value: Float32Array<ArrayBufferLike>): void {
-  setSliceFloat32Column("climateFoodStress", value, next => {
-    _climateFoodStressFallback = next;
+export function setHarvestWeatherFactor(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("harvestWeatherFactor", value, next => {
+    _harvestWeatherFactorFallback = next;
+  });
+}
+
+/** Last year's weather value per climate zone (docs/plan/harvest-weather-variability.md §4.3). */
+export function getHarvestWeatherByZone(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("harvestWeatherByZone", _harvestWeatherByZoneFallback);
+}
+
+export function setHarvestWeatherByZone(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("harvestWeatherByZone", value, next => {
+    _harvestWeatherByZoneFallback = next;
   });
 }
 
@@ -561,5 +573,6 @@ registerContextFallbackReset(() => {
   _householdTextileWorkersFallback = new Float32Array();
   _husbandryRequiredWorkersFallback = new Float32Array();
   _stateAgriculturalProductivityFallback = new Float32Array();
-  _climateFoodStressFallback = new Float32Array();
+  _harvestWeatherFactorFallback = new Float32Array();
+  _harvestWeatherByZoneFallback = new Float32Array();
 });

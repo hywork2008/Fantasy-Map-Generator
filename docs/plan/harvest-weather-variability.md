@@ -6,6 +6,13 @@
 - 2026-11-26、設計。干ばつを「国の乾きで毎年下げる」形から、「平年の収穫は変えず、その年の天気で収穫だけを上下させる」形にする（§4）。
 - 2026-11-26、ユーザーの問い（§7の1）。乾いた土地の収穫のばらつきについて、現代の研究を調べた（§3.1）。乾いた側のゆれを 250 mm で0.40 → 0.60 にし、下限を0にして平均を保つ割り算を足す案に直した（§4.4）。
 - 2026-11-26、ユーザーの決定（§7の1）。現代の研究の値（§3.1）を中世にも使う。
+- 2026-11-26、ユーザーの問い（§7の3）。長雨の凶作の現代の研究を調べた（§3.2）。0.18のままにする案。
+- 2026-11-26、ユーザーの決定（§7の3）。雨の多い土地も0.18のままにする。
+- 2026-11-26、§7の4（豊作の余り）。今のコードの道と、値段の弾力性の史料を調べた（§3.3）。新しい道を作らず計測で確かめる案。
+- 2026-11-26、ユーザーの決定（§7の4）。案のとおり、新しい道を作らず計測で確かめる。
+- 2026-11-26、ユーザーの決定（§7の5）。脱穀の人手は、§7の4の計測の結果が出てから決める。
+- 2026-11-26、§7の6（冷え）。史料を先に調べ、無い所は現代の冷害の研究を使う（品種改良の後の値は下げが小さく出るので注意する、ユーザーの指示）。§3.4 に調べと案を書いた。
+- 2026-11-26、ユーザーの決定（§7の6）。案のとおり。§8の実装に進む。
 - 2026-11-26、ユーザーの決定（§7の2）。天気は国ではなく、地図を作る時に分けた気候のゾーンごとに決める。ゾーンは、気温と雨の近い隣り合うセルをまとめたもの（国の気候版）。雨は海と風で決まり、山がその拡がりを止めるので、ゾーンも高い山・風の帯・海で区切る（§4.2）。
 
 ## 1. 問題
@@ -73,6 +80,105 @@
 - 県・国の平均は、1つの村より小さくなる。中世のイングランドの値も荘園を合わせた値で、同じ粒度と見なした。
 - 各研究の雨は、年の雨か作期の雨かが混ざっている。
 
+### 3.2 雨の多い土地の長雨の凶作
+
+| 土地・年 | 長雨の凶作 | 出典 |
+|---|---|---|
+| イングランド 1315・1316年 | 長雨の年。小麦・大麦・燕麦を合わせた収穫が25%超・47%超下がった（1268〜1480年で最も大きい2年続きの下げ）。別の見積もりでは約40%・60%・10%（1315〜17年） | Campbell と Ó Gráda、Slavin |
+| 世界の小麦 1980〜2010年ごろ | 北と西のヨーロッパ、湿った熱帯では、水の多すぎが干ばつより収穫を下げる。フランスでは北が水の多すぎ、地中海側が干ばつに弱い | Zampieri ほか 2017（ERL） |
+| ヨーロッパの小麦 1980〜2018年 | 収穫の急な下げの主な原因は、北と西のヨーロッパで水の多すぎ、南で水の足りなさ。作物のモデルは水の多すぎの下げを捉えられない | Zhu ほか 2021（Earth's Future） |
+| フランス 2016年 | 暖かい秋と春の長雨。全国の小麦が27%下がり、60年で最悪。郡によっては55%下がった。下げの内訳は、土の酸素の足りなさ26%、葉の病気11%、穂の病気10% | Ben-Ari ほか 2018、Nóia Júnior ほか 2023 |
+| イングランド 2012年 | 春と夏の長雨・病気・日照の足りなさ。冬小麦が前の年より16%下がった | Farmers Weekly |
+| イギリス 2020年 | 2019年の秋の長雨で種まきが遅れ、収穫は8.9 → 7.0 t/ha（−21%）、作付けも減って生産は40.5%下がった（1892年以来の下げ） | UK Flour Millers |
+| 世界の米 | ひどい洪水の年の収穫の下げは平均4.3%、干ばつは8.1% | Science Advances 2025 |
+| アフリカの米（モデル） | 年ごとの変動係数は、灌漑6%、天水26%（天水の低地23%、陸稲36%） | Intensifying rice production（補足資料） |
+
+分かったこと:
+
+1. 湿った土地の凶作の多くは長雨から来る。イングランドの史料の標準偏差18%（§3）は、1315〜16年の長雨を含む値。
+2. 現代の長雨の凶作（−16〜−27%、郡で−55%）と中世の1316年（−47%）は、σ 0.18の形（20%以上下がる年が7.5年に1度、50%以上が0.3%）の中に入る。σ 0.18で1316年ほど下がる年（z 約2.6）は、200年に1度ほど。
+3. 雨1,500 mm 以上で、ばらつきが0.18より大きいことを示す研究は見つからなかった。米では洪水の下げが干ばつの約半分。
+4. 灌漑の米は天水の米よりばらつきが約8割小さい（26% → 6%）。§4.4の灌漑の軽さ0.8と同じくらい。
+
+確かめられていないこと:
+
+- 雨1,500 mm 以上の麦の年ごとの変動係数は見つからなかった。Zampieri ほかの図の国ごとの値は読めていない（Zhu ほかの本文は開けなかった）。
+- 中世の米の値は無い。
+
+### 3.3 豊作の年の余りと値段
+
+今のコードの行き先（foodProduction.ts・stapleCropInventory.ts・grainStorage.ts）:
+
+| 順 | 行き先 | 上限 | 傷み |
+|---|---|---|---|
+| 1 | 農家の蓄え | 穀物を食べる人 × 1年分（`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`） | 無し |
+| 2 | 市場の蔵（農家が売りに出した分を買う） | 町・醸造・前の年に蔵から出た分の12か月分 + その期の分（`STORAGE_CAP_MONTHS`） | 四半期1.5% × 気候の倍率。上限の外は四半期25% |
+| 3 | 市場が買わなかった分は農家の余りの蓄え | 1年分（`RURAL_HOUSEHOLD_SURPLUS_STORE_YEARS`） | 年15% |
+| 4 | それより多い分 | — | 消える（家畜の餌・醸造・傷み。台帳の外） |
+
+- 余りの蓄えは次の年に農家が食べるので、次の年の収穫は全てが市場への卸になる（[unsold-harvest-household-store.md](unsold-harvest-household-store.md)）。
+- 値段は、市場の在庫と次の収穫までの要る在庫の比（充足率 c）で決まる（[staple-price-harvest-coverage.md](staple-price-harvest-coverage.md) §3）。余りの時は c^(−1/0.5)（下限0.5）、不足の時は King の表（上限3.0）。
+- σ 0.18で h が1.2を超える年は約13%、1.5を超える年は約0.3%（§5の表の逆側）。1.2倍の豊作の余り（0.2年分）は、3の余りの蓄え（1年分）に収まる。
+
+史料と研究:
+
+| 内容 | 値 | 出典 |
+|---|---|---|
+| イングランド 1268〜1480年の小麦の需要の値段の弾力性 | 総収穫で −0.69〜−0.79。早い近世の小麦は普通 −0.5〜−0.8。持ち越しと輸出入はほぼ無いと見なした推計 | Campbell と Ó Gráda |
+| 同（後の研究の引用） | 1268〜1480年の −0.57 から、1750〜1850年の −0.23 へ小さくなった | Historia Agraria |
+| 14世紀イングランドの作付けの値段への反応 | 小麦・大麦・燕麦とも、統計的に有意なことは少なく、有意でも非常に小さい | Schneider 2014 |
+| 小麦は1年持てる | 値段は直近2回の収穫を映す。1回の凶作の影響は限られた。1316〜17年は平年の約3倍 | Kelly と Ó Gráda |
+| 貯蔵の理論 | 豊作の年は貯める人が余りを買うので値段の下がりは小さく、凶作で蔵が尽きると値段が跳ねる（値段の分布が上に偏る） | Deaton と Laroque 1992 |
+| 農家の貯蔵の実測 | 地域の値段に偏りはほとんど無く、値段の下がりも出る | d'Hôtel ほか 2018 |
+
+分かったこと:
+
+1. 中世の小麦の弾力性 −0.5〜−0.8 は、収穫が10%増えると値段が約11〜17%下がる形。今の余りの側の式（弾力性 −0.5、在庫1.1倍で約0.83倍）は、その範囲の下がりやすい端にある。
+2. 不足の側の King の表（10%の不足で1.3倍）は弾力性約 −0.4 で、中世の値より値段が動きやすい。ただ King の表は17世紀末の値で、中世の凶作の年の上がり（1316年に約3倍）とは合う。
+3. 作付けは値段に反応しなかった。畑の広さを平年の収穫で年に1度決め、その年の h で変えない設計（§4.1）と合う。
+4. 豊作の余りを貯める道（農家の余りの蓄え・市場の蔵）は今もある。
+
+### 3.4 冷えと収穫
+
+今のコードの2つの道（どちらも小氷期の冷えの年に働く）:
+
+| 道 | 決まり | 掛かる所 |
+|---|---|---|
+| 平年の収穫の倍率（seasonalCropClimate.ts の`getColdAnomalyYieldFactor`） | 生育期の冷え1 °C あたり10% × 冷涼さ（生育期の平均気温20 °C で0、10 °C 以下で1） | `yieldPerArea`（畑の広さ・養える人の上限も動く） |
+| 冷たい収穫の災害（climateDisasters.ts の`computeColdHarvestSeverity`） | 重さ = 1 − exp(−0.7 × 冷え × (0.2 + 0.8 × 縁の度合い) × (1 + 0.5 × 乱数))、段階の重みを掛ける。縁の度合いは最も暖かい月が12 °C 以下で1、22 °C 以上で0 | `climateFoodStressByCell`（その年の収穫） |
+
+- 縁の土地で冷えが1 °C の時、災害の道だけで約50%（重さ0.50 × 段階の重み1）下がる。最も暖かい月が16 °C の土地でも約38%。これに平年の倍率の下げが重なる。係数は未校正（コードの注記「calibration TBD」）。
+- 冷えの年は、干ばつのゆらぎも1 + 0.5 × 冷えの深さ倍に広げている（`rollClimateAnomaly`）。
+
+史料（品種改良の前）:
+
+| 土地・年 | 冷えと収穫 | 出典 |
+|---|---|---|
+| イングランド南部・東部の100余りの荘園 1211〜1450年 | 夏の気温が1 °C 下がると小麦の収穫が約5%（推計の本文では3.5%）下がる。荘園ごとに0〜12%で、収穫の多い荘園ほど大きい。冬の気温は効かない。大麦・燕麦は天気の効きが小さく、燕麦は夏の暑さでわずかに増える。夏の気温の年ごとの標準偏差は約0.7 °C（1 °C = 1.5標準偏差）。小氷期は平均が下がった時代ではなく、ゆれの大きさが変わった時代とみる | Kelly と Ó Gráda 2010 |
+| スコットランド南東部の高地（ラマミュア丘陵） | 1250年以後の冷えで、耕作の限りが300年で約140 m 下がった。作物が実らない年（生育の積算温度970度日未満）の頻度は、平均の少しの下がりで大きく増える（S字の形）。縁の土地では2年続けて実らない見込みが0.5、約200 m 下では頻度が100倍違う | Parry 1975・1976（Kates ほか 1985 の引用） |
+| 同（批判） | 花粉などの記録のある所では、高地の放棄は気候より社会の理由が大きい | Tipping 1998・2002（JNCC の引用） |
+| アイスランド 1846〜1900年 | 年の平均気温（平年3.2 °C）が1 °C 下がると、干し草が約15%、養える家畜が約30%減る | Bergthorsson 1985（Helldén の引用） |
+| アイスランド（別の見積もり） | 年の平均気温が1 °C 下がると、作物の収穫は最大20〜25%減る。批判の研究では、家畜への効きは Bergthorsson の約4分の1 | Fridriksson 1973、Vasey 2001 |
+| フィンランド 1695〜97年・1867年 | 寒い夏・遅い春・早い霜で全国の凶作。1696年は人の25〜30%、1867年は8%が死んだ。エストニアの1695年は所により収穫が3% | Huhtamaa ほか、Jutikkala 1955 |
+| フィンランド 1861〜1913年 | ライ麦・大麦は気温のずれに非常に敏感で、北ほど強い。凶作は1〜8月の低温と重なる | Huhtamaa ほか 2015 |
+
+現代の研究（品種改良の後なので、中世より下げが小さく出る）:
+
+| 土地・年 | 冷えと収穫 | 出典 |
+|---|---|---|
+| 東北の米 1993年 | やませで7〜9月の気温が平年より2.8〜3.7 °C 低く、東北の収穫は44〜45%減った。7〜9月の気温の回帰では、−3 °C で−39%（約13%/°C） | JIRCAS、Projection of Paddy Rice Production in Japan and Korea |
+| 青森 1993年 | 作況指数28。やませを直に受ける下北・上北では収穫0。日本海側の津軽は比較的よかった | 日本自然災害学会（NDL） |
+| 米の最適 | 生育の平均気温22〜23 °C。これより低いと、花粉ができずに実らない籾が急に増える | Horie（Climate Change and Rice） |
+| 品種 | 冷えに強く味のよい米が、20世紀の最後の25年に北海道・東北で作られた | Motoki 1999（Cruz 2013 の引用） |
+
+分かったこと:
+
+1. 暖かい土地（イングランド南部）では、夏の冷え1 °C で小麦が約3.5〜5%下がるだけ。今の災害の道（約38%）は約8〜11倍強い。
+2. 冷涼な縁の土地では、1 °C で約15%（アイスランドの干し草）、最大20〜25%。品種改良の後の東北の米でも約13%/°C で、中世ではもっと大きいとみる。
+3. 作物の生育の限り（積算温度）の近くでは、平均の少しの冷えで凶作の頻度が大きく増える（Parry）。平均の下げだけでなく、凶作の年が増える形になる。
+4. 大麦・燕麦は冷えに強い。小氷期の冷えは主に小麦・ライ麦に効く。
+5. 年ごとの夏の冷え（1標準偏差約0.7 °C）は、§3 のイングランドのばらつき（σ 0.18）に入っている。災害の道で年ごとの乱数を別に引くと、z と二重に数える。
+
 ## 4. 設計
 
 ### 4.1 平年の収穫とその年の収穫を分ける
@@ -110,6 +216,7 @@
 - 出力: [zones-2103-r200.json](../analytics/climate-zones-20261126/zones-2103-r200.json)・[r250](../analytics/climate-zones-20261126/zones-2103-r250.json)・[r300](../analytics/climate-zones-20261126/zones-2103-r300.json)。
 - 250 km の形を既定にする。ゾーンの中の気温の差は中央値4 °C、人の住むゾーンにかかる国は中央値2。
 - 種からの距離が上限より長いのは、4のまとめで小さなゾーンが入るため。
+- 実装（`buildClimateZones`）では、まとめの途中で20,000 km² 以上になったゾーンはそれ以上まとめない。試作は1回のまとめの中で大きくなったゾーンもまとめていたので、ゾーンが少なく出ていた。同じ地図で、実装はゾーン119、面積の中央値36,000 km²（10%点23,000 km²）、隣のゾーンの数の中央値4、20,000 km² 未満は隣の無い島5つ。隣のゾーンの収穫の相関は0.38（[long-2103.json](../analytics/harvest-weather-20261126/long-2103.json)）。
 - 大きさの根拠:
   - 毎日の雨のつながりが1/e に下がる距離は、陸で約260 km、西ヨーロッパで350 km 超（MSWEP V3）。
   - オリーブの収穫のつながりの長さは、県の中で67 km（タラゴナ）、地方で189 km（アンダルシア）、地中海全体で603 km。
@@ -133,7 +240,7 @@
 
 - ゾーンごとに、年に1度、天気の値 z を決める。z は平均0・標準偏差1で、正が悪い年（乾き・長雨・寒さを1つの値にまとめる）。
 - z = 前の年の z × ρ + √(1 − ρ²) × 新しい分（§4.2の、隣とつないだ値）。ρ = 0.1。
-- ゾーンの数は国の数と違うので、シムの`rng`からは引かない。地図の種・年・ゾーンの番号から作る別の乱数（landUseGeometry.ts の`hashSeed`のような形）を使う。ほかの乱数の流れは、今の干ばつの`rng.gauss`の分（国ごとに1回）が無くなる分だけ変わる。
+- ゾーンの数は国の数と違うので、シムの`rng`からは引かない。地図の種と年から作る別の乱数（harvestWeather.ts の`drawZoneWeatherShocks`、ゾーンの番号の順に引く）を使う。ほかの乱数の流れは、今の干ばつの`rng.gauss`の分（国ごとに1回）が無くなる分だけ変わる。
 - `state.climateAnomaly`は使わなくなる。古い地図の値は読み替えず、ゾーンの z は0から始める。
 - 国の乾き（`computeStateAridity`）は使わなくなる。雨の少なさは作物の雨の適性で収穫に入っているため（§1の3）。
 
@@ -141,7 +248,7 @@
 
 > h = max(0, 1 − σ × z) ÷ m(σ)
 
-- σ（セルの標準偏差）= σ₀(雨) × (1 − 0.8 × 灌漑の進み) × 設定`harvestVariability`。
+- σ（セルの標準偏差）= σ₀(雨) × (1 − 0.8 × 灌漑の進み) × 設定`harvestVariability` × (1 + 0.5 × 冷えの深さ)（§7の6）。
 - σ₀(雨)（雨は50 mm の刻み、[dry-side-crop-yield.md](dry-side-crop-yield.md) §4.5）:
   - 600 mm 以上は0.18（§3のイングランド）。
   - 600 mm から400 mm へ直線で0.30まで（450〜500 mm で0.24〜0.27、スペインの県の25〜28%）。
@@ -151,7 +258,7 @@
 - 天気はゾーンで1つ、ゆれの大きさはセルの雨で決まる。同じ悪い年でも、乾いた土地ほど大きく下がる。
 - 灌漑の軽さ（0.8）は、今の`DROUGHT_IRRIGATION_YIELD_MITIGATION`と同じ値。
 - 豊作の年の上限は置かない（h の最大は z の範囲で決まり、σ 0.60・z −3 で約2.8）。下限は0。乾いた年の畑は、刈らずに家畜に食べさせることがある（§3）。
-- 冷たい収穫の災害は、今と同じくセルごとに決め、h に掛ける（h × (1 − 冷えの下げ)）。小氷期の冷えは平均を下げる長い気候の変化なので、平均を保つ決まりの外に置く。
+- 冷えの平均の下げは h に入れない。平年の収穫の倍率（`getColdAnomalyYieldFactor`、§7の6）の道だけで下げる。冷たい収穫の災害の乱数と下げは外した。
 
 ### 4.5 段階・救済・記録
 
@@ -163,7 +270,8 @@
 - 段階は記録・画面・救済のためだけに使い、収穫を別に下げない。
 - 国の一部のゾーンだけが凶作の年は、国の不足 s は小さくなる。その国の記録には出ず、収穫と値段・蓄えの道でだけ届く。
 - 救済: 干ばつ・大干ばつの年に国庫から払い（予算は今と同じ8・18）、払えた割合に応じて各セルの不足（1 − h）を最大35%減らす。
-- 記録の文（`summarizeStageChange`）は今のまま。重さの表示は不足 s にする。
+- 記録の種類は、冷えの年（国の生育期の冷えの平均0.01 °C 以上）なら冷たい収穫（`coldHarvest`）、国の雨の平均が600 mm 未満なら干ばつ（`drought`）、それ以外は長雨・嵐の凶作（`wetHarvest`）。文は`summarizeHarvestStageChange`。
+- 重さの表示（国庫の画面の「不足」）は救済の前の不足 s。`state.climateFoodStress`は救済の後の不足。
 
 ### 4.6 設定
 
@@ -200,24 +308,43 @@ h = max(0, 1 − σ × z) ÷ m(σ)、ρ = 0.1:
 2. 地図2103の36か月（`FMG_CARAVAN_RAIDS=off`、比べは作業ツリーの写しで、前の形を設定に残さない）で、穀物の値段の年ごとのゆれ、蓄え、農村と町の食べ物に困る市場、飢えの死を今と比べる。
 3. 天気は乱数で決まるので、同じ地図・同じコードなら同じ結果になる。凶作の年を含む流れになるかは乱数の流れ次第なので、2で凶作が出ない時は、設定`harvestVariability` 2 の流れも見る。
 
+結果（2026-11-26、[harvest-weather-20261126.md](../analytics/harvest-weather-20261126.md)）:
+
+- 1は設計どおり（§4.2）。
+- 2: 1300年は凶作寄りの年（セルの h の中央値0.91、4国が進行）だったが、市場が買った量は天気の無い流れ（`harvestVariability` 0）とほぼ同じで、差は売れ残りに出た。市場は蔵の上限まで買い、地図2103では農家の余りが上限を超えて大きいので、凶作は余りを減らすだけで、蔵・値段・飢えに届かない。§3.3 の比1.25〜2.0には、初めの2年は届かない（比は0付近）。
+- 3年目は天気の無い流れでも値段が市場の間で大きく散り（ln の標準偏差0.03 → 0.33）、蔵がほぼ同じ市場で値段が3倍違う。天気の前からある値段の仕組みの性質で、この流れでは値段への効き目を測りきれない。
+- 消える分（蔵の上限の外の売れ残り）は、天気が有っても無くても市場の買う量の約3分の1で、天気では増えない。
+- 飢えの死は最大455人（0.004%）。前の干ばつの下げで出ていた1年目の飢え（410人）は出なくなった。町の値段は前より約15%低い。
+
 ## 7. 未決事項
 
 1. ~~乾いた土地の σ~~ → 決定: 現代の研究の値（§3.1、400 mm で0.30、250 mm 以下で0.60）を中世にも使う。
 2. ~~天気の粒度~~ → 決定: 気候のゾーンごと（§4.2）。ゾーンを地図に出す層（Climate zones）を作るかは後で。
-3. 雨の多い土地（1,500 mm 以上）の長雨の凶作。0.18のままにした。
-4. 豊作の年の行き先。豊作の年の余りは、今の蓄え・売れ残り・傷みの道に乗る。売れ残りが増えて値段が下がるのは史料の形に合うが、量は計測で見る。
-5. 脱穀の人手（収穫の4分の1が収穫に比例する、`getYieldScaledLabourMultiplier`）を、その年の h で動かすか。初めの段では平年のまま。
-6. 冷たい収穫の災害と、小氷期の冷えの重さの校正（wind-aspect-climate-variability.md の係数は未校正）。
+3. ~~雨の多い土地（1,500 mm 以上）の長雨の凶作~~ → 決定: 0.18のままにする（§3.2）。湿った側にゆれを上げる段は作らない。z は乾き・長雨・寒さを1つにまとめた値なので、長雨の凶作も z の大きい年に入る。
+4. ~~豊作の年の余りの行き先~~ → 決定（§3.3）: 新しい道は作らず、今の農家の蓄え・余りの蓄え・市場の蔵・値段の道に乗せる。§6の2で次を測る。
+   - 消える分（余りの蓄えの上限を超えた分と、上限の外の傷み）が、豊作の年の余りの何割か。
+   - 市場ごとの年の値段と収穫の対数の標準偏差の比が、弾力性 −0.5〜−0.8（比1.25〜2.0）に入るか。
+   - 外れた時に、余りの蓄えの年数（1年）や余りの側の弾力性（`stapleSurplusElasticity`、−0.5）を直すかを決める。
+5. 脱穀の人手（収穫の4分の1が収穫に比例する、`getYieldScaledLabourMultiplier`）を、その年の h で動かすか。初めの段では平年のまま。§7の4の計測の結果が出てから決める（ユーザーの決定）。
+6. ~~冷たい収穫の災害と、小氷期の冷えの重さの校正~~ → 決定（§3.4）:
+   - 冷えの平均の下げは、平年の収穫の倍率（`getColdAnomalyYieldFactor`）の道だけにする。1 °C あたりの下げを、生育期の平均気温で直線につなぐ: 20 °C 以上で0、12.5 °C（イングランド南部）で0.045（Kelly と Ó Gráda）、9 °C 以下（アイスランド）で0.15（Bergthorsson）。今の10% × 冷涼さを置き換える。アンカーの気温は、地図の該当するセルの生育期の平均気温を測って決め直す。
+   - 冷たい収穫の災害の乱数と収穫の下げを外す。年ごとの冷えは z（§4.3）に入っている。冷えの年は、σ を1 + 0.5 × 冷えの深さ倍に広げる（今の干ばつのゆらぎと同じ形、Kelly と Ó Gráda の「ゆれの大きさが変わる」）。
+   - 作物の生育の限りの近く（Parry）は、冷えた気温で作物の気温の適性（`getStapleCropSuitability`）を引き直すかを、計測の後に決める。
+   - 冷たい収穫の段階と記録は、国の不足 s（§4.5）が段階を超えた年に、冷えの年なら「冷たい収穫」、そうでなければ「干ばつ」として出す。
+   - 大麦・燕麦の冷えへの強さ（Kelly と Ó Gráda）は、初めの段では作物で分けない。
+   - 東北の米の値（約13%/°C）は、品種改良の後の値なので下限とみる。
 
 ## 8. 進め方
 
-1. 気候のゾーン（§4.2）を新しいファイル（src/utils/climateZones.ts）に作り、読み込みと地図の作り直しで`cells.climateZone`を作る。
-2. climateDisasters.ts: 天気 z・段階・救済を §4.3〜4.5 に替え、セルの h を`setHarvestWeatherFactor`（新しい欄）に入れる。冷たい収穫は今のまま、h に掛ける。
-3. agriculturalLandUse.ts: `calculateClimateYield`から干ばつの下げを外す。
-4. foodProduction.ts: `annualHarvest`に h を掛ける。
-5. 設定`harvestVariability`（marketSettings.ts・Simulation settings・英語と日本語の文言）。
-6. 保存と読み込み（h はその年の値なので保存する。古い地図は h = 1。ゾーンごとの z も保存する）。
-7. 関わるテスト（climateDisasters・agriculturalLandUse・foodProduction・marketSettings）を直して流す。ゴールデンを更新する。
+進み（2026-11-26）: 1〜8を終えた。計測の結果は §6。§7の4（値段に届かない）と §7の5 を決める。
+
+1. 気候のゾーン（§4.2）: src/utils/climateZones.ts の`getClimateZones`。セルの欄は作らず、地図の高さ・気温・雨の配列ごとに作り直して覚えておく（保存しない）。
+2. climateDisasters.ts: 天気 z（harvestWeather.ts）・段階・救済を §4.3〜4.5 に替え、セルの h を`setHarvestWeatherFactor`に入れる。冷たい収穫の災害の乱数と下げは外した（§7の6）。国の`climateAnomaly`は消す。
+3. agriculturalLandUse.ts: `calculateClimateYield`から干ばつの下げを外した。seasonalCropClimate.ts: 冷えの下げを §7の6 の3つのアンカーに替えた。
+4. foodProduction.ts: `annualHarvest`（畑の収穫・十分の一税・わら）に h を掛ける。
+5. 設定`harvestVariability`（marketSettings.ts・Simulation settings・英語と日本語の文言）。国庫の画面の文言を凶作の不足に直した。
+6. 保存と読み込み: h（`harvestWeatherFactor`）とゾーンごとの z（`harvestWeatherByZone`）は経済の保存（`simulation.extensions.economy`）に入る。長さが合わない古い地図は h = 1、z = 0。
+7. テスト: climateDisasters・coldHarvest・agriculturalLandUse・foodProduction を直し、harvestWeather・climateZones を足した。ゴールデン（node.json）を更新した。
 8. §6の計測。
 
 ## 9. 参考
@@ -247,3 +374,29 @@ h = max(0, 1 − σ × z) ÷ m(σ)、ρ = 0.1:
 - [Pretty, Sustainable agriculture in the Middle Ages: the English manor（Agricultural History Review 1990）](https://julespretty.com/content/uploads/2024/06/1-Agric-Hist-Rev-1990.pdf)
 - [European-Scale Drought: Understanding Connections between Atmospheric Circulation and Meteorological Drought Indices（J. Climate 2015）](https://journals.ametsoc.org/view/journals/clim/28/2/jcli-d-14-00001.1.xml)
 - [Wheat yield loss attributable to heat waves, drought and water excess at the global, national and subnational scales（ERL 2017）](https://iopscience.iop.org/article/10.1088/1748-9326/aa723b/meta)
+- [Zhu ほか, Uncovering the Past and Future Climate Drivers of Wheat Yield Shocks in Europe With Machine Learning（Earth's Future 2021）](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020EF001815)
+- [Ben-Ari ほか, Causes and implications of the unforeseen 2016 extreme yield loss in the breadbasket of France（Nature Communications 2018）](https://www.nature.com/articles/s41467-018-04087-x)
+- [Nóia Júnior ほか, The extreme 2016 wheat yield failure in France（Global Change Biology 2023）](https://onlinelibrary.wiley.com/doi/10.1111/gcb.16662)
+- [Slavin, Market Failure during The Great Famine in England and Wales (1315-1317)](https://www.researchgate.net/publication/270843198_Market_Failure_during_The_Great_Famine_in_England_and_Wales_1315-1317)
+- [Farmers Weekly: Experts debate the causes of the lower wheat yields in 2012](https://www.fwi.co.uk/arable/experts-debate-the-causes-of-the-lower-wheat-yields-in-2012)
+- [UK Flour Millers: Wheat market](https://www.ukflourmillers.org/knowledge-hub/market-insights/wheat-market)
+- [Severe floods significantly reduce global rice yields（Science Advances 2025）](https://www.science.org/doi/10.1126/sciadv.adx7799)
+- [Intensifying rice production（補足資料）](https://digitalcommons.unl.edu/cgi/viewcontent.cgi?filename=0&article=2728&context=agronomyfacpub&type=additional)
+- [Schneider, Prices and production: agricultural supply response in fourteenth-century England（Economic History Review 2014）](https://onlinelibrary.wiley.com/doi/abs/10.1111/1468-0289.12012)
+- [Historia Agraria（弾力性の引用）](https://historiaagraria.com/ARTICULO/79/RHA79_martinez-gonzalez_jover-avella_tello.htm)
+- [Kelly と Ó Gráda, Change points and temporal dependence in reconstructions of annual temperature（arXiv 1411.5471）](https://arxiv.org/pdf/1411.5471)
+- [Deaton と Laroque, On the Behaviour of Commodity Prices（1992）](https://www.princeton.edu/~deaton/downloads/On_The_Behaviour_of_Commodity_Prices.pdf)
+- [d'Hôtel ほか, Why does on-farm storage fail to mitigate price volatility?（Agricultural Economics 2018）](https://agritrop.cirad.fr/585872/7/d'H-tel_et_al-2018-Agricultural_Economics.pdf)
+- [Kelly と Ó Gráda, The Economic Impact of the Little Ice Age（UCD 作業論文 WP10/14、2010）](https://www.ucd.ie/economics/t4media/WP10_14.pdf)
+- [Kates ほか, SCOPE 27 Climate Impact Assessment 14章（Parry の引用）](https://www.rwkates.org/pdfs/b1985.01_CH14.pdf)
+- [JNCC Report 319, The British Uplands: Dynamics of Change](https://data.jncc.gov.uk/data/35ee1457-11d5-4e03-a151-28cae856df5e/JNCC-Report-319-FINAL-WEB.pdf)
+- [Bergthorsson, Sensitivity of Icelandic agriculture to climatic variations（Climatic Change 1985）](https://link.springer.com/article/10.1007/BF00139444)
+- [Helldén, Little Ice Age desertification in Iceland?](https://lup.lub.lu.se/search/ws/files/5577378/626545.pdf)
+- [Vasey, A Quantitative Assessment of Buffers among Temperature Variations, Livestock, and the Human Population of Iceland, 1784 to 1900](https://link.springer.com/article/10.1023/A:1005686015776)
+- [Huhtamaa ほか, Crop yield responses to temperature fluctuations in 19th century Finland（Boreal Environment Research 2015）](https://researchportal.helsinki.fi/en/publications/crop-yield-responses-to-temperature-fluctuations-in-19th-century-/)
+- [Holopainen と Helama, Little Ice Age Farming in Finland（Human Ecology 2009）](https://link.springer.com/article/10.1007/s10745-009-9225-6)
+- [JIRCAS, An Early-Warning System Against Cool-Weather Damage in Rice Production](https://www.jircas.go.jp/en/publication/proceedings/2012/190)
+- [Projection of Paddy Rice Production in the Extent of Japan and Korea under Possible Fluctuation in Climate](https://cir.nii.ac.jp/crid/1390001204668187392?lang=en)
+- [日本自然災害学会（1993年の青森の冷害、NDL）](https://dl.ndl.go.jp/view/download/digidepo_10751304_po_ART0003294885.pdf?alternativeNo=&contentNo=1)
+- [Peng ほか編, Climate Change and Rice（Horie）](https://edepot.wur.nl/215996)
+- [Cruz ほか, Avoiding damage and achieving cold tolerance in rice plants（Food and Energy Security 2013）](https://onlinelibrary.wiley.com/doi/full/10.1002/fes3.25)

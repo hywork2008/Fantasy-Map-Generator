@@ -31,6 +31,7 @@ vi.mock("../economyContext", () => ({
   getFarmLaborRequired: vi.fn(() => new Float32Array()),
   getFoodPotential: vi.fn(() => new Float32Array()),
   getCropLaborCoverage: vi.fn(() => new Float32Array()),
+  getHarvestWeatherFactor: vi.fn(() => new Float32Array()),
   getRuralFoodCapacity: vi.fn(() => new Float32Array()),
   getRuralHouseholdFoodStock: vi.fn(() => new Float32Array()),
   setRuralHouseholdFoodStock: vi.fn()
@@ -52,6 +53,7 @@ import {
   getFarmLaborRequired,
   getFoodPotential,
   getGoods,
+  getHarvestWeatherFactor,
   getIrrigatedArea,
   getIrrigationDeliveredWater,
   getMarketCellColumn,
@@ -223,6 +225,38 @@ describe("FoodProduction", () => {
     expect(ledger.unsoldHarvest).toBeCloseTo(0, 3);
     // The larder starts at a year's food and takes the quarter's 2150 on top.
     expect(ruralHouseholdFoodStock[0]).toBeCloseTo(10000 * RURAL_NEED + 2150, 0);
+  });
+
+  it("scales the year's field harvest by the cell's harvest weather factor", () => {
+    mockWorldContext = {
+      populationRate: 1000,
+      urbanization: 1,
+      pack: {
+        cells: {
+          i: new Uint16Array([0, 1]),
+          h: new Uint8Array([25, 25]),
+          pop: new Float32Array([10, 0]),
+          capacity: new Float32Array([20, 0]),
+          maleAdults: new Float32Array([1, 0]),
+          femaleAdults: new Float32Array([1, 0])
+        },
+        burgs: []
+      },
+      markets: [{ i: 1, goods: {} }]
+    };
+    vi.mocked(getWorldContext).mockReturnValue(mockWorldContext);
+    vi.mocked(getMarkets).mockReturnValue(mockWorldContext.markets);
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1, 1]));
+    vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10, 0]));
+    vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10, 0]));
+    vi.mocked(getFarmLaborRequired).mockReturnValue(new Float32Array([4, 0]));
+    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([8600, 0]));
+    vi.mocked(getHarvestWeatherFactor).mockReturnValue(new Float32Array([0.5, 1]));
+
+    FoodProduction.generateQuarterlyLedger(0);
+
+    // Half of the normal quarter's 2150 (docs/plan/harvest-weather-variability.md §4.4).
+    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(10000 * RURAL_NEED + 1075, 0);
   });
 
   it("keeps the parish's unsold tithe grain in its barn up to a year of tithe and gives the rest as alms", () => {

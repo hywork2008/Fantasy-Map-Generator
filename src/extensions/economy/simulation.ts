@@ -2249,7 +2249,7 @@ function register(api: SimulationExtensionAPI): () => void {
     }
   });
 
-  registerEconomyTickSystem("economy.annualAgTech", (context, writer) => {
+  registerEconomyTickSystem("economy.annualAgTech", (_context, writer) => {
     // Must run before updateAnnualAgriculture() so this year's Tools investment feeds
     // this year's yieldPerArea/farmLaborRequired recompute, not next year's
     // (docs/plan/rural-agtech-investment.md §3.5). Industrial tech runs right after so
@@ -2279,12 +2279,10 @@ function register(api: SimulationExtensionAPI): () => void {
     // (docs/plan/electric-power-and-telegraph.md §3.10, docs/plan/natural-gas-lng-power-
     // generation.md §3.10).
     PowerGridInvestment.settleAnnual();
-    // Rolls this year's per-State drought/heatwave severity and writes climateFoodStress —
-    // must run before updateAnnualAgriculture() so this year's dryness feeds this year's
-    // harvest, not next year's (unlike Dam/Levee's floodProtectionByCell, which the comment on
-    // Dams.settleAnnual() below explains is allowed to lag a year).
-    // docs/plan/climate-disaster-drought.md §3.1.
-    ClimateDisasters.settleAnnual(context.rng);
+    // Draws this year's harvest weather per climate zone and writes each cell's harvest factor —
+    // must run before the year's harvests so this year's weather feeds this year's harvest
+    // (docs/plan/harvest-weather-variability.md §4.3).
+    ClimateDisasters.settleAnnual();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation

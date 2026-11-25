@@ -8,6 +8,7 @@ import {
   getCultivatedArea,
   getFoodPotential,
   getGoods,
+  getHarvestWeatherFactor,
   getMarketCellColumn,
   getMarkets,
   getRuralFoodCapacity,
@@ -605,6 +606,8 @@ export class FoodProductionModule {
     const foodPotential = getFoodPotential();
     const ruralFoodCapacity = getRuralFoodCapacity();
     const cropLaborCoverage = getCropLaborCoverage();
+    // This year's weather (docs/plan/harvest-weather-variability.md §4.4); older saves read as a normal year.
+    const harvestWeather = getHarvestWeatherFactor();
     this.seedRuralHouseholdFoodStock(false);
     const ruralHouseholdFoodStock = getRuralHouseholdFoodStock();
     const hasAgriculturalLandUse =
@@ -655,7 +658,8 @@ export class FoodProductionModule {
           // (docs/plan/farm-labour-calibration.md §3 proposal 4). Older saves read as fully worked.
           const laborCoverage =
             cropLaborCoverage.length === pack.cells.i.length ? minmax(cropLaborCoverage[cellId] ?? 1, 0, 1) : 1;
-          annualHarvest = foodPotential[cellId] * landCoverage * laborCoverage;
+          const weather = harvestWeather.length === pack.cells.i.length ? Math.max(0, harvestWeather[cellId] ?? 1) : 1;
+          annualHarvest = foodPotential[cellId] * landCoverage * laborCoverage * weather;
         } else {
           // Compatibility path for tests and maps created before the agricultural
           // columns exist. New economy generation always takes the land-use path.
