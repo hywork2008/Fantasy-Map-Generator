@@ -12,9 +12,14 @@ export function getRuralNeedLots(ration: GrainRation): number {
   return (ration.ruralNeedKg * GROSS_FOOD_NEED) / LEGACY_NEED_KG;
 }
 
-/** A town person's grain a year in lots. */
+/** A town person's grain eaten a year in lots. */
 export function getTownNeedLots(ration: GrainRation): number {
   return (ration.townNeedKg * GROSS_FOOD_NEED) / LEGACY_NEED_KG;
+}
+
+/** A town person's grain a year in lots, the brewers' ale included: what feeding a town takes. */
+export function getTownGrainLots(ration: GrainRation): number {
+  return ((ration.townNeedKg + ration.townAleGrainKg) * GROSS_FOOD_NEED) / LEGACY_NEED_KG;
 }
 
 /** Grains and other durable staples remain usable for roughly one season in transit. */

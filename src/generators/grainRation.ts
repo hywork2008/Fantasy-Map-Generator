@@ -21,16 +21,23 @@ export const HISTORICAL_RURAL_GRAIN_NEED_KG =
 /** About 242 kg: all food as grain, bread only. */
 export const HISTORICAL_TOWN_FULL_GRAIN_NEED_KG = (FULL_GRAIN_KG * (1 - ALE_SHARE_OF_GRAIN_KCAL)) / BREAD_RETENTION;
 
+/** About 72 kg: a tenth of the grain calories drunk as ale, as in the country household's ration. */
+export const HISTORICAL_TOWN_ALE_GRAIN_KG = (FULL_GRAIN_KG * ALE_SHARE_OF_GRAIN_KCAL) / ALE_RETENTION;
+
 export function resolveGrainRation(townGrainDietShare: number): GrainRation {
   return {
     ruralNeedKg: HISTORICAL_RURAL_GRAIN_NEED_KG,
-    townNeedKg: HISTORICAL_TOWN_FULL_GRAIN_NEED_KG * townGrainDietShare
+    townNeedKg: HISTORICAL_TOWN_FULL_GRAIN_NEED_KG * townGrainDietShare,
+    townAleGrainKg: HISTORICAL_TOWN_ALE_GRAIN_KG
   };
 }
 
-/** Town eaters as country eaters at a grain diet share of 1, for sizing fields. */
+/**
+ * A town person's grain, the brewers' ale included, against a country person's at a grain diet
+ * share of 1: for the fields and the towns the land can feed (grain-ration-1300.md §3.1).
+ */
 export function getTownRationRatio(ration: GrainRation): number {
-  return ration.ruralNeedKg > 0 ? ration.townNeedKg / ration.ruralNeedKg : 1;
+  return ration.ruralNeedKg > 0 ? (ration.townNeedKg + ration.townAleGrainKg) / ration.ruralNeedKg : 1;
 }
 
 let cached: { stored: string | null; ration: GrainRation } | undefined;

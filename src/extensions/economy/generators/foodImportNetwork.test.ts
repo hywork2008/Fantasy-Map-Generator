@@ -4,7 +4,7 @@ import type { WorldContext } from "../../hostCore";
 import { buildLandRouteGraph, buildSeaRouteGraph, findLandRouteDistance, findSeaRouteDistance } from "../../hostCore";
 import { getGoods, getMarkets } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { getTownNeedLots } from "./foodConstants";
+import { getTownGrainLots } from "./foodConstants";
 import { getFoodImportAttempts, resolveFoodImportNetwork } from "./foodImportNetwork";
 import { Markets } from "./markets-generator";
 import { calculateRouteDurationFromDistances } from "./tradeRouteDuration";
@@ -263,7 +263,7 @@ describe("resolveFoodImportNetwork", () => {
     expect(flows[0]).toMatchObject({ fromMarketId: 1, toMarketId: 2, travelDays: 10 });
     expect(flows[0].volume).toBeGreaterThan(50);
     expect(importer.foodLedger.satisfiedImport).toBeCloseTo(50, 1);
-    const bonus = (50 * 4) / getTownNeedLots(getGrainRation()) / 100;
+    const bonus = (50 * 4) / getTownGrainLots(getGrainRation()) / 100;
     expect(importer.foodLedger.importCapacityBonus).toBeCloseTo(bonus, 3);
     expect(world.pack.burgs[1].demographics?.effectiveCapacity).toBe(10);
     expect(world.pack.burgs[2].demographics?.effectiveCapacity).toBeCloseTo(20 + bonus, 3);

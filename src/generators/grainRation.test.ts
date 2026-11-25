@@ -7,7 +7,9 @@ describe("grain ration (docs/plan/grain-ration-1300.md §3.1)", () => {
     const ration = resolveGrainRation(0.75);
     expect(ration.ruralNeedKg).toBeCloseTo(313.3, 1);
     expect(ration.townNeedKg).toBeCloseTo(181.3, 1);
-    expect(getTownRationRatio(ration)).toBeCloseTo(181.28 / 313.32, 3);
+    expect(ration.townAleGrainKg).toBeCloseTo(71.6, 1);
+    // Town bread and the brewers' ale against the country ration: about 0.81.
+    expect(getTownRationRatio(ration)).toBeCloseTo((181.28 + 71.62) / 313.32, 3);
   });
 
   it("sizes fields on the net harvest without taking the seed off again", () => {

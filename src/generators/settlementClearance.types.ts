@@ -7,8 +7,10 @@ import type { LandUseProfile } from "../types/landUse";
 export type GrainRation = {
   /** A country person's grain at a grain diet share of 1, the household's ale included. */
   readonly ruralNeedKg: number;
-  /** A town person's grain; the towns' ale is the brewers' grain, counted apart. */
+  /** A town person's grain eaten; the towns' ale is the brewers' grain, counted apart. */
   readonly townNeedKg: number;
+  /** The brewers' grain for a town person's ale, for the fields and the towns the land can feed. */
+  readonly townAleGrainKg: number;
 };
 
 export interface ClearanceCellInput {

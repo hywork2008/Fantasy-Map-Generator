@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
 import type { PackedGraph } from "../../hostTypes";
 
 vi.mock("../economyContext", () => ({
@@ -57,6 +58,9 @@ function makeMarket(id: number, importCapacityBonus = 0): Market {
     }
   } as Market;
 }
+
+/** A town person takes this share of a country eater's grain (bread and the brewers' ale). */
+const TOWN_RATIO = getTownRationRatio(getGrainRation());
 
 describe("hinterlandSurplusUrbanPoints", () => {
   it("converts rural food leftover into urban points, ignoring water cells", () => {
@@ -141,9 +145,10 @@ describe("reconcileUrbanCapacityFromFood", () => {
     vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([50]));
     vi.mocked(getCropLaborCoverage).mockReturnValue(new Float32Array([0.8]));
 
-    // 60 × 50% of the land × 80% of its work = 24 grown, less the 10 rural residents' grain.
+    // 60 × 50% of the land × 80% of its work = 24 grown, less the 10 rural residents' grain,
+    // feeds 14 country eaters' worth of town people.
     expect(reconcileUrbanCapacityFromFood()).toBe(true);
-    expect(world.pack.burgs[1]!.demographics!.capacity).toBeCloseTo(14, 3);
+    expect(world.pack.burgs[1]!.demographics!.capacity).toBeCloseTo(14 / TOWN_RATIO, 2);
   });
 
   it("gives an AgTech-rich hinterland a higher urban cap than a poor one", () => {
@@ -186,7 +191,7 @@ describe("reconcileUrbanCapacityFromFood", () => {
     const rich = world.pack.burgs[1]!.demographics!.capacity;
     const poor = world.pack.burgs[2]!.demographics!.capacity;
     expect(rich).toBeGreaterThan(poor);
-    expect(rich).toBe(20);
+    expect(rich).toBeCloseTo(20 / TOWN_RATIO, 2);
     expect(poor).toBe(5);
   });
 
@@ -243,7 +248,7 @@ describe("reconcileUrbanCapacityFromFood", () => {
 
     reconcileUrbanCapacityFromFood();
 
-    expect(world.pack.burgs[1]!.demographics!.capacity).toBe(10);
-    expect(world.pack.burgs[2]!.demographics!.capacity).toBe(30);
+    expect(world.pack.burgs[1]!.demographics!.capacity).toBeCloseTo(10 / TOWN_RATIO, 2);
+    expect(world.pack.burgs[2]!.demographics!.capacity).toBeCloseTo(30 / TOWN_RATIO, 2);
   });
 });
