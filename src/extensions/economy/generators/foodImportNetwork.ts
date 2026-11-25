@@ -1,3 +1,4 @@
+import { getGrainRation } from "../../../generators/grainRation";
 import {
   buildLandRouteGraph,
   buildSeaRouteGraph,
@@ -14,7 +15,7 @@ import {
   recordGranaryShipmentArrival,
   syncStapleFoodMarketStock
 } from "./foodCoLoad";
-import { FOOD_SPOILAGE_HALF_LIFE_DAYS, GROSS_FOOD_NEED } from "./foodConstants";
+import { FOOD_SPOILAGE_HALF_LIFE_DAYS, getTownNeedLots } from "./foodConstants";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { applyHeatingCapacityBonus } from "./heating";
 import { customerBuyPrice } from "./marketPricing";
@@ -373,7 +374,7 @@ function applyImportCapacity(market: Market, satisfiedImport: number, worldConte
   // Food ledgers operate in actual people per quarter, while burg capacity is an annual
   // population-point limit. Annualize the delivered staple ration before converting units.
   const peoplePerPoint = Math.max(1, (worldContext.populationRate ?? 1) * (worldContext.urbanization ?? 1));
-  const capacityBonus = (satisfiedImport * QUARTERS_PER_YEAR) / GROSS_FOOD_NEED / peoplePerPoint;
+  const capacityBonus = (satisfiedImport * QUARTERS_PER_YEAR) / getTownNeedLots(getGrainRation()) / peoplePerPoint;
   ledger.importCapacityBonus = rn(capacityBonus, 3);
 
   const marketBurgs = worldContext.pack.burgs.filter(

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getGrainRation } from "../../../generators/grainRation";
 import type { WorldContext } from "../../hostCore";
 import { buildLandRouteGraph, buildSeaRouteGraph, findLandRouteDistance, findSeaRouteDistance } from "../../hostCore";
 import { getGoods, getMarkets } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
+import { getTownNeedLots } from "./foodConstants";
 import { getFoodImportAttempts, resolveFoodImportNetwork } from "./foodImportNetwork";
 import { Markets } from "./markets-generator";
 import { calculateRouteDurationFromDistances } from "./tradeRouteDuration";
@@ -261,9 +263,10 @@ describe("resolveFoodImportNetwork", () => {
     expect(flows[0]).toMatchObject({ fromMarketId: 1, toMarketId: 2, travelDays: 10 });
     expect(flows[0].volume).toBeGreaterThan(50);
     expect(importer.foodLedger.satisfiedImport).toBeCloseTo(50, 1);
-    expect(importer.foodLedger.importCapacityBonus).toBeCloseTo((50 * 4) / 0.43 / 100, 3);
+    const bonus = (50 * 4) / getTownNeedLots(getGrainRation()) / 100;
+    expect(importer.foodLedger.importCapacityBonus).toBeCloseTo(bonus, 3);
     expect(world.pack.burgs[1].demographics?.effectiveCapacity).toBe(10);
-    expect(world.pack.burgs[2].demographics?.effectiveCapacity).toBeCloseTo(20 + (50 * 4) / 0.43 / 100, 3);
+    expect(world.pack.burgs[2].demographics?.effectiveCapacity).toBeCloseTo(20 + bonus, 3);
   });
 
   it("never pays more than the importer holds when the crop's own lots cost more than the average", () => {

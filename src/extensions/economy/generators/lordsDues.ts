@@ -6,11 +6,14 @@
  *   Each cell's part, by rural population, goes to the holdings with shares in that cell by their
  *   basis points; the crown's share and any land no holding covers go to the state. A state with no
  *   holding ledger pays its province lord (its church in a theocracy, its towns in a commune).
- * - Tithe: a tenth of the value of the grain harvest (the families' own store and what they offer the
- *   market, at the farmgate price) to the market's parish purse, spent in its centre town like a lord's
- *   household. Only the great tithe of grain is counted.
+ * - Tithe: a tenth of the grain harvest to the market's parish purse, spent in its centre town like a
+ *   lord's household. Only the great tithe of grain is counted. In kind (`harvestTithePayment`, the
+ *   default), the tenth is set aside from each harvest before the families store or sell it
+ *   (foodProduction.ts); the market buys it with the families' grain and the parish purse takes its
+ *   part of the price (`creditTitheGrainSale`). In cash, the families pay a tenth of the harvest's
+ *   value (their own store and what they offer the market, at the farmgate price) from their purse.
  *
- * Both are paid out of the rural purse, tithe first; what the purse cannot pay is not owed later.
+ * Money dues are paid out of the rural purse, tithe first; what the purse cannot pay is not owed later.
  * A market's dues build up only while a dues setting is on, so with both off nothing changes.
  */
 
@@ -20,7 +23,7 @@ import { rn } from "../../hostUtils";
 import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
-import { debitRuralHouseholdWealth } from "./householdWealth";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
 
@@ -45,9 +48,48 @@ export function getLastLordsDues(): LordsDuesResult | null {
   return lastDues;
 }
 
-/** Adds this period's grain harvest value to the market's tithe base. */
+/** Whether the tithe is set aside as grain from the harvest. */
+export function isTitheInKind(): boolean {
+  const settings = getMarketSettings();
+  return settings.harvestTithe === "on" && settings.harvestTithePayment === "kind";
+}
+
+/** Tithe grain sold since the last settlement: [value at the farmgate price, price paid now]. */
+let titheInKind: [number, number] = [0, 0];
+
+/**
+ * The parish's part of a harvest the market bought: `due` is the tithe grain's value at the farmgate
+ * price, `paid` the part of it the market paid now (the rest stays on the market's grain credit).
+ */
+export function creditTitheGrainSale(market: Market, due: number, paid: number): void {
+  if (due > 0) titheInKind[0] = rn(titheInKind[0] + due, 2);
+  if (!(paid > 0)) return;
+  titheInKind[1] = rn(titheInKind[1] + paid, 2);
+  const purses = getLordPurses();
+  purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + paid, 2);
+}
+
+/**
+ * Repays `repay` of the market's grain credit: the parish's part, by its share of what is owed, to
+ * the parish purse, the rest to the farm families.
+ */
+export function repayRuralGrainPayable(market: Market, repay: number): void {
+  const treasury = market.marketTreasury;
+  if (!treasury || !(repay > 0)) return;
+  const owed = Math.max(0, treasury.ruralGrainPayable);
+  const titheOwed = Math.min(Math.max(0, treasury.titheGrainPayable ?? 0), owed);
+  const toParish = owed > 0 ? rn(Math.min(titheOwed, (repay * titheOwed) / owed), 2) : 0;
+  treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
+  if (treasury.titheGrainPayable !== undefined) treasury.titheGrainPayable = rn(titheOwed - toParish, 2);
+  if (toParish > 0) creditTitheGrainSale(market, 0, toParish);
+  creditRuralHouseholdWealth(market, rn(repay - toParish, 2));
+}
+
+/** Adds this period's grain harvest value to the market's tithe base (the tithe in cash). */
 export function accrueHarvestTithe(market: Market, harvestValue: number): void {
-  if (getMarketSettings().harvestTithe !== "on" || !market.foodLedger || !(harvestValue > 0)) return;
+  const settings = getMarketSettings();
+  if (settings.harvestTithe !== "on" || settings.harvestTithePayment !== "cash") return;
+  if (!market.foodLedger || !(harvestValue > 0)) return;
   const accrual = market.foodLedger.lordsDuesAccrual ?? [0, 0];
   accrual[1] = rn(accrual[1] + harvestValue, 2);
   market.foodLedger.lordsDuesAccrual = accrual;
@@ -120,7 +162,8 @@ function ruralCellsByMarket(): Map<number, { cellId: number; stateId: number; po
 /** One month's rent and tithe from every market's farm families. Money only moves. */
 export function settleLordsDues(): LordsDuesResult {
   const settings = getMarketSettings();
-  const result: LordsDuesResult = { rent: 0, tithe: 0, rentDue: 0, titheDue: 0 };
+  const result: LordsDuesResult = { rent: 0, tithe: titheInKind[1], rentDue: 0, titheDue: titheInKind[0] };
+  titheInKind = [0, 0];
   lastDues = result;
   const markets = getMarkets().filter(market => market.foodLedger?.lordsDuesAccrual);
   if (!markets.length) return result;
@@ -136,7 +179,10 @@ export function settleLordsDues(): LordsDuesResult {
     const total = cells?.reduce((sum, cell) => sum + cell.points, 0) ?? 0;
     if (!cells || !(total > 0)) continue;
 
-    const titheDue = settings.harvestTithe === "on" ? rn(harvest * HARVEST_TITHE_SHARE, 2) : 0;
+    const titheDue =
+      settings.harvestTithe === "on" && settings.harvestTithePayment === "cash"
+        ? rn(harvest * HARVEST_TITHE_SHARE, 2)
+        : 0;
     const rentDue = rn(income * settings.lordsRentIncomeShare, 2);
     result.titheDue += titheDue;
     result.rentDue += rentDue;

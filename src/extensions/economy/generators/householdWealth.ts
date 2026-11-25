@@ -31,6 +31,7 @@ import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { getHarvestCashReserve } from "./harvestCashReserve";
 import { getBurgAverageMonthlyFuelCost } from "./heating";
+import { repayRuralGrainPayable } from "./lordsDues";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import {
@@ -662,9 +663,8 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
       ? rn(Math.min(Math.max(0, treasury.balance), Math.max(0, treasury.ruralGrainPayable)), 2)
       : 0;
     if (repay > 0) {
-      treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
       treasury.balance = rn(treasury.balance - repay, 2);
-      creditRuralHouseholdWealth(market, repay);
+      repayRuralGrainPayable(market, repay);
       paid = rn(paid + repay, 2);
     }
     // And for the hay it bought on credit, from cash the Fodder sales alone did not repay (army orders).

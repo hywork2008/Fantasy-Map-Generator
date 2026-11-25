@@ -1,5 +1,6 @@
 /** One physical pasture/hay budget per cell; farmers and the army share real Fodder market stock. */
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "../context/agriculture";
@@ -17,7 +18,7 @@ import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getRuralNeedLots } from "./foodConstants";
 import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
@@ -478,10 +479,11 @@ function feedOwnGrain(
   const cells = getWorldContext().pack.cells;
   const rate = Math.max(1, getWorldContext().populationRate || 1);
   let changed = false;
+  const ruralNeedLots = getRuralNeedLots(getGrainRation());
   for (const entry of short) {
     if (!(entry.kg > 0) || entry.cell >= stock.length) continue;
     const reserve =
-      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * GROSS_FOOD_NEED * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
+      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * ruralNeedLots * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
     const units = Math.min(Math.max(0, stock[entry.cell] - reserve), entry.kg / hayKgPerUnit);
     if (!(units > 0)) continue;
     stock[entry.cell] -= units;

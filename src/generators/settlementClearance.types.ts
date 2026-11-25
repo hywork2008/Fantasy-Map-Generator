@@ -1,5 +1,16 @@
 import type { LandUseProfile } from "../types/landUse";
 
+/**
+ * Grain a person needs a year, in kg of net harvest: seed is already off the yield, and storage
+ * losses are the stores' own spoilage (docs/plan/grain-ration-1300.md §3.1).
+ */
+export type GrainRation = {
+  /** A country person's grain at a grain diet share of 1, the household's ale included. */
+  readonly ruralNeedKg: number;
+  /** A town person's grain; the towns' ale is the brewers' grain, counted apart. */
+  readonly townNeedKg: number;
+};
+
 export interface ClearanceCellInput {
   polygon?: [number, number][];
   temperature?: number;

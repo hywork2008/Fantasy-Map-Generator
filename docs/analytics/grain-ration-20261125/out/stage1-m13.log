@@ -1,0 +1,53 @@
+(node:52589) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Failed to acquire 0.01 units of Potash from market for production of Soap
+Failed to acquire 0.41 units of Gemstones from market for production of Jewelry
+{
+ "advanceMonths": 13,
+ "townShare": 0.75,
+ "ruralBaseKg": 313.31862745098044,
+ "townBaseKg": 241.70294117647057,
+ "ruralPeople": 8984459,
+ "townPeople": 1356791,
+ "ruralGrainShare": 0.7251896537952219,
+ "kgPerHead": {
+  "legacy": 152.24905361867602,
+  "new": 221.18824930275574,
+  "harvest": 165.1919365322795,
+  "ruralNew": 227.21542696877063,
+  "townNew": 181.27720588235292
+ },
+ "needTonnes": {
+  "legacy": 1574445,
+  "new": 2287363,
+  "harvestNow": 1708291
+ },
+ "fieldsHa": {
+  "ceiling": 280611662,
+  "now": 12021393,
+  "newWanted": 17558804,
+  "newWithinLand": 17507132,
+  "nowShareOfCeiling": 0.042839962160193354,
+  "newShareOfCeiling": 0.06238918063465961
+ },
+ "landShort": {
+  "cells": 3,
+  "peopleInThoseCells": 25993,
+  "tonnes": 6337,
+  "shareOfNewNeed": 0.0027704775727296843
+ },
+ "labour": {
+  "adults": 4101712,
+  "fieldAdultsNow": 2955746,
+  "fieldAdultsNew": 4112744,
+  "nowShare": 0.7206126754401287,
+  "newShare": 1.0026896340278146,
+  "overCells": 1144,
+  "peopleInOverCells": 4212174
+ },
+ "markets": {
+  "count": 28,
+  "shortOfLand": 0,
+  "shortTonnes": 0
+ }
+}

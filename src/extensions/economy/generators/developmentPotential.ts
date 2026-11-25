@@ -1,3 +1,4 @@
+import { getGrainRation } from "../../../generators/grainRation";
 import { isInitialLandUsePending, resolveStaticLandUseInputs } from "../../../generators/landUse";
 import { type ClearanceCellInput, requiredFieldAreaHectares } from "../../../generators/settlementClearance";
 import { markRepairAtVersion } from "../../../simulation/loadRepairs";
@@ -549,6 +550,7 @@ export class DevelopmentPotentialModule {
       getHusbandryWorkers(),
       getHouseholdTextileWorkers()
     ];
+    const ration = getGrainRation();
     for (const input of resolveStaticLandUseInputs(world)) {
       const settings =
         world.pack.burgs?.[world.pack.cells.burg?.[input.id] ?? 0]?.landUseSettings ??
@@ -567,7 +569,7 @@ export class DevelopmentPotentialModule {
         previous?.allocatedAreaHa ?? 0,
         Math.min(
           input.cultivableAreaHa,
-          requiredFieldAreaHectares(staplePeople, input.yieldKgPerSownHa, input.annualSownShare) *
+          requiredFieldAreaHectares(staplePeople, input.yieldKgPerSownHa, input.annualSownShare, ration) *
             (input.subsistenceReserve ?? 1.1)
         )
       );

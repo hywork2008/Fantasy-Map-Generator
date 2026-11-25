@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
+import { getGrainRation } from "../../../generators/grainRation";
+import { setMarketSettings } from "../../../simulation/marketSettings";
+import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
   DEFAULT_QUARTERLY_WEIGHTS,
   emptyFoodLedger,
@@ -9,6 +12,10 @@ import {
   RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS
 } from "./foodProduction";
 import type { Good } from "./goodsGeneratorTypes";
+
+/** A country person's and a town person's grain a year, in lots. */
+const RURAL_NEED = getRuralNeedLots(getGrainRation());
+const TOWN_NEED = getTownNeedLots(getGrainRation());
 
 // Mock economy context
 vi.mock("../economyContext", () => ({
@@ -60,6 +67,8 @@ describe("FoodProduction", () => {
   let ruralHouseholdFoodStock: Float32Array;
 
   beforeEach(() => {
+    // These cases measure the larders and the market's buying; the tithe in kind takes its tenth first.
+    setMarketSettings({ harvestTithe: "off" });
     vi.resetAllMocks();
     vi.mocked(getIrrigatedArea).mockReturnValue(new Float32Array());
     vi.mocked(getIrrigationDeliveredWater).mockReturnValue(new Float32Array());
@@ -115,26 +124,25 @@ describe("FoodProduction", () => {
     // Capacity = (20 + 10) * 1000 = 30,000
     // Saturation = 15,000 / 30,000 = 0.5
     // Cultivation = 0.25 + 0.75 * 0.5 = 0.625
-    // Annual Food Produced = 30,000 * 0.43 * 0.625 = 8062.5
-    // Quarter 0 Weight = 0.25 => Food Produced = 8062.5 * 0.25 = 2015.63 (rn to 2 decimal)
+    // Annual Food Produced = 30,000 * RURAL_NEED * 0.625, a quarter of it in quarter 0
 
-    // Rural Need = 15,000 * 0.43 = 6450 => Quarter Need = 1612.5
-    // Urban Population = 5 * 1000 = 5,000
-    // Urban Need = 5,000 * 0.43 = 2150 => Quarter Need = 537.5.
+    // Rural Need = 15,000 * RURAL_NEED a year, a quarter of it this quarter.
+    // Urban Population = 5 * 1000 = 5,000, needing 5,000 * TOWN_NEED a year.
     // Rural households retain their own annual provisions, so Market stock is
-    // sized for urban demand only: 12-month cap plus this quarter's need = 2687.5,
-    // 3-month export reserve = 537.5 (no intake history yet), and 6-month import target = 1075.
+    // sized for urban demand only: 12-month cap plus this quarter's need,
+    // 3-month export reserve = the urban quarter (no intake history yet), and a 6-month import target.
 
-    // The ledger starts empty and the whole 2015.63 fits under the cap, leaving
-    // 1478.13 exportable Grain and nothing heaped as overflow.
-
-    expect(market1.foodLedger.ruralNeed).toBeCloseTo(1612.5, 1);
-    expect(market1.foodLedger.urbanNeed).toBeCloseTo(537.5, 1);
-    expect(market1.foodLedger.exportable).toBeCloseTo(1478.13, 0);
+    // The ledger starts empty and buys the quarter's harvest up to the cap, leaving all but the
+    // export reserve exportable and nothing heaped as overflow.
+    const urbanQuarter = (5000 * TOWN_NEED) / 4;
+    const bought = Math.min((30000 * RURAL_NEED * 0.625) / 4, 5000 * TOWN_NEED + urbanQuarter);
+    expect(market1.foodLedger.ruralNeed).toBeCloseTo((15000 * RURAL_NEED) / 4, 1);
+    expect(market1.foodLedger.urbanNeed).toBeCloseTo(urbanQuarter, 1);
+    expect(market1.foodLedger.exportable).toBeCloseTo(bought - urbanQuarter, 0);
     expect(market1.foodLedger.importNeed).toBe(0);
 
-    // The quarter's production lands entirely in the newest bucket; older buckets stay empty.
-    expect(market1.foodLedger.foodStockAge0).toBeCloseTo(2015.63, 0);
+    // The quarter's purchase lands entirely in the newest bucket; older buckets stay empty.
+    expect(market1.foodLedger.foodStockAge0).toBeCloseTo(bought, 0);
     expect(market1.foodLedger.foodStockAge1).toBe(0);
     expect(market1.foodLedger.foodStockAge2).toBe(0);
     expect(market1.foodLedger.storageOverflow).toBe(0);
@@ -147,20 +155,21 @@ describe("FoodProduction", () => {
 
   it("does not count the brewers' grain as the eaters' stock when sizing imports", () => {
     vi.mocked(getAleDemandSnapshot).mockReturnValue({
-      baselineDemand: 300,
+      baselineDemand: 500,
       waterSafetyDemand: 0,
-      monthlyDemand: 300,
+      monthlyDemand: 500,
       drinkingWaterRisk: 0
     });
 
     FoodProduction.generateQuarterlyLedger(0);
 
-    // Market 1 holds the quarter's 2015.63 and keeps 537.5 back from export. The brewers' six
-    // months (1,800) would take all 1478.13 exportable, so only 537.5 is the eaters', short of
-    // their six-month target of 1075.
+    // Market 1 holds the quarter's harvest and keeps the urban quarter back from export. The
+    // brewers' six months (3,000) would take all that is exportable, so only the urban quarter is
+    // the eaters', a quarter short of their six-month target.
+    const urbanQuarter = (5000 * TOWN_NEED) / 4;
     const ledger = mockWorldContext.pack.markets[0].foodLedger;
-    expect(ledger.exportable).toBeCloseTo(1478.13, 0);
-    expect(ledger.importNeed).toBeCloseTo(537.5, 0);
+    expect(ledger.exportable).toBeCloseTo((30000 * RURAL_NEED * 0.625) / 4 - urbanQuarter, 0);
+    expect(ledger.importNeed).toBeCloseTo(urbanQuarter, 0);
   });
 
   it("adds harvest monthly while retaining the legacy three-month ageing bands", () => {
@@ -212,7 +221,88 @@ describe("FoodProduction", () => {
     const ledger = mockWorldContext.markets[0].foodLedger;
     expect(ledger.foodProduced).toBe(0);
     expect(ledger.unsoldHarvest).toBeCloseTo(0, 3);
-    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(4300 + 2150, 0);
+    // The larder starts at a year's food and takes the quarter's 2150 on top.
+    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(10000 * RURAL_NEED + 2150, 0);
+  });
+
+  it("keeps the parish's unsold tithe grain in its barn up to a year of tithe and gives the rest as alms", () => {
+    setMarketSettings({ harvestTithe: "on", harvestTithePayment: "kind" });
+    mockWorldContext = {
+      populationRate: 1,
+      urbanization: 1,
+      pack: {
+        cells: {
+          i: new Uint16Array([0]),
+          h: new Uint8Array([25]),
+          pop: new Float32Array([10]),
+          capacity: new Float32Array([20])
+        },
+        burgs: []
+      },
+      markets: [{ i: 1, goods: {}, foodLedger: { ...emptyFoodLedger(), parishGrainStore: { 0: 3 } } }]
+    };
+    ruralHouseholdFoodStock = new Float32Array([0]);
+    vi.mocked(getWorldContext).mockReturnValue(mockWorldContext);
+    vi.mocked(getMarkets).mockReturnValue(mockWorldContext.markets);
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([4]));
+
+    FoodProduction.generateQuarterlyLedger(0);
+
+    // The quarter's harvest is 1: the parish sets aside 0.1 and the larder takes 0.9 toward its year's target.
+    // With no town the market buys nothing; the barn keeps a year of tithe (0.1) of the parish's 3.1,
+    // and 3 goes to the short larder.
+    const ledger = mockWorldContext.markets[0].foodLedger;
+    expect(ledger.parishGrainStore).toEqual({ 0: 0.1 });
+    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(3.9, 4);
+    expect(ledger.unsoldHarvest).toBeCloseTo(0, 4);
+  });
+
+  it("buys this harvest before the parish's barn grain", () => {
+    setMarketSettings({ harvestTithe: "on", harvestTithePayment: "kind" });
+    const parishTitheByMonth = new Array(12).fill(0);
+    parishTitheByMonth[11] = 10;
+    mockWorldContext = {
+      populationRate: 1,
+      urbanization: 1,
+      pack: {
+        cells: {
+          i: new Uint16Array([0]),
+          h: new Uint8Array([25]),
+          pop: new Float32Array([10]),
+          capacity: new Float32Array([20])
+        },
+        burgs: []
+      },
+      markets: [
+        { i: 1, goods: {}, foodLedger: { ...emptyFoodLedger(), parishGrainStore: { 0: 2 }, parishTitheByMonth } }
+      ]
+    };
+    ruralHouseholdFoodStock = new Float32Array([4]);
+    vi.mocked(getWorldContext).mockReturnValue(mockWorldContext);
+    vi.mocked(getMarkets).mockReturnValue(mockWorldContext.markets);
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([20]));
+    vi.mocked(getAleDemandSnapshot).mockReturnValue({
+      baselineDemand: 0.1,
+      waterSafetyDemand: 0,
+      monthlyDemand: 0.1,
+      drinkingWaterRisk: 0
+    });
+
+    FoodProduction.generateQuarterlyLedger(0);
+
+    // The brewers' 1.5 is all the market may buy, and this harvest's offer (the 4.5 left after the
+    // larder tops up to a year, plus the 0.5 tithe) fills it: the barn's 2 stays whole, with the
+    // share of the new tithe the market did not take.
+    const offered = 5 - (10 * RURAL_NEED - 4);
+    const ledger = mockWorldContext.markets[0].foodLedger;
+    expect(ledger.foodProduced).toBeCloseTo(1.5, 2);
+    expect(ledger.parishGrainStore[0]).toBeCloseTo(2 + 0.5 * (1 - 1.5 / offered), 2);
   });
 
   it("retains harvest until rural household provisions are full, then wholesales only the surplus", () => {
@@ -236,17 +326,17 @@ describe("FoodProduction", () => {
     vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
     vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
-    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([20]));
+    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([40]));
 
     FoodProduction.generateQuarterlyLedger(0);
 
-    // Annual household target is 10 people × 0.43 = 4.3. The first quarter
-    // harvest is 5, so 0.3 refills the larder and 4.7 is offered to the Market. With no town it
-    // buys none; the barns keep up to one more year (4.3) and only 0.4 is lost.
-    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(8.6, 4);
+    // Annual household target is 10 people's year. The first quarter harvest is 10: part refills
+    // the larder and the rest is offered to the Market. With no town it buys none; the barns keep
+    // up to one more year and only what is above two years is lost.
+    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(20 * RURAL_NEED, 4);
     const ledger = mockWorldContext.markets[0].foodLedger;
     expect(ledger.foodProduced).toBe(0);
-    expect(ledger.unsoldHarvest).toBeCloseTo(0.4, 2);
+    expect(ledger.unsoldHarvest).toBeCloseTo(14 - 20 * RURAL_NEED, 2);
   });
 
   it("buys the brewers' grain on top of the eaters' and leaves it outside the export reserve", () => {
@@ -337,7 +427,7 @@ describe("FoodProduction", () => {
       },
       markets: [{ i: 1, goods: {} }]
     };
-    ruralHouseholdFoodStock = new Float32Array([8.6]);
+    ruralHouseholdFoodStock = new Float32Array([20 * RURAL_NEED]);
     vi.mocked(getWorldContext).mockReturnValue(mockWorldContext);
     vi.mocked(getMarkets).mockReturnValue(mockWorldContext.markets);
     vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
@@ -347,7 +437,10 @@ describe("FoodProduction", () => {
 
     FoodProduction.generateQuarterlyLedger(0);
 
-    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(8.6 - (4.3 * RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS * 3) / 12, 4);
+    expect(ruralHouseholdFoodStock[0]).toBeCloseTo(
+      20 * RURAL_NEED - (10 * RURAL_NEED * RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS * 3) / 12,
+      4
+    );
   });
 
   it("does not create anonymous Grain when no catalogued crop is viable", () => {

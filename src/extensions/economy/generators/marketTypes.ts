@@ -392,6 +392,8 @@ export interface MarketTreasury {
   balance: number;
   /** Aggregate unpaid farmgate debt owed to rural Grain producers when balance was insufficient. */
   ruralGrainPayable: number;
+  /** The parishes' tithe grain within `ruralGrainPayable`, repaid to the parish purse (lordsDues.ts). */
+  titheGrainPayable?: number;
   /** Farmgate cost of the harvest bought in each calendar month, last seen (index 0 = January; harvestCashReserve.ts). */
   farmgateCostByMonth?: number[];
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
@@ -557,6 +559,13 @@ export interface FoodLedger {
   storageOverflow: number;
   /** Rural surplus the market did not buy this period because it could neither hold nor sell it. */
   unsoldHarvest?: number;
+  /**
+   * The parish's tithe grain the market did not buy, kept in its barn and offered again with the next
+   * harvest, by crop good id (0 without a crop catalogue; lords-share.md §2.2).
+   */
+  parishGrainStore?: Record<number, number>;
+  /** The parish's new tithe grain of each calendar month, last seen; a year of it caps the barn. */
+  parishTitheByMonth?: number[];
   /** Physical, non-mixed crop lots. Aggregate fields above are a compatibility summary only. */
   stapleCropInventories?: Record<number, StapleCropInventory>;
   /** Consecutive quarters the rural population's food need went unmet by >=5%. Reset below 5%. */

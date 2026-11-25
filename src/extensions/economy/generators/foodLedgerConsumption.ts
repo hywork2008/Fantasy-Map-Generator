@@ -1,3 +1,4 @@
+import { getGrainRation } from "../../../generators/grainRation";
 import { pow } from "../../../simulation/deterministicMath";
 import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
@@ -14,12 +15,13 @@ import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { getHarvestBridgeReserve } from "./grainStorage";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
+import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
+import { repayRuralGrainPayable } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
@@ -84,8 +86,9 @@ export function getStaplePriceMultiplier(coverage: number, seasonal = 1): number
 }
 const DAYS_PER_YEAR = 365.2425;
 
+/** A town person's daily grain (towns and their lodgers). */
 function dailyNeedPerPerson(): number {
-  return GROSS_FOOD_NEED / DAYS_PER_YEAR;
+  return getTownNeedLots(getGrainRation()) / DAYS_PER_YEAR;
 }
 
 /** Draws up to `amount` from the ledger's stock, oldest bucket first. Returns the amount actually drawn. */
@@ -201,6 +204,7 @@ function drawRuralMonthlyNeed(
   let satisfied = 0;
   let needed = 0;
   let boughtFromMarket = 0;
+  const ruralNeedLots = getRuralNeedLots(getGrainRation());
 
   for (const cellId of cells.i) {
     if (marketCellColumn[cellId] !== marketId || cells.h[cellId] < 20) continue;
@@ -209,7 +213,7 @@ function drawRuralMonthlyNeed(
     const monthlyNeed =
       (Math.max(0, cells.pop[cellId] ?? 0) *
         populationRate *
-        GROSS_FOOD_NEED *
+        ruralNeedLots *
         getRuralGrainDietShare(cells, cellId, ruralFoodCapacity)) /
       12;
     needed += monthlyNeed;
@@ -446,7 +450,7 @@ function settleGrainPrice(
   // Brewers draw on the same stock, as the quarterly purchase counts them; grain sent to other
   // markets answers their prices, not this one's (docs/plan/staple-price-harvest-coverage.md §7).
   const annualDemand =
-    urbanPopulation * GROSS_FOOD_NEED +
+    urbanPopulation * getTownNeedLots(getGrainRation()) +
     Math.max(0, ledger.ruralMarketDraw ?? 0) +
     Math.max(0, ledger.brewingGrainDemand ?? 0);
   const month = ((simulationMonth - 1) % 12) + 1;
@@ -508,11 +512,11 @@ function settleUrbanRevenue(market: Market, revenue: number): void {
   };
 
   const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(treasury.ruralGrainPayable, revenue) : 0;
-  treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repayment, 2);
   treasury.balance = rn(treasury.balance + (revenue - repayment), 2);
   market.marketTreasury = treasury;
 
   // L2 Phase 2: repaying the rural IOU is the deferred half of the farmgate payment finally
-  // reaching farmers' own wallet (docs/plan/economy-coupling-audit.md).
-  creditRuralHouseholdWealth(market, repayment);
+  // reaching farmers' own wallet (docs/plan/economy-coupling-audit.md); the parish's tithe grain
+  // part goes to its purse.
+  repayRuralGrainPayable(market, repayment);
 }

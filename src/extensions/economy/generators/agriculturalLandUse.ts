@@ -3,6 +3,7 @@ import {
   getWetPrecipitationSuitability,
   isStapleCropAvailable
 } from "../../../data/stapleCrops";
+import { type GrainRation, getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
 import { commitLandUsePlan, resolveStaticLandUseInputs, usesFantasyForestDefaults } from "../../../generators/landUse";
 import {
   ANNUAL_SOWN_SHARE,
@@ -10,14 +11,12 @@ import {
   CLEARANCE_LABOUR_DAYS_PER_HECTARE,
   type ClearanceCellInput,
   calculateBuiltAreaHa,
-  EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK,
   FIELD_LABOUR_DAYS_PER_HECTARE,
   FIELD_WORK_DAYS_PER_ADULT,
   getFieldLabourFeasibility,
   getYieldScaledLabourMultiplier,
   planSettlementLandUse,
   resolveLandUseProfile,
-  STAPLE_NEED_KG_PER_PERSON_YEAR,
   requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
 } from "../../../generators/settlementClearance";
 import { pow } from "../../../simulation/deterministicMath";
@@ -34,7 +33,7 @@ import { type CultureType, DEFAULT_CULTURE_TYPE } from "../../hostTypes";
 import { getRuralFoodCapacity } from "../context/agriculture";
 import { getCropClimateBand, getRegionalCropShares } from "./cropAcreageShares";
 import { computeNaturalFloodRisk } from "./floodHazard";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getRuralNeedLots } from "./foodConstants";
 import type { Good, SoilType } from "./goods-generator";
 import { getRuralGrainDietShare, getWetPastoralDietShare } from "./ruralDiet";
 import {
@@ -48,7 +47,6 @@ import {
 export {
   ANNUAL_SOWN_SHARE,
   BASE_NET_YIELD_KG_PER_SOWN_HECTARE,
-  EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK,
   getYieldScaledLabourMultiplier,
   STAPLE_NEED_KG_PER_PERSON_YEAR
 } from "../../../generators/settlementClearance";
@@ -369,6 +367,7 @@ export function calculateAgriculturalLandProfile(
     ...conditions,
     climateByCell: conditions.climateByCell ?? createAgriculturalClimateReader(world, demandOptions.year)
   };
+  const ration = getGrainRation();
   const cells = world.pack.cells;
   const count = cells?.i?.length ?? 0;
   const cultivableArea = new Float32Array(count);
@@ -443,9 +442,9 @@ export function calculateAgriculturalLandProfile(
     );
     yieldPerArea[cellId] = yieldKgPerHa;
 
-    const supported = supportedPeople(area, yieldKgPerHa, effectiveSownShare);
+    const supported = supportedPeople(area, yieldKgPerHa, effectiveSownShare, ration);
     ruralFoodCapacity[cellId] = supported / populationRate;
-    foodPotential[cellId] = supported * GROSS_FOOD_NEED;
+    foodPotential[cellId] = supported * getRuralNeedLots(ration);
 
     const effectiveLaborDaysPerHectare = LABOUR_DAYS_PER_HECTARE * (1 - AGTECH_LABOR_SAVINGS_MAX * effectiveAgTech);
 
@@ -467,6 +466,7 @@ export function calculateAgriculturalLandProfile(
       cellId,
       populationRate,
       demandOptions.includeUrbanFoodDemand !== false,
+      getTownRationRatio(ration),
       getRuralGrainDietShare(
         {
           subsistenceNonAgriculturalCapacity: cells.subsistenceNonAgriculturalCapacity,
@@ -477,7 +477,7 @@ export function calculateAgriculturalLandProfile(
         ruralFoodCapacity
       )
     );
-    const requiredArea = requiredFieldAreaHectares(currentPeople, yieldKgPerHa, effectiveSownShare);
+    const requiredArea = requiredFieldAreaHectares(currentPeople, yieldKgPerHa, effectiveSownShare, ration);
     const ruralAdults = Math.max(0, cells.maleAdults?.[cellId] ?? 0) + Math.max(0, cells.femaleAdults?.[cellId] ?? 0);
     const reservedLaborExportPoints = getReservedLaborExportPoints(cells, cellId);
     const fourCourseLaborMultiplier = 1 - FOUR_COURSE_LABOR_SAVINGS_MAX * fourCourseRotation;
@@ -505,6 +505,7 @@ export function calculateAgriculturalLandProfile(
     labourLimitedFoodCapacity[cellId] =
       ruralFoodCapacity[cellId] *
       getFieldLabourFeasibility(yieldKgPerHa, {
+        ration,
         sownShare: effectiveSownShare,
         labourDaysPerHectare: effectiveLaborDaysPerHectare * fourCourseLaborMultiplier * Math.max(1, cycles),
         processingShare
@@ -575,10 +576,11 @@ export function calculateAgriculturalLandProfile(
 export function requiredFieldAreaHectares(
   people: number,
   yieldKgPerHa: number,
-  sownShare: number = ANNUAL_SOWN_SHARE
+  sownShare: number = ANNUAL_SOWN_SHARE,
+  ration: GrainRation = getGrainRation()
 ): number {
   // Compatibility: unavailable production is diagnosed in the shared planner.
-  const area = sharedRequiredFieldAreaHectares(people, yieldKgPerHa, sownShare);
+  const area = sharedRequiredFieldAreaHectares(people, yieldKgPerHa, sownShare, ration);
   return Number.isFinite(area) ? area : 0;
 }
 
@@ -637,6 +639,7 @@ export function reconcileForestClearanceForAgriculture(
     ...conditions,
     climateByCell: conditions.climateByCell ?? createAgriculturalClimateReader(world, demandOptions.year)
   };
+  const ration = getGrainRation();
   const cells = world.pack.cells;
   const previous = world.pack.landUse;
   const year = demandOptions.year ?? previous?.year ?? 0;
@@ -697,10 +700,14 @@ export function reconcileForestClearanceForAgriculture(
     // grain part of their diet only (ruralDiet.ts). Embedded profiles keep their own unset share.
     const fedPeople = ruralPeople + (demandOptions.includeUrbanFoodDemand === false ? 0 : urbanPeople);
     const grainShare = getRuralGrainDietShare(cells, cellId, getRuralFoodCapacity());
+    // Town eaters count at their ration against the country one (grain-ration-1300.md §3.1).
+    const townRatio = getTownRationRatio(ration);
     const localStapleShare =
-      profile !== "embedded" && fedPeople > 0 && grainShare < 1
+      profile !== "embedded" && fedPeople > 0 && (grainShare < 1 || townRatio !== 1)
         ? ((overrides?.localStapleShare ?? staticInput?.localStapleShare ?? 1) *
-            (ruralPeople * grainShare + fedPeople - ruralPeople)) /
+            (townRatio === 1
+              ? ruralPeople * grainShare + fedPeople - ruralPeople
+              : ruralPeople * grainShare + (fedPeople - ruralPeople) * townRatio)) /
           fedPeople
         : (overrides?.localStapleShare ?? staticInput?.localStapleShare);
     inputs.push({
@@ -745,8 +752,9 @@ export function reconcileForestClearanceForAgriculture(
   }
   // The world's past is not bound by one year's clearance; later years grow from these fields.
   const clearanceBase = demandOptions.worldBirth ? undefined : previous;
-  routeUnreachableStapleDemandToMarkets(inputs, conditions.marketCenterCellByCell, clearanceBase);
+  routeUnreachableStapleDemandToMarkets(inputs, conditions.marketCenterCellByCell, clearanceBase, ration);
   const plan = planSettlementLandUse(inputs, {
+    ration,
     seed: world.seed ?? "legacy",
     year,
     provenance: "authoritative",
@@ -771,7 +779,8 @@ export function reconcileForestClearanceForAgriculture(
 function routeUnreachableStapleDemandToMarkets(
   inputs: ClearanceCellInput[],
   marketCenterCellByCell: ArrayLike<number> | undefined,
-  previous: Readonly<LandUseSnapshot> | undefined
+  previous: Readonly<LandUseSnapshot> | undefined,
+  ration: GrainRation
 ): void {
   if (!marketCenterCellByCell) return;
   const byId = new Map(inputs.map(input => [input.id, input]));
@@ -784,11 +793,8 @@ function routeUnreachableStapleDemandToMarkets(
   };
   const supportedPeople = (input: ClearanceCellInput) =>
     input.yieldKgPerSownHa > 0
-      ? (reachableFieldHa(input) *
-          (input.annualSownShare ?? ANNUAL_SOWN_SHARE) *
-          input.yieldKgPerSownHa *
-          EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK) /
-        STAPLE_NEED_KG_PER_PERSON_YEAR /
+      ? (reachableFieldHa(input) * (input.annualSownShare ?? ANNUAL_SOWN_SHARE) * input.yieldKgPerSownHa) /
+        ration.ruralNeedKg /
         (input.subsistenceReserve ?? SUBSISTENCE_FIELD_RESERVE)
       : 0;
   for (const input of inputs) {
@@ -838,6 +844,7 @@ function getCellFoodDemandPeople(
   cellId: number,
   populationRate: number,
   includeUrbanFoodDemand: boolean,
+  townRationRatio: number,
   ruralGrainDietShare = 1
 ): number {
   const cells = world.pack.cells;
@@ -848,18 +855,17 @@ function getCellFoodDemandPeople(
   const burg = burgId ? world.pack.burgs?.[burgId] : undefined;
   const urbanization = Math.max(0, world.urbanization ?? 1);
   const urbanPeople = burg && !burg.removed ? Math.max(0, burg.population ?? 0) * populationRate * urbanization : 0;
-  return ruralPeople + urbanPeople;
+  return ruralPeople + urbanPeople * townRationRatio;
 }
 
+/** Country grain eaters (at a grain diet share of 1) the fields feed. */
 function supportedPeople(
   cultivableHectares: number,
   yieldKgPerHa: number,
-  sownShare: number = ANNUAL_SOWN_SHARE
+  sownShare: number,
+  ration: GrainRation
 ): number {
-  return (
-    (cultivableHectares * sownShare * yieldKgPerHa * EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK) /
-    STAPLE_NEED_KG_PER_PERSON_YEAR
-  );
+  return (cultivableHectares * sownShare * yieldKgPerHa) / ration.ruralNeedKg;
 }
 
 /**

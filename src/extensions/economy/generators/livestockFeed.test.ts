@@ -11,6 +11,7 @@ vi.mock("./seasonalCropClimate", async original => ({
   })
 }));
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { setMarketSettings } from "../../../simulation/marketSettings";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -33,6 +34,7 @@ import {
 } from "../economyContext";
 import { getMilkOutput } from "./dairy";
 import { getDomesticatedCarryingCapacity } from "./faunaPopulation";
+import { getRuralNeedLots } from "./foodConstants";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -468,20 +470,21 @@ describe("physical livestock feed budget", () => {
   it("feeds the farms' own grain above a year's food to stock short of hay, and none when grain feed is off", () => {
     climate.temperatures = Array(12).fill(0);
     setMarketSettings({ feedCrisisBudget: "off" });
-    // A year's food for 100 people is 43 units; 10 more lie spare.
-    setRuralHouseholdFoodStock(Float32Array.from([53, 0]));
+    // A year's food for 100 people, and 10 more units spare.
+    const year = 100 * getRuralNeedLots(getGrainRation());
+    setRuralHouseholdFoodStock(Float32Array.from([year + 10, 0]));
     harvestLivestockForage();
     settleLivestockFeed();
-    const fed = (53 - getRuralHouseholdFoodStock()[0]) * WAIN_KG * 0.87 * GRAIN_FEED_HAY_EQUIVALENT;
-    expect(getRuralHouseholdFoodStock()[0]).toBeGreaterThanOrEqual(43 - 1e-4);
+    const fed = (year + 10 - getRuralHouseholdFoodStock()[0]) * WAIN_KG * 0.87 * GRAIN_FEED_HAY_EQUIVALENT;
+    expect(getRuralHouseholdFoodStock()[0]).toBeGreaterThanOrEqual(year - 1e-4);
     expect(fed).toBeGreaterThan(0);
     expect(rows()[0].ownGrainFeedKg).toBeCloseTo(fed, 2);
     expect(rows()[1].grainFeedKg ?? 0).toBe(0);
 
     setMarketSettings({ grainFeed: "off" });
-    setRuralHouseholdFoodStock(Float32Array.from([53, 0]));
+    setRuralHouseholdFoodStock(Float32Array.from([year + 10, 0]));
     settleLivestockFeed();
-    expect(getRuralHouseholdFoodStock()[0]).toBe(53);
+    expect(getRuralHouseholdFoodStock()[0]).toBe(Math.fround(year + 10));
   });
 
   it("prices unfed feed by the carcass it takes off and the milk and wool it withholds", () => {

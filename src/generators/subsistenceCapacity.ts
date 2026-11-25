@@ -1,11 +1,7 @@
 import type { WorldContext } from "../context/worldContext";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
-import {
-  ANNUAL_SOWN_SHARE,
-  EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK,
-  getFieldLabourFeasibility,
-  STAPLE_NEED_KG_PER_PERSON_YEAR
-} from "./settlementClearance";
+import { getGrainRation } from "./grainRation";
+import { ANNUAL_SOWN_SHARE, getFieldLabourFeasibility } from "./settlementClearance";
 
 /** Dominant local food strategy. Codes keep the packed map serializable. */
 export const LIVELIHOOD_CODE = {
@@ -77,6 +73,7 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
 
   const food = estimateCellFoodProduction(world);
   const populationRate = Math.max(1, world.populationRate || 1);
+  const ration = getGrainRation();
 
   for (const cellId of cells.i) {
     const terrainCapacity = cells.capacity[cellId] ?? 0;
@@ -88,9 +85,8 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
       (food.cultivableAreaHa[cellId] *
         food.yieldKgPerHa[cellId] *
         ANNUAL_SOWN_SHARE *
-        EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK *
-        getFieldLabourFeasibility(food.yieldKgPerHa[cellId])) /
-      STAPLE_NEED_KG_PER_PERSON_YEAR /
+        getFieldLabourFeasibility(food.yieldKgPerHa[cellId], { ration })) /
+      ration.ruralNeedKg /
       populationRate;
     const agriculture = Math.min(1, agriculturalCapacity / terrainCapacity);
     const fishing = getFishingSupport(cells, cellId, tags);
@@ -122,15 +118,15 @@ export function refreshEstimatedSubsistenceCapacity(world: WorldContext): void {
   }
   const food = estimateCellFoodProduction(world);
   const rate = Math.max(1, world.populationRate || 1);
+  const ration = getGrainRation();
   if (cells.livelihood?.length !== cells.i.length) cells.livelihood = new Uint8Array(cells.i.length);
   for (const id of cells.i) {
     const agriculture =
       (food.cultivableAreaHa[id] *
         food.yieldKgPerHa[id] *
         ANNUAL_SOWN_SHARE *
-        EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK *
-        getFieldLabourFeasibility(food.yieldKgPerHa[id])) /
-      STAPLE_NEED_KG_PER_PERSON_YEAR /
+        getFieldLabourFeasibility(food.yieldKgPerHa[id], { ration })) /
+      ration.ruralNeedKg /
       rate;
     cells.subsistenceCapacity![id] = Math.min(
       Math.max(0, cells.capacity[id] ?? 0),

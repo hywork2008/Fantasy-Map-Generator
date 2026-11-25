@@ -17,6 +17,7 @@ vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
 }));
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { DEFAULT_MARKET_SETTINGS } from "../../../simulation/marketSettings";
 import {
   getBurgMarketLedgers,
@@ -29,6 +30,7 @@ import {
   setBurgMarketLedgers
 } from "../economyContext";
 import type { BurgMarketLedger } from "./burgMarketLedgersTypes";
+import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
   computeUrbanFoodSecurity,
   getStaplePriceMultiplier,
@@ -37,6 +39,8 @@ import {
 } from "./foodLedgerConsumption";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import type { FoodLedger, Market } from "./marketTypes";
+
+const ruralMonthlyNeed = (people: number) => (people * getRuralNeedLots(getGrainRation())) / 12;
 
 function makeLedger(overrides: Partial<FoodLedger> = {}): FoodLedger {
   return {
@@ -115,7 +119,7 @@ describe("settleMonthlyFoodConsumption", () => {
 
   it("draws rural need from the oldest bucket first, rolling over once it is exhausted", () => {
     // Index 0 is an unused placeholder cell id; cell id 1 is the only real one.
-    // ruralPopulation = 200 (populationRate 1) => annualRuralNeed = 86, monthly = 7.1667.
+    // ruralPopulation = 200 (populationRate 1) at a grain share of 1: about 11.2 lots a month.
     mockWorldContext.pack.cells = { i: [1], h: [0, 25], pop: [0, 200] };
     vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([0, 1]));
 
@@ -124,7 +128,7 @@ describe("settleMonthlyFoodConsumption", () => {
       centerBurgId: 1,
       color: "#fff",
       goods: {},
-      foodLedger: makeLedger({ foodStockAge0: 5, foodStockAge1: 5, foodStockAge2: 5 })
+      foodLedger: makeLedger({ foodStockAge0: 5, foodStockAge1: 10, foodStockAge2: 5 })
     } as Market;
     setMarket(market);
 
@@ -132,14 +136,14 @@ describe("settleMonthlyFoodConsumption", () => {
 
     const ledger = market.foodLedger!;
     expect(ledger.foodStockAge2).toBe(0);
-    expect(ledger.foodStockAge1).toBeCloseTo(2.83, 1);
+    expect(ledger.foodStockAge1).toBeCloseTo(15 - ruralMonthlyNeed(200), 1);
     expect(ledger.foodStockAge0).toBe(5);
   });
 
   it("consumes a rural cell's private provisions before it draws the Market ledger", () => {
     mockWorldContext.pack.cells = { i: [0], h: [25], pop: [200] };
     vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
-    const householdStock = new Float32Array([10]);
+    const householdStock = new Float32Array([15]);
     vi.mocked(getRuralHouseholdFoodStock).mockReturnValue(householdStock);
 
     const market = {
@@ -153,19 +157,20 @@ describe("settleMonthlyFoodConsumption", () => {
 
     settleMonthlyFoodConsumption();
 
-    // Monthly need is 200 × 0.43 / 12 = 7.166..., fully covered privately.
-    expect(householdStock[0]).toBeCloseTo(2.83, 1);
+    // The monthly need (about 11.2 lots) is fully covered privately.
+    expect(householdStock[0]).toBeCloseTo(15 - ruralMonthlyNeed(200), 1);
     expect(market.foodLedger!.foodStockAge0).toBe(15);
     expect(market.foodLedger!.monthlyConsumption).toMatchObject({
       month: 1,
-      ruralNeed: 7.17,
-      ruralSupplied: 7.17,
-      ruralFromHousehold: 7.17,
       ruralFromMarket: 0,
       ruralPaid: 0,
       urbanNeed: 0,
       lodgerNeed: 0
     });
+    const row = market.foodLedger!.monthlyConsumption!;
+    expect(row.ruralNeed).toBeCloseTo(ruralMonthlyNeed(200), 2);
+    expect(row.ruralSupplied).toBe(row.ruralNeed);
+    expect(row.ruralFromHousehold).toBe(row.ruralNeed);
   });
 
   it("does not top up a burg's reserve that is already at or above its target", () => {
@@ -409,7 +414,7 @@ describe("settleMonthlyFoodConsumption", () => {
     setBurgMarketLedgers([{ burgId: 1, householdWealth: 20 }] as BurgMarketLedger[]);
     settleMonthlyFoodConsumption(1);
     const row = market.foodLedger!.monthlyConsumption!;
-    expect(row.urbanNeed).toBe(43);
+    expect(row.urbanNeed).toBeCloseTo((1200 * getTownNeedLots(getGrainRation())) / 12, 2);
     expect(row.urbanSupplied).toBe(0);
     expect(row.urbanBudgetGap).toBeGreaterThan(0);
     expect(row.urbanStockGap).toBeGreaterThan(0);

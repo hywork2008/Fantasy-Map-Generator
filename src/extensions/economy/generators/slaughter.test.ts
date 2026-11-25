@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getGrainRation } from "../../../generators/grainRation";
 import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { getOrCreateFaunaStockTable, setMarketCellColumn } from "../context/cellTables";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getTownNeedLots } from "./foodConstants";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -183,7 +184,7 @@ describe("settleSlaughter", () => {
 
     it("lets a poor town buy only from what is left after its staple bill, and the rest is eaten at home", () => {
       const stall = setUp(50);
-      const budget = (50 - (people * GROSS_FOOD_NEED) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;
+      const budget = (50 - (people * getTownNeedLots(getGrainRation())) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;
       const result = settleSlaughter();
       expect(result.meatSold).toBeCloseTo(budget / 2.5, 2);
       expect(result.meatSold).toBeLessThan(result.meat);

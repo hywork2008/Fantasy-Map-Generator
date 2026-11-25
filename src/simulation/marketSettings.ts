@@ -161,6 +161,9 @@ export const MARKET_TOLL_OWNER_MODES = ["marketOwner", "state"] as const;
 /** Whether the farm families pay a tenth of the grain harvest to the church (docs/plan/lords-share.md §2.2). */
 export const HARVEST_TITHE_MODES = ["on", "off"] as const;
 export type HarvestTitheMode = (typeof HARVEST_TITHE_MODES)[number];
+/** How the farm families pay the harvest tithe: grain from the harvest, or its value in money (lords-share.md §2.2). */
+export const HARVEST_TITHE_PAYMENT_MODES = ["kind", "cash"] as const;
+export type HarvestTithePaymentMode = (typeof HARVEST_TITHE_PAYMENT_MODES)[number];
 export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
@@ -399,10 +402,16 @@ export type MarketSettings = {
    */
   lordsRentIncomeShare: number;
   /**
-   * `on`: the farm families pay a tenth of the grain harvest's value to the state church, and the wax
+   * `on`: the farm families pay a tenth of the grain harvest to their market's parish, and the wax
    * tithe stops (it is part of the tithe). `off`: the earlier rule, the wax tithe only.
    */
   harvestTithe: HarvestTitheMode;
+  /**
+   * `kind`: a tenth of each harvest is set aside as grain before the families store or sell it; the
+   * parish sells it to the market and its purse takes the price. `cash`: the families pay a tenth of
+   * the harvest's value from their purse.
+   */
+  harvestTithePayment: HarvestTithePaymentMode;
   /**
    * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
    * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
@@ -460,6 +469,8 @@ export type MarketSettings = {
   stateReserveFloor: StateReserveFloorMode;
   stateReserveYears: number;
   stapleCarryoverMonths: number;
+  /** Share of a town person's food taken as grain, ale not included (docs/plan/grain-ration-1300.md §3.1). */
+  townGrainDietShare: number;
   stapleSeasonalRisePerMonth: number;
   ruralGoodsStockMonths: number;
   /** Garden ground a country person gives to flax for the family's linen (docs/plan/garden-flax-hemp.md §3.3). */
@@ -618,6 +629,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   lordPurseMonthlySpend: 0.25,
   lordsRentIncomeShare: 0.16,
   harvestTithe: "on",
+  harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
   merchantProductionOrders: "on",
   mineRoyaltyOwner: "mineOwner",
@@ -642,6 +654,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   stateReserveFloor: "incomeOnly",
   stateReserveYears: 0.75,
   stapleCarryoverMonths: 1,
+  townGrainDietShare: 0.75,
   stapleSeasonalRisePerMonth: 0.025,
   ruralGoodsStockMonths: 2,
   gardenFibreSquareMetresPerPerson: 15,
@@ -768,6 +781,7 @@ export const MARKET_SETTING_LIMITS = {
   cheeseStorageLossPerMonth: { min: 0, max: 0.1, step: 0.005 },
   stateReserveYears: { min: 0.25, max: 3, step: 0.25 },
   stapleCarryoverMonths: { min: 0, max: 6, step: 0.5 },
+  townGrainDietShare: { min: 0.6, max: 0.8, step: 0.05 },
   stapleSeasonalRisePerMonth: { min: 0, max: 0.06, step: 0.005 },
   ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
   gardenFibreSquareMetresPerPerson: { min: 0, max: 60, step: 1 },
@@ -910,6 +924,11 @@ const harvestTitheMode = (value: unknown): HarvestTitheMode =>
   HARVEST_TITHE_MODES.includes(value as HarvestTitheMode)
     ? (value as HarvestTitheMode)
     : DEFAULT_MARKET_SETTINGS.harvestTithe;
+
+const harvestTithePaymentMode = (value: unknown): HarvestTithePaymentMode =>
+  HARVEST_TITHE_PAYMENT_MODES.includes(value as HarvestTithePaymentMode)
+    ? (value as HarvestTithePaymentMode)
+    : DEFAULT_MARKET_SETTINGS.harvestTithePayment;
 
 const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
   MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
@@ -1106,6 +1125,7 @@ export function getMarketSettings(): MarketSettings {
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
+    harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
@@ -1132,6 +1152,7 @@ export function getMarketSettings(): MarketSettings {
     stateReserveFloor: stateReserveFloorMode(parsed.stateReserveFloor),
     stateReserveYears: clamp("stateReserveYears", parsed.stateReserveYears),
     stapleCarryoverMonths: clamp("stapleCarryoverMonths", parsed.stapleCarryoverMonths),
+    townGrainDietShare: clamp("townGrainDietShare", parsed.townGrainDietShare),
     stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", parsed.stapleSeasonalRisePerMonth),
     ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", parsed.ruralGoodsStockMonths),
     gardenFibreSquareMetresPerPerson: clamp(
@@ -1262,6 +1283,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(next.harvestTithe),
+    harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),
@@ -1288,6 +1310,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     stateReserveFloor: stateReserveFloorMode(next.stateReserveFloor),
     stateReserveYears: clamp("stateReserveYears", next.stateReserveYears),
     stapleCarryoverMonths: clamp("stapleCarryoverMonths", next.stapleCarryoverMonths),
+    townGrainDietShare: clamp("townGrainDietShare", next.townGrainDietShare),
     stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", next.stapleSeasonalRisePerMonth),
     ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
     gardenFibreSquareMetresPerPerson: clamp("gardenFibreSquareMetresPerPerson", next.gardenFibreSquareMetresPerPerson),

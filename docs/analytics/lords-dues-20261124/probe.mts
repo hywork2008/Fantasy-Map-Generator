@@ -11,6 +11,7 @@ import { openCheckpoint } from "../../../scripts/lib/resumableRun.mts";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
 import { getMarkets } from "../../../src/extensions/economy/context/trade";
 import { getHouseholdWealth } from "../../../src/extensions/economy/generators/burgMarketLedgers";
+import { getParishGrainStats } from "../../../src/extensions/economy/generators/foodProduction";
 import { getGoodsAnnualBalance } from "../../../src/extensions/economy/generators/goodsAnnualBalance";
 import { getLastLordSpending } from "../../../src/extensions/economy/generators/lordHouseholds";
 import { getLastLordsDues } from "../../../src/extensions/economy/generators/lordsDues";
@@ -61,7 +62,12 @@ function snapshot(month: number): Row {
     church: sum(states.map(s => s.departmentBalances?.ecclesiastica ?? 0)),
     characters: sum((pack.characters ?? []).filter(c => !c.dead).map(c => c.wealth ?? 0)),
     ruralPopulation: sum(pack.cells.pop as unknown as number[]),
-    urbanPopulation: sum(burgs.map(b => b.population ?? 0))
+    urbanPopulation: sum(burgs.map(b => b.population ?? 0)),
+    // The parishes' tithe grain: in barns now, and kept, given as alms and lost so far (cumulative).
+    parishBarn: sum(getMarkets().flatMap(m => Object.values(m.foodLedger?.parishGrainStore ?? {}))),
+    parishStored: getParishGrainStats().stored,
+    parishAlms: getParishGrainStats().alms,
+    parishLost: getParishGrainStats().lost
   };
 }
 

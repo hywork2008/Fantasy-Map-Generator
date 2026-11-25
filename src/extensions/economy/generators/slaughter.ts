@@ -12,6 +12,7 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
@@ -29,7 +30,7 @@ import {
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getTownNeedLots } from "./foodConstants";
 import { getMarketClimate, recordFoodMarketIntake } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
@@ -351,8 +352,9 @@ function sellMeat(
   const offered = totalWanted > 0 ? Math.min(1, units / totalWanted) : 0;
   let sold = 0;
   let revenue = 0;
+  const townNeedLots = getTownNeedLots(getGrainRation());
   towns.forEach((burg, index) => {
-    const stapleBill = (people[index] * GROSS_FOOD_NEED * staplePrice) / 12;
+    const stapleBill = (people[index] * townNeedLots * staplePrice) / 12;
     const budget = Math.max(0, getHouseholdWealth(burg.i) - stapleBill) * MEAT_HOUSEHOLD_CASH_SHARE;
     const buy = Math.min(wanted[index] * offered, budget / price);
     const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2)) : 0;

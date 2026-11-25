@@ -75,11 +75,13 @@ import {
   getMarketGenerationSpacing,
   getMarketSettings,
   HARVEST_TITHE_MODES,
+  HARVEST_TITHE_PAYMENT_MODES,
   HAY_CATCH_UP_MODES,
   HAY_PAYMENT_MODES,
   HAY_PLAN_HERD_MODES,
   HAY_TRADE_MODES,
   type HarvestTitheMode,
+  type HarvestTithePaymentMode,
   type HayCatchUpMode,
   type HayPaymentMode,
   type HayPlanHerdMode,
@@ -2275,6 +2277,30 @@ export const SimulationSettingsTab: React.FC = () => {
               </select>
             </td>
           </tr>
+          <tr data-tip={t("simulation.harvestTithePaymentTip")}>
+            <td />
+            <td>
+              <label htmlFor="harvestTithePayment">{t("simulation.harvestTithePayment")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="harvestTithePayment"
+                value={marketSettings.harvestTithePayment}
+                disabled={marketSettings.harvestTithe !== "on"}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ harvestTithePayment: e.target.value as HarvestTithePaymentMode })
+                  )
+                }
+              >
+                {HARVEST_TITHE_PAYMENT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.harvestTithePayment_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
           <tr data-tip={t("simulation.woolClothMaxTradeDaysTip")}>
             <td />
             <td>{t("simulation.woolClothMaxTradeDays")}</td>
@@ -2676,6 +2702,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.stateReserveYears.step}
                 value={marketSettings.stateReserveYears}
                 onChange={v => updateMarketSetting("stateReserveYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townGrainDietShareTip")}>
+            <td />
+            <td>{t("simulation.townGrainDietShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townGrainDietShare"
+                min={MARKET_SETTING_LIMITS.townGrainDietShare.min}
+                max={MARKET_SETTING_LIMITS.townGrainDietShare.max}
+                step={MARKET_SETTING_LIMITS.townGrainDietShare.step}
+                value={marketSettings.townGrainDietShare}
+                onChange={v => updateMarketSetting("townGrainDietShare", v)}
               />
             </td>
           </tr>
