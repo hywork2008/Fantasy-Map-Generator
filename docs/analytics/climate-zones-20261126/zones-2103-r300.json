@@ -1,0 +1,57 @@
+{
+ "map": "docs/analytics/raw/dry-yield-20261125/maps/world-2103.fmg",
+ "params": {
+  "RADIUS_KM": 300,
+  "TEMP_C": 3,
+  "PREC_RATIO": 1.4,
+  "MIN_AREA_KM2": 20000
+ },
+ "distanceScaleKmPerPx": 2.6925390625,
+ "mapKm": [
+  5169.674999999999,
+  2907.9421875
+ ],
+ "latT": 26.1,
+ "landCells": 3546,
+ "states": 20,
+ "zones": 74,
+ "zonesWithPeople": 73,
+ "islandsUnderMin": 5,
+ "areaKm2": {
+  "p10": 26367,
+  "median": 54620,
+  "p90": 110022,
+  "max": 199847,
+  "meanLand": 62506
+ },
+ "radiusKm": {
+  "median": 344,
+  "p90": 555
+ },
+ "tempSpreadC": {
+  "median": 3,
+  "p90": 7
+ },
+ "precSpreadMm": {
+  "median": 750,
+  "p90": 2950
+ },
+ "zonesPerState": {
+  "median": 5,
+  "p90": 19,
+  "max": 19
+ },
+ "statesPerPeopledZone": {
+  "median": 2,
+  "max": 5
+ },
+ "neighbours": {
+  "median": 4
+ },
+ "adjacentCorrelation": {
+  "0": 0,
+  "0.2": 0.39,
+  "0.3": 0.51,
+  "0.5": 0.63
+ }
+}
