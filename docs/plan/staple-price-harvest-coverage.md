@@ -175,3 +175,29 @@
 - 計測: 地図2103、36か月、on と off。off で値段が市場の間で散らないか（3年目の ln の標準偏差）。on で値段と収穫の比（harvest-weather-variability.md §3.3、1.25〜2.0）。King の法則では不足10%で1.3倍（比約2.5）なので、比が上に外れたら、凶作の側の表を1300年代の史料で見直すかを決める。
 - 実装: `recordFieldHarvest`（foodProduction.ts）、`getHarvestCoverage`（foodLedgerConsumption.ts）。売りの記録がそろう前の1年は、在庫の充足と収穫の充足の小さい方で決める（§6の5）。
 - 結果（[price-spread-20261126.md](../analytics/price-spread-20261126.md) §4）: off の3年目の値段の散り0.03（前0.33）、町の値段1.03（前1.51）。on の値段は収穫の月に切り替わり、市場の天気の指数と r −0.98〜−0.99、比2.2〜2.5（弾力性 −0.40〜−0.45）。目標の比1.25〜2.0より上。飢えの死は最大528人（0.005%）。
+
+## 11. 1300年代の値段と収穫の系列（2026-11-26、参考）
+
+harvest-weather-variability.md §7の4 のユーザーの決定（案B + 調査）。今の値段のゆれ（市場ごとの値段と収穫の比2.2〜2.5、弾力性 −0.40〜−0.45、[price-spread-20261126.md](../analytics/price-spread-20261126.md) §4.2）は受け入れ、次を参考として集めた。値は変えていない。
+
+- Campbell と Ó Gráda（2011、JEH 71(4)、作業論文の版で読んだ）。イングランド1268〜1480年、収穫は Campbell の *Three Centuries*（荘園の直営地）、値段は Clark の系列。
+  - 表1（値段はトレンドを除いた変動係数）: 小麦の収穫の変動係数 総0.205・種を引いた正味0.268、値段0.298。大麦 0.181・0.244・0.258。燕麦 0.185・0.240・0.233。値段と総収穫の比は小麦1.45、大麦1.43、燕麦1.26。この比から出す弾力性は、正味の収穫で小麦 −0.90・大麦 −0.95・燕麦 −1.03、総収穫で −0.69・−0.70・−0.79。Farmer の値段では総収穫で −0.61・−0.67・−0.88。
+  - 表2（正味の収穫と次の年の値段の回帰）: 1268〜1480年 小麦 −0.786（誤差修正の式で −0.638）、大麦 −0.452（−0.365）、燕麦 −0.331（−0.287）。1268〜1349年 小麦 −0.821（−0.659）、大麦 −0.398（−0.299）、燕麦 −0.191（−0.123）。回帰の値は King の法則に近いと書いている。
+  - King の法則（Davenant の表）の弾力性は −0.403（Q = P^−0.403）。
+- Clark（"Markets and Economic Growth: The Grain Market of Medieval England"、2001年の版）。
+  - 荘園の値段を、その荘園の収穫だけで回帰すると −0.409（ウィンチェスターの54荘園、1211〜1453年）。国の値段を入れると、その荘園の収穫の係数は −0.027 で、国の値段の係数は0.99。土地の値段は土地の収穫でなく国の値段で動いた。85マイル離れたファーラムとトーントンの小麦の収穫の相関は −0.13（1211〜1349年）。
+  - 輸送の費用による値段の差は、平均の値段の約15%まで。荘園の値段の水準の差（約50%）の多くは、枡と品質の違い。
+  - 国の平均の値段は1300〜1349年に、1クォーター3.61〜16.4シリング（4倍超）。小麦の値段の自己相関は0.48（1208〜1453年）で、収穫の自己相関より大きい（年を越す貯蔵があった）。
+- 他の推計: Chavas と Bromley は Farmer の値段と収穫で、穀物（小麦0.5・大麦0.35・燕麦0.15）の弾力性 −0.893、前の年の値段の係数0.296。Barquín は弾力性が −1 に近いと見る。
+- シムとの比べ（参考）:
+  - 比2.2〜2.5（−0.40〜−0.45）は、King の法則・Campbell と Ó Gráda の大麦の回帰の値に近く、小麦の回帰（−0.79）や変動係数の比（1.45）より大きい。
+  - シムの値段は市場ごとの収穫と r −0.98 でそろう。Clark は、土地の値段がその土地の収穫ではなく国の値段で動いたとする。シムの市場（平均約37万人）は荘園より大きいが、市場の間で穀物が値段の差をならす力は史料より弱い。
+  - シムの値段は、次の収穫で切り替わり、前の年の天気を残さない。史料の値段の自己相関（0.48）は、年を越す貯蔵による。
+- 再開の条件は settled-questions.md の行に書いた。
+
+出典:
+
+- Campbell, B. M. S. & Ó Gráda, C. (2011) "Harvest Shortfalls, Grain Prices, and Famines in Preindustrial England", *Journal of Economic History* 71(4): 859–886。作業論文の版: https://www.pseweb.eu/ydepot/semin/texte0910/OGR2010HAR.pdf
+- Clark, G. "Markets and Economic Growth: The Grain Market of Medieval England": https://faculty.econ.ucdavis.edu/faculty/gclark/210a/readings/market2001.pdf
+- Chavas, J.-P. & Bromley, D. W. "Modelling Population and Resource Scarcity in Fourteenth-century England": https://aae.wisc.edu/dbromley//pdfs/chavas-bromley.pdf
+- Barquín, R. "The elasticity of demand for wheat in the 14th to 18th centuries"（要旨と引用で読んだ）。
