@@ -573,39 +573,42 @@ export function createVectorGenerationPanel(
         urbanMode = mode.value as "medieval" | "medieval-facilities",
         facilityLayout = urbanMode === "medieval-facilities" ? ("population" as const) : undefined;
       // The site is planned for the population in this panel, not the one the editor opened with.
-      const source = editorInput
-        ? vectorInputFromEditor({
-            ...editorInput,
-            seed: seed.value,
-            lotOccupancy: lotOccupancy(),
-            settings: {
-              ...editorInput.settings,
-              facilityLayout,
-              plotFabric: plotFabric.value as PlotFabric,
-              population: {
-                ...(editorInput.settings.population ?? {
-                  version: 1,
-                  source: "ce-override",
-                  housingDisplay: "auto",
-                  frameMode: "auto",
-                  profileId: "medieval-v1",
-                  profileVersion: 1
-                }),
-                targetPopulation: target
-              }
-            }
-          })
-        : linked
-          ? vectorInputFromDescriptor(linked)
-          : syntheticVectorInput(seed.value, Number(radius.value), river.checked, true);
+      const editorSettings = editorInput && {
+        ...editorInput.settings,
+        facilityLayout,
+        plotFabric: plotFabric.value as PlotFabric,
+        population: {
+          ...(editorInput.settings.population ?? {
+            version: 1 as const,
+            source: "ce-override" as const,
+            housingDisplay: "auto" as const,
+            frameMode: "auto" as const,
+            profileId: "medieval-v1",
+            profileVersion: 1
+          }),
+          targetPopulation: target
+        }
+      };
+      const source =
+        editorInput && editorSettings
+          ? vectorInputFromEditor({
+              ...editorInput,
+              seed: seed.value,
+              lotOccupancy: lotOccupancy(),
+              settings: editorSettings
+            })
+          : linked
+            ? vectorInputFromDescriptor(linked)
+            : syntheticVectorInput(seed.value, Number(radius.value), river.checked, true);
       source.context.targetPopulation = target;
       // The editor's wall settings decide the wall, resolved on this seed (P4a).
       // A roadside village is unwalled, whatever wall was picked (ce-meshless-roadside-burgage-village.md §4.3).
       const villagePlots = plotFabric.value === "burgage-village";
       const editorWall =
         editorInput && (!wallPicked || villagePlots)
-          ? vectorWallChoice(
-              { ...editorInput.settings, plotFabric: plotFabric.value as PlotFabric },
+          ? // With the panel's population: a small castle town is a fort (castle overhaul §6.1).
+            vectorWallChoice(
+              editorSettings ?? { ...editorInput.settings, plotFabric: plotFabric.value as PlotFabric },
               seed.value,
               source.context.historicalPeriod,
               editorInput.frame.extentMeters

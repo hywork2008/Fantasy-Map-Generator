@@ -1,5 +1,6 @@
 import { normalizeBuildingAppearanceContext } from "../../../buildings/appearance/resolver";
 import type { BuildingAppearance, BuildingAppearanceProfile } from "../../../buildings/appearance/types";
+import type { CastleKitInput } from "../../../buildings/fortresses/castleKit";
 import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "../../../buildings/landscape/trees";
 import { packedMarketPitch } from "../../../buildings/medieval/marketPresentation";
 import type { VillageHouseProfile, VillageHouseSpec } from "../../../buildings/medieval/opusVillageHouses";
@@ -19,6 +20,7 @@ import {
   unpackLine,
   unpackPoints
 } from "../../generators/vector/fabric/pack";
+import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "../../generators/vector/generation/castle";
 import { vectorLandscapeClimate } from "../../generators/vector/generation/forest";
 import { vectorTownProfile } from "../../generators/vector/generation/housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "../../generators/vector/generation/housingHeights";
@@ -155,6 +157,9 @@ export interface VectorRenderData {
   /** Facility plans and religious houses drawn as the mesh editor's BV facilities in 3D (P2d-4). */
   facilities?: FacilityPlans;
   monasteries?: Monastery[];
+  /** The generated castle as the castle kit's parts (castle overhaul C6), its court at `baseMeters`; its raised
+   * pieces, curtain and gate give way to it in 3D. */
+  castle?: { input: CastleKitInput; baseMeters: number };
   /** Cemeteries' graves, markers, chapels, walls and trees as the mesh editor's open-space models in 3D (P2d-5). */
   openSpaces?: OpenSpacePlan;
   /** Woodland drawn as the mesh editor's forest in 3D (P2d-6): its regions, density, seed and climate. */
@@ -1397,6 +1402,8 @@ export function vectorRenderData(
     surfaces.splice(0, surfaces.length, ...rest);
     surfaces.splice(firstBuilding < 0 ? surfaces.length : firstBuilding, 0, ...ground);
   }
+  const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
+    castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
   const drawnRoads = vectorRoadRibbons(doc, id => roadOwners.has(id));
   // Stone faces only where a road's edge parts from open ground: not against another road, a plinth or a yard
   // terrace, which show their own sides (§5.2.7). Raised footways stand on the streets as prisms of their own.
@@ -1404,7 +1411,9 @@ export function vectorRenderData(
   if (roads) prisms.push(...roads.footways);
   return {
     water,
-    structures: vectorStructures(doc).filter(s => drawn.has(s.owner)),
+    // The castle kit draws the castle's own curtain and gate (C6).
+    structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
+    ...(castle ? { castle } : {}),
     wallProfile: vectorWallProfile(doc),
     ...(doc.urban?.settings.plotFabric === "burgage-village" ? { villageProfile: vectorVillageProfile(doc) } : {}),
     facilities: {

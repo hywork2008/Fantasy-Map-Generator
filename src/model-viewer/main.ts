@@ -4200,7 +4200,6 @@ for (const sample of CASTLE_KIT_SAMPLES)
       castleAssemblyInput(plan, ring, gate, {
         id: sample.id,
         toGround: ([x, y]) => [x, -y],
-        material: "stone",
         ...(sample.style === "motte-bailey" ? { motteHeightMeters: 7 } : {})
       })
     );

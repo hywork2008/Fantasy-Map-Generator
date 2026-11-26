@@ -235,4 +235,14 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       vectorCastleProfile({ context: { historicalPeriod: "highMedieval" } } as never, { castle }, false).profile.style
     ).toBe("norman-keep");
   });
+  it("hands the 3D view the castle as the castle kit's parts in place of its curtain's massing (castle overhaul C6)", () => {
+    const { urban } = city("k2"),
+      data = vectorRenderData(urban);
+    expect(data.castle?.input.walls.length).toBeGreaterThan(0);
+    expect(data.castle?.input.gates).toHaveLength(1);
+    expect(data.castle?.input.buildings.length).toBeGreaterThan(0);
+    // The kit draws the castle's own curtain and gate; the town wall keeps its own massing.
+    expect(data.structures?.some(s => s.owner === `${CASTLE_FEATURE_ID}:curtain`)).toBe(false);
+    expect(data.structures?.some(s => s.owner === "auto-wall")).toBe(true);
+  });
 });

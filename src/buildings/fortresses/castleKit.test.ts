@@ -34,12 +34,13 @@ describe("castle kit (castle overhaul C5)", () => {
         plan = fitVectorCastlePlan(styled, ring, gate, { wallWidthMeters: 4.2, artillery: sample.artillery }),
         input = castleAssemblyInput(plan, ring, gate, {
           id: sample.id,
-          toGround: ([x, y]) => [x, -y],
-          material: "stone"
+          toGround: ([x, y]) => [x, -y]
         }),
         model = createCastleAssembly(input),
         box = bounds(model.group);
       expect(input.walls.length).toBeGreaterThan(0);
+      // Only a motte-and-bailey is a timber castle; the town's own wall material does not change a stone castle.
+      expect(input.walls[0].material).toBe(sample.style === "motte-bailey" ? "timber" : "stone");
       // Bastions and outworks reach past the curtain, but not past a precinct twice its size.
       expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z)).toBeLessThan(sample.side);
       if (sample.style === "bastion-citadel") {

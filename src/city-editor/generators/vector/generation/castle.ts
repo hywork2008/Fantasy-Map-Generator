@@ -1,3 +1,4 @@
+import type { CastleKitInput } from "../../../../buildings/fortresses/castleKit";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorFeature } from "../../../types/vector/environment";
@@ -9,7 +10,7 @@ import { makeRng } from "../../prng";
 import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
 import { buildVectorFeature } from "../featureBuild";
-import { evaluateAnchor } from "../geometry/curves";
+import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { distance } from "../geometry/network";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { offsetRing } from "../geometry/routing";
@@ -18,6 +19,7 @@ import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
 import { vectorTerrain } from "../terrain";
+import { castleAssemblyInput } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 
 export const CASTLE_SITE_ID = "castle-site";
@@ -493,6 +495,49 @@ export function raiseVectorCastle(
     raiseMotte(built, plan.ramparts);
   }
   return built;
+}
+
+/**
+ * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
+ * from the document as `raiseVectorCastle` laid it (the same curtain, gate, style and fitting), not saved. Absent when
+ * the castle is not the generation's own (its curtain edited by hand) or its gate is gone. `baseMeters` is the level of
+ * its court; a motte's summit stands on the raised ground, so the mound itself is not drawn.
+ */
+export function vectorCastleAssembly(
+  doc: VectorCityDocument
+): { input: CastleKitInput; baseMeters: number } | undefined {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    settings = doc.generation?.settings,
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  if (!feature || !settings?.castle || !curtain || curtain.origin !== "automatic") return undefined;
+  const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === curtain.id);
+  if (!gate) return undefined;
+  const integrated = !pathIsClosed(curtain),
+    site = feature.boundary.outer,
+    sampled = integrated
+      ? offsetRing(site, -castleCurtainInset(doc, settings, true, site))
+      : samplePath(curtain).map(s => s.point),
+    ring = (distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled).filter(
+      (p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6
+    ),
+    gatePoint = evaluateAnchor(curtain, gate.anchor),
+    styled = vectorCastleProfile(doc, settings, integrated),
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+      artillery: styled.replaced
+    });
+  const terrain = vectorTerrain(doc),
+    baseMeters = terrain.relief ? terrain.floorAt(site).floor : 0,
+    mound = doc.environment?.relief?.earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
+  return {
+    baseMeters,
+    input: castleAssemblyInput(plan, ring, gatePoint, {
+      id: CASTLE_FEATURE_ID,
+      toGround: ([x, y]) => [x, -y],
+      ...(mound?.kind === "mound" ? { motteSummitMeters: mound.summitMeters - baseMeters } : {})
+    })
+  };
 }
 
 /**

@@ -32,7 +32,6 @@ export interface CastleAssemblyOptions {
   id: string;
   /** Plan point to the kit's ground plane. */
   toGround: (p: Point) => KitPoint;
-  material: "stone" | "timber";
   /** The castle's own curtain where it is not the whole ring (a castle on the town wall: its town side alone). */
   curtainLine?: Point[];
   /** The motte's height when the mound is drawn as a solid; absent where the ground is raised for it. */
@@ -52,7 +51,9 @@ export function castleAssemblyInput(
   options: CastleAssemblyOptions
 ): CastleKitInput {
   const g = options.toGround,
-    timber = plan.style === "motte-bailey" || options.material === "timber",
+    // A motte-and-bailey is a timber castle; every later style is a stone one, whatever the town's own wall is built
+    // of (a town of 1,000 behind a palisade still has a stone castle with stone towers).
+    timber = plan.style === "motte-bailey",
     material = timber ? ("timber" as const) : ("stone" as const),
     curtainHeight = CURTAIN_HEIGHT[plan.style] ?? CURTAIN_HEIGHT_METERS,
     thickness = timber ? 0.5 : (plan.wallWidthMeters ?? 4.2) * 0.7,

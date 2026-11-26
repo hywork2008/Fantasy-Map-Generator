@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BuildingAppearance } from "../../../buildings/appearance/types";
+import { createCastleAssembly } from "../../../buildings/fortresses/castleKit";
 import { opusWorkhomeModel } from "../../../buildings/medieval/opusWorkhomeProfiles";
 import {
   type StreetHouseExterior,
@@ -32,6 +33,7 @@ import { treeSeason } from "../../../city3d/treeSeason";
 import type { BuildingLot } from "../../generators/buildingLots.types";
 import { polygonArea, polygonCentroid } from "../../generators/geom";
 import type { TownWaterPart } from "../../generators/townWater";
+import { CASTLE_FEATURE_ID } from "../../generators/vector/generation/castle";
 import { vectorTownCulture } from "../../generators/vector/generation/housingCulture";
 import { regionArea, regionBoolean } from "../../generators/vector/geometry/regions";
 import type { BuildingMassing } from "../../types/contracts/buildingMassing";
@@ -580,6 +582,23 @@ export function createVectorScene(
           bvKinds: ["monastery"]
         };
       });
+    // The generated castle as the castle kit's parts (castle overhaul C6): its raised pieces give way; its court stays.
+    if (data.castle && drawsOn)
+      layer("castle", [data.castle, onRelief ? data.revision : 0], () => {
+        const castle = data.castle!,
+          model = createCastleAssembly(castle.input),
+          holder = new THREE.Group();
+        holder.position.set(-data.center[0], castle.baseMeters - datum, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "castle", representation: "castle-kit" };
+        holder.add(model.group);
+        // The kit draws the castle's curtain: its path's flat wall prism, drawn where no massing does, gives way too.
+        return {
+          object: holder,
+          dispose: () => model.dispose(),
+          bvKinds: ["castle"],
+          massed: [`${CASTLE_FEATURE_ID}:curtain`]
+        };
+      });
     if (data.openSpaces && drawsOn)
       layer("open-spaces", [data.openSpaces, season, outskirtsLod, onRelief ? data.revision : 0], () => {
         const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season),
@@ -686,6 +705,7 @@ export function createVectorScene(
         return bvKinds.has("cemetery") && !["cemetery-ground", "cemetery-access"].includes(surface.pieceRole!);
       if (surface.id === "environment:forest") return bvKinds.has("forest");
       if (surface.featureKind === "monastery") return bvKinds.has("monastery") && surface.heightMeters > 0;
+      if (surface.featureKind === "castle") return bvKinds.has("castle") && surface.heightMeters > 0;
       if (!bvOwners.has(surface.id) && ![...bvOwners].some(id => surface.id.startsWith(`${id}:`))) return false;
       // Sails, hubs and pillars belong to the model; mounds, yards and courts stay as its ground.
       return surface.heightMeters > 0 || /sail|^windmill-(post|tower)$/.test(surface.pieceRole ?? "");
