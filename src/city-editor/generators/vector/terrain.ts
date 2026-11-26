@@ -102,7 +102,8 @@ function buildTerrain(doc: VectorCityDocument) {
                 cut = (levels: number[]) => levels.reduce((n, level, i) => n + natural[i] - level, 0);
               if (cut(reverse) < cut(bed)) bed = reverse;
             }
-            // Where the bed is cut deep, the valley sides lie back at about 1:6, a broad valley rather than a gorge.
+            // Where the bed is cut deep, the valley sides lie back at 1:6, a broad valley rather than a gorge, however
+            // deep: a river through a high dome opens a wide valley across the town, not a canyon (P8f).
             const deepest = Math.max(0, ...bed.map((level, i) => natural[i] - level));
             if (pathIsClosed(path)) {
               const level = Math.min(...bed);
@@ -118,7 +119,7 @@ function buildTerrain(doc: VectorCityDocument) {
               depthMeters: saved?.depthMeters ?? 1,
               bank: saved?.bank ?? {
                 kind: "slope" as const,
-                runMeters: relief ? Math.min(300, Math.max(3, deepest * 6)) : 3
+                runMeters: relief ? Math.min(doc.frame.extentMeters / 2, Math.max(3, deepest * 6)) : 3
               }
             };
           })
