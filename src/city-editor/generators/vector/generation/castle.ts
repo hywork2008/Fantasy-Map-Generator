@@ -693,7 +693,7 @@ export function raiseVectorCastle(
  */
 export function vectorCastleAssembly(
   doc: VectorCityDocument
-): { input: CastleKitInput; baseMeters: number } | undefined {
+): { input: CastleKitInput; baseMeters: number; terrace?: Point[] } | undefined {
   const feature = doc.environment?.features[CASTLE_FEATURE_ID],
     settings = doc.generation?.settings,
     curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
@@ -716,10 +716,15 @@ export function vectorCastleAssembly(
       artillery: styled.replaced
     });
   const terrain = vectorTerrain(doc),
-    baseMeters = terrain.relief ? terrain.floorAt(site).floor : 0,
-    mound = doc.environment?.relief?.earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
+    mound = doc.environment?.relief?.earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
+    range = terrain.relief ? terrain.groundRange(site) : undefined,
+    // A castle's court is one level platform (natural relief §5.5): cut into the slope on its uphill side and built
+    // up on its downhill side, its precinct's edge the retaining wall (`terrace`). A motte's bailey keeps the floor of
+    // its highest ground, the mound being earthworks of its own.
+    baseMeters = !range ? 0 : mound ? terrain.floorAt(site).floor : (range.low + range.high) / 2;
   return {
     baseMeters,
+    ...(range && !mound && range.high - range.low > 0.1 ? { terrace: site } : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],

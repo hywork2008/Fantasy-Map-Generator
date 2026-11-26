@@ -124,7 +124,14 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(Object.values(urban.connections.gates).some(g => g.wallPathId === `${CASTLE_FEATURE_ID}:curtain`)).toBe(
       true
     );
-    expect(vectorRenderData(urban).castle?.input.walls.length).toBeGreaterThan(0);
+    const data = vectorRenderData(urban),
+      { low, high } = vectorTerrain(urban).groundRange(castle.boundary.outer);
+    expect(data.castle?.input.walls.length).toBeGreaterThan(0);
+    // Its court is one level platform between its lowest and highest ground, built up on a stone terrace below and cut
+    // into the slope above, not floated at its highest ground.
+    expect(data.castle!.baseMeters).toBeGreaterThan(low + 0.5);
+    expect(data.castle!.baseMeters).toBeLessThan(high - 0.5);
+    expect(data.prisms?.some(p => p.id === `${CASTLE_FEATURE_ID}:terrace`)).toBe(true);
   });
 
   it("sites a stone castle at the upper end of a slope", () => {

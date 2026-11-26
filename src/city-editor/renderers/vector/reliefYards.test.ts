@@ -82,4 +82,45 @@ describe("levelled burgage yards on relief (natural relief §5.7)", () => {
     expect(Math.min(...wall.bottom)).toBeLessThan(Math.min(...wall.ring.map(heightAt)));
     expect(Math.max(...wall.top)).toBeGreaterThan(Math.max(...levels.map(l => l.level).filter(l => l < 10)) + 1);
   });
+  it("never stands a terrace over a building's floor (a house sunk into the uphill slope, a works in the yard)", () => {
+    // The ground rises behind the street: the house is sunk 1 m into it, a works further back 2.5 m.
+    const rising = (p: [number, number]) => 10 + 0.15 * p[1],
+      sunk = { ...house, floor: 10.6 },
+      works = {
+        ring: [
+          [1, 20],
+          [5, 20],
+          [5, 26],
+          [1, 26]
+        ] as [number, number][],
+        floor: 11.2
+      },
+      { prisms } = reliefYardTerraces(
+        "c",
+        [ring],
+        [
+          [
+            [0, 0],
+            [6, 0]
+          ]
+        ],
+        [sunk, works],
+        rising,
+        "#b5b27f"
+      );
+    for (const building of [sunk, works]) {
+      const centre: [number, number] = [
+        building.ring.reduce((n, p) => n + p[0], 0) / 4,
+        building.ring.reduce((n, p) => n + p[1], 0) / 4
+      ];
+      for (const prism of prisms) {
+        const [x0, x1] = [Math.min(...prism.ring.map(p => p[0])), Math.max(...prism.ring.map(p => p[0]))],
+          [y0, y1] = [Math.min(...prism.ring.map(p => p[1])), Math.max(...prism.ring.map(p => p[1]))];
+        if (centre[0] < x0 || centre[0] > x1 || centre[1] < y0 || centre[1] > y1) continue;
+        // Its surface is level, at or below the floor of the building on it.
+        expect(new Set(prism.top).size).toBe(1);
+        expect(prism.top[0]).toBeLessThanOrEqual(building.floor + 1e-9);
+      }
+    }
+  });
 });

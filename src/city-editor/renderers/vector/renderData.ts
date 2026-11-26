@@ -159,7 +159,7 @@ export interface VectorRenderData {
   monasteries?: Monastery[];
   /** The generated castle as the castle kit's parts (castle overhaul C6), its court at `baseMeters`; its raised
    * pieces, curtain and gate give way to it in 3D. */
-  castle?: { input: CastleKitInput; baseMeters: number };
+  castle?: { input: CastleKitInput; baseMeters: number; terrace?: Point[] };
   /** Cemeteries' graves, markers, chapels, walls and trees as the mesh editor's open-space models in 3D (P2d-5). */
   openSpaces?: OpenSpacePlan;
   /** Woodland drawn as the mesh editor's forest in 3D (P2d-6): its regions, density, seed and climate. */
@@ -613,6 +613,8 @@ export function vectorRenderData(
       })
     : undefined;
   const entrances: { id: string; floor: number; level: number | null }[] = [];
+  /** Placed buildings' footprints and floors on relief: a burgage yard's terraces keep below them (§5.7). */
+  const levelled: { ring: Point[]; floor: number }[] = [];
   /** The street's edge before a door: a house's floor is a step above it (§5.1). */
   const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? terrain.heightAt(p);
   const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
@@ -667,6 +669,7 @@ export function vectorRenderData(
           level =
             square !== null ? { floor: square + 0.1, low: square, high: square } : terrain.floorAt(ring, street, entry);
         entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
+        levelled.push({ ring, floor: level.floor });
         item.elevationMeters += level.floor - 0.1;
         plinth(item.id, ring, level);
       } else if (item.kind === "building")
@@ -958,7 +961,16 @@ export function vectorRenderData(
               `${cell.id}~yards`,
               rings,
               fronts,
-              [...floors].map(([i, level]) => ({ ring: cellHouseRing(cell, i), floor: level.floor })),
+              [
+                ...[...floors].map(([i, level]) => ({ ring: cellHouseRing(cell, i), floor: level.floor })),
+                // A works or a shop standing in the block's plots (facility placements) holds its yard down too.
+                ...levelled.filter(b => {
+                  const c = polygonCentroid(b.ring);
+                  return [c, ...b.ring.map((q): Point => [q[0] * 0.8 + c[0] * 0.2, q[1] * 0.8 + c[1] * 0.2])].some(q =>
+                    rings.some(r => pointInPolygon(q, r))
+                  );
+                })
+              ],
               terrain.heightAt,
               yard?.color ?? "#b5b27f"
             );
@@ -1404,6 +1416,21 @@ export function vectorRenderData(
   }
   const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
     castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
+  // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
+  // cut down to it where the ground rises above it (natural relief §5.5).
+  if (castle?.terrace) {
+    const grounds = castle.terrace.map(p => terrain.heightAt(p));
+    prisms.push({
+      id: `${CASTLE_FEATURE_ID}:terrace`,
+      ring: castle.terrace,
+      bottom: grounds.map(g => Math.min(g, castle.baseMeters) - 0.3),
+      top: castle.terrace.map(() => castle.baseMeters),
+      sideColor: STONE_COLOR,
+      capColor: "#cfc3a8"
+    });
+    cuts.push({ ring: castle.terrace, level: castle.baseMeters });
+    cutIndex = undefined;
+  }
   const drawnRoads = vectorRoadRibbons(doc, id => roadOwners.has(id));
   // Stone faces only where a road's edge parts from open ground: not against another road, a plinth or a yard
   // terrace, which show their own sides (§5.2.7). Raised footways stand on the streets as prisms of their own.

@@ -124,12 +124,25 @@ export function reliefYardTerraces(
     }
     pieces.forEach((piece, k) => {
       if (piece.ring.length < 3 || area(piece.ring) < 0.5) return;
+      // A terrace never stands over a building's floor: a building on it (a rear house, a works in the plot) keeps
+      // the yard at its own floor around it, as its doors open onto the yard.
+      // A building is on the terrace where any of its inner points is: its centre, or a corner drawn a fifth of
+      // the way in (a corner on the plot line itself would catch the neighbour behind it).
+      const under = houses.filter(h => {
+        const c = polygonCentroid(h.ring);
+        return [c, ...h.ring.map((q): Point => [q[0] * 0.8 + c[0] * 0.2, q[1] * 0.8 + c[1] * 0.2])].some(q =>
+          pointInPolygon(q, piece.ring)
+        );
+      });
+      if (under.length) piece.level = Math.min(piece.level, ...under.map(h => h.floor));
       const grounds = piece.ring.map(heightAt);
       prisms.push({
         id: `${id}:${i}:${k}`,
         ring: piece.ring,
         bottom: grounds.map(g => Math.min(g, piece.level) - FOOTING_METERS),
-        top: grounds.map(g => Math.max(g, piece.level)),
+        // Level: the ground above it is cut down to it (`cuts`), so its surface does not follow the slope up over the
+        // buildings that stand on it.
+        top: grounds.map(() => piece.level),
         sideColor: STONE_COLOR,
         capColor: yardColor
       });
