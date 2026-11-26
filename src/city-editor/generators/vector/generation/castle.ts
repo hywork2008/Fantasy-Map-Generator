@@ -15,6 +15,7 @@ import { samplePath } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
+import { vectorTerrain } from "../terrain";
 
 export const CASTLE_SITE_ID = "castle-site";
 export const CASTLE_FEATURE_ID = "feature:castle";
@@ -82,29 +83,90 @@ export function reserveVectorCastle(doc: VectorCityDocument, settings: VectorGen
   const angles = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).sort(
     (a, b) => Math.cos(a) * front[0] + Math.sin(a) * front[1] - (Math.cos(b) * front[0] + Math.sin(b) * front[1])
   );
-  for (const position of positions)
+  const fits = (site: VectorPolygon) =>
+    !site.outer.some(p => !containsRegion(doc.site!.domain, p)) &&
+    !(outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))) &&
+    !regionsOverlap([site], blocked, 1e-5);
+  const candidates = (position: string, sz: CastleSize) => {
+    const side = Math.sqrt(TARGET_AREA[sz]),
+      reaches =
+        position === "edge"
+          ? Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04)
+          : Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04);
+    return reaches.flatMap(reach =>
+      reach < side * 0.5
+        ? []
+        : angles.map(angle => ({
+            side,
+            site: square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle)
+          }))
+    );
+  };
+  // On natural relief the castle reads the ground (docs/plan/ce-meshless-natural-relief.md §6.4): a stone castle
+  // takes the most prominent site, a motte the low ground; both keep off ground too steep to build its court on.
+  if (doc.environment?.relief) {
+    const height = vectorTerrain(doc).heightAt,
+      motte = castleStyleOf(castle.style, doc).style === "motte-bailey";
     for (const sz of sizes) {
-      const side = Math.sqrt(TARGET_AREA[sz]),
-        reaches =
-          position === "edge"
-            ? Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04)
-            : Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04);
-      for (const reach of reaches)
-        for (const angle of angles) {
-          if (reach < side * 0.5) continue;
-          const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
-            site = square(center, side, angle);
-          if (
-            site.outer.some(p => !containsRegion(doc.site!.domain, p)) ||
-            (outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))) ||
-            regionsOverlap([site], blocked, 1e-5)
-          )
-            continue;
-          doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
-          return true;
-        }
+      const scored = [...new Set(positions)]
+        .flatMap(position => candidates(position, sz))
+        .map(c => ({ ...c, score: siteScore(c.site.outer, c.side, height, motte, height(hub)) }))
+        .sort((a, b) => b.score - a.score);
+      const best = scored.find(c => fits(c.site));
+      if (best) {
+        doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...best.site };
+        return true;
+      }
     }
+    return false;
+  }
+  for (const position of positions)
+    for (const sz of sizes)
+      for (const { site } of candidates(position, sz)) {
+        if (!fits(site)) continue;
+        doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+        return true;
+      }
   return false;
+}
+
+/** Above this fall across its court, a castle site is penalised: its bailey or ward would stand on a slope. */
+const CASTLE_SITE_FALL = 0.15;
+/**
+ * A castle site on relief (§6.4): its prominence over the ground about it (positive for a hill top or a spur's end),
+ * for a stone castle, or its lowness for a motte; less for a court on steep ground.
+ */
+function siteScore(
+  ring: Point[],
+  side: number,
+  height: (p: Point) => number,
+  motte: boolean,
+  /** The town centre's ground: on an even slope, where no site stands out, a stone castle takes the upper end. */
+  town: number
+): number {
+  const center: Point = [
+      ring.reduce((n, p) => n + p[0], 0) / ring.length,
+      ring.reduce((n, p) => n + p[1], 0) / ring.length
+    ],
+    inside: number[] = [];
+  for (let i = -2; i <= 2; i++)
+    for (let j = -2; j <= 2; j++) {
+      const u = (i / 2) * 0.45,
+        v = (j / 2) * 0.45,
+        a: Point = [ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]],
+        b: Point = [ring[3][0] - ring[0][0], ring[3][1] - ring[0][1]];
+      inside.push(height([center[0] + a[0] * u + b[0] * v, center[1] + a[1] * u + b[1] * v]));
+    }
+  const around = Array.from({ length: 16 }, (_, k) => {
+      const angle = (k * Math.PI) / 8,
+        reach = side * 0.7 + 40;
+      return height([center[0] + Math.cos(angle) * reach, center[1] + Math.sin(angle) * reach]);
+    }),
+    mean = (values: number[]) => values.reduce((n, v) => n + v, 0) / values.length,
+    prominence = mean(inside) - mean(around),
+    fall = (Math.max(...inside) - Math.min(...inside)) / (side * 0.9),
+    steep = Math.max(0, fall - CASTLE_SITE_FALL) * 100;
+  return (motte ? -prominence : prominence + (mean(inside) - town) * 0.5) - steep;
 }
 
 const BUILDING_HEIGHT: Record<string, number> = {
@@ -193,7 +255,9 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
     let keepKept = false;
     for (const b of plan.buildings) {
       const before = pieces.length;
-      piece("structure", b.polygon, BUILDING_HEIGHT[b.kind] ?? 9, "#8e887e");
+      // A motte's keep is a timber tower on the mound, not a stone great tower.
+      const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
+      piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
       if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
     }
     const beforeTowers = pieces.length;
@@ -206,8 +270,8 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
               r = t.radius ?? 3;
             return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
           }),
-        14,
-        "#7f796f"
+        t.kind === "wood_watchtower" ? 10 : 14,
+        t.kind === "wood_watchtower" ? "#6f5538" : "#7f796f"
       );
     const towersKept = pieces.length - beforeTowers;
     for (const g of plan.defensiveGates) if (g.polygon) piece("structure", g.polygon, 11, "#7f796f");
@@ -217,8 +281,67 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
       for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
     if (!keepKept && plainKeep) pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
     if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
+    raiseMotte(built, plan.ramparts);
   }
   return built;
+}
+
+/**
+ * The motte of a motte-and-bailey castle as earthworks (docs/plan/ce-meshless-natural-relief.md §2.2, §6.4): a mound
+ * with a level summit where the castle plan sets its slope, and its own ditch round its foot. Mottes were mostly under
+ * 5 m and rarely over 10 m; this one rises with its size, 5 to 9 m, at the upper end so it reads as a mound. On level ground the relief is made for it.
+ */
+function raiseMotte(doc: VectorCityDocument, ramparts: { kind: string; polygon: Point[] }[]) {
+  const slope = ramparts.find(r => r.kind === "motte_slope");
+  if (!slope || slope.polygon.length < 3) return;
+  const center: Point = [
+      slope.polygon.reduce((n, p) => n + p[0], 0) / slope.polygon.length,
+      slope.polygon.reduce((n, p) => n + p[1], 0) / slope.polygon.length
+    ],
+    base = Math.min(...slope.polygon.map(p => distance(p, center))),
+    summit = base * 0.52,
+    ground = vectorTerrain(doc).heightAt,
+    ring = (r: number, n: number) =>
+      Array.from({ length: n }, (_, i): Point => {
+        const a = (i * Math.PI * 2) / n;
+        return [center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r];
+      }),
+    foot = ring(base, 16).map(ground),
+    rise = Math.min(MOTTE_MAX_METERS, Math.max(MOTTE_MIN_METERS, base * 0.5)),
+    ditchRadius = base + MOTTE_DITCH_METERS / 2;
+  doc.environment ??= { features: {}, hidden: [] };
+  doc.environment.relief ??= { version: 1, source: "settings", seed: 0, parts: [], earthworks: [] };
+  const relief = doc.environment.relief;
+  relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
+  relief.earthworks.push(
+    {
+      kind: "mound",
+      id: `${CASTLE_FEATURE_ID}:motte`,
+      ownerId: CASTLE_FEATURE_ID,
+      center,
+      summitRadiusMeters: summit,
+      baseRadiusMeters: base,
+      summitMeters: Math.max(...foot) + rise
+    },
+    {
+      kind: "ditch",
+      id: `${CASTLE_FEATURE_ID}:motte-ditch`,
+      ownerId: CASTLE_FEATURE_ID,
+      line: ring(ditchRadius, 24),
+      closed: true,
+      widthMeters: MOTTE_DITCH_METERS,
+      floorWidthMeters: 2,
+      floorMeters: Math.min(...ring(ditchRadius, 16).map(ground)) - MOTTE_DITCH_DEPTH_METERS
+    }
+  );
+}
+const MOTTE_MIN_METERS = 5;
+const MOTTE_MAX_METERS = 9;
+const MOTTE_DITCH_METERS = 6;
+const MOTTE_DITCH_DEPTH_METERS = 2.5;
+
+function castleStyleOf(style: string | undefined, doc: VectorCityDocument) {
+  return castle(style, doc);
 }
 
 function castle(style: string | undefined, doc: VectorCityDocument) {

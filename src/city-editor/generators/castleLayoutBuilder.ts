@@ -1164,7 +1164,9 @@ function styledFortress(
   parts: CastlePart[],
   profile: CastleStyleProfile,
   wallWidth: number,
-  towerRadius: number
+  towerRadius: number,
+  /** Keep the style's own buildings when there are no saved parts (meshless, whose castle has none). */
+  templateBuildings = false
 ): FortressPlan {
   let plan: FortressPlan;
   switch (profile.style) {
@@ -1196,7 +1198,11 @@ function styledFortress(
       plan = buildNormanKeep(ring, center, gatePoint, parts);
       break;
   }
-  scaleToWallWidth(applySavedBuildings(plan, parts, profile), wallWidth, towerRadius);
+  scaleToWallWidth(
+    templateBuildings && !parts.length ? plan : applySavedBuildings(plan, parts, profile),
+    wallWidth,
+    towerRadius
+  );
   return plan;
 }
 
@@ -1210,7 +1216,7 @@ export function buildFortressPlanOnRing(
   profile: CastleStyleProfile,
   wallWidth = BASE_CASTLE_WALL_METERS
 ): FortressPlan {
-  const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05);
+  const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05, true);
   fitTowers(plan, ring);
   return plan;
 }

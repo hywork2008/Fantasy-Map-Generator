@@ -1059,6 +1059,9 @@ export function vectorRenderData(
       farm: "#b7ae71",
       forest: "#72976a"
     }[feature.kind];
+    // A feature's own earthworks (a castle's motte and ditch) are drawn by the ground itself: its flat surfaces, laid
+    // over a mound or into a ditch, would only fight the ground there (natural relief §7.1).
+    const earthworks = (doc.environment?.relief?.earthworks ?? []).some(w => w.ownerId === feature.id);
     add({
       id: feature.id,
       kind: "feature",
@@ -1067,7 +1070,8 @@ export function vectorRenderData(
       heightMeters: 0,
       elevationMeters: 0.015,
       featureKind: feature.kind,
-      pieceRole: "ground"
+      pieceRole: "ground",
+      ...(earthworks ? { hidden3d: true } : {})
     });
     for (const piece of feature.pieces) {
       if (feature.kind === "market" && feature.settings.activity === "closed" && piece.role === "stall") continue;
@@ -1079,14 +1083,22 @@ export function vectorRenderData(
         heightMeters: piece.heightMeters,
         elevationMeters: 0.06,
         featureKind: feature.kind,
-        pieceRole: piece.role
+        pieceRole: piece.role,
+        ...(earthworks && piece.role === "ground" ? { hidden3d: true } : {})
       };
       if (terrain.hasRelief && piece.role !== "ground") {
-        item.elevationMeters +=
-          piece.role === "ship"
-            ? (terrain.waterAt(piece.polygon.outer[0]) ?? terrain.heightAt(piece.polygon.outer[0]))
-            : (roads?.squareAt(polygonCentroid(piece.polygon.outer)) ??
-              terrain.foundationAt(piece.id, piece.polygon.outer));
+        const square = piece.role === "ship" ? null : (roads?.squareAt(polygonCentroid(piece.polygon.outer)) ?? null);
+        if (piece.role === "structure" && terrain.relief && square === null) {
+          // A castle's or a precinct's building is levelled as a house is: on its highest ground, with a stone plinth
+          // down to its lowest (§5.1), so on a slope or a motte's flank it neither floats nor sinks.
+          const level = terrain.floorAt(piece.polygon.outer);
+          item.elevationMeters += level.floor - 0.06;
+          plinth(piece.id, piece.polygon.outer, level);
+        } else
+          item.elevationMeters +=
+            piece.role === "ship"
+              ? (terrain.waterAt(piece.polygon.outer[0]) ?? terrain.heightAt(piece.polygon.outer[0]))
+              : (square ?? terrain.foundationAt(piece.id, piece.polygon.outer));
         // Structures stand level; their base is shared with the saved plot or sampled foundation.
         const clipped = regionBoolean(item.polygons, [frame], "intersection");
         if (clipped.length) surfaces.push({ ...item, polygons: clipped });
@@ -1352,7 +1364,14 @@ export function vectorRenderData(
   // Ground surfaces pushed past `add` (land use, forest, wells, generated precincts) lie on the relief too (P8b).
   if (terrain.relief)
     for (const surface of surfaces)
-      if (!surface.heightAt && !surface.elevations && surface.kind !== "building" && surface.kind !== "bridge")
+      if (
+        !surface.heightAt &&
+        !surface.elevations &&
+        surface.kind !== "building" &&
+        surface.kind !== "bridge" &&
+        // A feature's structures already stand on their own levelled floor.
+        !(surface.kind === "feature" && surface.pieceRole === "structure")
+      )
         surface.heightAt = surface.kind === "river" ? p => terrain.waterAt(p) ?? terrain.heightAt(p) : groundAt;
   if (doc.urban && !urban) warnings.push("stale-stages");
   const drawn = new Set(surfaces.filter(s => s.kind === "wall" || s.kind === "bridge").map(s => s.id)),
