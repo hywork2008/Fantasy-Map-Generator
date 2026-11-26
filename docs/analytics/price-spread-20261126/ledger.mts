@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import * as agriculture from "../../../src/extensions/economy/context/agriculture";
 import { getMarketCellColumn } from "../../../src/extensions/economy/context/cellTables";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
+import { getHarvestCoverage } from "../../../src/extensions/economy/generators/foodLedgerConsumption";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { createNodeSimulationHost } from "../../../src/simulation/adapters/node";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
@@ -50,8 +51,9 @@ for (const m of getMarkets()) {
   const year = offers.reduce((s, o) => s + Math.max(0, o), 0);
   out[m.i] = {
     yearOffers: Math.round(year),
-    normal: Math.round(l.normalAnnualOffer ?? 0),
-    coverage: l.normalAnnualOffer ? Math.round((year / l.normalAnnualOffer) * 1000) / 1000 : 0,
+    // Before the fix (staple-price-harvest-coverage.md §9) the offers' normal; after it (§10) the field harvest.
+    normal: Math.round((l as { normalAnnualOffer?: number }).normalAnnualOffer ?? 0),
+    coverage: Math.round((getHarvestCoverage(l) ?? ((l as { normalAnnualOffer?: number }).normalAnnualOffer ? year / (l as { normalAnnualOffer?: number }).normalAnnualOffer! : 0)) * 1000) / 1000,
     stock: Math.round(l.foodStockAge0 + l.foodStockAge1 + l.foodStockAge2 + (l.foodStockAge3 ?? 0)),
     urbanNeed: Math.round(l.urbanNeed),
     ruralNeed: Math.round(l.ruralNeed),

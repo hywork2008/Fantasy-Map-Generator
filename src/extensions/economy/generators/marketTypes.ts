@@ -541,10 +541,13 @@ export interface FoodLedger {
    * exporting market priced its own glut at the ceiling (docs/plan/staple-price-harvest-coverage.md §7).
    */
   brewingGrainDemand?: number;
-  /** Long-run average of a year's farmer offers, the normal harvest the staple price weighs against. */
-  normalAnnualOffer?: number;
-  /** Months the offer history has been complete, up to the month the normal harvest is first taken. */
-  offerHistoryMonths?: number;
+  /**
+   * Field harvest of the market's cells in each calendar month over the last year (index 0 = January),
+   * with the year's weather, and the same at normal weather. Their ratio is the harvest the staple
+   * price weighs against a normal one (docs/plan/staple-price-harvest-coverage.md §10).
+   */
+  harvestByMonth?: number[];
+  normalHarvestByMonth?: number[];
   /** Grain farmers offered this market in each calendar month (index 0 = January) over the last year. */
   offeredIntakeByMonth?: number[];
   /**

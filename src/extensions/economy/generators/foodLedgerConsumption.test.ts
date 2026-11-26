@@ -33,6 +33,7 @@ import type { BurgMarketLedger } from "./burgMarketLedgersTypes";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
   computeUrbanFoodSecurity,
+  getHarvestCoverage,
   getStaplePriceMultiplier,
   settleMonthlyFoodConsumption,
   URBAN_FOOD_FAMINE_DEATH_BAND
@@ -304,6 +305,42 @@ describe("settleMonthlyFoodConsumption", () => {
     settleMonthlyFoodConsumption();
 
     expect(market.goods[stapleGood.i].price).toBeCloseTo(DEFAULT_MARKET_SETTINGS.staplePriceCeiling, 5);
+  });
+
+  it("weighs the recorded field harvest against normal weather, and only the months seen", () => {
+    const unseen = new Array(12).fill(-1);
+    expect(getHarvestCoverage({})).toBeUndefined();
+    expect(getHarvestCoverage({ harvestByMonth: unseen, normalHarvestByMonth: unseen })).toBeUndefined();
+    const harvest = [...unseen];
+    const normal = [...unseen];
+    harvest[7] = 80;
+    normal[7] = 100;
+    harvest[8] = 10;
+    normal[8] = 0;
+    expect(getHarvestCoverage({ harvestByMonth: harvest, normalHarvestByMonth: normal })).toBeCloseTo(0.9, 5);
+  });
+
+  it("raises the price after a short harvest even when the granary is full", () => {
+    const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    vi.mocked(getGoods).mockReturnValue([stapleGood]);
+    vi.mocked(getSimulationMonth).mockReturnValue(3);
+    mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: {},
+      foodLedger: makeLedger({
+        foodStockAge0: 1_000_000,
+        harvestByMonth: new Array(12).fill(70),
+        normalHarvestByMonth: new Array(12).fill(100)
+      })
+    } as Market;
+    setMarket(market);
+
+    settleMonthlyFoodConsumption();
+
+    expect(market.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
   });
 
   it("follows King's law below the needed stock and stays at base price when stock matches it", () => {

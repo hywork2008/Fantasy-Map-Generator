@@ -257,6 +257,10 @@ describe("FoodProduction", () => {
 
     // Half of the normal quarter's 2150 (docs/plan/harvest-weather-variability.md §4.4).
     expect(ruralHouseholdFoodStock[0]).toBeCloseTo(10000 * RURAL_NEED + 1075, 0);
+    // The staple price weighs the same field harvest against normal weather (staple-price-harvest-coverage.md §10).
+    const ledger = mockWorldContext.markets[0].foodLedger;
+    const sum = (months: number[]) => months.filter(m => m >= 0).reduce((a, b) => a + b, 0);
+    expect(sum(ledger.harvestByMonth) / sum(ledger.normalHarvestByMonth)).toBeCloseTo(0.5, 4);
   });
 
   it("keeps the parish's unsold tithe grain in its barn up to a year of tithe and gives the rest as alms", () => {

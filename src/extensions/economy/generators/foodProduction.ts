@@ -241,6 +241,22 @@ function recordOfferedIntake(ledger: FoodLedger, months: readonly number[], offe
 }
 
 /**
+ * Remembers the field harvest of each calendar month, with the year's weather and at normal weather,
+ * which the staple price compares as King's law does (docs/plan/staple-price-harvest-coverage.md §10).
+ * Months not yet seen hold -1.
+ */
+function recordFieldHarvest(ledger: FoodLedger, months: readonly number[], harvest: number, normal: number): void {
+  const record = (history: number[] | undefined, value: number) => {
+    const out = history?.length === 12 ? history : new Array(12).fill(-1);
+    const perMonth = months.length ? Math.max(0, value) / months.length : 0;
+    for (const month of months) out[(month - 1 + 12) % 12] = rn(perMonth, 2);
+    return out;
+  };
+  ledger.harvestByMonth = record(ledger.harvestByMonth, harvest);
+  ledger.normalHarvestByMonth = record(ledger.normalHarvestByMonth, normal);
+}
+
+/**
  * Remembers what left the granary in each calendar month other than to the market's own eaters and
  * brewers (exports, spoilage inside the granary). Months not yet seen hold -1 and count as nothing.
  */
@@ -628,6 +644,10 @@ export class FoodProductionModule {
       let annualMarketFoodIntake = 0;
       // The parish's tenth of the harvest, set aside before the families store or sell any of it.
       let titheIntake = 0;
+      // This period's field harvest with the year's weather and at normal weather, for the staple price
+      // (docs/plan/staple-price-harvest-coverage.md §10).
+      let periodHarvest = 0;
+      let periodNormalHarvest = 0;
       const titheByCrop = new Map<number, number>();
       // Each cell's larder target and stock after this harvest, for the parish's alms.
       const cellLarders: { cellId: number; target: number }[] = [];
@@ -650,6 +670,7 @@ export class FoodProductionModule {
         const ruralGrainEaters = rural * getRuralGrainDietShare(pack.cells, cellId, ruralFoodCapacity);
         ruralPopulation += ruralGrainEaters;
         let annualHarvest = 0;
+        let normalAnnualHarvest = 0;
         if (hasAgriculturalLandUse) {
           const landCoverage =
             cultivableArea[cellId] > 0 ? minmax(cultivatedArea[cellId] / cultivableArea[cellId], 0, 1) : 0;
@@ -659,7 +680,8 @@ export class FoodProductionModule {
           const laborCoverage =
             cropLaborCoverage.length === pack.cells.i.length ? minmax(cropLaborCoverage[cellId] ?? 1, 0, 1) : 1;
           const weather = harvestWeather.length === pack.cells.i.length ? Math.max(0, harvestWeather[cellId] ?? 1) : 1;
-          annualHarvest = foodPotential[cellId] * landCoverage * laborCoverage * weather;
+          normalAnnualHarvest = foodPotential[cellId] * landCoverage * laborCoverage;
+          annualHarvest = normalAnnualHarvest * weather;
         } else {
           // Compatibility path for tests and maps created before the agricultural
           // columns exist. New economy generation always takes the land-use path.
@@ -667,6 +689,7 @@ export class FoodProductionModule {
           const saturation = capacity > 0 ? rural / capacity : 0;
           const cultivation = minmax(0.25 + 0.75 * saturation, 0.25, 1);
           annualHarvest = capacity * ruralNeedLots * cultivation;
+          normalAnnualHarvest = annualHarvest;
         }
 
         const cropMix = getCurrentCropMix(this.worldContext, cellId, cropGoods);
@@ -689,6 +712,8 @@ export class FoodProductionModule {
             }, 0)
           : periodMonths / 12;
         const fieldHarvest = annualHarvest * harvestWeight;
+        periodHarvest += fieldHarvest;
+        periodNormalHarvest += normalAnnualHarvest * harvestWeight;
         const tithe = titheInKind ? fieldHarvest * HARVEST_TITHE_SHARE : 0;
         titheIntake += tithe;
         const harvest = fieldHarvest - tithe;
@@ -835,7 +860,10 @@ export class FoodProductionModule {
       annualMarketFoodIntake += barnUnits;
       const foodProduced = rn(freshIntake * purchaseShare + barnSold, 2);
       const titheBought = titheIntake * purchaseShare + barnSold;
-      recordOfferedIntake(ledger, months, annualMarketFoodIntake);
+      // Only this harvest's sales: the barn's grain is stock offered again every month, and counting it
+      // as a sale each time inflated the offers (docs/analytics/price-spread-20261126.md §2).
+      recordOfferedIntake(ledger, months, freshIntake);
+      recordFieldHarvest(ledger, months, periodHarvest, periodNormalHarvest);
       // What the Market does not buy goes back to the barns of the cells that offered it.
       let keptByHouseholds = 0;
       if (purchaseShare < 1)
