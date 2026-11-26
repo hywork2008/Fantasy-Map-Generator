@@ -1,0 +1,168 @@
+import { writeFileSync } from "node:fs";
+import { it } from "vitest";
+import type { Point } from "../../../types/primitives";
+import type { VectorCityDocument } from "../../../types/vector/document";
+import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
+import { resolveCastleStyle } from "../../castlePatterns";
+import { defaultGenerationSettings } from "../../generation/settings";
+import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
+import { defaultPopulationSettings } from "../../populationPlan";
+import { withPortTargets } from "../../site/siteConfig";
+import { evaluateAnchor } from "../geometry/curves";
+import { samplePath } from "../geometry/sampling";
+import { CASTLE_FEATURE_ID } from "./castle";
+import { vectorInputFromEditor } from "./editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
+import { vectorWallChoice } from "./wallShape";
+
+/** The standalone editor's frame (VectorEditorPage): the site is planned for the population inside it. */
+const FRAME = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 };
+const POPULATIONS = (process.env.CE_CASTLE_POPULATIONS ?? "300,1000,3000,10000").split(",").map(Number);
+const PERIODS = (process.env.CE_CASTLE_PERIODS ?? "earlyMedieval,highMedieval,lateMedieval,ageOfExploration").split(
+  ","
+) as ("earlyMedieval" | "highMedieval" | "lateMedieval" | "ageOfExploration")[];
+const SEEDS = Array.from({ length: Number(process.env.CE_CASTLE_SEEDS ?? 8) }, (_, i) => `c0-${i}`);
+
+const ring = (doc: VectorCityDocument, id: string): Point[] | undefined => {
+  const path = doc.paths[id];
+  if (!path) return undefined;
+  const points = samplePath(path).map(s => s.point);
+  return Math.hypot(points[0][0] - points.at(-1)![0], points[0][1] - points.at(-1)![1]) < 1e-6
+    ? points.slice(0, -1)
+    : points;
+};
+const area = (points: Point[]) => Math.abs(polygonArea(points));
+const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
+/** Share of `polygon`'s vertices outside `outer`. */
+const outside = (polygon: Point[], outer: Point[]) => polygon.filter(p => !pointInPolygon(p, outer)).length;
+
+function observe(population: number, period: string, seed: string, citadel: boolean) {
+  const settings = {
+    ...defaultGenerationSettings(),
+    population: defaultPopulationSettings(population),
+    historicalPeriod: period as "highMedieval"
+  };
+  // The city settings panel with the rivers set to none: the port follows the waters (`withPortTargets`).
+  settings.config = withPortTargets({
+    ...settings.config,
+    rivers: [],
+    features: { ...settings.config.features, citadel }
+  });
+  const row: Record<string, unknown> = { population, period, seed, citadel };
+  const started = performance.now();
+  try {
+    const input = vectorInputFromEditor({ settings, seed, frame: FRAME, lotOccupancy: 1 });
+    input.context.targetPopulation = population;
+    const wall = vectorWallChoice(settings, seed, input.context.historicalPeriod, FRAME.extentMeters);
+    row.wall = wall.wall;
+    const hub = input.site!.center;
+    row.siteRadius = round(
+      Math.max(...input.site!.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - hub[0], p[1] - hub[1])))),
+      0
+    );
+    const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall });
+    const doc = generateVectorUrban(skeleton.document, {
+      ...DEFAULT_VECTOR_URBAN,
+      population,
+      lotOccupancy: 1
+    });
+    const report = doc.urban!.report,
+      townWall = ring(doc, "auto-wall");
+    Object.assign(row, {
+      houses: report.housingBuildings,
+      dwellingsRequired: report.requiredDwellings,
+      dwellingsCapacity: report.capacityDwellings,
+      capacityInside: report.capacityInside,
+      capacityOutside: report.capacityOutside,
+      unplacedPopulation: report.unplacedPopulation,
+      townWallArea: townWall ? round(area(townWall), 0) : null,
+      diagnostics: [...new Set((doc.generation?.diagnostics ?? []).map(d => d.code))]
+    });
+    const feature = doc.environment?.features[CASTLE_FEATURE_ID];
+    row.castle = !!feature;
+    if (feature) {
+      const boundary = feature.boundary.outer,
+        centre = polygonCentroid(boundary),
+        curtain = ring(doc, `${CASTLE_FEATURE_ID}:curtain`),
+        style = resolveCastleStyle(
+          { historicalPeriod: doc.context.historicalPeriod, civilization: undefined, burialProfile: undefined },
+          null
+        ).style;
+      Object.assign(row, {
+        style,
+        castleArea: round(area(boundary), 0),
+        castleShare: townWall ? round(area(boundary) / area(townWall), 3) : null,
+        castleOutsideTownWall: townWall ? outside(boundary, townWall) : null,
+        castleFromHub: round(Math.hypot(centre[0] - hub[0], centre[1] - hub[1]), 0),
+        curtainArea: curtain ? round(area(curtain), 0) : null,
+        curtainSide: curtain ? round(Math.sqrt(area(curtain)), 1) : null,
+        curtainVertices: curtain?.length ?? null,
+        // Corners sampled twice (a segment's end and the next one's start) arm no tower (`outwardCorner`).
+        curtainRepeats: curtain
+          ? curtain.filter(
+              (p, i, a) => Math.hypot(p[0] - a[(i + 1) % a.length][0], p[1] - a[(i + 1) % a.length][1]) < 1e-6
+            ).length
+          : null,
+        structurePieces: feature.pieces.filter(p => p.role === "structure").length,
+        // Raised pieces standing over or beyond the castle's own curtain.
+        piecesBeyondCurtain: curtain
+          ? feature.pieces.filter(p => p.role === "structure" && outside(p.polygon.outer, curtain) > 0).length
+          : null
+      });
+      const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === `${CASTLE_FEATURE_ID}:curtain`);
+      if (curtain && gate) {
+        // The style's plan before its pieces are clipped to the precinct, as `raiseVectorCastle` draws it.
+        const plan = buildFortressPlanOnRing(
+            curtain,
+            evaluateAnchor(doc.paths[`${CASTLE_FEATURE_ID}:curtain`], gate.anchor),
+            resolveCastleStyle(
+              { historicalPeriod: doc.context.historicalPeriod, civilization: undefined, burialProfile: undefined },
+              null
+            )
+          ),
+          bastions = plan.towers.filter(t => t.kind === "star_bastion" && t.polygon);
+        Object.assign(row, {
+          planBuildings: plan.buildings.length,
+          planBuildingsBeyondCurtain: plan.buildings.filter(b => outside(b.polygon, curtain) > 0).length,
+          planBastions: bastions.length,
+          // Outward corners the style could arm before its towers are spaced (`fitTowers`).
+          planTowers: plan.towers.length,
+          bastionFace: bastions.length
+            ? round(
+                Math.max(
+                  ...bastions[0].polygon!.map((p, i, a) => {
+                    const q = a[(i + 1) % a.length];
+                    return Math.hypot(q[0] - p[0], q[1] - p[1]);
+                  })
+                )
+              )
+            : null
+        });
+      }
+    }
+  } catch (error) {
+    row.error = String(error instanceof Error ? error.message : error).slice(0, 160);
+  }
+  row.ms = Math.round(performance.now() - started);
+  return row;
+}
+
+/** Castle overhaul C0 (docs/plan/ce-meshless-castle-overhaul.md §9): meshless castles on the standalone defaults.
+ * CE_CASTLE_C0_OUT=docs/analytics/ce-meshless-castle-c0-20261127.json npx vitest run <this file> */
+const output = process.env.CE_CASTLE_C0_OUT;
+it.runIf(!!output)(
+  "C0: meshless castle observation",
+  () => {
+    const rows: Record<string, unknown>[] = [];
+    for (const population of POPULATIONS)
+      for (const period of PERIODS)
+        for (const citadel of [true, false])
+          for (const seed of SEEDS) {
+            rows.push(observe(population, period, seed, citadel));
+            console.log(JSON.stringify(rows.at(-1)));
+          }
+    writeFileSync(output!, `${JSON.stringify(rows, null, 1)}\n`);
+  },
+  3_600_000
+);
