@@ -105,6 +105,28 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(keep?.elevationMeters).toBeGreaterThanOrEqual(mound.summitMeters - 0.5);
   });
 
+  it("stands a stone castle apart on the slope above the town, reached by a cart road (castle overhaul C7)", () => {
+    const { urban } = city("k2", false, "highMedieval", { elevationPreset: "slope", elevationRelief: 3 }),
+      castle = urban.environment!.features[CASTLE_FEATURE_ID],
+      wall = samplePath(urban.paths["auto-wall"]).map(s => s.point),
+      approach = samplePath(urban.paths[`${CASTLE_FEATURE_ID}:approach`]).map(s => s.point),
+      ground = vectorTerrain(urban).heightAt;
+    expect(urban.generation!.settings.castle?.placement).toBe("detached");
+    expect(castle.boundary.outer.every(p => !pointInPolygon(p, wall))).toBe(true);
+    // The road winds rather than runs straight up: no stretch between hairpins much steeper than a cart's grade.
+    const grades = approach.slice(1).map((b, i) => {
+      const a = approach[i],
+        run = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return run > 4 ? Math.abs(ground(b) - ground(a)) / run : 0;
+    });
+    expect(grades.filter(g => g > 0.2).length).toBeLessThanOrEqual(Math.ceil(grades.length * 0.15));
+    // Its gate opens on its road, and the 3D view lays it out as it was raised.
+    expect(Object.values(urban.connections.gates).some(g => g.wallPathId === `${CASTLE_FEATURE_ID}:curtain`)).toBe(
+      true
+    );
+    expect(vectorRenderData(urban).castle?.input.walls.length).toBeGreaterThan(0);
+  });
+
   it("sites a stone castle at the upper end of a slope", () => {
     const { urban } = city("k2", false, "highMedieval", { elevationPreset: "slope", elevationRelief: 3 }),
       castle = urban.environment!.features[CASTLE_FEATURE_ID],

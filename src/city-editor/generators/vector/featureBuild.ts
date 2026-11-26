@@ -36,6 +36,12 @@ export interface VectorFeatureDraft {
   integrated?: { curtain: Point[]; sharedWallId: string };
   /** How far a castle's curtain stands inside its boundary: 8 m unless its works need more (a bastioned citadel). */
   curtainInsetMeters?: number;
+  /** A castle's gate opens on its curtain nearest this point (the middle of the side facing its road). */
+  gateNear?: Point;
+  /** The road is joined where it passes nearest this point (a castle apart: its nearest stretch outside the town). */
+  accessNear?: Point;
+  /** The line of a castle's approach from its gate to its road, where it is not the straight one (a winding ascent). */
+  approachVia?: (start: Point, target: Point) => Point[];
 }
 
 const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => regionsOverlap(a, b, 1e-5);
@@ -80,7 +86,7 @@ export function buildVectorFeature(
   if (road.origin === "automatic") road.origin = "manual";
   if (requestedId && doc.environment?.features[requestedId]) throw Error("feature-id");
   const center = polygonCentroid(draft.boundary.outer),
-    access = nearestRoadAnchor(road, center),
+    access = nearestRoadAnchor(road, draft.accessNear ?? center),
     target = evaluateAnchor(road, access);
   if (containsRegion([draft.boundary], target)) throw Error("feature-road-inside");
   const entrance = nearestOnPolyline(target, [...draft.boundary.outer, draft.boundary.outer[0]]).point;
@@ -156,7 +162,7 @@ export function buildVectorFeature(
     const wall = draft.integrated
         ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)
         : addPath("curtain", "wall", ring, 1.2, true),
-      wallAnchor = nearestRoadAnchor(wall, target);
+      wallAnchor = nearestRoadAnchor(wall, draft.gateNear ?? target);
     approachStart = evaluateAnchor(wall, wallAnchor);
     const keep = box(center, Math.sqrt(regionArea(f.boundary)) * 0.22, Math.sqrt(regionArea(f.boundary)) * 0.22);
     addPiece("structure", keep, draft.heightMeters, draft.culture === "stone" ? "#8e887e" : "#8c684b");
@@ -167,7 +173,12 @@ export function buildVectorFeature(
         draft.heightMeters * 0.65,
         "#8e887e"
       );
-    const approach = addPath("approach", "road", [approachStart, target], 2);
+    const approach = addPath(
+      "approach",
+      "road",
+      draft.approachVia?.(approachStart, target) ?? [approachStart, target],
+      2
+    );
     rebuildRoadGraph(doc);
     doc = createVectorGate(doc, wallAnchor, { pathId: approach.id, segmentId: "segment:0", t: 0 }, 4.5, "passage");
     if (draft.moatWidthMeters > 0) {

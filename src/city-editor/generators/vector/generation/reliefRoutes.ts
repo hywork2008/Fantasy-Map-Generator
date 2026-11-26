@@ -205,7 +205,7 @@ export function gradedRoute(
  * Round every corner with an arc of up to `radius`, smaller where the legs are short, so a hairpin becomes a bend
  * the road's ribbon can follow (a cart's turn needs about 12 m; the lattice's hairpins give less).
  */
-function roundCorners(points: Point[], radius: number): Point[] {
+export function roundCorners(points: Point[], radius: number): Point[] {
   const out: Point[] = [points[0]];
   for (let i = 1; i < points.length - 1; i++) {
     const a = points[i - 1],

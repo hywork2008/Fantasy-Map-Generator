@@ -38,6 +38,7 @@ import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
 import {
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,
+  detachedVectorCastleSite,
   integratedVectorCastleSite,
   raiseVectorCastle,
   reserveVectorCastle
@@ -1296,6 +1297,15 @@ function skeleton(
   }
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
+  // A stone castle on a height apart from the town (castle overhaul C7), before one is sought in the town.
+  let castleDetached = false;
+  if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
+    const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid);
+    if (apart) {
+      doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
+      castleDetached = true;
+    }
+  }
   // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e).
   if (
     settings.castle &&
@@ -1490,7 +1500,13 @@ function skeleton(
   if (deferredInner) rebuildRoadGraph(doc);
   timed("connections-and-validation/inner-wall");
   if (doc.regions[CASTLE_SITE_ID]) {
-    doc = raiseVectorCastle(doc, settings, diagnostics);
+    doc = raiseVectorCastle(
+      doc,
+      castleDetached && settings.castle
+        ? { ...settings, castle: { ...settings.castle, placement: "detached" } }
+        : settings,
+      diagnostics
+    );
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
@@ -1620,7 +1636,12 @@ function skeleton(
   doc.generation = {
     algorithm: "vector-skeleton-v1",
     sourceRevision: doc.site!.revision,
-    settings: structuredClone(settings),
+    // Where the castle stood is kept with the settings, so its 3D is laid out again the same (C7).
+    settings: structuredClone(
+      castleDetached && settings.castle && doc.environment?.features[CASTLE_FEATURE_ID]
+        ? { ...settings, castle: { ...settings.castle, placement: "detached" as const } }
+        : settings
+    ),
     pathRevisions: Object.fromEntries(owned.map(p => [p.id, p.revision])),
     connectionFingerprint: generationFingerprint(doc, new Set(owned.map(p => p.id))),
     blocks,

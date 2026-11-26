@@ -10,6 +10,7 @@ import { withPortTargets } from "../../site/siteConfig";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
+import { vectorTerrain } from "../terrain";
 import { CASTLE_FEATURE_ID, castleCurtainInset, vectorCastleProfile } from "./castle";
 import { fortHousehold } from "./castleChoice";
 import { fitVectorCastlePlan } from "./castleCourt";
@@ -24,6 +25,7 @@ const POPULATIONS = (process.env.CE_CASTLE_POPULATIONS ?? "300,1000,3000,10000")
 const PERIODS = (process.env.CE_CASTLE_PERIODS ?? "earlyMedieval,highMedieval,lateMedieval,ageOfExploration").split(
   ","
 ) as ("earlyMedieval" | "highMedieval" | "lateMedieval" | "ageOfExploration")[];
+const RELIEF = process.env.CE_CASTLE_RELIEF?.split(":");
 const SEEDS = Array.from({ length: Number(process.env.CE_CASTLE_SEEDS ?? 8) }, (_, i) => `c0-${i}`);
 
 const ring = (doc: VectorCityDocument, id: string): Point[] | undefined => {
@@ -43,7 +45,15 @@ function observe(population: number, period: string, seed: string, citadel: bool
   const settings = {
     ...defaultGenerationSettings(),
     population: defaultPopulationSettings(population),
-    historicalPeriod: period as "highMedieval"
+    historicalPeriod: period as "highMedieval",
+    // Natural relief (CE_CASTLE_RELIEF=dome:3 or dome:3:spur): preset, scale and landform.
+    ...(RELIEF
+      ? {
+          elevationPreset: RELIEF[0] as "dome",
+          elevationRelief: Number(RELIEF[1]),
+          ...(RELIEF[2] ? { terrainField: { template: RELIEF[2] as "spur" } } : {})
+        }
+      : {})
   };
   // The city settings panel with the rivers set to none: the port follows the waters (`withPortTargets`).
   settings.config = withPortTargets({
@@ -98,13 +108,24 @@ function observe(population: number, period: string, seed: string, citadel: bool
           ? ring(doc, `${CASTLE_FEATURE_ID}:curtain`)
           : offsetRing(boundary, -castleCurtainInset(doc, wall, true, boundary)),
         // As `raiseVectorCastle` resolves it: by era and culture, then by where the castle stands (overhaul C3).
-        styled = vectorCastleProfile(doc, wall, !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])),
+        styled = vectorCastleProfile(
+          doc,
+          doc.generation!.settings,
+          !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]) ||
+            doc.generation!.settings.castle?.placement === "detached"
+        ),
         style = styled.profile.style;
       Object.assign(row, {
         style,
         styleReplaced: styled.replaced,
         // On the town wall (castle overhaul §4.2): the castle's own curtain is the open town side.
         integrated: !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]),
+        detached: doc.generation?.settings.castle?.placement === "detached",
+        // How far the castle stands over the town's centre, and its approach's length.
+        castleRise: doc.environment?.relief
+          ? round(vectorTerrain(doc).heightAt(centre) - vectorTerrain(doc).heightAt(hub))
+          : 0,
+        approachLength: round(samplePath(doc.paths[`${CASTLE_FEATURE_ID}:approach`]).at(-1)!.distance, 0),
         castleArea: round(area(boundary), 0),
         castleShare: townWall ? round(area(boundary) / area(townWall), 3) : null,
         castleOutsideTownWall: townWall ? outside(boundary, townWall) : null,

@@ -52,6 +52,9 @@ export interface VectorGenerationSettings {
     style?: string;
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
     garrison?: number;
+    /** Where the generation stood the castle, when apart from the town on a height (castle overhaul §4.3, C7). Saved
+     * with the generation's settings so its style and 3D are laid out again the same. */
+    placement?: "detached";
   };
   /** A fort (FMG's `fort` burg group, castle overhaul §6): the castle is the place, its garrison lives in it, and the
    * rest of its people in a few houses before its gate. No town wall, plaza or shanty. */
