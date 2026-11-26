@@ -18,6 +18,7 @@ import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
 import { vectorTerrain } from "../terrain";
+import { fitVectorCastlePlan } from "./castleCourt";
 
 export const CASTLE_SITE_ID = "castle-site";
 export const CASTLE_FEATURE_ID = "feature:castle";
@@ -175,6 +176,24 @@ function castleSiting(doc: VectorCityDocument, settings: VectorGenerationSetting
 
 /** A castle's curtain stands this far inside its precinct (`buildVectorFeature`, a castle without a moat). */
 const CASTLE_CURTAIN_INSET_METERS = 8;
+/** A bastioned citadel's curtain stands this share of its precinct's side in, so its bastions, whose faces are 2/7 of
+ * the curtain (`castleLayoutBuilder`), stand within the precinct (castle overhaul C4). */
+const BASTIONED_CURTAIN_INSET_SHARE = 0.15;
+
+/** How far the castle's curtain stands inside its precinct `site`: further for a bastioned citadel (§5.2). */
+export function castleCurtainInset(
+  doc: VectorCityDocument,
+  settings: Pick<VectorGenerationSettings, "castle" | "settlement">,
+  integrated: boolean,
+  site: Point[]
+): number {
+  return vectorCastleProfile(doc, settings, integrated).profile.style === "bastion-citadel"
+    ? Math.max(
+        CASTLE_CURTAIN_INSET_METERS,
+        Math.sqrt(Math.abs(regionArea({ outer: site, holes: [] }))) * BASTIONED_CURTAIN_INSET_SHARE
+      )
+    : CASTLE_CURTAIN_INSET_METERS;
+}
 /** At most this share of the walled town is castle (castle overhaul §4.5, C0). */
 const CASTLE_TOWN_SHARE = 0.25;
 /** The shares of an integrated castle's side that may stand out beyond the town's wall line, the least first: a
@@ -248,7 +267,7 @@ export function integratedVectorCastleSite(
         if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
         let curtain: Point[];
         try {
-          curtain = offsetRing(site.outer, -CASTLE_CURTAIN_INSET_METERS);
+          curtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer));
         } catch {
           continue;
         }
@@ -328,6 +347,11 @@ function siteScore(
   return (motte ? -prominence : prominence + (mean(inside) - town) * 0.5) - steep;
 }
 
+/** A tower's height over its foot: a bastion is a low earthen gun platform with its parapet (4 to 6 m, §5.2), a gun
+ * tower is cut down to the curtain (§5.3). Others stand 14 m. */
+const TOWER_HEIGHT: Partial<Record<string, number>> = { wood_watchtower: 10, star_bastion: 6, gun_tower: 9 };
+/** The style builders' curtain thickness (`castleLayoutBuilder`'s base wall). */
+const CASTLE_WALL_METERS = 4.2;
 const BUILDING_HEIGHT: Record<string, number> = {
   main_keep: 24,
   small_keep: 16,
@@ -366,7 +390,7 @@ export function raiseVectorCastle(
       .slice(0, 6);
   // A castle on the town wall (§4.2): the wall runs round its curtain on the field side, so its own curtain is the
   // town side alone, and it digs no moat across the town wall.
-  const fullCurtain = offsetRing(site.outer, -CASTLE_CURTAIN_INSET_METERS),
+  const fullCurtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer)),
     townWall = doc.paths["auto-wall"],
     townSide =
       townWall &&
@@ -390,6 +414,7 @@ export function raiseVectorCastle(
           activity: "closed",
           culture: settings.wallMaterial === "wood" ? "timber" : "stone",
           moatWidthMeters: settings.castle.moat && !integrated ? CASTLE_MOAT_METERS : 0,
+          curtainInsetMeters: castleCurtainInset(doc, settings, !!integrated, site.outer),
           ...(integrated ? { integrated } : {})
         },
         CASTLE_FEATURE_ID
@@ -406,16 +431,19 @@ export function raiseVectorCastle(
   const feature = built.environment!.features[CASTLE_FEATURE_ID],
     curtain = built.paths[`${CASTLE_FEATURE_ID}:curtain`],
     gate = Object.values(built.connections.gates).find(g => g.wallPathId === curtain?.id);
-  if (curtain && gate && vectorCastleProfile(built, settings, !!integrated).replaced)
+  const styled = vectorCastleProfile(built, settings, !!integrated);
+  if (curtain && gate && styled.replaced)
     diagnostics.push({ code: "castle-bastion-inner", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   if (curtain && gate) {
-    // The style's works stand on the whole curtain, the town wall's stretch of it included.
-    const ring = integrated ? fullCurtain : samplePath(curtain).map(s => s.point),
-      plan = buildFortressPlanOnRing(
-        distance(ring[0], ring.at(-1)!) < 1e-6 ? ring.slice(0, -1) : ring,
-        evaluateAnchor(curtain, gate.anchor),
-        vectorCastleProfile(built, settings, !!integrated).profile
-      ),
+    // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
+    const sampled = integrated ? fullCurtain : samplePath(curtain).map(s => s.point),
+      ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
+      gatePoint = evaluateAnchor(curtain, gate.anchor),
+      styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+      plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+        wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+        artillery: styled.replaced
+      }),
       inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
     const pieces: VectorFeature["pieces"] = [];
     const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
@@ -449,8 +477,8 @@ export function raiseVectorCastle(
               r = t.radius ?? 3;
             return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
           }),
-        t.kind === "wood_watchtower" ? 10 : 14,
-        t.kind === "wood_watchtower" ? "#6f5538" : "#7f796f"
+        TOWER_HEIGHT[t.kind] ?? 14,
+        t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
       );
     const towersKept = pieces.length - beforeTowers;
     for (const g of plan.defensiveGates) if (g.polygon) piece("structure", g.polygon, 11, "#7f796f");
@@ -458,7 +486,9 @@ export function raiseVectorCastle(
     const [plainKeep, ...corners] = feature.pieces.filter(p => p.role === "structure");
     if (!towersKept)
       for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
-    if (!keepKept && plainKeep) pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
+    // A style with buildings but no keep (a concentric castle's hall and chapel) keeps its court open (C4).
+    if (!keepKept && plainKeep && !plan.buildings.length)
+      pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
     if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
     raiseMotte(built, plan.ramparts);
   }

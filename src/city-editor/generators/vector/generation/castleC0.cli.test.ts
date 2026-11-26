@@ -10,8 +10,9 @@ import { withPortTargets } from "../../site/siteConfig";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
-import { CASTLE_FEATURE_ID, vectorCastleProfile } from "./castle";
+import { CASTLE_FEATURE_ID, castleCurtainInset, vectorCastleProfile } from "./castle";
 import { fortHousehold } from "./castleChoice";
+import { fitVectorCastlePlan } from "./castleCourt";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -95,7 +96,7 @@ function observe(population: number, period: string, seed: string, citadel: bool
         // A castle on the town wall keeps only its town side as its own curtain; its works stand on the whole one.
         curtain = pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])
           ? ring(doc, `${CASTLE_FEATURE_ID}:curtain`)
-          : offsetRing(boundary, -8),
+          : offsetRing(boundary, -castleCurtainInset(doc, wall, true, boundary)),
         // As `raiseVectorCastle` resolves it: by era and culture, then by where the castle stands (overhaul C3).
         styled = vectorCastleProfile(doc, wall, !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])),
         style = styled.profile.style;
@@ -126,14 +127,21 @@ function observe(population: number, period: string, seed: string, citadel: bool
       const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === `${CASTLE_FEATURE_ID}:curtain`);
       if (curtain && gate) {
         // The style's plan before its pieces are clipped to the precinct, as `raiseVectorCastle` draws it.
-        const plan = buildFortressPlanOnRing(
-            curtain,
-            evaluateAnchor(doc.paths[`${CASTLE_FEATURE_ID}:curtain`], gate.anchor),
-            styled.profile
-          ),
+        const gatePoint = evaluateAnchor(doc.paths[`${CASTLE_FEATURE_ID}:curtain`], gate.anchor),
+          styledPlan = buildFortressPlanOnRing(curtain, gatePoint, styled.profile),
+          plan = fitVectorCastlePlan(styledPlan, curtain, gatePoint, {
+            wallWidthMeters: styledPlan.wallWidthMeters ?? 4.2,
+            artillery: styled.replaced
+          }),
           bastions = plan.towers.filter(t => t.kind === "star_bastion" && t.polygon);
         Object.assign(row, {
           planBuildings: plan.buildings.length,
+          planRanges: plan.buildings.filter(b => b.id.startsWith("curtain-range-")).length,
+          planBuiltShare: round(
+            plan.buildings.reduce((n, b) => n + area(b.polygon), 0) / Math.max(1, area(curtain)),
+            3
+          ),
+          planGunTowers: plan.towers.filter(t => t.kind === "gun_tower").length,
           planBuildingsBeyondCurtain: plan.buildings.filter(b => outside(b.polygon, curtain) > 0).length,
           planBastions: bastions.length,
           // Outward corners the style could arm before its towers are spaced (`fitTowers`).

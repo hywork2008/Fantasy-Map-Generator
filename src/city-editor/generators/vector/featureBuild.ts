@@ -34,6 +34,8 @@ export interface VectorFeatureDraft {
   /** A castle on the town wall (castle overhaul §4.2): its own curtain is this open line on the town side, the
    * town wall `sharedWallId` being its curtain on the field side. No moat is dug round it. */
   integrated?: { curtain: Point[]; sharedWallId: string };
+  /** How far a castle's curtain stands inside its boundary: 8 m unless its works need more (a bastioned citadel). */
+  curtainInsetMeters?: number;
 }
 
 const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => regionsOverlap(a, b, 1e-5);
@@ -142,7 +144,7 @@ export function buildVectorFeature(
   };
   let approachStart = entrance;
   if (draft.kind === "castle" || draft.kind === "bastion") {
-    const inset = Math.max(8, draft.moatWidthMeters + 6),
+    const inset = Math.max(draft.curtainInsetMeters ?? 8, draft.moatWidthMeters + 6),
       ring = offsetRing(f.boundary.outer, -inset);
     if (
       ring.length < 3 ||

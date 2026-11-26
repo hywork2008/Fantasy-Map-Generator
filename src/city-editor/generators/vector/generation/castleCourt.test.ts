@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import type { Point } from "../../../types/primitives";
+import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
+import { pointInPolygon } from "../../geom";
+import { fitVectorCastlePlan } from "./castleCourt";
+
+const square = (side: number): Point[] => [
+  [0, 0],
+  [side, 0],
+  [side, side],
+  [0, side]
+];
+const plan = (side: number, style: keyof typeof CASTLE_STYLE_PROFILES, artillery = false) => {
+  const ring = square(side),
+    gate: Point = [side / 2, 0],
+    styled = buildFortressPlanOnRing(ring, gate, CASTLE_STYLE_PROFILES[style]);
+  return { ring, plan: fitVectorCastlePlan(styled, ring, gate, { wallWidthMeters: 4.2, artillery }) };
+};
+
+describe("meshless castle works fitted to their curtain (castle overhaul C4)", () => {
+  it("keeps every building inside a small castle's curtain", () => {
+    for (const style of ["bastion-citadel", "norman-keep", "concentric", "motte-bailey"] as const) {
+      const { ring, plan: fitted } = plan(26, style);
+      for (const b of fitted.buildings) expect(b.polygon.every(p => pointInPolygon(p, ring))).toBe(true);
+      // A motte drawn for a larger bailey is brought in within the curtain.
+      const motte = fitted.ramparts.find(r => r.kind === "motte_slope");
+      if (motte) expect(motte.polygon.every(p => pointInPolygon(p, ring))).toBe(true);
+    }
+  });
+
+  it("sizes a bastion's face at 2/7 of the curtain it flanks", () => {
+    for (const side of [47, 118]) {
+      const bastions = plan(side, "bastion-citadel").plan.towers.filter(t => t.kind === "star_bastion");
+      expect(bastions).toHaveLength(4);
+      const [tip, shoulder] = bastions[0].polygon!;
+      expect(Math.hypot(tip[0] - shoulder[0], tip[1] - shoulder[1])).toBeCloseTo((side * 2) / 7, 0);
+    }
+  });
+
+  it("builds ranges against a large court's curtain and leaves its middle open", () => {
+    const { ring, plan: fitted } = plan(118, "motte-bailey"),
+      ranges = fitted.buildings.filter(b => b.id.startsWith("curtain-range-"));
+    expect(ranges.length).toBeGreaterThan(4);
+    for (const b of fitted.buildings) expect(b.polygon.every(p => pointInPolygon(p, ring))).toBe(true);
+  });
+
+  it("cuts an artillery castle's outer drum towers down into gun towers", () => {
+    const towers = plan(79, "concentric", true).plan.towers;
+    expect(towers.some(t => t.kind === "gun_tower")).toBe(true);
+    // The towers of the gate and of the inner ward keep their height.
+    expect(towers.some(t => t.kind === "drum_tower")).toBe(true);
+  });
+});
