@@ -21,6 +21,3 @@ export function getTownNeedLots(ration: GrainRation): number {
 export function getTownGrainLots(ration: GrainRation): number {
   return ((ration.townNeedKg + ration.townAleGrainKg) * GROSS_FOOD_NEED) / LEGACY_NEED_KG;
 }
-
-/** Grains and other durable staples remain usable for roughly one season in transit. */
-export const FOOD_SPOILAGE_HALF_LIFE_DAYS = 90;

@@ -40,11 +40,6 @@ export function getWoolTradeCargo(goodName: string): Pick<TradeCargo, "wool" | "
 /** Temporary hard-coded switch until the generation options expose this setting. */
 export const MERCHANT_ORGANIZATION_STAFF_ENABLED = false;
 
-const ORGANIZATION_MAX_TRADE_DAYS: Record<MerchantOrganizationScale, number> = {
-  local: 12,
-  regional: 25,
-  major: 50
-};
 /**
  * Day cap of a great house for high-value cargo with `fmg-long-distance-trade` on: Datini's letters
  * took 30–45 days from Palma to Florence; a round trip with time waiting for cargo is about twice
@@ -58,6 +53,8 @@ export interface TradeCargo {
   metal?: boolean;
   /** Raw wool, wool cloth and blankets: not held to the village limit (wardrobe-fibre-mix.md §10, wool-cloth-village-trade.md). */
   wool?: boolean;
+  /** Staple grain: not held to the village limit unless `grainVillageLimit` is "held" (grain-price-integration.md §10). */
+  grain?: boolean;
   /** Luxuries and other high-value goods: a longer day cap (§4.2). */
   highValue?: boolean;
   /**
@@ -186,7 +183,10 @@ export function isMarketTradePermitted(
 }
 
 export function getOrganizationMaxTradeDays(scale: MerchantOrganizationScale): number {
-  return ORGANIZATION_MAX_TRADE_DAYS[scale];
+  const settings = getMarketSettings();
+  if (scale === "local") return settings.localHouseMaxTradeDays;
+  if (scale === "regional") return settings.regionalHouseMaxTradeDays;
+  return settings.majorHouseMaxTradeDays;
 }
 
 /** The longest journey a house of `scale` undertakes for this cargo. */
@@ -251,6 +251,7 @@ function organizationTradeRefusal(
 
   if (organization.scale === "major") {
     if (cargo.metal || cargo.wool) return null;
+    if (cargo.grain && getMarketSettings().grainVillageLimit === "exempt") return null;
     const hasTinyRuralEndpoint =
       sourcePopulation < SMALL_RURAL_POPULATION_THRESHOLD || targetPopulation < SMALL_RURAL_POPULATION_THRESHOLD;
     if (!hasTinyRuralEndpoint || durationDays <= getOrganizationMaxTradeDays("local")) return null;

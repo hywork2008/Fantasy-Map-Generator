@@ -60,12 +60,20 @@ import {
   type FootwearDemandMode,
   FUEL_CHOICE_MODES,
   type FuelChoiceMode,
+  GRAIN_ARBITRAGE_MODES,
+  GRAIN_DEARTH_EMBARGO_MODES,
   GRAIN_FEED_MODES,
   GRAIN_PURCHASE_CAP_MODES,
   GRAIN_REPAYMENT_MODES,
+  GRAIN_TRADE_FINANCE_MODES,
+  GRAIN_VILLAGE_LIMIT_MODES,
+  type GrainArbitrageMode,
+  type GrainDearthEmbargoMode,
   type GrainFeedMode,
   type GrainPurchaseCapMode,
   type GrainRepaymentMode,
+  type GrainTradeFinanceMode,
+  type GrainVillageLimitMode,
   GUILD_MASTER_INCOME_MODES,
   GUILD_MASTER_SEAT_MODES,
   GUILD_SURPLUS_USE_MODES,
@@ -895,6 +903,134 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainArbitrageTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainArbitrage">{t("simulation.grainArbitrage")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainArbitrage"
+                value={marketSettings.grainArbitrage}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainArbitrage: e.target.value as GrainArbitrageMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_ARBITRAGE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainArbitrage_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainDearthEmbargoTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainDearthEmbargo">{t("simulation.grainDearthEmbargo")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainDearthEmbargo"
+                value={marketSettings.grainDearthEmbargo}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainDearthEmbargo: e.target.value as GrainDearthEmbargoMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_DEARTH_EMBARGO_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainDearthEmbargo_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainVillageLimitTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainVillageLimit">{t("simulation.grainVillageLimit")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainVillageLimit"
+                value={marketSettings.grainVillageLimit}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainVillageLimit: e.target.value as GrainVillageLimitMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_VILLAGE_LIMIT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainVillageLimit_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTradeFinanceTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainTradeFinance">{t("simulation.grainTradeFinance")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainTradeFinance"
+                value={marketSettings.grainTradeFinance}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainTradeFinance: e.target.value as GrainTradeFinanceMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_TRADE_FINANCE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainTradeFinance_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.grainMerchantCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainMerchantCreditMonths"
+                min={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.step}
+                value={marketSettings.grainMerchantCreditMonths}
+                onChange={v => updateMarketSetting("grainMerchantCreditMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTransitLossPerYearTip")}>
+            <td />
+            <td>{t("simulation.grainTransitLossPerYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainTransitLossPerYear"
+                min={MARKET_SETTING_LIMITS.grainTransitLossPerYear.min}
+                max={MARKET_SETTING_LIMITS.grainTransitLossPerYear.max}
+                step={MARKET_SETTING_LIMITS.grainTransitLossPerYear.step}
+                value={marketSettings.grainTransitLossPerYear}
+                onChange={v => updateMarketSetting("grainTransitLossPerYear", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.householdGoodsPaymentTip")}>
@@ -2299,6 +2435,48 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.localHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.localHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="localHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.step}
+                value={marketSettings.localHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("localHouseMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.regionalHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.regionalHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="regionalHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.step}
+                value={marketSettings.regionalHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("regionalHouseMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.majorHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.majorHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="majorHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.step}
+                value={marketSettings.majorHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("majorHouseMaxTradeDays", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.woolClothMaxTradeDaysTip")}>

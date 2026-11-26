@@ -10,9 +10,10 @@
  * @see docs/plan/megacity-food-import-economy.md (FoodShipment co-load notes)
  */
 
+import { pow } from "../../../simulation/deterministicMath";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
-import { FOOD_SPOILAGE_HALF_LIFE_DAYS } from "./foodConstants";
 import { isFreshFoodGood } from "./goods-generator";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import type { Caravan, FoodLedger, Market } from "./marketTypes";
@@ -72,10 +73,17 @@ export function computeFoodCoLoadUnits(input: {
   return rn(Math.min(slotCap, exportCap, needCap), 2);
 }
 
-/** Pure spoilage fraction remaining after `travelDays` (half-life model). */
-export function foodDeliveredShare(travelDays: number, halfLifeDays: number = FOOD_SPOILAGE_HALF_LIFE_DAYS): number {
-  if (!(travelDays > 0) || !(halfLifeDays > 0)) return 1;
-  return Math.exp(-travelDays / halfLifeDays);
+/**
+ * Share of staple grain still good after `travelDays` on the way: `grainTransitLossPerYear`, the yearly
+ * loss of stored grain (Claridge and Langdon 2011: up to 10%), spread over the days
+ * (docs/plan/grain-price-integration.md §10.5).
+ */
+export function foodDeliveredShare(
+  travelDays: number,
+  lossPerYear = getMarketSettings().grainTransitLossPerYear
+): number {
+  if (!(travelDays > 0)) return 1;
+  return pow(Math.max(0, 1 - Math.min(1, Math.max(0, lossPerYear))), travelDays / 365);
 }
 
 /**

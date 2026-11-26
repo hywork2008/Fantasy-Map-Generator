@@ -45,12 +45,15 @@ const BRIDGE_FLOOR_MONTHS = 3;
 const STOCK_GUARD_FLOOR_MONTHS = 1;
 
 /**
- * The market's field harvest over the months recorded so far (up to a year) against the same fields
- * at normal weather: the harvest King's law weighs against a normal one. Undefined before any harvest
- * is recorded (docs/plan/staple-price-harvest-coverage.md §10).
+ * The market's field harvest over the months recorded so far (up to a year), plus the grain traders
+ * and players brought in less what they took out since that harvest (`tradedGrainNet`), against the
+ * same fields at normal weather: the supply King's law weighs against a normal harvest. `extraNet`
+ * adds a shipment not yet made, for a forecast. Undefined before any harvest is recorded
+ * (docs/plan/staple-price-harvest-coverage.md §10, docs/plan/grain-price-integration.md §9).
  */
 export function getHarvestCoverage(
-  ledger: Pick<FoodLedger, "harvestByMonth" | "normalHarvestByMonth">
+  ledger: Pick<FoodLedger, "harvestByMonth" | "normalHarvestByMonth" | "tradedGrainNet">,
+  extraNet = 0
 ): number | undefined {
   const harvest = ledger.harvestByMonth;
   const normal = ledger.normalHarvestByMonth;
@@ -62,7 +65,23 @@ export function getHarvestCoverage(
     actual += harvest[month];
     expected += normal[month];
   }
-  return expected > 0 ? actual / expected : undefined;
+  return expected > 0 ? Math.max(0, actual + (ledger.tradedGrainNet ?? 0) + extraNet) / expected : undefined;
+}
+
+/**
+ * The month's staple price with `netDelta` more grain brought in (negative: sent out) and the
+ * granary `stockDelta` fuller, from the terms the month's price was set on: what a trader expects
+ * the price to become after a shipment (docs/plan/grain-price-integration.md §9.2). The current
+ * price without terms.
+ */
+export function forecastStaplePrice(ledger: FoodLedger, netDelta: number, stockDelta = netDelta): number | undefined {
+  const terms = ledger.staplePriceTerms;
+  if (!terms) return undefined;
+  const harvest = getHarvestCoverage(ledger, netDelta);
+  const stock =
+    terms.yearSupplyNeed > 0 ? terms.stockCoverage + stockDelta / terms.yearSupplyNeed : terms.stockCoverage;
+  const coverage = Math.max(0, Math.min(harvest ?? terms.harvestDefault ?? stock, stock));
+  return terms.base * getStaplePriceMultiplier(coverage, terms.seasonal);
 }
 /**
  * King's law (Davenant 1699, 1690s England): harvest shortfall -> price relative to a normal year
@@ -490,6 +509,7 @@ function settleGrainPrice(
     const mainSalesMonth = offers.indexOf(Math.max(...offers)) + 1;
     const monthsSinceSales = (month - mainSalesMonth + 12) % 12;
     seasonal = 1 + stapleSeasonalRisePerMonth * (monthsSinceSales - 5.5);
+    ledger.staplePriceTerms = { stockCoverage, yearSupplyNeed, seasonal, base: basePrice, harvestDefault: 1 };
   } else if (yearSupplyNeed > 0) {
     // Until a year of sales is known, the stock is weighed against a floor of months to come.
     const neededStock =
@@ -501,7 +521,8 @@ function settleGrainPrice(
       0,
       harvestCoverage === undefined ? stockCoverage : Math.min(harvestCoverage, stockCoverage)
     );
-  }
+    ledger.staplePriceTerms = { stockCoverage, yearSupplyNeed, seasonal, base: basePrice, harvestDefault: null };
+  } else delete ledger.staplePriceTerms;
   const priceMultiplier = getStaplePriceMultiplier(coverageRatio, seasonal);
   return rn(basePrice * priceMultiplier, 2);
 }

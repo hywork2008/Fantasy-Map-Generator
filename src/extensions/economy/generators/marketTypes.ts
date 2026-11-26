@@ -548,6 +548,21 @@ export interface FoodLedger {
    */
   harvestByMonth?: number[];
   normalHarvestByMonth?: number[];
+  /**
+   * Grain traders and players brought in less what they took out since the harvest; it counts in the
+   * staple price's harvest coverage and fades as the next harvest comes in
+   * (docs/plan/grain-price-integration.md §9.1).
+   */
+  tradedGrainNet?: number;
+  /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
+  staplePriceTerms?: {
+    stockCoverage: number;
+    yearSupplyNeed: number;
+    seasonal: number;
+    base: number;
+    /** Harvest coverage taken when none is recorded: 1 once a year of sales is known, else none. */
+    harvestDefault: number | null;
+  };
   /** Grain farmers offered this market in each calendar month (index 0 = January) over the last year. */
   offeredIntakeByMonth?: number[];
   /**

@@ -2646,6 +2646,9 @@ function register(api: SimulationExtensionAPI): () => void {
           getCadencePhase("livestockFeedNextPeriod") + settledMonths
         )
       );
+      // Merchants carry grain on the price gap after the month's harvest and shortfall imports
+      // (docs/plan/grain-price-integration.md §9.3).
+      measureTickStep("food:grainArbitrage", () => Markets.settleGrainArbitrage());
       settledMonths++;
       foodSettlementsThisTick++;
       if (settlementMonth % 3 === 0) {

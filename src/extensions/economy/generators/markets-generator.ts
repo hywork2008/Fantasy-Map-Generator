@@ -98,6 +98,7 @@ import {
 } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { floorToRetailLot, getMarketTradeMinimumUnits, getRetailLotSize } from "./goodsTradeLots";
+import { type GrainArbitrageFlow, type GrainTradeQuote, settleGrainArbitrage } from "./grainArbitrage";
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "./heating";
 import { applyFodderValue, applyHouseholdGoodValues } from "./householdGoodValues";
@@ -3951,6 +3952,53 @@ export class MarketsModule {
       if (!best || margin > best.margin) best = { exporterPrice: knownExporter, importerPrice: knownImporter, margin };
     }
     return best && { exporterPrice: best.exporterPrice, importerPrice: best.importerPrice };
+  }
+
+  /**
+   * Freight, port rent, tolls and duties per unit of grain between two markets, and the staple prices
+   * a house's letters give for them, on the same terms as the other goods' trade
+   * (docs/plan/grain-price-integration.md §9.3). Null without a route or a house trading both.
+   */
+  getGrainTradeQuote(
+    exporter: Market,
+    importer: Market,
+    cargo: Good,
+    staple: Good,
+    exporterPrice: number,
+    importerPrice: number
+  ): GrainTradeQuote | null {
+    const routes = this.getCachedMarketTradeRoutes();
+    const route = routes[exporter.i]?.[importer.i];
+    if (!route || !Number.isFinite(route.durationDays)) return null;
+    if (!isMarketTradePermitted(exporter, importer, route.durationDays, { grain: true })) return null;
+    const known = this.knownTradePrices(exporter, importer, staple, exporterPrice, importerPrice, routes);
+    if (!known) return null;
+    const mapDiagonal = Math.hypot(this.worldContext.graphWidth, this.worldContext.graphHeight) || 1;
+    const exporterCenter = this.worldContext.pack.burgs[exporter.centerBurgId];
+    const importerCenter = this.worldContext.pack.burgs[importer.centerBurgId];
+    const costPerUnit =
+      getTransportCost(route.distance, mapDiagonal, cargo, route.segments) +
+      expectedPortStorageUnitCost(
+        route.segments,
+        getGoodCargoSlotsPerUnit(cargo),
+        this.getExpectedLoadingWaitDays(route)
+      ) +
+      this.getTradeExportTax(exporterCenter, importerCenter) * exporterPrice +
+      this.getImportDuty(exporterCenter, importerCenter) * importerPrice;
+    return {
+      durationDays: route.durationDays,
+      costPerUnit,
+      knownExporterPrice: known.exporterPrice,
+      knownImporterPrice: known.importerPrice
+    };
+  }
+
+  /** Town merchants' grain trade on the price gap, once a settled month (grainArbitrage.ts). */
+  settleGrainArbitrage(): GrainArbitrageFlow[] {
+    return settleGrainArbitrage({
+      quote: (...args) => this.getGrainTradeQuote(...args),
+      purchaseRoom: getImporterPurchaseRoom
+    });
   }
 
   private getTradeQuotedPrice(market: Market, good: Good, midPrice: number): number {

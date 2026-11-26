@@ -216,6 +216,26 @@ export type GrainRepaymentMode = (typeof GRAIN_REPAYMENT_MODES)[number];
 /** How much grain a market buys at a quarter (docs/plan/staple-price-harvest-coverage.md §7). */
 export const GRAIN_PURCHASE_CAP_MODES = ["harvestBridge", "twelveMonths"] as const;
 export type GrainPurchaseCapMode = (typeof GRAIN_PURCHASE_CAP_MODES)[number];
+/**
+ * Whether town merchants carry grain on the price gap between markets (merchants), or only the
+ * granary shortfall imports move it and price gaps are left to players (off)
+ * (docs/plan/grain-price-integration.md §7, §9.3).
+ */
+export const GRAIN_ARBITRAGE_MODES = ["merchants", "off"] as const;
+export type GrainArbitrageMode = (typeof GRAIN_ARBITRAGE_MODES)[number];
+/** Whether a State in an active or severe harvest failure lets no grain go abroad (§9.3). */
+export const GRAIN_DEARTH_EMBARGO_MODES = ["on", "off"] as const;
+export type GrainDearthEmbargoMode = (typeof GRAIN_DEARTH_EMBARGO_MODES)[number];
+/** Whether great houses carry staple grain to and from markets centred on tiny villages (grain-price-integration.md §10). */
+/**
+ * Who finances merchant grain shipments (grain-price-integration.md §10.4): `merchants` — the exporting
+ * market's merchants carry it on their own money and give the buyer credit; `buyer` — only the
+ * buyer's room for inter-market cargo, as for other goods.
+ */
+export const GRAIN_TRADE_FINANCE_MODES = ["merchants", "buyer"] as const;
+export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
+export const GRAIN_VILLAGE_LIMIT_MODES = ["exempt", "held"] as const;
+export type GrainVillageLimitMode = (typeof GRAIN_VILLAGE_LIMIT_MODES)[number];
 
 /** Calendar months of the English quarter days: Lady Day (25 Mar), Midsummer, Michaelmas, Christmas. */
 export const QUARTER_DAY_MONTHS: readonly number[] = [3, 6, 9, 12];
@@ -234,6 +254,25 @@ export type MarketSettings = {
   householdGoodsPayment: HouseholdGoodsPaymentMode;
   grainRepayment: GrainRepaymentMode;
   grainPurchaseCap: GrainPurchaseCapMode;
+  grainArbitrage: GrainArbitrageMode;
+  grainDearthEmbargo: GrainDearthEmbargoMode;
+  /**
+   * `exempt`: staple grain is not held to the great houses' village limit, like wool and metal.
+   * `held`: the earlier rule (docs/plan/grain-price-integration.md §10).
+   */
+  grainVillageLimit: GrainVillageLimitMode;
+  grainTradeFinance: GrainTradeFinanceMode;
+  /**
+   * With `grainTradeFinance` "merchants": months of the buying market's grain need, at its price,
+   * the grain merchants will let it owe (grain-price-integration.md §10.4).
+   */
+  grainMerchantCreditMonths: number;
+  /**
+   * Yearly loss of staple grain, spread over the days it travels between markets (granary shortfall
+   * imports, merchant grain and food co-loads). Claridge and Langdon (2011): stored grain lost up to
+   * 10% a year (docs/plan/grain-price-integration.md §10.5).
+   */
+  grainTransitLossPerYear: number;
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
@@ -418,6 +457,13 @@ export type MarketSettings = {
    */
   woolClothMaxTradeDays: number;
   /**
+   * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
+   * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
+   */
+  localHouseMaxTradeDays: number;
+  regionalHouseMaxTradeDays: number;
+  majorHouseMaxTradeDays: number;
+  /**
    * `on`: merchants order cloth, garments and blankets for short markets from towns with spare hands
    * where making and carrying them pays, on top of the towns' own caps (docs/plan/merchant-production-orders.md).
    * `off`: towns make only for their own market.
@@ -559,6 +605,12 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   householdGoodsPayment: "free",
   grainRepayment: "quarterDays",
   grainPurchaseCap: "harvestBridge",
+  grainArbitrage: "merchants",
+  grainDearthEmbargo: "on",
+  grainVillageLimit: "exempt",
+  grainTradeFinance: "merchants",
+  grainMerchantCreditMonths: 3,
+  grainTransitLossPerYear: 0.1,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
   ruralSpendElasticityAbove: 1,
@@ -633,6 +685,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   harvestTithe: "on",
   harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
+  localHouseMaxTradeDays: 12,
+  regionalHouseMaxTradeDays: 25,
+  majorHouseMaxTradeDays: 50,
   merchantProductionOrders: "on",
   mineRoyaltyOwner: "mineOwner",
   merchantOrderShare: 1,
@@ -764,6 +819,11 @@ export const MARKET_SETTING_LIMITS = {
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
+  grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
+  grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
+  localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
+  regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
+  majorHouseMaxTradeDays: { min: 20, max: 150, step: 5 },
   merchantOrderShare: { min: 0, max: 2, step: 0.05 },
   merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
   merchantOrderMinMargin: { min: 0, max: 0.5, step: 0.01 },
@@ -825,6 +885,24 @@ const householdGoodsPaymentMode = (value: unknown): HouseholdGoodsPaymentMode =>
   HOUSEHOLD_GOODS_PAYMENT_MODES.includes(value as HouseholdGoodsPaymentMode)
     ? (value as HouseholdGoodsPaymentMode)
     : DEFAULT_MARKET_SETTINGS.householdGoodsPayment;
+
+const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
+  GRAIN_ARBITRAGE_MODES.includes(value as GrainArbitrageMode)
+    ? (value as GrainArbitrageMode)
+    : DEFAULT_MARKET_SETTINGS.grainArbitrage;
+
+const grainTradeFinanceMode = (value: unknown): GrainTradeFinanceMode =>
+  GRAIN_TRADE_FINANCE_MODES.includes(value as GrainTradeFinanceMode)
+    ? (value as GrainTradeFinanceMode)
+    : DEFAULT_MARKET_SETTINGS.grainTradeFinance;
+const grainVillageLimitMode = (value: unknown): GrainVillageLimitMode =>
+  GRAIN_VILLAGE_LIMIT_MODES.includes(value as GrainVillageLimitMode)
+    ? (value as GrainVillageLimitMode)
+    : DEFAULT_MARKET_SETTINGS.grainVillageLimit;
+const grainDearthEmbargoMode = (value: unknown): GrainDearthEmbargoMode =>
+  GRAIN_DEARTH_EMBARGO_MODES.includes(value as GrainDearthEmbargoMode)
+    ? (value as GrainDearthEmbargoMode)
+    : DEFAULT_MARKET_SETTINGS.grainDearthEmbargo;
 
 const grainPurchaseCapMode = (value: unknown): GrainPurchaseCapMode =>
   GRAIN_PURCHASE_CAP_MODES.includes(value as GrainPurchaseCapMode)
@@ -1059,6 +1137,12 @@ export function getMarketSettings(): MarketSettings {
     householdGoodsPayment: householdGoodsPaymentMode(parsed.householdGoodsPayment),
     grainRepayment: grainRepaymentMode(parsed.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(parsed.grainPurchaseCap),
+    grainArbitrage: grainArbitrageMode(parsed.grainArbitrage),
+    grainDearthEmbargo: grainDearthEmbargoMode(parsed.grainDearthEmbargo),
+    grainVillageLimit: grainVillageLimitMode(parsed.grainVillageLimit),
+    grainTradeFinance: grainTradeFinanceMode(parsed.grainTradeFinance),
+    grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", parsed.grainMerchantCreditMonths),
+    grainTransitLossPerYear: clamp("grainTransitLossPerYear", parsed.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
@@ -1131,6 +1215,9 @@ export function getMarketSettings(): MarketSettings {
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
+    localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
+    regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
+    majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", parsed.merchantOrderShare),
@@ -1218,6 +1305,12 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     householdGoodsPayment: householdGoodsPaymentMode(next.householdGoodsPayment),
     grainRepayment: grainRepaymentMode(next.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(next.grainPurchaseCap),
+    grainArbitrage: grainArbitrageMode(next.grainArbitrage),
+    grainDearthEmbargo: grainDearthEmbargoMode(next.grainDearthEmbargo),
+    grainVillageLimit: grainVillageLimitMode(next.grainVillageLimit),
+    grainTradeFinance: grainTradeFinanceMode(next.grainTradeFinance),
+    grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", next.grainMerchantCreditMonths),
+    grainTransitLossPerYear: clamp("grainTransitLossPerYear", next.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
@@ -1290,6 +1383,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     harvestTithe: harvestTitheMode(next.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
+    localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
+    regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
+    majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", next.merchantOrderShare),

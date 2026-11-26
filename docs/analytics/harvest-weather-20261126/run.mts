@@ -24,7 +24,7 @@ type Year = { month: number; year: number; marketHarvest: Record<number, number>
 const [input, output, monthsArg] = process.argv.slice(2);
 const months = Number(monthsArg ?? 36);
 const host = createNodeSimulationHost();
-const run = openCheckpoint<{ rows: Row[]; prices: Record<number, number>[]; markets: Record<number, number[]>[]; years: Year[]; lastDay: number }>(output);
+const run = openCheckpoint<{ rows: Row[]; prices: Record<number, number>[]; markets: Record<number, number[]>[]; flows: FlowRow[][]; years: Year[]; lastDay: number }>(output);
 await host.loadArchive(run.archive ?? new Uint8Array(readFileSync(input)));
 applyConflictAutonomyFromEnv();
 const settings = JSON.parse(process.env.FMG_SETTINGS ?? "{}");
@@ -33,6 +33,22 @@ await host.prepare();
 setMarketSettings(settings);
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+// Merchant grain shipments (grain-price-integration.md §9.3); absent on earlier code.
+type FlowRow = [number, number, number, number, number, number, number];
+const arbitrage = (await import("../../../src/extensions/economy/generators/grainArbitrage").catch(() => undefined)) as
+  | { getGrainArbitrageFlows?: () => readonly Record<string, number>[] }
+  | undefined;
+/** [from, to, loaded, delivered, exporter price, importer price after, cost per unit] per shipment. */
+const monthFlows = (): FlowRow[] =>
+  (arbitrage?.getGrainArbitrageFlows?.() ?? []).map(f => [
+    f.fromMarketId,
+    f.toMarketId,
+    f.loaded,
+    f.delivered,
+    f.exporterPrice,
+    f.importerPrice,
+    f.costPerUnit
+  ]);
 const weatherFactor = (): Float32Array | undefined =>
   (agriculture as { getHarvestWeatherFactor?: () => Float32Array }).getHarvestWeatherFactor?.();
 let lastDay = run.state?.lastDay ?? simulationContext.populationLoss.simDay;
@@ -143,19 +159,21 @@ const rows: Row[] = run.state?.rows ?? [first.row];
 const prices: Record<number, number>[] = run.state?.prices ?? [first.prices];
 const markets: Record<number, number[]>[] = run.state?.markets ?? [ledgers()];
 const years: Year[] = run.state?.years ?? [];
+const flows: FlowRow[][] = run.state?.flows ?? [[]];
 for (let month = run.nextMonth; month <= months; month++) {
   await advanceWorld(host, { months: 1 });
   const s = sample(month);
   rows.push(s.row);
   prices.push(s.prices);
   markets.push(ledgers());
+  flows.push(monthFlows());
   // The weather is drawn once a simulation year; record it in the first month of each new year.
   if (years[years.length - 1]?.year !== getSimulationYear()) years.push(year(month));
   const r = s.row;
   console.log(
-    `month ${month} rural ${r.ruralPeople} town ${r.townPeople} price ${r.grainPrice} stress ${r.ruralStressMarkets}/${r.urbanStressMarkets} famine ${r.famineDeaths}`
+    `month ${month} flows ${flows[flows.length - 1].length} rural ${r.ruralPeople} town ${r.townPeople} price ${r.grainPrice} stress ${r.ruralStressMarkets}/${r.urbanStressMarkets} famine ${r.famineDeaths}`
   );
-  await run.save(host, month, { rows, prices, markets, years, lastDay });
+  await run.save(host, month, { rows, prices, markets, flows, years, lastDay });
 }
-writeFileSync(output, JSON.stringify({ input, rows, prices, markets, years }));
+writeFileSync(output, JSON.stringify({ input, rows, prices, markets, flows, years }));
 process.exit(0);

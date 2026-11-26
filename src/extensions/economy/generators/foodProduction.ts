@@ -252,6 +252,24 @@ function recordFieldHarvest(ledger: FoodLedger, months: readonly number[], harve
     for (const month of months) out[(month - 1 + 12) % 12] = rn(perMonth, 2);
     return out;
   };
+  // The grain traders moved since the last harvest fades as the new one comes in: each month by
+  // that month's normal harvest against what remains of the season from it, so it is gone once the
+  // season ends (docs/plan/grain-price-integration.md §9.1).
+  if (ledger.tradedGrainNet && ledger.normalHarvestByMonth?.length === 12) {
+    const previous = ledger.normalHarvestByMonth;
+    for (const month of months) {
+      const at = (month - 1 + 12) % 12;
+      let remaining = 0;
+      for (let k = 0; k < 12; k++) {
+        const value = previous[(at + k) % 12];
+        if (k > 0 && !(value > 0)) break;
+        remaining += Math.max(0, value);
+      }
+      const share = remaining > 0 ? Math.max(0, previous[at]) / remaining : 0;
+      ledger.tradedGrainNet = rn(ledger.tradedGrainNet * (1 - Math.min(1, share)), 2);
+    }
+    if (Math.abs(ledger.tradedGrainNet) < 0.01) delete ledger.tradedGrainNet;
+  }
   ledger.harvestByMonth = record(ledger.harvestByMonth, harvest);
   ledger.normalHarvestByMonth = record(ledger.normalHarvestByMonth, normal);
 }

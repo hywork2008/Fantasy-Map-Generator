@@ -68,7 +68,8 @@ describe("foodCoLoad pure helpers", () => {
 
   it("applies half-life spoilage", () => {
     expect(foodDeliveredShare(0)).toBe(1);
-    expect(foodDeliveredShare(90)).toBeCloseTo(Math.exp(-1));
+    expect(foodDeliveredShare(365)).toBeCloseTo(0.9);
+    expect(foodDeliveredShare(365, 0.2)).toBeCloseTo(0.8);
   });
 
   it("draws FIFO from oldest buckets and restores export returns", () => {

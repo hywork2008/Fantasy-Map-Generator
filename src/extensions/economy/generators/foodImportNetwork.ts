@@ -11,11 +11,12 @@ import { getGoods, getMarkets } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import {
   drawFoodForExport,
+  foodDeliveredShare,
   receiveFoodImport,
   recordGranaryShipmentArrival,
   syncStapleFoodMarketStock
 } from "./foodCoLoad";
-import { FOOD_SPOILAGE_HALF_LIFE_DAYS, getTownGrainLots } from "./foodConstants";
+import { getTownGrainLots } from "./foodConstants";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { applyHeatingCapacityBonus } from "./heating";
 import { customerBuyPrice } from "./marketPricing";
@@ -23,8 +24,6 @@ import type { FoodLedger, Market } from "./marketTypes";
 import { getTransportableStapleCropUnits } from "./stapleCropInventory";
 import { calculateRouteDurationFromDistances } from "./tradeRouteDuration";
 import { TradeSecurity } from "./tradeSecurity";
-
-export { FOOD_SPOILAGE_HALF_LIFE_DAYS } from "./foodConstants";
 
 const QUARTERS_PER_YEAR = 4;
 
@@ -165,7 +164,7 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
       attempt.goodId = exportedCrop;
 
       const securityRisk = getSecurityRisk(importer, route.travelDays);
-      const spoilageDecay = Math.exp(-route.travelDays / FOOD_SPOILAGE_HALF_LIFE_DAYS);
+      const spoilageDecay = foodDeliveredShare(route.travelDays);
       const deliveredShare = spoilageDecay * (1 - securityRisk);
       if (deliveredShare <= 0) continue;
 
@@ -273,7 +272,7 @@ function getMaxDrawUnitCost(ledger: FoodLedger, goodId: number): number {
 }
 
 /** Chooses the largest actual staple-crop lot available for export. */
-function getExportCropGoodId(market: Market): number | null {
+export function getExportCropGoodId(market: Market): number | null {
   const candidates = getGoods()
     .filter(good => good.tags.includes("stapleCrop"))
     .map(good => ({
@@ -361,7 +360,7 @@ function createFoodRouteResolver(
   };
 }
 
-function getSecurityRisk(importer: Market, travelDays: number): number {
+export function getSecurityRisk(importer: Market, travelDays: number): number {
   const warIntensity = getBurgMarketLedger(importer.centerBurgId)?.warIntensity ?? 0;
   const perDayRisk = TradeSecurity.getBanditRiskPerDay(importer.centerBurgId, warIntensity);
   return Math.max(0, Math.min(1, 1 - Math.exp(-Math.max(0, perDayRisk) * travelDays)));

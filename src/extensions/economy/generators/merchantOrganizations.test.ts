@@ -119,6 +119,17 @@ describe("great house reach with fmg-long-distance-trade (long-distance-merchant
     expect(isMarketTradePermitted(market(1), market(2), 51, { wool: true })).toBe(false);
   });
 
+  it("trades grain with village markets unless grainVillageLimit holds it, within the day cap", () => {
+    (worldContext.pack.burgs[2] as Burg).population = 5;
+    expect(isMarketTradePermitted(market(1), market(2), 20, { grain: true })).toBe(true);
+    expect(isMarketTradePermitted(market(1), market(2), 51, { grain: true })).toBe(false);
+    setMarketSettings({ grainVillageLimit: "held", majorHouseMaxTradeDays: 60 });
+    expect(explainMarketTradeRefusal(market(1), market(2), 20, { grain: true })).toBe("smallVillage");
+    setMarketSettings({ grainVillageLimit: "exempt" });
+    expect(isMarketTradePermitted(market(1), market(2), 55, { grain: true })).toBe(true);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+  });
+
   it("carries ordinary wool cloth up to woolClothMaxTradeDays", () => {
     expect(isMarketTradePermitted(market(1), market(2), 90, { cloth: true })).toBe(true);
     expect(explainMarketTradeRefusal(market(1), market(2), 91, { cloth: true })).toBe("tooFar");
