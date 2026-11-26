@@ -34,7 +34,13 @@ import { vectorHarborWater, vectorPortWater } from "../harbor";
 import { vectorOccupiedSites } from "../occupancy";
 import { assertVectorDocument, withDeferredValidation } from "../validation/document";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, raiseVectorCastle, reserveVectorCastle } from "./castle";
+import {
+  CASTLE_FEATURE_ID,
+  CASTLE_SITE_ID,
+  integratedVectorCastleSite,
+  raiseVectorCastle,
+  reserveVectorCastle
+} from "./castle";
 import { connectVectorCivicCentre } from "./civic";
 import { raiseVectorPlazaFurniture } from "./civicFurniture";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
@@ -1119,6 +1125,27 @@ function skeleton(
             next.paths[id] = preset(id, outerScale);
             if (inner) next.paths[innerId] = preset(innerId, innerScale * outerScale);
           }
+          // A castle on the town wall (castle overhaul §4.2) is sited on this outline before its gates are made:
+          // the wall is carried round the castle's curtain on the field side.
+          if (
+            settings.castle &&
+            !options.castleUnplaced &&
+            isVectorWallShape(shape) &&
+            shape !== "bastioned" &&
+            !inner &&
+            !openCoast
+          ) {
+            const castle = integratedVectorCastleSite(
+              next,
+              settings,
+              ringAt(rotation, outerScale),
+              options.castleAvoid
+            );
+            if (castle) {
+              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", true));
+              next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
+            }
+          }
           const outerClosed = pathIsClosed(next.paths[id]);
           if (outerClosed) next = setWallCircuit(next, id);
           if (isVectorWallShape(shape) || inner) extendApproachesThroughWall(next, id, center, settings, tried);
@@ -1269,7 +1296,11 @@ function skeleton(
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
   // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e).
-  if (settings.castle && (options.castleUnplaced || !reserveVectorCastle(doc, settings, options.castleAvoid)))
+  if (
+    settings.castle &&
+    !doc.regions[CASTLE_SITE_ID] &&
+    (options.castleUnplaced || !reserveVectorCastle(doc, settings, options.castleAvoid))
+  )
     diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   // A bastioned wall's bastions are gun platforms: reserved before the streets, so no block or house stands there.
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);

@@ -3,8 +3,11 @@ import { vectorRenderData } from "../../../renderers/vector/renderData";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
 import { defaultGenerationSettings } from "../../generation/settings";
+import { pointInPolygon } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { withPortTargets } from "../../site/siteConfig";
+import { pathIsClosed } from "../geometry/curves";
+import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castle";
 import { vectorCastleChoice } from "./castleChoice";
@@ -155,5 +158,18 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       lotOccupancy: 1
     });
     expect(urban.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+  });
+  it("carries the town wall round a castle on its edge, the castle's own curtain on the town side (castle overhaul C1)", () => {
+    const { urban } = city("k2"),
+      castle = urban.environment!.features[CASTLE_FEATURE_ID],
+      curtain = urban.paths[`${CASTLE_FEATURE_ID}:curtain`],
+      wall = samplePath(urban.paths["auto-wall"]).map(s => s.point);
+    expect(pathIsClosed(curtain)).toBe(false);
+    // The town wall runs inside the precinct (on the castle's field-side curtain), and the precinct stands out of it.
+    expect(wall.some(p => pointInPolygon(p, castle.boundary.outer))).toBe(true);
+    expect(castle.boundary.outer.some(p => !pointInPolygon(p, wall))).toBe(true);
+    // The castle's gate opens on its town side.
+    expect(Object.values(urban.connections.gates).some(g => g.wallPathId === curtain.id)).toBe(true);
+    expect(urban.urban!.report.unplacedPopulation).toBe(0);
   });
 });

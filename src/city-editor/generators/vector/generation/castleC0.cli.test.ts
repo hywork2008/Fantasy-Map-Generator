@@ -8,7 +8,8 @@ import { defaultGenerationSettings } from "../../generation/settings";
 import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { withPortTargets } from "../../site/siteConfig";
-import { evaluateAnchor } from "../geometry/curves";
+import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
+import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { CASTLE_FEATURE_ID } from "./castle";
 import { vectorInputFromEditor } from "./editorInput";
@@ -84,13 +85,18 @@ function observe(population: number, period: string, seed: string, citadel: bool
     if (feature) {
       const boundary = feature.boundary.outer,
         centre = polygonCentroid(boundary),
-        curtain = ring(doc, `${CASTLE_FEATURE_ID}:curtain`),
+        // A castle on the town wall keeps only its town side as its own curtain; its works stand on the whole one.
+        curtain = pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])
+          ? ring(doc, `${CASTLE_FEATURE_ID}:curtain`)
+          : offsetRing(boundary, -8),
         style = resolveCastleStyle(
           { historicalPeriod: doc.context.historicalPeriod, civilization: undefined, burialProfile: undefined },
           null
         ).style;
       Object.assign(row, {
         style,
+        // On the town wall (castle overhaul §4.2): the castle's own curtain is the open town side.
+        integrated: !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]),
         castleArea: round(area(boundary), 0),
         castleShare: townWall ? round(area(boundary) / area(townWall), 3) : null,
         castleOutsideTownWall: townWall ? outside(boundary, townWall) : null,

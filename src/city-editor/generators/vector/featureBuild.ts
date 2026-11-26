@@ -31,6 +31,9 @@ export interface VectorFeatureDraft {
   activity: "market-day" | "closed";
   culture: "stone" | "timber";
   moatWidthMeters: number;
+  /** A castle on the town wall (castle overhaul §4.2): its own curtain is this open line on the town side, the
+   * town wall `sharedWallId` being its curtain on the field side. No moat is dug round it. */
+  integrated?: { curtain: Point[]; sharedWallId: string };
 }
 
 const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => regionsOverlap(a, b, 1e-5);
@@ -104,7 +107,11 @@ export function buildVectorFeature(
     ...featureReservations(doc),
     ...vectorOccupiedSites(doc, "site"),
     ...Object.values(doc.paths)
-      .filter(p => p.role === "wall" || (p.role === "road" && (p.origin !== "automatic" || p.editPolicy === "fixed")))
+      .filter(
+        p =>
+          (p.role === "wall" && p.id !== draft.integrated?.sharedWallId) ||
+          (p.role === "road" && (p.origin !== "automatic" || p.editPolicy === "fixed"))
+      )
       .map(pathSurface)
   ];
   if (overlap([f.boundary], obstacles)) throw Error("feature-occupied");
@@ -143,7 +150,10 @@ export function buildVectorFeature(
       !ring.every(p => containsRegion([f.boundary], p))
     )
       throw Error("feature-defense-space");
-    const wall = addPath("curtain", "wall", ring, 1.2, true),
+    if (draft.integrated && draft.moatWidthMeters > 0) throw Error("feature-moat-integrated");
+    const wall = draft.integrated
+        ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)
+        : addPath("curtain", "wall", ring, 1.2, true),
       wallAnchor = nearestRoadAnchor(wall, target);
     approachStart = evaluateAnchor(wall, wallAnchor);
     const keep = box(center, Math.sqrt(regionArea(f.boundary)) * 0.22, Math.sqrt(regionArea(f.boundary)) * 0.22);
