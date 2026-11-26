@@ -679,6 +679,20 @@ export interface VectorSkeletonOptions {
   /** An urban pass follows at once (a whole city): work it redoes or drops is skipped. */
   urbanFollows?: boolean;
 }
+interface SkeletonPass extends VectorSkeletonOptions {
+  /** Castle sites that cut an approach off from the centre in an earlier pass: the next pass sites elsewhere. */
+  castleAvoid?: VectorPolygon[];
+  /** Every site tried cut the town apart: this pass raises no castle. */
+  castleUnplaced?: boolean;
+}
+/** A castle precinct reserved before the streets that leaves an approach without a way to the centre. */
+class CastleBlockedError extends Error {
+  constructor(readonly site: VectorPolygon) {
+    super("fixed-port-unreachable");
+  }
+}
+/** Castle sites tried before the town is laid out without its castle (castle overhaul §4.5). */
+const CASTLE_SITE_ATTEMPTS = 6;
 /** Adopted geometry is computed here, never while rendering or loading a document. */
 export function generateVectorSkeleton(
   input: VectorCityDocument,
@@ -686,6 +700,28 @@ export function generateVectorSkeleton(
   timings?: GenerationTimingObserver,
   routingTimings?: GenerationTimingObserver,
   options: VectorSkeletonOptions = {}
+): VectorGenerationResult {
+  // A castle never costs the town its generation (castle overhaul §4.5): a site that blocks the streets is avoided
+  // in the next pass, and after the last one the town is laid out without the castle.
+  const castleAvoid: VectorPolygon[] = [];
+  for (let attempt = 1; ; attempt++)
+    try {
+      return skeletonWithFallbacks(input, settings, timings, routingTimings, {
+        ...options,
+        castleAvoid,
+        castleUnplaced: !!settings.castle && attempt > CASTLE_SITE_ATTEMPTS
+      });
+    } catch (error) {
+      if (!(error instanceof CastleBlockedError)) throw error;
+      castleAvoid.push(error.site);
+    }
+}
+function skeletonWithFallbacks(
+  input: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  timings: GenerationTimingObserver | undefined,
+  routingTimings: GenerationTimingObserver | undefined,
+  options: SkeletonPass
 ): VectorGenerationResult {
   try {
     return skeleton(input, settings, timings, routingTimings, options);
@@ -714,7 +750,7 @@ function skeleton(
   settings: VectorGenerationSettings,
   timings?: GenerationTimingObserver,
   routingTimings?: GenerationTimingObserver,
-  options: VectorSkeletonOptions = {}
+  options: SkeletonPass = {}
 ): VectorGenerationResult {
   const timed = generationTiming(timings);
   assertVectorDocument(input);
@@ -1233,7 +1269,7 @@ function skeleton(
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
   // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e).
-  if (settings.castle && !reserveVectorCastle(doc, settings))
+  if (settings.castle && (options.castleUnplaced || !reserveVectorCastle(doc, settings, options.castleAvoid)))
     diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   // A bastioned wall's bastions are gun platforms: reserved before the streets, so no block or house stands there.
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);
@@ -1316,7 +1352,12 @@ function skeleton(
     required
   );
   timed("road-search");
-  if (route.unreachable.some(i => i < required)) throw new Error("fixed-port-unreachable");
+  if (route.unreachable.some(i => i < required)) {
+    const castleSite = doc.regions[CASTLE_SITE_ID];
+    throw castleSite
+      ? new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes })
+      : new Error("fixed-port-unreachable");
+  }
   for (const i of route.unreachable)
     diagnostics.push({ code: "branch-unreachable", entityId: `target:${i}`, severity: "warning" });
   while (bindings.length < route.points.length) bindings.push([]);

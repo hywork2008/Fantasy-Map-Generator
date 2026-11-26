@@ -46,7 +46,12 @@ const square = (center: Point, side: number, angle: number): VectorPolygon => {
  * (the land front), inside the town wall and clear of water, roads, walls and the civic precinct. A detached
  * castle outside the town is not sited: the meshless site holds the town alone.
  */
-export function reserveVectorCastle(doc: VectorCityDocument, settings: VectorGenerationSettings): boolean {
+export function reserveVectorCastle(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  /** Sites an earlier pass found cutting an approach off from the centre (`generateVectorSkeleton`). */
+  avoid: VectorPolygon[] = []
+): boolean {
   const castle = settings.castle;
   if (!castle || !doc.site) return false;
   const hub = doc.site.center,
@@ -86,7 +91,8 @@ export function reserveVectorCastle(doc: VectorCityDocument, settings: VectorGen
   const fits = (site: VectorPolygon) =>
     !site.outer.some(p => !containsRegion(doc.site!.domain, p)) &&
     !(outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))) &&
-    !regionsOverlap([site], blocked, 1e-5);
+    !regionsOverlap([site], blocked, 1e-5) &&
+    !regionsOverlap([site], avoid, 1e-5);
   const candidates = (position: string, sz: CastleSize) => {
     const side = Math.sqrt(TARGET_AREA[sz]),
       reaches =

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { vectorRenderData } from "../../../renderers/vector/renderData";
+import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { defaultPopulationSettings } from "../../populationPlan";
+import { withPortTargets } from "../../site/siteConfig";
 import { vectorTerrain } from "../terrain";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castle";
 import { vectorCastleChoice } from "./castleChoice";
@@ -109,5 +112,48 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
         ring.reduce((n, p) => n + p[1], 0) / ring.length
       ];
     expect(ground(centre)).toBeGreaterThan(ground(urban.site!.center) + 5);
+  });
+  it("arms every corner of a sampled curtain, whose corners repeat (castle overhaul C1)", () => {
+    // `samplePath` ends one segment where the next begins: three of the four corners come twice.
+    const ring: [number, number][] = [
+      [0, 0],
+      [40, 0],
+      [40, 0],
+      [40, 40],
+      [40, 40],
+      [0, 40],
+      [0, 40]
+    ];
+    const plan = buildFortressPlanOnRing(ring, [20, 0], CASTLE_STYLE_PROFILES["bastion-citadel"]);
+    expect(plan.towers.filter(t => t.kind === "star_bastion")).toHaveLength(4);
+  });
+
+  it("sites a castle that cuts an approach off elsewhere instead of failing the town (castle overhaul C1)", () => {
+    // The standalone defaults with no river: this castle's first site blocked the streets (C0, 2026-11-27).
+    const seed = "c0-0",
+      settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(1000),
+        historicalPeriod: "highMedieval" as const
+      };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, citadel: true }
+    });
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 });
+    input.context.targetPopulation = 1000;
+    const skeleton = generateVectorSkeleton(input, {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...vectorWallChoice(settings, seed, "highMedieval", frame.extentMeters)
+    });
+    const urban = generateVectorUrban(skeleton.document, {
+      ...DEFAULT_VECTOR_URBAN,
+      population: 1000,
+      lotOccupancy: 1
+    });
+    expect(urban.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
   });
 });

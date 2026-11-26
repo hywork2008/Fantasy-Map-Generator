@@ -1216,6 +1216,12 @@ export function buildFortressPlanOnRing(
   profile: CastleStyleProfile,
   wallWidth = BASE_CASTLE_WALL_METERS
 ): FortressPlan {
+  // A sampled curtain repeats each corner where one segment ends and the next begins; a repeated corner has a
+  // zero-length side and would arm no tower (`outwardCorner`). Collinear points arm none either.
+  ring = ring.filter((p, i) => {
+    const previous = ring[(i + ring.length - 1) % ring.length];
+    return Math.hypot(p[0] - previous[0], p[1] - previous[1]) > 1e-6;
+  });
   const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05, true);
   fitTowers(plan, ring);
   return plan;
