@@ -8,6 +8,7 @@ import { growthRandom } from "../../../utils/urbanMorphology";
 import { lotMassing, massingContext } from "../../generators/buildingMassing";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
 import { treeSpeciesForClimate } from "../../generators/landscapeTreeSpecies";
+import type { RoadStairs } from "../../generators/roadGrading";
 import { type ContourLine, fieldContours } from "../../generators/terrainField/contours";
 import type { TownWaterKind } from "../../generators/townWater";
 import { curveSource } from "../../generators/vector/editing/paths";
@@ -51,6 +52,7 @@ import { vectorInnSurfaces } from "./inn";
 import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
+import { ringCover, type VectorStreetSurface, vectorStreetSurface } from "./reliefStreets";
 import { type ReliefCut, type ReliefPrism, reliefPlotWalls, reliefYardTerraces, STONE_COLOR } from "./reliefYards";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorStructures } from "./structureMassing";
@@ -127,6 +129,17 @@ export interface VectorRenderData {
   /** Wells and public basins drawn as the mesh editor's BV waterworks in 3D. */
   wells?: { id: string; point: Point; kind: "well" | "publicBasin"; elevationMeters: number }[];
   terrain?: { points: [number, number, number][]; indices: number[]; colors?: number[] };
+  /** Roads on relief (§5.2): their surface, the faces from their edges to the ground, and flights of steps. */
+  reliefRoads?: {
+    surfaceAt: (point: Point) => number;
+    edgeFaces: number[];
+    /** The same faces by kind (cut, retaining, footway, junction, highway), for the checks of §10. */
+    faces: { kind: string; triangles: number[] }[];
+    stairs: RoadStairs[];
+    /** Each house's floor and the street level before its door, for the checks of §10. */
+    entrances: { id: string; floor: number; level: number | null }[];
+    streets: VectorStreetSurface;
+  };
   /** Level ground on relief (natural relief §5.1, §5.7): building plinths, yard terraces and their walls. */
   prisms?: ReliefPrism[];
   /** The finished ground for the mesh editor's 3D parts on relief: absolute heights and level foundations. */
@@ -496,6 +509,9 @@ function strip(points: Point[], width: number): VectorPolygon[] {
 }
 
 /** Adopted geometry only. The same clipped surfaces feed screen SVG, exports and 3D. */
+/** A building's access point further than this from its footprint is no street before its door (§5.1). */
+const STREET_REACH_METERS = 6;
+
 export function vectorRenderData(
   doc: VectorCityDocument,
   stage: VectorStage = doc.urban ? "housing" : "regions"
@@ -575,7 +591,27 @@ export function vectorRenderData(
   // first use, once every cut is known (natural relief §4.1, §7.1).
   let cutIndex: Map<string, ReliefCut[]> | undefined;
   const CUT_CELL = 24;
+  // Town streets are the ground smoothed, junctions level, highways graded and sunk in (natural relief §5.2).
+  const roads = terrain.relief
+    ? vectorStreetSurface(vectorRoadRibbons(doc).ribbons, terrain.heightAt, {
+        townPoints: [
+          ...Object.values(doc.placements).flatMap(p => (p.building ? [polygonCentroid(p.site.outer)] : [])),
+          ...Object.values(doc.fabric?.cells ?? {}).flatMap(cell =>
+            Array.from({ length: cellHouseCount(cell) }, (_, i) => polygonCentroid(cellHouseRing(cell, i)))
+          )
+        ],
+        bridgeHeads: terrain.bridgeHeads
+      })
+    : undefined;
+  const entrances: { id: string; floor: number; level: number | null }[] = [];
+  /** The street's edge before a door: a house's floor is a step above it (§5.1). */
+  const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? terrain.heightAt(p);
+  const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
   const groundAt = (p: Point): number => {
+    const h = yardGroundAt(p);
+    return roads ? roads.finishGround(p, h) : h;
+  };
+  const yardGroundAt = (p: Point): number => {
     const natural = terrain.heightAt(p);
     if (!cuts.length) return natural;
     if (!cutIndex) {
@@ -612,8 +648,13 @@ export function vectorRenderData(
         // A building's floor meets its street; a plinth carries it down to the ground (§5.1).
         const ring = item.polygons[0].outer,
           access = item.placement?.accesses[0],
-          street = access && doc.paths[access.pathId] ? evaluateAnchor(doc.paths[access.pathId], access) : undefined,
-          level = terrain.floorAt(ring, street);
+          reach = access && doc.paths[access.pathId] ? evaluateAnchor(doc.paths[access.pathId], access) : undefined,
+          // A stall or a cross on a square, or a works set back in its yard, reaches no street: it stands on its ground.
+          street =
+            reach && nearestOnPolyline(reach, [...ring, ring[0]]).dist <= STREET_REACH_METERS ? reach : undefined,
+          entry = street ? streetLevel(street) : undefined,
+          level = terrain.floorAt(ring, street, entry);
+        entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
         item.elevationMeters += level.floor - 0.1;
         plinth(item.id, ring, level);
       } else if (item.kind === "building")
@@ -623,7 +664,11 @@ export function vectorRenderData(
           item.kind === "river"
             ? p => terrain.waterAt(p) ?? terrain.heightAt(p)
             : ["road", "junction", "access"].includes(item.kind)
-              ? terrain.surfaceAt
+              ? roads
+                ? item.kind === "junction"
+                  ? p => roads.junctionAt(p, 3) ?? roadSurfaceAt(p)
+                  : roadSurfaceAt
+                : terrain.surfaceAt
               : groundAt;
     }
     const clipped = regionBoolean(item.polygons, [frame], "intersection");
@@ -884,7 +929,10 @@ export function vectorRenderData(
         for (let i = 0; i < cellHouseCount(cell); i++) {
           const ring = cellHouseRing(cell, i),
             [, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2);
-          floors.set(i, terrain.floorAt(ring, access));
+          const entry = streetLevel(access),
+            level = terrain.floorAt(ring, access, entry);
+          floors.set(i, level);
+          entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry });
         }
       if (cell.plots && cellHouseCount(cell)) {
         const plotSurfaces = burgagePlotSurfaces(cell, warnings, facilitySites);
@@ -1320,6 +1368,11 @@ export function vectorRenderData(
     surfaces.splice(0, surfaces.length, ...rest);
     surfaces.splice(firstBuilding < 0 ? surfaces.length : firstBuilding, 0, ...ground);
   }
+  const drawnRoads = vectorRoadRibbons(doc, id => roadOwners.has(id));
+  // Stone faces only where a road's edge parts from open ground: not against another road, a plinth or a yard
+  // terrace, which show their own sides (§5.2.7). Raised footways stand on the streets as prisms of their own.
+  const faces = roads ? roads.faces(yardGroundAt, ringCover(prisms.map(p => p.ring))) : [];
+  if (roads) prisms.push(...roads.footways);
   return {
     water,
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner)),
@@ -1359,7 +1412,19 @@ export function vectorRenderData(
     piers: (doc.environment?.harbor?.piers ?? []).flatMap(p =>
       p.polygon.outer.length === 4 ? [{ id: p.id, deck: p.polygon.outer, depth: p.depthMeters }] : []
     ),
-    roads: vectorRoadRibbons(doc, id => roadOwners.has(id)),
+    roads: drawnRoads,
+    ...(roads
+      ? {
+          reliefRoads: {
+            surfaceAt: roadSurfaceAt,
+            edgeFaces: faces.flatMap(f => f.triangles),
+            faces,
+            stairs: roads.stairs,
+            entrances,
+            streets: roads
+          }
+        }
+      : {}),
     revision: doc.revision,
     stage,
     center,

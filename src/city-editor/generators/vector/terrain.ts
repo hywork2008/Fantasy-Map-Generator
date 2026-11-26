@@ -17,6 +17,8 @@ import { reliefHeightFunction } from "./relief";
 /** Rise from the street into a house: one step (§5.1). */
 export const ENTRANCE_STEP_METERS = 0.15;
 /** How deep a building's uphill side may sink into the slope (§5.1). */
+/** Ground standing before a house's front over its floor, where its street is cut into the slope (§5.2.2). */
+export const FRONT_CUT_MAX_METERS = 1;
 export const EMBED_MAX_METERS = 2.5;
 /** A downhill plinth taller than this holds an undercroft storey (§5.1). */
 export const PLINTH_MAX_METERS = 1.2;
@@ -258,10 +260,17 @@ function buildTerrain(doc: VectorCityDocument) {
    * floor is a step above the street at its entrance; the downhill side stands on a plinth to the ground, the uphill
    * side is sunk into it, never deeper than {@link EMBED_MAX_METERS}. Without a street the floor clears the ground.
    */
-  const floorAt = (ring: readonly Point[], street?: Point) => {
+  const floorAt = (ring: readonly Point[], street?: Point, streetLevel?: number) => {
     const { low, high } = groundRange(ring);
-    let floor = street ? surfaceAt(street) + ENTRANCE_STEP_METERS : high + ENTRANCE_STEP_METERS;
-    floor = Math.max(floor, high - EMBED_MAX_METERS, low + ENTRANCE_STEP_METERS);
+    // The street's own surface where its profile is known (a road sunk into or built out from the slope).
+    const level = streetLevel ?? (street ? surfaceAt(street) : undefined);
+    let floor = level !== undefined ? level + ENTRANCE_STEP_METERS : high + ENTRANCE_STEP_METERS;
+    // A street cut into the slope leaves up to a metre of ground before the house's front wall, which holds it
+    // (§5.2.2). A street further below is out of reach: the house stands on its own ground.
+    floor =
+      floor >= low - FRONT_CUT_MAX_METERS
+        ? Math.max(floor, high - EMBED_MAX_METERS)
+        : Math.max(low + ENTRANCE_STEP_METERS, high - EMBED_MAX_METERS);
     return { floor, low, high };
   };
   /**
@@ -287,6 +296,11 @@ function buildTerrain(doc: VectorCityDocument) {
     foundationAt,
     bridgeElevation: (id: string) =>
       bridgeProfiles.find(b => b.id === id)?.top !== undefined ? bridgeProfiles.find(b => b.id === id)!.top - 0.3 : 0,
+    /** Each bridge's two heads at its deck's level: the street junctions there keep it (natural relief §5.2.5). */
+    bridgeHeads: bridgeProfiles.flatMap(b => [
+      { point: b.from, level: b.top - 0.06, widthMeters: b.width * 2 },
+      { point: b.to, level: b.top - 0.06, widthMeters: b.width * 2 }
+    ]),
     hasRelief: !!source || !!relief,
     relief,
     field,

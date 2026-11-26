@@ -38,8 +38,11 @@ import type { BuildingMassing } from "../../types/contracts/buildingMassing";
 import type { SimplificationPreferences } from "../../types/contracts/simplification";
 import type { CityDocument, CityElement } from "../../types/document";
 import type { Point } from "../../types/primitives";
+import type { CityTerrain } from "../../types/terrain";
+import { stairStructures } from "../terrainMassing";
 import { fabricDoorFrontage } from "./fabricDoors";
 import { createVectorLandscapeTrees } from "./landscapeTrees";
+import { STONE_COLOR } from "./reliefYards";
 import type { VectorRenderData, VectorRenderSurface } from "./renderData";
 import { projectTerrainGeometry } from "./terrainGeometry";
 import { villageWorkshop3d } from "./villageHouses";
@@ -489,6 +492,40 @@ export function createVectorScene(
           }
         };
       });
+    if (data.reliefRoads)
+      layer("road-relief", [data.reliefRoads.edgeFaces, data.reliefRoads.stairs], () => {
+        const holder = new THREE.Group(),
+          faces = data.reliefRoads!.edgeFaces,
+          positions = new Float32Array(faces.length);
+        for (let i = 0; i < faces.length; i += 3) {
+          positions[i] = faces[i] - data.center[0];
+          positions[i + 1] = faces[i + 1] - datum;
+          positions[i + 2] = -faces[i + 2] + data.center[1];
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.computeVertexNormals();
+        holder.add(new THREE.Mesh(geometry, material(STONE_COLOR)));
+        // Flights of steps where a lane climbs faster than it can walk: one stone block per riser.
+        const steps = createStructureMassing(
+            stairStructures({
+              heightAt: data.ground!.heightAt,
+              roads: { ribbons: [], stairs: data.reliefRoads!.stairs, cliffBreaks: [] }
+            } as unknown as CityTerrain)
+          ),
+          stepHolder = new THREE.Group();
+        stepHolder.position.set(-data.center[0], -datum, data.center[1]);
+        stepHolder.add(steps.group);
+        holder.add(stepHolder);
+        holder.userData = { kind: "relief-roads" };
+        return {
+          object: holder,
+          dispose: () => {
+            geometry.dispose();
+            steps.dispose();
+          }
+        };
+      });
     // The mesh editor's parts stand on the relief through its height and foundation functions (P8b).
     const onRelief = data.ground
       ? { relief: true, heightAt: data.ground.heightAt, foundationAt: data.ground.foundationAt }
@@ -760,8 +797,10 @@ export function createVectorScene(
     if (data.roads?.ribbons.length) {
       const heightAt = data.surfaces.find(s => s.kind === "road" && s.heightAt)?.heightAt;
       // A relief's height function is not data: such roads are rebuilt every time (key by the document revision).
-      layer("roads", [data.roads, heightAt ? data.revision : 0], () => {
-        const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, heightAt),
+      // On relief each road rides its own profile, level across; its edges' faces and steps are drawn apart (P8d).
+      const surfaceAt = data.reliefRoads?.surfaceAt ?? heightAt;
+      layer("roads", [data.roads, surfaceAt ? data.revision : 0], () => {
+        const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, surfaceAt),
           holder = new THREE.Group();
         // The mesh editor's land lies at LAND_Y and its roads just above; here the land is at the datum.
         holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);

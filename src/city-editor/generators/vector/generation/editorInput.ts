@@ -1,6 +1,7 @@
 import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
 import type { CityDocument } from "../../../types/document";
 import type { GenerationSettings } from "../../../types/generation";
+import type { VectorCityDocument } from "../../../types/vector/document";
 import { monasteryCountFor, monasteryKindsFor } from "../../aerialLandmarks";
 import { supportsBuildingHeightVariation } from "../../buildingHeightPolicy";
 import { burgageLandFactor } from "../../burgage/profiles";
@@ -18,6 +19,7 @@ import { fortifyVectorInput } from "./fortress";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
+import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
@@ -192,6 +194,15 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     );
     return site;
   };
+  // A standalone town's relief comes from its settings; an FMG city keeps the map's heights (P8a). Approaches too
+  // steep for carts are then re-laid to wind up the slope (P8d).
+  const applyRelief = (doc: VectorCityDocument) => {
+    if (settings.descriptor) return;
+    const relief = settingsRelief(doc, settings, seed, frame.cityRadiusMeters);
+    if (!relief) return;
+    doc.environment = { ...(doc.environment ?? { features: {}, hidden: [] }), relief };
+    rerouteApproachesOnRelief(doc, frame.cityRadiusMeters * 1.4);
+  };
   const build = (radius: number, civic = true) => {
     let doc = descriptor
       ? // A synthesized site's roads run over its rivers; an FMG city's bring their certified crossings (P5a).
@@ -215,6 +226,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         ? doc.frame.extentMeters
         : Math.max(input.frame.extentMeters, frame.extentMeters, doc.frame.extentMeters);
       doc.site!.id = "standalone-ce-site";
+      // Before the fortress routes and the civic centre are laid on the approaches.
+      applyRelief(doc);
       // A bastioned town replaces the approach roads with the fortress routes, so it comes before the civic
       // centre that takes its access from them (P4c).
       if (settings.townFortification && !village) {
@@ -224,11 +237,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       }
       if (civic) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
-    // A standalone town's relief comes from its settings; an FMG city keeps the map's heights (P8a).
-    if (!settings.descriptor) {
-      const relief = settingsRelief(doc, settings, seed, radius);
-      if (relief) doc.environment = { ...(doc.environment ?? { features: {}, hidden: [] }), relief };
-    }
+    if (!native) applyRelief(doc);
     return doc;
   };
   const meshRadius = Math.max(
