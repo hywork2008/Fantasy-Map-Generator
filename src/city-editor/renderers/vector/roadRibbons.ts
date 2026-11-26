@@ -14,6 +14,8 @@ import { dryRuns } from "../../generators/waterGeometry";
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument } from "../../types/vector/document";
 
+/** District streets narrower than this are lanes, not cart streets. */
+const LANE_MAX_WIDTH_METERS = 3;
 const WETLAND = new Set(["wetland", "mangrove", "borealPeatland", "floodedForest"]),
   UPLAND = new Set(["montaneForest", "alpineTundra", "cloudForest"]),
   DRY = new Set(["hotDesert", "coldDesert"]);
@@ -89,7 +91,13 @@ export function vectorRoadRibbons(
   for (const district of Object.values(doc.fabric?.districts ?? {}).filter(d => include(`${d.id}~s`)))
     for (let i = 0; i < district.streets.widths.length; i++)
       if (!district.detachedLines?.some(l => l.index === i))
-        emit(unpackLine(district.streets, i, district.origin), district.streets.widths[i], "street", false);
+        // A district street no wider than a lane is a lane: on a slope it may climb as steps (natural relief §5.2.4).
+        emit(
+          unpackLine(district.streets, i, district.origin),
+          district.streets.widths[i],
+          "street",
+          district.streets.widths[i] < LANE_MAX_WIDTH_METERS
+        );
   for (const cell of Object.values(doc.fabric?.cells ?? {}).filter(c => include(`${c.id}~l`)))
     for (let i = 0; i < cell.lanes.widths.length; i++)
       if (!cell.detachedLines?.some(l => l.index === i))
