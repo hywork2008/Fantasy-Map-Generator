@@ -16,8 +16,11 @@ export interface ReliefStreetMetrics {
   faces: Record<string, { areaSquareMeters: number; maxHeightMeters: number }>;
   /** Road length (m) by how far the surface leans across: <2%, 2–5%, 5–8%, 8–12%, >12%. */
   crossFall: number[];
-  /** Cart-road length (m) climbing more than 10%. */
-  steepCartMeters: number;
+  /**
+   * Cart-road length (m) climbing more than 10%: on highways outside the town, a fault (§5.2.6); on the town's streets,
+   * reported only, as the short steep streets of a town's core are kept (§5.2.1).
+   */
+  steepCart: { highwayMeters: number; townMeters: number };
   /** Houses whose floor departs more than 0.3 m from the street before their door + the entrance step. */
   entrances: { count: number; off: number; maxMeters: number };
 }
@@ -56,7 +59,7 @@ export function reliefStreetMetrics(input: {
     }
   };
   const crossFall = CROSS_BINS.map(() => 0).concat(0);
-  let steepCartMeters = 0;
+  const steepCart = { highwayMeters: 0, townMeters: 0 };
   for (const ribbon of input.ribbons) {
     const half = ribbon.widthMeters / 2,
       line = ribbon.centerline;
@@ -89,7 +92,10 @@ export function reliefStreetMetrics(input: {
       if ((ribbon.gradeClass ?? "cart") === "cart") {
         const za = input.surfaceAt([a[0], a[1]]),
           zb = input.surfaceAt([b[0], b[1]]);
-        if (za && zb && za.kind === zb.kind && Math.abs(za.z - zb.z) / length > 0.1 + 1e-6) steepCartMeters += length;
+        if (za && zb && za.kind === zb.kind && Math.abs(za.z - zb.z) / length > 0.1 + 1e-6) {
+          if (za.kind === "highway") steepCart.highwayMeters += length;
+          else steepCart.townMeters += length;
+        }
       }
     }
   }
@@ -121,7 +127,7 @@ export function reliefStreetMetrics(input: {
     surfaceSteps: { count: steps.length, maxMeters: maxStep, at: steps },
     faces,
     crossFall,
-    steepCartMeters,
+    steepCart,
     entrances: { count: input.entrances?.length ?? 0, off, maxMeters: maxOff }
   };
 }
