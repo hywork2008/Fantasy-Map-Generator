@@ -3,7 +3,7 @@ import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorFeature } from "../../../types/vector/environment";
 import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { resolveCastleStyle } from "../../castlePatterns";
+import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../../castlePatterns";
 import { pointInPolygon } from "../../geom";
 import { makeRng } from "../../prng";
 import { curveSource } from "../editing/paths";
@@ -345,7 +345,12 @@ const BUILDING_HEIGHT: Record<string, number> = {
  * by the castle feature, and the works inside by the mesh editor's style builder on that curtain ring
  * (`buildFortressPlanOnRing`, style by period and culture as `resolveCastleStyle`). Its paths stay generated.
  */
-export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGenerationSettings): VectorCityDocument {
+export function raiseVectorCastle(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  /** Receives `castle-bastion-inner` when a bastioned citadel gives way inside the town (§5.1). */
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[] = []
+): VectorCityDocument {
   const site = doc.regions[CASTLE_SITE_ID];
   if (!site || !settings.castle) return doc;
   delete doc.regions[CASTLE_SITE_ID];
@@ -401,13 +406,15 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
   const feature = built.environment!.features[CASTLE_FEATURE_ID],
     curtain = built.paths[`${CASTLE_FEATURE_ID}:curtain`],
     gate = Object.values(built.connections.gates).find(g => g.wallPathId === curtain?.id);
+  if (curtain && gate && vectorCastleProfile(built, settings, !!integrated).replaced)
+    diagnostics.push({ code: "castle-bastion-inner", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   if (curtain && gate) {
     // The style's works stand on the whole curtain, the town wall's stretch of it included.
     const ring = integrated ? fullCurtain : samplePath(curtain).map(s => s.point),
       plan = buildFortressPlanOnRing(
         distance(ring[0], ring.at(-1)!) < 1e-6 ? ring.slice(0, -1) : ring,
         evaluateAnchor(curtain, gate.anchor),
-        castle(settings.castle.style, built)
+        vectorCastleProfile(built, settings, !!integrated).profile
       ),
       inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
     const pieces: VectorFeature["pieces"] = [];
@@ -511,6 +518,27 @@ const MOTTE_MIN_METERS = 5;
 const MOTTE_MAX_METERS = 9;
 const MOTTE_DITCH_METERS = 6;
 const MOTTE_DITCH_DEPTH_METERS = 2.5;
+
+/** What stands in a bastioned citadel's place inside a town (§2.4, §5.1) until `artillery-castle` exists (C4): the late
+ * medieval castle, whose towers an artillery age cut down and filled with guns. */
+const INNER_CASTLE_STYLE = "concentric";
+
+/**
+ * The castle's style by its era and culture (`resolveCastleStyle`), then by where it stands (castle overhaul §2.4,
+ * §5.1): a bastioned citadel must face the field with its bastions, so it stands on the town's wall line or as a fort
+ * of its own. Inside a town (in its middle, within its wall, or in an unwalled town that is not a fort) it gives way to
+ * a late medieval castle, its chosen style too. `replaced` says so.
+ */
+export function vectorCastleProfile(
+  doc: VectorCityDocument,
+  settings: Pick<VectorGenerationSettings, "castle" | "settlement">,
+  integrated: boolean
+): { profile: ReturnType<typeof resolveCastleStyle>; replaced: boolean } {
+  const profile = castle(settings.castle?.style, doc);
+  if (profile.style !== "bastion-citadel" || integrated || settings.settlement === "fort")
+    return { profile, replaced: false };
+  return { profile: CASTLE_STYLE_PROFILES[INNER_CASTLE_STYLE], replaced: true };
+}
 
 function castleStyleOf(style: string | undefined, doc: VectorCityDocument) {
   return castle(style, doc);

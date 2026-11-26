@@ -9,7 +9,7 @@ import { withPortTargets } from "../../site/siteConfig";
 import { pathIsClosed } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castle";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, vectorCastleProfile } from "./castle";
 import { fortHousehold, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -212,5 +212,27 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     // The castle's curtain does not wall the town: no shanty, and the houses are built for the demand alone.
     expect(report.housingBuildings).toBeLessThanOrEqual(Math.ceil(report.requiredDwellings * 1.2));
     expect(report.unplacedPopulation).toBe(0);
+  });
+  it("keeps a bastioned citadel off the inside of a town (castle overhaul C3)", () => {
+    const doc = { context: { historicalPeriod: "ageOfExploration" } } as never,
+      castle = { position: "auto", size: "auto" } as const;
+    // On the town's wall line, or as a fort of its own, its bastions face the field.
+    expect(vectorCastleProfile(doc, { castle }, true)).toMatchObject({
+      profile: { style: "bastion-citadel" },
+      replaced: false
+    });
+    expect(vectorCastleProfile(doc, { castle, settlement: "fort" }, false).profile.style).toBe("bastion-citadel");
+    // Inside the town it would be its innermost line alone that met the guns: a late medieval castle, even if chosen.
+    expect(vectorCastleProfile(doc, { castle }, false)).toMatchObject({
+      profile: { style: "concentric" },
+      replaced: true
+    });
+    expect(vectorCastleProfile(doc, { castle: { ...castle, style: "bastion-citadel" } }, false).profile.style).toBe(
+      "concentric"
+    );
+    // An older castle keeps its own style wherever it stands.
+    expect(
+      vectorCastleProfile({ context: { historicalPeriod: "highMedieval" } } as never, { castle }, false).profile.style
+    ).toBe("norman-keep");
   });
 });

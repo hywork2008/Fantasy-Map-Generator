@@ -3,7 +3,6 @@ import { it } from "vitest";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { resolveCastleStyle } from "../../castlePatterns";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
@@ -11,7 +10,7 @@ import { withPortTargets } from "../../site/siteConfig";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
-import { CASTLE_FEATURE_ID } from "./castle";
+import { CASTLE_FEATURE_ID, vectorCastleProfile } from "./castle";
 import { fortHousehold } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -97,12 +96,12 @@ function observe(population: number, period: string, seed: string, citadel: bool
         curtain = pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])
           ? ring(doc, `${CASTLE_FEATURE_ID}:curtain`)
           : offsetRing(boundary, -8),
-        style = resolveCastleStyle(
-          { historicalPeriod: doc.context.historicalPeriod, civilization: undefined, burialProfile: undefined },
-          null
-        ).style;
+        // As `raiseVectorCastle` resolves it: by era and culture, then by where the castle stands (overhaul C3).
+        styled = vectorCastleProfile(doc, wall, !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])),
+        style = styled.profile.style;
       Object.assign(row, {
         style,
+        styleReplaced: styled.replaced,
         // On the town wall (castle overhaul §4.2): the castle's own curtain is the open town side.
         integrated: !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]),
         castleArea: round(area(boundary), 0),
@@ -130,10 +129,7 @@ function observe(population: number, period: string, seed: string, citadel: bool
         const plan = buildFortressPlanOnRing(
             curtain,
             evaluateAnchor(doc.paths[`${CASTLE_FEATURE_ID}:curtain`], gate.anchor),
-            resolveCastleStyle(
-              { historicalPeriod: doc.context.historicalPeriod, civilization: undefined, burialProfile: undefined },
-              null
-            )
+            styled.profile
           ),
           bastions = plan.towers.filter(t => t.kind === "star_bastion" && t.polygon);
         Object.assign(row, {

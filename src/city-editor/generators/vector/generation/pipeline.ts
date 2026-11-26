@@ -1490,7 +1490,7 @@ function skeleton(
   if (deferredInner) rebuildRoadGraph(doc);
   timed("connections-and-validation/inner-wall");
   if (doc.regions[CASTLE_SITE_ID]) {
-    doc = raiseVectorCastle(doc, settings);
+    doc = raiseVectorCastle(doc, settings, diagnostics);
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
