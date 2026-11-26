@@ -15,3 +15,35 @@ export function vectorCastleChoice(
     ...(c.style && c.style !== "auto" ? { style: c.style } : {})
   };
 }
+
+/** The largest fort (FMG's `fort` burg group holds at most 1,000 people: `max: 1` in thousands). */
+export const FORT_MAX_POPULATION = 1000;
+/**
+ * The share of a fort's people living in the castle (castle overhaul §6.2, C0): FMG's fort is a garrison of no
+ * children, 72% men, 18% women and 10% elders (`burgDemographics.ts`). The single men (72 − 18 = 54%) live in the
+ * castle's barracks; the couples and the old live in the houses before its gate.
+ */
+export const FORT_GARRISON_SHARE = 0.54;
+
+/**
+ * Whether the settings ask for a fort (castle overhaul §6.1): an FMG city of the `fort` burg group, or a standalone
+ * town with its castle, no town wall and at most `FORT_MAX_POPULATION` people.
+ */
+export function vectorFortChoice(
+  settings: Pick<GenerationSettings, "config" | "descriptor" | "population" | "plotFabric">
+): boolean {
+  if (settings.plotFabric === "burgage-village") return false;
+  if (settings.descriptor) return settings.descriptor.burg.group === "fort" && settings.descriptor.burg.citadel;
+  const population = settings.population?.targetPopulation;
+  return (
+    settings.config.features.citadel &&
+    !settings.config.features.walls &&
+    population !== undefined &&
+    population <= FORT_MAX_POPULATION
+  );
+}
+
+/** The fort's people in the castle. */
+export const fortGarrison = (population: number) => Math.round(population * FORT_GARRISON_SHARE);
+/** The fort's people in the houses before its gate: the people the houses are built for. */
+export const fortHousehold = (population: number) => population - fortGarrison(population);

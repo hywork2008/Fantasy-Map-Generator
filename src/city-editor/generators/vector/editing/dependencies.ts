@@ -12,6 +12,7 @@ import { sampledClosedRing } from "../geometry/routing";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
 import { vectorTerrain } from "../terrain";
+import { townCircuits } from "../townWalls";
 import { assertVectorDocument } from "../validation/document";
 import { rebuildRoadGraph } from "./network";
 import { replaceVectorPath } from "./paths";
@@ -296,10 +297,10 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
     blocked = obstacles(doc),
     retainedPlacements: string[] = [],
     relocatedPlacements: string[] = [];
-  const walls = Object.values(doc.connections.circuits)
+  const walls = townCircuits(doc)
     .filter(c => !c.parentCircuitId)
     .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] }));
-  const oldWalls = Object.values(source.connections.circuits)
+  const oldWalls = townCircuits(source)
     .filter(c => !c.parentCircuitId)
     .map(c => ({ outer: sampledClosedRing(source, c.pathId), holes: [] }));
   for (const id of previous.ownedPlacements) {

@@ -22,6 +22,7 @@ import { sampledClosedRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { townCircuits, townWallPaths } from "../townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
 import { vectorUrbanStages } from "../validation/urban";
 import { reserveEdgeWorks } from "./edgeWorks";
@@ -378,12 +379,10 @@ function* vectorUrbanSteps(
   // A coastal town's wall runs from shore to shore and makes no circuit: closed across its ends (along the shore) it
   // bounds the town all the same, its core and the roadside beyond its gates (ce-outskirts-workshop-sizes.md §8.18,
   // §8.19), not the round 0.65 of the site an open town takes.
-  const circuits = Object.values(doc.connections.circuits)
+  const circuits = townCircuits(doc)
       .filter(c => !c.parentCircuitId)
       .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] })),
-    shoreWall = circuits.length
-      ? undefined
-      : Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner")),
+    shoreWall = circuits.length ? undefined : townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")),
     walls = shoreWall ? [{ outer: samplePath(shoreWall).map(q => q.point), holes: [] }] : circuits;
   // Thousands of district and street-block centres are tested against the wall ring; an edge index keeps it short.
   const inWalls = walls.length ? indexedContains(walls) : undefined,
@@ -712,7 +711,10 @@ function* vectorUrbanSteps(
   });
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
   const wards = assignVectorWards(doc, planned, {
-    shanty: doc.context.requestedSettings?.config?.features?.shanty ?? sourceSite.descriptor?.burg.shanty ?? false,
+    // A fort has no shanty (castle overhaul §6.2).
+    shanty:
+      doc.generation?.settings.settlement !== "fort" &&
+      (doc.context.requestedSettings?.config?.features?.shanty ?? sourceSite.descriptor?.burg.shanty ?? false),
     cityRadiusMeters: radius * 0.65
   });
   const districts = planned.map(({ core: _core, ...d }) => {

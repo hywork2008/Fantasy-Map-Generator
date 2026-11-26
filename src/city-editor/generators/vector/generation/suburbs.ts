@@ -13,6 +13,7 @@ import { regionArea, regionBoolean } from "../geometry/regions";
 import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { townWallPaths } from "../townWalls";
 
 /** A road ending this close to the wall line ends at its gate. */
 const GATE_METERS = 15;
@@ -32,12 +33,10 @@ export function vectorApproachBands(
   const walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(p => samplePath(p).map(s => s.point)),
-    closed = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner")),
+    closed = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")),
     outer =
       closed ??
-      (options.openWall
-        ? Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner"))
-        : undefined);
+      (options.openWall ? townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")) : undefined);
   if (!outer) return { bands: [], walls };
   const ring = samplePath(outer).map(s => s.point),
     wallGap = (q: Point) => nearestOnPolyline(q, [...ring, ring[0]]).dist,
@@ -96,7 +95,7 @@ export function vectorSuburbanLots(
 ): (cellId: string, polygon: Point[], residential: boolean) => boolean {
   if (doc.site?.descriptor?.urbanMorphology) return () => true;
   const { bands, walls } = vectorApproachBands(doc);
-  const outer = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner"));
+  const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if (!outer || !bands.length) return () => true;
   const ring = samplePath(outer).map(s => s.point),
     ctx: SuburbanLotContext = {
@@ -290,8 +289,8 @@ export function wallBerm(line: Point[], meters: number, closed = true): VectorPo
  * wall from shore to shore stands for it too, closed across its ends (docs/plan/ce-outskirts-workshop-sizes.md §8.19). */
 function outerWallRing(doc: VectorCityDocument, open = false): Point[] | undefined {
   const outer =
-    Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner")) ??
-    (open ? Object.values(doc.paths).find(p => p.role === "wall" && !p.id.includes("inner")) : undefined);
+    townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")) ??
+    (open ? townWallPaths(doc).find(p => !p.id.includes("inner")) : undefined);
   return outer ? samplePath(outer).map(s => s.point) : undefined;
 }
 

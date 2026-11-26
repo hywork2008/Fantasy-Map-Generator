@@ -32,6 +32,7 @@ import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
 import { vectorHarborWater, vectorPortWater } from "../harbor";
 import { vectorOccupiedSites } from "../occupancy";
+import { townWallPaths } from "../townWalls";
 import { assertVectorDocument, withDeferredValidation } from "../validation/document";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
 import {
@@ -1557,7 +1558,8 @@ function skeleton(
   // Land for the extramural shanty along the busiest approaches beyond the wall (P6h), before the open landmarks.
   const faubourg = raiseVectorShantyLand(doc);
   doc = faubourg.document;
-  if (wantsShanty(doc) && !faubourg.grown && Object.values(doc.paths).some(p => p.role === "wall"))
+  // A castle's curtain does not make the town walled, and a fort has no shanty (castle overhaul §6.2).
+  if (wantsShanty(doc) && !faubourg.grown && settings.settlement !== "fort" && townWallPaths(doc).length)
     diagnostics.push({ code: "shanty-unplaced", entityId: "land", severity: "warning" });
   timed("connections-and-validation/shanty");
   // Land for the roadside ribbon along each approach beyond the glacis (P7a).

@@ -50,7 +50,12 @@ export interface VectorGenerationSettings {
     size: "auto" | "small" | "standard" | "large";
     moat?: boolean;
     style?: string;
+    /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
+    garrison?: number;
   };
+  /** A fort (FMG's `fort` burg group, castle overhaul §6): the castle is the place, its garrison lives in it, and the
+   * rest of its people in a few houses before its gate. No town wall, plaza or shanty. */
+  settlement?: "fort";
   /** A wet town moat round the outer wall, bridged on every road (P4c-2). */
   townMoat?: boolean;
   innerWall?: { share: number; state: "standing" | "razed"; order?: "outer-first" | "inner-first" };

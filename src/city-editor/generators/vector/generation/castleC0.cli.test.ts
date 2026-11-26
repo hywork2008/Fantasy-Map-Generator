@@ -12,6 +12,7 @@ import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { CASTLE_FEATURE_ID } from "./castle";
+import { fortHousehold } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -48,7 +49,12 @@ function observe(population: number, period: string, seed: string, citadel: bool
   settings.config = withPortTargets({
     ...settings.config,
     rivers: [],
-    features: { ...settings.config.features, citadel }
+    features: {
+      ...settings.config.features,
+      citadel,
+      // A fort (FMG's `fort` burg group): a castle with no town wall and no plaza (CE_CASTLE_FORT=1).
+      ...(process.env.CE_CASTLE_FORT ? { walls: false, plaza: false } : {})
+    }
   });
   const row: Record<string, unknown> = { population, period, seed, citadel };
   const started = performance.now();
@@ -57,15 +63,17 @@ function observe(population: number, period: string, seed: string, citadel: bool
     input.context.targetPopulation = population;
     const wall = vectorWallChoice(settings, seed, input.context.historicalPeriod, FRAME.extentMeters);
     row.wall = wall.wall;
+    if (wall.settlement) Object.assign(row, { settlement: wall.settlement, garrison: wall.castle?.garrison });
     const hub = input.site!.center;
     row.siteRadius = round(
       Math.max(...input.site!.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - hub[0], p[1] - hub[1])))),
       0
     );
     const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall });
+    // As the generation panel does: a fort's houses are for the people outside its castle (castle overhaul §6.2).
     const doc = generateVectorUrban(skeleton.document, {
       ...DEFAULT_VECTOR_URBAN,
-      population,
+      population: wall.settlement === "fort" ? fortHousehold(population) : population,
       lotOccupancy: 1
     });
     const report = doc.urban!.report,

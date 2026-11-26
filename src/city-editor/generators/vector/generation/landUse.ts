@@ -9,6 +9,7 @@ import { regionArea, regionBoolean } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { simpleContour } from "../geometry/surfaces";
 import { validateVectorLandUse } from "../landUse";
+import { townWallPaths } from "../townWalls";
 import { unpinched, vectorCountryside, vectorForestSettings, vectorLandscapeClimate, vectorTreesGrow } from "./forest";
 import { vectorFurlongs } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
@@ -127,7 +128,7 @@ const clean = (regions: VectorPolygon[]) =>
 
 /** The town centre a carter starts from: the outer wall's centre, else the largest piece of the town's land. */
 function townCentre(doc: VectorCityDocument): Point {
-  const wall = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner"));
+  const wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if (wall) return polygonCentroid(samplePath(wall).map(s => s.point));
   const land = doc.site!.domain.reduce((a, b) => (regionArea(b) > regionArea(a) ? b : a));
   return polygonCentroid(land.outer);

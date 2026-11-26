@@ -8,6 +8,7 @@ import { regionArea, regionBoolean } from "../geometry/regions";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { townWallPaths } from "../townWalls";
 import { wallBerm } from "./suburbs";
 
 /** Half the width of the faubourg either side of its approach road. */
@@ -32,7 +33,7 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
 } {
   const site = doc.site;
   if (!site || !wantsShanty(doc)) return { document: doc, grown: false };
-  const wall = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner"));
+  const wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if (!wall) return { document: doc, grown: false };
   const ring = samplePath(wall).map(s => s.point),
     center = site.center,

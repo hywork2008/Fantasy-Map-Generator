@@ -52,6 +52,7 @@ import { pathSurface, simpleContour, surfacesOverlap } from "../geometry/surface
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
 import { vectorTerrain } from "../terrain";
+import { townCircuits, townWallPaths } from "../townWalls";
 import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";
@@ -411,11 +412,11 @@ export function perimeterJobs(
  * are intramural, not laid out as the open country's.
  */
 function outerWallRings(doc: VectorCityDocument): Point[][] {
-  const circuits = Object.values(doc.connections.circuits)
+  const circuits = townCircuits(doc)
     .filter(c => !c.parentCircuitId)
     .map(c => sampledClosedRing(doc, c.pathId));
   if (circuits.length) return circuits;
-  const shore = Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner"));
+  const shore = townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner"));
   return shore ? [samplePath(shore).map(q => q.point)] : [];
 }
 
@@ -1482,7 +1483,7 @@ export function placeVectorPerimeterHouses(
   // The blended value is the lot's recorded draw: an edit compares and keeps draws, so it must not depend on which
   // lots the plan holds, only on the lot and the town's centre and size.
   const centre = doc.site?.center ?? [0, 0],
-    wall = Object.values(doc.paths).find(p => p.role === "wall" && !p.id.includes("inner")),
+    wall = townWallPaths(doc).find(p => !p.id.includes("inner")),
     reach = Math.max(
       1,
       ...(wall

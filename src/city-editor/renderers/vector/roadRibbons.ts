@@ -10,6 +10,7 @@ import { unpackLine } from "../../generators/vector/fabric/pack";
 import { pathIsClosed } from "../../generators/vector/geometry/curves";
 import { samplePath } from "../../generators/vector/geometry/sampling";
 import { allVectorWater } from "../../generators/vector/geometry/water";
+import { townCircuits } from "../../generators/vector/townWalls";
 import { dryRuns } from "../../generators/waterGeometry";
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument } from "../../types/vector/document";
@@ -61,7 +62,7 @@ export function vectorRoadRibbons(
   const water = allVectorWater(doc).map(p => p.outer),
     hidden = new Set(doc.environment?.hidden ?? []),
     owned = new Set(doc.urban?.ownedPaths ?? []),
-    wall = Object.values(doc.connections.circuits)
+    wall = townCircuits(doc)
       .filter(c => !c.parentCircuitId)
       .map(c => doc.paths[c.pathId])
       .find(p => p && pathIsClosed(p)),

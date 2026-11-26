@@ -13,6 +13,8 @@ import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
+import { castleSizeArea, garrisonCastleSize } from "./castle";
+import { fortHousehold } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortifyVectorInput } from "./fortress";
@@ -94,6 +96,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     // A bastioned wall left to the generator takes as many bastions as its size needs, and the count sets the share
     // of the wall the bastions take: resolved on the site's radius (`fitBastions`), as the pipeline will.
     autoBastions = wall.wall === "bastioned" && wall.wallSides === undefined;
+  // A fort's garrison lives in its castle (castle overhaul §6.2): the houses, the civic centre and the site are sized
+  // for the rest of its people, and the castle's precinct is added to the site's land. A fort has no plaza.
+  const fort = wall.settlement === "fort",
+    housed = (population: number) => (fort ? fortHousehold(population) : population),
+    castleM2 =
+      fort && wall.castle?.garrison !== undefined ? castleSizeArea(garrisonCastleSize(wall.castle.garrison)) : 0;
+  if (fort) civicOptions.plaza = false;
+  // The fort's castle stands beside the meeting of its roads (`reserveVectorCastle`'s central sites start 0.6 of its
+  // side out): the site reaches past its far corner.
+  const castleReach = Math.sqrt(castleM2) * (0.6 + Math.SQRT1_2) + MESHLESS_SITE_RIM_METERS;
   let sides = autoBastions ? vectorBastionCount(seed, 0) : wall.wallSides;
   const wallShare = () => (isVectorWallShape(wall.wall) ? vectorWallAreaShare(seed, wall.wall, sides) : 1),
     walledScale = (dwellings: number) =>
@@ -313,7 +325,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ? Math.max(1, Math.round(dwellings * 0.87))
       : dwellings;
   const size = (reservedM2: number, facilityLandM2 = 0) => {
-    const rawDwellings = getUrbanDwellings(settings.population!.targetPopulation),
+    const rawDwellings = getUrbanDwellings(housed(settings.population!.targetPopulation)),
       housingDwellings = compactV2WalledDwellings(rawDwellings);
     const radius =
       walledScale(housingDwellings) *
@@ -355,10 +367,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     ...Object.values(first.regions).filter(r => r.kind === "reservation"),
     ...Object.values(first.placements).map(p => p.site)
   ].reduce((n, r) => n + regionArea({ outer: r.outer, holes: r.holes }), 0);
-  const civic = vectorCivicLayout(settings.population.targetPopulation, civicOptions);
+  const civic = vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions);
   // Population facilities inside the town take its land before any house (facility mode).
   const facilityM2 = vectorFacilityLand(
-    settings.population.targetPopulation,
+    housed(settings.population.targetPopulation),
     period,
     !!settings.config.features.port,
     settings.facilityLayout,
@@ -368,16 +380,17 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // abbey stands outside the walls.
   const walled = wall.wall !== "none",
     houses = monasteryKindsFor(settings.descriptor?.civilization?.faith, period, walled)
-      .slice(0, monasteryCountFor(getUrbanDwellings(settings.population.targetPopulation), period))
+      .slice(0, monasteryCountFor(getUrbanDwellings(housed(settings.population.targetPopulation)), period))
       .filter(kind => !(kind === "abbey" && walled)).length;
-  if (!reserved && !civic.specs.length && !houses) return build(fitBastions(() => size(0, facilityM2)));
+  if (!reserved && !castleM2 && !civic.specs.length && !houses) return build(fitBastions(() => size(0, facilityM2)));
   // The civic centre takes its area from the houses' land, and more: lots stop short of its setbacks and the
   // streets that front it. Its farthest corner must stay inside the rim.
   return build(
     fitBastions(() =>
       Math.max(
-        size(reserved + (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR, facilityM2),
-        civic.radiusMeters + MESHLESS_SITE_RIM_METERS
+        size(reserved + castleM2 + (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR, facilityM2),
+        civic.radiusMeters + MESHLESS_SITE_RIM_METERS,
+        castleReach
       )
     )
   );

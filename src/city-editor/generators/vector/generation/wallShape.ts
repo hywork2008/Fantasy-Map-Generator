@@ -8,7 +8,7 @@ import { makeRng } from "../../prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
 import { portTargets } from "../../site/siteConfig";
 import { unitBastionedTownArea } from "./bastions";
-import { vectorCastleChoice } from "./castleChoice";
+import { fortGarrison, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -53,7 +53,16 @@ export function vectorWallChoice(
   extentMeters = 1200
 ): Pick<
   VectorGenerationSettings,
-  "wall" | "wallSides" | "wallMaterial" | "innerWall" | "townMoat" | "layout" | "castle" | "port" | "wallCoast"
+  | "wall"
+  | "wallSides"
+  | "wallMaterial"
+  | "innerWall"
+  | "townMoat"
+  | "layout"
+  | "castle"
+  | "port"
+  | "wallCoast"
+  | "settlement"
 > {
   const resolved = resolveEffectiveLayout(settings.layout ?? settings.config.layout, extentMeters, seed),
     castle = vectorCastleChoice(settings),
@@ -62,6 +71,21 @@ export function vectorWallChoice(
       ...(castle ? { castle } : {}),
       ...(settings.config.features.port ? { port: true } : {})
     };
+  // A fort is its castle (castle overhaul §6): no town wall, the castle beside the meeting of its roads, sized for
+  // the garrison it houses.
+  if (castle && vectorFortChoice(settings)) {
+    const population = settings.population?.targetPopulation ?? settings.descriptor?.burg.population ?? 0;
+    return {
+      wall: "none",
+      settlement: "fort",
+      castle: {
+        ...castle,
+        position: castle.position === "auto" ? "central" : castle.position,
+        garrison: fortGarrison(population)
+      },
+      ...(settings.config.features.port ? { port: true } : {})
+    };
+  }
   // A roadside village is unwalled whatever the wall settings say (ce-meshless-roadside-burgage-village.md §4.3).
   if (settings.plotFabric === "burgage-village") return { wall: "none", ...layout };
   // A bastioned town brings its own trace as input geometry (P4c); the skeleton keeps it.
@@ -153,7 +177,16 @@ export function vectorWallSettings(
   s: Partial<
     Pick<
       VectorGenerationSettings,
-      "wall" | "wallSides" | "wallMaterial" | "innerWall" | "townMoat" | "layout" | "castle" | "port" | "wallCoast"
+      | "wall"
+      | "wallSides"
+      | "wallMaterial"
+      | "innerWall"
+      | "townMoat"
+      | "layout"
+      | "castle"
+      | "port"
+      | "wallCoast"
+      | "settlement"
     >
   >
 ) {
@@ -169,11 +202,14 @@ export function vectorWallSettings(
     (s.castle === undefined ||
       (typeof s.castle === "object" &&
         s.castle !== null &&
-        Object.keys(s.castle).every(k => ["position", "size", "moat", "style"].includes(k)) &&
+        Object.keys(s.castle).every(k => ["position", "size", "moat", "style", "garrison"].includes(k)) &&
         ["auto", "edge", "central"].includes(s.castle.position) &&
         ["auto", "small", "standard", "large"].includes(s.castle.size) &&
         (s.castle.moat === undefined || typeof s.castle.moat === "boolean") &&
+        (s.castle.garrison === undefined ||
+          (Number.isSafeInteger(s.castle.garrison) && s.castle.garrison >= 0 && s.castle.garrison <= 100000)) &&
         (s.castle.style === undefined || (typeof s.castle.style === "string" && s.castle.style.length <= 64)))) &&
+    (s.settlement === undefined || (s.settlement === "fort" && s.wall === "none" && s.castle !== undefined)) &&
     (s.townMoat === undefined || (typeof s.townMoat === "boolean" && s.wall !== "none")) &&
     (s.port === undefined || typeof s.port === "boolean") &&
     (s.wallCoast === undefined || (["seaWall", "open", "opening"].includes(s.wallCoast) && s.wall !== "none")) &&

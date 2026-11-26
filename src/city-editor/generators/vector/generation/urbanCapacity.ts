@@ -3,6 +3,7 @@ import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/
 import { dwellingCapacity } from "../../residentialCapacityFormula";
 import { indexedContains } from "../geometry/regions";
 import { sampledClosedRing } from "../geometry/routing";
+import { townCircuits } from "../townWalls";
 export const VECTOR_HOUSE_FLOOR_AREA = REGIONAL_HOUSES.width * REGIONAL_HOUSES.depth;
 export const VECTOR_HOUSE_STOREYS = REGIONAL_HOUSE_STOREYS;
 export const VECTOR_HOUSE_SHARE = 0.85;
@@ -85,7 +86,7 @@ export function vectorWallShares(
   doc: Readonly<VectorCityDocument>
 ): { inside: VectorWallShare; outside: VectorWallShare } | undefined {
   const report = doc.urban?.report;
-  const walls = Object.values(doc.connections.circuits)
+  const walls = townCircuits(doc)
     .filter(c => !c.parentCircuitId && doc.paths[c.pathId])
     .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] }));
   if (!report || !walls.length) return undefined;

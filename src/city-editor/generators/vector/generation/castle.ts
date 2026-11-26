@@ -23,9 +23,25 @@ export const CASTLE_SITE_ID = "castle-site";
 export const CASTLE_FEATURE_ID = "feature:castle";
 /** The mesh editor's castle moat (`circuits.ts`: 8 m). */
 const CASTLE_MOAT_METERS = 8;
-type CastleSize = "tiny" | "small" | "standard" | "large";
+export type CastleSize = "tiny" | "small" | "standard" | "large";
 /** The mesh editor's target precinct per size (`castlePlacement.ts`). */
 const TARGET_AREA: Record<CastleSize, number> = { tiny: 1800, small: 4000, standard: 9000, large: 18000 };
+/** Largest first: a castle that does not fit steps down. */
+const CASTLE_SIZES: CastleSize[] = ["large", "standard", "small", "tiny"];
+/**
+ * Ground a garrison takes in its castle, courts, barracks and stores together: about 30 m² a man, as a Roman
+ * auxiliary fort of some 500 men covered 1.5 to 2 ha (castle overhaul §6.2, an estimate).
+ */
+const GARRISON_M2 = 30;
+/** The castle size nearest (by ratio) to the ground its garrison takes. */
+export function garrisonCastleSize(garrison: number): CastleSize {
+  const want = Math.max(1, garrison) * GARRISON_M2;
+  return CASTLE_SIZES.reduce((best, s) =>
+    Math.abs(Math.log(TARGET_AREA[s] / want)) < Math.abs(Math.log(TARGET_AREA[best] / want)) ? s : best
+  );
+}
+/** The precinct a castle of `size` reserves. */
+export const castleSizeArea = (size: CastleSize) => TARGET_AREA[size];
 
 const square = (center: Point, side: number, angle: number): VectorPolygon => {
   const c = Math.cos(angle),
@@ -130,9 +146,15 @@ function castleSiting(doc: VectorCityDocument, settings: VectorGenerationSetting
     rng = makeRng(`${settings.seed}:castle:placement`),
     preferred = castle.position === "auto" ? (rng() < 0.85 ? "edge" : "central") : castle.position,
     positions = castle.position === "auto" ? [preferred, preferred === "edge" ? "central" : "edge"] : [preferred],
-    size: CastleSize = castle.size === "auto" ? (radius <= 120 ? "small" : "standard") : castle.size,
-    sizes: CastleSize[] =
-      castle.size !== "auto" ? [size] : size === "standard" ? ["standard", "small", "tiny"] : [size, "tiny"];
+    size: CastleSize =
+      castle.size !== "auto"
+        ? castle.size
+        : castle.garrison !== undefined
+          ? garrisonCastleSize(castle.garrison)
+          : radius <= 120
+            ? "small"
+            : "standard",
+    sizes: CastleSize[] = castle.size !== "auto" ? [size] : CASTLE_SIZES.slice(CASTLE_SIZES.indexOf(size));
   // The land front: the mean bearing of the approach roads' outer ends.
   const front = Object.values(doc.paths)
     .filter(p => p.role === "road")

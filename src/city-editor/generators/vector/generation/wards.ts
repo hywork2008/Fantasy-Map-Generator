@@ -8,6 +8,7 @@ import type { ResidentialHeightKind } from "../../buildingHeightPolicy";
 import { convexHull, nearestOnPolyline, polygonCentroid } from "../../geom";
 import { assignWardMix, pickShantySpots, type WardSpot } from "../../wards";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
+import { townWallPaths } from "../townWalls";
 import { CIVIC_PLAZA_ID } from "./market";
 
 /** Street blocks this close are neighbours across a street; one this close to the wall line lies along it. */
@@ -76,9 +77,8 @@ export function assignVectorWards(
   };
   const town = group(true),
     out = new Map<string, VectorWard>(),
-    walls = Object.values(doc.paths)
-      .filter(p => p.role === "wall")
-      .map(p => samplePath(p).map(q => q.point)),
+    // The town's walls: a castle's curtain does not wall the town (castle overhaul C2).
+    walls = townWallPaths(doc).map(p => samplePath(p).map(q => q.point)),
     site = doc.site;
   if (town.length) {
     const spots: WardSpot[] = town.map((d, i) => ({

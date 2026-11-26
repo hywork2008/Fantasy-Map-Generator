@@ -10,7 +10,7 @@ import { pathIsClosed } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castle";
-import { vectorCastleChoice } from "./castleChoice";
+import { fortHousehold, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -171,5 +171,46 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     // The castle's gate opens on its town side.
     expect(Object.values(urban.connections.gates).some(g => g.wallPathId === curtain.id)).toBe(true);
     expect(urban.urban!.report.unplacedPopulation).toBe(0);
+  });
+  it("makes a fort of a small castle town with no wall: garrison in the castle, houses for the rest (castle overhaul C2)", () => {
+    const seed = "c0-0",
+      settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(300),
+        historicalPeriod: "highMedieval" as const
+      };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
+    });
+    const wall = vectorWallChoice(settings, seed, "highMedieval");
+    expect(wall).toMatchObject({ wall: "none", settlement: "fort", castle: { position: "central", garrison: 162 } });
+    // An FMG fort is read from its burg group, a larger walled town is no fort.
+    expect(vectorFortChoice({ ...settings, descriptor: { burg: { group: "fort", citadel: true } } as never })).toBe(
+      true
+    );
+    expect(
+      vectorFortChoice({
+        ...settings,
+        config: { ...settings.config, features: { ...settings.config.features, walls: true } }
+      })
+    ).toBe(false);
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      skeleton = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed,
+        ...wall
+      }),
+      urban = generateVectorUrban(skeleton.document, {
+        ...DEFAULT_VECTOR_URBAN,
+        population: fortHousehold(300),
+        lotOccupancy: 1
+      }),
+      report = urban.urban!.report;
+    expect(urban.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+    // The castle's curtain does not wall the town: no shanty, and the houses are built for the demand alone.
+    expect(report.housingBuildings).toBeLessThanOrEqual(Math.ceil(report.requiredDwellings * 1.2));
+    expect(report.unplacedPopulation).toBe(0);
   });
 });

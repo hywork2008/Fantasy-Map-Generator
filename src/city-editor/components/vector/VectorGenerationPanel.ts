@@ -8,6 +8,7 @@ import {
   usesCompactBlockScale
 } from "../../generators/compactBlocks";
 import { randomSeed } from "../../generators/generation/settings";
+import { fortHousehold } from "../../generators/vector/generation/castleChoice";
 import {
   type VectorEditorGenerationInput,
   vectorInputFromEditor
@@ -520,7 +521,11 @@ export function createVectorGenerationPanel(
         settings: {
           ...DEFAULT_VECTOR_URBAN,
           mode: mode.value as "medieval" | "medieval-facilities",
-          population: Number(population.value),
+          // A fort's garrison lives in its castle; the houses are for the rest (castle overhaul §6.2).
+          population:
+            read().generation?.settings.settlement === "fort"
+              ? fortHousehold(Number(population.value))
+              : Number(population.value),
           laneSpacingMeters: Number(laneSpacing.value),
           laneWidthMeters: Number(laneWidth.value),
           maxLanes: Number(maxLanes.value),
@@ -618,7 +623,7 @@ export function createVectorGenerationPanel(
           urban: {
             ...DEFAULT_VECTOR_URBAN,
             mode: urbanMode,
-            population: target,
+            population: editorWall?.settlement === "fort" ? fortHousehold(target) : target,
             lotOccupancy: lotOccupancy(),
             tanneryBends: tanneryBends.value as TanneryBends,
             ...plotSettings()

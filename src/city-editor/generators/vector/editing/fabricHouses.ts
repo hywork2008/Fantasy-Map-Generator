@@ -12,6 +12,7 @@ import { nearestRoadAnchor } from "../geometry/network";
 import { containsRegion, regionArea, regionsOverlap } from "../geometry/regions";
 import { sampledClosedRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
+import { townCircuits } from "../townWalls";
 import { assertVectorDocument } from "../validation/document";
 import { fabricLineSurface } from "./fabricLineSurface";
 
@@ -155,7 +156,7 @@ export function clearFabricHouse(source: VectorCityDocument, houseId: string): V
 export function refreshUrbanLedger(doc: VectorCityDocument, added: string[]) {
   const u = doc.urban!,
     r = u.report,
-    walls = Object.values(doc.connections.circuits)
+    walls = townCircuits(doc)
       .filter(c => !c.parentCircuitId)
       .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] })),
     inside = (p: Point) => !walls.length || containsRegion(walls, p);
