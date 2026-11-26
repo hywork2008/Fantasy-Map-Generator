@@ -600,7 +600,11 @@ export function vectorRenderData(
             Array.from({ length: cellHouseCount(cell) }, (_, i) => polygonCentroid(cellHouseRing(cell, i)))
           )
         ],
-        bridgeHeads: terrain.bridgeHeads
+        bridgeHeads: terrain.bridgeHeads,
+        // Market places are level ground of their own: one plane each (§5.3).
+        squares: Object.values(doc.environment?.features ?? {})
+          .filter(f => f.kind === "market")
+          .map(f => f.boundary.outer)
       })
     : undefined;
   const entrances: { id: string; floor: number; level: number | null }[] = [];
@@ -653,7 +657,10 @@ export function vectorRenderData(
           street =
             reach && nearestOnPolyline(reach, [...ring, ring[0]]).dist <= STREET_REACH_METERS ? reach : undefined,
           entry = street ? streetLevel(street) : undefined,
-          level = terrain.floorAt(ring, street, entry);
+          square = roads?.squareAt(polygonCentroid(ring)) ?? null,
+          // A stall or a hall on a market place stands on its level ground (§5.3).
+          level =
+            square !== null ? { floor: square + 0.1, low: square, high: square } : terrain.floorAt(ring, street, entry);
         entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
         item.elevationMeters += level.floor - 0.1;
         plinth(item.id, ring, level);
@@ -663,13 +670,15 @@ export function vectorRenderData(
         item.heightAt =
           item.kind === "river"
             ? p => terrain.waterAt(p) ?? terrain.heightAt(p)
-            : ["road", "junction", "access"].includes(item.kind)
-              ? roads
-                ? item.kind === "junction"
-                  ? p => roads.junctionAt(p, 3) ?? roadSurfaceAt(p)
-                  : roadSurfaceAt
-                : terrain.surfaceAt
-              : groundAt;
+            : item.kind === "feature" && item.featureKind === "market" && roads
+              ? p => roads.squareAt(p, 0.5) ?? groundAt(p)
+              : ["road", "junction", "access"].includes(item.kind)
+                ? roads
+                  ? item.kind === "junction"
+                    ? p => roads.junctionAt(p, 3) ?? roadSurfaceAt(p)
+                    : roadSurfaceAt
+                  : terrain.surfaceAt
+                : groundAt;
     }
     const clipped = regionBoolean(item.polygons, [frame], "intersection");
     if (clipped.length) surfaces.push({ ...item, polygons: clipped });
@@ -1076,7 +1085,8 @@ export function vectorRenderData(
         item.elevationMeters +=
           piece.role === "ship"
             ? (terrain.waterAt(piece.polygon.outer[0]) ?? terrain.heightAt(piece.polygon.outer[0]))
-            : terrain.foundationAt(piece.id, piece.polygon.outer);
+            : (roads?.squareAt(polygonCentroid(piece.polygon.outer)) ??
+              terrain.foundationAt(piece.id, piece.polygon.outer));
         // Structures stand level; their base is shared with the saved plot or sampled foundation.
         const clipped = regionBoolean(item.polygons, [frame], "intersection");
         if (clipped.length) surfaces.push({ ...item, polygons: clipped });

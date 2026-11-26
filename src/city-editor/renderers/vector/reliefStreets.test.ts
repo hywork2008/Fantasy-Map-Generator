@@ -79,4 +79,36 @@ describe("town streets on natural relief (P8e)", () => {
     // No face is left on the uphill edge: the footway's own sides hold the step.
     expect(streets.faces(ground, () => false).find(f => f.kind === "cut")).toBeUndefined();
   });
+
+  it("lays a market place as one plane no steeper than a street leans, met by its streets, walled where it parts", () => {
+    // A 15% slope rising to +Y; a 48 m square, and a street running up into it.
+    const ground = (p: Point) => 0.15 * p[1];
+    const square: Point[] = [
+        [-24, -24],
+        [24, -24],
+        [24, 24],
+        [-24, 24]
+      ],
+      ribbons = [
+        street(
+          [
+            [0, -120],
+            [0, 0]
+          ],
+          6
+        )
+      ],
+      streets = vectorStreetSurface(ribbons, ground, { townPoints: town, squares: [square] });
+    const fall = (streets.squareAt([0, 20])! - streets.squareAt([0, -20])!) / 40;
+    expect(fall).toBeCloseTo(MAX_CROSS_FALL, 3);
+    expect(streets.squareAt([30, 0])).toBeNull();
+    // The street climbs into the square without a step at its edge.
+    const metrics = reliefStreetMetrics({ ribbons, surfaceAt: p => streets.surfaceAt(p), faces: [] });
+    expect(metrics.surfaceSteps.count).toBe(0);
+    expect(streets.surfaceAt([0, -10])!.kind).toBe("square");
+    expect(Math.abs(streets.surfaceAt([0, -24.3])!.z - streets.surfaceAt([0, -23.7])!.z)).toBeLessThan(0.15);
+    // Its uphill side is cut into the slope, its downhill side retained: stone faces along its edges.
+    const faces = streets.faces(ground, () => false).find(f => f.kind === "square");
+    expect(faces?.triangles.length).toBeGreaterThan(0);
+  });
 });

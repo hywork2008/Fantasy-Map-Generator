@@ -1,5 +1,5 @@
 import type { RoadRibbon } from "../../../utils/roadSurface";
-import { pointInPolygon } from "../../generators/geom";
+import { nearestOnPolyline, pointInPolygon } from "../../generators/geom";
 import { gradeRoads, type RoadStairs } from "../../generators/roadGrading";
 import type { Point } from "../../types/primitives";
 import { ROAD_WALL_MAX_METERS, roadEdgeFaces } from "./reliefRoads";
@@ -19,6 +19,8 @@ export interface VectorStreetSurface {
   surfaceAt(point: Point): StreetHit | null;
   /** The street's edge before a door at `point` (the footway where there is one); null with no street near. */
   entranceLevel(point: Point): number | null;
+  /** A square's level ground (§5.3): its plane, or null outside every square (and `slack` metres beyond its edge). */
+  squareAt(point: Point, slack?: number): number | null;
   /** A junction's level, within `slack` metres of its disc. */
   junctionAt(point: Point, slack: number): number | null;
   /** The finished ground: cut under the roads, eased to a town street's edge beside it (§7.1). */
@@ -35,9 +37,11 @@ export interface VectorStreetSurface {
 
 export interface StreetHit {
   z: number;
-  kind: "street" | "junction" | "footway" | "highway";
+  kind: "street" | "junction" | "footway" | "highway" | "square";
 }
 
+/** How far a junction's level reaches past its disc into a neighbouring one (§5.2.1). */
+const JUNCTION_BLEND_METERS = 2;
 /** Steepest fall across a town street (§5.2.2). */
 export const MAX_CROSS_FALL = 0.08;
 /** Up to this much ground left above a street's uphill edge, the street is cut into the slope; past it, a footway. */
@@ -78,15 +82,10 @@ interface Junction {
   radius: number;
   z: number;
   fixed: boolean;
-  /** The level of the junction's group (§5.2.1): touching junctions share one plane, no steeper than a street leans. */
-  plane?: { x: number; y: number; z: number; gx: number; gy: number };
 }
 
-const planeAt = (j: Junction, p: Point) =>
-  j.plane ? j.plane.z + j.plane.gx * (p[0] - j.plane.x) + j.plane.gy * (p[1] - j.plane.y) : j.z;
-
 /** One plane through touching junctions' levels, its fall held to MAX_CROSS_FALL; a fixed level (a bridge) rules. */
-function groupPlane(group: Junction[]): NonNullable<Junction["plane"]> {
+function groupPlane(group: Junction[]): { x: number; y: number; z: number; gx: number; gy: number } {
   const fixed = group.find(j => j.fixed);
   if (fixed) return { x: fixed.center[0], y: fixed.center[1], z: fixed.z, gx: 0, gy: 0 };
   const x = group.reduce((sum, j) => sum + j.center[0], 0) / group.length,
@@ -204,6 +203,8 @@ export function vectorStreetSurface(
     /** Building footprints' centres: roads within TOWN_REACH_METERS of one are town streets. */
     townPoints: readonly Point[];
     bridgeHeads?: readonly { point: Point; level: number; widthMeters: number }[];
+    /** Market places and other squares: each one plane, no steeper than MAX_CROSS_FALL (§5.3). */
+    squares?: readonly Point[][];
   }
 ): VectorStreetSurface {
   const town = new Bins<Point>();
@@ -327,41 +328,67 @@ export function vectorStreetSurface(
     }
     return { center, radius, z: sum / 9, fixed: false };
   });
-  // Touching junctions are one level ground: a plane through them (§5.2.1).
-  {
-    const up = junctions.map((_, i) => i),
-      root = (i: number): number => {
-        if (up[i] !== i) up[i] = root(up[i]);
-        return up[i];
+  // Each square is one plane fitted to its ground, its fall held to MAX_CROSS_FALL; the rest is cut into the uphill
+  // side and carried on a retaining wall downhill (§5.3).
+  const squares = (options.squares ?? [])
+    .filter(ring => ring.length >= 3)
+    .map(ring => {
+      const xs = ring.map(p => p[0]),
+        ys = ring.map(p => p[1]),
+        samples: [number, number, number][] = [];
+      for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 4)
+        for (let y = Math.min(...ys) + 1; y < Math.max(...ys); y += 4)
+          if (pointInPolygon([x, y], ring)) samples.push([x, y, groundAt([x, y])]);
+      if (!samples.length) samples.push(...ring.map(p => [p[0], p[1], groundAt(p)] as [number, number, number]));
+      const group: Junction[] = samples.map(([x, y, z]) => ({ center: [x, y], radius: 0, z, fixed: false })),
+        plane = groupPlane(group);
+      // The least-squares plane, its fall clamped, through the samples' mean.
+      const level = (p: Point) => plane.z + plane.gx * (p[0] - plane.x) + plane.gy * (p[1] - plane.y);
+      return {
+        ring,
+        level,
+        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const
       };
-    const near = new Bins<number>();
-    // Indexed over a reach that holds any touching neighbour's centre.
-    const widest = Math.max(0, ...junctions.map(j => j.radius));
-    junctions.forEach((j, i) => {
-      const r = j.radius + widest + 0.5;
-      near.add(i, j.center[0] - r, j.center[1] - r, j.center[0] + r, j.center[1] + r);
     });
-    junctions.forEach((a, i) => {
-      for (const k of near.at(a.center)) {
-        const b = junctions[k];
-        if (k !== i && Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]) < a.radius + b.radius + 0.5)
-          up[root(i)] = root(k);
-      }
-    });
-    const sets = new Map<number, Junction[]>();
-    junctions.forEach((j, i) => {
-      const list = sets.get(root(i));
-      if (list) list.push(j);
-      else sets.set(root(i), [j]);
-    });
-    for (const group of sets.values()) {
-      const plane = groupPlane(group);
-      for (const j of group) j.plane = plane;
-    }
-  }
+  const squareAt = (p: Point, slack = 0) => {
+    for (const square of squares)
+      if (
+        p[0] >= square.box[0] - slack &&
+        p[0] <= square.box[2] + slack &&
+        p[1] >= square.box[1] - slack &&
+        p[1] <= square.box[3] + slack &&
+        (pointInPolygon(p, square.ring) ||
+          (slack > 0 && nearestOnPolyline(p, [...square.ring, square.ring[0]]).dist <= slack))
+      )
+        return square.level(p);
+    return null;
+  };
+
   const discs = new Bins<Junction>();
-  for (const j of junctions)
-    discs.add(j, j.center[0] - j.radius, j.center[1] - j.radius, j.center[0] + j.radius, j.center[1] + j.radius);
+  for (const j of junctions) {
+    // Indexed past the disc, over its blend and the slack callers ask for.
+    const r = j.radius + 3;
+    discs.add(j, j.center[0] - r, j.center[1] - r, j.center[0] + r, j.center[1] + r);
+  }
+  /**
+   * The junctions' ground (§5.2.1): within one disc, its level; where discs overlap, a blend weighted by how deep the
+   * point lies in each, so touching junctions meet without a step and no level is carried far beyond its own disc. A
+   * bridge's head keeps its deck's level. Outside every disc, `fallback`'s level.
+   */
+  const junctionLevel = (p: Point, fallback: Junction) => {
+    let sum = 0,
+      weight = 0;
+    for (const j of discs.at(p)) {
+      const d = Math.hypot(p[0] - j.center[0], p[1] - j.center[1]);
+      // Each level reaches a little past its disc, so discs that touch or nearly touch blend across their seam.
+      const reach = j.radius + JUNCTION_BLEND_METERS;
+      if (d >= reach) continue;
+      const w = (1 - d / reach) ** 2 * (j.fixed ? 100 : 1);
+      sum += w * j.z;
+      weight += w;
+    }
+    return weight > 1e-9 ? sum / weight : fallback.z;
+  };
   const boundarySet = new Set(boundaries.map(p => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`));
 
   for (const run of runs) solveRun(run);
@@ -441,7 +468,19 @@ export function vectorStreetSurface(
         from = Math.max(0, at - reach),
         to = Math.min(length, at + reach);
       run.covered.push([from, to]);
-      pins.push([from, planeAt(j, pointAt(from))], [to, planeAt(j, pointAt(to))]);
+      pins.push([from, junctionLevel(pointAt(from), j)], [to, junctionLevel(pointAt(to), j)]);
+    }
+    // A street across or into a square meets its plane where it enters and leaves it.
+    for (let i = 0; i < n; ) {
+      if (squareAt(points[i]) === null) {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j + 1 < n && squareAt(points[j + 1]) !== null) j++;
+      run.covered.push([s[i], s[j]]);
+      pins.push([s[i], squareAt(points[i])!], [s[j], squareAt(points[j])!]);
+      i = j + 1;
     }
     for (const end of [0, n - 1])
       if (boundarySet.has(`${Math.round(points[end][0] * 100)},${Math.round(points[end][1] * 100)}`))
@@ -523,7 +562,7 @@ export function vectorStreetSurface(
         dist = d - j.radius;
       }
     }
-    return best ? planeAt(best, p) : null;
+    return best ? junctionLevel(p, best) : null;
   };
 
   /** The nearest town run segment within `reach` of its edge, with where along and across it `p` lies. */
@@ -548,6 +587,8 @@ export function vectorStreetSurface(
   };
 
   const surface = (p: Point, footway: boolean): StreetHit | null => {
+    const square = squareAt(p);
+    if (square !== null) return { z: square, kind: "square" };
     const junction = junctionAt(p, 0);
     if (junction !== null) return { z: junction, kind: "junction" };
     const hit = nearest(p, 0.05);
@@ -621,6 +662,7 @@ export function vectorStreetSurface(
     roadAt: p => surface(p, false)?.z ?? null,
     surfaceAt: p => surface(p, true),
     junctionAt,
+    squareAt: (p, slack) => squareAt(p, slack),
     entranceLevel: p => {
       const hit = nearest(p, 8);
       if (!hit) return surface(p, true)?.z ?? null;
@@ -648,7 +690,7 @@ export function vectorStreetSurface(
       for (const j of discs.at(p)) {
         const d = Math.hypot(p[0] - j.center[0], p[1] - j.center[1]) - j.radius;
         if (d >= 0 && d < Math.min(distance, EASE_RUN_METERS)) {
-          edge = planeAt(j, p);
+          edge = junctionLevel(p, j);
           distance = d;
         }
       }
@@ -707,12 +749,46 @@ export function vectorStreetSurface(
               j.center[0] + ((x[0] - j.center[0]) * (j.radius + 0.3)) / j.radius,
               j.center[1] + ((x[1] - j.center[1]) * (j.radius + 0.3)) / j.radius
             ];
-          const zp = planeAt(j, p),
-            zq = planeAt(j, q);
-          // An edge inside a neighbouring disc of the same plane is no edge.
+          const zp = junctionLevel(p, j),
+            zq = junctionLevel(q, j);
           if (!parted(out(p), zp) && !parted(out(q), zq)) continue;
           push("junction", p, q, zp, zq, ground(out(p)), ground(out(q)));
         }
+      for (const square of squares) {
+        const ring = square.ring,
+          orientation =
+            Math.sign(
+              ring.reduce(
+                (n, a, i) => n + a[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * a[1],
+                0
+              )
+            ) || 1;
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i],
+            b = ring[(i + 1) % ring.length],
+            length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (length < 1e-6) continue;
+          // Outward: right of the edge on a counter-clockwise ring.
+          const nx = ((b[1] - a[1]) / length) * orientation,
+            ny = (-(b[0] - a[0]) / length) * orientation,
+            steps = Math.max(1, Math.ceil(length / 4));
+          for (let k = 0; k < steps; k++) {
+            const p: Point = [a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps],
+              q: Point = [a[0] + ((b[0] - a[0]) * (k + 1)) / steps, a[1] + ((b[1] - a[1]) * (k + 1)) / steps],
+              op: Point = [p[0] + nx * 0.3, p[1] + ny * 0.3],
+              oq: Point = [q[0] + nx * 0.3, q[1] + ny * 0.3],
+              zp = square.level(p),
+              zq = square.level(q),
+              // A street or junction beside the square meets it at a wall too: the square keeps its own plane.
+              beside = (o: Point) => (squareAt(o) !== null ? null : (surface(o, true)?.z ?? ground(o))),
+              bp = beside(op),
+              bq = beside(oq);
+            if (bp === null || bq === null || covered(op) || covered(oq)) continue;
+            if (Math.abs(bp - zp) < EASE_MAX_METERS && Math.abs(bq - zq) < EASE_MAX_METERS) continue;
+            push("square", p, q, zp, zq, bp, bq);
+          }
+        }
+      }
       const result = [...out].map(([kind, triangles]) => ({ kind, triangles }));
       if (highways.length)
         result.push({
