@@ -68,6 +68,7 @@ import {
   vectorUnitWallRing,
   vectorWallSettings
 } from "./wallShape";
+import { fitWallToGround, vectorWallGround } from "./wallTerrain";
 
 /** Sine of the shallowest angle a road or river may cross a generated wall shape at (20 degrees). */
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
@@ -910,12 +911,27 @@ function skeleton(
       const simple = simplifyFreehand([...pulled, pulled[0]], 4.5).slice(0, -1);
       return simple.filter((p, i) => i === 0 || distance(p, simple[i - 1]) > 0.05);
     };
-    const ringAt = (rotation: number, scale = 1) =>
-      clearOfSea(
-        vectorUnitWallRing(settings.seed, shape as WallShape, sides, rotation).map(
+    // On natural relief the outline keeps off steep slopes at a slant and to the top of a steep fall (§6.5); a
+    // bastioned trace is a geometric figure and keeps its form.
+    const wallGround =
+        shape === "bastioned" ? undefined : vectorWallGround(doc, center, Math.max(half, halfY) * 1.1 + 40),
+      siteDomain = doc.site!.domain;
+    // Each turn's line is asked for again by the attempts: it is fitted once.
+    const fitted = new Map<string, Point[]>();
+    const ringAt = (rotation: number, scale = 1): Point[] => {
+      const key = `${rotation}:${scale}`;
+      let line = fitted.get(key);
+      if (!line) {
+        const ring = vectorUnitWallRing(settings.seed, shape as WallShape, sides, rotation).map(
           ([x, y]) => [center[0] + x * half * scale, center[1] + y * halfY * scale] as Point
-        )
-      );
+        );
+        line = clearOfSea(
+          wallGround ? fitWallToGround(ring, center, wallGround, p => containsRegion(siteDomain, p)) : ring
+        );
+        fitted.set(key, line);
+      }
+      return line.map(p => [p[0], p[1]] as Point);
+    };
     /** The pulled ring opened where it runs along the sea, its ends carried out to the shore. */
     const opened = (ring: Point[]): Point[] | undefined => {
       const dense = densify([...ring, ring[0]], 4).slice(0, -1),
