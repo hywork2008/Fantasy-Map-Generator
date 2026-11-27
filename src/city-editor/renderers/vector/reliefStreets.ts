@@ -4,6 +4,7 @@ import { gradeRoads, type RoadStairs } from "../../generators/roadGrading";
 import type { Point } from "../../types/primitives";
 import { ROAD_WALL_MAX_METERS, roadEdgeFaces } from "./reliefRoads";
 import type { ReliefPrism } from "./reliefYards";
+import { planSquareSteps, type SquareNotch } from "./squareSteps";
 
 /**
  * Streets on natural relief (docs/plan/ce-meshless-natural-relief.md §5.2). A town street is the ground smoothed:
@@ -28,6 +29,10 @@ export interface VectorStreetSurface {
   /** Raised footways, as level-topped stone prisms on the carriageway. */
   footways: ReliefPrism[];
   stairs: RoadStairs[];
+  /** Flights of steps between each square and the streets below or above its edge (§5.3). */
+  squareSteps: ReliefPrism[];
+  /** Where a flight is let into a square's edge: the square's own surface is not drawn there. */
+  squareNotches: Point[][];
   /** Stone faces where a road's edge parts from the ground (§5.2.7), by kind, as [x, y, z] plan-metre triples. */
   faces(
     groundAt: (point: Point) => number,
@@ -207,6 +212,8 @@ export function vectorStreetSurface(
     gates?: readonly { point: Point; level: number; widthMeters: number }[];
     /** Market places and other squares: each one plane, no steeper than MAX_CROSS_FALL (§5.3). */
     squares?: readonly Point[][];
+    /** What stands on the squares and streets (stalls, buildings, plinths): no flight of steps is put there. */
+    squareObstacles?: readonly Point[][];
   }
 ): VectorStreetSurface {
   const town = new Bins<Point>();
@@ -354,9 +361,13 @@ export function vectorStreetSurface(
         box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const
       };
     });
+  /** Flights let into the squares' edges, settled once the streets are (§5.3). */
+  let notches: SquareNotch[] = [];
+  const notchAt = (p: Point) => notches.find(n => n.inside(p));
   const squareAt = (p: Point, slack = 0) => {
-    for (const square of squares)
+    for (const [index, square] of squares.entries())
       if (
+        !notches.some(n => n.square === index && n.inside(p)) &&
         p[0] >= square.box[0] - slack &&
         p[0] <= square.box[2] + slack &&
         p[1] >= square.box[1] - slack &&
@@ -597,6 +608,8 @@ export function vectorStreetSurface(
   };
 
   const surface = (p: Point, footway: boolean): StreetHit | null => {
+    const notch = notchAt(p);
+    if (notch) return { z: notch.level(p), kind: "square" };
     const square = squareAt(p);
     if (square !== null) return { z: square, kind: "square" };
     const junction = junctionAt(p, 0);
@@ -667,6 +680,15 @@ export function vectorStreetSurface(
   });
 
   const onRoad = (p: Point) => surface(p, false) !== null;
+  const steps = planSquareSteps(
+    squares,
+    p => {
+      const hit = surface(p, true);
+      return hit && hit.kind !== "square" ? hit.z : null;
+    },
+    ringCover(options.squareObstacles ?? [])
+  );
+  notches = steps.notches;
 
   return {
     roadAt: p => surface(p, false)?.z ?? null,
@@ -710,6 +732,8 @@ export function vectorStreetSurface(
     },
     footways,
     stairs,
+    squareSteps: steps.prisms,
+    squareNotches: notches.map(n => n.ring),
     faces: (ground, covered) => {
       const out = new Map<string, number[]>(),
         push = (kind: string, p: Point, q: Point, zp: number, zq: number, gp: number, gq: number) => {
@@ -794,8 +818,31 @@ export function vectorStreetSurface(
               bp = beside(op),
               bq = beside(oq);
             if (bp === null || bq === null || covered(op) || covered(oq)) continue;
+            // A flight's mouth is open to the street.
+            const inner: Point = [(p[0] + q[0]) / 2 - nx * 0.3, (p[1] + q[1]) / 2 - ny * 0.3];
+            if (notches.some(n => n.inside(inner))) continue;
             if (Math.abs(bp - zp) < EASE_MAX_METERS && Math.abs(bq - zq) < EASE_MAX_METERS) continue;
             push("square", p, q, zp, zq, bp, bq);
+          }
+        }
+      }
+      // A notch's sides: the square's edge down to its steps.
+      for (const notch of notches) {
+        const square = squares[notch.square];
+        for (const [mouth, head] of notch.sides) {
+          const length = Math.hypot(head[0] - mouth[0], head[1] - mouth[1]),
+            count = Math.max(1, Math.ceil(length / 0.3)),
+            centre = notch.ring.reduce<Point>((c, v) => [c[0] + v[0] / 4, c[1] + v[1] / 4], [0, 0]),
+            at = (k: number): Point => [
+              mouth[0] + ((head[0] - mouth[0]) * k) / count,
+              mouth[1] + ((head[1] - mouth[1]) * k) / count
+            ],
+            inward = (x: Point): Point => [x[0] + (centre[0] - x[0]) * 0.02, x[1] + (centre[1] - x[1]) * 0.02];
+          for (let k = 0; k < count; k++) {
+            const p = at(k),
+              q = at(k + 1),
+              step = notch.level(inward([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]));
+            push("square", p, q, square.level(p), square.level(q), step, step);
           }
         }
       }

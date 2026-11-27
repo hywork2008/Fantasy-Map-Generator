@@ -596,7 +596,23 @@ export function vectorRenderData(
         // Market places are level ground of their own: one plane each (§5.3).
         squares: Object.values(doc.environment?.features ?? {})
           .filter(f => f.kind === "market")
-          .map(f => f.boundary.outer)
+          .map(f => f.boundary.outer),
+        // What stands on a square or a street keeps the steps at its edge off it.
+        squareObstacles: [
+          ...Object.values(doc.placements).map(p => p.site.outer),
+          ...Object.values(doc.environment?.features ?? {})
+            .filter(f => f.kind === "market")
+            .flatMap(f =>
+              f.pieces
+                .filter(
+                  piece =>
+                    piece.role !== "ground" &&
+                    !piece.id.includes(":aisle:") &&
+                    !(piece.role === "stall" && f.settings.activity === "closed")
+                )
+                .map(piece => piece.polygon.outer)
+            )
+        ]
       })
     : undefined;
   const entrances: { id: string; floor: number; level: number | null }[] = [];
@@ -658,6 +674,18 @@ export function vectorRenderData(
   const add = (item: VectorRenderSurface) => {
     if (hiddenPaths.has(item.id)) return;
     if (terrain.hasRelief) {
+      // A flight let into a square's edge opens its surface (§5.3).
+      if (
+        item.kind === "feature" &&
+        item.featureKind === "market" &&
+        item.pieceRole === "ground" &&
+        roads?.squareNotches.length
+      )
+        item.polygons = regionBoolean(
+          item.polygons,
+          roads.squareNotches.map(outer => ({ outer, holes: [] })),
+          "difference"
+        );
       if (item.kind === "building" && terrain.relief) {
         // A building's floor meets its street or, when set back in a yard, its door's own ground; a plinth carries the
         // downhill side down to the ground without cutting the terrain mesh under closed buildings (§5.1).
@@ -1596,7 +1624,7 @@ export function vectorRenderData(
   // Stone faces only where a road's edge parts from open ground: not against another road, a plinth or a yard
   // terrace, which show their own sides (§5.2.7). Raised footways stand on the streets as prisms of their own.
   const faces = roads ? roads.faces(yardGroundAt, ringCover(prisms.map(p => p.ring))) : [];
-  if (roads) prisms.push(...roads.footways);
+  if (roads) prisms.push(...roads.footways, ...roads.squareSteps);
   // External stone landings and wall-parallel stairs for elevated landmark plinths whose models declare doorways (§5.1).
   // Running parallel to the plinth wall keeps the stairs inside the 2 m precinct margin so adjacent lanes stay clear,
   // and emitting each riser as a prism matches the landing's stonework without `buildingSurfaces`' 0.5 m² floor.
