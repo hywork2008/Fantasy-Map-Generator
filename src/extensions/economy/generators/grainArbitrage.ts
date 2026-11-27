@@ -133,7 +133,7 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
   // Stock moved by this month's earlier shipments, which the month's price terms do not hold yet.
   const stockMoved = new Map<number, number>();
   const room = context.purchaseRoom();
-  const { grainTradeFinance, grainMerchantCreditMonths } = getMarketSettings();
+  const { grainTradeFinance, grainMerchantCreditMonths, grainMerchantUnpaidLimit } = getMarketSettings();
   const merchantFinance = grainTradeFinance === "merchants";
   const consign = grainTradeFinance === "consign";
   // With merchant finance, the cash the exporting market's merchants can still lend this month.
@@ -151,6 +151,9 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
     const exporterPrice = price(exporter, 0);
     for (const importer of markets) {
       if (importer.i === exporter.i || isDearthEmbargoed(exporter, importer)) continue;
+      // Merchants send no grain where the people cannot pay for what is already there (§10.12).
+      if (grainMerchantUnpaidLimit < 1 && (importer.foodLedger!.unpaidGrainShare ?? 0) >= grainMerchantUnpaidLimit)
+        continue;
       const importerPrice = price(importer, 0);
       if (!(importerPrice > exporterPrice)) continue;
       const quote = context.quote(exporter, importer, cargo, staple, exporterPrice, importerPrice);

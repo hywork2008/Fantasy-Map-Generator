@@ -397,6 +397,42 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(market.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
   });
 
+  it("lowers the grain price as far as the towns cannot pay for their need, and tracks that share", () => {
+    const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    vi.mocked(getGoods).mockReturnValue([stapleGood]);
+    vi.mocked(getSimulationMonth).mockReturnValue(3);
+    const run = (unpaidGrainShare: number, mode: "purse" | "need" = "purse") => {
+      setMarketSettings({ grainPriceDemand: mode });
+      mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1200, foodReserve: 0 } as any];
+      setBurgMarketLedgers([{ burgId: 1, householdWealth: 0 }] as BurgMarketLedger[]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: {},
+        foodLedger: makeLedger({
+          foodStockAge0: 1_000_000,
+          unpaidGrainShare,
+          harvestByMonth: new Array(12).fill(70),
+          normalHarvestByMonth: new Array(12).fill(100)
+        })
+      } as Market;
+      setMarket(market);
+      settleMonthlyFoodConsumption();
+      return market;
+    };
+    const paid = run(0);
+    const unpaid = run(0.3);
+    const need = run(0.3, "need");
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    expect(paid.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
+    expect(unpaid.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7 / 0.7), 5);
+    expect(need.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
+    // The penniless town paid for none of its need: the average moves a third of the way to 1.
+    expect(paid.foodLedger!.unpaidGrainShare).toBeCloseTo(1 / 3, 3);
+  });
+
   it("lets the town treasury sell grain at the relief price in a dearth, while it lasts", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
@@ -575,6 +611,25 @@ describe("settleMonthlyFoodConsumption", () => {
     settleMonthlyFoodConsumption(6);
     expect(market.foodLedger!.urbanSevereDeficitQuarters).toBe(2);
     expect(burg.foodSecurity).toBeLessThan(URBAN_FOOD_FAMINE_DEATH_BAND);
+  });
+
+  it("sets each town's food security from its own purchases, not the market's", () => {
+    const rich = { i: 1, market: 1, removed: false, population: 1200, foodReserve: 0 } as any;
+    const poor = { i: 2, market: 1, removed: false, population: 1200, foodReserve: 0 } as any;
+    mockWorldContext.pack.burgs = [rich, poor];
+    const market = { i: 1, goods: {}, foodLedger: makeLedger({ foodStockAge0: 1_000_000 }) } as Market;
+    setMarket(market);
+    setBurgMarketLedgers([
+      { burgId: 1, householdWealth: 1_000_000 },
+      { burgId: 2, householdWealth: 0 }
+    ] as BurgMarketLedger[]);
+
+    settleMonthlyFoodConsumption(3);
+    settleMonthlyFoodConsumption(6);
+
+    expect(rich.foodSecurity).toBe(1);
+    expect(poor.foodSecurity).toBeLessThan(URBAN_FOOD_FAMINE_DEATH_BAND);
+    expect(market.foodLedger!.urbanSevereDeficitQuartersByBurg).toEqual({ 2: 2 });
   });
 
   it("records stress only for the sector that went short, not a share of the combined shortfall", () => {

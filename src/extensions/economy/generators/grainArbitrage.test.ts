@@ -177,6 +177,13 @@ describe("settleGrainArbitrage", () => {
     expect(settleGrainArbitrage(context)).toHaveLength(1);
   });
 
+  it("sends no grain to a market whose people cannot pay for the grain it has", () => {
+    dear.foodLedger!.unpaidGrainShare = 0.05;
+    expect(settleGrainArbitrage(context)).toHaveLength(0);
+    setMarketSettings({ grainMerchantUnpaidLimit: 1 });
+    expect(settleGrainArbitrage(context)).toHaveLength(1);
+  });
+
   it("moves nothing with merchant grain trade off", () => {
     setMarketSettings({ grainArbitrage: "off" });
     expect(settleGrainArbitrage(context)).toHaveLength(0);

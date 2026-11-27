@@ -235,6 +235,13 @@ export type GrainDearthEmbargoMode = (typeof GRAIN_DEARTH_EMBARGO_MODES)[number]
  * cargo, as for other goods.
  */
 export const GRAIN_TRADE_FINANCE_MODES = ["consign", "merchants", "buyer"] as const;
+/**
+ * What the staple price weighs the supply against (grain-price-integration.md §10.12): `purse` — the
+ * need the buyers can pay for, so grain left unsold for want of money lowers the price; `need` —
+ * King's law on the need alone, whether or not it is paid for.
+ */
+export const GRAIN_PRICE_DEMAND_MODES = ["purse", "need"] as const;
+export type GrainPriceDemandMode = (typeof GRAIN_PRICE_DEMAND_MODES)[number];
 export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
 /**
  * How a market repays merchant grain shipments (grain-price-integration.md §10.6): `shared` — its grain
@@ -280,6 +287,14 @@ export type MarketSettings = {
    */
   grainVillageLimit: GrainVillageLimitMode;
   grainTradeFinance: GrainTradeFinanceMode;
+  grainPriceDemand: GrainPriceDemandMode;
+  /** Months over which the share of the grain need left unpaid for want of money is averaged (§10.12). */
+  grainUnpaidDemandMonths: number;
+  /**
+   * Grain merchants send no grain to a market whose averaged unpaid share of the need is at least
+   * this: its people cannot pay for the grain it already has (§10.12). 1 never stops them.
+   */
+  grainMerchantUnpaidLimit: number;
   grainDebtRepayment: GrainDebtRepaymentMode;
   grainTownRelief: GrainTownReliefMode;
   grainChurchAlms: GrainChurchAlmsMode;
@@ -635,6 +650,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainDearthEmbargo: "on",
   grainVillageLimit: "exempt",
   grainTradeFinance: "consign",
+  grainPriceDemand: "purse",
+  grainUnpaidDemandMonths: 3,
+  grainMerchantUnpaidLimit: 0.02,
   grainDebtRepayment: "shared",
   grainTownRelief: "off",
   grainChurchAlms: "parish",
@@ -852,6 +870,8 @@ export const MARKET_SETTING_LIMITS = {
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
+  grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
+  grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
   grainReliefPriceMultiple: { min: 1, max: 3, step: 0.05 },
   churchAlmsShare: { min: 0, max: 0.33, step: 0.01 },
   grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
@@ -945,6 +965,10 @@ const grainTradeFinanceMode = (value: unknown): GrainTradeFinanceMode =>
   GRAIN_TRADE_FINANCE_MODES.includes(value as GrainTradeFinanceMode)
     ? (value as GrainTradeFinanceMode)
     : DEFAULT_MARKET_SETTINGS.grainTradeFinance;
+const grainPriceDemandMode = (value: unknown): GrainPriceDemandMode =>
+  GRAIN_PRICE_DEMAND_MODES.includes(value as GrainPriceDemandMode)
+    ? (value as GrainPriceDemandMode)
+    : DEFAULT_MARKET_SETTINGS.grainPriceDemand;
 const grainVillageLimitMode = (value: unknown): GrainVillageLimitMode =>
   GRAIN_VILLAGE_LIMIT_MODES.includes(value as GrainVillageLimitMode)
     ? (value as GrainVillageLimitMode)
@@ -1191,6 +1215,9 @@ export function getMarketSettings(): MarketSettings {
     grainDearthEmbargo: grainDearthEmbargoMode(parsed.grainDearthEmbargo),
     grainVillageLimit: grainVillageLimitMode(parsed.grainVillageLimit),
     grainTradeFinance: grainTradeFinanceMode(parsed.grainTradeFinance),
+    grainPriceDemand: grainPriceDemandMode(parsed.grainPriceDemand),
+    grainUnpaidDemandMonths: clamp("grainUnpaidDemandMonths", parsed.grainUnpaidDemandMonths),
+    grainMerchantUnpaidLimit: clamp("grainMerchantUnpaidLimit", parsed.grainMerchantUnpaidLimit),
     grainDebtRepayment: grainDebtRepaymentMode(parsed.grainDebtRepayment),
     grainTownRelief: grainTownReliefMode(parsed.grainTownRelief),
     grainChurchAlms: grainChurchAlmsMode(parsed.grainChurchAlms),
@@ -1365,6 +1392,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     grainDearthEmbargo: grainDearthEmbargoMode(next.grainDearthEmbargo),
     grainVillageLimit: grainVillageLimitMode(next.grainVillageLimit),
     grainTradeFinance: grainTradeFinanceMode(next.grainTradeFinance),
+    grainPriceDemand: grainPriceDemandMode(next.grainPriceDemand),
+    grainUnpaidDemandMonths: clamp("grainUnpaidDemandMonths", next.grainUnpaidDemandMonths),
+    grainMerchantUnpaidLimit: clamp("grainMerchantUnpaidLimit", next.grainMerchantUnpaidLimit),
     grainDebtRepayment: grainDebtRepaymentMode(next.grainDebtRepayment),
     grainTownRelief: grainTownReliefMode(next.grainTownRelief),
     grainChurchAlms: grainChurchAlmsMode(next.grainChurchAlms),

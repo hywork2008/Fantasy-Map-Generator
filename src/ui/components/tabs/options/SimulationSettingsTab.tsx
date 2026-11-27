@@ -66,6 +66,7 @@ import {
   GRAIN_DEBT_REPAYMENT_MODES,
   GRAIN_FEED_MODES,
   GRAIN_MERCHANT_CREDIT_BASES,
+  GRAIN_PRICE_DEMAND_MODES,
   GRAIN_PURCHASE_CAP_MODES,
   GRAIN_REPAYMENT_MODES,
   GRAIN_TOWN_RELIEF_MODES,
@@ -77,6 +78,7 @@ import {
   type GrainDebtRepaymentMode,
   type GrainFeedMode,
   type GrainMerchantCreditBasis,
+  type GrainPriceDemandMode,
   type GrainPurchaseCapMode,
   type GrainRepaymentMode,
   type GrainTownReliefMode,
@@ -1011,6 +1013,59 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainPriceDemandTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainPriceDemand">{t("simulation.grainPriceDemand")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainPriceDemand"
+                value={marketSettings.grainPriceDemand}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainPriceDemand: e.target.value as GrainPriceDemandMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_PRICE_DEMAND_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainPriceDemand_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainUnpaidDemandMonthsTip")}>
+            <td />
+            <td>{t("simulation.grainUnpaidDemandMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainUnpaidDemandMonths"
+                min={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.min}
+                max={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.max}
+                step={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.step}
+                value={marketSettings.grainUnpaidDemandMonths}
+                onChange={v => updateMarketSetting("grainUnpaidDemandMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantUnpaidLimitTip")}>
+            <td />
+            <td>{t("simulation.grainMerchantUnpaidLimit")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainMerchantUnpaidLimit"
+                min={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.min}
+                max={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.max}
+                step={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.step}
+                value={marketSettings.grainMerchantUnpaidLimit}
+                onChange={v => updateMarketSetting("grainMerchantUnpaidLimit", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.grainDebtRepaymentTip")}>

@@ -81,9 +81,40 @@ export function forecastStaplePrice(ledger: FoodLedger, netDelta: number, stockD
   const harvest = getHarvestCoverage(ledger, netDelta);
   const stock =
     terms.yearSupplyNeed > 0 ? terms.stockCoverage + stockDelta / terms.yearSupplyNeed : terms.stockCoverage;
-  const coverage = Math.max(0, Math.min(harvest ?? terms.harvestDefault ?? stock, stock));
+  const coverage = Math.max(0, Math.min(harvest ?? terms.harvestDefault ?? stock, stock)) / (terms.paidDemand ?? 1);
   return terms.base * getStaplePriceMultiplier(coverage, terms.seasonal);
 }
+/** The most of the need left unpaid that the price weighs: some buyers always pay. */
+const MAX_UNPAID_GRAIN_SHARE = 0.9;
+
+/**
+ * Share of the need the market's buyers pay for, that the staple price weighs the supply against
+ * (`grainPriceDemand` "purse", docs/plan/grain-price-integration.md §10.12). Grain the towns cannot
+ * pay for stays unsold, and sellers lower the price to sell it, as if the harvest were larger by
+ * that much against the demand. King's law alone ("need") weighs the whole need.
+ */
+function getPaidDemandShare(ledger: FoodLedger): number {
+  if (getMarketSettings().grainPriceDemand !== "purse") return 1;
+  return 1 - minmax(ledger.unpaidGrainShare ?? 0, 0, MAX_UNPAID_GRAIN_SHARE);
+}
+
+/**
+ * Averages the month's unpaid share of the priced grain need into `unpaidGrainShare` (§10.12): the
+ * town grain left unbought for want of money, against all the market's buyers' need.
+ */
+function updateUnpaidGrainShare(ledger: FoodLedger, observation: NonNullable<FoodLedger["monthlyConsumption"]>): void {
+  const demand =
+    observation.urbanNeed +
+    observation.lodgerNeed +
+    observation.ruralFromMarket +
+    Math.max(0, ledger.brewingGrainDemand ?? 0) / 12;
+  const month = demand > 0 ? minmax(observation.urbanBudgetGap / demand, 0, 1) : 0;
+  const months = Math.max(1, getMarketSettings().grainUnpaidDemandMonths);
+  const share = (ledger.unpaidGrainShare ?? 0) + (month - (ledger.unpaidGrainShare ?? 0)) / months;
+  if (share > 0.0001) ledger.unpaidGrainShare = rn(share, 4);
+  else delete ledger.unpaidGrainShare;
+}
+
 /**
  * King's law (Davenant 1699, 1690s England): harvest shortfall -> price relative to a normal year
  * (docs/plan/staple-price-harvest-coverage.md §3.2).
@@ -303,6 +334,30 @@ export function computeUrbanFoodSecurity(urbanShortfallRate: number, urbanSevere
 }
 
 /**
+ * Each town's food security from its own shortfall this month and its own streak of severe-deficit
+ * quarters (docs/plan/grain-price-integration.md §10.11). The towns of a market buy from one granary
+ * but each from its own households' money, so a town that paid for its grain is not starved because
+ * its neighbours could not. `previous` a number (an old save) starts each streak at the market's.
+ */
+function setBurgFoodSecurity(
+  ledger: FoodLedger,
+  marketBurgs: Burg[],
+  burgFood: Map<number, { needed: number; satisfied: number }>,
+  previous: Record<string, number> | number
+): void {
+  const streaks: Record<string, number> = {};
+  for (const burg of marketBurgs) {
+    const food = burgFood.get(burg.i ?? 0);
+    const rate = food && food.needed > 0 ? minmax((food.needed - food.satisfied) / food.needed, 0, 1) : 0;
+    const before = typeof previous === "number" ? previous : (previous[burg.i ?? 0] ?? 0);
+    const streak = rate >= SEVERE_DEFICIT_THRESHOLD ? before + 1 : 0;
+    if (streak > 0) streaks[burg.i ?? 0] = streak;
+    burg.foodSecurity = computeUrbanFoodSecurity(rate, streak);
+  }
+  ledger.urbanSevereDeficitQuartersByBurg = streaks;
+}
+
+/**
  * Monthly Food Ledger settlement: tops up each burg's local reserve, settles rural household
  * provisions before Market fallback, prices Grain, routes urban retail revenue to the market's treasury,
  * and writes `burg.foodSecurity` at quarter-end for host demography (economy-coupling-audit.md L3).
@@ -376,6 +431,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
     rollParishAlms(market, settlementMonth);
     let almsLeft = getParishAlms(market);
+    /** Each town's need this month, its lodgers' included, and what it got (§10.11). */
+    const burgFood = new Map<number, { needed: number; satisfied: number }>();
     for (const burg of marketBurgs) {
       const burgId = burg.i ?? 0;
       const monthlyNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
@@ -421,6 +478,10 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       // used to be paid with money from nowhere (docs/plan/initial-wealth-calibration.md §8).
       const lodgerPaid = debitRuralHouseholdWealth(market, rn(temporaryDraw.satisfied * retailPrice, 2));
       urbanRevenue += lodgerPaid;
+      burgFood.set(burgId, {
+        needed: needed + temporaryDraw.needed,
+        satisfied: satisfied + temporaryDraw.satisfied
+      });
       observation.lodgerNeed += temporaryDraw.needed;
       observation.lodgerSupplied += temporaryDraw.satisfied;
       observation.lodgerPaid += lodgerPaid;
@@ -431,6 +492,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     observation.ruralPaid = debitRuralHouseholdWealth(market, rn(ruralSettlement.fromMarket * retailPrice, 2));
     urbanRevenue += observation.ruralPaid;
     ledger.monthlyConsumption = observation;
+    updateUnpaidGrainShare(ledger, observation);
     urbanMonthlyNeed = rn(urbanMonthlyNeed, 2);
     urbanDrawn = rn(urbanDrawn, 2);
     // Every draw above fed households: the burgs' own reserves, the towns, lodgers and farm families.
@@ -466,9 +528,11 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         ruralMonthlyNeed > 0 ? minmax((ruralMonthlyNeed - ruralDrawn) / ruralMonthlyNeed, 0, 1) : 0;
       const urbanShortfallRate =
         urbanMonthlyNeed > 0 ? minmax((urbanMonthlyNeed - urbanDrawn) / urbanMonthlyNeed, 0, 1) : 0;
+      // Saves from before the per-town streak start each town at the market's streak.
+      const previous = ledger.urbanSevereDeficitQuartersByBurg;
+      const marketStreak = ledger.urbanSevereDeficitQuarters ?? 0;
       updateStressCounters(ledger, ruralShortfallRate, urbanShortfallRate);
-      const foodSecurity = computeUrbanFoodSecurity(urbanShortfallRate, ledger.urbanSevereDeficitQuarters);
-      for (const burg of marketBurgs) burg.foodSecurity = foodSecurity;
+      setBurgFoodSecurity(ledger, marketBurgs, burgFood, previous ?? marketStreak);
     }
 
     if (stapleFoodGood) {
@@ -526,6 +590,8 @@ function settleGrainPrice(
   const offers = ledger.offeredIntakeByMonth;
   let coverageRatio = 1;
   let seasonal = 1;
+  // Grain left unsold for want of money weighs as supply against a smaller demand (§10.12).
+  const paidDemand = getPaidDemandShare(ledger);
   const harvestCoverage = getHarvestCoverage(ledger);
   if (offers?.length === 12 && offers.every(offer => offer >= 0)) {
     // King's law weighs a harvest against a normal one: the market's fields this year against the
@@ -540,7 +606,14 @@ function settleGrainPrice(
     const mainSalesMonth = offers.indexOf(Math.max(...offers)) + 1;
     const monthsSinceSales = (month - mainSalesMonth + 12) % 12;
     seasonal = 1 + stapleSeasonalRisePerMonth * (monthsSinceSales - 5.5);
-    ledger.staplePriceTerms = { stockCoverage, yearSupplyNeed, seasonal, base: basePrice, harvestDefault: 1 };
+    ledger.staplePriceTerms = {
+      stockCoverage,
+      yearSupplyNeed,
+      seasonal,
+      base: basePrice,
+      harvestDefault: 1,
+      paidDemand
+    };
   } else if (yearSupplyNeed > 0) {
     // Until a year of sales is known, the stock is weighed against a floor of months to come.
     const neededStock =
@@ -552,9 +625,16 @@ function settleGrainPrice(
       0,
       harvestCoverage === undefined ? stockCoverage : Math.min(harvestCoverage, stockCoverage)
     );
-    ledger.staplePriceTerms = { stockCoverage, yearSupplyNeed, seasonal, base: basePrice, harvestDefault: null };
+    ledger.staplePriceTerms = {
+      stockCoverage,
+      yearSupplyNeed,
+      seasonal,
+      base: basePrice,
+      harvestDefault: null,
+      paidDemand
+    };
   } else delete ledger.staplePriceTerms;
-  const priceMultiplier = getStaplePriceMultiplier(coverageRatio, seasonal);
+  const priceMultiplier = getStaplePriceMultiplier(coverageRatio / paidDemand, seasonal);
   return rn(basePrice * priceMultiplier, 2);
 }
 

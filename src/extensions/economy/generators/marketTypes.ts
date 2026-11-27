@@ -586,8 +586,15 @@ export interface FoodLedger {
   parishAlmsPending?: number;
   /** The settlement month whose slot `parishAlms` last opened. */
   parishAlmsMonth?: number;
+  /**
+   * Share of the market's priced grain need (towns, lodgers, farm buy-back, brewers) its towns could
+   * not pay for, averaged over `grainUnpaidDemandMonths` (docs/plan/grain-price-integration.md §10.12).
+   */
+  unpaidGrainShare?: number;
   /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
   staplePriceTerms?: {
+    /** Share of the need the buyers pay for, that the supply was weighed against (§10.12). */
+    paidDemand?: number;
     stockCoverage: number;
     yearSupplyNeed: number;
     seasonal: number;
@@ -626,6 +633,12 @@ export interface FoodLedger {
   ruralSevereDeficitQuarters: number;
   /** Consecutive quarters the urban population's food need went unmet by >=10%. Reset below 10%. */
   urbanSevereDeficitQuarters: number;
+  /**
+   * The same streak for each of the market's towns, by Burg id, from that town's own need and what
+   * it got (docs/plan/grain-price-integration.md §10.11); towns with no streak are left out.
+   * `burg.foodSecurity` is set from it, so a town with money is not starved by its neighbours' want.
+   */
+  urbanSevereDeficitQuartersByBurg?: Record<string, number>;
   /**
    * The rural population's own pooled cash under this Market's catchment (docs/plan/
    * economy-coupling-audit.md L2 Phase 2). Credited by farmgate payments in foodProduction.ts

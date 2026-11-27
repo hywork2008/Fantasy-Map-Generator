@@ -440,7 +440,8 @@ export interface Burg {
   waterSecurity?: number;
   /**
    * Urban staple-food security from 0 (famine) to 1 (fully fed). Economy writes this at
-   * food-ledger quarter-end from `urbanShortfallRate` and `urbanSevereDeficitQuarters`.
+   * food-ledger quarter-end from the town's own shortfall that month and its severe-deficit streak
+   * (`FoodLedger.urbanSevereDeficitQuartersByBurg`, docs/plan/grain-price-integration.md §10.11).
    * Missing on old saves and Economy-off maps — treat as 1 (no famine pressure).
    * Host demography reads this without importing Economy (same shape as `waterSecurity`).
    * docs/plan/economy-coupling-audit.md L3.
