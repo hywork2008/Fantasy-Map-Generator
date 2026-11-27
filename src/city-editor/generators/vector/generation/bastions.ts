@@ -1,11 +1,12 @@
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
-import { polygonArea } from "../../geom";
+import { pointInPolygon, polygonArea } from "../../geom";
 import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { CASTLE_SITE_ID } from "./castleIds";
 
 /** Region ids of the bastion terrepleins a bastioned wall reserves (gate-ribbon plan §3.7). */
 export const BASTION_REGION_PREFIX = "auto-bastion:";
@@ -35,9 +36,13 @@ export function placedBastions(doc: VectorCityDocument, wallId: string, sides: n
     c = doc.site.center,
     r = v.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]));
   if (n < 5 * sides) return [];
+  // A citadel on the trace (castle overhaul, 2026-11-27) carries the wall round its own curtain: its corners are not
+  // the town's bastions, and a bastion its precinct took in is gone.
+  const castle = doc.regions[CASTLE_SITE_ID]?.outer,
+    town = (p: Point) => !castle || !pointInPolygon(p, castle);
   return v
     .map((_, i) => i)
-    .filter(i => r[i] > r[(i + 1) % n] && r[i] > r[(i + n - 1) % n])
+    .filter(i => r[i] > r[(i + 1) % n] && r[i] > r[(i + n - 1) % n] && town(v[i]))
     .sort((a, b) => r[b] - r[a])
     .slice(0, sides)
     .sort((a, b) => a - b)

@@ -71,6 +71,21 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(castle.kind).toBe("castle");
     expect(urban.paths[`${CASTLE_FEATURE_ID}:curtain`].role).toBe("wall");
     expect(urban.paths[`${CASTLE_FEATURE_ID}:moat`].role).toBe("river");
+    // On the town wall its moat runs along its town side only, ending short of the town wall, and its road bridges it.
+    expect(pathIsClosed(urban.paths[`${CASTLE_FEATURE_ID}:curtain`])).toBe(false);
+    expect(pathIsClosed(urban.paths[`${CASTLE_FEATURE_ID}:moat`])).toBe(false);
+    const townWall = urban.paths["auto-wall"],
+      moatEnds = [
+        samplePath(urban.paths[`${CASTLE_FEATURE_ID}:moat`])[0].point,
+        samplePath(urban.paths[`${CASTLE_FEATURE_ID}:moat`]).at(-1)!.point
+      ];
+    for (const end of moatEnds)
+      expect(
+        Math.min(...samplePath(townWall).map(q => Math.hypot(q.point[0] - end[0], q.point[1] - end[1])))
+      ).toBeGreaterThan(4);
+    expect(Object.values(urban.connections.bridges).some(b => b.roadPathId === `${CASTLE_FEATURE_ID}:approach`)).toBe(
+      true
+    );
     expect(Object.values(urban.connections.gates).some(g => g.wallPathId === `${CASTLE_FEATURE_ID}:curtain`)).toBe(
       true
     );
@@ -86,6 +101,8 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       mound = works.find(w => w.kind === "mound"),
       ditch = works.find(w => w.kind === "ditch");
     expect(mound?.kind).toBe("mound");
+    // The bailey's own ditch outside its palisade, broken by a causeway where the road comes in.
+    expect(works.some(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:bailey-ditch`))).toBe(true);
     expect(ditch?.kind).toBe("ditch");
     if (mound?.kind !== "mound" || ditch?.kind !== "ditch") return;
     const ground = vectorTerrain(urban).heightAt;
@@ -117,6 +134,10 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       approach = samplePath(urban.paths[`${CASTLE_FEATURE_ID}:approach`]).map(s => s.point),
       ground = vectorTerrain(urban).heightAt;
     expect(urban.generation!.settings.castle?.placement).toBe("detached");
+    // A neck ditch cuts it from the rising ground behind it.
+    expect(urban.environment!.relief!.earthworks.some(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:neck-ditch`))).toBe(
+      true
+    );
     expect(castle.boundary.outer.every(p => !pointInPolygon(p, wall))).toBe(true);
     // The road winds rather than runs straight up: no stretch between hairpins much steeper than a cart's grade.
     const grades = approach.slice(1).map((b, i) => {
@@ -300,5 +321,30 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     // The kit draws the castle's own curtain and gate; the town wall keeps its own massing.
     expect(data.structures?.some(s => s.owner === `${CASTLE_FEATURE_ID}:curtain`)).toBe(false);
     expect(data.structures?.some(s => s.owner === "auto-wall")).toBe(true);
+  });
+  it("builds a bastioned town's citadel into its trace, its bastions facing the field (castle overhaul, 2026-11-27)", () => {
+    const seed = "c0-10",
+      settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(1000),
+        historicalPeriod: "ageOfExploration" as const,
+        wallShape: "bastioned" as const
+      };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, citadel: true }
+    });
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      wall = vectorWallChoice(settings, seed, "ageOfExploration", frame.extentMeters),
+      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 });
+    input.context.targetPopulation = 1000;
+    expect(wall.wall).toBe("bastioned");
+    const { document } = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }),
+      curtain = document.paths[`${CASTLE_FEATURE_ID}:curtain`];
+    // On the trace (its own curtain the town side only), so a bastioned citadel, not a medieval castle inside.
+    expect(pathIsClosed(curtain)).toBe(false);
+    expect(vectorCastleProfile(document, document.generation!.settings, true).profile.style).toBe("bastion-citadel");
+    expect(document.generation!.diagnostics.some(d => d.code === "castle-bastion-inner")).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import { evaluateAnchor } from "./geometry/curves";
 import { nearestRoadAnchor } from "./geometry/network";
 import { containsRegion, regionArea, regionsExceed, regionsOverlap } from "./geometry/regions";
 import { offsetRing } from "./geometry/routing";
+import { samplePath } from "./geometry/sampling";
 import { pathSurface } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";
 import { vectorOccupiedSites } from "./occupancy";
@@ -33,7 +34,7 @@ export interface VectorFeatureDraft {
   moatWidthMeters: number;
   /** A castle on the town wall (castle overhaul §4.2): its own curtain is this open line on the town side, the
    * town wall `sharedWallId` being its curtain on the field side. No moat is dug round it. */
-  integrated?: { curtain: Point[]; sharedWallId: string };
+  integrated?: { curtain: Point[]; sharedWallId: string; moat?: Point[] };
   /** How far a castle's curtain stands inside its boundary: 8 m unless its works need more (a bastioned citadel). */
   curtainInsetMeters?: number;
   /** A castle's gate opens on its curtain nearest this point (the middle of the side facing its road). */
@@ -45,6 +46,16 @@ export interface VectorFeatureDraft {
 }
 
 const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => regionsOverlap(a, b, 1e-5);
+/** Where segment a–b crosses segment c–d, if it does. */
+function segmentCrossing(a: Point, b: Point, c: Point, d: Point): Point | undefined {
+  const r: Point = [b[0] - a[0], b[1] - a[1]],
+    q: Point = [d[0] - c[0], d[1] - c[1]],
+    den = r[0] * q[1] - r[1] * q[0];
+  if (Math.abs(den) < 1e-12) return undefined;
+  const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den,
+    u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : undefined;
+}
 function box(center: Point, w: number, h: number, angle = 0): VectorPolygon {
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -158,7 +169,7 @@ export function buildVectorFeature(
       !ring.every(p => containsRegion([f.boundary], p))
     )
       throw Error("feature-defense-space");
-    if (draft.integrated && draft.moatWidthMeters > 0) throw Error("feature-moat-integrated");
+    if (draft.integrated && draft.moatWidthMeters > 0 && !draft.integrated.moat) throw Error("feature-moat-integrated");
     const wall = draft.integrated
         ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)
         : addPath("curtain", "wall", ring, 1.2, true),
@@ -182,14 +193,23 @@ export function buildVectorFeature(
     rebuildRoadGraph(doc);
     doc = createVectorGate(doc, wallAnchor, { pathId: approach.id, segmentId: "segment:0", t: 0 }, 4.5, "passage");
     if (draft.moatWidthMeters > 0) {
-      const moat = addPath(
-        "moat",
-        "river",
-        offsetRing(f.boundary.outer, -(2 + draft.moatWidthMeters / 2)),
-        draft.moatWidthMeters / 2,
-        true
-      );
-      const anchor = nearestRoadAnchor(moat, target),
+      // A castle on the town wall digs its moat along its town side only, ends short of the town wall.
+      const moat = draft.integrated?.moat
+        ? addPath("moat", "river", draft.integrated.moat, draft.moatWidthMeters / 2, false)
+        : addPath(
+            "moat",
+            "river",
+            offsetRing(f.boundary.outer, -(2 + draft.moatWidthMeters / 2)),
+            draft.moatWidthMeters / 2,
+            true
+          );
+      // Where the approach crosses the moat: on an open moat its nearest point to the road need not be there.
+      const course = samplePath(moat).map(q => q.point),
+        hit = course
+          .slice(1)
+          .map((b, i) => segmentCrossing(approachStart, target, course[i], b))
+          .find((p): p is Point => !!p),
+        anchor = nearestRoadAnchor(moat, hit ?? target),
         crossing = evaluateAnchor(moat, anchor),
         dx = target[0] - approachStart[0],
         dy = target[1] - approachStart[1],

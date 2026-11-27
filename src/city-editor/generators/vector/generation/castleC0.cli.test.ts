@@ -121,6 +121,9 @@ function observe(population: number, period: string, seed: string, citadel: bool
         // On the town wall (castle overhaul §4.2): the castle's own curtain is the open town side.
         integrated: !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]),
         detached: doc.generation?.settings.castle?.placement === "detached",
+        ditches: (doc.environment?.relief?.earthworks ?? [])
+          .filter(w => w.ownerId === CASTLE_FEATURE_ID && w.kind === "ditch")
+          .map(w => w.id.split(":")[2]),
         // How far the castle stands over the town's centre, and its approach's length.
         castleRise: doc.environment?.relief
           ? round(vectorTerrain(doc).heightAt(centre) - vectorTerrain(doc).heightAt(hub))

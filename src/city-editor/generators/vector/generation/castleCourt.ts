@@ -48,6 +48,7 @@ export function fitVectorCastlePlan(
     wall = options.wallWidthMeters / 2 + COURT_WALK_METERS,
     court = safeOffset(inner ?? ring, -wall);
   flankGate(plan, ring, gatePoint);
+  const wardGate = inner ? innerWardGate(plan, inner, gatePoint) : undefined;
   if (options.artillery)
     for (const tower of plan.towers)
       if (
@@ -66,7 +67,8 @@ export function fitVectorCastlePlan(
     courtSide = Math.sqrt(Math.abs(polygonArea(court))),
     spread = Math.min(MAX_SPREAD, Math.max(1, courtSide / TEMPLATE_COURT_METERS)),
     motte = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon,
-    kept: Point[][] = motte ? [motte] : [],
+    // The way from the inner ward's gate into its court stays open: no building stands in it.
+    kept: Point[][] = [...(motte ? [motte] : []), ...(wardGate ? [wardGate.passage] : [])],
     fitted: BuildingGeometry[] = [];
   for (const building of plan.buildings) {
     // The motte's tower stands on its summit, which the style placed for it.
@@ -96,12 +98,12 @@ export function fitVectorCastlePlan(
     fitted.push({ ...building, polygon: placed });
   }
   plan.buildings = fitted;
-  addCurtainRanges(plan, court, gatePoint, kept, courtSide);
+  addCurtainRanges(plan, court, wardGate ? [gatePoint, wardGate.at] : [gatePoint], kept, courtSide);
   return plan;
 }
 
 /** Ranges of service buildings against the curtain's inner face, clear of the gate, till the court is built enough. */
-function addCurtainRanges(plan: FortressPlan, court: Point[], gatePoint: Point, kept: Point[][], courtSide: number) {
+function addCurtainRanges(plan: FortressPlan, court: Point[], gates: Point[], kept: Point[][], courtSide: number) {
   if (courtSide < RANGE_MIN_COURT_METERS) return;
   const area = Math.abs(polygonArea(court)),
     built = () => kept.reduce((n, k) => n + Math.abs(polygonArea(k)), 0),
@@ -129,7 +131,7 @@ function addCurtainRanges(plan: FortressPlan, court: Point[], gatePoint: Point, 
           a[1] + along[1] * s + inward[1] * (RANGE_DEPTH_METERS / 2 + 0.2)
         ],
         polygon = createRotatedRect(at, run, RANGE_DEPTH_METERS, angle);
-      if (Math.hypot(at[0] - gatePoint[0], at[1] - gatePoint[1]) < GATE_CLEARANCE_METERS + run / 2) continue;
+      if (gates.some(g => Math.hypot(at[0] - g[0], at[1] - g[1]) < GATE_CLEARANCE_METERS + run / 2)) continue;
       if (!polygon.every(p => pointInPolygon(p, court)) || kept.some(k => convexOverlap(polygon, k))) continue;
       kept.push(polygon);
       plan.buildings.push({ id: `curtain-range-${++n}`, kind, polygon, roofStyle: "lean_to" });
@@ -164,6 +166,56 @@ function widenOuterWard(plan: FortressPlan, ring: Point[]) {
   }
   for (const court of plan.courtyards) if (court.polygon === old) court.polygon = widened;
   inner.polygon = widened;
+}
+
+/** The inner ward's gate passage, and the way into its court kept clear of buildings. */
+const WARD_GATE = { width: 4.5, clearDepth: 12, clearWidth: 7 };
+
+/**
+ * The inner ward's gate (castle overhaul, 2026-11-27): a concentric castle's inner curtain is entered through a gate of
+ * its own, here on the side facing the outer gate, where the way in crosses the outer ward. It is recorded with the
+ * plan's gates (`simple_gate`, its point as `innerGate`); an inner tower in its passage gives way.
+ */
+function innerWardGate(plan: FortressPlan, inner: Point[], gatePoint: Point) {
+  let best = { at: inner[0], a: inner[0], b: inner[1], d: Infinity };
+  for (let i = 0; i < inner.length; i++) {
+    const a = inner[i],
+      b = inner[(i + 1) % inner.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      l = dx * dx + dy * dy,
+      t = l ? Math.max(0.25, Math.min(0.75, ((gatePoint[0] - a[0]) * dx + (gatePoint[1] - a[1]) * dy) / l)) : 0.5,
+      at: Point = [a[0] + dx * t, a[1] + dy * t],
+      d = Math.hypot(at[0] - gatePoint[0], at[1] - gatePoint[1]);
+    if (d < best.d) best = { at, a, b, d };
+  }
+  const length = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]) || 1,
+    along: Point = [(best.b[0] - best.a[0]) / length, (best.b[1] - best.a[1]) / length],
+    centre = polygonCentroid(inner);
+  let inward: Point = [-along[1], along[0]];
+  if ((centre[0] - best.at[0]) * inward[0] + (centre[1] - best.at[1]) * inward[1] < 0)
+    inward = [-inward[0], -inward[1]];
+  plan.towers = plan.towers.filter(
+    t =>
+      Math.abs((t.point[0] - best.at[0]) * along[0] + (t.point[1] - best.at[1]) * along[1]) >=
+        WARD_GATE.width / 2 + (t.radius ?? 3.5) ||
+      Math.abs((t.point[0] - best.at[0]) * inward[0] + (t.point[1] - best.at[1]) * inward[1]) > (t.radius ?? 3.5)
+  );
+  plan.defensiveGates.push({ kind: "simple_gate", innerGate: best.at });
+  const w = WARD_GATE.clearWidth / 2,
+    passage: Point[] = [
+      [best.at[0] - along[0] * w, best.at[1] - along[1] * w],
+      [best.at[0] + along[0] * w, best.at[1] + along[1] * w],
+      [
+        best.at[0] + along[0] * w + inward[0] * WARD_GATE.clearDepth,
+        best.at[1] + along[1] * w + inward[1] * WARD_GATE.clearDepth
+      ],
+      [
+        best.at[0] - along[0] * w + inward[0] * WARD_GATE.clearDepth,
+        best.at[1] - along[1] * w + inward[1] * WARD_GATE.clearDepth
+      ]
+    ];
+  return { at: best.at, passage };
 }
 
 /** The castle's gate passage: the CE's castle gate (`buildVectorFeature`). */

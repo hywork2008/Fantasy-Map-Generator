@@ -43,6 +43,8 @@ describe("castle kit (castle overhaul C5)", () => {
       expect(input.walls[0].material).toBe(sample.style === "motte-bailey" ? "timber" : "stone");
       // Bastions and outworks reach past the curtain, but not past a precinct twice its size.
       expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z)).toBeLessThan(sample.side);
+      // A concentric castle's inner curtain has its own gate besides the outer one.
+      expect(input.gates).toHaveLength(sample.style === "concentric" ? 2 : 1);
       if (sample.style === "bastion-citadel") {
         expect(input.bastions).toHaveLength(4);
         // A bastioned rampart is as low as its bastions: a gun platform, not a tall curtain.

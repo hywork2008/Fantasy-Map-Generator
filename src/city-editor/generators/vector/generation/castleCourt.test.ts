@@ -67,4 +67,21 @@ describe("meshless castle works fitted to their curtain (castle overhaul C4)", (
     expect(ward).toBeGreaterThanOrEqual(11.5);
     expect(ward).toBeLessThanOrEqual(20);
   });
+  it("opens a gate in a concentric castle's inner curtain, facing the outer gate, with a clear way into the court", () => {
+    const { plan: fitted } = plan(79, "concentric"),
+      inner = fitted.ramparts.find(r => r.kind === "inner_wall")!.polygon,
+      gate = fitted.defensiveGates.find(d => d.kind === "simple_gate")?.innerGate;
+    expect(gate).toBeDefined();
+    // On the inner curtain's side towards the outer gate (at y = 0).
+    const ward = Math.min(...inner.map(p => p[1]));
+    expect(gate![1]).toBeCloseTo(ward, 6);
+    expect(Math.abs(gate![0] - 79 / 2)).toBeLessThan(8);
+    // No building, nor an inner tower, stands in its passage or just inside it.
+    for (const b of fitted.buildings)
+      expect(b.polygon.some(p => Math.abs(p[0] - gate![0]) < 3.5 && p[1] > gate![1] && p[1] < gate![1] + 12)).toBe(
+        false
+      );
+    for (const t of fitted.towers)
+      if (Math.abs(t.point[1] - gate![1]) < 1) expect(Math.abs(t.point[0] - gate![0])).toBeGreaterThanOrEqual(2.25);
+  });
 });

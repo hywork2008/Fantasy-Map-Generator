@@ -185,6 +185,31 @@ export function castleAssemblyInput(
       material
     }
   ];
+  // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
+  const wardGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate;
+  if (inner && wardGate) {
+    const side = inner
+        .map((a, i) => ({ a, b: inner[(i + 1) % inner.length] }))
+        .sort((p, q) => {
+          const dp = Math.hypot(
+              ...(nearestOnSegment(wardGate, p.a, p.b).map((v, k) => v - wardGate[k]) as [number, number])
+            ),
+            dq = Math.hypot(
+              ...(nearestOnSegment(wardGate, q.a, q.b).map((v, k) => v - wardGate[k]) as [number, number])
+            );
+          return dp - dq;
+        })[0],
+      a = g(side.a),
+      b = g(side.b);
+    gates.push({
+      at: g(wardGate),
+      wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+      widthMeters: GATE_WIDTH_METERS,
+      wallHeightMeters: curtainHeight + INNER_WALL_RISE_METERS,
+      wallThicknessMeters: thickness,
+      material
+    });
+  }
   // An outwork before the gate (a barbican, a bastioned castle's ravelin): a forecourt walled round from the gate out
   // along the road, as deep and as wide as the style drew it, with a passage at each end, so the road runs through it.
   const along = options.approachTowards

@@ -1128,15 +1128,9 @@ function skeleton(
             if (inner) next.paths[innerId] = preset(innerId, innerScale * outerScale);
           }
           // A castle on the town wall (castle overhaul §4.2) is sited on this outline before its gates are made:
-          // the wall is carried round the castle's curtain on the field side.
-          if (
-            settings.castle &&
-            !options.castleUnplaced &&
-            isVectorWallShape(shape) &&
-            shape !== "bastioned" &&
-            !inner &&
-            !openCoast
-          ) {
+          // the wall is carried round the castle's curtain on the field side. On a bastioned trace it is the town's
+          // citadel, its bastions part of the trace (castle overhaul §2.3).
+          if (settings.castle && !options.castleUnplaced && isVectorWallShape(shape) && !inner && !openCoast) {
             const castle = integratedVectorCastleSite(
               next,
               settings,
@@ -1508,8 +1502,9 @@ function skeleton(
         : settings,
       diagnostics
     );
-    // A castle apart that no road reaches is sought elsewhere, or in the town, in the next pass (C7).
-    if (!doc.environment?.features[CASTLE_FEATURE_ID] && castleDetached)
+    // A castle that no road reaches from its gate (apart on a height, or on a bastioned trace whose town side is
+    // all bastion) is sought elsewhere, or in the town, in the next pass (C7; 2026-11-27).
+    if (!doc.environment?.features[CASTLE_FEATURE_ID])
       throw new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes });
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
