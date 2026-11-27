@@ -15,6 +15,7 @@ import type { VectorCityDocument } from "../../types/vector/document";
 import type { BridgeSite } from "../bridgeSites";
 import { curtainTowersAlong, gateMassesAt, wallBodyHeight, wallRunsWithOpenings } from "../structureMassing";
 import { resolveWallGeometry } from "../wallSvg";
+import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
 /** The mesh editor's curtain tower spacing at its default 50 m street cell. */
 const TOWER_SPACING_METERS = Math.max(45, 50 * 1.4);
@@ -69,6 +70,101 @@ export interface VectorStructureOwner {
   material?: StructureMaterial;
   gates?: TownWallGate[];
   bridgeSite?: BridgeSite;
+}
+
+/** A passage gate's floor on relief: level, at the ground under the gate's centre (natural relief §5.4). */
+const gateFloor = (ground: (p: Point) => number, point: Point) => ground(point);
+
+/**
+ * Passage gates' floors, for the street levels (natural relief §5.4): the road through a gate meets its floor.
+ * Empty without relief.
+ */
+export function vectorGateFloors(doc: VectorCityDocument): { point: Point; level: number; widthMeters: number }[] {
+  const terrain = vectorTerrain(doc);
+  if (!terrain.hasRelief) return [];
+  const hidden = new Set(doc.environment?.hidden ?? []);
+  return Object.values(doc.connections.gates).flatMap(g => {
+    const wall = doc.paths[g.wallPathId];
+    if (!wall || g.kind !== "passage" || hidden.has(wall.id)) return [];
+    const point = evaluateAnchor(wall, g.anchor);
+    return [{ point, level: gateFloor(terrain.heightAt, point), widthMeters: g.widthMeters }];
+  });
+}
+
+/**
+ * A town wall's parts on relief (natural relief §5.4): the curtain's footing follows the ground and its walk is
+ * stepped between towers; towers stand level on their highest ground, gates on their floor, each on a foundation
+ * down to its lowest ground.
+ */
+function standOnRelief(
+  parts: StructureMassing[],
+  gates: { gate: { id: string; kind: string }; point: Point }[],
+  ground: (p: Point) => number
+) {
+  const floors = new Map(gates.map(g => [g.gate.id, gateFloor(ground, g.point)]));
+  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel)$/.exec(part.id)?.[1];
+  const towers = parts.filter(p => p.kind === "tower" && p.footprint).map(p => polygonCentroid(p.footprint!));
+  const out: StructureMassing[] = [];
+  for (const part of parts) {
+    const gate = gateOf(part),
+      floor = gate !== undefined ? floors.get(gate) : undefined;
+    if (part.centerline && part.kind === "wall") {
+      const run = steppedWallRun(part, towers, ground);
+      out.push(...run.parts);
+      // A step in the walk is taken by a short, thicker pier of the same masonry (natural relief §5.4).
+      for (const b of run.buttresses) {
+        const half = (part.widthMeters ?? 2) * 0.7,
+          line: Point[] = [
+            [b.point[0] - b.tangent[0] * half, b.point[1] - b.tangent[1] * half],
+            [b.point[0] + b.tangent[0] * half, b.point[1] + b.tangent[1] * half]
+          ],
+          base = line.map(p => ground(p) + part.baseElevationMeters);
+        out.push({
+          ...part,
+          id: b.id,
+          centerline: line,
+          widthMeters: (part.widthMeters ?? 2) * 1.4,
+          baseElevationsMeters: base,
+          topElevationsMeters: line.map(() => b.top + 0.4)
+        });
+      }
+    } else if (part.centerline) {
+      // A gate's lintel spans the passage at its floor; other ribbons follow the ground.
+      part.baseElevationsMeters = part.centerline.map(p => (floor ?? ground(p)) + part.baseElevationMeters);
+      part.topElevationsMeters = part.baseElevationsMeters.map(base => base + part.heightMeters);
+      out.push(part);
+    } else if (part.footprint) {
+      const { low, high } = footprintGround(part.footprint, ground);
+      part.baseElevationMeters += floor ?? high;
+      out.push(part);
+      const foundation = foundationUnder(part, low);
+      if (foundation) out.push(foundation);
+    } else out.push(part);
+  }
+  // A tower or gate stands above the walk it meets.
+  const walls = out.filter(p => p.kind === "wall" && p.centerline && p.topElevationsMeters);
+  const raise = (part: StructureMassing, over: number) => {
+    const ring = part.footprint!,
+      centre = polygonCentroid(ring),
+      radius = Math.max(...ring.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))) + 2;
+    let top = -Infinity;
+    for (const wall of walls)
+      wall.centerline!.forEach((p, i) => {
+        if (Math.hypot(p[0] - centre[0], p[1] - centre[1]) <= radius) top = Math.max(top, wall.topElevationsMeters![i]);
+      });
+    if (Number.isFinite(top)) part.heightMeters = Math.max(part.heightMeters, top + over - part.baseElevationMeters);
+  };
+  for (const part of out)
+    if (part.footprint && !part.id.endsWith(":foundation") && part.kind === "tower" && part.id.startsWith("tower-"))
+      raise(part, 2.5);
+  // Both flanks of a gate keep one height: its gatehouse is drawn as one piece.
+  for (const gate of floors.keys()) {
+    const flanks = out.filter(p => p.footprint && /:flank:[01]$/.test(p.id) && gateOf(p) === gate);
+    for (const flank of flanks) raise(flank, 1);
+    const height = Math.max(...flanks.map(f => f.heightMeters));
+    for (const flank of flanks) flank.heightMeters = height;
+  }
+  parts.splice(0, parts.length, ...out);
 }
 
 export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[] {
@@ -188,14 +284,10 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       });
       parts.splice(0, parts.length, ...kept);
     }
-    // Footings follow the ground: ribbons per vertex, footprints at their centre.
-    for (const part of parts)
-      if (part.centerline) {
-        part.baseElevationsMeters = part.centerline.map(p => ground(p) + part.baseElevationMeters);
-        // The wall-walk rides the footing up and down the slope (natural relief §5.4).
-        if (terrain.hasRelief && !part.topElevationsMeters)
-          part.topElevationsMeters = part.baseElevationsMeters.map(base => base + part.heightMeters);
-      } else if (part.footprint) part.baseElevationMeters += ground(polygonCentroid(part.footprint));
+    if (terrain.hasRelief) standOnRelief(parts, gates, ground);
+    else
+      for (const part of parts)
+        if (part.centerline) part.baseElevationsMeters = part.centerline.map(() => part.baseElevationMeters);
     out.push({
       owner: wall.id,
       kind: "wall",

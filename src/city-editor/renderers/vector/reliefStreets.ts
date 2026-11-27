@@ -203,6 +203,8 @@ export function vectorStreetSurface(
     /** Building footprints' centres: roads within TOWN_REACH_METERS of one are town streets. */
     townPoints: readonly Point[];
     bridgeHeads?: readonly { point: Point; level: number; widthMeters: number }[];
+    /** Town gates' floors (§5.4): the road through a gate meets its level floor. */
+    gates?: readonly { point: Point; level: number; widthMeters: number }[];
     /** Market places and other squares: each one plane, no steeper than MAX_CROSS_FALL (§5.3). */
     squares?: readonly Point[][];
   }
@@ -289,6 +291,8 @@ export function vectorStreetSurface(
       }
   for (const head of options.bridgeHeads ?? [])
     candidates.push({ center: head.point, radius: head.widthMeters / 2 + 0.5, z: head.level, fixed: true });
+  for (const gate of options.gates ?? [])
+    candidates.push({ center: gate.point, radius: gate.widthMeters / 2 + 0.5, z: gate.level, fixed: true });
 
   // Overlapping candidates are one junction.
   const parent = candidates.map((_, i) => i),
@@ -536,13 +540,19 @@ export function vectorStreetSurface(
     });
   }
 
+  const gateLevel = (p: Point) => {
+    for (const gate of options.gates ?? [])
+      if (Math.hypot(p[0] - gate.point[0], p[1] - gate.point[1]) <= gate.widthMeters / 2 + 0.5) return gate.level;
+    return null;
+  };
   // Highways keep a graded profile, level across, held to the ground where they leave the town.
   const grading = highways.length
     ? gradeRoads(
         highways,
-        groundAt,
+        // A highway through a gate is held to the gate's floor there (§5.4).
+        p => gateLevel(p) ?? groundAt(p),
         () => null,
-        p => boundarySet.has(`${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`)
+        p => gateLevel(p) !== null || boundarySet.has(`${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`)
       )
     : undefined;
   const highwayAt = (p: Point) => {

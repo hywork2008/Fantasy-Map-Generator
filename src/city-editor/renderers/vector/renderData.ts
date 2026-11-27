@@ -59,7 +59,7 @@ import { vectorMonasterySurfaces } from "./monastery";
 import { ringCover, type VectorStreetSurface, vectorStreetSurface } from "./reliefStreets";
 import { type ReliefCut, type ReliefPrism, STONE_COLOR } from "./reliefYards";
 import { vectorRoadRibbons } from "./roadRibbons";
-import { vectorStructures } from "./structureMassing";
+import { vectorGateFloors, vectorStructures } from "./structureMassing";
 import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
 export type VectorSurfaceKind =
   | "region"
@@ -592,6 +592,7 @@ export function vectorRenderData(
           )
         ],
         bridgeHeads: terrain.bridgeHeads,
+        gates: vectorGateFloors(doc),
         // Market places are level ground of their own: one plane each (§5.3).
         squares: Object.values(doc.environment?.features ?? {})
           .filter(f => f.kind === "market")
