@@ -209,6 +209,9 @@ export function corridorStation(corridor: TerrainRiverCorridor, point: Point, li
   return best && best.distance <= most ? best : null;
 }
 
+/** A levee's level crest beside the water (natural relief). */
+const LEVEE_CREST_METERS = 2;
+
 /** Ground height inside the corridor, or null outside its banks. Slope banks blend; a quay is vertical. */
 export function corridorGround(corridor: TerrainRiverCorridor, natural: number, point: Point): number | null {
   const station = corridorStation(corridor, point);
@@ -217,8 +220,14 @@ export function corridorGround(corridor: TerrainRiverCorridor, natural: number, 
   const reach = corridor.bank.kind === "slope" ? corridor.bank.runMeters : 0;
   if (station.distance > half + reach) return null;
   if (station.distance <= half || reach <= 0) return station.bed;
-  const blend = (station.distance - half) / reach;
-  return station.bed + blend * (natural - station.bed);
+  const lip = corridor.bank.kind === "slope" ? corridor.bank.lipMeters : undefined,
+    edge = station.bed + (lip ?? 0),
+    out = station.distance - half;
+  // Where the land beside lies lower than the bank's edge (a river along a slope rather than down it), the bank is a
+  // levee: level for LEVEE_CREST_METERS, then down to the land at 1:2, so the water stays within its banks.
+  if (lip !== undefined && natural < edge)
+    return out <= LEVEE_CREST_METERS ? edge : Math.max(natural, edge - (out - LEVEE_CREST_METERS) / 2);
+  return edge + (out / reach) * (natural - edge);
 }
 
 /** Absolute water surface where the point is inside the water width. Constant across that width. */

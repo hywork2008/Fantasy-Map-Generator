@@ -29,6 +29,8 @@ export const LANDMARK_EXPOSURE_MAX_METERS = 7;
 /** Ground steeper than this under a footprint is not built on (§5.1). */
 export const UNBUILDABLE_GROUND_SLOPE = 0.35;
 
+/** How far the bank's edge stands above the water on natural relief. */
+export const RIVER_BANK_FREEBOARD_METERS = 0.3;
 const cache = new WeakMap<VectorCityDocument, ReturnType<typeof buildTerrain>>();
 export function vectorTerrain(doc: VectorCityDocument) {
   let terrain = cache.get(doc);
@@ -126,7 +128,9 @@ function buildTerrain(doc: VectorCityDocument) {
               depthMeters: saved?.depthMeters ?? 1,
               bank: saved?.bank ?? {
                 kind: "slope" as const,
-                runMeters: relief ? Math.min(doc.frame.extentMeters / 2, Math.max(3, deepest * 6)) : 3
+                runMeters: relief ? Math.min(doc.frame.extentMeters / 2, Math.max(3, deepest * 6)) : 3,
+                // On natural relief the bank starts a little above the water at its edge (P8i-1).
+                ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
               }
             };
           })
