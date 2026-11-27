@@ -11,7 +11,7 @@ import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
 import { buildVectorFeature } from "../featureBuild";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { distance } from "../geometry/network";
+import { distance, nearestRoadAnchor } from "../geometry/network";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { offsetRing } from "../geometry/routing";
 import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
@@ -456,6 +456,36 @@ function ascentRoute(
   return [start, out, target];
 }
 
+/** Open ground before a castle's precinct where no house stands (2026-11-27): a medieval castle's ditch-side ground,
+ * some 20 m from its curtain with the precinct's own 8 m; a bastioned citadel's esplanade, wider with its size. */
+const CASTLE_GLACIS_METERS = 12;
+const ESPLANADE = { share: 0.5, min: 30, max: 100 };
+
+/** How wide the open ground before a castle's precinct is: a bastioned citadel's esplanade grows with its size. */
+export function castleGlacisWidth(side: number, bastioned: boolean): number {
+  return bastioned ? Math.min(ESPLANADE.max, Math.max(ESPLANADE.min, side * ESPLANADE.share)) : CASTLE_GLACIS_METERS;
+}
+
+/**
+ * The open ground about the castle's precinct (castle overhaul, 2026-11-27), for the urban stage to keep its blocks,
+ * lots and houses off: the streets laid before it still cross it.
+ */
+export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    settings = doc.generation?.settings;
+  if (!feature || !settings?.castle) return [];
+  const site = feature.boundary.outer,
+    side = Math.sqrt(Math.abs(regionArea({ outer: site, holes: [] }))),
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    apart = (!!curtain && !pathIsClosed(curtain)) || settings.castle.placement === "detached",
+    width = castleGlacisWidth(side, vectorCastleProfile(doc, settings, apart).profile.style === "bastion-citadel");
+  try {
+    return regionBoolean([{ outer: offsetRing(site, width), holes: [] }], [{ outer: site, holes: [] }], "difference");
+  } catch {
+    return [];
+  }
+}
+
 /** The middle of the precinct's side that faces `towards`: a gate there opens square to its side. */
 function facingSide(precinct: Point[], towards: Point): Point {
   const centre: Point = [
@@ -584,8 +614,13 @@ export function raiseVectorCastle(
           .filter(t => t.near)
           .sort((a, b) => distance(a.near!, center) - distance(b.near!, center))
           .slice(0, 2)
-      : roads.map(({ p }) => ({ p, near: undefined }));
-  for (const { p, near } of tries)
+      : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
+  // The gate in the middle of the side facing the road first; where no road takes it, nearest the road as before.
+  for (const { p, near, midGate } of [
+    ...tries.map(t => ({ ...t, midGate: true })),
+    ...(detached ? [] : tries.map(t => ({ ...t, midGate: false })))
+  ]) {
+    if (built) break;
     try {
       built = buildVectorFeature(
         doc,
@@ -598,7 +633,11 @@ export function raiseVectorCastle(
           activity: "closed",
           culture: settings.wallMaterial === "wood" ? "timber" : "stone",
           moatWidthMeters: settings.castle.moat && !integrated && !detached ? CASTLE_MOAT_METERS : 0,
-          ...(near ? { accessNear: near, gateNear: facingSide(site.outer, near) } : {}),
+          ...(near ? { accessNear: near } : {}),
+          // The gate opens in the middle of the side facing its road, clear of the corner towers (castle overhaul C4).
+          ...(midGate
+            ? { gateNear: facingSide(site.outer, near ?? evaluateAnchor(p, nearestRoadAnchor(p, center))) }
+            : {}),
           ...(detached
             ? {
                 approachVia: (start: Point, target: Point) =>
@@ -610,10 +649,10 @@ export function raiseVectorCastle(
         },
         CASTLE_FEATURE_ID
       );
-      break;
     } catch {
       // the next road
     }
+  }
   if (!built) return doc;
   // The feature marks what it touched as hand-made; here it is generation output.
   for (const path of Object.values(built.paths))
@@ -729,13 +768,20 @@ export function vectorCastleAssembly(
       baseMeters = (Math.min(...heights) + Math.max(...heights)) / 2;
     } else baseMeters = (range.low + range.high) / 2;
   }
+  // The road leaving the gate: its outwork lies along it, some 12 m out.
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    approachTowards = approach ? samplePath(approach).find(s => distance(s.point, gatePoint) >= 12)?.point : undefined;
   return {
     baseMeters,
     ...(range && !mound && range.high - range.low > 0.1 ? { terrace: site } : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],
-      ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {})
+      ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
+      ...(approachTowards ? { approachTowards } : {}),
+      // A castle on the town wall draws its own curtain on the town side only: the town wall is its field side.
+      ...(integrated ? { curtainLine: samplePath(curtain).map(s => s.point) } : {}),
+      precinct: site
     })
   };
 }

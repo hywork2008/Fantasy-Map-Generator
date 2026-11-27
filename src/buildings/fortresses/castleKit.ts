@@ -61,6 +61,14 @@ export interface KitGate {
   wallThicknessMeters: number;
   material: KitMaterial;
 }
+export interface KitOutwork {
+  kind: "barbican" | "ravelin";
+  /** Closed outline of the forecourt's walls (centre line). */
+  outline: readonly KitPoint[];
+  /** Openings on its walls: the inner (at the castle gate) first, then the outer. */
+  passages: readonly KitPoint[];
+  widthMeters: number;
+}
 export interface KitMotte {
   center: KitPoint;
   baseRadiusMeters: number;
@@ -76,8 +84,12 @@ export interface CastleKitInput {
   bastions: KitBastion[];
   buildings: KitBuilding[];
   gates: KitGate[];
-  /** Outworks (a ravelin, a barbican): low outlines with a parapet. */
-  outworks: { outline: readonly KitPoint[]; heightMeters: number }[];
+  /**
+   * Outworks before the gate: a barbican (a walled forecourt) or a ravelin's covered way (an earthen one). Its walls
+   * close the forecourt but for its two passages, the inner one at the castle's gate and the outer one where the road
+   * comes in, so the road runs through it.
+   */
+  outworks: KitOutwork[];
   /** The mound as a solid: left out where the ground itself is raised (CE's earthworks). */
   motte?: KitMotte;
 }
@@ -92,7 +104,7 @@ export function createCastleAssembly(input: CastleKitInput): CityStructureMeshes
   const kit = new ModelKit(`castle-${input.id}`, { earth: 0x8a7a58 });
   if (input.motte) motte(kit, input.motte);
   for (const bastion of input.bastions) bastionPart(kit, bastion);
-  for (const outwork of input.outworks) outworkPart(kit, outwork.outline, outwork.heightMeters);
+  for (const outwork of input.outworks) outworkPart(kit, outwork);
   for (const wall of input.walls) wallPart(kit, wall, input.inside, input.gates);
   for (const gate of input.gates) gatePart(kit, gate);
   for (const tower of input.towers) raised(kit, tower.baseMeters, () => towerPart(kit, tower));
@@ -392,10 +404,50 @@ function bastionPart(kit: ModelKit, bastion: KitBastion) {
     }
 }
 
-function outworkPart(kit: ModelKit, outline: readonly KitPoint[], height: number) {
-  prism(kit, "outwork-rampart", outline, 0, height, STONE);
-  for (let i = 0; i < outline.length; i++)
-    strip(kit, "outwork-parapet", outline[i], outline[(i + 1) % outline.length], 1.2, height, 1, "earth");
+/** A barbican's stone walls, or a ravelin's earthen rampart, round an open forecourt the road runs through. */
+const OUTWORK = {
+  barbican: { thickness: 1.4, height: 6, material: "stone" as const },
+  ravelin: { thickness: 3, height: 3.5, material: "stone" as const }
+};
+function outworkPart(kit: ModelKit, outwork: KitOutwork) {
+  const style = OUTWORK[outwork.kind],
+    o = outwork.outline,
+    // Each passage opens across the side of the outline it stands on.
+    gates: KitGate[] = outwork.passages.map(at => {
+      let best = 0,
+        bestD = Infinity;
+      for (let i = 0; i < o.length; i++) {
+        const a = o[i],
+          b = o[(i + 1) % o.length],
+          dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          t = Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))),
+          d = Math.hypot(a[0] + dx * t - at[0], a[1] + dz * t - at[1]);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      const a = o[best],
+        b = o[(best + 1) % o.length];
+      return {
+        at,
+        wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+        widthMeters: outwork.widthMeters,
+        wallHeightMeters: style.height,
+        wallThicknessMeters: style.thickness,
+        material: style.material
+      };
+    });
+  const centre: KitPoint = [o.reduce((n, p) => n + p[0], 0) / o.length, o.reduce((n, p) => n + p[1], 0) / o.length];
+  wallPart(
+    kit,
+    { line: o, closed: true, thicknessMeters: style.thickness, heightMeters: style.height, material: style.material },
+    centre,
+    gates
+  );
+  // The barbican's outer gate is a gate tower of its own; the inner passage is the castle's gate behind it.
+  if (outwork.kind === "barbican" && gates[1]) gatePart(kit, gates[1]);
 }
 
 /** A rectangle's centre, length (along its first side), depth and direction. */

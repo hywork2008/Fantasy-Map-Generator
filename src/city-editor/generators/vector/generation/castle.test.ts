@@ -6,10 +6,11 @@ import { defaultGenerationSettings } from "../../generation/settings";
 import { pointInPolygon } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { withPortTargets } from "../../site/siteConfig";
+import { cellHouseCount, cellHouseRing } from "../fabric/pack";
 import { pathIsClosed } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, vectorCastleProfile } from "./castle";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, vectorCastleGlacis, vectorCastleProfile } from "./castle";
 import { fortHousehold, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -278,6 +279,24 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(data.castle?.input.walls.length).toBeGreaterThan(0);
     expect(data.castle?.input.gates).toHaveLength(1);
     expect(data.castle?.input.buildings.length).toBeGreaterThan(0);
+    // On the town wall the castle draws its own curtain on the town side only: the town wall is its field side.
+    expect(data.castle?.input.walls[0].closed).toBe(false);
+    // Its gate's forecourt stands on the castle's own ground, inside its precinct.
+    const precinct = urban.environment!.features[CASTLE_FEATURE_ID].boundary.outer;
+    for (const outwork of data.castle?.input.outworks ?? [])
+      for (const [x, z] of outwork.outline) expect(pointInPolygon([x, -z], precinct)).toBe(true);
+    // Open ground before the castle: no house stands within 12 m of its precinct (20 m of its curtain).
+    const glacis = vectorCastleGlacis(urban);
+    expect(glacis.length).toBeGreaterThan(0);
+    for (const cell of Object.values(urban.fabric?.cells ?? {}))
+      for (let i = 0; i < cellHouseCount(cell); i++) {
+        const ring = cellHouseRing(cell, i),
+          c: [number, number] = [
+            ring.reduce((n, p) => n + p[0], 0) / ring.length,
+            ring.reduce((n, p) => n + p[1], 0) / ring.length
+          ];
+        expect(glacis.some(g => pointInPolygon(c, g.outer) && !g.holes.some(h => pointInPolygon(c, h)))).toBe(false);
+      }
     // The kit draws the castle's own curtain and gate; the town wall keeps its own massing.
     expect(data.structures?.some(s => s.owner === `${CASTLE_FEATURE_ID}:curtain`)).toBe(false);
     expect(data.structures?.some(s => s.owner === "auto-wall")).toBe(true);

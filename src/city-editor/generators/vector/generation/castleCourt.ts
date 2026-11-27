@@ -1,6 +1,7 @@
 import type { Point } from "../../../types/primitives";
 import { type BuildingGeometry, createRotatedRect, type FortressPlan, offsetPolygon } from "../../castleLayoutBuilder";
 import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
+import { offsetRing } from "../geometry/routing";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
 const COURT_WALK_METERS = 2;
@@ -42,9 +43,11 @@ export function fitVectorCastlePlan(
   gatePoint: Point,
   options: { wallWidthMeters: number; artillery?: boolean }
 ): FortressPlan {
+  widenOuterWard(plan, ring);
   const inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
     wall = options.wallWidthMeters / 2 + COURT_WALK_METERS,
     court = safeOffset(inner ?? ring, -wall);
+  flankGate(plan, ring, gatePoint);
   if (options.artillery)
     for (const tower of plan.towers)
       if (
@@ -132,6 +135,81 @@ function addCurtainRanges(plan: FortressPlan, court: Point[], gatePoint: Point, 
       plan.buildings.push({ id: `curtain-range-${++n}`, kind, polygon, roofStyle: "lean_to" });
     }
   }
+}
+
+/**
+ * A concentric castle's outer ward (castle overhaul, 2026-11-27): the style draws its inner curtain 7.5 m inside the
+ * outer, a lane rather than a ward, so the two curtains read as one doubled wall. Concentric castles kept a ward
+ * between them, some 10 m at Harlech to some 18 m at Beaumaris: here 15% of the castle's side, 10 to 20 m.
+ */
+const OUTER_WARD = { share: 0.15, min: 10, max: 20 };
+function widenOuterWard(plan: FortressPlan, ring: Point[]) {
+  const inner = plan.ramparts.find(r => r.kind === "inner_wall");
+  if (!inner || inner.polygon.length !== ring.length) return;
+  const side = Math.sqrt(Math.abs(polygonArea(ring))),
+    ward = Math.min(OUTER_WARD.max, Math.max(OUTER_WARD.min, side * OUTER_WARD.share));
+  let widened: Point[];
+  try {
+    // A true inset: the ward is as wide along every side as at the corners.
+    widened = offsetRing(ring, -ward);
+  } catch {
+    return;
+  }
+  if (Math.sqrt(Math.abs(polygonArea(widened))) < 20) return;
+  const old = inner.polygon;
+  // Its towers and its court go with it; the hall and chapel are fitted into the new court below.
+  for (const tower of plan.towers) {
+    const i = old.findIndex(p => Math.hypot(p[0] - tower.point[0], p[1] - tower.point[1]) < 1e-6);
+    if (i >= 0) tower.point = widened[i];
+  }
+  for (const court of plan.courtyards) if (court.polygon === old) court.polygon = widened;
+  inner.polygon = widened;
+}
+
+/** The castle's gate passage: the CE's castle gate (`buildVectorFeature`). */
+const GATE_WIDTH_METERS = 4.5;
+
+/**
+ * Towers flanking the gate (a twin-drum gatehouse) stand either side of its passage, on the curtain, clear of it: the
+ * style drew them 5.5 m either side of the gate whatever their size, so a 4.8 m drum covered half the passage. A
+ * flanking tower that then meets a corner tower gives way to it (the corner holds the gate's flank).
+ */
+function flankGate(plan: FortressPlan, ring: Point[], gatePoint: Point) {
+  const inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon ?? [],
+    corner = (p: Point) => [...ring, ...inner].some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6),
+    // The curtain's direction at the gate: its nearest side.
+    side = ring
+      .map((a, i) => ({ a, b: ring[(i + 1) % ring.length] }))
+      .sort((p, q) => distanceToSegment(gatePoint, p.a, p.b) - distanceToSegment(gatePoint, q.a, q.b))[0],
+    length = Math.hypot(side.b[0] - side.a[0], side.b[1] - side.a[1]) || 1,
+    along: Point = [(side.b[0] - side.a[0]) / length, (side.b[1] - side.a[1]) / length],
+    flankers = plan.towers.filter(
+      t => !corner(t.point) && !t.polygon && Math.hypot(t.point[0] - gatePoint[0], t.point[1] - gatePoint[1]) < 10
+    );
+  for (const tower of flankers) {
+    const r = tower.radius ?? 3.5,
+      sign = (tower.point[0] - gatePoint[0]) * along[0] + (tower.point[1] - gatePoint[1]) * along[1] >= 0 ? 1 : -1,
+      reach = GATE_WIDTH_METERS / 2 + r + 0.3;
+    tower.point = [gatePoint[0] + along[0] * reach * sign, gatePoint[1] + along[1] * reach * sign];
+  }
+  plan.towers = plan.towers.filter(
+    t =>
+      !flankers.includes(t) ||
+      !plan.towers.some(
+        o =>
+          o !== t &&
+          corner(o.point) &&
+          Math.hypot(o.point[0] - t.point[0], o.point[1] - t.point[1]) < (o.radius ?? 3.5) + (t.radius ?? 3.5)
+      )
+  );
+}
+
+function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    d = dx * dx + dy * dy,
+    t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / d)) : 0;
+  return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
 }
 
 /** The least a motte's foot may shrink to fit a small bailey: still a mound some 16 m across. */

@@ -1500,6 +1500,7 @@ function skeleton(
   if (deferredInner) rebuildRoadGraph(doc);
   timed("connections-and-validation/inner-wall");
   if (doc.regions[CASTLE_SITE_ID]) {
+    const castleSite = doc.regions[CASTLE_SITE_ID];
     doc = raiseVectorCastle(
       doc,
       castleDetached && settings.castle
@@ -1507,6 +1508,9 @@ function skeleton(
         : settings,
       diagnostics
     );
+    // A castle apart that no road reaches is sought elsewhere, or in the town, in the next pass (C7).
+    if (!doc.environment?.features[CASTLE_FEATURE_ID] && castleDetached)
+      throw new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes });
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }

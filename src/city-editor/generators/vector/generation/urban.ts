@@ -25,6 +25,7 @@ import { allVectorWater } from "../geometry/water";
 import { townCircuits, townWallPaths } from "../townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
 import { vectorUrbanStages } from "../validation/urban";
+import { vectorCastleGlacis } from "./castle";
 import { reserveEdgeWorks } from "./edgeWorks";
 import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTanneryRow } from "./facilityLots";
 import { placeFacilitiesOnPlots } from "./facilityPlots";
@@ -349,6 +350,8 @@ function* vectorUrbanSteps(
   doc.site.domain = domain;
   const protectedRegions = [
     ...featureReservations(doc),
+    // The open ground before the castle: no house stands there (castle overhaul, 2026-11-27).
+    ...vectorCastleGlacis(doc),
     ...Object.values(doc.regions)
       .filter(r => r.kind !== "district")
       .map(r => ({ outer: r.outer, holes: r.holes }))

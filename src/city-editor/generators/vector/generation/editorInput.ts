@@ -6,6 +6,7 @@ import { monasteryCountFor, monasteryKindsFor } from "../../aerialLandmarks";
 import { supportsBuildingHeightVariation } from "../../buildingHeightPolicy";
 import { burgageLandFactor } from "../../burgage/profiles";
 import { isCompactV2Fabric } from "../../compactBlocks";
+import { bastionEra } from "../../generation/skeleton/wallShapes";
 import { planPopulation } from "../../populationPlan";
 import { riverSettings } from "../../site/siteConfig";
 import { synthSite } from "../../site/synthSite";
@@ -13,7 +14,7 @@ import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
-import { castleSizeArea, garrisonCastleSize } from "./castle";
+import { castleGlacisWidth, castleSizeArea, garrisonCastleSize } from "./castle";
 import { fortHousehold } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
@@ -105,6 +106,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   if (fort) civicOptions.plaza = false;
   // The fort's castle stands beside the meeting of its roads (`reserveVectorCastle`'s central sites start 0.6 of its
   // side out): the site reaches past its far corner.
+  /** The share of a walled town's castle land that lies inside the town. */
+  const CASTLE_LAND_INSIDE_SHARE = 0.7;
   const castleReach = Math.sqrt(castleM2) * (0.6 + Math.SQRT1_2) + MESHLESS_SITE_RIM_METERS;
   let sides = autoBastions ? vectorBastionCount(seed, 0) : wall.wallSides;
   const wallShare = () => (isVectorWallShape(wall.wall) ? vectorWallAreaShare(seed, wall.wall, sides) : 1),
@@ -359,6 +362,19 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     fitBastions(() => size(0)),
     false
   );
+  // A walled town's castle takes its precinct and the open ground before it from the houses' land (castle overhaul,
+  // 2026-11-27): sized as the castle will be on this radius, most of it inside the town (a castle on the town wall
+  // stands partly outside it).
+  const townCastleM2 = (() => {
+    if (!wall.castle || fort || wall.wall === "none") return 0;
+    const centre = first.site!.center,
+      radius = Math.max(
+        ...first.site!.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))
+      ),
+      side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
+      glacis = castleGlacisWidth(side, bastionEra(period));
+    return (side + 2 * glacis) ** 2 * CASTLE_LAND_INSIDE_SHARE;
+  })();
   const reserved = [
     // Fortress works lie outside the built-up disc and take none of its land.
     ...featureReservations(
@@ -382,13 +398,17 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     houses = monasteryKindsFor(settings.descriptor?.civilization?.faith, period, walled)
       .slice(0, monasteryCountFor(getUrbanDwellings(housed(settings.population.targetPopulation)), period))
       .filter(kind => !(kind === "abbey" && walled)).length;
-  if (!reserved && !castleM2 && !civic.specs.length && !houses) return build(fitBastions(() => size(0, facilityM2)));
+  if (!reserved && !castleM2 && !townCastleM2 && !civic.specs.length && !houses)
+    return build(fitBastions(() => size(0, facilityM2)));
   // The civic centre takes its area from the houses' land, and more: lots stop short of its setbacks and the
   // streets that front it. Its farthest corner must stay inside the rim.
   return build(
     fitBastions(() =>
       Math.max(
-        size(reserved + castleM2 + (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR, facilityM2),
+        size(
+          reserved + castleM2 + townCastleM2 + (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR,
+          facilityM2
+        ),
         civic.radiusMeters + MESHLESS_SITE_RIM_METERS,
         castleReach
       )

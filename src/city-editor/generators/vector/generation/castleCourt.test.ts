@@ -51,4 +51,20 @@ describe("meshless castle works fitted to their curtain (castle overhaul C4)", (
     // The towers of the gate and of the inner ward keep their height.
     expect(towers.some(t => t.kind === "drum_tower")).toBe(true);
   });
+  it("flanks the gate with its towers clear of the passage", () => {
+    const { plan: fitted } = plan(79, "concentric"),
+      gate: [number, number] = [79 / 2, 0];
+    for (const t of fitted.towers) {
+      const along = Math.abs(t.point[0] - gate[0]),
+        across = Math.abs(t.point[1] - gate[1]);
+      // A tower on the curtain beside the gate keeps the 4.5 m passage open.
+      if (across < 1 && along < 12) expect(along).toBeGreaterThanOrEqual(4.5 / 2 + (t.radius ?? 3.5) - 1e-6);
+    }
+  });
+  it("keeps a ward between a concentric castle's two curtains, 15% of its side and 10 to 20 m", () => {
+    const inner = plan(79, "concentric").plan.ramparts.find(r => r.kind === "inner_wall")!.polygon,
+      ward = Math.min(...inner.flatMap(p => [p[0], 79 - p[0], p[1], 79 - p[1]]));
+    expect(ward).toBeGreaterThanOrEqual(11.5);
+    expect(ward).toBeLessThanOrEqual(20);
+  });
 });

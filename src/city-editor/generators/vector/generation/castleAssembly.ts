@@ -1,7 +1,7 @@
 import type { CastleKitInput, KitBuilding, KitPoint, KitTower } from "../../../../buildings/fortresses/castleKit";
 import type { Point } from "../../../types/primitives";
 import type { FortressPlan } from "../../castleLayoutBuilder";
-import { polygonCentroid } from "../../geom";
+import { pointInPolygon, polygonCentroid } from "../../geom";
 
 /** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions. */
 const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {
@@ -12,7 +12,6 @@ const CURTAIN_HEIGHT_METERS = 10;
 const INNER_WALL_RISE_METERS = 3;
 const TOWER_HEIGHT: Record<KitTower["kind"], number> = { drum: 14, square: 14, gun: 9, watch: 10 };
 const BASTION_HEIGHT_METERS = 6;
-const OUTWORK_HEIGHT_METERS = 4;
 const GATE_WIDTH_METERS = 4.5;
 /** A building's height over its foot (the CE's castle pieces use the same). */
 const BUILDING_HEIGHT: Record<string, number> = {
@@ -36,6 +35,10 @@ export interface CastleAssemblyOptions {
   curtainLine?: Point[];
   /** The motte's height when the mound is drawn as a solid; absent where the ground is raised for it. */
   motteHeightMeters?: number;
+  /** The castle's precinct: its outworks keep within it, clear of the town's houses beyond. */
+  precinct?: Point[];
+  /** A point the castle's road runs towards from its gate: the gate's outwork lies along it. */
+  approachTowards?: Point;
   /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
   motteSummitMeters?: number;
 }
@@ -182,9 +185,39 @@ export function castleAssemblyInput(
       material
     }
   ];
-  const outworks = plan.defensiveGates.flatMap(d =>
-    d.polygon && d.kind === "barbican" ? [{ outline: d.polygon.map(g), heightMeters: OUTWORK_HEIGHT_METERS }] : []
-  );
+  // An outwork before the gate (a barbican, a bastioned castle's ravelin): a forecourt walled round from the gate out
+  // along the road, as deep and as wide as the style drew it, with a passage at each end, so the road runs through it.
+  const along = options.approachTowards
+      ? unitTo(gatePoint, options.approachTowards)
+      : unitTo(polygonCentroid(ring), gatePoint),
+    across: Point = [-along[1], along[0]];
+  const outworks: CastleKitInput["outworks"] = plan.defensiveGates.flatMap(d => {
+    if (!d.polygon || d.kind !== "barbican") return [];
+    const reach = Math.max(...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])),
+      half = Math.max(
+        ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
+      ),
+      at = (s: number, t: number): Point => [
+        gatePoint[0] + along[0] * s + across[0] * t,
+        gatePoint[1] + along[1] * s + across[1] * t
+      ];
+    // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
+    let depth = reach;
+    const fits = (s: number) =>
+      !options.precinct ||
+      [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
+    while (depth >= 3 && !fits(depth)) depth -= 0.5;
+    if (depth < 3 || half < 2 || !fits(depth)) return [];
+    return [
+      {
+        kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
+        outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)].map(g),
+        passages: [g(gatePoint), g(at(depth, 0))],
+        widthMeters: GATE_WIDTH_METERS
+      }
+    ];
+  });
+
   return {
     id: options.id,
     inside,
@@ -205,6 +238,20 @@ export function castleAssemblyInput(
         }
       : {})
   };
+}
+
+/** Whether `p` lies inside `ring` and at least `margin` from its edge. */
+function insideBy(p: Point, ring: Point[], margin: number): boolean {
+  if (!pointInPolygon(p, ring)) return false;
+  return ring.every((a, i) => {
+    const q = nearestOnSegment(p, a, ring[(i + 1) % ring.length]);
+    return Math.hypot(q[0] - p[0], q[1] - p[1]) >= margin;
+  });
+}
+
+function unitTo(from: Point, to: Point): Point {
+  const d = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  return [(to[0] - from[0]) / d, (to[1] - from[1]) / d];
 }
 
 function nearestOnSegment(p: Point, a: Point, b: Point): Point {
