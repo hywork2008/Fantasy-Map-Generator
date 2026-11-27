@@ -2,7 +2,7 @@
  * Urban and rural household money by Market and channel (docs/plan/unsold-harvest-household-store.md §4): every
  * credit and debit of a Burg's household wallet, classified by the module that made it, summed per
  * Market and year, with the change in wallets and the part not seen by the hook (direct writes).
- * Read-only apart from the audit hook. Usage: auditUrbanMoneyFlows.mts <archive.fmg> <output.json> [months]
+ * Read-only apart from the audit hook. Market settings from FMG_SETTINGS (JSON). Usage: auditUrbanMoneyFlows.mts <archive.fmg> <output.json> [months]
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,6 +10,7 @@ import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getHouseholdWealth, setHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/burgMarketLedgers";
 import { setRuralHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/householdWealth";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
+import { setMarketSettings } from "../src/simulation/marketSettings";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
 const [input, output, length = "84"] = process.argv.slice(2);
@@ -66,7 +67,11 @@ function urbanPeople(): Record<number, number> {
 
 try {
   await host.loadArchive(new Uint8Array(bytes));
+  // Market settings from the JSON in FMG_SETTINGS, as the other measurement scripts take them.
+  const settings = JSON.parse(process.env.FMG_SETTINGS ?? "{}");
+  setMarketSettings(settings);
   await host.prepare();
+  setMarketSettings(settings);
   applyConflictAutonomyFromEnv();
   let start = wallets();
   setHouseholdWealthFlowObserver((burgId, amount) => {

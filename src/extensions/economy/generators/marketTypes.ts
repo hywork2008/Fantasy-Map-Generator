@@ -574,6 +574,14 @@ export interface FoodLedger {
    * free for the purse's ordinary spending after twelve months.
    */
   parishAlms?: number[];
+  /**
+   * Grain in this market's granary still owned by other markets' merchants, by their market id
+   * (`grainTradeFinance` "consign", docs/plan/grain-price-integration.md §10.10): units, paid to that
+   * market's treasury as this market's people buy grain.
+   */
+  consignedGrain?: Record<string, number>;
+  /** What the consigning merchants were paid from this month's grain sales (§10.10). */
+  consignedGrainPaid?: number;
   /** Alms set aside since the last monthly settlement, added to the month's slot then. */
   parishAlmsPending?: number;
   /** The settlement month whose slot `parishAlms` last opened. */

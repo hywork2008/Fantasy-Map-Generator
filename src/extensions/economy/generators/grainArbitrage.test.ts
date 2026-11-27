@@ -82,6 +82,7 @@ describe("settleGrainArbitrage", () => {
     vi.mocked(getGoods).mockReturnValue([grain, staple]);
     vi.mocked(getMarkets).mockReturnValue([cheap, dear]);
     states(1, 2);
+    setMarketSettings({ grainTradeFinance: "merchants" });
   });
   afterEach(() => {
     setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
@@ -145,6 +146,22 @@ describe("settleGrainArbitrage", () => {
     delete dear.foodLedger!.grainSalesByMonth;
     dear.marketTreasury!.tradePayables = {};
     expect(settleGrainArbitrage(context)).toHaveLength(0);
+  });
+
+  it("leaves the grain on consignment in the buyer's granary, up to months of its sales, moving no money", () => {
+    setMarketSettings({ grainTradeFinance: "consign" });
+    dear.marketTreasury!.balance = 0;
+    dear.foodLedger!.grainSalesByMonth = [...new Array(11).fill(-1), 40];
+    const cash = cheap.marketTreasury!.balance;
+
+    const [flow] = settleGrainArbitrage(context);
+
+    const held = dear.foodLedger!.consignedGrain?.[cheap.i] ?? 0;
+    expect(held).toBeCloseTo(flow.delivered, 1);
+    expect(held * forecastStaplePrice(dear.foodLedger!, 0)!).toBeLessThanOrEqual(3 * 40 + 1);
+    expect(dear.marketTreasury!.balance).toBe(0);
+    expect(dear.marketTreasury!.tradePayables).toBeUndefined();
+    expect(cheap.marketTreasury!.balance).toBe(cash);
   });
 
   it("stops selling abroad from a state in dearth, but not within it", () => {

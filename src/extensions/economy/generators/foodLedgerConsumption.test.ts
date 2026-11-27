@@ -471,6 +471,33 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(on.urbanSupplied).toBeGreaterThan(off.urbanSupplied);
   });
 
+  it("pays the consigning merchants their grain's share of what the town paid for grain", () => {
+    const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    vi.mocked(getGoods).mockReturnValue([stapleGood]);
+    vi.mocked(getSimulationMonth).mockReturnValue(4);
+    mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
+    const lender = { i: 2, goods: {}, marketTreasury: { balance: 0, ruralGrainPayable: 0 } } as unknown as Market;
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: {},
+      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      foodLedger: makeLedger({ foodStockAge0: 1000, consignedGrain: { 2: 250 } })
+    } as Market;
+    setMarket(market);
+    vi.mocked(getMarkets).mockReturnValue([market, lender]);
+
+    settleMonthlyFoodConsumption();
+
+    const c = market.foodLedger!.monthlyConsumption!;
+    const revenue = c.urbanPaid + c.lodgerPaid + c.ruralPaid;
+    expect(revenue).toBeGreaterThan(0);
+    expect(lender.marketTreasury!.balance).toBeCloseTo(revenue / 4, 1);
+    expect(market.foodLedger!.consignedGrainPaid).toBeCloseTo(revenue / 4, 1);
+    expect(market.foodLedger!.consignedGrain?.[2]).toBeLessThan(250);
+  });
+
   it("follows King's law below the needed stock and stays at base price when stock matches it", () => {
     expect(getStaplePriceMultiplier(1)).toBeCloseTo(1, 5);
     expect(getStaplePriceMultiplier(0.9)).toBeCloseTo(1.3, 5);

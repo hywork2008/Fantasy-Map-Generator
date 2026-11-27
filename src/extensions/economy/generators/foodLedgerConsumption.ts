@@ -436,7 +436,14 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     // Every draw above fed households: the burgs' own reserves, the towns, lodgers and farm families.
     recordAnnualGranaryDraw(market, granaryBefore, granaryStock(ledger), "householdFood");
 
-    settleUrbanRevenue(market, urbanRevenue);
+    const sumStock = (stock: Record<number, number>) => Object.values(stock).reduce((sum, v) => sum + v, 0);
+    const merchantsPaid = payConsignedGrain(
+      market,
+      sumStock(granaryBefore),
+      sumStock(granaryStock(ledger)),
+      urbanRevenue
+    );
+    settleUrbanRevenue(market, rn(urbanRevenue - merchantsPaid, 2));
     const sales = ledger.grainSalesByMonth?.length === 12 ? ledger.grainSalesByMonth : new Array(12).fill(-1);
     sales[(((settlementMonth - 1) % 12) + 12) % 12] = rn(urbanRevenue, 2);
     ledger.grainSalesByMonth = sales;
@@ -569,6 +576,42 @@ function getTownReliefPrice(ledger: FoodLedger, retailPrice: number): number {
   const base = ledger.staplePriceTerms?.base;
   if (grainTownRelief !== "councils" || !(base && base > 0)) return retailPrice;
   return Math.min(retailPrice, base * grainReliefPriceMultiple);
+}
+
+/**
+ * Pays the merchants whose grain lies on consignment in this market (`grainTradeFinance` "consign",
+ * docs/plan/grain-price-integration.md §10.10): the month's household draw comes from the whole
+ * granary, so their grain's share of the stock before it is their share of what was sold and of what
+ * its buyers paid. Their units fall by what was sold of them, and never above the granary. Returns
+ * what was paid; it goes to each consigning market's treasury.
+ */
+function payConsignedGrain(market: Market, stockBefore: number, stockAfter: number, revenue: number): number {
+  const ledger = market.foodLedger;
+  const consigned = ledger?.consignedGrain;
+  if (!ledger || !consigned) return 0;
+  const ids = Object.keys(consigned).sort((a, b) => Number(a) - Number(b));
+  const total = ids.reduce((sum, id) => sum + Math.max(0, consigned[id]), 0);
+  const share = stockBefore > 0 ? Math.min(1, total / stockBefore) : 0;
+  const sold = Math.max(0, stockBefore - stockAfter) * share;
+  const toPay = Math.max(0, revenue) * share;
+  // What is left of their grain cannot be more than the granary holds after the month.
+  const left = Math.min(Math.max(0, total - sold), Math.max(0, stockAfter));
+  let paid = 0;
+  for (const id of ids) {
+    const part = total > 0 ? Math.max(0, consigned[id]) / total : 0;
+    const amount = rn(toPay * part, 2);
+    const creditor = getMarkets().find(m => m.i === Number(id))?.marketTreasury;
+    if (creditor && amount > 0) {
+      creditor.balance = rn(creditor.balance + amount, 2);
+      paid += amount;
+    }
+    const units = rn(left * part, 2);
+    if (units > 0.01) consigned[id] = units;
+    else delete consigned[id];
+  }
+  if (!Object.keys(consigned).length) delete ledger.consignedGrain;
+  ledger.consignedGrainPaid = rn(paid, 2);
+  return rn(paid, 2);
 }
 
 function settleUrbanRevenue(market: Market, revenue: number): void {

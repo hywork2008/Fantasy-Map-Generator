@@ -228,11 +228,13 @@ export const GRAIN_DEARTH_EMBARGO_MODES = ["on", "off"] as const;
 export type GrainDearthEmbargoMode = (typeof GRAIN_DEARTH_EMBARGO_MODES)[number];
 /** Whether great houses carry staple grain to and from markets centred on tiny villages (grain-price-integration.md §10). */
 /**
- * Who finances merchant grain shipments (grain-price-integration.md §10.4): `merchants` — the exporting
- * market's merchants carry it on their own money and give the buyer credit; `buyer` — only the
- * buyer's room for inter-market cargo, as for other goods.
+ * Who finances merchant grain shipments: `consign` — the exporting market's merchants keep the grain
+ * they carry as their own in the buying market's granary and are paid only as its people buy it
+ * (grain-price-integration.md §10.10); `merchants` — the buying market's treasury pays on arrival, the
+ * exporting merchants lending what it cannot (§10.4); `buyer` — only the buyer's room for inter-market
+ * cargo, as for other goods.
  */
-export const GRAIN_TRADE_FINANCE_MODES = ["merchants", "buyer"] as const;
+export const GRAIN_TRADE_FINANCE_MODES = ["consign", "merchants", "buyer"] as const;
 export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
 /**
  * How a market repays merchant grain shipments (grain-price-integration.md §10.6): `shared` — its grain
@@ -632,7 +634,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainArbitrage: "merchants",
   grainDearthEmbargo: "on",
   grainVillageLimit: "exempt",
-  grainTradeFinance: "merchants",
+  grainTradeFinance: "consign",
   grainDebtRepayment: "shared",
   grainTownRelief: "off",
   grainChurchAlms: "parish",

@@ -93,6 +93,23 @@ function isDearthEmbargoed(exporter: Market, importer: Market): boolean {
  * `months` of its average monthly grain sales (`grainMerchantCreditBasis` "sales", §10.8), or of its
  * grain need at its price ("need", the earlier rule, §10.4).
  */
+/** Units of other markets' merchants' grain a market holds on consignment (§10.10). */
+export function getConsignedGrainTotal(ledger: FoodLedger): number {
+  return Object.values(ledger.consignedGrain ?? {}).reduce((sum, v) => sum + Math.max(0, v), 0);
+}
+
+/**
+ * How much more grain, in value, the merchants leave on consignment in a buying market: `months` of
+ * its average monthly grain sales, less the value of what they already hold there (§10.10).
+ */
+function consignmentRoom(importer: Market, importerPrice: number, months: number): number {
+  const ledger = importer.foodLedger;
+  if (!ledger) return 0;
+  const seen = (ledger.grainSalesByMonth ?? []).filter(value => value >= 0);
+  const monthly = seen.length ? seen.reduce((sum, value) => sum + value, 0) / seen.length : 0;
+  return Math.max(0, months * monthly - getConsignedGrainTotal(ledger) * importerPrice);
+}
+
 function merchantGrainCredit(importer: Market, importerPrice: number, months: number): number {
   const owed = Object.values(importer.marketTreasury?.tradePayables ?? {}).reduce((sum, v) => sum + Math.max(0, v), 0);
   if (getMarketSettings().grainMerchantCreditBasis === "need") {
@@ -118,6 +135,7 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
   const room = context.purchaseRoom();
   const { grainTradeFinance, grainMerchantCreditMonths } = getMarketSettings();
   const merchantFinance = grainTradeFinance === "merchants";
+  const consign = grainTradeFinance === "consign";
   // With merchant finance, the cash the exporting market's merchants can still lend this month.
   const lenderCash = new Map<number, number>();
   const grainCredit = new Map<number, number>();
@@ -153,14 +171,18 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
       price(importer, units * share) * share - price(exporter, -units) - quote.costPerUnit;
     const exporterPrice = price(exporter, 0);
     const landed = exporterPrice + quote.costPerUnit;
-    const buyerRoom = Math.max(0, room.get(importer.i) ?? 0);
+    const buyerRoom = consign
+      ? consignmentRoom(importer, price(importer, 0), grainMerchantCreditMonths)
+      : Math.max(0, room.get(importer.i) ?? 0);
     if (merchantFinance && !grainCredit.has(importer.i))
       grainCredit.set(importer.i, merchantGrainCredit(importer, price(importer, 0), grainMerchantCreditMonths));
     if (merchantFinance && !lenderCash.has(exporter.i))
       lenderCash.set(exporter.i, Math.max(0, exporter.marketTreasury?.balance ?? 0));
     const lent = merchantFinance ? Math.min(grainCredit.get(importer.i) ?? 0, lenderCash.get(exporter.i) ?? 0) : 0;
-    const purse = buyerRoom + lent;
-    const most = Math.min(sellableGrain(from), landed > 0 ? purse / landed : 0);
+    const purse = Math.max(0, buyerRoom) + lent;
+    // On consignment the room is the value of the grain left there at the buyer's price (§10.10).
+    const unitValue = consign ? price(importer, 0) * share : landed;
+    const most = Math.min(sellableGrain(from), unitValue > 0 ? purse / unitValue : 0);
     if (most < MIN_SHIPMENT_UNITS || gapAfter(MIN_SHIPMENT_UNITS) <= 0) continue;
     let low = MIN_SHIPMENT_UNITS;
     let high = most;
@@ -175,13 +197,19 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
     const loaded = drawn.units;
     if (!(loaded > 0)) continue;
     const delivered = loaded * share;
-    // The importer pays the landed cost; the exporting market keeps the freight and tolls for its
-    // carters and towns, so no money leaves the map (a first stage, §9.3). What its cash does not
-    // cover it owes the exporter on account, repaid with the other trade debts.
+    // On consignment the grain stays the exporting merchants' own in the buyer's granary, and no money
+    // moves until its people buy it (§10.10). Otherwise the importer pays the landed cost; the
+    // exporting market keeps the freight and tolls for its carters and towns, so no money leaves the
+    // map (a first stage, §9.3). What its cash does not cover it owes the exporter on account, repaid
+    // with the other trade debts.
     const payment = Math.min(rn(loaded * landed, 2), purse);
+    if (consign) {
+      to.consignedGrain ??= {};
+      to.consignedGrain[exporter.i] = rn((to.consignedGrain[exporter.i] ?? 0) + delivered, 2);
+    }
     // The buyer's own room is used first, then the grain merchants' credit.
     const fromRoom = Math.min(payment, buyerRoom);
-    room.set(importer.i, buyerRoom - fromRoom);
+    if (!consign) room.set(importer.i, buyerRoom - fromRoom);
     const onCredit = payment - fromRoom;
     if (onCredit > 0) {
       grainCredit.set(importer.i, Math.max(0, (grainCredit.get(importer.i) ?? 0) - onCredit));
@@ -189,7 +217,7 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
     }
     const buyer = importer.marketTreasury;
     const seller = exporter.marketTreasury;
-    if (buyer && seller) {
+    if (buyer && seller && !consign) {
       const paid = rn(Math.min(payment, Math.max(0, buyer.balance)), 2);
       buyer.balance = rn(buyer.balance - paid, 2);
       seller.balance = rn(seller.balance + paid, 2);
