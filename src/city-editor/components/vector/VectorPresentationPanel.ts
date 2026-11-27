@@ -15,7 +15,7 @@ import type { VectorStage } from "../../types/vector/urban";
 /** The 2D map's north-up view, read from its SVG viewBox (plan +y is SVG -y). */
 function readPlanView(map: HTMLElement): VectorPlanView | null {
   const box = map.querySelector<SVGSVGElement>(".ce-vector-svg")?.getAttribute("viewBox")?.split(/\s+/).map(Number);
-  if (!box || box.length !== 4 || !box.every(Number.isFinite) || !(box[2] > 0 && box[3] > 0)) return null;
+  if (box?.length !== 4 || !box.every(Number.isFinite) || !(box[2] > 0 && box[3] > 0)) return null;
   return {
     center: [box[0] + box[2] / 2, -(box[1] + box[3] / 2)],
     halfView: Math.max(box[2], box[3]) / 2

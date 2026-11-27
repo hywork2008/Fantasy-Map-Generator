@@ -115,7 +115,7 @@ export function mountVector3d(
     controls.update();
   };
   const initialPlan =
-    view.planView && view.planView.center.every(Number.isFinite) && view.planView.halfView > 0
+    view.planView?.center.every(Number.isFinite) && view.planView.halfView > 0
       ? view.planView
       : { center: data.center, halfView: data.extentMeters / 2 };
   {

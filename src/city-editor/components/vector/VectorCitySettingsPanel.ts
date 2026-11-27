@@ -113,7 +113,10 @@ export function createVectorCitySettingsPanel(
   const auto = (value: string) => (value === "auto" || value === "" ? text("auto") : value);
   const linked = () => !!s().descriptor;
   const controls: { element: HTMLElement; sync: () => void }[] = [];
-  const add = (c: { element: HTMLElement; sync: () => void }) => (controls.push(c), c);
+  const add = (c: { element: HTMLElement; sync: () => void }) => {
+    controls.push(c);
+    return c;
+  };
 
   add(
     select(

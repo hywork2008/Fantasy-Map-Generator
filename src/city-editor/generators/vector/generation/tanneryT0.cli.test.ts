@@ -281,7 +281,10 @@ it.runIf(!!output)(
           outsideCells: Object.values(doc.fabric?.cells ?? {}).filter(c => !c.inside).length,
           tanneryUnplaced: (doc.urban!.report.unplacedFacilities ?? [])
             .filter(u => u.id.includes(":tanning:"))
-            .reduce((m: Record<string, number>, u) => ({ ...m, [u.reason]: (m[u.reason] ?? 0) + 1 }), {}),
+            .reduce((m: Record<string, number>, u) => {
+              m[u.reason] = (m[u.reason] ?? 0) + 1;
+              return m;
+            }, {}),
           tanneries: per.length,
           bankRow: per.filter(r => r.portGap <= 3.5).length,
           bankRowBackToWater: per.filter(r => r.portGap <= 3.5 && r.backCos >= Math.SQRT1_2).length,
