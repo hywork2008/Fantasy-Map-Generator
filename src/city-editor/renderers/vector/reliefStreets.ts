@@ -612,10 +612,13 @@ export function vectorStreetSurface(
     if (notch) return { z: notch.level(p), kind: "square" };
     const square = squareAt(p);
     if (square !== null) return { z: square, kind: "square" };
-    const junction = junctionAt(p, 0);
-    if (junction !== null) return { z: junction, kind: "junction" };
     const hit = nearest(p, 0.05);
-    if (hit) return runHeight(hit.run, hit.k, hit.t, hit.offset, footway);
+    if (hit) {
+      // A junction's disc sets the level where streets meet; it is no ground of its own past their edges.
+      const junction = junctionAt(p, 0);
+      if (junction !== null) return { z: junction, kind: "junction" };
+      return runHeight(hit.run, hit.k, hit.t, hit.offset, footway);
+    }
     const highway = highwayAt(p);
     return highway === null ? null : { z: highway, kind: "highway" };
   };
@@ -751,8 +754,6 @@ export function vectorStreetSurface(
       const parted = (p: Point, z: number) => !onRoad(p) && !covered(p) && Math.abs(ground(p) - z) >= EASE_MAX_METERS;
       for (const run of runs)
         for (let k = 0; k < run.points.length - 1; k++) {
-          const mid = (run.s[k] + run.s[k + 1]) / 2;
-          if (run.covered.some(([a, b]) => mid >= a && mid <= b)) continue;
           for (const side of [1, -1]) {
             const edge = (i: number): Point => [
                 run.points[i][0] + run.normals[i][0] * run.half * side,
@@ -760,8 +761,9 @@ export function vectorStreetSurface(
               ],
               p = edge(k),
               q = edge(k + 1),
-              zp = runHeight(run, k, 0, run.half * side, true).z,
-              zq = runHeight(run, k + 1, 0, run.half * side, true).z,
+              // Within a junction the edge stands at the junction's level.
+              zp = surface(p, true)?.z ?? runHeight(run, k, 0, run.half * side, true).z,
+              zq = surface(q, true)?.z ?? runHeight(run, k + 1, 0, run.half * side, true).z,
               op = outside(p, run.normals[k], side),
               oq = outside(q, run.normals[k + 1], side);
             if (!parted(op, zp) && !parted(oq, zq)) continue;
@@ -770,23 +772,6 @@ export function vectorStreetSurface(
               footway = run.footway[k] === side;
             push(footway ? "footway" : gp > zp ? "cut" : "retaining", p, q, zp, zq, gp, gq);
           }
-        }
-      for (const j of junctions)
-        for (let a = 0; a < 16; a++) {
-          const at = (i: number): Point => [
-              j.center[0] + Math.cos((i * Math.PI) / 8) * j.radius,
-              j.center[1] + Math.sin((i * Math.PI) / 8) * j.radius
-            ],
-            p = at(a),
-            q = at(a + 1),
-            out = (x: Point): Point => [
-              j.center[0] + ((x[0] - j.center[0]) * (j.radius + 0.3)) / j.radius,
-              j.center[1] + ((x[1] - j.center[1]) * (j.radius + 0.3)) / j.radius
-            ];
-          const zp = junctionLevel(p, j),
-            zq = junctionLevel(q, j);
-          if (!parted(out(p), zp) && !parted(out(q), zq)) continue;
-          push("junction", p, q, zp, zq, ground(out(p)), ground(out(q)));
         }
       for (const square of squares) {
         const ring = square.ring,
