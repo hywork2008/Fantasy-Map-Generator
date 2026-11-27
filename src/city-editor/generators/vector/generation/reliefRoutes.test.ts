@@ -51,4 +51,22 @@ describe("approach roads wind up relief too steep for carts (natural relief §6.
       )
     ).toBeUndefined();
   });
+
+  it("leaves from a nearby start where the way is easier: down the valley, not across its side", () => {
+    // A valley along y = 120 with 80% sides: the drawn start stands 96 m up its side, the other on its floor.
+    const heightAt = (p: [number, number]) => 0.8 * Math.abs(p[1] - 120),
+      route = gradedRoute(
+        [-300, 0],
+        [300, 120],
+        heightAt as never,
+        () => false,
+        () => false,
+        400,
+        CART_GRADE,
+        8,
+        [{ point: [-300, 120], cost: 60 }]
+      )!;
+    expect(route[0]).toEqual([-300, 120]);
+    expect(route.at(-1)).toEqual([300, 120]);
+  });
 });

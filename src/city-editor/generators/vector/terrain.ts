@@ -38,6 +38,13 @@ export function vectorTerrain(doc: VectorCityDocument) {
   }
   return terrain;
 }
+/**
+ * The finished ground (natural relief and rivers' valleys) of a document still being built, not cached: its rivers and
+ * relief may change before `vectorTerrain` is asked.
+ */
+export function vectorGroundNow(doc: VectorCityDocument): (p: Point) => number {
+  return buildTerrain(doc).heightAt;
+}
 function buildTerrain(doc: VectorCityDocument) {
   const relief = doc.environment?.relief;
   // The natural relief is the ground of a generated city; Freeform's ledger the ground of a hand-graded one.

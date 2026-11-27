@@ -34,9 +34,15 @@ export function projectTerrainGeometry(
       const ha = sample(a[0], a[2]),
         hb = sample(b[0], b[2]),
         hc = sample(c[0], c[2]),
-        drop = Math.max(ha, hb, hc) - Math.min(ha, hb, hc);
+        // How far the ground leaves the flat triangle at its edges' midpoints: a cut or retaining edge crossing the
+        // triangle bends it by half its height there, a plain slope (however steep) not at all.
+        bend = Math.max(
+          Math.abs(sample((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) - (ha + hb) / 2),
+          Math.abs(sample((b[0] + c[0]) / 2, (b[2] + c[2]) / 2) - (hb + hc) / 2),
+          Math.abs(sample((c[0] + a[0]) / 2, (c[2] + a[2]) / 2) - (hc + ha) / 2)
+        );
       // Refine triangles straddling a cut or retaining edge so a coarse chord does not drape over levelled buildings.
-      if (longest <= minCutSpacing || drop <= 0.4) {
+      if (longest <= minCutSpacing || bend <= 0.2) {
         out.push(a[0], a[1] + ha, a[2], b[0], b[1] + hb, b[2], c[0], c[1] + hc, c[2]);
         return;
       }

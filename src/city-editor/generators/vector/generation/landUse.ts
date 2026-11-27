@@ -13,6 +13,7 @@ import { townWallPaths } from "../townWalls";
 import { unpinched, vectorCountryside, vectorForestSettings, vectorLandscapeClimate, vectorTreesGrow } from "./forest";
 import { vectorFurlongs } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
+import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
 
 /** Pieces smaller than this are slivers between the zones, left to the wild ground. */
 const MIN_ZONE_M2 = 400;
@@ -119,6 +120,12 @@ function reach(lines: { points: Point[]; closed?: boolean }[], r: number, base: 
   return discs.length || base.length ? regionBoolean([...base, ...discs], [], "union") : [];
 }
 
+/** Boolean operations can leave a vertex a few micrometres past the frame's edge; the saved zones keep within it. */
+const inFrame = (regions: VectorPolygon[], half: number): VectorPolygon[] => {
+  const clamp = (p: Point): Point => [Math.max(-half, Math.min(half, p[0])), Math.max(-half, Math.min(half, p[1]))];
+  return regions.map(r => ({ outer: r.outer.map(clamp), holes: r.holes.map(h => h.map(clamp)) }));
+};
+
 const clean = (regions: VectorPolygon[]) =>
   regions
     .flatMap(unpinched)
@@ -165,12 +172,16 @@ export function raiseVectorLandUse(
       .filter(p => p.role === "river" && p.id !== "town-moat")
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
     zones = new Map<VectorLandUseKind, VectorPolygon[]>();
+  // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).
+  const slope = vectorGroundSlope(doc),
+    [unploughed, ungrazed] = slope ? steepGround(slope, countryside, [ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE]) : [[], []],
+    steepFor: Partial<Record<VectorLandUseKind, VectorPolygon[]>> = { arable: unploughed, pasture: ungrazed };
   let taken: VectorPolygon[] = [];
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
     if (!ground.length) return;
-    const regions = clean(
-      regionBoolean(regionBoolean(open, ground, "intersection"), taken, "difference").filter(x => x.outer.length >= 3)
-    );
+    const steep = steepFor[kind] ?? [],
+      kept = regionBoolean(open, ground, "intersection"),
+      regions = clean(regionBoolean(kept, [...taken, ...steep], "difference").filter(x => x.outer.length >= 3));
     if (!regions.length) return;
     zones.set(kind, [...(zones.get(kind) ?? []), ...regions]);
     taken = regionBoolean([...taken, ...regions], [], "union");
@@ -187,6 +198,8 @@ export function raiseVectorLandUse(
   const wild = clean(regionBoolean(countryside, taken, "difference"));
   if (wild.length) zones.set("wild", wild);
   if (!zones.size) return doc;
+  const half = doc.frame.extentMeters / 2;
+  for (const [kind, regions] of zones) zones.set(kind, inFrame(regions, half));
   const landUse: VectorLandUse = {
     version: 1,
     landClass,
@@ -205,7 +218,8 @@ export function raiseVectorLandUse(
           doc.recipe.seed,
           townCentre(doc),
           // The dry south kept the two-field course (corn and fallow); elsewhere three fields.
-          landClass === "steppe" || landClass === "desert" ? 2 : 3
+          landClass === "steppe" || landClass === "desert" ? 2 : 3,
+          slope
         );
   if (furlongs.length) landUse.furlongs = furlongs;
   const next: VectorCityDocument = {

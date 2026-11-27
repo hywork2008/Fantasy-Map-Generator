@@ -7,7 +7,7 @@ import { containsRegion } from "../geometry/regions";
 import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
-import { reliefHeightFunction } from "../relief";
+import { vectorGroundNow } from "../terrain";
 
 /**
  * Approach roads on natural relief (docs/plan/ce-meshless-natural-relief.md §6.3): a road climbing more steeply than a
@@ -20,6 +20,8 @@ export const CART_GRADE = 0.1;
 /** A straight approach steeper than this somewhere along it is re-laid. */
 const REROUTE_GRADE = CART_GRADE * 1.15;
 const STEP_METERS = 6;
+/** The widest margin a later step keeps off a road's sides (bastions' and reservations' clearances). */
+const ROAD_SIDE_MARGIN_METERS = 3;
 /** Heading changes a step may take: up to 90° either way. */
 const TURNS = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
 /** A bend's step may climb this many times the cart grade: the hairpin, levelled out by its retaining walls. */
@@ -45,6 +47,69 @@ const MOVES: Point[] = [
   [1, -1],
   [2, -1]
 ];
+
+/** Bins of the rivers' segments: a lattice step is tested only against the segments near it. */
+const RIVER_BIN_METERS = 32;
+
+/** The bins a segment's bounding box covers. */
+function binsOf(a: Point, b: Point): string[] {
+  const keys: string[] = [],
+    x1 = Math.floor(Math.max(a[0], b[0]) / RIVER_BIN_METERS),
+    y1 = Math.floor(Math.max(a[1], b[1]) / RIVER_BIN_METERS);
+  for (let x = Math.floor(Math.min(a[0], b[0]) / RIVER_BIN_METERS); x <= x1; x++)
+    for (let y = Math.floor(Math.min(a[1], b[1]) / RIVER_BIN_METERS); y <= y1; y++) keys.push(`${x},${y}`);
+  return keys;
+}
+
+/** Whether a straight step crosses one of the rivers' lines; bins keep each test to the segments near the step. */
+function riverCrossing(rivers: Point[][]): (a: Point, b: Point) => boolean {
+  const bins = new Map<string, [Point, Point][]>();
+  for (const line of rivers)
+    for (let k = 1; k < line.length; k++)
+      for (const key of binsOf(line[k - 1], line[k])) {
+        const list = bins.get(key) ?? [];
+        list.push([line[k - 1], line[k]]);
+        bins.set(key, list);
+      }
+  return (a, b) => binsOf(a, b).some(key => bins.get(key)?.some(([c, d]) => segmentsIntersect(a, b, c, d)));
+}
+
+/**
+ * A standalone town's approach leaves its map anywhere along the frame's edge near where its site drew it: the road
+ * takes the easy way down the hill, as up a valley, rather than the line the site happened to draw (P8h).
+ */
+const EDGE_SLIDE_METERS = 220;
+/** What each metre the road's end moves along the edge costs, in metres of road: the drawn end is kept when it is as good. */
+const EDGE_SLIDE_COST = 0.5;
+
+/** Points along the frame's edge within EDGE_SLIDE_METERS of `end`, when `end` lies on that edge. */
+function edgeStarts(end: Point, half: number, step: number): { point: Point; cost: number }[] {
+  const on = Math.abs(Math.abs(end[0]) - half) < 1 || Math.abs(Math.abs(end[1]) - half) < 1;
+  if (!on) return [];
+  // The edge as one loop, measured anticlockwise from the south-west corner.
+  const side = 2 * half,
+    loop = 4 * side,
+    along = (p: Point) =>
+      Math.abs(p[1] + half) < 1
+        ? p[0] + half
+        : Math.abs(p[0] - half) < 1
+          ? side + p[1] + half
+          : Math.abs(p[1] - half) < 1
+            ? 2 * side + half - p[0]
+            : 3 * side + half - p[1],
+    pointAt = (t: number): Point => {
+      const u = ((t % loop) + loop) % loop;
+      if (u < side) return [-half + u, -half];
+      if (u < 2 * side) return [half, -half + u - side];
+      if (u < 3 * side) return [half - (u - 2 * side), half];
+      return [-half, half - (u - 3 * side)];
+    },
+    t0 = along(end),
+    out: { point: Point; cost: number }[] = [];
+  for (let d = step; d <= EDGE_SLIDE_METERS; d += step)
+    for (const t of [t0 - d, t0 + d]) out.push({ point: pointAt(t), cost: d * EDGE_SLIDE_COST });
+  return out;
+}
 
 /** Steepest grade between 6 m stations along a line. */
 function steepest(line: Point[], heightAt: (p: Point) => number): number {
@@ -112,7 +177,9 @@ export function gradedRoute(
   crosses: (a: Point, b: Point) => boolean,
   half: number,
   limit = CART_GRADE,
-  CELL_METERS = 8
+  CELL_METERS = 8,
+  /** Other places the road may start from instead of `from`, each at a cost in metres of road. */
+  starts: readonly { point: Point; cost: number }[] = []
 ): Point[] | undefined {
   const n = Math.floor((2 * half) / CELL_METERS) + 1,
     origin = -half,
@@ -130,10 +197,16 @@ export function gradedRoute(
       heights[index(x, y)] = heightAt(p);
       walls[index(x, y)] = blocked(p) ? 1 : 0;
     }
-  const [sx, sy] = cellOf(from),
-    [tx, ty] = cellOf(to),
-    goal = index(tx, ty);
-  walls[index(sx, sy)] = 0;
+  const [tx, ty] = cellOf(to),
+    goal = index(tx, ty),
+    origins = new Map<number, { point: Point; cost: number }>();
+  for (const start of [{ point: from, cost: 0 }, ...starts]) {
+    const [x, y] = cellOf(start.point),
+      cell = index(x, y);
+    if (cell === index(...cellOf(from))) walls[cell] = 0;
+    else if (walls[cell]) continue;
+    if ((origins.get(cell)?.cost ?? Number.POSITIVE_INFINITY) > start.cost) origins.set(cell, start);
+  }
   walls[goal] = 0;
   // A state is a cell and the heading it was entered by; each step turns at most 90°, so a hairpin is two right-angle
   // bends a lattice step apart, with room between its legs for the road's width.
@@ -143,11 +216,12 @@ export function gradedRoute(
     done = new Uint8Array(n * n * H),
     heap = new Heap(),
     guess = (x: number, y: number) => Math.hypot(x - tx, y - ty) * CELL_METERS;
-  for (let h = 0; h < H; h++) {
-    const state = index(sx, sy) * H + h;
-    cost[state] = 0;
-    heap.push(state, guess(sx, sy));
-  }
+  for (const [cell, start] of origins)
+    for (let h = 0; h < H; h++) {
+      const state = cell * H + h;
+      cost[state] = start.cost;
+      heap.push(state, start.cost + guess(cell % n, Math.floor(cell / n)));
+    }
   let reached = -1;
   for (let current = heap.pop(); current !== undefined; current = heap.pop()) {
     if (done[current]) continue;
@@ -196,7 +270,9 @@ export function gradedRoute(
     cells.push(pointOf(cell % n, Math.floor(cell / n)));
   }
   cells.reverse();
-  cells[0] = from;
+  let first = reached;
+  while (previous[first] !== -1) first = previous[first];
+  cells[0] = origins.get(Math.floor(first / H))!.point;
   cells[cells.length - 1] = to;
   return cells;
 }
@@ -249,13 +325,13 @@ export function rerouteApproachesOnRelief(
   const relief = doc.environment?.relief,
     site = doc.site;
   if (!relief || !site) return [];
-  const heightAt = reliefHeightFunction(relief),
+  // The finished ground: a river's valley, cut deep through a high dome, is the low way out of the town (P8h).
+  const heightAt = vectorGroundNow(doc),
     water = allVectorWater(doc),
     rivers = Object.values(doc.paths)
       .filter(p => p.role === "river")
       .map(p => samplePath(p).map(s => s.point)),
-    crosses = (a: Point, b: Point) =>
-      rivers.some(line => line.slice(1).some((q, k) => segmentsIntersect(a, b, line[k], q))),
+    crosses = riverCrossing(rivers),
     half = doc.frame.extentMeters / 2,
     relaid: string[] = [];
   for (const path of Object.values(doc.paths)) {
@@ -284,7 +360,17 @@ export function rerouteApproachesOnRelief(
     if (steepest(line.slice(0, cut + 1).concat([join]), heightAt) <= REROUTE_GRADE) continue;
     // A lattice fine enough to find the way, then coarser ones whose hairpins leave room for the road's width.
     for (const cell of [8, 12, 16]) {
-      const route = gradedRoute(from, to, heightAt, p => containsRegion(water, p), crosses, half, CART_GRADE, cell);
+      const route = gradedRoute(
+        from,
+        to,
+        heightAt,
+        p => containsRegion(water, p),
+        crosses,
+        half,
+        CART_GRADE,
+        cell,
+        edgeStarts(from, half, cell)
+      );
       if (!route || route.length < 2) continue;
       path.source = curveSource(
         roundCorners([...simplifyFreehand(route, cell * 0.6).slice(0, -1), ...kept], cell),
@@ -293,6 +379,15 @@ export function rerouteApproachesOnRelief(
       );
       try {
         pathSurface(path);
+        // Wider too: reservations keep a margin off a road's sides, and a bend tighter than that would fold it.
+        pathSurface({
+          ...path,
+          width: {
+            ...path.width,
+            leftMeters: path.width.leftMeters + ROAD_SIDE_MARGIN_METERS,
+            rightMeters: path.width.rightMeters + ROAD_SIDE_MARGIN_METERS
+          }
+        });
         path.revision++;
         relaid.push(path.id);
         break;
