@@ -311,6 +311,23 @@ export function createVectorScene(
     }
     return m;
   };
+  /** Water on relief: a slight offset over the bank where the two meet, the same at every distance. */
+  const waterMaterial = (color: string) => {
+    const key = `water:${color}`;
+    let m = materials.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4
+      });
+      materials.set(key, m);
+    }
+    return m;
+  };
   const cameraUpdates: CameraUpdate[] = [],
     houseResolvers: ((hit: THREE.Intersection) => string | undefined)[] = [],
     bvOwners = new Set<string>(),
@@ -1067,10 +1084,17 @@ export function createVectorScene(
           }
         }
         // Ground surfaces on relief are drawn over the ground by depth offset, not lifted off it.
-        const onGround = !!(surface.heightAt && data.ground && surface.heightMeters === 0);
+        const onGround = !!(surface.heightAt && data.ground && surface.heightMeters === 0),
+          // Water lies on its own level over its bed, not on the ground: the ground's large depth offset, which grows
+          // with distance and at low angles, would draw it over the bridges above it and the buildings before it.
+          water = surface.kind === "river" || surface.pieceRole === "harbor-water";
         const mesh = new THREE.Mesh(
           geometry,
-          onGround ? groundMaterial(surface.color, surface.elevationMeters) : material(surface.color)
+          water && onGround
+            ? waterMaterial(surface.color)
+            : onGround
+              ? groundMaterial(surface.color, surface.elevationMeters)
+              : material(surface.color)
         );
         // Hidden meshes are not drawn or exported, but the pick ray still finds them.
         if (
