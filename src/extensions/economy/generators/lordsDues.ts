@@ -65,8 +65,74 @@ export function creditTitheGrainSale(market: Market, due: number, paid: number):
   if (due > 0) titheInKind[0] = rn(titheInKind[0] + due, 2);
   if (!(paid > 0)) return;
   titheInKind[1] = rn(titheInKind[1] + paid, 2);
+  creditParishPurse(market, paid);
+}
+
+/**
+ * Pays tithe into the market's parish purse and, with `grainChurchAlms` "parish", sets
+ * `churchAlmsShare` of it aside as alms. Religious houses gave about 3-5% of their income as alms
+ * (Savine on the Valor Ecclesiasticus, 1535; Westminster's 10% was exceptional), and in the famine of
+ * 1315-17 the givers' means were soon overwhelmed (docs/plan/grain-price-integration.md §10.9).
+ */
+function creditParishPurse(market: Market, amount: number): void {
   const purses = getLordPurses();
-  purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + paid, 2);
+  purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + amount, 2);
+  const { grainChurchAlms, churchAlmsShare } = getMarketSettings();
+  if (grainChurchAlms !== "parish" || !(churchAlmsShare > 0) || !market.foodLedger) return;
+  market.foodLedger.parishAlmsPending = rn((market.foodLedger.parishAlmsPending ?? 0) + amount * churchAlmsShare, 2);
+}
+
+const almsSlots = (market: Market): number[] =>
+  market.foodLedger?.parishAlms?.length === 12 ? market.foodLedger.parishAlms : new Array(12).fill(0);
+
+/**
+ * Opens this settlement month's alms slot: what was set aside twelve months ago and not spent goes
+ * back to the purse's ordinary spending, and the alms set aside since are put in its place.
+ */
+export function rollParishAlms(market: Market, settlementMonth: number): void {
+  const ledger = market.foodLedger;
+  if (!ledger || ledger.parishAlmsMonth === settlementMonth) return;
+  const slots = almsSlots(market);
+  const slot = (((settlementMonth - 1) % 12) + 12) % 12;
+  slots[slot] = rn(Math.max(0, ledger.parishAlmsPending ?? 0), 2);
+  ledger.parishAlms = slots;
+  ledger.parishAlmsPending = 0;
+  ledger.parishAlmsMonth = settlementMonth;
+}
+
+/** The alms the market's parish can still give: what it set aside, as far as its purse holds. */
+export function getParishAlms(market: Market): number {
+  if (getMarketSettings().grainChurchAlms !== "parish") return 0;
+  const kept = almsSlots(market).reduce((sum, value) => sum + Math.max(0, value), 0);
+  return rn(Math.max(0, Math.min(kept, getLordPurses()[parishPurseKey(market.i)] ?? 0)), 2);
+}
+
+/** Pays `amount` of alms from the parish purse, from the oldest alms first. Returns what was paid. */
+export function spendParishAlms(market: Market, amount: number): number {
+  const paid = rn(Math.min(Math.max(0, amount), getParishAlms(market)), 2);
+  if (!(paid > 0) || !market.foodLedger) return 0;
+  const purses = getLordPurses();
+  const key = parishPurseKey(market.i);
+  purses[key] = rn((purses[key] ?? 0) - paid, 2);
+  const slots = almsSlots(market);
+  const newest = ((((market.foodLedger.parishAlmsMonth ?? 1) - 1) % 12) + 12) % 12;
+  let left = paid;
+  for (let k = 1; k <= 12 && left > 0; k++) {
+    const slot = (newest + k) % 12;
+    const take = Math.min(left, Math.max(0, slots[slot]));
+    slots[slot] = rn(slots[slot] - take, 2);
+    left = rn(left - take, 2);
+  }
+  market.foodLedger.parishAlms = slots;
+  return paid;
+}
+
+/** The part of a purse kept as alms, which its household does not spend (lordHouseholds.ts). */
+export function getReservedParishAlms(purseKey: string): number {
+  const [kind, idText] = purseKey.split(":");
+  if (kind !== "parish") return 0;
+  const market = getMarkets().find(m => m.i === Number(idText));
+  return market ? getParishAlms(market) : 0;
 }
 
 /**
@@ -219,10 +285,7 @@ export function settleLordsDues(): LordsDuesResult {
 
     // The parish clergy and the religious houses holding the parish took the tithe into local barns
     // and spent it locally: it goes to the market's parish purse (lordHouseholds.ts spends it).
-    if (tithe > 0) {
-      const purses = getLordPurses();
-      purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + tithe, 2);
-    }
+    if (tithe > 0) creditParishPurse(market, tithe);
 
     result.rent += rent;
     result.tithe += tithe;

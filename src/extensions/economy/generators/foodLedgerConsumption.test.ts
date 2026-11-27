@@ -13,6 +13,11 @@ vi.mock("../economyContext", () => ({
 }));
 
 vi.mock("./approachLedger", () => ({ recordCountrysideFlow: vi.fn() }));
+const purses: Record<string, number> = {};
+vi.mock("./rightsOwnership", async importActual => ({
+  ...(await importActual<typeof import("./rightsOwnership")>()),
+  getLordPurses: () => purses
+}));
 vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
 }));
@@ -29,7 +34,7 @@ import {
   getWorldContext,
   setBurgMarketLedgers
 } from "../economyContext";
-import { getHouseholdWealth } from "./burgMarketLedgers";
+import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import type { BurgMarketLedger } from "./burgMarketLedgersTypes";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
@@ -430,6 +435,40 @@ describe("settleMonthlyFoodConsumption", () => {
     // The households pay the relief price, the town the rest; the market is paid in full.
     expect(on.spent).toBeCloseTo(on.c.urbanSupplied * 1.5, 0);
     expect(on.c.urbanPaid).toBeCloseTo(on.c.urbanSupplied * price, 0);
+  });
+
+  it("buys the grain penniless townspeople cannot pay for with the parish's alms, as far as they go", () => {
+    const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    vi.mocked(getGoods).mockReturnValue([stapleGood]);
+    vi.mocked(getSimulationMonth).mockReturnValue(4);
+    const run = (mode: "parish" | "off") => {
+      setMarketSettings({ grainChurchAlms: mode, grainTownRelief: "off" });
+      mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
+      debitHouseholdWealth(1, getHouseholdWealth(1));
+      purses["parish:1"] = 1000;
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: {},
+        marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+        foodLedger: makeLedger({ foodStockAge0: 1_000_000, parishAlms: [1, ...new Array(11).fill(0)] })
+      } as Market;
+      setMarket(market);
+      settleMonthlyFoodConsumption();
+      return market.foodLedger!.monthlyConsumption!;
+    };
+    const off = run("off");
+    expect(off.churchAlms).toBe(0);
+    expect(purses["parish:1"]).toBe(1000);
+    const on = run("parish");
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    expect(on.churchAlms).toBeCloseTo(1, 2);
+    expect(purses["parish:1"]).toBeCloseTo(999, 2);
+    expect(on.urbanPaid).toBeCloseTo(1, 2);
+    expect(on.urbanBudgetGap).toBeGreaterThan(0);
+    expect(on.urbanSupplied).toBeGreaterThan(off.urbanSupplied);
   });
 
   it("follows King's law below the needed stock and stays at base price when stock matches it", () => {

@@ -21,7 +21,7 @@ import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
-import { repayRuralGrainPayable } from "./lordsDues";
+import { getParishAlms, repayRuralGrainPayable, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getGrainTradeOwed, repayGrainTradePayables } from "./merchantTradeCapital";
 import { getGranaryReserveMultiplier } from "./publicWorks";
@@ -358,6 +358,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       urbanBudgetGap: 0,
       urbanStockGap: 0,
       townRelief: 0,
+      churchAlms: 0,
       lodgerNeed: 0,
       lodgerSupplied: 0,
       lodgerPaid: 0
@@ -373,17 +374,22 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     );
 
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
+    rollParishAlms(market, settlementMonth);
+    let almsLeft = getParishAlms(market);
     for (const burg of marketBurgs) {
       const burgId = burg.i ?? 0;
       const monthlyNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
       // L2 Phase 2/3: residents pay for their own food out of their own wallet, capped by what it
       // holds (docs/plan/economy-coupling-audit.md). In a dearth the town sells grain cheap out of
-      // its treasury while that lasts (§10.7).
+      // its treasury while that lasts (§10.7). What they still cannot pay, the parish's alms buy as far
+      // as they go (§10.9).
       const wealth = getHouseholdWealth(burgId);
       const gap = reliefPrice < retailPrice ? retailPrice - reliefPrice : 0;
       const reliefUnits = gap > 0 ? Math.min(wealth / reliefPrice, Math.max(0, burg.treasury ?? 0) / gap) : 0;
-      const affordableUnits =
+      const ownUnits =
         retailPrice > 0 ? reliefUnits + Math.max(0, wealth - reliefUnits * reliefPrice) / retailPrice : monthlyNeed;
+      const almsUnits = retailPrice > 0 ? Math.min(Math.max(0, monthlyNeed - ownUnits), almsLeft / retailPrice) : 0;
+      const affordableUnits = ownUnits + almsUnits;
       const { satisfied, needed } = drawBurgMonthlyNeed(burg, ledger, monthlyNeed, affordableUnits);
       recordCountrysideFlow(market.i, burgId, stapleFoodGood?.i, satisfied, "inbound");
       urbanMonthlyNeed += needed;
@@ -392,7 +398,10 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
       if (townPaid > 0) burg.treasury = rn((burg.treasury ?? 0) - townPaid, 2);
       observation.townRelief += townPaid;
-      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid, 2)) + townPaid;
+      const alms = spendParishAlms(market, rn(Math.min(almsUnits, Math.max(0, satisfied - ownUnits)) * retailPrice, 2));
+      almsLeft = rn(almsLeft - alms, 2);
+      observation.churchAlms += alms;
+      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2)) + townPaid + alms;
       urbanRevenue += paid;
       observation.urbanNeed += needed;
       observation.urbanSupplied += satisfied;

@@ -241,10 +241,13 @@ export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
  */
 export const GRAIN_DEBT_REPAYMENT_MODES = ["shared", "last"] as const;
 export type GrainDebtRepaymentMode = (typeof GRAIN_DEBT_REPAYMENT_MODES)[number];
-/** `councils`: towns sell grain cheap from their treasuries in a dearth (grain-price-integration.md §10.7); `off`: the earlier rule. */
 /** What bounds the grain merchants' credit (grain-price-integration.md §10.8): the buyer's grain `sales`, or its grain `need` at its price (the earlier rule). */
 export const GRAIN_MERCHANT_CREDIT_BASES = ["sales", "need"] as const;
 export type GrainMerchantCreditBasis = (typeof GRAIN_MERCHANT_CREDIT_BASES)[number];
+/** `parish`: the parish clergy keep a share of the tithe as alms for townspeople who cannot buy their grain (grain-price-integration.md §10.9); `off`: none. */
+export const GRAIN_CHURCH_ALMS_MODES = ["parish", "off"] as const;
+export type GrainChurchAlmsMode = (typeof GRAIN_CHURCH_ALMS_MODES)[number];
+/** `councils`: towns sell grain cheap from their treasuries in a dearth (grain-price-integration.md §10.7), a later and Flemish practice; `off`: none (England 1290-1320). */
 export const GRAIN_TOWN_RELIEF_MODES = ["councils", "off"] as const;
 export type GrainTownReliefMode = (typeof GRAIN_TOWN_RELIEF_MODES)[number];
 export const GRAIN_VILLAGE_LIMIT_MODES = ["exempt", "held"] as const;
@@ -277,6 +280,9 @@ export type MarketSettings = {
   grainTradeFinance: GrainTradeFinanceMode;
   grainDebtRepayment: GrainDebtRepaymentMode;
   grainTownRelief: GrainTownReliefMode;
+  grainChurchAlms: GrainChurchAlmsMode;
+  /** With `grainChurchAlms` "parish": the share of the parish's tithe kept as alms, spent within twelve months. */
+  churchAlmsShare: number;
   grainMerchantCreditBasis: GrainMerchantCreditBasis;
   /** With `grainTownRelief` "councils": the relief price as a multiple of the market's base grain price. */
   grainReliefPriceMultiple: number;
@@ -628,7 +634,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainVillageLimit: "exempt",
   grainTradeFinance: "merchants",
   grainDebtRepayment: "shared",
-  grainTownRelief: "councils",
+  grainTownRelief: "off",
+  grainChurchAlms: "parish",
+  churchAlmsShare: 0.05,
   grainMerchantCreditBasis: "sales",
   grainReliefPriceMultiple: 1.5,
   grainMerchantCreditMonths: 3,
@@ -843,6 +851,7 @@ export const MARKET_SETTING_LIMITS = {
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
   grainReliefPriceMultiple: { min: 1, max: 3, step: 0.05 },
+  churchAlmsShare: { min: 0, max: 0.33, step: 0.01 },
   grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
   localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
   regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
@@ -918,6 +927,10 @@ const grainMerchantCreditBasis = (value: unknown): GrainMerchantCreditBasis =>
   GRAIN_MERCHANT_CREDIT_BASES.includes(value as GrainMerchantCreditBasis)
     ? (value as GrainMerchantCreditBasis)
     : DEFAULT_MARKET_SETTINGS.grainMerchantCreditBasis;
+const grainChurchAlmsMode = (value: unknown): GrainChurchAlmsMode =>
+  GRAIN_CHURCH_ALMS_MODES.includes(value as GrainChurchAlmsMode)
+    ? (value as GrainChurchAlmsMode)
+    : DEFAULT_MARKET_SETTINGS.grainChurchAlms;
 const grainTownReliefMode = (value: unknown): GrainTownReliefMode =>
   GRAIN_TOWN_RELIEF_MODES.includes(value as GrainTownReliefMode)
     ? (value as GrainTownReliefMode)
@@ -1178,6 +1191,8 @@ export function getMarketSettings(): MarketSettings {
     grainTradeFinance: grainTradeFinanceMode(parsed.grainTradeFinance),
     grainDebtRepayment: grainDebtRepaymentMode(parsed.grainDebtRepayment),
     grainTownRelief: grainTownReliefMode(parsed.grainTownRelief),
+    grainChurchAlms: grainChurchAlmsMode(parsed.grainChurchAlms),
+    churchAlmsShare: clamp("churchAlmsShare", parsed.churchAlmsShare),
     grainMerchantCreditBasis: grainMerchantCreditBasis(parsed.grainMerchantCreditBasis),
     grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", parsed.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", parsed.grainMerchantCreditMonths),
@@ -1350,6 +1365,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     grainTradeFinance: grainTradeFinanceMode(next.grainTradeFinance),
     grainDebtRepayment: grainDebtRepaymentMode(next.grainDebtRepayment),
     grainTownRelief: grainTownReliefMode(next.grainTownRelief),
+    grainChurchAlms: grainChurchAlmsMode(next.grainChurchAlms),
+    churchAlmsShare: clamp("churchAlmsShare", next.churchAlmsShare),
     grainMerchantCreditBasis: grainMerchantCreditBasis(next.grainMerchantCreditBasis),
     grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", next.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", next.grainMerchantCreditMonths),

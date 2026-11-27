@@ -496,6 +496,8 @@ export interface FoodLedger {
     urbanStockGap: number;
     /** What the towns' treasuries paid to sell grain cheap in a dearth (docs/plan/grain-price-integration.md §10.7). */
     townRelief?: number;
+    /** What the parish clergy paid from their alms for townspeople who could not buy their grain (§10.9). */
+    churchAlms?: number;
     lodgerNeed: number;
     lodgerSupplied: number;
     lodgerPaid: number;
@@ -566,6 +568,16 @@ export interface FoodLedger {
    * of the last year; -1 for months not yet seen (docs/plan/grain-price-integration.md §10.8).
    */
   grainSalesByMonth?: number[];
+  /**
+   * The parish's alms kept from its tithe (docs/plan/grain-price-integration.md §10.9), by the month
+   * they were set aside (12 slots): still in the parish purse, spent only on townspeople's grain, and
+   * free for the purse's ordinary spending after twelve months.
+   */
+  parishAlms?: number[];
+  /** Alms set aside since the last monthly settlement, added to the month's slot then. */
+  parishAlmsPending?: number;
+  /** The settlement month whose slot `parishAlms` last opened. */
+  parishAlmsMonth?: number;
   /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
   staplePriceTerms?: {
     stockCoverage: number;

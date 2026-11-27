@@ -61,6 +61,7 @@ import {
   FUEL_CHOICE_MODES,
   type FuelChoiceMode,
   GRAIN_ARBITRAGE_MODES,
+  GRAIN_CHURCH_ALMS_MODES,
   GRAIN_DEARTH_EMBARGO_MODES,
   GRAIN_DEBT_REPAYMENT_MODES,
   GRAIN_FEED_MODES,
@@ -71,6 +72,7 @@ import {
   GRAIN_TRADE_FINANCE_MODES,
   GRAIN_VILLAGE_LIMIT_MODES,
   type GrainArbitrageMode,
+  type GrainChurchAlmsMode,
   type GrainDearthEmbargoMode,
   type GrainDebtRepaymentMode,
   type GrainFeedMode,
@@ -1034,6 +1036,45 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainChurchAlmsTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainChurchAlms">{t("simulation.grainChurchAlms")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainChurchAlms"
+                value={marketSettings.grainChurchAlms}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainChurchAlms: e.target.value as GrainChurchAlmsMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_CHURCH_ALMS_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainChurchAlms_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.churchAlmsShareTip")}>
+            <td />
+            <td>{t("simulation.churchAlmsShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="churchAlmsShare"
+                min={MARKET_SETTING_LIMITS.churchAlmsShare.min}
+                max={MARKET_SETTING_LIMITS.churchAlmsShare.max}
+                step={MARKET_SETTING_LIMITS.churchAlmsShare.step}
+                value={marketSettings.churchAlmsShare}
+                onChange={v => updateMarketSetting("churchAlmsShare", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.grainTownReliefTip")}>

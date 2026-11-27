@@ -22,6 +22,7 @@ import { getGoods, getMarkets, getWorldContext } from "../economyContext";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
+import { getReservedParishAlms } from "./lordsDues";
 import { luxuryGoodsByTier } from "./luxuryDemand";
 import { customerBuyPrice } from "./marketPricing";
 import { buyMarketGoods } from "./marketPurchases";
@@ -147,7 +148,8 @@ export function spendLordPurses(): LordSpendingResult {
   const lines = spendingLines();
   for (const key of Object.keys(purses).sort()) {
     const balance = purses[key] ?? 0;
-    const budget = rn(balance * share, 2);
+    // The parish's alms are kept for townspeople who cannot buy their grain (foodLedgerConsumption.ts).
+    const budget = rn(Math.max(0, balance - getReservedParishAlms(key)) * share, 2);
     if (!(budget > 0.01)) continue;
     const burg = seatBurg(key);
     if (!burg?.i) continue;
