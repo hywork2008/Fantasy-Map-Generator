@@ -427,6 +427,11 @@ export interface MarketTreasury {
   tradeCapitalPaid?: boolean;
   /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (§5.1). */
   tradePayables?: Record<string, number>;
+  /**
+   * The part of `tradePayables` owed for merchant grain shipments (grainArbitrage.ts), by creditor
+   * market id; repaid from the grain sales (docs/plan/grain-price-integration.md §10.6).
+   */
+  grainTradePayables?: Record<string, number>;
   /** Salt bought on credit from saltworks, by saltworks id (docs/plan/salt-supply-calibration.md §3.2). */
   saltPayables?: Record<string, number>;
   /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
@@ -489,6 +494,8 @@ export interface FoodLedger {
     urbanPaid: number;
     urbanBudgetGap: number;
     urbanStockGap: number;
+    /** What the towns' treasuries paid to sell grain cheap in a dearth (docs/plan/grain-price-integration.md §10.7). */
+    townRelief?: number;
     lodgerNeed: number;
     lodgerSupplied: number;
     lodgerPaid: number;
@@ -554,6 +561,11 @@ export interface FoodLedger {
    * (docs/plan/grain-price-integration.md §9.1).
    */
   tradedGrainNet?: number;
+  /**
+   * What the market's townspeople, lodgers and farm families paid for its grain in each calendar month
+   * of the last year; -1 for months not yet seen (docs/plan/grain-price-integration.md §10.8).
+   */
+  grainSalesByMonth?: number[];
   /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
   staplePriceTerms?: {
     stockCoverage: number;

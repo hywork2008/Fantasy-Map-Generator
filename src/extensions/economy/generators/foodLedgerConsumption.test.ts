@@ -18,7 +18,7 @@ vi.mock("./innStays", () => ({
 }));
 
 import { getGrainRation } from "../../../generators/grainRation";
-import { DEFAULT_MARKET_SETTINGS } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   getBurgMarketLedgers,
   getGoods,
@@ -29,6 +29,7 @@ import {
   getWorldContext,
   setBurgMarketLedgers
 } from "../economyContext";
+import { getHouseholdWealth } from "./burgMarketLedgers";
 import type { BurgMarketLedger } from "./burgMarketLedgersTypes";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
@@ -262,6 +263,54 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
   });
 
+  it.each([
+    [3, "shared"],
+    [4, "shared"],
+    [3, "last"]
+  ] as const)(
+    "in month %i with %s repayment, splits grain sales between the farms and the grain merchants",
+    (month, mode) => {
+      setMarketSettings({ grainDebtRepayment: mode });
+      vi.mocked(getSimulationMonth).mockReturnValue(month);
+      vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+      mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1000, foodReserve: 0 } as any];
+      const owed = 1_000_000;
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: {},
+        foodLedger: makeLedger({ foodStockAge0: 1_000_000 }),
+        marketTreasury: {
+          balance: 0,
+          ruralGrainPayable: owed,
+          tradePayables: { 2: owed + 50 },
+          grainTradePayables: { 2: owed }
+        }
+      } as Market;
+      const creditor = {
+        i: 2,
+        goods: {},
+        marketTreasury: { balance: 0, ruralGrainPayable: 0, tradeWorkingCapital: 0 }
+      } as any;
+      setMarket(market);
+      vi.mocked(getMarkets).mockReturnValue([market, creditor]);
+
+      settleMonthlyFoodConsumption();
+
+      const toFarms = owed - market.marketTreasury!.ruralGrainPayable;
+      const toMerchants = owed - (market.marketTreasury!.grainTradePayables?.[2] ?? 0);
+      expect(creditor.marketTreasury.balance).toBeCloseTo(toMerchants, 2);
+      expect(creditor.marketTreasury.tradeWorkingCapital).toBe(0);
+      expect(market.marketTreasury!.tradePayables![2]).toBeCloseTo(owed + 50 - toMerchants, 2);
+      if (mode === "last") expect(toMerchants).toBe(0);
+      else expect(toMerchants).toBeGreaterThan(0);
+      if (month === 3 && mode === "shared") expect(toFarms).toBeCloseTo(toMerchants, 1);
+      if (month === 4) expect(toFarms).toBe(0);
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+    }
+  );
+
   it("prices Grain at the floor when stock far exceeds the need to the next harvest", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
@@ -341,6 +390,46 @@ describe("settleMonthlyFoodConsumption", () => {
     settleMonthlyFoodConsumption();
 
     expect(market.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
+  });
+
+  it("lets the town treasury sell grain at the relief price in a dearth, while it lasts", () => {
+    const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    vi.mocked(getGoods).mockReturnValue([stapleGood]);
+    vi.mocked(getSimulationMonth).mockReturnValue(4);
+    const run = (mode: "councils" | "off") => {
+      setMarketSettings({ grainTownRelief: mode, grainReliefPriceMultiple: 1.5 });
+      const burg = { i: 1, market: 1, removed: false, population: 100, foodReserve: 0, treasury: 1000 } as any;
+      mockWorldContext.pack.burgs = [burg];
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: {},
+        marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+        foodLedger: makeLedger({
+          foodStockAge0: 1_000_000,
+          harvestByMonth: new Array(12).fill(70),
+          normalHarvestByMonth: new Array(12).fill(100)
+        })
+      } as Market;
+      setMarket(market);
+      const before = getHouseholdWealth(1);
+      settleMonthlyFoodConsumption();
+      const c = market.foodLedger!.monthlyConsumption!;
+      return { spent: before - getHouseholdWealth(1), town: 1000 - burg.treasury, c, market };
+    };
+    const off = run("off");
+    const on = run("councils");
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    const price = on.market.goods[stapleGood.i].price;
+    expect(price).toBeGreaterThan(1.5);
+    expect(off.town).toBe(0);
+    expect(on.town).toBeCloseTo(on.c.townRelief ?? 0, 2);
+    expect(on.town).toBeGreaterThan(0);
+    // The households pay the relief price, the town the rest; the market is paid in full.
+    expect(on.spent).toBeCloseTo(on.c.urbanSupplied * 1.5, 0);
+    expect(on.c.urbanPaid).toBeCloseTo(on.c.urbanSupplied * price, 0);
   });
 
   it("follows King's law below the needed stock and stays at base price when stock matches it", () => {

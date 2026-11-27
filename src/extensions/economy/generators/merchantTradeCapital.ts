@@ -193,6 +193,52 @@ export function getImporterPurchaseRoom(): Map<number, number> {
   return room;
 }
 
+/** What a market still owes for merchant grain shipments: never more than its open trade debt to each creditor. */
+export function getGrainTradeOwed(treasury: MarketTreasury | undefined): number {
+  let owed = 0;
+  for (const [key, grain] of Object.entries(treasury?.grainTradePayables ?? {}))
+    owed += Math.max(0, Math.min(grain, treasury?.tradePayables?.[key] ?? 0));
+  return owed;
+}
+
+/**
+ * Pays up to `amount` of the market's merchant grain debt out of its cash, creditors in id order. The
+ * grain came out of the creditor's granary, bought from its farms, so the money goes to its cash, from
+ * which its farms are paid, not to its trade capital (docs/plan/grain-price-integration.md §10.6).
+ * Returns the amount paid.
+ */
+export function repayGrainTradePayables(market: Market, amount: number): number {
+  const treasury = market.marketTreasury;
+  const grain = treasury?.grainTradePayables;
+  if (!treasury || !grain) return 0;
+  let left = Math.min(Math.max(0, amount), Math.max(0, treasury.balance));
+  let paid = 0;
+  for (const key of Object.keys(grain).sort((a, b) => Number(a) - Number(b))) {
+    const creditor = getMarkets().find(entry => entry.i === Number(key));
+    const owed = Math.min(grain[key] ?? 0, treasury.tradePayables?.[key] ?? 0);
+    if (!creditor?.marketTreasury || !(owed > UNIT_EPSILON)) {
+      delete grain[key];
+      continue;
+    }
+    const pay = rn(Math.min(owed, left), 2);
+    if (!(pay > 0)) break;
+    treasury.balance = rn(treasury.balance - pay, 2);
+    creditor.marketTreasury.balance = rn(creditor.marketTreasury.balance + pay, 2);
+    const trade = rn((treasury.tradePayables?.[key] ?? 0) - pay, 2);
+    if (trade > UNIT_EPSILON) treasury.tradePayables![key] = trade;
+    else delete treasury.tradePayables?.[key];
+    const rest = rn(owed - pay, 2);
+    if (rest > UNIT_EPSILON) grain[key] = rest;
+    else delete grain[key];
+    left = rn(left - pay, 2);
+    paid = rn(paid + pay, 2);
+  }
+  if (!Object.keys(grain).length) delete treasury.grainTradePayables;
+  if (treasury.tradePayables && !Object.keys(treasury.tradePayables).length) delete treasury.tradePayables;
+  settlementStats.payableRepaid += paid;
+  return paid;
+}
+
 /** Soft profit realized when export cargo arrives (fraction of locked capital). */
 export const TRADE_ARRIVAL_PROFIT_RATE = 0.08;
 /** Loss write-off: unlock this fraction of locked capital after bandit loss (rest is destroyed). */
@@ -718,11 +764,23 @@ export class MerchantTradeCapitalModule {
       const pay = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
       if (!(pay > 0)) break;
       treasury.balance = rn(treasury.balance - pay, 2);
-      creditor.marketTreasury.tradeWorkingCapital = rn((creditor.marketTreasury.tradeWorkingCapital ?? 0) + pay, 2);
+      // The merchant grain part goes to the creditor's cash, like repayGrainTradePayables.
+      const grainPart = Math.min(pay, Math.max(0, treasury.grainTradePayables?.[key] ?? 0));
+      creditor.marketTreasury.tradeWorkingCapital = rn(
+        (creditor.marketTreasury.tradeWorkingCapital ?? 0) + pay - grainPart,
+        2
+      );
+      creditor.marketTreasury.balance = rn(creditor.marketTreasury.balance + grainPart, 2);
       paid = rn(paid + pay, 2);
       const left = rn(owed - pay, 2);
       if (left > UNIT_EPSILON) payables[key] = left;
       else delete payables[key];
+      const grain = treasury.grainTradePayables;
+      if (grain?.[key] !== undefined) {
+        if (left > UNIT_EPSILON && grain[key] > left) grain[key] = left;
+        else if (!(left > UNIT_EPSILON)) delete grain[key];
+        if (!Object.keys(grain).length) delete treasury.grainTradePayables;
+      }
     }
     if (!Object.keys(payables).length) delete treasury.tradePayables;
     settlementStats.payableRepaid += paid;

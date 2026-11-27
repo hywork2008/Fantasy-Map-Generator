@@ -234,6 +234,19 @@ export type GrainDearthEmbargoMode = (typeof GRAIN_DEARTH_EMBARGO_MODES)[number]
  */
 export const GRAIN_TRADE_FINANCE_MODES = ["merchants", "buyer"] as const;
 export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
+/**
+ * How a market repays merchant grain shipments (grain-price-integration.md §10.6): `shared` — its grain
+ * sales repay them and the farms' grain debt in proportion to each; `last` — the earlier rule, from
+ * the cash left after every farm debt in the monthly payout.
+ */
+export const GRAIN_DEBT_REPAYMENT_MODES = ["shared", "last"] as const;
+export type GrainDebtRepaymentMode = (typeof GRAIN_DEBT_REPAYMENT_MODES)[number];
+/** `councils`: towns sell grain cheap from their treasuries in a dearth (grain-price-integration.md §10.7); `off`: the earlier rule. */
+/** What bounds the grain merchants' credit (grain-price-integration.md §10.8): the buyer's grain `sales`, or its grain `need` at its price (the earlier rule). */
+export const GRAIN_MERCHANT_CREDIT_BASES = ["sales", "need"] as const;
+export type GrainMerchantCreditBasis = (typeof GRAIN_MERCHANT_CREDIT_BASES)[number];
+export const GRAIN_TOWN_RELIEF_MODES = ["councils", "off"] as const;
+export type GrainTownReliefMode = (typeof GRAIN_TOWN_RELIEF_MODES)[number];
 export const GRAIN_VILLAGE_LIMIT_MODES = ["exempt", "held"] as const;
 export type GrainVillageLimitMode = (typeof GRAIN_VILLAGE_LIMIT_MODES)[number];
 
@@ -262,6 +275,11 @@ export type MarketSettings = {
    */
   grainVillageLimit: GrainVillageLimitMode;
   grainTradeFinance: GrainTradeFinanceMode;
+  grainDebtRepayment: GrainDebtRepaymentMode;
+  grainTownRelief: GrainTownReliefMode;
+  grainMerchantCreditBasis: GrainMerchantCreditBasis;
+  /** With `grainTownRelief` "councils": the relief price as a multiple of the market's base grain price. */
+  grainReliefPriceMultiple: number;
   /**
    * With `grainTradeFinance` "merchants": months of the buying market's grain need, at its price,
    * the grain merchants will let it owe (grain-price-integration.md §10.4).
@@ -609,6 +627,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainDearthEmbargo: "on",
   grainVillageLimit: "exempt",
   grainTradeFinance: "merchants",
+  grainDebtRepayment: "shared",
+  grainTownRelief: "councils",
+  grainMerchantCreditBasis: "sales",
+  grainReliefPriceMultiple: 1.5,
   grainMerchantCreditMonths: 3,
   grainTransitLossPerYear: 0.1,
   ruralTownSpending: "need",
@@ -820,6 +842,7 @@ export const MARKET_SETTING_LIMITS = {
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
+  grainReliefPriceMultiple: { min: 1, max: 3, step: 0.05 },
   grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
   localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
   regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
@@ -891,6 +914,18 @@ const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
     ? (value as GrainArbitrageMode)
     : DEFAULT_MARKET_SETTINGS.grainArbitrage;
 
+const grainMerchantCreditBasis = (value: unknown): GrainMerchantCreditBasis =>
+  GRAIN_MERCHANT_CREDIT_BASES.includes(value as GrainMerchantCreditBasis)
+    ? (value as GrainMerchantCreditBasis)
+    : DEFAULT_MARKET_SETTINGS.grainMerchantCreditBasis;
+const grainTownReliefMode = (value: unknown): GrainTownReliefMode =>
+  GRAIN_TOWN_RELIEF_MODES.includes(value as GrainTownReliefMode)
+    ? (value as GrainTownReliefMode)
+    : DEFAULT_MARKET_SETTINGS.grainTownRelief;
+const grainDebtRepaymentMode = (value: unknown): GrainDebtRepaymentMode =>
+  GRAIN_DEBT_REPAYMENT_MODES.includes(value as GrainDebtRepaymentMode)
+    ? (value as GrainDebtRepaymentMode)
+    : DEFAULT_MARKET_SETTINGS.grainDebtRepayment;
 const grainTradeFinanceMode = (value: unknown): GrainTradeFinanceMode =>
   GRAIN_TRADE_FINANCE_MODES.includes(value as GrainTradeFinanceMode)
     ? (value as GrainTradeFinanceMode)
@@ -1141,6 +1176,10 @@ export function getMarketSettings(): MarketSettings {
     grainDearthEmbargo: grainDearthEmbargoMode(parsed.grainDearthEmbargo),
     grainVillageLimit: grainVillageLimitMode(parsed.grainVillageLimit),
     grainTradeFinance: grainTradeFinanceMode(parsed.grainTradeFinance),
+    grainDebtRepayment: grainDebtRepaymentMode(parsed.grainDebtRepayment),
+    grainTownRelief: grainTownReliefMode(parsed.grainTownRelief),
+    grainMerchantCreditBasis: grainMerchantCreditBasis(parsed.grainMerchantCreditBasis),
+    grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", parsed.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", parsed.grainMerchantCreditMonths),
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", parsed.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
@@ -1309,6 +1348,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     grainDearthEmbargo: grainDearthEmbargoMode(next.grainDearthEmbargo),
     grainVillageLimit: grainVillageLimitMode(next.grainVillageLimit),
     grainTradeFinance: grainTradeFinanceMode(next.grainTradeFinance),
+    grainDebtRepayment: grainDebtRepaymentMode(next.grainDebtRepayment),
+    grainTownRelief: grainTownReliefMode(next.grainTownRelief),
+    grainMerchantCreditBasis: grainMerchantCreditBasis(next.grainMerchantCreditBasis),
+    grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", next.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", next.grainMerchantCreditMonths),
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", next.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),

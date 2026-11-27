@@ -23,6 +23,7 @@ import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { repayRuralGrainPayable } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
+import { getGrainTradeOwed, repayGrainTradePayables } from "./merchantTradeCapital";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
@@ -356,6 +357,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       urbanPaid: 0,
       urbanBudgetGap: 0,
       urbanStockGap: 0,
+      townRelief: 0,
       lodgerNeed: 0,
       lodgerSupplied: 0,
       lodgerPaid: 0
@@ -370,17 +372,27 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       getMarketPriceLevel(market)
     );
 
+    const reliefPrice = getTownReliefPrice(ledger, retailPrice);
     for (const burg of marketBurgs) {
       const burgId = burg.i ?? 0;
       const monthlyNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
       // L2 Phase 2/3: residents pay for their own food out of their own wallet, capped by what it
-      // holds (docs/plan/economy-coupling-audit.md).
-      const affordableUnits = retailPrice > 0 ? getHouseholdWealth(burgId) / retailPrice : monthlyNeed;
+      // holds (docs/plan/economy-coupling-audit.md). In a dearth the town sells grain cheap out of
+      // its treasury while that lasts (§10.7).
+      const wealth = getHouseholdWealth(burgId);
+      const gap = reliefPrice < retailPrice ? retailPrice - reliefPrice : 0;
+      const reliefUnits = gap > 0 ? Math.min(wealth / reliefPrice, Math.max(0, burg.treasury ?? 0) / gap) : 0;
+      const affordableUnits =
+        retailPrice > 0 ? reliefUnits + Math.max(0, wealth - reliefUnits * reliefPrice) / retailPrice : monthlyNeed;
       const { satisfied, needed } = drawBurgMonthlyNeed(burg, ledger, monthlyNeed, affordableUnits);
       recordCountrysideFlow(market.i, burgId, stapleFoodGood?.i, satisfied, "inbound");
       urbanMonthlyNeed += needed;
       urbanDrawn += satisfied;
-      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice, 2));
+      const relieved = Math.min(satisfied, reliefUnits);
+      const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
+      if (townPaid > 0) burg.treasury = rn((burg.treasury ?? 0) - townPaid, 2);
+      observation.townRelief += townPaid;
+      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid, 2)) + townPaid;
       urbanRevenue += paid;
       observation.urbanNeed += needed;
       observation.urbanSupplied += satisfied;
@@ -416,6 +428,9 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     recordAnnualGranaryDraw(market, granaryBefore, granaryStock(ledger), "householdFood");
 
     settleUrbanRevenue(market, urbanRevenue);
+    const sales = ledger.grainSalesByMonth?.length === 12 ? ledger.grainSalesByMonth : new Array(12).fill(-1);
+    sales[(((settlementMonth - 1) % 12) + 12) % 12] = rn(urbanRevenue, 2);
+    ledger.grainSalesByMonth = sales;
 
     // exportable is a current surplus, not a quarterly snapshot. Monthly
     // household consumption must reduce it before Goods Editor or Trade reads it.
@@ -530,7 +545,23 @@ function settleGrainPrice(
 /**
  * Urban retail revenue repays outstanding rural debt first, remainder becomes merchant capital. With
  * quarter-day repayment the debt is repaid only in those months (docs/plan/grain-quarter-day-payment.md).
+ * With `grainDebtRepayment` "shared" the grain sales are split between the farms' grain debt and the
+ * debt for merchant grain shipments by what each is owed; the merchants' part is paid every month
+ * (docs/plan/grain-price-integration.md §10.6).
  */
+/**
+ * The price a town sells grain at in a dearth, its treasury paying the rest: `grainReliefPriceMultiple`
+ * times the market's base grain price. Bruges in 1317 bought grain with the town's money and sold it to
+ * licensed bakers at or below cost, bearing the loss (docs/plan/grain-price-integration.md §10.7).
+ * Returns the retail price when relief is off or the price is below it.
+ */
+function getTownReliefPrice(ledger: FoodLedger, retailPrice: number): number {
+  const { grainTownRelief, grainReliefPriceMultiple } = getMarketSettings();
+  const base = ledger.staplePriceTerms?.base;
+  if (grainTownRelief !== "councils" || !(base && base > 0)) return retailPrice;
+  return Math.min(retailPrice, base * grainReliefPriceMultiple);
+}
+
 function settleUrbanRevenue(market: Market, revenue: number): void {
   if (revenue <= 0) return;
   const treasury = market.marketTreasury ?? {
@@ -538,9 +569,13 @@ function settleUrbanRevenue(market: Market, revenue: number): void {
     ruralGrainPayable: 0
   };
 
-  const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(treasury.ruralGrainPayable, revenue) : 0;
+  const merchantOwed = getMarketSettings().grainDebtRepayment === "shared" ? getGrainTradeOwed(treasury) : 0;
+  const farmOwed = Math.max(0, treasury.ruralGrainPayable);
+  const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
+  const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
   treasury.balance = rn(treasury.balance + (revenue - repayment), 2);
   market.marketTreasury = treasury;
+  if (merchantShare > 0) repayGrainTradePayables(market, rn(revenue * merchantShare, 2));
 
   // L2 Phase 2: repaying the rural IOU is the deferred half of the farmgate payment finally
   // reaching farmers' own wallet (docs/plan/economy-coupling-audit.md); the parish's tithe grain

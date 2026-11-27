@@ -119,6 +119,7 @@ describe("settleGrainArbitrage", () => {
   });
 
   it("lets the exporting merchants carry a penniless buyer's grain on credit, up to its need's months", () => {
+    setMarketSettings({ grainMerchantCreditBasis: "need" });
     dear.marketTreasury!.balance = 0;
     const dearPrice = forecastStaplePrice(dear.foodLedger!, 0)!;
 
@@ -129,6 +130,20 @@ describe("settleGrainArbitrage", () => {
     expect(owed).toBeCloseTo(flow.loaded * (flow.exporterPrice + COST), 0);
     expect(owed).toBeLessThanOrEqual((3 * 1000 * dearPrice) / 12 + 0.01);
     setMarketSettings({ grainTradeFinance: "buyer" });
+    expect(settleGrainArbitrage(context)).toHaveLength(0);
+  });
+
+  it("lends a penniless buyer no more than months of its grain sales", () => {
+    dear.marketTreasury!.balance = 0;
+    dear.foodLedger!.grainSalesByMonth = [...new Array(11).fill(-1), 40];
+
+    settleGrainArbitrage(context);
+
+    const owed = dear.marketTreasury!.tradePayables?.[cheap.i] ?? 0;
+    expect(owed).toBeGreaterThan(0);
+    expect(owed).toBeLessThanOrEqual(3 * 40 + 0.01);
+    delete dear.foodLedger!.grainSalesByMonth;
+    dear.marketTreasury!.tradePayables = {};
     expect(settleGrainArbitrage(context)).toHaveLength(0);
   });
 

@@ -62,16 +62,22 @@ import {
   type FuelChoiceMode,
   GRAIN_ARBITRAGE_MODES,
   GRAIN_DEARTH_EMBARGO_MODES,
+  GRAIN_DEBT_REPAYMENT_MODES,
   GRAIN_FEED_MODES,
+  GRAIN_MERCHANT_CREDIT_BASES,
   GRAIN_PURCHASE_CAP_MODES,
   GRAIN_REPAYMENT_MODES,
+  GRAIN_TOWN_RELIEF_MODES,
   GRAIN_TRADE_FINANCE_MODES,
   GRAIN_VILLAGE_LIMIT_MODES,
   type GrainArbitrageMode,
   type GrainDearthEmbargoMode,
+  type GrainDebtRepaymentMode,
   type GrainFeedMode,
+  type GrainMerchantCreditBasis,
   type GrainPurchaseCapMode,
   type GrainRepaymentMode,
+  type GrainTownReliefMode,
   type GrainTradeFinanceMode,
   type GrainVillageLimitMode,
   GUILD_MASTER_INCOME_MODES,
@@ -1000,6 +1006,95 @@ export const SimulationSettingsTab: React.FC = () => {
                 {GRAIN_TRADE_FINANCE_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.grainTradeFinance_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainDebtRepaymentTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainDebtRepayment">{t("simulation.grainDebtRepayment")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainDebtRepayment"
+                value={marketSettings.grainDebtRepayment}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainDebtRepayment: e.target.value as GrainDebtRepaymentMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_DEBT_REPAYMENT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainDebtRepayment_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTownReliefTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainTownRelief">{t("simulation.grainTownRelief")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainTownRelief"
+                value={marketSettings.grainTownRelief}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainTownRelief: e.target.value as GrainTownReliefMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_TOWN_RELIEF_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainTownRelief_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainReliefPriceMultipleTip")}>
+            <td />
+            <td>{t("simulation.grainReliefPriceMultiple")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainReliefPriceMultiple"
+                min={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.min}
+                max={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.max}
+                step={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.step}
+                value={marketSettings.grainReliefPriceMultiple}
+                onChange={v => updateMarketSetting("grainReliefPriceMultiple", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantCreditBasisTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainMerchantCreditBasis">{t("simulation.grainMerchantCreditBasis")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainMerchantCreditBasis"
+                value={marketSettings.grainMerchantCreditBasis}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainMerchantCreditBasis: e.target.value as GrainMerchantCreditBasis
+                    })
+                  )
+                }
+              >
+                {GRAIN_MERCHANT_CREDIT_BASES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainMerchantCreditBasis_${mode}`)}
                   </option>
                 ))}
               </select>

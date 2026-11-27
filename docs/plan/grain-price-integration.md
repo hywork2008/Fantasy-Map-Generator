@@ -16,6 +16,10 @@
 - 2026-11-26、ユーザーの決定（§10.3）。大商会の村の限りから主食の穀物を外すかは設定（`grainVillageLimit`、既定は外す）で選ぶ。商会の規模ごとの日数の上限（地方12日・地域25日・大50日）も設定（`localHouseMaxTradeDays`・`regionalHouseMaxTradeDays`・`majorHouseMaxTradeDays`）にし、既定は今の値のまま。
 - 2026-11-26、ユーザーの決定（§10.4）。商人の穀物の運びは、商人が自分の元手で運ぶ。設定 `grainTradeFinance`（既定 merchants、前の決まりは buyer）。
 - 2026-11-27、ユーザーの決定（§10.5）。運び賃と道の傷みを史料と比べる。道の穀物の傷みを史料に合わせ、設定 `grainTransitLossPerYear`（既定 年10%）にする。前の決まり（`exp(−日数/90)`）は史料の約38倍で、残さない。
+- 2026-11-27、ユーザーの決定（§10.6）。商人の穀物の借りは、穀物の売り上げで、土地の農家の穀物の未払いと借りの額の割合で返す。設定 `grainDebtRepayment`（既定 shared、前の決まりは last）。
+- 2026-11-27、計測で見つけた不具合（§10.6）。返した金を売る側の取引の元手に入れていたのを、売る側の市場の現金へ入れるよう直した。
+- 2026-11-27、ユーザーの決定（§10.7）。お金が買う側の市場から出て町の人が穀物を買えなくなる事について、史料を調べてから、凶作の町の施しの穀物を入れる。設定 `grainTownRelief`（既定 councils、前の決まりは off）と `grainReliefPriceMultiple`（既定1.5）。
+- 2026-11-27、ユーザーの決定（§10.8）。商人が買う側の町の人が買える以上の穀物を運ぶ事について、商人の貸しの上限を、買う側の市場の穀物の売り上げで決める。設定 `grainMerchantCreditBasis`（既定 sales、前の決まりは need）。「買う側の蔵の目標で止める」案は、目標を6か月分にすると運びがほぼ無くなり、次の収穫までの分にするとほとんど止まらないと分かり、採らなかった。
 
 ## 1. 今の仕組み
 
@@ -159,4 +163,29 @@
 - 史料との比べは [grain-integration-20261126.md](../analytics/grain-integration-20261126.md) §7。運び賃は史料より低いか同じ。道の傷みは前の決まり（foodConstants.ts `FOOD_SPOILAGE_HALF_LIFE_DAYS` 90、式は `exp(−日数/90)`、1日約1.1%）が、穀物の蔵の傷み（年に最大10%、Claridge と Langdon 2011）の約38倍だった。
 - `foodDeliveredShare(日数) = (1 − grainTransitLossPerYear)^(日数/365)`、既定0.1（0〜0.3）。蔵の不足を埋める流れ（foodImportNetwork.ts）、商人の穀物の運び（grainArbitrage.ts）、隊が運ぶ食料（foodCoLoad.ts `settleFoodCoLoadOnArrival`）の全部に効く。
 - 13日の道で、着く割合は0.866から0.996になる。
+
+### 10.6 商人の穀物の借りの返し
+
+- 2・3年目の止まり（[grain-integration-20261126.md](../analytics/grain-integration-20261126.md) §9）: 凶作の市場が商人の穀物の借りを返せず、貸しの上限に届いた。前の決まりでは、穀物の売り上げは四季の支払日にまず土地の農家の未払いに返り、商人の借りは毎月の払い出しで農家への未払いを全部払った後の現金からだけ返った。
+- 商人の穀物の借りを `grainTradePayables`（`tradePayables` の内の穀物の分、売る側の市場ごと）に分けて持つ。
+- `grainDebtRepayment` が shared（既定）の時、穀物の売り上げ（foodLedgerConsumption.ts `settleUrbanRevenue`）を、商人の穀物の借り : 農家の穀物の未払い の割合で分ける。
+  - 商人の分は毎月、売る側の市場の取引の元手へ返す（merchantTradeCapital.ts `repayGrainTradePayables`）。
+  - 農家の分は前と同じく四季の支払日に返し、それ以外の月は市場の現金に残る。
+- 他の取引の借りの返し（`repayPayables`）で穀物の分を返した時も、内訳を同じだけ減らす。
+- last は前の決まり。
+
+### 10.7 凶作の町の施しの穀物
+
+- 計測（[grain-integration-20261126.md](../analytics/grain-integration-20261126.md) §10〜§11）: 商人が運ぶと、買う側の町の人が穀物に払った金が売る側の市場へ移る。買う側の市場の現金が0のまま、払い出しの賃金が無くなり、町の家のお金が2分の1〜6分の1になる。蔵に穀物はあっても町の人が買えず、3年目の飢えの死が528 → 970。
+- 史料（§12）: 凶作の年の飢えは、穀物があっても買う金の無い働き手に出た。Bruges の議会は1317年に町の金で穀物を買い、許しを得たパン屋へ原価かそれより下で売り、赤字を負った。
+- `grainTownRelief` が councils（既定）の時、市場の値段が基準の値段（`staplePriceTerms.base`）の `grainReliefPriceMultiple` 倍を超える月、町の人はその倍の値段で払い、市場の値段との差を町の金庫（`burg.treasury`）が払う（foodLedgerConsumption.ts `getTownReliefPrice`）。金庫が尽きた分は市場の値段で、自分の財布から払う。市場は全額を受け取る。
+- 赤字を後で取り戻す所（史料の Bruges）は入れていない。町の金庫は、今の町の入り（工房・税）で戻る。
+- 毎月の町の金庫の払いは `monthlyConsumption.townRelief` に残す。
+
+### 10.8 商人の貸しを売り上げで決める
+
+- 計測（[grain-integration-20261126.md](../analytics/grain-integration-20261126.md) §13）: 市場13（1年に要る量約37,000）へ月4〜27に約5万単位が着き、蔵は商人の運びの無い流れの約2倍になった。町の人は値段1.65〜1.9で全部は買えず、払いの借りが農家への払いと賃金を押しのけた。
+- 商人の運びは値段の見込みだけで止まり、町の人のお金を見ない。前の貸しの上限（要る量の3か月分 × 値段、市場13で約16,000）は、売り上げで返せる額と関係が無かった。
+- 市場ごとに、毎月の穀物の売り上げ（町の人・泊まり客・農家が払った額）を `grainSalesByMonth`（12か月）に残す（foodLedgerConsumption.ts）。`grainMerchantCreditBasis` が sales（既定）の時、貸しの上限 = `grainMerchantCreditMonths` × 見た月の売り上げの平均 − 今ある取引の借り（grainArbitrage.ts `merchantGrainCredit`）。市場13で約3,700（3か月分）。
+- need は前の決まり（§10.4）。
 

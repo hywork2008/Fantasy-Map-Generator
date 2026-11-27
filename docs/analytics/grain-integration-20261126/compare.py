@@ -31,7 +31,7 @@ for n in names:
               sum(x["famineDeaths"] for x in rows), rows[-1]["unsoldHarvest"], max(x["urbanStressMarkets"] for x in rows))
 
 # Price against own harvest: ln(on price / off price) on ln(market weather harvest), per year.
-pairs = [("on4", "off4"), ("on3", "off3"), ("on2", "off2"), ("on-noarb", "off-noarb")]
+pairs = [("on8", "off8"), ("on7", "off7"), ("on7-noarb", "off7"), ("on6", "off6"), ("on5", "off5"), ("on4", "off4"), ("on3", "off3"), ("on2", "off2"), ("on-noarb", "off-noarb")]
 print("\nregression ln(price on/off) ~ ln(own harvest index)")
 for a, b in pairs:
     if a not in runs or b not in runs: continue

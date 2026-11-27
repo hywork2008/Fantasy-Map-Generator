@@ -89,13 +89,21 @@ function isDearthEmbargoed(exporter: Market, importer: Market): boolean {
 }
 
 /**
- * Credit the grain merchants give a buying market: `months` of its grain need at its price, less what
- * it already owes for inter-market cargo (grain-price-integration.md §10.4).
+ * Credit the grain merchants give a buying market, less what it already owes for inter-market cargo:
+ * `months` of its average monthly grain sales (`grainMerchantCreditBasis` "sales", §10.8), or of its
+ * grain need at its price ("need", the earlier rule, §10.4).
  */
 function merchantGrainCredit(importer: Market, importerPrice: number, months: number): number {
-  const need = importer.foodLedger?.staplePriceTerms?.yearSupplyNeed ?? 0;
   const owed = Object.values(importer.marketTreasury?.tradePayables ?? {}).reduce((sum, v) => sum + Math.max(0, v), 0);
-  return Math.max(0, (months * need * importerPrice) / 12 - owed);
+  if (getMarketSettings().grainMerchantCreditBasis === "need") {
+    const need = importer.foodLedger?.staplePriceTerms?.yearSupplyNeed ?? 0;
+    return Math.max(0, (months * need * importerPrice) / 12 - owed);
+  }
+  // What its grain sales can repay: the merchants lend no more than `months` of what its people pay
+  // for grain in an average month (§10.8). A market with no sales seen yet gets none.
+  const seen = (importer.foodLedger?.grainSalesByMonth ?? []).filter(value => value >= 0);
+  const monthly = seen.length ? seen.reduce((sum, value) => sum + value, 0) / seen.length : 0;
+  return Math.max(0, months * monthly - owed);
 }
 
 export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbitrageFlow[] {
@@ -189,6 +197,8 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
       if (owed > 0) {
         buyer.tradePayables ??= {};
         buyer.tradePayables[exporter.i] = rn((buyer.tradePayables[exporter.i] ?? 0) + owed, 2);
+        buyer.grainTradePayables ??= {};
+        buyer.grainTradePayables[exporter.i] = rn((buyer.grainTradePayables[exporter.i] ?? 0) + owed, 2);
       }
     }
     receiveFoodImport(to, cargo.i, delivered, delivered > 0 ? rn(payment / delivered, 2) : 0);
