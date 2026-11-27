@@ -1274,6 +1274,8 @@ export function createVectorScene(
     harborCache.dropOffers();
     return {
       group,
+      /** The ground: the relief, or the flat land with its water cut out. */
+      ground,
       warnings,
       dispose,
       /** Camera-driven detail (house LOD, façade details); true when the view should redraw, `pending` asks for

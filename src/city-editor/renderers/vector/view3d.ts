@@ -96,6 +96,10 @@ export function mountVector3d(
   controls.maxDistance = data.extentMeters * 5;
   const groundAt = (x: number, z: number) => {
     const ray = new THREE.Raycaster(new THREE.Vector3(x, bounds.max.y + 1, z), new THREE.Vector3(0, -1, 0));
+    // The ground alone answers almost every point; the whole city (every building and tree) only where the ground
+    // has a hole, such as flat water cut out of the land.
+    const ground = ray.intersectObject(model.ground, false);
+    if (ground.length) return ground[ground.length - 1].point.y;
     const hits = ray.intersectObject(model.group, true);
     return hits.length ? hits[hits.length - 1].point.y : model.group.position.y;
   };
