@@ -19,7 +19,7 @@ export const ENTRANCE_STEP_METERS = 0.15;
 /** How deep a building's uphill side may sink into the slope (§5.1). */
 /** Ground standing before a house's front over its floor, where its street is cut into the slope (§5.2.2). */
 export const FRONT_CUT_MAX_METERS = 1;
-export const EMBED_MAX_METERS = 2.5;
+export const EMBED_MAX_METERS = 1.8;
 /** A downhill plinth taller than this holds an undercroft storey (§5.1). */
 export const PLINTH_MAX_METERS = 1.2;
 /** Most a house may stand above its lowest ground, undercroft included (§5.1). */

@@ -18,6 +18,7 @@ import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
+import { naturalHeightFunction } from "../relief";
 import { vectorTerrain } from "../terrain";
 import { castleAssemblyInput } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
@@ -717,18 +718,24 @@ export function vectorCastleAssembly(
     });
   const terrain = vectorTerrain(doc),
     mound = doc.environment?.relief?.earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
-    range = terrain.relief ? terrain.groundRange(site) : undefined,
-    // A castle's court is one level platform (natural relief §5.5): cut into the slope on its uphill side and built
-    // up on its downhill side, its precinct's edge the retaining wall (`terrace`). A motte's bailey keeps the floor of
-    // its highest ground, the mound being earthworks of its own.
-    baseMeters = !range ? 0 : mound ? terrain.floorAt(site).floor : (range.low + range.high) / 2;
+    range = terrain.relief ? terrain.groundRange(site) : undefined;
+  let baseMeters = 0;
+  if (range) {
+    if (mound && doc.environment?.relief) {
+      // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
+      // on its own land rather than floating at the motte's summit.
+      const natural = naturalHeightFunction(doc.environment.relief),
+        heights = site.map(natural);
+      baseMeters = (Math.min(...heights) + Math.max(...heights)) / 2;
+    } else baseMeters = (range.low + range.high) / 2;
+  }
   return {
     baseMeters,
     ...(range && !mound && range.high - range.low > 0.1 ? { terrace: site } : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],
-      ...(mound?.kind === "mound" ? { motteSummitMeters: mound.summitMeters - baseMeters } : {})
+      ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {})
     })
   };
 }

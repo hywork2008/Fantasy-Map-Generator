@@ -664,7 +664,7 @@ export function vectorStreetSurface(
     junctionAt,
     squareAt: (p, slack) => squareAt(p, slack),
     entranceLevel: p => {
-      const hit = nearest(p, 8);
+      const hit = nearest(p, 4);
       if (!hit) return surface(p, true)?.z ?? null;
       const offset = Math.max(-hit.run.half, Math.min(hit.run.half, hit.offset)),
         a = hit.run.points[hit.k],
@@ -677,7 +677,7 @@ export function vectorStreetSurface(
     },
     finishGround: (p, ground) => {
       const hit = surface(p, true);
-      if (hit) return Math.min(ground, hit.z - 0.1);
+      if (hit) return Math.min(ground, hit.z - 0.25);
       // Beside a town street or junction, the ground is eased to its edge where the two nearly meet (§7.1).
       const near = nearest(p, EASE_RUN_METERS);
       let edge: number | null = null,

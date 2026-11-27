@@ -8,16 +8,38 @@ export function projectTerrainGeometry(
 ): THREE.BufferGeometry {
   const original = source.index ? source.toNonIndexed() : source,
     attribute = original.getAttribute("position"),
-    out: number[] = [];
+    out: number[] = [],
+    heights = new Map<string, number>();
+  const sample = (x: number, z: number) => {
+    const key = `${Math.round(x * 100)},${Math.round(z * 100)}`;
+    let h = heights.get(key);
+    if (h === undefined) {
+      h = heightAt([x, -z]);
+      heights.set(key, h);
+    }
+    return h;
+  };
   type Vertex = [number, number, number];
+  const minCutSpacing = Math.min(spacing, 1);
   const split = (a: Vertex, b: Vertex, c: Vertex, depth: number) => {
     if (out.length > 1800000) throw Error("terrain-render-budget");
     const length = (p: Vertex, q: Vertex) => Math.hypot(p[0] - q[0], p[2] - q[2]);
     const edges = [length(a, b), length(b, c), length(c, a)],
       longest = Math.max(...edges);
-    if (longest <= spacing || depth >= 12) {
-      for (const v of [a, b, c]) out.push(v[0], v[1] + heightAt([v[0], -v[2]]), v[2]);
+    if (depth >= 12) {
+      for (const v of [a, b, c]) out.push(v[0], v[1] + sample(v[0], v[2]), v[2]);
       return;
+    }
+    if (longest <= spacing) {
+      const ha = sample(a[0], a[2]),
+        hb = sample(b[0], b[2]),
+        hc = sample(c[0], c[2]),
+        drop = Math.max(ha, hb, hc) - Math.min(ha, hb, hc);
+      // Refine triangles straddling a cut or retaining edge so a coarse chord does not drape over levelled buildings.
+      if (longest <= minCutSpacing || drop <= 0.4) {
+        out.push(a[0], a[1] + ha, a[2], b[0], b[1] + hb, b[2], c[0], c[1] + hc, c[2]);
+        return;
+      }
     }
     const i = edges.indexOf(longest),
       u = [a, b, c][i],

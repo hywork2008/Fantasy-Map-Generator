@@ -55,7 +55,7 @@ import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
 import { ringCover, type VectorStreetSurface, vectorStreetSurface } from "./reliefStreets";
-import { type ReliefCut, type ReliefPrism, reliefPlotWalls, reliefYardTerraces, STONE_COLOR } from "./reliefYards";
+import { type ReliefCut, type ReliefPrism, STONE_COLOR } from "./reliefYards";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorStructures } from "./structureMassing";
 import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
@@ -349,22 +349,6 @@ export function burgagePlotSurfaces(
   return out;
 }
 
-/** A burgage street block's built plots and their fronts (no venelles). */
-function burgagePlotRings(cell: VectorFabricCell): { rings: Point[][]; fronts: [Point, Point][] } {
-  const plots = cell.plots;
-  if (!plots) return { rings: [], fronts: [] };
-  const all = plots.offsets.map((start, i) =>
-      unpackPoints(plots.coords, cell.origin, start, plots.offsets[i + 1] ?? plots.coords.length / 2)
-    ),
-    built = builtPlots(cell, all);
-  return {
-    rings: all.filter((_, i) => built[i]),
-    fronts: all
-      .map((_, i) => unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2) as [Point, Point])
-      .filter((_, i) => built[i])
-  };
-}
-
 /** Which of a street block's plots a house stands on (its front house or a rear one). */
 function builtPlots(cell: VectorFabricCell, rings: Point[][]): boolean[] {
   const detached = new Set(cell.detached),
@@ -613,10 +597,8 @@ export function vectorRenderData(
       })
     : undefined;
   const entrances: { id: string; floor: number; level: number | null }[] = [];
-  /** Placed buildings' footprints and floors on relief: a burgage yard's terraces keep below them (§5.7). */
-  const levelled: { ring: Point[]; floor: number }[] = [];
-  /** The street's edge before a door: a house's floor is a step above it (§5.1). */
-  const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? terrain.heightAt(p);
+  /** The street's edge before a door, or undefined when no street lies near (§5.1). */
+  const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? undefined;
   const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
   const groundAt = (p: Point): number => {
     const h = yardGroundAt(p);
@@ -639,7 +621,7 @@ export function vectorRenderData(
     }
     let h = natural;
     for (const cut of cutIndex.get(`${Math.floor(p[0] / CUT_CELL)},${Math.floor(p[1] / CUT_CELL)}`) ?? [])
-      if (h > cut.level - 0.05 && pointInPolygon(p, cut.ring)) h = cut.level - 0.05;
+      if (h > cut.level - 0.25 && pointInPolygon(p, cut.ring)) h = cut.level - 0.25;
     return h;
   };
   const plinth = (id: string, ring: Point[], level: { floor: number; low: number }) => {
@@ -652,24 +634,46 @@ export function vectorRenderData(
         sideColor: STONE_COLOR
       });
   };
+  /** Ground height at a footprint on a tilted square (§5.3): level at the highest corner, plinth down to the lowest. */
+  const squareFootprintLevel = (ring: readonly Point[]) => {
+    if (!roads || roads.squareAt(polygonCentroid(ring as Point[])) === null) return null;
+    let low = Infinity,
+      high = -Infinity;
+    for (const p of [polygonCentroid(ring as Point[]), ...ring]) {
+      const h = roads.squareAt(p, 2);
+      if (h === null) continue;
+      if (h < low) low = h;
+      if (h > high) high = h;
+    }
+    return Number.isFinite(high) ? { floor: high + 0.05, low, high } : null;
+  };
   const add = (item: VectorRenderSurface) => {
     if (hiddenPaths.has(item.id)) return;
     if (terrain.hasRelief) {
       if (item.kind === "building" && terrain.relief) {
-        // A building's floor meets its street; a plinth carries it down to the ground (§5.1).
+        // A building's floor meets its street or, when set back in a yard, its door's own ground; a plinth carries the
+        // downhill side down to the ground without cutting the terrain mesh under closed buildings (§5.1).
         const ring = item.polygons[0].outer,
           access = item.placement?.accesses[0],
-          reach = access && doc.paths[access.pathId] ? evaluateAnchor(doc.paths[access.pathId], access) : undefined,
-          // A stall or a cross on a square, or a works set back in its yard, reaches no street: it stands on its ground.
+          // Street-block facilities (workhomes, workshops) link to fabric streets via `building.entrances[0].connector`
+          // rather than `accesses` (which only reference top-level `doc.paths`).
+          entrance = item.placement?.building?.entrances?.[0],
+          reach =
+            (access && doc.paths[access.pathId] ? evaluateAnchor(doc.paths[access.pathId], access) : undefined) ??
+            entrance?.connector.at(-1),
+          // A stall or a cross on a square, or a works set back in its yard, reaches no street.
           street =
             reach && nearestOnPolyline(reach, [...ring, ring[0]]).dist <= STREET_REACH_METERS ? reach : undefined,
           entry = street ? streetLevel(street) : undefined,
-          square = roads?.squareAt(polygonCentroid(ring)) ?? null,
-          // A stall or a hall on a market place stands on its level ground (§5.3).
-          level =
-            square !== null ? { floor: square + 0.1, low: square, high: square } : terrain.floorAt(ring, street, entry);
+          // A rear building set back in a yard levels its floor to its door's own ground rather than floating at the
+          // uphill corner, so its doorway meets the yard naturally (§5.1).
+          doorPoint = entry === undefined ? entrance?.point : undefined,
+          doorLevel = doorPoint ? terrain.heightAt(doorPoint) : undefined,
+          squareLevel = squareFootprintLevel(ring),
+          // A hall or stall on a tilted market place stands at the square's highest point under its footprint, with a
+          // plinth on the downhill side so the tilted square never buries its ground floor (§5.3).
+          level = squareLevel ?? terrain.floorAt(ring, entry !== undefined ? street : doorPoint, entry ?? doorLevel);
         entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
-        levelled.push({ ring, floor: level.floor });
         item.elevationMeters += level.floor - 0.1;
         plinth(item.id, ring, level);
       } else if (item.kind === "building")
@@ -945,51 +949,20 @@ export function vectorRenderData(
       if (terrain.relief)
         for (let i = 0; i < cellHouseCount(cell); i++) {
           const ring = cellHouseRing(cell, i),
-            [, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2);
-          const entry = streetLevel(access),
-            level = terrain.floorAt(ring, access, entry);
+            [door, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
+            // A front house takes the street's level; a rear house set back in its yard levels its floor to its own
+            // doorway's ground so its door meets the yard naturally (§5.1).
+            nearStreet = nearestOnPolyline(access, [...ring, ring[0]]).dist <= STREET_REACH_METERS,
+            entry = nearStreet ? streetLevel(access) : undefined,
+            doorLevel = entry === undefined ? terrain.heightAt(door) : undefined,
+            level = terrain.floorAt(ring, entry !== undefined ? access : door, entry ?? doorLevel);
           floors.set(i, level);
-          entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry });
+          entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry ?? null });
         }
       if (cell.plots && cellHouseCount(cell)) {
+        // Yards and plot walls follow the natural relief without cutting the ground mesh, avoiding sawtooth cuts along
+        // plot edges; buildings keep level floors and stone plinths (§5.1, §5.7).
         const plotSurfaces = burgagePlotSurfaces(cell, warnings, facilitySites);
-        if (terrain.relief && !cell.plots.venelles?.widths.length) {
-          const { rings, fronts } = burgagePlotRings(cell),
-            yard = plotSurfaces.find(p => p.pieceRole === "yard"),
-            wall = plotSurfaces.find(p => p.pieceRole === "plot-wall"),
-            terraces = reliefYardTerraces(
-              `${cell.id}~yards`,
-              rings,
-              fronts,
-              [
-                ...[...floors].map(([i, level]) => ({ ring: cellHouseRing(cell, i), floor: level.floor })),
-                // A works or a shop standing in the block's plots (facility placements) holds its yard down too.
-                ...levelled.filter(b => {
-                  const c = polygonCentroid(b.ring);
-                  return [c, ...b.ring.map((q): Point => [q[0] * 0.8 + c[0] * 0.2, q[1] * 0.8 + c[1] * 0.2])].some(q =>
-                    rings.some(r => pointInPolygon(q, r))
-                  );
-                })
-              ],
-              terrain.heightAt,
-              yard?.color ?? "#b5b27f"
-            );
-          prisms.push(...terraces.prisms);
-          cuts.push(...terraces.cuts);
-          if (wall)
-            prisms.push(
-              ...reliefPlotWalls(
-                `${cell.id}~walls`,
-                wall.polygons,
-                terraces.levels,
-                terrain.heightAt,
-                wall.heightMeters,
-                wall.color
-              )
-            );
-          for (const surface of plotSurfaces)
-            if (surface.pieceRole === "yard" || surface.pieceRole === "plot-wall") surface.hidden3d = true;
-        }
         plotSurfaces.forEach(add);
         // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).
         const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),
@@ -1104,8 +1077,11 @@ export function vectorRenderData(
         ...(earthworks && piece.role === "ground" ? { hidden3d: true } : {})
       };
       if (terrain.hasRelief && piece.role !== "ground") {
-        const square = piece.role === "ship" ? null : (roads?.squareAt(polygonCentroid(piece.polygon.outer)) ?? null);
-        if (piece.role === "structure" && terrain.relief && square === null) {
+        const squareLevel = piece.role === "ship" ? null : squareFootprintLevel(piece.polygon.outer);
+        if (squareLevel) {
+          item.elevationMeters += squareLevel.floor - 0.06;
+          plinth(piece.id, piece.polygon.outer, squareLevel);
+        } else if (piece.role === "structure" && terrain.relief) {
           // A castle's or a precinct's building is levelled as a house is: on its highest ground, with a stone plinth
           // down to its lowest (§5.1), so on a slope or a motte's flank it neither floats nor sinks.
           const level = terrain.floorAt(piece.polygon.outer);
@@ -1115,7 +1091,7 @@ export function vectorRenderData(
           item.elevationMeters +=
             piece.role === "ship"
               ? (terrain.waterAt(piece.polygon.outer[0]) ?? terrain.heightAt(piece.polygon.outer[0]))
-              : (square ?? terrain.foundationAt(piece.id, piece.polygon.outer));
+              : terrain.foundationAt(piece.id, piece.polygon.outer);
         // Structures stand level; their base is shared with the saved plot or sampled foundation.
         const clipped = regionBoolean(item.polygons, [frame], "intersection");
         if (clipped.length) surfaces.push({ ...item, polygons: clipped });
@@ -1331,36 +1307,206 @@ export function vectorRenderData(
   }
   if (doc.environment?.landscape)
     for (const surface of vectorLandscapeSurfaces(doc.environment.landscape)) add(surface);
+  if (terrain.relief) {
+    // BV facilities drawn outside `doc.placements` stand on their foundation level: give them stone plinths so they do
+    // not float downhill (§5.1).
+    const addFacilityFootprint = (id: string, ring: Point[]) => {
+      if (ring.length < 3) return;
+      const level = terrain.floorAt(ring);
+      plinth(id, ring, level);
+    };
+    for (const inn of doc.environment?.inns ?? []) addFacilityFootprint(inn.id, inn.footprint);
+    for (const hall of doc.environment?.guilds?.halls ?? []) addFacilityFootprint(hall.id, hall.footprint);
+    for (const yard of doc.environment?.guilds?.yards ?? []) addFacilityFootprint(yard.id, yard.polygon);
+    for (const item of doc.environment?.landmarks?.gallows ?? []) {
+      const r = item.moundRadius;
+      addFacilityFootprint(item.id, [
+        [item.center[0] - r, item.center[1] - r],
+        [item.center[0] + r, item.center[1] - r],
+        [item.center[0] + r, item.center[1] + r],
+        [item.center[0] - r, item.center[1] + r]
+      ]);
+    }
+    for (const mill of doc.environment?.landmarks?.windmills ?? []) {
+      const r = 3.5,
+        ring = Array.from(
+          { length: 8 },
+          (_, k): Point => [
+            mill.center[0] + Math.cos((k / 8) * Math.PI * 2) * r,
+            mill.center[1] + Math.sin((k / 8) * Math.PI * 2) * r
+          ]
+        ),
+        floor = terrain.heightAt(mill.center),
+        { low } = terrain.groundRange(ring);
+      plinth(mill.id, ring, { floor, low });
+    }
+  }
+  const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
+    castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
+  // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
+  // cut down to it where the ground rises above it (natural relief §5.5). Added before the terrain mesh is sampled so
+  // the ground lattice cuts down cleanly beneath the court.
+  if (castle?.terrace) {
+    const grounds = castle.terrace.map(p => terrain.heightAt(p)),
+      surface = castle.baseMeters - 0.02;
+    prisms.push({
+      id: `${CASTLE_FEATURE_ID}:terrace`,
+      ring: castle.terrace,
+      bottom: grounds.map(g => Math.min(g, surface) - 0.3),
+      top: castle.terrace.map(() => surface),
+      sideColor: STONE_COLOR,
+      capColor: "#cfc3a8"
+    });
+    cuts.push({ ring: castle.terrace, level: castle.baseMeters });
+  }
+  cutIndex = undefined;
   let terrainMesh: VectorRenderData["terrain"], contours: ContourLine[] | undefined;
   if (terrain.hasRelief) {
-    // Fine enough for a motte or a castle hill: about 4 m in a town frame, no more than 385² vertices
+    // Fine enough for a motte or a castle hill: about 4 m in a town frame, no more than 385² vertices, with cells
+    // straddling building/yard/castle/street cuts refined to ~1 m so coarse triangles never drape over levelled ground
     // (docs/plan/ce-meshless-natural-relief.md §7.1).
     const count = Math.max(64, Math.min(384, Math.ceil(extent / 4))),
+      grid = count + 1,
       step = extent / count,
+      originX = center[0] - extent / 2,
+      originY = center[1] - extent / 2,
       points: [number, number, number][] = [],
       indices: number[] = [],
-      colors: number[] = [];
+      colors: number[] = [],
+      naturalY = new Float32Array(grid * grid),
+      finishedY = new Float32Array(grid * grid),
+      cutDepth = new Float32Array(grid * grid);
     for (let y = 0; y <= count; y++)
       for (let x = 0; x <= count; x++) {
-        const p: Point = [center[0] - extent / 2 + x * step, center[1] - extent / 2 + y * step];
-        points.push([p[0], groundAt(p) - 0.01, p[1]]);
+        const p: Point = [originX + x * step, originY + y * step],
+          nat = terrain.heightAt(p),
+          fin = groundAt(p),
+          idx = y * grid + x;
+        naturalY[idx] = nat;
+        finishedY[idx] = fin;
+        cutDepth[idx] = Math.max(0, nat - fin);
+        points.push([p[0], fin - 0.01, p[1]]);
       }
-    const at = (x: number, y: number) =>
-      points[Math.min(count, Math.max(0, y)) * (count + 1) + Math.min(count, Math.max(0, x))][1];
-    // Earth on gentle ground, grey rock on slopes steeper than 1:1 (§7.1).
+    const natAt = (x: number, y: number) =>
+      naturalY[Math.min(count, Math.max(0, y)) * grid + Math.min(count, Math.max(0, x))];
+    // Earth on gentle ground, grey rock on natural slopes steeper than 1:1 (§7.1). Using the natural slope avoids
+    // painting vertical cut edges around buildings and yards as bare rock.
     for (let y = 0; y <= count; y++)
       for (let x = 0; x <= count; x++) {
-        const slope = Math.hypot(at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)) / (2 * step),
+        const slope = Math.hypot(natAt(x + 1, y) - natAt(x - 1, y), natAt(x, y + 1) - natAt(x, y - 1)) / (2 * step),
           rock = Math.min(1, Math.max(0, (slope - 0.7) / 0.5));
         colors.push(0.925 + (0.55 - 0.925) * rock, 0.902 + (0.54 - 0.902) * rock, 0.851 + (0.52 - 0.851) * rock);
       }
+    const sub = terrain.relief ? Math.max(2, Math.min(4, Math.ceil(step / 1))) : 1,
+      refined = new Uint8Array(count * count);
+    if (sub > 1) {
+      const mark = new Uint8Array(count * count);
+      for (let y = 0; y < count; y++)
+        for (let x = 0; x < count; x++) {
+          const i00 = y * grid + x,
+            c00 = cutDepth[i00],
+            c10 = cutDepth[i00 + 1],
+            c01 = cutDepth[i00 + grid],
+            c11 = cutDepth[i00 + grid + 1];
+          if (Math.max(c00, c10, c01, c11) - Math.min(c00, c10, c01, c11) > 0.15) mark[y * count + x] = 1;
+        }
+      for (let y = 0; y < count; y++)
+        for (let x = 0; x < count; x++) {
+          if (!mark[y * count + x]) continue;
+          refined[y * count + x] = 1;
+          if (x > 0) refined[y * count + x - 1] = 1;
+          if (x + 1 < count) refined[y * count + x + 1] = 1;
+          if (y > 0) refined[(y - 1) * count + x] = 1;
+          if (y + 1 < count) refined[(y + 1) * count + x] = 1;
+        }
+      // Also refine every cell overlapping a building/yard/castle cut so narrow footprints between grid points cut cleanly.
+      for (const cut of cuts) {
+        let minX = Infinity,
+          minY = Infinity,
+          maxX = -Infinity,
+          maxY = -Infinity;
+        for (const [qx, qy] of cut.ring) {
+          if (qx < minX) minX = qx;
+          if (qx > maxX) maxX = qx;
+          if (qy < minY) minY = qy;
+          if (qy > maxY) maxY = qy;
+        }
+        const x0 = Math.max(0, Math.floor((minX - originX) / step) - 1),
+          x1 = Math.min(count - 1, Math.floor((maxX - originX) / step) + 1),
+          y0 = Math.max(0, Math.floor((minY - originY) / step) - 1),
+          y1 = Math.min(count - 1, Math.floor((maxY - originY) / step) + 1);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) refined[y * count + x] = 1;
+      }
+    }
+    const pushQuad = (i00: number, i10: number, i01: number, i11: number) => {
+      // Pick the lower diagonal so a high corner outside a cut drapes as little as possible into the lowered side.
+      if (points[i00][1] + points[i11][1] < points[i10][1] + points[i01][1]) indices.push(i00, i10, i11, i00, i11, i01);
+      else indices.push(i00, i10, i01, i10, i11, i01);
+    };
+    const isRefined = (x: number, y: number) =>
+      x >= 0 && x < count && y >= 0 && y < count && refined[y * count + x] === 1;
     for (let y = 0; y < count; y++)
       for (let x = 0; x < count; x++) {
-        const i = y * (count + 1) + x;
-        indices.push(i, i + 1, i + count + 1, i + 1, i + count + 2, i + count + 1);
+        const i00 = y * grid + x,
+          i10 = i00 + 1,
+          i01 = i00 + grid,
+          i11 = i01 + 1;
+        if (!refined[y * count + x]) {
+          pushQuad(i00, i10, i01, i11);
+          continue;
+        }
+        const snapLeft = !isRefined(x - 1, y),
+          snapRight = !isRefined(x + 1, y),
+          snapTop = !isRefined(x, y - 1),
+          snapBottom = !isRefined(x, y + 1),
+          y00 = points[i00][1],
+          y10 = points[i10][1],
+          y01 = points[i01][1],
+          y11 = points[i11][1],
+          baseIdx = points.length,
+          subGrid = sub + 1;
+        for (let sy = 0; sy <= sub; sy++) {
+          const ty = sy / sub,
+            py = originY + (y + ty) * step;
+          for (let sx = 0; sx <= sub; sx++) {
+            const tx = sx / sub,
+              px = originX + (x + tx) * step;
+            let h: number;
+            if (sx === 0 && sy === 0) h = y00;
+            else if (sx === sub && sy === 0) h = y10;
+            else if (sx === 0 && sy === sub) h = y01;
+            else if (sx === sub && sy === sub) h = y11;
+            else if (sx === 0 && snapLeft) h = y00 + (y01 - y00) * ty;
+            else if (sx === sub && snapRight) h = y10 + (y11 - y10) * ty;
+            else if (sy === 0 && snapTop) h = y00 + (y10 - y00) * tx;
+            else if (sy === sub && snapBottom) h = y01 + (y11 - y01) * tx;
+            else h = groundAt([px, py]) - 0.01;
+            points.push([px, h, py]);
+            const w00 = (1 - tx) * (1 - ty),
+              w10 = tx * (1 - ty),
+              w01 = (1 - tx) * ty,
+              w11 = tx * ty;
+            colors.push(
+              colors[i00 * 3] * w00 + colors[i10 * 3] * w10 + colors[i01 * 3] * w01 + colors[i11 * 3] * w11,
+              colors[i00 * 3 + 1] * w00 +
+                colors[i10 * 3 + 1] * w10 +
+                colors[i01 * 3 + 1] * w01 +
+                colors[i11 * 3 + 1] * w11,
+              colors[i00 * 3 + 2] * w00 +
+                colors[i10 * 3 + 2] * w10 +
+                colors[i01 * 3 + 2] * w01 +
+                colors[i11 * 3 + 2] * w11
+            );
+          }
+        }
+        for (let sy = 0; sy < sub; sy++)
+          for (let sx = 0; sx < sub; sx++) {
+            const s00 = baseIdx + sy * subGrid + sx;
+            pushQuad(s00, s00 + 1, s00 + subGrid, s00 + subGrid + 1);
+          }
       }
     terrainMesh = { points, indices, colors };
-    const elevations = new Float32Array(points.map(p => p[1] + 0.01));
+    const elevations = finishedY;
     let low = Infinity,
       high = -Infinity;
     for (const value of elevations) {
@@ -1413,23 +1559,6 @@ export function vectorRenderData(
       firstBuilding = rest.findIndex(s => s.kind === "building");
     surfaces.splice(0, surfaces.length, ...rest);
     surfaces.splice(firstBuilding < 0 ? surfaces.length : firstBuilding, 0, ...ground);
-  }
-  const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
-    castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
-  // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
-  // cut down to it where the ground rises above it (natural relief §5.5).
-  if (castle?.terrace) {
-    const grounds = castle.terrace.map(p => terrain.heightAt(p));
-    prisms.push({
-      id: `${CASTLE_FEATURE_ID}:terrace`,
-      ring: castle.terrace,
-      bottom: grounds.map(g => Math.min(g, castle.baseMeters) - 0.3),
-      top: castle.terrace.map(() => castle.baseMeters),
-      sideColor: STONE_COLOR,
-      capColor: "#cfc3a8"
-    });
-    cuts.push({ ring: castle.terrace, level: castle.baseMeters });
-    cutIndex = undefined;
   }
   const drawnRoads = vectorRoadRibbons(doc, id => roadOwners.has(id));
   // Stone faces only where a road's edge parts from open ground: not against another road, a plinth or a yard

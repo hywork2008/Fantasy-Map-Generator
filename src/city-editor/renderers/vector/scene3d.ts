@@ -470,12 +470,12 @@ export function createVectorScene(
           if (!prism.capColor) continue;
           const cap = caps.get(prism.capColor) ?? [];
           caps.set(prism.capColor, cap);
-          // Over the ground surfaces (blocks, districts), which ride 0.12 m over the ground they follow.
+          // Flush with the side walls' top: cut ground below the prism sits far enough down to clear ground surfaces.
           for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(
             ring.map(p => new THREE.Vector2(...p)),
             []
           ))
-            for (const k of [a, b, c]) cap.push(x(ring[k]), top[k] - datum + 0.14, z(ring[k]));
+            for (const k of [a, b, c]) cap.push(x(ring[k]), top[k] - datum, z(ring[k]));
         }
         const holder = new THREE.Group(),
           geometries: THREE.BufferGeometry[] = [];

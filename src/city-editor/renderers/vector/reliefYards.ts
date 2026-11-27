@@ -135,14 +135,14 @@ export function reliefYardTerraces(
         );
       });
       if (under.length) piece.level = Math.min(piece.level, ...under.map(h => h.floor));
-      const grounds = piece.ring.map(heightAt);
+      const grounds = piece.ring.map(heightAt),
+        surface = piece.level - 0.02;
       prisms.push({
         id: `${id}:${i}:${k}`,
         ring: piece.ring,
-        bottom: grounds.map(g => Math.min(g, piece.level) - FOOTING_METERS),
-        // Level: the ground above it is cut down to it (`cuts`), so its surface does not follow the slope up over the
-        // buildings that stand on it.
-        top: grounds.map(() => piece.level),
+        bottom: grounds.map(g => Math.min(g, surface) - FOOTING_METERS),
+        // Level and just below the building floor so the yard surface never fights a building's own floor.
+        top: grounds.map(() => surface),
         sideColor: STONE_COLOR,
         capColor: yardColor
       });

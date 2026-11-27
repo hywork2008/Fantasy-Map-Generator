@@ -99,10 +99,14 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       ];
     expect(ground(lip)).toBeCloseTo(ditch.floorMeters, 0);
     expect(ditch.floorMeters).toBeLessThan(ground(out) - 1);
-    const keep = vectorRenderData(urban).surfaces.find(
-      s => s.id.startsWith(`${CASTLE_FEATURE_ID}:piece`) && s.heightMeters === 12
-    );
+    const data = vectorRenderData(urban),
+      keep = data.surfaces.find(s => s.id.startsWith(`${CASTLE_FEATURE_ID}:piece`) && s.heightMeters === 12);
     expect(keep?.elevationMeters).toBeGreaterThanOrEqual(mound.summitMeters - 0.5);
+    // The bailey sits on the natural ground rather than floating at the motte's summit, while the timber keep rises on
+    // the mound above it.
+    expect(data.castle!.baseMeters).toBeLessThan(mound.summitMeters - 3);
+    const timberKeep = data.castle!.input.buildings.find(b => b.kind === "timber-keep");
+    expect(timberKeep?.baseMeters).toBeGreaterThan(3);
   });
 
   it("stands a stone castle apart on the slope above the town, reached by a cart road (castle overhaul C7)", () => {
@@ -132,6 +136,10 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(data.castle!.baseMeters).toBeGreaterThan(low + 0.5);
     expect(data.castle!.baseMeters).toBeLessThan(high - 0.5);
     expect(data.prisms?.some(p => p.id === `${CASTLE_FEATURE_ID}:terrace`)).toBe(true);
+    // The terrain mesh itself is cut beneath the castle's terrace so the uphill slope never pokes into the court.
+    const courtPoints = data.terrain!.points.filter(([x, , y]) => pointInPolygon([x, y], castle.boundary.outer));
+    expect(courtPoints.length).toBeGreaterThan(0);
+    expect(Math.max(...courtPoints.map(p => p[1]))).toBeLessThanOrEqual(data.castle!.baseMeters);
   });
 
   it("sites a stone castle at the upper end of a slope", () => {
