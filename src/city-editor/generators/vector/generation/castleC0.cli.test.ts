@@ -7,11 +7,12 @@ import { defaultGenerationSettings } from "../../generation/settings";
 import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { withPortTargets } from "../../site/siteConfig";
+import { cellHouseCount, cellHouseRing } from "../fabric/pack";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { offsetRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
-import { CASTLE_FEATURE_ID, castleCurtainInset, vectorCastleProfile } from "./castle";
+import { CASTLE_FEATURE_ID, castleCurtainInset, vectorCastleGlacis, vectorCastleProfile } from "./castle";
 import { fortHousehold } from "./castleChoice";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { vectorInputFromEditor } from "./editorInput";
@@ -53,7 +54,10 @@ function observe(population: number, period: string, seed: string, citadel: bool
           elevationRelief: Number(RELIEF[1]),
           ...(RELIEF[2] ? { terrainField: { template: RELIEF[2] as "spur" } } : {})
         }
-      : {})
+      : {}),
+    // A wall shape (CE_CASTLE_WALLSHAPE=bastioned) and a castle moat (CE_CASTLE_MOAT=1), as the city settings set them.
+    ...(process.env.CE_CASTLE_WALLSHAPE ? { wallShape: process.env.CE_CASTLE_WALLSHAPE as "bastioned" } : {}),
+    ...(process.env.CE_CASTLE_MOAT ? { moats: { castle: true } } : {})
   };
   // The city settings panel with the rivers set to none: the port follows the waters (`withPortTargets`).
   settings.config = withPortTargets({
@@ -120,6 +124,18 @@ function observe(population: number, period: string, seed: string, citadel: bool
         styleReplaced: styled.replaced,
         // On the town wall (castle overhaul §4.2): the castle's own curtain is the open town side.
         integrated: !pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]),
+        moat: !!doc.paths[`${CASTLE_FEATURE_ID}:moat`],
+        // Houses on the castle's precinct or on the open ground before it (2026-11-27): none should stand there.
+        housesInGlacis: (() => {
+          const glacis = vectorCastleGlacis(doc),
+            inside = (q: Point) =>
+              pointInPolygon(q, boundary) ||
+              glacis.some(g => pointInPolygon(q, g.outer) && !g.holes.some(h => pointInPolygon(q, h)));
+          let n = 0;
+          for (const cell of Object.values(doc.fabric?.cells ?? {}))
+            for (let i = 0; i < cellHouseCount(cell); i++) if (inside(polygonCentroid(cellHouseRing(cell, i)))) n++;
+          return n;
+        })(),
         detached: doc.generation?.settings.castle?.placement === "detached",
         ditches: (doc.environment?.relief?.earthworks ?? [])
           .filter(w => w.ownerId === CASTLE_FEATURE_ID && w.kind === "ditch")
@@ -166,6 +182,8 @@ function observe(population: number, period: string, seed: string, citadel: bool
             3
           ),
           planGunTowers: plan.towers.filter(t => t.kind === "gun_tower").length,
+          planWardGate: plan.defensiveGates.some(d => d.kind === "simple_gate"),
+          planInnerWall: plan.ramparts.some(r => r.kind === "inner_wall"),
           planBuildingsBeyondCurtain: plan.buildings.filter(b => outside(b.polygon, curtain) > 0).length,
           planBastions: bastions.length,
           // Outward corners the style could arm before its towers are spaced (`fitTowers`).

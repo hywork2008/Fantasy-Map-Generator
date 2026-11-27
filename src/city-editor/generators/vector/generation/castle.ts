@@ -876,8 +876,8 @@ export function vectorCastleAssembly(
       toGround: ([x, y]) => [x, -y],
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(approachTowards ? { approachTowards } : {}),
-      // A castle on the town wall draws its own curtain on the town side only: the town wall is its field side.
-      ...(integrated ? { curtainLine: samplePath(curtain).map(s => s.point) } : {}),
+      // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
+      // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
       precinct: site
     })
   };

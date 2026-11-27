@@ -98,8 +98,8 @@
       "category": "setting",
       "id": "config.features.citadel",
       "mesh": "CityProgram",
-      "meshless": "partial",
-      "evidence": "P4e: a castle precinct is sited before the streets by the mesh editor's rules on the site (size by town radius with step-down, edge in 85% of towns, backed away from the approach roads, inside the wall, clear of water, roads and the civic centre) and raised after them as a castle feature (curtain, gate, approach, moat) with works from the mesh editor's style builder (buildFortressPlanOnRing, resolveCastleStyle). A detached castle outside the town and the mesh editor's relief/terrain siting are not generated; when no site fits, castle-unplaced.",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul (docs/plan/ce-meshless-castle-overhaul.md, 2026-11-27): every town with a citadel raises a castle. A walled town's castle stands on its wall line (the wall carried round its field-side curtain, a bastioned town's citadel built into its trace), in the town (15% of auto), or apart on a height on natural relief; an unwalled town of the fort burg group (or a standalone castle town of at most 1,000 with no wall) is a fort, its garrison in the castle and the rest in houses before its gate. A site that cuts the streets or that no road reaches is sought again elsewhere (castle-unplaced only after six passes).",
       "stage": "P4",
       "checked": true
     },
@@ -270,7 +270,7 @@
       "id": "castle",
       "mesh": "castle settings",
       "meshless": "partial",
-      "evidence": "P4e: position and size are read; form, relationship (detached) and ground are not. Style follows the setting or resolveCastleStyle by period and culture; the style's pieces are kept only where they fit inside the castle precinct, else the feature's keep and corner towers stand.",
+      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read; relationship, form and ground are not (relationship follows the wall and the relief: on the wall line, in the town, or apart). The style follows the setting or resolveCastleStyle by period and culture, then the site: a bastioned citadel stands only on the wall line, apart or as a fort, else it is a late medieval castle with gun towers.",
       "stage": "P4",
       "checked": true
     },
@@ -477,7 +477,7 @@
       "id": "mode",
       "mesh": "city | fort | terrain",
       "meshless": "missing",
-      "evidence": "Only city.",
+      "evidence": "The mode setting is not read. Its fort is made by the ordinary generation: a fort settlement (castle overhaul §6) for the fort burg group or a small unwalled castle town, and a castle apart on a height (§4.3).",
       "stage": "P9",
       "checked": true
     },
@@ -545,8 +545,8 @@
       "category": "generated",
       "id": "castle",
       "mesh": "castles / citadel",
-      "meshless": "partial",
-      "evidence": "P4e: position and size are read; form, relationship (detached) and ground are not. Style follows the setting or resolveCastleStyle by period and culture; the style's pieces are kept only where they fit inside the castle precinct, else the feature's keep and corner towers stand.",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul C1-C7: castles on the town wall, in the town, apart on relief (with a graded ascent, neck ditch) and fort castles; styles by period, culture and site; works fitted to the curtain (bastions 2/7 of the side, ranges against the curtain, a concentric castle's outer ward and inner gate); barbican or ravelin forecourt; open ground (12 m, a citadel's esplanade) where no house stands; 3D by the parametric castle kit (src/buildings/fortresses/castleKit.ts). The mesh editor's modular hill fortress (Krak) is not offered.",
       "stage": "P4",
       "checked": true,
       "census": "castles"
@@ -565,8 +565,8 @@
       "category": "generated",
       "id": "moat",
       "mesh": "castle and town moats",
-      "meshless": "authored-only",
-      "evidence": "Authored feature only.",
+      "meshless": "equivalent",
+      "evidence": "Town moat (P4c-2, bridged on every road) and castle moat (P4e; on a castle on the town wall, along its town side and stopping short of the town wall, castle overhaul 2026-11-27) are generated; a motte-and-bailey's motte and bailey ditches and a spur castle's neck ditch are earthworks.",
       "stage": "P4",
       "checked": true
     },

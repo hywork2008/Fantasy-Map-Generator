@@ -20,7 +20,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   "config.rivers": { state: "partial", stage: "P5" },
   "config.relief": { state: "partial", stage: "P8" },
   "config.features.walls": { state: "partial", stage: "P4" },
-  "config.features.citadel": { state: "partial", stage: "P4" },
+  "config.features.citadel": { state: "equivalent", stage: "P4" },
   "config.features.plaza": { state: "partial", stage: "P6" },
   "config.features.temple": { state: "partial", stage: "P6" },
   "config.features.port": { state: "partial", stage: "P5" },

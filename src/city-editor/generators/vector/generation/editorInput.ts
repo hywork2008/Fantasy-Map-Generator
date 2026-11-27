@@ -373,7 +373,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ),
       side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
       glacis = castleGlacisWidth(side, bastionEra(period));
-    return (side + 2 * glacis) ** 2 * CASTLE_LAND_INSIDE_SHARE;
+    // A bastioned town's citadel keeps its esplanade inside the trace, where the town has no roadside to grow onto.
+    return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
   })();
   const reserved = [
     // Fortress works lie outside the built-up disc and take none of its land.

@@ -1,9 +1,11 @@
 import type { TownWallGate } from "../../../city3d/three/townWallMeshes";
-import { nearestOnPolyline, polygonCentroid } from "../../generators/geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
 import { GATE_TOWER_SCALE } from "../../generators/passages";
+import { CASTLE_FEATURE_ID, castleCurtainInset } from "../../generators/vector/generation/castle";
 import { evaluateAnchor, pathIsClosed } from "../../generators/vector/geometry/curves";
 import { bridgeGeometry } from "../../generators/vector/geometry/network";
 import { containsRegion } from "../../generators/vector/geometry/regions";
+import { offsetRing } from "../../generators/vector/geometry/routing";
 import { samplePath } from "../../generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
 import { vectorTerrain } from "../../generators/vector/terrain";
@@ -171,6 +173,21 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       },
       parts
     );
+    // A castle on the town wall draws its own curtain on the field side too (castle overhaul, 2026-11-27): the town
+    // wall's stretch along it, and its towers there, give way, so the castle's walls and works stand there instead.
+    const shared = sharedCastleCurtain(doc, wall.id);
+    if (shared) {
+      const kept = parts.flatMap(part => {
+        if (part.centerline)
+          return clipOutside(part.centerline, shared).map((centerline, k) => ({
+            ...part,
+            id: k ? `${part.id}~${k}` : part.id,
+            centerline
+          }));
+        return part.footprint && pointInPolygon(polygonCentroid(part.footprint), shared) ? [] : [part];
+      });
+      parts.splice(0, parts.length, ...kept);
+    }
     // Footings follow the ground: ribbons per vertex, footprints at their centre.
     for (const part of parts)
       if (part.centerline) {
@@ -229,4 +246,67 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     });
   }
   return out;
+}
+
+/** How far beyond a castle's curtain line the town wall's stretch along it is taken away: half the town wall's
+ * thickness, so the town wall ends against the castle's curtain. */
+const SHARED_CURTAIN_MARGIN_METERS = 2.5;
+
+/**
+ * The curtain a castle on the town wall shares with `wallId` (castle overhaul §4.2): the castle's whole curtain ring,
+ * widened by the town wall's half thickness, or nothing when the town wall runs round no castle.
+ */
+function sharedCastleCurtain(doc: VectorCityDocument, wallId: string): Point[] | undefined {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    settings = doc.generation?.settings;
+  if (!feature || !curtain || !settings || pathIsClosed(curtain) || feature.pathIds.includes(wallId)) return undefined;
+  try {
+    const site = feature.boundary.outer;
+    return offsetRing(offsetRing(site, -castleCurtainInset(doc, settings, true, site)), SHARED_CURTAIN_MARGIN_METERS);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The runs of a polyline outside a polygon, cut exactly where it crosses the polygon's edges. */
+function clipOutside(line: Point[], polygon: Point[]): Point[][] {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  const flush = () => {
+    if (run.length >= 2 && run.some((p, i) => i && Math.hypot(p[0] - run[i - 1][0], p[1] - run[i - 1][1]) > 0.05))
+      runs.push(run);
+    run = [];
+  };
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i],
+      ts = [0, 1];
+    for (let k = 0; k < polygon.length; k++) {
+      const c = polygon[k],
+        d = polygon[(k + 1) % polygon.length],
+        r: Point = [b[0] - a[0], b[1] - a[1]],
+        q: Point = [d[0] - c[0], d[1] - c[1]],
+        den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den,
+        u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    }
+    ts.sort((x, y) => x - y);
+    const at = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (let k = 1; k < ts.length; k++) {
+      const from = at(ts[k - 1]),
+        to = at(ts[k]),
+        mid = at((ts[k - 1] + ts[k]) / 2);
+      if (pointInPolygon(mid, polygon)) {
+        flush();
+        continue;
+      }
+      if (!run.length) run.push(from);
+      run.push(to);
+    }
+  }
+  flush();
+  return runs;
 }

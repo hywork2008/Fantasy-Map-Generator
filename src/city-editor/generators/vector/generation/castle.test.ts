@@ -300,8 +300,26 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(data.castle?.input.walls.length).toBeGreaterThan(0);
     expect(data.castle?.input.gates).toHaveLength(1);
     expect(data.castle?.input.buildings.length).toBeGreaterThan(0);
-    // On the town wall the castle draws its own curtain on the town side only: the town wall is its field side.
-    expect(data.castle?.input.walls[0].closed).toBe(false);
+    // On the town wall the castle draws its whole curtain, and the town wall's stretch along its field side (with its
+    // towers) gives way in 3D: one wall there, the castle's.
+    expect(data.castle?.input.walls[0].closed).toBe(true);
+    const curtainRing = data.castle!.input.walls[0].line.map(([x, z]) => [x, -z] as [number, number]),
+      onCurtain = (p: [number, number]) =>
+        curtainRing.some((a, k) => {
+          const b = curtainRing[(k + 1) % curtainRing.length],
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < 1;
+        }),
+      townWall = data.structures!.find(s => s.owner === "auto-wall")!;
+    // No stretch of the town wall, nor a town tower, stands on the castle's curtain line.
+    for (const part of townWall.parts)
+      if (part.centerline)
+        for (let k = 1; k < part.centerline.length; k++) {
+          const [a, b] = [part.centerline[k - 1], part.centerline[k]];
+          expect(onCurtain([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).toBe(false);
+        }
     // Its gate's forecourt stands on the castle's own ground, inside its precinct.
     const precinct = urban.environment!.features[CASTLE_FEATURE_ID].boundary.outer;
     for (const outwork of data.castle?.input.outworks ?? [])
