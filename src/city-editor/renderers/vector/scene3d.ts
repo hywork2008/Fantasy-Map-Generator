@@ -262,7 +262,8 @@ export function createVectorScene(
     warnings = [...data.warnings],
     disposers: (() => void)[] = [],
     materials = new Map<string, THREE.MeshStandardMaterial>(),
-    prototypes = new Map<string, ReturnType<NonNullable<ReturnType<typeof placementDefinition>>["create"]>>();
+    /** Model heights by definition, measured once; the measured model goes on to the prototype cache's bake. */
+    modelHeights = new Map<string, number>();
   const layers = options.layers ?? new VectorSceneLayers(),
     ownLayers = !options.layers,
     harborCache = layers.cache;
@@ -334,8 +335,6 @@ export function createVectorScene(
     for (const release of disposers) release();
     if (ownLayers) layers.dispose();
     for (const m of materials.values()) m.dispose();
-    for (const model of prototypes.values()) model.dispose();
-    prototypes.clear();
     materials.clear();
   };
   // The trees' look in the descriptor's month, or for a standalone town the mesh editor's default display month
@@ -994,15 +993,18 @@ export function createVectorScene(
               Math.abs(width - footprint.halfX * 2) < 0.01 &&
               Math.abs(depth - footprint.halfZ * 2) < 0.01)
           ) {
-            let model = prototypes.get(definition.id);
-            if (!model) {
-              model = definition.create();
-              prototypes.set(definition.id, model);
+            let modelHeight = modelHeights.get(definition.id);
+            if (modelHeight === undefined) {
+              const model = definition.create(),
+                measuredBounds = new THREE.Box3().setFromObject(model.group, true);
+              modelHeight = measuredBounds.max.y - measuredBounds.min.y;
+              modelHeights.set(definition.id, modelHeight);
+              // The objects layer bakes this same model rather than building it a second time.
+              harborCache.offer(definition, model);
             }
-            const measuredBounds = new THREE.Box3().setFromObject(model.group, true);
             // A laid piece's display height is the plan's estimate; the model is the authority.
             const savedHeight = laid || recultured ? undefined : (p.building?.heightMeters ?? p.display?.heightMeters);
-            if (savedHeight !== undefined && Math.abs(measuredBounds.max.y - measuredBounds.min.y - savedHeight) > 0.01)
+            if (savedHeight !== undefined && Math.abs(modelHeight - savedHeight) > 0.01)
               warnings.push(`model-height-mismatch:${p.id}`);
             else {
               // Drawn with the mesh editor's object layer below: instanced by model, market stalls by the camera.
@@ -1028,7 +1030,7 @@ export function createVectorScene(
                 elevation: surface.elevationMeters - datum,
                 width: footprint.halfX * 2,
                 depth: footprint.halfZ * 2,
-                height: measuredBounds.max.y - measuredBounds.min.y
+                height: modelHeight
               });
               placed = true;
               if (savedHeight === undefined && !laid) warnings.push(`height-unverified:${p.id}`);
@@ -1267,8 +1269,9 @@ export function createVectorScene(
       group.add(mesh);
       disposers.push(() => geometry.dispose());
     }
-    // Layers of the previous drawing this one no longer has are released.
+    // Layers of the previous drawing this one no longer has are released, and measured models no layer baked.
     layers.end();
+    harborCache.dropOffers();
     return {
       group,
       warnings,
