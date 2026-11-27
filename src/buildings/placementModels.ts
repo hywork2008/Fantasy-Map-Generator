@@ -4,6 +4,12 @@ import { catalogueMassing } from "../city3d/core/catalogueMassing";
 import type { BvDefinition } from "../city3d/three/bvInstances";
 import { createStructureMassing } from "../city3d/three/structureMeshes";
 import { BUILDING_APPEARANCE_PROFILES } from "./appearance/types";
+import {
+  COLLEGIATE_CHURCH,
+  LARGE_TOWN_PARISH_CHURCH,
+  MARKET_TOWN_PARISH_CHURCH,
+  townChurchEntrances
+} from "./churches/townChurch";
 import { createRegionalHouse, defaultRegionalHouseSpec } from "./houses/regionalHouses";
 import { models as marketStalls } from "./medieval/06-market-stallsModels";
 import { models as parishChurches } from "./medieval/14-parish-churchesModels";
@@ -53,7 +59,7 @@ import { createOpusWorkhome } from "./medieval/opusWorkhome";
 import { type OpusWorkhomeExterior, opusWorkhomeSpecKey, opusWorkhomeSpecOf } from "./medieval/opusWorkhomeProfiles";
 import type { StreetHouseExterior } from "./medieval/streetHouses";
 import { objectDrawing, PLACEABLE_OBJECTS, placeableObject } from "./placeableObjects";
-import type { PlacementQuality } from "./placementContract";
+import type { ModelEntrance, PlacementQuality } from "./placementContract";
 import { axisBoxFromBounds, type FootprintBox, footprintBox } from "./placementContract";
 import footprintTable from "./placementFootprints.json";
 import heightTable from "./placementHeights.json";
@@ -436,4 +442,29 @@ export function placementDefinition(
     paletteDefinitions.set(key, result);
   }
   return result;
+}
+
+/**
+ * Doorways of a BV model in its centred footprint frame, shared between MV and CE so elevated landmark plinths on
+ * relief (such as churches of any population tier) receive external stone stairs aligned with their actual doors.
+ */
+export function placementEntrances(id: string, quality?: PlacementQuality): ModelEntrance[] {
+  const footprint = placementFootprint(id, quality ?? "low");
+  if (!footprint) return [];
+  const { halfX, halfZ } = footprint;
+  switch (id) {
+    case "village-chapel":
+    case "parish-church":
+      return [{ local: [0, halfZ], outward: [0, 1], widthMeters: 2 }];
+    case "town-church-parish":
+      return townChurchEntrances(MARKET_TOWN_PARISH_CHURCH, halfX, halfZ);
+    case "town-church-large":
+      return townChurchEntrances(LARGE_TOWN_PARISH_CHURCH, halfX, halfZ);
+    case "town-church-collegiate":
+      return townChurchEntrances(COLLEGIATE_CHURCH, halfX, halfZ);
+    case "catalogue:basilica-temple":
+      return [{ local: [-halfX, 0], outward: [-1, 0], widthMeters: 5 }];
+    default:
+      return [];
+  }
 }

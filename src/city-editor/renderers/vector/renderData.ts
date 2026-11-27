@@ -4,6 +4,8 @@ import type { CastleKitInput } from "../../../buildings/fortresses/castleKit";
 import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "../../../buildings/landscape/trees";
 import { packedMarketPitch } from "../../../buildings/medieval/marketPresentation";
 import type { VillageHouseProfile, VillageHouseSpec } from "../../../buildings/medieval/opusVillageHouses";
+import { planAxes } from "../../../buildings/placementContract";
+import { placementEntrances } from "../../../buildings/placementModels";
 import type { FacilityPlans } from "../../../city3d/three/facilityMeshes";
 import { growthRandom } from "../../../utils/urbanMorphology";
 import { lotMassing, massingContext } from "../../generators/buildingMassing";
@@ -597,6 +599,8 @@ export function vectorRenderData(
       })
     : undefined;
   const entrances: { id: string; floor: number; level: number | null }[] = [];
+  /** Landmark placements whose BV models declare doorways that may need external stairs down their plinths. */
+  const pendingStairs: { placement: VectorPlacement; floor: number }[] = [];
   /** The street's edge before a door, or undefined when no street lies near (§5.1). */
   const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? undefined;
   const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
@@ -624,15 +628,18 @@ export function vectorRenderData(
       if (h > cut.level - 0.25 && pointInPolygon(p, cut.ring)) h = cut.level - 0.25;
     return h;
   };
-  const plinth = (id: string, ring: Point[], level: { floor: number; low: number }) => {
-    if (level.floor - level.low > 0.05)
+  const plinth = (id: string, ring: Point[], level: { floor: number; low: number }, capColor?: string) => {
+    if (level.floor - level.low > 0.05) {
+      const top = capColor ? level.floor - 0.02 : level.floor;
       prisms.push({
         id,
         ring,
         bottom: ring.map(() => level.low - 0.3),
-        top: ring.map(() => level.floor),
-        sideColor: STONE_COLOR
+        top: ring.map(() => top),
+        sideColor: STONE_COLOR,
+        ...(capColor ? { capColor } : {})
       });
+    }
   };
   /** Ground height at a footprint on a tilted square (§5.3): level at the highest corner, plinth down to the lowest. */
   const squareFootprintLevel = (ring: readonly Point[]) => {
@@ -670,12 +677,36 @@ export function vectorRenderData(
           doorPoint = entry === undefined ? entrance?.point : undefined,
           doorLevel = doorPoint ? terrain.heightAt(doorPoint) : undefined,
           squareLevel = squareFootprintLevel(ring),
-          // A hall or stall on a tilted market place stands at the square's highest point under its footprint, with a
-          // plinth on the downhill side so the tilted square never buries its ground floor (§5.3).
-          level = squareLevel ?? terrain.floorAt(ring, entry !== undefined ? street : doorPoint, entry ?? doorLevel);
+          modelEntrances = item.placement
+            ? placementEntrances(item.placement.modelId, item.placement.appearance?.quality)
+            : [];
+        // Large churches on a slope embed their uphill masonry up to 1.5 m (below their windows) so their downhill
+        // portals do not perch on an excessive cliff (§5.1).
+        let level: { floor: number; low: number; high: number };
+        if (squareLevel) level = squareLevel;
+        else if (item.placement && modelEntrances.length) {
+          const range = terrain.groundRange(ring),
+            { axisX, axisZ } = planAxes((item.placement.facingDegrees * Math.PI) / 180),
+            doorGrounds = modelEntrances.map(e => {
+              const p: Point = [
+                item.placement!.position[0] +
+                  (e.local[0] + e.outward[0]) * axisX[0] +
+                  (e.local[1] + e.outward[1]) * axisZ[0],
+                item.placement!.position[1] +
+                  (e.local[0] + e.outward[0]) * axisX[1] +
+                  (e.local[1] + e.outward[1]) * axisZ[1]
+              ];
+              return Math.min(terrain.heightAt(p), roads?.roadAt(p) ?? Infinity);
+            }),
+            target = doorGrounds.reduce((sum, h) => sum + h, 0) / doorGrounds.length + 0.15,
+            floor = Math.min(range.high + 0.15, Math.max(target, range.high - 1.5));
+          level = { floor, low: range.low, high: range.high };
+        } else level = terrain.floorAt(ring, entry !== undefined ? street : doorPoint, entry ?? doorLevel);
         entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
         item.elevationMeters += level.floor - 0.1;
-        plinth(item.id, ring, level);
+        plinth(item.id, ring, level, modelEntrances.length ? "#d4cbb8" : undefined);
+        if (item.placement && modelEntrances.length)
+          pendingStairs.push({ placement: item.placement, floor: level.floor });
       } else if (item.kind === "building")
         item.elevationMeters += terrain.foundationAt(item.id, item.polygons[0].outer);
       else if (item.kind !== "bridge")
@@ -1565,6 +1596,84 @@ export function vectorRenderData(
   // terrace, which show their own sides (§5.2.7). Raised footways stand on the streets as prisms of their own.
   const faces = roads ? roads.faces(yardGroundAt, ringCover(prisms.map(p => p.ring))) : [];
   if (roads) prisms.push(...roads.footways);
+  // External stone landings and wall-parallel stairs for elevated landmark plinths whose models declare doorways (§5.1).
+  // Running parallel to the plinth wall keeps the stairs inside the 2 m precinct margin so adjacent lanes stay clear,
+  // and emitting each riser as a prism matches the landing's stonework without `buildingSurfaces`' 0.5 m² floor.
+  if (roads && pendingStairs.length) {
+    const LANDING_DEPTH = 1.5,
+      STEP_RISER = 0.16,
+      STEP_TREAD = 0.28;
+    const groundOrRoad = (p: Point) => Math.min(groundAt(p), roads.roadAt(p) ?? Infinity);
+    for (const { placement, floor } of pendingStairs) {
+      const modelEntrances = placementEntrances(placement.modelId, placement.appearance?.quality);
+      if (!modelEntrances.length) continue;
+      const { axisX, axisZ } = planAxes((placement.facingDegrees * Math.PI) / 180);
+      modelEntrances.forEach((e, idx) => {
+        const edge: Point = [
+            placement.position[0] + e.local[0] * axisX[0] + e.local[1] * axisZ[0],
+            placement.position[1] + e.local[0] * axisX[1] + e.local[1] * axisZ[1]
+          ],
+          u: Point = [
+            e.outward[0] * axisX[0] + e.outward[1] * axisZ[0],
+            e.outward[0] * axisX[1] + e.outward[1] * axisZ[1]
+          ],
+          t: Point = [-u[1], u[0]],
+          nearOut: Point = [edge[0] + u[0] * (LANDING_DEPTH * 0.5), edge[1] + u[1] * (LANDING_DEPTH * 0.5)],
+          drop = floor - groundOrRoad(nearOut);
+        if (drop <= 0.3) return;
+        const landingHalf = Math.max(1.4, e.widthMeters / 2 + 0.2),
+          top = floor - 0.02,
+          // Pick the tangent direction climbing uphill so the stair meets the ground in the shortest run.
+          probeA: Point = [nearOut[0] + t[0] * 3, nearOut[1] + t[1] * 3],
+          probeB: Point = [nearOut[0] - t[0] * 3, nearOut[1] - t[1] * 3],
+          dir = groundOrRoad(probeA) >= groundOrRoad(probeB) ? 1 : -1,
+          tx = t[0] * dir,
+          ty = t[1] * dir,
+          // Landing box protruding LANDING_DEPTH from the plinth edge in front of the doorway.
+          landingRing: Point[] = [
+            [edge[0] - tx * landingHalf, edge[1] - ty * landingHalf],
+            [edge[0] + tx * landingHalf, edge[1] + ty * landingHalf],
+            [edge[0] + tx * landingHalf + u[0] * LANDING_DEPTH, edge[1] + ty * landingHalf + u[1] * LANDING_DEPTH],
+            [edge[0] - tx * landingHalf + u[0] * LANDING_DEPTH, edge[1] - ty * landingHalf + u[1] * LANDING_DEPTH]
+          ],
+          landingLow = Math.min(...landingRing.map(groundOrRoad));
+        prisms.push({
+          id: `${placement.id}:landing:${idx}`,
+          ring: landingRing,
+          bottom: landingRing.map(() => landingLow - 0.3),
+          top: landingRing.map(() => top),
+          sideColor: STONE_COLOR,
+          capColor: "#d4cbb8"
+        });
+        // Walk parallel to the wall from the landing's edge, emitting one stone step prism per riser until grounded.
+        const startEdge: Point = [edge[0] + tx * landingHalf, edge[1] + ty * landingHalf];
+        for (let k = 0; k < 30; k++) {
+          const d0 = k * STEP_TREAD,
+            d1 = (k + 1) * STEP_TREAD,
+            stepTop = top - (k + 1) * STEP_RISER,
+            stepRing: Point[] = [
+              [startEdge[0] + tx * d0, startEdge[1] + ty * d0],
+              [startEdge[0] + tx * d1, startEdge[1] + ty * d1],
+              [startEdge[0] + tx * d1 + u[0] * LANDING_DEPTH, startEdge[1] + ty * d1 + u[1] * LANDING_DEPTH],
+              [startEdge[0] + tx * d0 + u[0] * LANDING_DEPTH, startEdge[1] + ty * d0 + u[1] * LANDING_DEPTH]
+            ],
+            stepGrounds = stepRing.map(groundOrRoad),
+            stepLow = Math.min(...stepGrounds),
+            stepHigh = Math.max(...stepGrounds);
+          if (stepTop <= stepLow + 0.02) break;
+          prisms.push({
+            id: `${placement.id}:step:${idx}:${k}`,
+            ring: stepRing,
+            bottom: stepRing.map(() => stepLow - 0.3),
+            top: stepRing.map(() => stepTop),
+            sideColor: STONE_COLOR,
+            capColor: "#d4cbb8"
+          });
+          if (stepTop <= stepHigh + 0.05) break;
+        }
+      });
+    }
+  }
   return {
     water,
     // The castle kit draws the castle's own curtain and gate (C6).
