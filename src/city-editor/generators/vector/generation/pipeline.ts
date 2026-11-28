@@ -44,7 +44,7 @@ import {
   reserveVectorCastle
 } from "./castle";
 import { connectVectorCivicCentre } from "./civic";
-import { raiseVectorPlazaFurniture } from "./civicFurniture";
+import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
 import { raiseVectorForest, vectorForestSettings } from "./forest";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
@@ -1465,8 +1465,17 @@ function skeleton(
   if (doc.environment?.features[CIVIC_PLAZA_ID] && !raiseVectorPlazaMarket(doc))
     diagnostics.push({ code: "market-unplaced", entityId: CIVIC_PLAZA_ID, severity: "warning" });
   // The square's stocks or cross (B6b), after its stalls and aisles.
-  if (doc.environment?.features[CIVIC_PLAZA_ID] && doc.placements["civic:church"] && !raiseVectorPlazaFurniture(doc))
+  // Only a Christian town's square takes one; any other keeps the public basin in its middle (`wells.ts`).
+  if (doc.environment?.features[CIVIC_PLAZA_ID] && vectorCrossTown(doc) && !raiseVectorPlazaFurniture(doc))
     diagnostics.push({ code: "plaza-furniture-unplaced", entityId: CIVIC_PLAZA_ID, severity: "warning" });
+  // An FMG city or a synthesized site whose roads and water left no room for the civic centre it asks for (P9d).
+  const burg = doc.site?.kind === "fmg" ? doc.site.descriptor?.burg : undefined;
+  if (
+    burg &&
+    ((burg.plaza && settings.settlement !== "fort") || burg.temple) &&
+    !Object.keys(doc.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"))
+  )
+    diagnostics.push({ code: "civic-centre-unplaced", entityId: doc.site!.id, severity: "warning" });
   timed("connections-and-validation/civic-centre");
   if (deferredInner) {
     // The line is eased in or out a little until every street crosses it steeply, clear of its corners, of the

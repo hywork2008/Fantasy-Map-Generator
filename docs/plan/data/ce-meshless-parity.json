@@ -107,9 +107,9 @@
       "category": "setting",
       "id": "config.features.plaza",
       "mesh": "CityProgram",
-      "meshless": "partial",
-      "evidence": "seedVectorCivicCentre reserves it, sized by population (civicSizeForPopulation, P0b). Not the mesh editor's plaza or market rules.",
-      "stage": "P6",
+      "meshless": "equivalent",
+      "evidence": "Every site takes the plaza it asks for (P9d): the native site round its centre (seedVectorCivicCentre, sized by population, P0b); an FMG city by its burg's plaza flag, and a site synthesized through a descriptor (coast, two rivers), moved as a whole to the nearest free ground by the roads' meeting (vectorCivicOffset); civic-centre-unplaced when none is free. Its market and furniture are their own rows.",
+      "stage": "P9",
       "checked": true
     },
     {
@@ -117,8 +117,8 @@
       "id": "config.features.temple",
       "mesh": "CityProgram",
       "meshless": "partial",
-      "evidence": "As plaza: a chapel below 3,000 people (drawn as massing), the catalogue basilica above; adds a cemetery.",
-      "stage": "P6",
+      "evidence": "As plaza, on every site (P9d); an FMG city reads its burg's temple flag (FMG's major temple, from about 20,000 people), as the mesh editor's programme does. The church is the population tier's Christian model whatever the faith: temples by faith are P9i.",
+      "stage": "P9i",
       "checked": true
     },
     {
@@ -414,7 +414,7 @@
       "id": "burialProfile",
       "mesh": "burial culture",
       "meshless": "partial",
-      "evidence": "P6a: settings, then the FMG descriptor, as the mesh editor resolves it (none: churchyard, extramural in modern periods). Zoning sites the cemetery: beside the church, outside the town beside an approach road (scored as wards.ts: about 120 m out), or on a river bank; the culture lays it out (layoutCultureCemeteryOnSite). Not yet: hill and highland by relief (P8), household and catacomb forms as their own layouts.",
+      "evidence": "P6a: settings, then the FMG descriptor, as the mesh editor resolves it (none: churchyard, extramural in modern periods). Zoning sites the cemetery: beside the church, outside the town beside an approach road (scored as wards.ts: about 120 m out), or on a river bank; the culture lays it out (layoutCultureCemeteryOnSite). Not yet: hill and highland by relief (P8), household and catacomb forms as their own layouts. FMG cities and synthesized sites site theirs too (P9d).",
       "stage": "P6",
       "checked": true
     },
@@ -574,9 +574,9 @@
       "category": "generated",
       "id": "plaza",
       "mesh": "plaza element",
-      "meshless": "partial",
-      "evidence": "Reserved as a civic feature sized by population (P0b); holds a market day with aisles and stalls (P6b). Coastal sites get no civic centre yet.",
-      "stage": "P6",
+      "meshless": "equivalent",
+      "evidence": "Reserved as a civic feature sized by population (P0b) on every site, FMG cities and synthesized sites included (P9d); holds a market day with aisles and stalls (P6b). A Christian town's square takes stocks or a market cross by its size (B6b), any other keeps the public basin.",
+      "stage": "P9",
       "checked": true,
       "census": "plazas"
     },
@@ -585,8 +585,8 @@
       "id": "market",
       "mesh": "markets / market wards",
       "meshless": "partial",
-      "evidence": "P6b: a market day on the civic plaza by the mesh editor's market rules (layoutMarketStalls, cut from placeMarketInArea): aisles from each street meeting the plaza to a hub, six catalogue stalls in two rows along the long sides. Not yet: harbour and street markets, market halls, the market-area operation; a plaza under about 1,000 people is too small for a stall (market-unplaced).",
-      "stage": "P6",
+      "evidence": "P6b: a market day on the civic plaza by the mesh editor's market rules (layoutMarketStalls, cut from placeMarketInArea): aisles from each street meeting the plaza to a hub, six catalogue stalls in two rows along the long sides; FMG cities and synthesized sites too (P9d). Not yet: harbour and street markets, market halls, the market-area operation (P9f); a plaza under about 1,000 people is too small for a stall (market-unplaced).",
+      "stage": "P9f",
       "checked": true,
       "census": "markets"
     },
@@ -595,8 +595,8 @@
       "id": "temple",
       "mesh": "temple element",
       "meshless": "partial",
-      "evidence": "Chapel or basilica by population (P0b); a chapel has no catalogue model.",
-      "stage": "P6",
+      "evidence": "Church by population tier (village chapel to catalogue basilica, P0b) on every site (P9d). Not yet: temples by faith and their landmark structures (P9i).",
+      "stage": "P9i",
       "checked": true,
       "census": "temples"
     },
@@ -614,7 +614,7 @@
       "id": "cemetery",
       "mesh": "cemetery plans by burial culture",
       "meshless": "partial",
-      "evidence": "P6a: sited by burial culture zoning (churchyard, extramural roadside, riverbank) and laid out by the culture; cemetery-unplaced when no ground fits. Standalone towns only (FMG cities have no civic centre yet).",
+      "evidence": "P6a: sited by burial culture zoning (churchyard, extramural roadside, riverbank) and laid out by the culture; cemetery-unplaced when no ground fits. Laid with the temple on every site, FMG cities included (P9d). Not yet: hill and highland by relief, household and catacomb forms as their own layouts.",
       "stage": "P6",
       "checked": true,
       "census": "cemeteries"
@@ -776,7 +776,7 @@
       "id": "wells-and-water",
       "mesh": "wells, domestic water, watermills",
       "meshless": "partial",
-      "evidence": "P7d: the mesh editor's water points (placeDomesticWater through the cell-free layoutDomesticWater) after the houses: a public basin on the civic plaza, one community well per 80 buildings (every fourth a rainwater cistern) at least 55 m apart on vacant ground of market, merchant, craftsman, patrician and unassigned street blocks with a walk of at most 12 m to a road, street or lane, and a service pond on vacant outskirts ground; stored as urban.wells (vector-urban-v16) and drawn as rim, water and access path. Not yet: spring basins (no river sources on the meshless site), watermills, the wellMeshes 3D parts, moat and fixed-road checks (no mesh reservations).",
+      "evidence": "P7d: the mesh editor's water points (placeDomesticWater through the cell-free layoutDomesticWater) after the houses: a public basin on the civic plaza (a Christian town's market cross takes its place, P9d), one community well per 80 buildings (every fourth a rainwater cistern) at least 55 m apart on vacant ground of market, merchant, craftsman, patrician and unassigned street blocks with a walk of at most 12 m to a road, street or lane, and a service pond on vacant outskirts ground; stored as urban.wells (vector-urban-v16) and drawn as rim, water and access path. Not yet: spring basins (no river sources on the meshless site), watermills, the wellMeshes 3D parts, moat and fixed-road checks (no mesh reservations).",
       "stage": "P7",
       "checked": true
     },

@@ -12,8 +12,9 @@ import { CIVIC_PLAZA_ID } from "./market";
 
 /**
  * Furniture of a Christian civic centre (docs/plan/bv-town-church-tiers.md, B6b): the square's stocks or market
- * cross, sized by the square, and the churchyard's cross and lych-gate. Only a churchyard laid with a Christian
- * chapel (`chapel_basilica`, not the Japanese temple town that shares the taxonomy) takes them.
+ * cross, sized by the square, and the churchyard's cross and lych-gate. The square's piece stands in any Christian
+ * town (`vectorCrossTown`), with or without a church; only a churchyard laid with a Christian chapel
+ * (`chapel_basilica`, not the Japanese temple town that shares the taxonomy) takes the churchyard's.
  */
 const christian = (doc: VectorCityDocument) => {
   const profile = doc.environment?.landscape?.context.burialProfile;
@@ -21,6 +22,34 @@ const christian = (doc: VectorCityDocument) => {
     !!doc.placements["civic:church"] && profile?.sanctuary === "chapel_basilica" && profile.id !== "edo_temple_town"
   );
 };
+
+/** Faiths whose towns raise a market cross on their square (the Christian realms FMG and CE stand in for). */
+const CROSS_FAITHS: ReadonlySet<string> = new Set(["latinCatholic", "protestant", "orthodox"]);
+/** Burial cultures of the Christian realms, for a town whose faith is not given (a standalone town). */
+const CROSS_BURIALS: ReadonlySet<string> = new Set([
+  "medieval_parish",
+  "victorian_garden",
+  "protestant_gottesacker",
+  "orthodox_churchyard",
+  "catacomb_paris"
+]);
+
+/**
+ * Whether a town's square takes a market cross in place of the public basin (P9d): a Christian town. The faith of an
+ * FMG city's religion decides, as resolved for its period; a town without one goes by its burial culture (settings,
+ * then the FMG descriptor, the parish churchyard by default), and a town of classical antiquity has no cross.
+ */
+export function vectorCrossTown(doc: VectorCityDocument): boolean {
+  const faith = doc.site?.descriptor?.civilization?.faith;
+  if (faith) return CROSS_FAITHS.has(faith);
+  if (doc.context.historicalPeriod === "classicalAntiquity") return false;
+  const profile =
+    doc.environment?.landscape?.context.burialProfile ??
+    doc.context.requestedSettings?.burialProfile ??
+    doc.site?.descriptor?.burialProfile;
+  if (!profile) return true;
+  return CROSS_BURIALS.has(profile.id) || (profile.sanctuary === "chapel_basilica" && profile.id !== "edo_temple_town");
+}
 
 /** The square's furniture by its side: stocks on a village green, a stone cross, a canopied cross from 48 m. */
 export function plazaFurnitureModel(sideMeters: number): string {
@@ -72,7 +101,7 @@ function place(doc: VectorCityDocument, id: string, modelId: string, at: Point, 
 /** The square's stocks or cross, on the free ground nearest its middle, clear of stalls, aisles and streets. */
 export function raiseVectorPlazaFurniture(doc: VectorCityDocument): boolean {
   const plaza = doc.environment?.features[CIVIC_PLAZA_ID];
-  if (plaza?.kind !== "market" || !christian(doc)) return false;
+  if (plaza?.kind !== "market" || !vectorCrossTown(doc)) return false;
   const modelId = plazaFurnitureModel(civicSizeForPopulation(doc.context.targetPopulation ?? 0).plazaSideMeters),
     kernel = insetConvexKernel(
       plaza.boundary.outer,

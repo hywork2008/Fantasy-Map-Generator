@@ -81,7 +81,14 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const period = settings.historicalPeriod ?? settings.descriptor?.historicalPeriod ?? "ageOfExploration";
   // The burial culture sites the cemetery: beside the church, outside the town or on a bank (P6a).
   const burial = vectorBurial(settings.burialProfile ?? settings.descriptor?.burialProfile, period),
-    civicOptions = { ...settings.config.features, burial: burial.site };
+    // An FMG city's plaza and temple are its own (the burg's flags, as the mesh editor's programme reads them).
+    civicOptions = {
+      ...settings.config.features,
+      ...(settings.descriptor
+        ? { plaza: settings.descriptor.burg.plaza, temple: settings.descriptor.burg.temple }
+        : {}),
+      burial: burial.site
+    };
   const frame = settings.population
     ? planPopulation(
         settings.population,
@@ -152,6 +159,11 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     return site;
   };
   const curvedRivers = !settings.descriptor;
+  /** The housing land the civic centre takes on a site laid without it, as on the native site (P9d). */
+  const civicM2 = () =>
+    settings.population && (civicOptions.plaza || civicOptions.temple)
+      ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR
+      : 0;
   let descriptor = native ? undefined : structuredClone(settings.descriptor ?? synthesize(frame));
   // A synthesized coast or river takes land from the round site the population was planned on. The site is
   // synthesized again on a larger frame until its dry land holds the CE perimeter lots it needs (P5a).
@@ -166,7 +178,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
               dwellings,
               expectedVectorHouseStoreys(period, settings, undefined),
               input.lotOccupancy!,
-              0,
+              civicM2(),
               burgageLandFactor(settings)
             )
         ) **
@@ -266,7 +278,11 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       }
       if (civic) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
-    if (!native) applyRelief(doc);
+    if (!native) {
+      applyRelief(doc);
+      // An FMG city or a synthesized site takes its civic centre where its roads and water leave room (P9d).
+      if (civic) seedVectorCivicCentre(doc, civicOptions, burial.profile);
+    }
     return doc;
   };
   const meshRadius = Math.max(
@@ -308,7 +324,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             housingDwellings,
             expectedVectorHouseStoreys(period, settings, settings.descriptor!.civilization?.tradition),
             input.lotOccupancy!,
-            houses * MONASTERY_BLOCK_M2 * CIVIC_LAND_FACTOR,
+            houses * MONASTERY_BLOCK_M2 * CIVIC_LAND_FACTOR + civicM2(),
             burgageLandFactor(settings)
           );
         return Math.sqrt(

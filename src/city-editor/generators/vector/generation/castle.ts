@@ -699,6 +699,16 @@ export function raiseVectorCastle(
           .sort((a, b) => distance(a.near!, center) - distance(b.near!, center))
           .slice(0, 2)
       : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
+  // The approach keeps off the civic centre's precincts (P9d: on an FMG city they stand by the roads' meeting, where
+  // a castle's approach may join); one crossing them is kept only when no road gives another.
+  const civic = Object.values(doc.environment?.features ?? {})
+      .filter(f => f.id.startsWith("feature:civic-"))
+      .map(f => f.boundary),
+    crossesCivic = (candidate: VectorCityDocument) => {
+      const approach = candidate.paths[`${CASTLE_FEATURE_ID}:approach`];
+      return !!approach && civic.length > 0 && regionsOverlap([pathSurface(approach)], civic, 0.5);
+    };
+  let fallback: VectorCityDocument | undefined;
   // The gate in the middle of the side facing the road first; where no road takes it, nearest the road as before.
   for (const { p, near, midGate } of [
     ...tries.map(t => ({ ...t, midGate: true })),
@@ -734,10 +744,15 @@ export function raiseVectorCastle(
         },
         CASTLE_FEATURE_ID
       );
+      if (built && crossesCivic(built)) {
+        fallback ??= built;
+        built = undefined;
+      }
     } catch {
       // the next road
     }
   }
+  built ??= fallback;
   if (!built) return doc;
   // The feature marks what it touched as hand-made; here it is generation output.
   for (const path of Object.values(built.paths))

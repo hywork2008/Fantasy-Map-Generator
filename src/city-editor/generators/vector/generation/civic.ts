@@ -20,6 +20,7 @@ import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { raiseVectorChurchyardFurniture } from "./civicFurniture";
+import { MESHLESS_SITE_RIM_METERS } from "./urbanSizing";
 
 const box = (center: Point, width: number, height: number) => ({
   outer: [
@@ -124,19 +125,171 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
   };
 }
 
-/** Reserve central civic land before routing or housing. No facility search or city mesh is used. */
+/** The civic land keeps this far off a road's surface, a fixed placement and the water on a site laid without it. */
+const CIVIC_CLEARANCE_METERS = 1.5;
+/** Spacing of the offsets tried for the civic centre on such a site, and of the raster that screens them. */
+const CIVIC_OFFSET_STEP_METERS = 2;
+const CIVIC_RASTER_METERS = 1;
+
+type Bounds = { x0: number; x1: number; y0: number; y1: number };
+const boundsOf = (polygon: VectorPolygon): Bounds => {
+  const xs = polygon.outer.map(p => p[0]),
+    ys = polygon.outer.map(p => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+};
+const boxPolygon = ({ x0, x1, y0, y1 }: Bounds): VectorPolygon => ({
+  outer: [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1]
+  ],
+  holes: []
+});
+
+/**
+ * A summed count of the raster cells whose centres lie inside `polygons` (even-odd over each polygon's rings), on a
+ * square grid from `origin`; `count` gives the cells inside a box.
+ */
+function rasterCount(polygons: readonly VectorPolygon[], origin: Point, cells: number) {
+  const inside = new Uint8Array(cells * cells),
+    size = CIVIC_RASTER_METERS;
+  for (const polygon of polygons) {
+    const rings = [polygon.outer, ...polygon.holes],
+      box = boundsOf(polygon),
+      j0 = Math.max(0, Math.ceil((box.y0 - origin[1]) / size - 0.5)),
+      j1 = Math.min(cells - 1, Math.floor((box.y1 - origin[1]) / size - 0.5));
+    for (let j = j0; j <= j1; j++) {
+      const y = origin[1] + (j + 0.5) * size,
+        xs: number[] = [];
+      for (const ring of rings)
+        for (let k = 0; k < ring.length; k++) {
+          const p = ring[k],
+            q = ring[(k + 1) % ring.length];
+          if (p[1] > y !== q[1] > y) xs.push(p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]));
+        }
+      xs.sort((u, v) => u - v);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const i0 = Math.max(0, Math.ceil((xs[k] - origin[0]) / size - 0.5)),
+          i1 = Math.min(cells - 1, Math.floor((xs[k + 1] - origin[0]) / size - 0.5));
+        for (let i = i0; i <= i1; i++) inside[j * cells + i] = 1;
+      }
+    }
+  }
+  const sum = new Int32Array((cells + 1) * (cells + 1));
+  for (let j = 0; j < cells; j++)
+    for (let i = 0; i < cells; i++)
+      sum[(j + 1) * (cells + 1) + i + 1] =
+        inside[j * cells + i] +
+        sum[j * (cells + 1) + i + 1] +
+        sum[(j + 1) * (cells + 1) + i] -
+        sum[j * (cells + 1) + i];
+  /** Cells inside, of those whose centres lie in the box (clamped to the grid). */
+  return (box: Bounds) => {
+    const i0 = Math.max(0, Math.ceil((box.x0 - origin[0]) / size - 0.5)),
+      i1 = Math.min(cells - 1, Math.floor((box.x1 - origin[0]) / size - 0.5)),
+      j0 = Math.max(0, Math.ceil((box.y0 - origin[1]) / size - 0.5)),
+      j1 = Math.min(cells - 1, Math.floor((box.y1 - origin[1]) / size - 0.5));
+    if (i1 < i0 || j1 < j0) return 0;
+    const w = cells + 1;
+    return sum[(j1 + 1) * w + i1 + 1] - sum[j0 * w + i1 + 1] - sum[(j1 + 1) * w + i0] + sum[j0 * w + i0];
+  };
+}
+
+/**
+ * Where the civic centre stands on a site whose roads and water were not laid round it: an FMG city, or a standalone
+ * town synthesized through a descriptor (a coast, two rivers, P9d). The layout is moved as a whole, its precincts
+ * kept as `vectorCivicLayout` sets them, to the offset nearest the site centre (the meeting of its roads) where no
+ * precinct meets a road or a fixed placement, and all stand inside the site's rim and as far from the water (a coast's
+ * town wall and quay stand along it). A 1 m raster screens the offsets; the one taken is checked on the exact
+ * outlines. None: no room.
+ */
+export function vectorCivicOffset(doc: VectorCityDocument, boundaries: readonly VectorPolygon[]): Point | undefined {
+  const site = doc.site;
+  if (!site || !boundaries.length) return undefined;
+  const centre = site.center,
+    blocked = [
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "road")
+        .map(pathSurface),
+      ...Object.values(doc.placements).map(p => p.site)
+    ],
+    water = allVectorWater(doc),
+    reach = Math.max(...site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))),
+    // The precincts round the layout's origin, kept clear of the obstacles (screened a raster cell wider, so a sliver
+    // between cell centres is not missed), and clear of the site's rim, where no lot is laid.
+    clear = boundaries.map(boundsOf).map(b => ({
+      grown: grow(b, CIVIC_CLEARANCE_METERS),
+      rimmed: grow(b, MESHLESS_SITE_RIM_METERS)
+    })),
+    span = Math.max(...clear.flatMap(c => [c.rimmed.x0, c.rimmed.x1, c.rimmed.y0, c.rimmed.y1].map(Math.abs))),
+    origin: Point = [centre[0] - reach - span, centre[1] - reach - span],
+    cells = Math.ceil((2 * (reach + span)) / CIVIC_RASTER_METERS),
+    obstacles = rasterCount(blocked, origin, cells),
+    wet = rasterCount(water, origin, cells),
+    land = rasterCount(site.domain, origin, cells),
+    moved = (b: Bounds, d: Point): Bounds => ({ x0: b.x0 + d[0], x1: b.x1 + d[0], y0: b.y0 + d[1], y1: b.y1 + d[1] }),
+    cellsIn = (b: Bounds) =>
+      (Math.floor((b.x1 - origin[0]) / CIVIC_RASTER_METERS - 0.5) -
+        Math.ceil((b.x0 - origin[0]) / CIVIC_RASTER_METERS - 0.5) +
+        1) *
+      (Math.floor((b.y1 - origin[1]) / CIVIC_RASTER_METERS - 0.5) -
+        Math.ceil((b.y0 - origin[1]) / CIVIC_RASTER_METERS - 0.5) +
+        1),
+    candidates: Point[] = [];
+  for (let x = -reach; x <= reach; x += CIVIC_OFFSET_STEP_METERS)
+    for (let y = -reach; y <= reach; y += CIVIC_OFFSET_STEP_METERS)
+      if (Math.hypot(x, y) <= reach) candidates.push([centre[0] + x, centre[1] + y]);
+  candidates.sort(
+    (a, b) => Math.hypot(a[0] - centre[0], a[1] - centre[1]) - Math.hypot(b[0] - centre[0], b[1] - centre[1])
+  );
+  for (const offset of candidates) {
+    if (clear.some(c => obstacles(grow(moved(c.grown, offset), CIVIC_RASTER_METERS)) > 0)) continue;
+    if (clear.some(c => land(moved(c.rimmed, offset)) < cellsIn(moved(c.rimmed, offset)))) continue;
+    if (clear.some(c => wet(moved(c.rimmed, offset)) > 0)) continue;
+    const grown = clear.map(c => boxPolygon(moved(c.grown, offset))),
+      rimmed = clear.map(c => boxPolygon(moved(c.rimmed, offset)));
+    if (regionsOverlap(grown, blocked, 1e-5) || regionsOverlap(rimmed, water, 1e-5)) continue;
+    if (regionsExceed(rimmed, site.domain, 1e-5)) continue;
+    return offset;
+  }
+  return undefined;
+}
+
+const grow = (b: Bounds, by: number): Bounds => ({ x0: b.x0 - by, x1: b.x1 + by, y0: b.y0 - by, y1: b.y1 + by });
+
+/** Reserve central civic land before routing or housing. No facility search or city mesh is used. An FMG city or a
+ * synthesized site takes it where its roads and water leave room (`vectorCivicOffset`); false when none does. */
 export function seedVectorCivicCentre(
   doc: VectorCityDocument,
   options: CivicOptions,
   profile: BurialCultureProfile = getBurialCulturePreset("medieval_parish")
-) {
-  if (!doc.site || (!options.plaza && !options.temple)) return;
-  const layout = vectorCivicLayout(doc.context.targetPopulation ?? 0, options),
+): boolean {
+  const road = Object.values(doc.paths).find(p => p.role === "road");
+  if (!doc.site || (!options.plaza && !options.temple) || !road) return false;
+  const laid = vectorCivicLayout(doc.context.targetPopulation ?? 0, options),
+    offset: Point | undefined =
+      doc.site.kind === "fmg"
+        ? vectorCivicOffset(
+            doc,
+            laid.specs.map(s => s.boundary)
+          )
+        : [0, 0];
+  if (!offset) return false;
+  const at = (p: Point): Point => [p[0] + offset[0], p[1] + offset[1]],
+    layout = {
+      ...laid,
+      churchCenter: at(laid.churchCenter),
+      specs: laid.specs.map(s => ({
+        ...s,
+        center: at(s.center),
+        boundary: { outer: s.boundary.outer.map(at), holes: [] as Point[][] }
+      }))
+    },
     { church, churchCenter } = layout,
     specs: (Omit<(typeof layout.specs)[number], "boundary"> & { boundary: VectorPolygon; axes?: [Point, Point] })[] = [
       ...layout.specs
-    ],
-    road = Object.values(doc.paths).find(p => p.role === "road")!;
+    ];
   const water = allVectorWater(doc);
   // A cemetery outside the town or on a river bank (P6a); the site grows to take one outside it.
   if (options.temple && options.burial && options.burial !== "churchyard") {
@@ -211,7 +364,7 @@ export function seedVectorCivicCentre(
     };
     f.placementIds.push(id);
     const cemetery = specs.find(s => s.kind === "cemetery");
-    if (!cemetery) return;
+    if (!cemetery) return true;
     // The churchyard's gate faces the church; a sited cemetery's faces its road (its second axis points away).
     const [x, y] = cemetery.axes ?? [
         [1, 0],
@@ -268,6 +421,7 @@ export function seedVectorCivicCentre(
     // A Christian churchyard's cross and lych-gate (B6b); a yard full of graves keeps neither.
     raiseVectorChurchyardFurniture(doc);
   }
+  return true;
 }
 
 /** Replace input-road witnesses with the completed, nearest public street. */
