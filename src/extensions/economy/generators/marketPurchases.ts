@@ -6,6 +6,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { type GoodFlowCategory, recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import type { getCraftDomainForGood } from "./guildKnowledgeTypes";
+import { getFodderClearingPrice } from "./livestockFeed";
 import { applyMarketPressure, customerBuyPrice, hasSettledPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import type { Deal, Market } from "./marketTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
@@ -111,7 +112,11 @@ export function buyMarketGoods(
     guildDomain: flow?.guildDomain ?? undefined,
     relatedGoodId: flow?.relatedGoodId
   });
-  if (!hasSettledPrice(good) && !isPricedByHouseholdDemand(good) && tradeableCrop === null)
+  // Hay is priced from its stock against the season's feed demand, as the cut and the monthly price
+  // pass do (livestockFeed.ts). A lord's household buying 30,000 bales took the price from the floor
+  // to the ceiling in one month (docs/analytics/normal-weather-20261128.md §6).
+  if (good.name === "Fodder") marketGood.price = rn(getFodderClearingPrice(market, marketGood.stock), 2);
+  else if (!hasSettledPrice(good) && !isPricedByHouseholdDemand(good) && tradeableCrop === null)
     marketGood.price = rn(applyMarketPressure(good.value, marketGood.price, actualUnits), 2);
   return deal;
 }

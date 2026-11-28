@@ -1192,13 +1192,35 @@ const clamp = (key: NumericMarketSetting, value: unknown): number => {
   return step === 1 ? Math.round(clamped) : clamped;
 };
 
+/** The stored text the cached settings were read from, and the settings. */
+let cachedSource: string | null | undefined;
+let cachedSettings: Readonly<MarketSettings> | undefined;
+
+/**
+ * The world's market settings. Read again only when the stored text changes: the read (JSON and
+ * about 150 clamps) ran millions of times a month from the production loops and took about 70% of
+ * a simulated month on map 2103 (docs/analytics/normal-weather-20261128.md §9). The result is frozen
+ * because every caller shares it.
+ */
 export function getMarketSettings(): MarketSettings {
+  let stored: string | null = null;
+  try {
+    stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
+  } catch {
+    // Blocked storage: the code defaults apply.
+  }
+  if (cachedSettings && stored === cachedSource) return cachedSettings;
+  cachedSettings = Object.freeze(readMarketSettings(stored));
+  cachedSource = stored;
+  return cachedSettings;
+}
+
+function readMarketSettings(stored: string | null): MarketSettings {
   let parsed: Partial<MarketSettings> = {};
   try {
-    const stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
     if (stored) parsed = JSON.parse(stored) as Partial<MarketSettings>;
   } catch {
-    // Blocked storage or a damaged value: the code defaults apply.
+    // A damaged value: the code defaults apply.
   }
   return {
     foundingSpacingFactor: clamp("foundingSpacingFactor", parsed.foundingSpacingFactor),

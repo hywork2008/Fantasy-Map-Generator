@@ -13,11 +13,14 @@ import { getLordPurses } from "./rightsOwnership";
 const ledger: NobleHolding[] = [];
 vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
 vi.mock("../../nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
+// The hay price from stock against the season's feed demand; its inputs (farm purses, herds) are not set here.
+vi.mock("./livestockFeed", () => ({ getFodderClearingPrice: () => 0.03 }));
 
 const CLOTH = 1;
 const MEAT = 2;
 const CANDLES = 3;
 const FURS = 4;
+const FODDER = 5;
 const good = (i: number, name: string, value: number) =>
   ({ i, name, tags: [], value, unit: "lot", icon: name, color: "#000" }) as unknown as Good;
 
@@ -38,7 +41,8 @@ describe("lord households (docs/plan/lords-share.md §2.3)", () => {
       good(CLOTH, "Fine Wool Cloth", 2),
       good(MEAT, "Meat", 2),
       good(CANDLES, "Candles", 2),
-      good(FURS, "Furs", 2)
+      good(FURS, "Furs", 2),
+      good(FODDER, "Fodder", 0.08)
     ]);
     market = {
       i: 1,
@@ -79,5 +83,15 @@ describe("lord households (docs/plan/lords-share.md §2.3)", () => {
     expect(market.marketTreasury!.balance).toBeCloseTo(result.goods, 2);
     expect(getHouseholdWealth(2) - wealthBefore).toBeCloseTo(result.cash, 2);
     expect(result.goods + result.cash).toBeCloseTo(100, 2);
+  });
+
+  it("prices the hay it buys from the stock left, not by pushing per bale", () => {
+    market.goods[FODDER] = { stock: 100_000, price: 0.02 };
+    getLordPurses()["holding:7"] = 40_000;
+    spendLordPurses();
+    // The horses' 7% of 10,000 buys about 35,000 bales; pushed 1% of the value a bale, the price
+    // would sit at the ceiling (0.24, docs/analytics/normal-weather-20261128.md §6).
+    expect(market.goods[FODDER].stock).toBeLessThan(70_000);
+    expect(market.goods[FODDER].price).toBe(0.03);
   });
 });
