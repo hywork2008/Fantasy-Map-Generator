@@ -26,3 +26,10 @@ FMG_SETTINGS='{"harvestVariability":0}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARA
 FMG_PROFILE_PROBE=1 FMG_SETTINGS='{"harvestVariability":0}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx docs/analytics/normal-weather-20261128/tickprofile.mts $M/world-2103.fmg $R/profile-probe-2103.json 2 > $R/profile-probe-2103.log 2>&1 &
 wait
 # profile-cached-2103.json: the same after the market settings are cached (§9).
+# maps/world-210{1,2,3,4}.fmg: four world maps made with the code of 2026-11-28 (§10), one seed per call:
+#   npm run fmg:small -- $R/maps --scope world --seed <seed> --local-storage docs/analytics/barilla-20261108/storage-warm.json --wait-extensions
+# maps-<seed>.json: hv0, 36 months, the four at once.
+for s in 2101 2102 2103 2104; do
+  FMG_SETTINGS='{"harvestVariability":0}' env FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off NODE_OPTIONS=--max-old-space-size=3072 npx tsx $P $R/maps/world-$s.fmg $R/maps-$s.json 36 > $R/maps-$s.log 2>&1 &
+done
+wait

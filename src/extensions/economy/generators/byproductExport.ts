@@ -5,7 +5,8 @@
  * and takes foreign goods of the same value in return (STAPLE_RETURN_GOODS): no money comes in
  * from off the map. It sells only as much as it can take back in return goods that reach it from
  * nowhere on the map, up to `byproductReturnMonths` of its own use, the shortest first (§7.3):
- * bay salt for its hides would undersell the map's own saltworks.
+ * bay salt for its hides would undersell the map's own saltworks. The same return goods pay for the wool
+ * the port markets sell off the map (settleWoolBarter, docs/plan/wool-closed-market.md §6).
  */
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
@@ -19,7 +20,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_STOCK_CYCLES, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
 import type { LuxuryTier } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
-import { settleWoolExport } from "./woolExport";
+import { EXPORTED_WOOL, getInlandWoolKeep, getWoolExportPortIds, getWoolExportPrice } from "./woolExport";
 
 export const EXPORTED_BYPRODUCTS = ["Leather", "Tallow"] as const;
 /** By-products that spoil beyond the months kept; wax keeps for years (docs/plan/wax-export.md). */
@@ -98,20 +99,98 @@ function getReturnGoodNeed(market: Market, good: Good, luxuryBudgets: Record<Lux
   return Math.max(0, need);
 }
 
-/** Records a staple shipment (positive out, negative in) against this month's use snapshot. */
+/**
+ * Records a staple shipment (positive out, negative in) against this month's use snapshot. The stock is
+ * not re-read here: `updateUse` measures the stock change from the snapshot, and the shipment is
+ * subtracted once through `shipped`.
+ */
 function recordShipped(market: Market, good: Good, units: number): void {
   const entry = market.byproductUse?.[good.i];
   if (!entry) return;
   entry.shipped = rn(entry.shipped + units, 4);
-  entry.stock = Math.max(0, market.goods[good.i]?.stock ?? 0);
+}
+
+/** A return good the ports can take back this month, with the room it has to the target and its shortage order. */
+interface ReturnShortage {
+  good: Good;
+  price: number;
+  room: number;
 }
 
 /**
- * Ships the ports' wool for silver (woolExport.ts), then updates each market's running use of the
+ * The return goods no one on the map sends the market, the fewest months of stock first, and the room each
+ * has up to `byproductReturnMonths` of its use. Reads the running use the month's `updateUse` left behind.
+ */
+function getReturnShortages(
+  market: Market,
+  returns: readonly Good[],
+  luxuryBudgets: ReturnType<typeof luxuryBudgetByMarketTier>,
+  settings: ReturnType<typeof getMarketSettings>
+): ReturnShortage[] {
+  return returns
+    .map(good => {
+      const entry = market.byproductUse?.[good.i];
+      const use = Math.max(entry?.use ?? 0, getReturnGoodNeed(market, good, luxuryBudgets.get(market.i)));
+      return { good, use, inflow: entry?.inflow };
+    })
+    .filter(({ use, inflow }) => use > 0 && inflow !== undefined && inflow < use * DOMESTIC_INFLOW_SHARE)
+    .map(({ good, use }) => {
+      const row = market.goods[good.i];
+      const price = row?.price ?? good.value;
+      const stock = Math.max(0, row?.stock ?? 0);
+      const room = Math.max(0, use * settings.byproductReturnMonths - stock);
+      return { good, price, room, months: stock / use };
+    })
+    .filter(entry => entry.room > 1e-6 && entry.price > 0)
+    .sort((a, b) => a.months - b.months)
+    .map(({ good, price, room }) => ({ good, price, room }));
+}
+
+/**
+ * Ships the ports' wool surplus for the return goods, not coin (docs/plan/wool-closed-market.md §6). It
+ * sells only as far as the return goods fill their `byproductReturnMonths` target, so the sink follows the
+ * map's need for foreign goods. Returns the value exported.
+ */
+export function settleWoolBarter(): number {
+  const settings = getMarketSettings();
+  const wool = findGoods([EXPORTED_WOOL])[0];
+  if (!wool) return 0;
+  const ports = getWoolExportPortIds();
+  if (!ports.size) return 0;
+  const returns = findGoods(STAPLE_RETURN_GOODS);
+  const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
+  const inlandKeep = getInlandWoolKeep(wool, ports);
+  let total = 0;
+  for (const market of getMarkets()) {
+    if (!market || !ports.has(market.i)) continue;
+    const row = market.goods[wool.i];
+    const demand = market.rawGoodDemand?.[wool.i];
+    const price = getWoolExportPrice(market, wool);
+    if (!row || demand === undefined || !(price > 0)) continue;
+    const surplus = rn(
+      Math.max(0, row.stock - demand * settings.ruralGoodsStockMonths - (inlandKeep.get(market.i) ?? 0)),
+      4
+    );
+    if (!(surplus > 0)) continue;
+    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings);
+    const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
+    const units = rn(Math.min(surplus, returnValue / price), 4);
+    if (!(units > 0)) continue;
+    row.stock = rn(row.stock - units, 4);
+    recordGoodFlow({ direction: "sink", category: "stapleExport", goodId: wool.i, units, marketId: market.i });
+    const value = rn(units * price, 4);
+    takeForeignGoods(market, shortages, value);
+    total += value;
+  }
+  return rn(total, 4);
+}
+
+/**
+ * Ships the ports' wool for return goods (settleWoolBarter), then updates each market's running use of the
  * by-products and return goods and ships the ports' surplus. Returns the value exported.
  */
 export function settleByproductExport(): number {
-  return rn(settleWoolExport() + settleHideAndTallowExport(), 4);
+  return rn(settleWoolBarter() + settleHideAndTallowExport(), 4);
 }
 
 function settleHideAndTallowExport(): number {
@@ -127,11 +206,7 @@ function settleHideAndTallowExport(): number {
   for (const market of getMarkets()) {
     if (!market) continue;
     const byproductUse = byproducts.map(good => ({ good, use: updateUse(market, good, intake).use }));
-    const returnUse = returns.map(good => {
-      const observed = updateUse(market, good, intake);
-      const need = getReturnGoodNeed(market, good, luxuryBudgets.get(market.i));
-      return { good, inflow: observed.inflow, use: Math.max(observed.use ?? 0, need) };
-    });
+    for (const good of returns) updateUse(market, good, intake);
     spoilExcessByproducts(
       market,
       byproductUse.filter(({ good }) => SPOILING_BYPRODUCTS.has(good.name)),
@@ -152,17 +227,7 @@ function settleHideAndTallowExport(): number {
     if (settings.byproductExport !== "staple" || !ports.has(market.i)) continue;
     // The return goods no one on the map sends it, the fewest months of stock first, and the value
     // that fills them to the target.
-    const shortages = returnUse
-      .filter(({ use, inflow }) => use > 0 && inflow !== undefined && inflow < use * DOMESTIC_INFLOW_SHARE)
-      .map(({ good, use }) => {
-        const row = market.goods[good.i];
-        const price = row?.price ?? good.value;
-        const stock = Math.max(0, row?.stock ?? 0);
-        const room = Math.max(0, use * settings.byproductReturnMonths - stock);
-        return { good, price, room, months: stock / use };
-      })
-      .filter(entry => entry.room > 1e-6 && entry.price > 0)
-      .sort((a, b) => a.months - b.months);
+    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings);
     let returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     if (!(returnValue > 0)) continue;
     let exportedValue = 0;

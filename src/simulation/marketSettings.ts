@@ -97,6 +97,9 @@ export type HouseholdGoodValueMode = (typeof HOUSEHOLD_GOOD_VALUE_MODES)[number]
 
 /** Hides and tallow off the map: `staple` the port markets sell their surplus; `off` none, as before. */
 export const BYPRODUCT_EXPORT_MODES = ["staple", "off"] as const;
+/** Wool off the map: `barter` the port markets sell their surplus for return goods; `off` none (docs/plan/wool-closed-market.md §6). */
+export const WOOL_EXPORT_MODES = ["barter", "off"] as const;
+export type WoolExportMode = (typeof WOOL_EXPORT_MODES)[number];
 /** How buyers split a heat need between Wood and Peat (docs/plan/fuel-price-share.md). */
 export const FUEL_CHOICE_MODES = ["priceShare", "cheapest"] as const;
 export type FuelChoiceMode = (typeof FUEL_CHOICE_MODES)[number];
@@ -430,12 +433,12 @@ export type MarketSettings = {
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: ByproductExportMode;
   /**
-   * `staple`: foreign buyers take the port markets' wool beyond their keep for silver (docs/plan/wool-export.md);
-   * `off` (default): no wool leaves the map. Off until an export rule that waits for the map's own demand
-   * replaces it: the staple keep follows last month's recipe draws, so a month without wool shipped the
-   * next clip, and it shipped wool priced above the export price (docs/analytics/wool-export-overlap-20261123.md).
+   * `barter` (default): foreign buyers take the port markets' wool beyond their keep and its domestic keep, and
+   * pay in return goods (STAPLE_RETURN_GOODS) of the same value, not in coin, so no money comes in from off the
+   * map. They take only as much as the return goods' `byproductReturnMonths` target can hold (docs/plan/wool-closed-market.md §6).
+   * `off`: no wool leaves the map.
    */
-  woolExport: ByproductExportMode;
+  woolExport: WoolExportMode;
   /** Price the foreign buyers pay for wool at a port market, a share of its value. */
   woolExportPriceShare: number;
   /**
@@ -722,7 +725,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
-  woolExport: "off",
+  woolExport: "barter",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
   domesticTradeToll: 0.02,
@@ -1008,11 +1011,19 @@ const householdGoodValueMode = (value: unknown): HouseholdGoodValueMode =>
 
 const byproductExportMode = (
   value: unknown,
-  key: "byproductExport" | "beeswaxExport" | "woolExport" = "byproductExport"
+  key: "byproductExport" | "beeswaxExport" = "byproductExport"
 ): ByproductExportMode =>
   BYPRODUCT_EXPORT_MODES.includes(value as ByproductExportMode)
     ? (value as ByproductExportMode)
     : DEFAULT_MARKET_SETTINGS[key];
+
+/** A saved `staple` (the coin wool export, now removed) is read as `barter`: the same sale, paid in return goods. */
+const woolExportMode = (value: unknown): WoolExportMode => {
+  if (value === "staple") return "barter";
+  return WOOL_EXPORT_MODES.includes(value as WoolExportMode)
+    ? (value as WoolExportMode)
+    : DEFAULT_MARKET_SETTINGS.woolExport;
+};
 
 const fuelChoiceMode = (value: unknown): FuelChoiceMode =>
   FUEL_CHOICE_MODES.includes(value as FuelChoiceMode) ? (value as FuelChoiceMode) : DEFAULT_MARKET_SETTINGS.fuelChoice;
@@ -1307,7 +1318,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", parsed.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
     beeswaxExport: byproductExportMode(parsed.beeswaxExport, "beeswaxExport"),
-    woolExport: byproductExportMode(parsed.woolExport, "woolExport"),
+    woolExport: woolExportMode(parsed.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
@@ -1484,7 +1495,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", next.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(next.byproductExport),
     beeswaxExport: byproductExportMode(next.beeswaxExport, "beeswaxExport"),
-    woolExport: byproductExportMode(next.woolExport, "woolExport"),
+    woolExport: woolExportMode(next.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),

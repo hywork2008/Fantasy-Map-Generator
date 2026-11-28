@@ -152,7 +152,9 @@ import {
   URBAN_HARVEST_HELP_MODES,
   type UrbanHarvestHelpMode,
   WAX_SURPLUS_MODES,
-  type WaxSurplusMode
+  type WaxSurplusMode,
+  WOOL_EXPORT_MODES,
+  type WoolExportMode
 } from "../../../../simulation/marketSettings";
 import {
   getRaisinStorageLoss,
@@ -2437,12 +2439,12 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={e =>
                   setMarketSettingsState(
                     setMarketSettings({
-                      woolExport: e.target.value as ByproductExportMode
+                      woolExport: e.target.value as WoolExportMode
                     })
                   )
                 }
               >
-                {BYPRODUCT_EXPORT_MODES.map(mode => (
+                {WOOL_EXPORT_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.woolExport_${mode}`)}
                   </option>
