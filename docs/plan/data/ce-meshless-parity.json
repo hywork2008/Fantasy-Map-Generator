@@ -440,9 +440,9 @@
       "category": "setting",
       "id": "approachCommerce",
       "mesh": "off | on",
-      "meshless": "missing",
-      "evidence": "Not read.",
-      "stage": "P6",
+      "meshless": "partial",
+      "evidence": "P9f-1 (2026-11-29): read from the requested settings (a toggle in the city settings of an FMG city). With measured gate profiles on the descriptor's roads, the mesh editor's resolveApproachCommerce picks the main gate (or the through axis, or a sea landing) and the market street to the plaza (vectorCommercePlan); the ward mix scores merchants and the second and later markets along it (assignWardMix commerce), each measured gate takes gate wards by its cargo share (pickGateSpots, the mesh editor's assignGateWards), and no house stands on the market funnel inside the main gate. Not yet: the wider market street, the cargo gate works and the commerce inn (P9f-2), the outer gate wards beyond the wall, the masugata both-ends funnel.",
+      "stage": "P9f",
       "checked": true
     },
     {
@@ -634,7 +634,7 @@
       "mesh": "gate plaza buildings and inn",
       "meshless": "partial",
       "evidence": "P6e: the FMG economy's inns and caravanserais on the approach with the most recorded traffic, by the mesh editor's rules (placeInnsOnApproach, cut from placeGateInns): largest yard first, beyond the town edge beside the road; stored as environment.inns and drawn as a ring of rooms round the stable yard. Not yet: the gate plaza and commerce facilities (approachCommerce), the commerce inn's seat and through-yard, standalone towns (no economy).",
-      "stage": "P6",
+      "stage": "P9f",
       "checked": true
     },
     {
@@ -661,7 +661,7 @@
       "id": "economic-wards",
       "mesh": "merchant / craftsmen / patriciate wards and craft streets",
       "meshless": "partial",
-      "evidence": "P6g: the mesh editor's inner ward mix (fillInner via the new cell-free assignWardMix): the FMG economy's craftsman streets by guild practitioners, merchant streets by commerce rank, market, patriciate, slum, administration, military and park (or the documented 35-slot mix without an economy), each street block of the town (inside the wall, or the core of an open town) scored by rateLocation; stored on urban.districts (ward, craftDomain) and feeding the house storeys (patriciate rich, merchant and market commercial; vector-urban-v14). Not yet: gate wards, the approachCommerce market street, ward-specific lot sizes, gardens and archetypes (medievalFabric), ward tints.",
+      "evidence": "P6g: the mesh editor's inner ward mix (fillInner via the new cell-free assignWardMix): the FMG economy's craftsman streets by guild practitioners, merchant streets by commerce rank, market, patriciate, slum, administration, military and park (or the documented 35-slot mix without an economy), each street block of the town (inside the wall, or the core of an open town) scored by rateLocation; stored on urban.districts (ward, craftDomain) and feeding the house storeys (patriciate rich, merchant and market commercial; vector-urban-v14). Not yet: gate wards, the approachCommerce market street, ward-specific lot sizes, gardens and archetypes (medievalFabric), ward tints. P9f-1 (2026-11-29): gate wards are assigned (the street blocks within 15 m of a gate: half of them in a walled town, a fifth in an open one, or by the gate's cargo share with approach commerce), and with approach commerce merchants and markets follow the market street. Outer gate wards beyond the wall are not assigned (the land beyond a meshless wall starts past the glacis).",
       "stage": "P6",
       "checked": true
     },

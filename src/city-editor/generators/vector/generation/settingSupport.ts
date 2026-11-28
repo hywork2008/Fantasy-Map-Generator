@@ -58,7 +58,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   burialProfile: { state: "partial", stage: "P6" },
   streets: { state: "equivalent", stage: "P9" },
   approachGrowthSource: { state: "equivalent", stage: "P9" },
-  approachCommerce: { state: "missing", stage: "P6" },
+  approachCommerce: { state: "partial", stage: "P9f" },
   urbanCoreMode: { state: "not-applicable", stage: "P9" },
   urbanNPatches: { state: "not-applicable", stage: "P9" },
   facilityLayout: { state: "partial", stage: "P6" },

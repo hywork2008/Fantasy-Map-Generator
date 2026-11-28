@@ -572,6 +572,8 @@
         "river2Form": "River 2 form",
         "elevationPreset": "Elevation",
         "landform": "Landform",
+        "approachCommerce": "Quarters by gate traffic",
+        "approachCommerceHint": "Site the market street, merchant quarters and gate wards from each gate's measured cargo (FMG cities). Off keeps the existing layout.",
         "approachBearings": "Approach bearings",
         "approachBearingsHint": "Compass bearings in degrees, clockwise from north, of the roads coming into the town, separated by commas (e.g. 0, 120, 240). Empty leaves them to the seed.",
         "noLandform": "None",

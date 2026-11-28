@@ -240,6 +240,18 @@ export function createVectorCitySettingsPanel(
   });
   row("approachBearings", bearings);
   const bearingsControl = add({ element: bearings, sync: () => (bearings.value = bearingsValue()) });
+  // The market street and gate wards from each gate's measured cargo: an FMG city's own (P9f).
+  const commerce = add(
+    check(
+      "approachCommerce",
+      () => s().approachCommerce === "on",
+      v => {
+        if (v) s().approachCommerce = "on";
+        else delete s().approachCommerce;
+      }
+    )
+  );
+  commerce.element.title = text("approachCommerceHint");
   // An FMG city's features are its burg's flags, shown and kept as they are (P9e).
   const featureControls = (["walls", "citadel", "plaza", "temple", "shanty"] as const).map(feature =>
     add(
@@ -449,6 +461,7 @@ export function createVectorCitySettingsPanel(
     (rivers[1].element as HTMLSelectElement).disabled ||= count < 1;
     (rivers[3].element as HTMLSelectElement).disabled ||= count < 2;
     port.element.parentElement!.hidden = !fixedSite;
+    commerce.element.parentElement!.hidden = !fixedSite;
     for (const c of [portCoast, ...portRivers]) c.element.parentElement!.hidden = fixedSite;
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";

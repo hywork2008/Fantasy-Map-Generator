@@ -571,6 +571,8 @@
         "river2Form": "川2の形",
         "elevationPreset": "起伏",
         "landform": "地形の形",
+        "approachCommerce": "門の物流で区を配置",
+        "approachCommerceHint": "門ごとの荷に合わせて市場通り、商人区、門区を置きます（FMGの都市）。オフのときは従来の配置のままです。",
         "approachBearings": "街道の入口方位",
         "approachBearingsHint": "町に入る街道の方位（北から時計回りの度数）をカンマで区切って指定します（例: 0, 120, 240）。空欄ならseedで決めます。",
         "noLandform": "なし",

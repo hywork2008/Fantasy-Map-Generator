@@ -26,6 +26,7 @@ import { townCircuits, townWallPaths } from "../townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
 import { vectorUrbanStages } from "../validation/urban";
 import { vectorCastleGlacis } from "./castle";
+import { inMarketFunnel, vectorCommercePlan } from "./commerce";
 import { reserveEdgeWorks } from "./edgeWorks";
 import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTanneryRow } from "./facilityLots";
 import { placeFacilitiesOnPlots } from "./facilityPlots";
@@ -844,6 +845,7 @@ function* vectorUrbanSteps(
     ),
     ribbon = !sourceSite.descriptor?.urbanMorphology && vectorApproachBands(doc).bands.length > 0,
     outsideBlocks = new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id))),
+    commercePlan = organic ? vectorCommercePlan(doc) : null,
     // An FMG burg with an urban-morphology profile builds its outside budget along its growth regions (P9e-2).
     growthPlan = organic ? vectorGrowthPlan(doc) : undefined,
     growthBudget = Object.fromEntries((growthPlan?.regions ?? []).map(r => [r.id, r.budget])),
@@ -876,7 +878,10 @@ function* vectorUrbanSteps(
       // lawn (P7c). A town short of room builds on it in the second pass instead.
       (id, polygon, residential) =>
         // A village's tofts are all homes; its green is its open space (ce-meshless-roadside-burgage-village.md V5).
-        (residential || villageFabric || wards.get(id)?.ward !== "park") && suburbanLots(id, polygon, residential),
+        (residential || villageFabric || wards.get(id)?.ward !== "park") &&
+        // The market ground inside the main gate of a town with approach commerce stays open (P9f).
+        !inMarketFunnel(commercePlan, polygon) &&
+        suburbanLots(id, polygon, residential),
       facilityCells,
       growth
     );

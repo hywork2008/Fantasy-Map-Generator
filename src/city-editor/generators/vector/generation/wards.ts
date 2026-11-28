@@ -6,15 +6,18 @@ import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
 import type { ResidentialHeightKind } from "../../buildingHeightPolicy";
 import { convexHull, nearestOnPolyline, polygonCentroid } from "../../geom";
-import { assignWardMix, pickShantySpots, type WardSpot } from "../../wards";
+import { assignWardMix, pickGateSpots, pickShantySpots, type WardSpot } from "../../wards";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { townWallPaths } from "../townWalls";
+import { vectorCommercePlan, vectorTownGates } from "./commerce";
 import { CIVIC_PLAZA_ID } from "./market";
 import { descriptorRoadIndex } from "./suburbs";
 
 /** Street blocks this close are neighbours across a street; one this close to the wall line lies along it. */
 const NEIGHBOUR_METERS = 14;
 const WALL_METERS = 30;
+/** A street block this close to a gate lies by it: across the gate's own street from the opening. */
+const GATE_METERS = 15;
 /** The widest glacis an approach band keeps (frontier 70 m aside): rural 30 m. */
 const SHANTY_GLACIS_METERS = 35;
 
@@ -96,8 +99,23 @@ export function assignVectorWards(
         .filter(o => o.id !== s.id && ringGap(s.polygon, spots[o.id].polygon) <= NEIGHBOUR_METERS)
         .map(o => o.id)
         .sort((a, b) => a - b);
-    const plaza = doc.environment?.features[CIVIC_PLAZA_ID];
+    const plaza = doc.environment?.features[CIVIC_PLAZA_ID],
+      // The market street of a town generated with approach commerce (P9f), and the gate wards: the street blocks by
+      // each gate, by chance or by the gate's measured share of the cargo.
+      commerce = vectorCommercePlan(doc),
+      gateSpots = pickGateSpots(spots, {
+        seed: doc.recipe.seed,
+        gates: vectorTownGates(doc).map(g => g.point),
+        walled: walls.length > 0,
+        touches: (spot, gate) =>
+          spot.polygon.some(
+            (p, i) => pointSegmentDistance(gate, p, spot.polygon[(i + 1) % spot.polygon.length]) <= GATE_METERS
+          ),
+        commerce
+      });
     const { wards, craftDomains } = assignWardMix(spots, {
+      assigned: new Map(gateSpots.map(i => [i, "gate" as const])),
+      commerce,
       seed: doc.recipe.seed,
       plazaAnchor: plaza ? polygonCentroid(plaza.boundary.outer) : (site?.center ?? [0, 0]),
       walled: walls.length > 0,

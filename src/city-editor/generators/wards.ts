@@ -497,14 +497,22 @@ function assignGateWards(
   eps: number,
   take: (id: number) => void
 ): void {
+  assignGateWardsBy(cells.filter(eligible), (cell, point) => cellTouchesPoint(cell, point, eps), plan, take);
+}
+
+function assignGateWardsBy(
+  cells: Cell[],
+  touches: (cell: Cell, point: Point) => boolean,
+  plan: ApproachCommercePlan,
+  take: (id: number) => void
+): void {
   const groups = new Map<number, Cell[]>();
   for (const cell of cells) {
-    if (!eligible(cell)) continue;
     let best = -1;
     let bestDist = Number.POSITIVE_INFINITY;
     for (let i = 0; i < plan.shares.length; i++) {
       const share = plan.shares[i];
-      if (!cellTouchesPoint(cell, share.point, eps)) continue;
+      if (!touches(cell, share.point)) continue;
       const distance = dist(cell.centroid, share.point);
       if (distance < bestDist || (distance === bestDist && i < best)) {
         best = i;
@@ -608,6 +616,8 @@ export function assignWardMix(
     economy?: BurgSiteEconomy;
     rivers?: Point[][];
     assigned?: Map<number, WardKind>;
+    /** The market street of an `approachCommerce: "on"` town: merchants and markets score along it. */
+    commerce?: ApproachCommercePlan | null;
   }
 ): { wards: Map<number, WardKind>; craftDomains: Map<number, NonNullable<WardMixSlot["craftDomain"]>> } {
   const cells: Cell[] = spots.map(s => ({ ...s, site: s.centroid, onBorder: false })),
@@ -625,11 +635,47 @@ export function assignWardMix(
     options.walled,
     makeRng(`${options.seed}:program:wards`),
     options.economy,
-    null,
+    options.commerce ?? null,
     options.rivers ?? [],
     options.touchesWall
   );
   return { wards: assigned, craftDomains };
+}
+
+/**
+ * The mesh editor's gate wards (`assignWards` step 4) on any town land: the spots touching a gate become gate wards,
+ * each by the historical chance (half of them in a walled town, a fifth in an open one), or with a market street
+ * (`approachCommerce: "on"`) a share of each measured gate's touching spots by its cargo share (`assignGateWards`).
+ */
+export function pickGateSpots(
+  spots: readonly WardSpot[],
+  options: {
+    seed: string;
+    gates: readonly Point[];
+    walled: boolean;
+    touches: (spot: WardSpot, gate: Point) => boolean;
+    commerce?: ApproachCommercePlan | null;
+  }
+): number[] {
+  const picked: number[] = [],
+    cells: Cell[] = spots.map(s => ({ ...s, site: s.centroid, onBorder: false }));
+  if (options.commerce) {
+    const byId = new Map(spots.map(s => [s.id, s]));
+    assignGateWardsBy(
+      cells,
+      (cell, point) => options.touches(byId.get(cell.id)!, point),
+      options.commerce,
+      id => picked.push(id)
+    );
+    return picked;
+  }
+  const rng = makeRng(`${options.seed}:program:gate-wards`),
+    chance = options.walled ? GATE_CHANCE_WALLED : GATE_CHANCE_OPEN;
+  for (const spot of spots) {
+    if (!options.gates.some(g => options.touches(spot, g))) continue;
+    if (rng() < chance) picked.push(spot.id);
+  }
+  return picked;
 }
 
 function scaleMix(n: number, rng: Rng, economy?: BurgSiteEconomy): WardMixSlot[] {
