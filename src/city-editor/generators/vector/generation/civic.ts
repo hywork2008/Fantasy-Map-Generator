@@ -87,13 +87,16 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
       boundary: box(churchCenter, church.length + 4, church.width + 4),
       center: churchCenter
     });
-  // A churchyard is laid out with the civic centre; a cemetery outside the town or on a bank is sited later.
-  if (options.temple && (options.burial ?? "churchyard") === "churchyard") {
-    // Below the church, its east side in line with the church precinct's, so one lane passes both on the plaza side.
+  // Every town buries its dead, with or without a church (the mesh editor's `placeCemetery`). A churchyard is laid out
+  // with the civic centre; a cemetery outside the town or on a bank is sited later.
+  if ((options.burial ?? "churchyard") === "churchyard") {
+    // Below the church's place, its east side in line with the church precinct's, so one lane passes both on the plaza
+    // side.
+    // A town without a church takes the church's place beside the plaza for it.
     const length = Math.max(church.length, 20),
       center: Point = [
         churchCenter[0] + church.length / 2 + 2 - length / 2,
-        churchCenter[1] - church.width / 2 - CHURCH_OFFSET_METERS - graveDepth / 2
+        options.temple ? churchCenter[1] - church.width / 2 - CHURCH_OFFSET_METERS - graveDepth / 2 : churchCenter[1]
       ];
     specs.push({
       id: "feature:civic-cemetery",
@@ -119,7 +122,7 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
           2
         : 0) +
       // A riverbank cemetery is sited in the town later, on land the houses would otherwise take.
-      (options.temple && options.burial === "riverbank" ? cemetery.lengthMeters * cemetery.depthMeters : 0),
+      (options.burial === "riverbank" ? cemetery.lengthMeters * cemetery.depthMeters : 0),
     /** Farthest civic corner from the site centre. */
     radiusMeters: Math.max(0, ...specs.flatMap(s => s.boundary.outer.map(p => Math.hypot(p[0], p[1]))))
   };
@@ -259,17 +262,18 @@ export function vectorCivicOffset(doc: VectorCityDocument, boundaries: readonly 
 const grow = (b: Bounds, by: number): Bounds => ({ x0: b.x0 - by, x1: b.x1 + by, y0: b.y0 - by, y1: b.y1 + by });
 
 /** Reserve central civic land before routing or housing. No facility search or city mesh is used. An FMG city or a
- * synthesized site takes it where its roads and water leave room (`vectorCivicOffset`); false when none does. */
+ * synthesized site takes it where its roads and water leave room (`vectorCivicOffset`); false when none does. The
+ * cemetery is laid or sited whether or not the town has a church. */
 export function seedVectorCivicCentre(
   doc: VectorCityDocument,
   options: CivicOptions,
   profile: BurialCultureProfile = getBurialCulturePreset("medieval_parish")
 ): boolean {
   const road = Object.values(doc.paths).find(p => p.role === "road");
-  if (!doc.site || (!options.plaza && !options.temple) || !road) return false;
+  if (!doc.site || !road) return false;
   const laid = vectorCivicLayout(doc.context.targetPopulation ?? 0, options),
     offset: Point | undefined =
-      doc.site.kind === "fmg"
+      doc.site.kind === "fmg" && laid.specs.length
         ? vectorCivicOffset(
             doc,
             laid.specs.map(s => s.boundary)
@@ -292,7 +296,7 @@ export function seedVectorCivicCentre(
     ];
   const water = allVectorWater(doc);
   // A cemetery outside the town or on a river bank (P6a); the site grows to take one outside it.
-  if (options.temple && options.burial && options.burial !== "churchyard") {
+  if (options.burial && options.burial !== "churchyard") {
     const sited = siteVectorCemetery(
       doc,
       options.burial,
@@ -363,9 +367,11 @@ export function seedVectorCivicCentre(
       }
     };
     f.placementIds.push(id);
-    const cemetery = specs.find(s => s.kind === "cemetery");
-    if (!cemetery) return true;
-    // The churchyard's gate faces the church; a sited cemetery's faces its road (its second axis points away).
+  }
+  const cemetery = specs.find(s => s.kind === "cemetery");
+  if (cemetery) {
+    // The churchyard's gate faces the church, or the plaza's lane where it has no church; a sited cemetery's faces its
+    // road (its second axis points away).
     const [x, y] = cemetery.axes ?? [
         [1, 0],
         [0, 1]
@@ -378,7 +384,9 @@ export function seedVectorCivicCentre(
       roadSide = Math.min(...safe.map(p => (p[0] - center[0]) * y[0] + (p[1] - center[1]) * y[1])),
       gate: Point = cemetery.axes
         ? [center[0] + y[0] * roadSide, center[1] + y[1] * roadSide]
-        : [center[0], Math.max(...safe.map(p => p[1]))];
+        : options.temple
+          ? [center[0], Math.max(...safe.map(p => p[1]))]
+          : [Math.max(...safe.map(p => p[0])), center[1]];
     const plan = layoutCultureCemeteryOnSite(
       { water: water.map(p => p.outer), hasTrees: true },
       {
@@ -432,15 +440,31 @@ export function connectVectorCivicCentre(doc: VectorCityDocument) {
   const lanes = layCivicLanes(doc);
   const roads = Object.values(doc.paths).filter(p => p.role === "road");
   for (const f of features) {
-    const center = polygonCentroid(f.boundary.outer);
-    const best = roads
-      .map(road => {
-        const access = nearestRoadAnchor(road, center),
-          target = evaluateAnchor(road, access);
-        return { access, target, distance: Math.hypot(target[0] - center[0], target[1] - center[1]) };
-      })
-      .filter(r => !containsRegion([f.boundary], r.target))
-      .sort((a, b) => a.distance - b.distance)[0];
+    const center = polygonCentroid(f.boundary.outer),
+      others = features.filter(o => o !== f);
+    const reach = roads
+        .map(road => {
+          const access = nearestRoadAnchor(road, center),
+            target = evaluateAnchor(road, access);
+          return { access, target, distance: Math.hypot(target[0] - center[0], target[1] - center[1]) };
+        })
+        .filter(r => !containsRegion([f.boundary], r.target)),
+      best =
+        reach
+          // Nor through another precinct: a cemetery beside the plaza is not reached across it.
+          .filter(r => {
+            const from = nearestOnPolyline(r.target, [...f.boundary.outer, f.boundary.outer[0]]).point,
+              steps = Math.ceil(Math.hypot(r.target[0] - from[0], r.target[1] - from[1]) / 0.5);
+            return !others.some(o =>
+              Array.from({ length: steps - 1 }, (_, i) => (i + 1) / steps).some(t =>
+                containsRegion(
+                  [o.boundary],
+                  [from[0] + (r.target[0] - from[0]) * t, from[1] + (r.target[1] - from[1]) * t]
+                )
+              )
+            );
+          })
+          .sort((a, b) => a.distance - b.distance)[0] ?? reach.sort((a, b) => a.distance - b.distance)[0];
     if (!best) throw Error("civic-street-access");
     f.access = best.access;
     f.entrance = nearestOnPolyline(best.target, [...f.boundary.outer, f.boundary.outer[0]]).point;
@@ -466,22 +490,25 @@ export function connectVectorCivicCentre(doc: VectorCityDocument) {
 
 /**
  * The lanes in the gaps `vectorCivicLayout` leaves: between the church (and its churchyard) and the plaza, and between
- * the church and the churchyard. Each fills its gap, so no street block lies in it. A churchyard sited elsewhere, or a
- * centre without a church, has none.
+ * the church and the churchyard. Each fills its gap, so no street block lies in it. A town without a church has the
+ * lane between its churchyard and the plaza; a cemetery sited elsewhere has none.
  */
 function layCivicLanes(doc: VectorCityDocument): string[] {
   const features = doc.environment?.features ?? {},
     church = features["feature:civic-church"],
     plaza = features["feature:civic-plaza"],
-    cemetery = features["feature:civic-cemetery"];
-  if (!church) return [];
+    cemetery = features["feature:civic-cemetery"],
+    // Without a church, the churchyard stands in its place beside the plaza.
+    west = church ?? cemetery,
+    yard = church ? cemetery : undefined;
+  if (!west) return [];
   const bounds = (f: VectorFeature) => {
       const xs = f.boundary.outer.map(p => p[0]),
         ys = f.boundary.outer.map(p => p[1]);
       return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     },
     gap = (a: number, b: number) => Math.abs(b - a - CIVIC_LANE_METERS) < 0.01,
-    c = bounds(church),
+    c = bounds(west),
     lanes: [Point, Point][] = [];
   let east: number | undefined;
   if (plaza) {
@@ -494,8 +521,8 @@ function layCivicLanes(doc: VectorCityDocument): string[] {
       ]);
     }
   }
-  if (cemetery) {
-    const y = bounds(cemetery);
+  if (yard) {
+    const y = bounds(yard);
     if (gap(y.y1, c.y0)) {
       const mid = c.y0 - CIVIC_LANE_METERS / 2;
       lanes.push([
@@ -519,7 +546,7 @@ function layCivicLanes(doc: VectorCityDocument): string[] {
     if (best && best.distance <= CIVIC_LANE_REACH_METERS) link = best;
   }
   const ids = lanes.map((line, i) => {
-    const id = `${church.id}:lane:${i}`,
+    const id = `${west.id}:lane:${i}`,
       points: Point[] = i === 0 && link ? [link.target, ...line] : line;
     doc.paths[id] = {
       id,
@@ -530,19 +557,19 @@ function layCivicLanes(doc: VectorCityDocument): string[] {
       source: curveSource(points, "polyline", false),
       width: { leftMeters: CIVIC_LANE_METERS / 2, rightMeters: CIVIC_LANE_METERS / 2, stations: [] }
     };
-    church.pathIds.push(id);
+    west.pathIds.push(id);
     return id;
   });
   if (link) joinVectorGenerationAnchors(doc, [link.anchor, { pathId: ids[0], segmentId: "segment:0", t: 0 }]);
   // The lane between church and churchyard ends on the one along the plaza.
   if (lanes.length === 2 && east !== undefined) {
-    const vertical = doc.paths[`${church.id}:lane:0`],
+    const vertical = doc.paths[`${west.id}:lane:0`],
       [[, top], [, bottom]] = lanes[0],
       mid = lanes[1][0][1];
     if (mid < top && mid > bottom)
       joinVectorGenerationAnchors(doc, [
         nearestRoadAnchor(vertical, [east, mid]),
-        { pathId: `${church.id}:lane:1`, segmentId: "segment:0", t: 1 }
+        { pathId: `${west.id}:lane:1`, segmentId: "segment:0", t: 1 }
       ]);
   }
   return ids;

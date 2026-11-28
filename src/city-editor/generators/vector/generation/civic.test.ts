@@ -71,7 +71,10 @@ describe("default standalone civic land and city envelope", () => {
     const disabled = defaults();
     disabled.config.features.plaza = false;
     disabled.config.features.temple = false;
-    expect(vectorInputFromEditor({ settings: disabled, seed: "b5o620", frame }).environment).toBeUndefined();
+    // Every town buries its dead: with neither plaza nor church, the churchyard is still laid.
+    expect(
+      Object.keys(vectorInputFromEditor({ settings: disabled, seed: "b5o620", frame }).environment!.features)
+    ).toEqual(["feature:civic-cemetery"]);
   });
   it("keeps civic accesses, reservations and all 5000 residents inside a wall sized for them", () => {
     const settings = defaults(),
@@ -219,6 +222,8 @@ describe("civic centre of an FMG city (P9d)", () => {
       plaza = city.environment!.features["feature:civic-plaza"];
     expect(plaza).toBeDefined();
     expect(city.environment!.features["feature:civic-church"]).toBeUndefined();
+    // A town without a church still has its churchyard, in the church's place beside the plaza.
+    expect(city.environment!.features["feature:civic-cemetery"]).toBeDefined();
     const roads = Object.values(city.paths).filter(p => p.role === "road" && !plaza.pathIds.includes(p.id));
     expect(roads.some(r => regionBoolean([pathSurface(r)], [plaza.boundary], "intersection").length)).toBe(false);
     expect(city.placements["civic:plaza-furniture"]?.modelId).toMatch(/^market-cross-/);

@@ -1,4 +1,5 @@
 import { placementFootprint } from "../../../../buildings/placementModels";
+import { CHRISTIAN_FAITHS } from "../../../../data/civilizationTraditions";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { polygonOverlaps } from "../../fortifications";
@@ -23,8 +24,6 @@ const christian = (doc: VectorCityDocument) => {
   );
 };
 
-/** Faiths whose towns raise a market cross on their square (the Christian realms FMG and CE stand in for). */
-const CROSS_FAITHS: ReadonlySet<string> = new Set(["latinCatholic", "protestant", "orthodox"]);
 /** Burial cultures of the Christian realms, for a town whose faith is not given (a standalone town). */
 const CROSS_BURIALS: ReadonlySet<string> = new Set([
   "medieval_parish",
@@ -41,7 +40,7 @@ const CROSS_BURIALS: ReadonlySet<string> = new Set([
  */
 export function vectorCrossTown(doc: VectorCityDocument): boolean {
   const faith = doc.site?.descriptor?.civilization?.faith;
-  if (faith) return CROSS_FAITHS.has(faith);
+  if (faith) return CHRISTIAN_FAITHS.has(faith);
   if (doc.context.historicalPeriod === "classicalAntiquity") return false;
   const profile =
     doc.environment?.landscape?.context.burialProfile ??

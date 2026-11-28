@@ -460,6 +460,13 @@ export const NAME_BASE_TRADITION: Readonly<Record<number, string>> = {
   44: "tribal" // Beastfolk
 };
 
+/** The faiths of the Christian realms: every town of theirs, however small, has its church (P9d). */
+export const CHRISTIAN_FAITHS: ReadonlySet<FaithFamily> = new Set<FaithFamily>([
+  "latinCatholic",
+  "protestant",
+  "orthodox"
+]);
+
 export function getTradition(id: string | undefined): CivilizationTradition {
   return (id && CIVILIZATION_TRADITIONS[id]) || CIVILIZATION_TRADITIONS[DEFAULT_TRADITION_ID];
 }

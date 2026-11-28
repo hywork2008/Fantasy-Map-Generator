@@ -161,7 +161,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const curvedRivers = !settings.descriptor;
   /** The housing land the civic centre takes on a site laid without it, as on the native site (P9d). */
   const civicM2 = () =>
-    settings.population && (civicOptions.plaza || civicOptions.temple)
+    settings.population
       ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR
       : 0;
   let descriptor = native ? undefined : structuredClone(settings.descriptor ?? synthesize(frame));

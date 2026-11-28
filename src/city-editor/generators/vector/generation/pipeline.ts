@@ -1536,9 +1536,14 @@ function skeleton(
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
   // A burial culture with nowhere to bury (a riverbank rite with no river, no room beside an approach road) leaves the
-  // church without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).
-  if (doc.environment?.features["feature:civic-church"] && !doc.environment.features["feature:civic-cemetery"])
-    diagnostics.push({ code: "cemetery-unplaced", entityId: "feature:civic-church", severity: "warning" });
+  // town without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).
+  const civicIds = Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"));
+  if (civicIds.length && !civicIds.includes("feature:civic-cemetery"))
+    diagnostics.push({
+      code: "cemetery-unplaced",
+      entityId: civicIds.includes("feature:civic-church") ? "feature:civic-church" : civicIds[0],
+      severity: "warning"
+    });
   timed("connections-and-validation/castle");
   // Ferries where the roads end on the bank of a river no bridge of the period spans (P5b-4); the harbour keeps off
   // their landings.
