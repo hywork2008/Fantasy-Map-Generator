@@ -89,12 +89,13 @@ function reserveBox(
   return validate(working).length ? null : { document: working, faceId: id };
 }
 
+/** Height on the descriptor's lattice, whose row 0 is the north edge (local +y), as the FMG exporter writes it. */
 export function terrainHeight(terrain: BurgSiteTerrain | undefined, p: Point): number | null {
   const field = terrain?.heightfield;
   if (!field || field.size < 2 || field.elevationsMeters.length !== field.size ** 2) return null;
   const origin = ((field.size - 1) * field.spacingMeters) / 2;
   const x = Math.max(0, Math.min(field.size - 1, (p[0] + origin) / field.spacingMeters));
-  const y = Math.max(0, Math.min(field.size - 1, (p[1] + origin) / field.spacingMeters));
+  const y = Math.max(0, Math.min(field.size - 1, (origin - p[1]) / field.spacingMeters));
   const ix = Math.min(field.size - 2, Math.floor(x)),
     iy = Math.min(field.size - 2, Math.floor(y));
   const tx = x - ix,

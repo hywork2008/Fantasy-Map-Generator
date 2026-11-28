@@ -32,6 +32,7 @@ export function buildTerrainFieldRecipe(input: FieldRecipeInput): TerrainFieldRe
   return { version: 1, template: input.template, seed: input.seed, sampleMeters, parts };
 }
 
+/** The descriptor's lattice (row 0 north, as the FMG exporter writes it) as a coarse field (row 0 south). */
 export function coarseFromHeightfield(
   size: number,
   spacingMeters: number,
@@ -44,7 +45,9 @@ export function coarseFromHeightfield(
     spacingMeters,
     columns: size,
     rows: size,
-    elevationsMeters: [...elevationsMeters]
+    elevationsMeters: Array.from({ length: size }, (_, row) =>
+      elevationsMeters.slice((size - 1 - row) * size, (size - row) * size)
+    ).flat()
   };
 }
 

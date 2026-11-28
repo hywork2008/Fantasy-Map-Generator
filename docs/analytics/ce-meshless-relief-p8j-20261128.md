@@ -55,7 +55,7 @@ FMGの谷の町は、単独起動の画面からは開けないので数値だ�
 1. **坂の町の3Dが開かない**: 起伏に沿わせる面のうち、坂を道が何本も横切る大きな耕地は、切り込みの縁ごとに細かく分けると描画の上限（1面に20万三角形）を超えて例外になり、3D全体が開かなかった。上限を超える面は、縁での細分をやめ、格子の間隔、その2倍、4倍の順で沿わせ直す（`terrainGeometry.ts`）。
 2. **崖の上の通りを入口にする家**: 尾根の町（spur `c0-1`）で、崖の下の家が4 m以内にある崖の上の通りを入口とし、床が足元より6〜17 m高く描かれていた（6戸）。生成はその家を自分の通りで建てられると判定しているので、描画で入口の通りに合わせると土台の露出が上限（家3.5 m、ランドマーク7 m）を超える時は、通りに届かないものとして入口の地面に建てる（`renderData.ts`）。
 3. **FMGの高さの格子の南北が逆**: FMGの書き出し（`collectTerrain`）は格子の行0を北の縁（局所座標の+y）とするが、メッシュなしの起伏（`fmgRelief`）は行0を南の縁として読んでいた。FMGの町の山と谷が南北に反転していた（合成した谷の町では、川が谷底でなく谷の斜面を120 m上り下りした）。行を反転して読む（`relief.ts`）。
-   - メッシュありCEの`terrainHeight`（`castlePlacement.ts`）と`coarseFromHeightfield`（`terrainField/build.ts`）も同じ読み方で、`riverFlowsFromDescriptor`（川の向き）がメッシュなしでも使う。これらは直していない。
+   - メッシュありCEの`terrainHeight`（`castlePlacement.ts`）と`coarseFromHeightfield`（`terrainField/build.ts`）も同じ読み方で、`riverFlowsFromDescriptor`（川の向き）がメッシュなしでも使う。これらも行0を北として読むように直した（2026-11-28、利用者の指示）。メッシュありの起伏の場から作る格子（`sitingTerrainFromField`）と、広い水辺の町の格子の取り直し（`centerWideWaterfront`）も同じ向きにした。
 
 ## 残ること
 
