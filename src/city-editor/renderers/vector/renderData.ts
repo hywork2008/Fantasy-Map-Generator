@@ -1673,16 +1673,19 @@ export function vectorRenderData(
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));
-  const water =
-    terrain.hasRelief || doc.environment?.harbor
-      ? undefined
-      : surfaces
-          .filter(s => s.kind === "river")
-          .map(s => {
-            const w = siteWater.get(s.id),
-              kind: TownWaterKind = !w || w.riverPathId ? "river" : w.id.startsWith("fmg-coast:") ? "ocean" : "lake";
-            return { id: s.id, kind, polygons: s.polygons };
-          });
+  // On level ground the water lies a metre under the land, as in the mesh editor, a harbour's too: its quays stand
+  // over it and its ships float on it. A harbour's site water has no surface of its own (its plane stands for it).
+  const water = terrain.hasRelief
+    ? undefined
+    : [...surfaces.filter(s => s.kind === "river"), ...(doc.environment?.harbor ? (doc.site?.water ?? []) : [])].map(
+        s => {
+          const w = siteWater.get(s.id),
+            kind: TownWaterKind = !w || w.riverPathId ? "river" : w.id.startsWith("fmg-coast:") ? "ocean" : "lake";
+          return { id: s.id, kind, polygons: s.polygons };
+        }
+      );
+  // The harbour's own water plane, at the same level, stays for picking only.
+  if (water?.length) for (const surface of surfaces) if (surface.pieceRole === "harbor-water") surface.hidden3d = true;
   // Burgage yards, walls, venelles and yard trees lie on the ground: in the 2D plan they come before every building,
   // or a facility placed before its street block's yards would be drawn under them.
   const ground = surfaces.filter(s => s.featureKind === "burgage");

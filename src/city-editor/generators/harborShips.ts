@@ -391,6 +391,9 @@ export interface HarborShipSite {
   fixedShips: CityElement[];
 }
 
+/** How far out from its pier's root a river barge may be moved, in turn, to clear a curving bank. */
+const RIVER_BERTH_NUDGES_METERS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+
 /** Moor ships at the piers, at an anchorage and at each crane quay (the mesh editor's rules). */
 export function planShipsAtPiers(site: HarborShipSite): CityElement[] {
   const { rng, exploration, typesForWater, waterPolygons, landPolygons, physicalWater, crossingLines } = site;
@@ -503,61 +506,69 @@ export function planShipsAtPiers(site: HarborShipSite): CityElement[] {
       : Math.max(sizeMeters * 0.48 + 3.0, berth.pier.length * 0.52);
     const lateralDist = berth.pier.width / 2 + (riverBerth ? sizeMeters * 0.48 : beam / 2) + 1.2;
 
-    const shipCenter: Point = [
-      berth.pier.start[0] + berth.pier.dir[0] * offsetAlong + berth.pier.normal[0] * berth.side * lateralDist,
-      berth.pier.start[1] + berth.pier.dir[1] * offsetAlong + berth.pier.normal[1] * berth.side * lateralDist
-    ];
+    // A river bank curves: a barge whose inner side would touch it is moved out from the bank, a little at a time,
+    // while it stays in the river.
+    const hullAt = (out: number) => {
+      const along = offsetAlong + out,
+        shipCenter: Point = [
+          berth.pier.start[0] + berth.pier.dir[0] * along + berth.pier.normal[0] * berth.side * lateralDist,
+          berth.pier.start[1] + berth.pier.dir[1] * along + berth.pier.normal[1] * berth.side * lateralDist
+        ];
+      const bow: Point = [
+        shipCenter[0] + shipDir[0] * (sizeMeters * 0.48),
+        shipCenter[1] + shipDir[1] * (sizeMeters * 0.48)
+      ];
+      const stern: Point = [
+        shipCenter[0] - shipDir[0] * (sizeMeters * 0.48),
+        shipCenter[1] - shipDir[1] * (sizeMeters * 0.48)
+      ];
+      const halfBeam = beam / 2 + 0.6;
+      const halfLen = sizeMeters * 0.48;
+      const corners: Point[] = [
+        [
+          shipCenter[0] + shipDir[0] * halfLen + shipNormal[0] * halfBeam,
+          shipCenter[1] + shipDir[1] * halfLen + shipNormal[1] * halfBeam
+        ],
+        [
+          shipCenter[0] + shipDir[0] * halfLen - shipNormal[0] * halfBeam,
+          shipCenter[1] + shipDir[1] * halfLen - shipNormal[1] * halfBeam
+        ],
+        [
+          shipCenter[0] - shipDir[0] * halfLen - shipNormal[0] * halfBeam,
+          shipCenter[1] - shipDir[1] * halfLen - shipNormal[1] * halfBeam
+        ],
+        [
+          shipCenter[0] - shipDir[0] * halfLen + shipNormal[0] * halfBeam,
+          shipCenter[1] - shipDir[1] * halfLen + shipNormal[1] * halfBeam
+        ]
+      ];
 
-    const bow: Point = [
-      shipCenter[0] + shipDir[0] * (sizeMeters * 0.48),
-      shipCenter[1] + shipDir[1] * (sizeMeters * 0.48)
-    ];
-    const stern: Point = [
-      shipCenter[0] - shipDir[0] * (sizeMeters * 0.48),
-      shipCenter[1] - shipDir[1] * (sizeMeters * 0.48)
-    ];
+      // (1) Never into another pier.
+      const pierCollision = knownPiers.some(otherPier => {
+        if (otherPier.id === berth.pier.id) return false;
+        const d = distSegmentToSegment(stern, bow, otherPier.start, otherPier.end);
+        if (d < beam / 2 + otherPier.width / 2 + 1.2) return true;
+        if (otherPier.polygon && corners.some(c => pointInPolygon(c, otherPier.polygon!))) return true;
+        return false;
+      });
+      if (pierCollision) return undefined;
 
-    const halfBeam = beam / 2 + 0.6;
-    const halfLen = sizeMeters * 0.48;
-    const corners: Point[] = [
-      [
-        shipCenter[0] + shipDir[0] * halfLen + shipNormal[0] * halfBeam,
-        shipCenter[1] + shipDir[1] * halfLen + shipNormal[1] * halfBeam
-      ],
-      [
-        shipCenter[0] + shipDir[0] * halfLen - shipNormal[0] * halfBeam,
-        shipCenter[1] + shipDir[1] * halfLen - shipNormal[1] * halfBeam
-      ],
-      [
-        shipCenter[0] - shipDir[0] * halfLen - shipNormal[0] * halfBeam,
-        shipCenter[1] - shipDir[1] * halfLen - shipNormal[1] * halfBeam
-      ],
-      [
-        shipCenter[0] - shipDir[0] * halfLen + shipNormal[0] * halfBeam,
-        shipCenter[1] - shipDir[1] * halfLen + shipNormal[1] * halfBeam
-      ]
-    ];
+      // (2) Off the land.
+      if (landPolygons.some(lp => corners.some(c => onDryLand(c, lp)) || onDryLand(bow, lp) || onDryLand(stern, lp)))
+        return undefined;
 
-    // (1) 他の桟橋との衝突・干渉判定（絶対に他の桟橋に刺さらないようにする）
-    const pierCollision = knownPiers.some(otherPier => {
-      if (otherPier.id === berth.pier.id) return false;
-      const d = distSegmentToSegment(stern, bow, otherPier.start, otherPier.end);
-      if (d < beam / 2 + otherPier.width / 2 + 1.2) return true;
-      if (otherPier.polygon && corners.some(c => pointInPolygon(c, otherPier.polygon!))) return true;
-      return false;
-    });
-    if (pierCollision) continue;
-
-    // (2) 陸地との干渉判定
-    if (landPolygons.some(lp => corners.some(c => onDryLand(c, lp)) || onDryLand(bow, lp) || onDryLand(stern, lp))) {
-      continue;
+      // (3) Within its water.
+      const waterPoly = berth.pier.water ?? waterPolygons.get(berth.pier.waterFaceId);
+      if (waterPoly && ![shipCenter, bow, stern, ...corners].every(p => pointInPolygon(p, waterPoly))) return undefined;
+      return { shipCenter, bow, stern };
+    };
+    let hull: ReturnType<typeof hullAt>;
+    for (const out of riverBerth ? RIVER_BERTH_NUDGES_METERS : [0]) {
+      hull = hullAt(out);
+      if (hull) break;
     }
-
-    // (3) 水域内判定
-    const waterPoly = berth.pier.water ?? waterPolygons.get(berth.pier.waterFaceId);
-    if (waterPoly && ![shipCenter, bow, stern, ...corners].every(p => pointInPolygon(p, waterPoly))) {
-      continue;
-    }
+    if (!hull) continue;
+    const { shipCenter, bow, stern } = hull;
 
     // (4) 橋・道路との干渉判定
     if (crossingLines.some(l => distSegmentToSegment(stern, bow, l.a, l.b) < beam / 2 + l.halfWidth + 1.5)) continue;

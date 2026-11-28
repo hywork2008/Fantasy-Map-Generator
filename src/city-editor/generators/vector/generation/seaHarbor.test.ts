@@ -66,6 +66,36 @@ describe("generated sea harbour (feature parity P5b)", () => {
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 
+  // Late medieval and walled. c0-1: the furthest-downstream bank lies where the wall meets the river, out of the
+  // streets' reach, and the next reach up the river takes the quays. c0-3: the bank curves past the pier, and the
+  // barge moves out from it.
+  it.each(["c0-1", "c0-3"])("raises a river port with a barge floating under the land on a walled town (%s)", seed => {
+    const settings = {
+      ...defaultGenerationSettings(),
+      population: defaultPopulationSettings(5000),
+      historicalPeriod: "lateMedieval" as const
+    };
+    settings.config = withPortTargets(
+      { ...settings.config, coast: "none", rivers: ["through"] },
+      { coast: false, rivers: [true, false] }
+    );
+    const town = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      doc = vectorInputFromEditor({ settings, seed, frame: town, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, seed, doc.context.historicalPeriod, town.extentMeters),
+      skeleton = generateVectorSkeleton(doc, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }).document,
+      harbor = skeleton.environment?.harbor;
+    expect(harbor?.accesses.length).toBeGreaterThan(0);
+    expect(harbor!.ships.length).toBeGreaterThan(0);
+    // On level ground the river lies a metre under the land as the mesh editor's does, the harbour's water plane
+    // only a pick target, and the barge floats on it.
+    const data = vectorRenderData(skeleton);
+    expect(data.water?.map(w => w.kind)).toContain("river");
+    const planes = data.surfaces.filter(s => s.pieceRole === "harbor-water");
+    expect(planes.length).toBeGreaterThan(0);
+    expect(planes.every(s => s.hidden3d)).toBe(true);
+    for (const ship of data.surfaces.filter(s => s.harborShip)) expect(ship.elevationMeters).toBe(-1);
+  });
+
   it.each(["auto", "opening"] as const)("opens the sea side of a walled port town (%s) and berths inside it", coast => {
     const seed = "w2",
       settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };
