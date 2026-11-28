@@ -49,7 +49,10 @@ describe("an FMG burg's growth plan beyond its town (feature parity P9e-2)", () 
     expect(report.capacityOutside).toBeLessThanOrEqual(growth.outsideBudget);
     expect(report.unplacedPopulation).toBe(0);
     expect(report.capacityInside + report.capacityOutside).toBeLessThanOrEqual(report.requiredDwellings + 5);
-    expect(city.environment!.features[FAIR_FEATURE_ID]).toBeDefined();
+    // The fair holds a market day (P9f-3).
+    const fair = city.environment!.features[FAIR_FEATURE_ID];
+    expect(fair.settings.activity).toBe("market-day");
+    expect(fair.placementIds.length).toBeGreaterThan(0);
   });
 });
 

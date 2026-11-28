@@ -584,8 +584,8 @@
       "category": "generated",
       "id": "market",
       "mesh": "markets / market wards",
-      "meshless": "partial",
-      "evidence": "P6b: a market day on the civic plaza by the mesh editor's market rules (layoutMarketStalls, cut from placeMarketInArea): aisles from each street meeting the plaza to a hub, six catalogue stalls in two rows along the long sides; FMG cities and synthesized sites too (P9d). Not yet: harbour and street markets, market halls, the market-area operation (P9f); a plaza under about 1,000 people is too small for a stall (market-unplaced).",
+      "meshless": "equivalent",
+      "evidence": "P6b: a market day on the civic plaza by the mesh editor's market rules (layoutMarketStalls, cut from placeMarketInArea): aisles from each street meeting the plaza to a hub, six catalogue stalls in two rows along the long sides; FMG cities and synthesized sites too (P9d). Not yet: harbour and street markets, market halls, the market-area operation (P9f); a plaza under about 1,000 people is too small for a stall (market-unplaced). P9f-3 (2026-11-29): a port's harbour market (the mesh editor's placeHarborMarket): 30 x 24 m of open ground behind a quay frontage or a pier's landward end, past the 12 m handling strip and within 100 m of it, reached from a street within 24 m, clear of the water, roads, walls, gates, placements and reserved ground, with a market day of fish tables and booths (raiseVectorMarketDay, port stalls); the fairground of a town that holds a fair (P9e-2) holds a market day too, made 22 m deep for its two rows of stalls. The street and hall-front markets are the user's designations in the mesh editor (placeDesignatedMarket), with the market-area operation (P9k).",
       "stage": "P9f",
       "checked": true,
       "census": "markets"
@@ -1074,7 +1074,7 @@
       "mesh": "market area controls",
       "meshless": "missing",
       "evidence": "No market generation to edit.",
-      "stage": "P6",
+      "stage": "P9k",
       "checked": true
     },
     {

@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { pointInPolygon } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
+import { allVectorWater } from "../geometry/water";
 import { vectorInputFromEditor } from "./editorInput";
-import { CIVIC_PLAZA_ID } from "./market";
+import { CIVIC_PLAZA_ID, HARBOR_MARKET_ID } from "./market";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { vectorWallChoice } from "./wallShape";
@@ -54,5 +57,39 @@ describe("market day on the civic plaza (feature parity P6b)", () => {
     const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 5000, lotOccupancy: 1 });
     expect(city.placements[stalls[0].id]).toEqual(stalls[0]);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
+});
+
+describe("harbour market (feature parity P9f-3)", () => {
+  it("lays a fish market behind a port's quays, clear of the water, the roads and the harbour", () => {
+    const d = JSON.parse(
+        readFileSync(resolve(__dirname, "../../../data/fixtures/shroutumn-20261003.json"), "utf8")
+      ).descriptor,
+      settings = {
+        ...defaultGenerationSettings(),
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population),
+        historicalPeriod: d.historicalPeriod ?? ("ageOfExploration" as const)
+      },
+      cityFrame = {
+        extentMeters: d.frame.extentMeters,
+        cityRadiusMeters: d.frame.cityRadiusMeters,
+        blockSizeMeters: 50
+      },
+      input = vectorInputFromEditor({ settings, seed: "p", frame: cityFrame, lotOccupancy: 1 }),
+      skeleton = generateVectorSkeleton(input, {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "p",
+        ...vectorWallChoice(settings, "p", settings.historicalPeriod, cityFrame.extentMeters)
+      }).document,
+      market = skeleton.environment!.features[HARBOR_MARKET_ID];
+    expect(skeleton.environment!.harbor).toBeDefined();
+    expect(market.settings.activity).toBe("market-day");
+    const stalls = market.placementIds.map(id => skeleton.placements[id]);
+    expect(stalls.length).toBeGreaterThan(0);
+    expect(stalls.every(s => /^market-(fish|produce|goods)/.test(s.modelId))).toBe(true);
+    expect(regionsOverlap([market.boundary], allVectorWater(skeleton), 1e-3)).toBe(false);
+    for (const road of Object.values(skeleton.paths).filter(p => p.role === "road"))
+      expect(regionsOverlap([market.boundary], [pathSurface(road)], 1e-3)).toBe(false);
   });
 });

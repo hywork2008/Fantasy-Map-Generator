@@ -58,8 +58,9 @@ const ANCHOR_REACH_METERS = 40;
 /** A gap of this angle between two approaches stays open country along its bisector, 30 m wide. */
 const WEDGE_MIN_RADIANS = Math.PI / 6;
 const WEDGE_HALF_WIDTH = 15;
-/** Size of the fairground and how far from the road its middle stands. */
-const FAIR = { halfLength: 12, halfDepth: 9, offset: 31 } as const;
+/** Size of the fairground and how far from the road its middle stands: the mesh editor's 24 x 18 m open ground,
+ * made 22 m deep so its market day's two rows of stalls stand clear of the 4 m aisle between them (P9f-3). */
+const FAIR = { halfLength: 12, halfDepth: 11, offset: 31 } as const;
 /** A growth lot is a modest house plot. */
 const LOT_M2 = { min: 20, max: 220 } as const;
 

@@ -34,7 +34,7 @@ import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
 import { vectorHarborWater, vectorPortWater } from "../harbor";
 import { vectorOccupiedSites } from "../occupancy";
 import { townWallPaths } from "../townWalls";
-import { assertVectorDocument, withDeferredValidation } from "../validation/document";
+import { assertVectorDocument, validateVectorDocument, withDeferredValidation } from "../validation/document";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
 import {
   CASTLE_FEATURE_ID,
@@ -58,7 +58,13 @@ import { raiseVectorInns } from "./inns";
 import { unavailableRoadBearings } from "./input";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
-import { CIVIC_PLAZA_ID, raiseVectorPlazaMarket } from "./market";
+import {
+  CIVIC_PLAZA_ID,
+  HARBOR_MARKET_ID,
+  raiseVectorHarborMarket,
+  raiseVectorMarketDay,
+  raiseVectorPlazaMarket
+} from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
@@ -1584,6 +1590,26 @@ function skeleton(
       avoid.push(...faults);
     }
     if (outcome) diagnostics.push({ code: "harbor-unplaced", entityId: outcome, severity: "warning" });
+    // A port's fish market behind its quays (P9f-3), unless the land blocks cannot be cut round it.
+    if (doc.environment?.harbor) {
+      const before = structuredClone(doc),
+        known = new Set(validateVectorDocument(doc));
+      let placed = raiseVectorHarborMarket(doc);
+      if (placed)
+        try {
+          if (
+            deriveVectorBlocks(doc).some(b => [b.outer, ...b.holes].some(r => contourFaults(r).length)) ||
+            validateVectorDocument(doc).some(e => !known.has(e))
+          )
+            placed = false;
+        } catch {
+          placed = false;
+        }
+      if (!placed) {
+        doc = before;
+        diagnostics.push({ code: "harbor-market-unplaced", entityId: HARBOR_MARKET_ID, severity: "warning" });
+      }
+    }
   }
   timed("connections-and-validation/harbor");
   // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
@@ -1654,6 +1680,8 @@ function skeleton(
   // The fairground of an FMG burg that holds a fair, beside its busiest major approach (P9e-2).
   const fair = raiseVectorFair(doc);
   doc = fair.document;
+  // The fair holds its market day (P9f-3).
+  if (fair.placed) raiseVectorMarketDay(doc, FAIR_FEATURE_ID, { port: false, stallPrefix: "growth:fair-stall" });
   if (!fair.placed && vectorGrowthPlan(doc)?.fair)
     diagnostics.push({ code: "fair-unplaced", entityId: FAIR_FEATURE_ID, severity: "warning" });
   timed("connections-and-validation/ribbon");
