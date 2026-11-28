@@ -24,7 +24,7 @@ import { allVectorWater } from "../geometry/water";
 import { fmgRelief } from "../relief";
 import { assertVectorDocument } from "../validation/document";
 import { smoothCourse } from "./curvedRivers";
-import { descriptorRiverCrossing, roadToFerryLanding } from "./ferries";
+import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 
 const copy = (p: readonly number[]): Point => [p[0], p[1]];
 export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
@@ -301,13 +301,15 @@ export function vectorInputFromDescriptor(
       const id = `fmg-road:${road.routeId}:${i}`,
         path = doc.paths[id];
       if (!path || road.sharedCrossingId !== undefined) continue;
-      const cut = roadToFerryLanding(
-        road.path.map(copy),
-        path.width.leftMeters,
-        p => containsRegion(channel, p),
-        site.center
-      );
-      if (cut) doc.paths[id] = importedPath(id, "road", cut, path.width.leftMeters + path.width.rightMeters);
+      const wet = (p: Point) => containsRegion(channel, p),
+        cut = roadToFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
+      if (!cut) continue;
+      doc.paths[id] = importedPath(id, "road", cut, path.width.leftMeters + path.width.rightMeters);
+      // The road goes on beyond the river from where the ferry lands on the far bank (P9g-3), as the mesh editor
+      // draws its river connection's far road.
+      const far = roadFromFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
+      if (far)
+        doc.paths[`${id}:far`] = importedPath(`${id}:far`, "road", far, path.width.leftMeters + path.width.rightMeters);
     }
   }
   // Fixed deck and approaches are copied, not refitted to the derived river band or a city mesh.

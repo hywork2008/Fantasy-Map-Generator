@@ -1,6 +1,7 @@
 import { octagon } from "../../generators/ferryLanding";
 import { defenseAccessSurface } from "../../generators/vector/defense";
-import { ferryJetties } from "../../generators/vector/ferry";
+import { FERRY_JETTY, ferryJetties } from "../../generators/vector/ferry";
+import type { Point } from "../../types/primitives";
 import type { VectorFerry } from "../../types/vector/ferry";
 import type { VectorRenderSurface } from "./renderData";
 
@@ -36,9 +37,49 @@ export function vectorFerrySurfaces(f: VectorFerry): VectorRenderSurface[] {
         0.04
       )
     ),
-    surface("jetty", "pier", ferryJetties(f), "#8a7356", 0.05, 0.15),
+    // One surface per landing's jetty: the 3D draws each as the mesh editor's timber pier (P9g-3).
+    ...ferryJetties(f).map((jetty, i) => surface(`jetty:${i}`, "pier", [jetty], "#8a7356", 0.05, 0.15)),
     ...landings.map((p, i) =>
       surface(`landing:${i}`, "ferry-landing", [{ outer: octagon(p, 5), holes: [] }], "#c8beaa", 0.06, 0.05)
     )
   ].filter(s => s.polygons.length);
 }
+
+/** The ferry's jetties as timber piers for the 3D, as the harbour's piers are drawn. */
+export function vectorFerryPiers(f: VectorFerry): { id: string; deck: Point[]; depth: number }[] {
+  return ferryJetties(f).flatMap((jetty, i) =>
+    jetty.outer.length === 4 ? [{ id: `${f.id}:jetty:${i}`, deck: jetty.outer, depth: FERRY_JETTY_DEPTH_METERS }] : []
+  );
+}
+
+/** Water under a ferry jetty: enough for the boat to come alongside. */
+const FERRY_JETTY_DEPTH_METERS = 1.5;
+
+/** The ferry boat a crossing keeps: a hand-hauled rope ferry over a narrow river, a reaction ferry (swung on its
+ * cable by the current) over a wider one, a rowed ferry boat over the widest. */
+export type VectorFerryBoatKind = "rope" | "reaction" | "rowed";
+
+/** The ferry's boat, moored at the end of its town jetty with its bow toward the far bank. */
+export function vectorFerryBoat(f: VectorFerry): {
+  id: string;
+  kind: VectorFerryBoatKind;
+  point: Point;
+  across: Point;
+} {
+  const width = Math.hypot(f.farLanding[0] - f.landing[0], f.farLanding[1] - f.landing[1]),
+    kind: VectorFerryBoatKind =
+      width <= ROPE_FERRY_MAX_METERS ? "rope" : width <= REACTION_FERRY_MAX_METERS ? "reaction" : "rowed",
+    side: Point = [-f.across[1], f.across[0]],
+    reach = FERRY_JETTY.lengthMeters * 0.6;
+  return {
+    id: `${f.id}:boat`,
+    kind,
+    // Alongside the jetty, off its downstream side.
+    point: [f.landing[0] + f.across[0] * reach + side[0] * 4, f.landing[1] + f.across[1] * reach + side[1] * 4],
+    across: f.across
+  };
+}
+
+/** A cable spans at most this far by hand; a reaction ferry's cable this far. */
+const ROPE_FERRY_MAX_METERS = 120;
+const REACTION_FERRY_MAX_METERS = 400;

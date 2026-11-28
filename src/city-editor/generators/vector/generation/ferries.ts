@@ -5,8 +5,11 @@ import type { VectorCityDocument, VectorPath } from "../../../types/vector/docum
 import type { VectorFerry } from "../../../types/vector/ferry";
 import { planFerryCrossing } from "../../ferryLanding";
 import { pointInPolygon } from "../../geom";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
+import { curveSource } from "../editing/paths";
 import { validateVectorFerries } from "../ferry";
-import { containsRegion } from "../geometry/regions";
+import { nearestRoadAnchor } from "../geometry/network";
+import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
@@ -94,6 +97,25 @@ export function roadToFerryLanding(
   return;
 }
 
+/**
+ * The far-bank part of a road FMG runs over a ferry river (P9g-3): its course beyond the water, from where it leaves
+ * the river on the far bank (backed off by its half width, so it starts dry) to its far end. Undefined when the course
+ * never comes out of the water on the far side.
+ */
+export function roadFromFerryLanding(
+  points: Point[],
+  halfWidth: number,
+  wet: (p: Point) => boolean,
+  town: Point
+): Point[] | undefined {
+  const far = (p: Point) => Math.hypot(p[0] - town[0], p[1] - town[1]);
+  // Walked from the far end toward the town, the far part is what a ferry landing cut keeps.
+  const course = points.length >= 2 && far(points[0]) < far(points.at(-1)!) ? [...points].reverse() : points;
+  if (!course.some(wet)) return;
+  const kept = roadToFerryLanding(course, halfWidth, wet, course[0]);
+  return kept && kept.length >= 2 ? [...kept].reverse() : undefined;
+}
+
 /** The dry edge of the bank straight ahead of a road's end, where its ferry lands; the end itself if none is near. */
 function bankAhead(end: Point, ahead: Point, wet: (p: Point) => boolean, reach: number): Point {
   let lo = end,
@@ -137,7 +159,7 @@ export function raiseVectorFerries(doc: VectorCityDocument): { document: VectorC
       ),
       course = samplePath(river).map(s => s.point);
     if (course.length < 2) continue;
-    for (const road of Object.values(doc.paths).filter(p => p.role === "road")) {
+    for (const road of Object.values(doc.paths).filter(p => p.role === "road" && !p.id.endsWith(":far"))) {
       const points = samplePath(road).map(s => s.point),
         half = Math.max(road.width.leftMeters, road.width.rightMeters);
       for (const [end, inner] of [
@@ -191,8 +213,42 @@ export function raiseVectorFerries(doc: VectorCityDocument): { document: VectorC
     }
   }
   if (!Object.keys(ferries).length) return { document: doc, failures };
-  return {
-    document: { ...doc, environment: { features: {}, hidden: [], ...doc.environment, ferries } },
-    failures
+  const next: VectorCityDocument = {
+    ...doc,
+    paths: { ...doc.paths },
+    environment: { features: {}, hidden: [], ...doc.environment, ferries }
   };
+  // The far road leaves from the ferry's far landing (P9g-3), as the mesh editor's far road begins there: a short
+  // way from the landing up the bank to where the road comes out of the water, kept dry.
+  for (const f of Object.values(ferries)) {
+    const far = next.paths[`${f.roadPathId}:far`];
+    if (!far || !f.farInFrame) continue;
+    const start = samplePath(far)[0].point,
+      gap = Math.hypot(start[0] - f.farLanding[0], start[1] - f.farLanding[1]);
+    if (gap < 4) continue;
+    // From just up the bank from the landing, so the track stays dry.
+    const up = FAR_LANDING_HALF_METERS + 0.5,
+      from: Point = [
+        f.farLanding[0] + ((start[0] - f.farLanding[0]) / gap) * up,
+        f.farLanding[1] + ((start[1] - f.farLanding[1]) / gap) * up
+      ],
+      id = `${f.id}:far-landing`,
+      way: VectorPath = {
+        id,
+        role: "road",
+        revision: 0,
+        origin: "automatic",
+        editPolicy: "editable",
+        source: curveSource([from, start], "polyline", false),
+        width: { leftMeters: FAR_LANDING_HALF_METERS, rightMeters: FAR_LANDING_HALF_METERS, stations: [] }
+      };
+    if (regionBoolean([pathSurface(way)], water, "intersection").reduce((n, r) => n + regionArea(r), 0) > 1) continue;
+    next.paths[id] = way;
+    joinVectorGenerationAnchors(next, [{ pathId: id, segmentId: "segment:0", t: 1 }, nearestRoadAnchor(far, start)]);
+  }
+  rebuildRoadGraph(next);
+  return { document: next, failures };
 }
+
+/** The way from a ferry's far landing to the far road: a cart track. */
+const FAR_LANDING_HALF_METERS = 1.5;

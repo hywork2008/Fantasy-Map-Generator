@@ -698,9 +698,9 @@
       "category": "generated",
       "id": "river-port-and-ferry",
       "mesh": "river ports and ferry landings",
-      "meshless": "partial",
-      "evidence": "P5b-3: river ports on a fixed river (its site water, or a fixed river path) by the shared harbour planner: bank quays, short piers, barges; 29 of 32 synthesized river towns. P5b-4: ferries where FMG crosses a river by ferry (the period has no bridge for it): the road ends on the town bank, and the mesh editor's figure-of-eight crossing (planFerryCrossing) is stored with jetties, landings and towpaths, whose ground is kept from houses and the harbour. Not yet: the far-bank road, ferry boats.",
-      "stage": "P5",
+      "meshless": "equivalent",
+      "evidence": "P5b-3: river ports on a fixed river (its site water, or a fixed river path) by the shared harbour planner: bank quays, short piers, barges; 29 of 32 synthesized river towns. P5b-4: ferries where FMG crosses a river by ferry (the period has no bridge for it): the road ends on the town bank, and the mesh editor's figure-of-eight crossing (planFerryCrossing) is stored with jetties, landings and towpaths, whose ground is kept from houses and the harbour. (P9g-3 brought the far road and the boats; see below.) P9g-3 (2026-11-29): the road goes on beyond a ferry river from where its course leaves the water on the far bank (the mesh editor's river connection far road, roadFromFerryLanding, a fixed path of its own), joined to the ferry's far landing by a dry cart track when that landing lies in the frame; each ferry keeps its boat moored at its town jetty (3D: a hand-hauled rope ferry over a crossing of up to 120 m, a reaction ferry up to 400 m, a rowed ferry boat beyond).",
+      "stage": "P9g",
       "checked": true
     },
     {
@@ -902,7 +902,7 @@
       "id": "pierMeshes",
       "mesh": "city3d/three/pierMeshes (Piers)",
       "meshless": "partial",
-      "evidence": "P2d-3: harbour piers (environment.harbor.piers, four-corner decks from the shared harbour generator) drawn by createTownPiers with level timber decking, piles and bollards; the flat pier outline stays in the 2D plan. On relief (P8i-3) piers are level decks at their quay's height over the water, drawn as surfaces. Not yet: ferry jetties, createTownPiers on relief.",
+      "evidence": "P2d-3: harbour piers (environment.harbor.piers, four-corner decks from the shared harbour generator) drawn by createTownPiers with level timber decking, piles and bollards; the flat pier outline stays in the 2D plan. On relief (P8i-3) piers are level decks at their quay's height over the water, drawn as surfaces. Not yet: createTownPiers on relief. P9g-3 (2026-11-29): each ferry jetty is drawn as the mesh editor's timber pier (createTownPiers) on a flat site.",
       "stage": "P2",
       "checked": true
     },

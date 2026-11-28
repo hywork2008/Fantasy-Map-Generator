@@ -50,7 +50,7 @@ import type { VectorStage } from "../../types/vector/urban";
 import { collectOpenSpacePlan, type OpenSpacePlan } from "../openSpaceSites";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
-import { vectorFerrySurfaces } from "./ferry";
+import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorHouseAppearance } from "./houseAppearance";
@@ -178,6 +178,8 @@ export interface VectorRenderData {
   seasonDescriptor?: import("../../types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */
   piers?: { id: string; deck: Point[]; depth: number }[];
+  /** Ferry boats moored at their town jetties (P9g-3), for 3D on a flat site. */
+  ferryBoats?: ReturnType<typeof vectorFerryBoat>[];
   /** Roads of this stage as the mesh editor's wearing-course ribbons, for 3D. */
   roads?: ReturnType<typeof vectorRoadRibbons>;
   /** Flat sites only: the drawn water by the mesh editor's water kind, for its water and bank meshes in 3D.
@@ -1851,9 +1853,13 @@ export function vectorRenderData(
           }
         }
       : {}),
-    piers: (doc.environment?.harbor?.piers ?? []).flatMap(p =>
-      p.polygon.outer.length === 4 ? [{ id: p.id, deck: p.polygon.outer, depth: p.depthMeters }] : []
-    ),
+    piers: [
+      ...(doc.environment?.harbor?.piers ?? []).flatMap(p =>
+        p.polygon.outer.length === 4 ? [{ id: p.id, deck: p.polygon.outer, depth: p.depthMeters }] : []
+      ),
+      ...Object.values(doc.environment?.ferries ?? {}).flatMap(vectorFerryPiers)
+    ],
+    ferryBoats: Object.values(doc.environment?.ferries ?? {}).map(vectorFerryBoat),
     roads: drawnRoads,
     ...(roads
       ? {

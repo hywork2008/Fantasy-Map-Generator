@@ -10,6 +10,9 @@ import {
 import type { ModelQuality } from "../../../buildings/modelQuality";
 import { placeableObject } from "../../../buildings/placeableObjects";
 import { placementDefinition, placementFootprint } from "../../../buildings/placementModels";
+import { createFerryNachen } from "../../../buildings/ships/ferryNachen";
+import { createReactionFerry } from "../../../buildings/ships/reactionFerry";
+import { createRopeFerry } from "../../../buildings/ships/ropeFerry";
 import { LAND_Y, WATER_Y } from "../../../city3d/core/waterGeometry";
 import { createTownBridgesAt } from "../../../city3d/three/bridgeMeshes";
 import { createTownBuildingDetails } from "../../../city3d/three/buildingDetails";
@@ -565,6 +568,38 @@ export function createVectorScene(
         };
         holder.add(piers.group);
         return { object: holder, dispose: () => piers.dispose() };
+      });
+    // Each ferry's boat moored at its town jetty (P9g-3): the rope, reaction or rowed ferry models.
+    if (data.ferryBoats?.length && !data.terrain)
+      layer("ferry-boats", [data.ferryBoats, quality], () => {
+        const holder = new THREE.Group(),
+          models = data.ferryBoats!.map(boat => {
+            const tier = quality === "low" ? "low" : "high",
+              model =
+                boat.kind === "rope"
+                  ? createRopeFerry(tier)
+                  : boat.kind === "reaction"
+                    ? createReactionFerry(tier)
+                    : createFerryNachen(tier);
+            model.group.position.set(boat.point[0], WATER_Y, -boat.point[1]);
+            model.group.rotation.y = Math.atan2(boat.across[1], boat.across[0]);
+            model.group.userData = {
+              id: boat.id,
+              kind: "feature",
+              featureKind: "ferry",
+              representation: "bv-ferry-boat"
+            };
+            holder.add(model.group);
+            return model;
+          });
+        holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "ferry", representation: "bv-ferry-boat" };
+        return {
+          object: holder,
+          dispose: () => {
+            for (const m of models) m.dispose();
+          }
+        };
       });
     // Inns, guild halls and yards, windmills and gallows as the mesh editor's BV facilities, religious houses as its
     // fitted friary assemblies (P2d-4). Their raised massing gives way; ground pieces stay under the models.

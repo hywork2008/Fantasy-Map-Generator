@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { vectorRenderData } from "../../../renderers/vector/renderData";
 import { DEFAULT_SITE_CONFIG } from "../../site/siteConfig";
 import { synthSite } from "../../site/synthSite";
 import { ferryJetties, validateVectorFerries } from "../ferry";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorInputFromDescriptor } from "./input";
@@ -41,6 +42,13 @@ describe("ferries on rivers no bridge of the period spans (feature parity P5b-4)
       // Each jetty runs from the bank out into the river.
       expect(regionBoolean(ferryJetties(f), water, "intersection").length).toBeGreaterThan(0);
     }
+    // The road goes on beyond the river from the far bank (P9g-3), dry as the others (checked above).
+    expect(Object.keys(skeleton.paths).some(id => id.endsWith(":far"))).toBe(true);
+    // Each jetty is drawn as a timber pier, each ferry keeps its boat at its town jetty.
+    const data = vectorRenderData(skeleton);
+    expect(data.piers!.filter(p => p.id.startsWith("ferry:")).length).toBeGreaterThanOrEqual(ferries.length);
+    expect(data.ferryBoats!.map(b => b.id)).toEqual(ferries.map(f => `${f.id}:boat`));
+    for (const boat of data.ferryBoats!) expect(containsRegion(water, boat.point)).toBe(true);
     const city = generateVectorUrban(skeleton, {
       ...DEFAULT_VECTOR_URBAN,
       population: d.burg.population,
