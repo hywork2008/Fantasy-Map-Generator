@@ -46,8 +46,6 @@ export const STAPLE_RETURN_GOODS = [
 
 /** Weight of the latest month in a market's running monthly use of a good. */
 const USE_SMOOTHING = 0.2;
-/** Inflow from the map, as a share of its use, under which a return good counts as not made for this market. */
-const DOMESTIC_INFLOW_SHARE = 0.05;
 
 function portMarketIds(): Set<number> {
   const ids = new Set<number>();
@@ -136,15 +134,17 @@ function getReturnShortages(
   market: Market,
   returns: readonly Good[],
   luxuryBudgets: ReturnType<typeof luxuryBudgetByMarketTier>,
-  settings: ReturnType<typeof getMarketSettings>
+  settings: ReturnType<typeof getMarketSettings>,
+  shortInMap: ReadonlySet<number>
 ): ReturnShortage[] {
   return returns
+    .filter(good => shortInMap.has(good.i))
     .map(good => {
       const entry = market.byproductUse?.[good.i];
       const use = Math.max(entry?.use ?? 0, getReturnGoodNeed(market, good, luxuryBudgets.get(market.i)));
-      return { good, use, inflow: entry?.inflow };
+      return { good, use };
     })
-    .filter(({ use, inflow }) => use > 0 && inflow !== undefined && inflow < use * DOMESTIC_INFLOW_SHARE)
+    .filter(({ use }) => use > 0)
     .map(({ good, use }) => {
       const row = market.goods[good.i];
       const price = row?.price ?? good.value;
@@ -155,6 +155,34 @@ function getReturnShortages(
     .filter(entry => entry.room > 1e-6 && entry.price > 0)
     .sort((a, b) => a.months - b.months)
     .map(({ good, price, room }) => ({ good, price, room }));
+}
+
+/**
+ * The return goods the map itself lacks this month: its stock in all markets is below `byproductReturnMonths` of
+ * the map's need for it. A port brings in a return good only while the map is short of it, so a good the map
+ * makes in surplus is never imported to undersell it (docs/plan/wool-closed-market.md §6).
+ */
+function getReturnGoodsShortInMap(
+  returns: readonly Good[],
+  luxuryBudgets: ReturnType<typeof luxuryBudgetByMarketTier>,
+  settings: ReturnType<typeof getMarketSettings>
+): Set<number> {
+  const short = new Set<number>();
+  for (const good of returns) {
+    let stock = 0;
+    let need = 0;
+    for (const market of getMarkets()) {
+      if (!market) continue;
+      stock += Math.max(0, market.goods[good.i]?.stock ?? 0);
+      const use = Math.max(
+        market.byproductUse?.[good.i]?.use ?? 0,
+        getReturnGoodNeed(market, good, luxuryBudgets.get(market.i))
+      );
+      need += use;
+    }
+    if (need > 0 && stock < need * settings.byproductReturnMonths) short.add(good.i);
+  }
+  return short;
 }
 
 /**
@@ -171,6 +199,7 @@ export function settleWoolBarter(): number {
   const returns = findGoods(STAPLE_RETURN_GOODS);
   const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
   const inlandKeep = getInlandWoolKeep(wool, ports);
+  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
   let total = 0;
   for (const market of getMarkets()) {
     if (!market || !ports.has(market.i)) continue;
@@ -183,7 +212,7 @@ export function settleWoolBarter(): number {
       4
     );
     if (!(surplus > 0)) continue;
-    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings);
+    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
     const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     const units = rn(Math.min(surplus, returnValue / price), 4);
     if (!(units > 0)) continue;
@@ -213,6 +242,7 @@ function settleHideAndTallowExport(): number {
   const intake = getOrCreateMarketGoodProductionTotals() ?? {};
   const ports = portMarketIds();
   const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
+  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
   let total = 0;
   for (const market of getMarkets()) {
     if (!market) continue;
@@ -238,7 +268,7 @@ function settleHideAndTallowExport(): number {
     if (settings.byproductExport !== "staple" || !ports.has(market.i)) continue;
     // The return goods no one on the map sends it, the fewest months of stock first, and the value
     // that fills them to the target.
-    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings);
+    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
     let returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     if (!(returnValue > 0)) continue;
     let exportedValue = 0;

@@ -33,6 +33,7 @@ import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/
 import { getStapleFoodGood, FARMGATE_PRICE_SHARE } from "../../../src/extensions/economy/generators/foodProduction";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import { getStateFiscalReportState } from "../../../src/extensions/economy/state/stateFiscalReportStore";
+import { getMineOperations, getMineralDeposits } from "../../../src/extensions/economy/context/industry";
 import { getOrCreateFaunaStockTable } from "../../../src/extensions/economy/context/cellTables";
 import { LIVESTOCK_1300_VALUE_CHANGES } from "../../../src/extensions/economy/generators/goods-generator";
 import { getRuralImputedRent, getServiceIncome, type PurseFlowRow } from "../../../src/extensions/economy/generators/gdpAccounts";
@@ -75,6 +76,11 @@ let byGood: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
 let ruralIn: Record<string, [number, number]> = {};
 let stapleImports: Record<string, [number, number]> = {};
+// Mineral supply (docs/analytics/iron-deposits-20261129): units of the ore, ingots and charcoal moved each month, by
+// category and good. "+" source (mined, smelted, burned), "-" used (smelting, recipes).
+const MINERAL_TRACKED = new Set(["Iron Ore", "Iron Ingot", "Charcoal", "Silver Ore", "Silver Ingot", "Gold Ore", "Gold Ingot", "Copper Ore", "Copper Ingot", "Coal"]);
+const MINERAL_CATEGORIES = new Set(["mineSupply", "smelterSupply", "burgCraft", "ruralCraft", "smelting", "recipeInput"]);
+let supplyUnits: Record<string, number> = {};
 // Wool by market (docs/analytics/wool-markets-20261119.md): every flow of wool, wool cloth and blankets.
 const WOOL_TRACKED = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
 let woolFlows: Record<number, Record<string, number>> = {};
@@ -85,6 +91,11 @@ setGoodFlowObserver(flow => {
     const row = (woolFlows[flow.marketId] ??= {});
     const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${trackedName}`;
     row[key] = (row[key] ?? 0) + flow.units;
+  }
+  const mineralName = goodById.get(flow.goodId)?.name;
+  if (mineralName && MINERAL_TRACKED.has(mineralName) && MINERAL_CATEGORIES.has(flow.category)) {
+    const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${mineralName}`;
+    supplyUnits[key] = (supplyUnits[key] ?? 0) + flow.units;
   }
   if (flow.direction === "source" && flow.category === "stapleImport") {
     const name = goodById.get(flow.goodId)?.name ?? String(flow.goodId);
@@ -120,6 +131,45 @@ setGoodFlowObserver(flow => {
     byGood[key] = (byGood[key] ?? 0) - value;
   }
 });
+/**
+ * The mines this month (docs/analytics/iron-deposits-20261129): states, deposits by primary commodity with how many
+ * are discovered and exhausted, richness totals (all and discovered), and the active operations with their workers.
+ */
+function mineralSnapshot() {
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const states = ((pack.states ?? []) as { i?: number; removed?: boolean }[]).filter(s => s?.i && !s.removed).length;
+  const deposits = getMineralDeposits();
+  const depositsById = new Map(deposits.map(d => [d.i, d]));
+  const byPrimary: Record<string, { n: number; discovered: number; exhausted: number; richness: number; discoveredRichness: number }> = {};
+  for (const d of deposits) {
+    const row = (byPrimary[d.primaryCommodity] ??= { n: 0, discovered: 0, exhausted: 0, richness: 0, discoveredRichness: 0 });
+    row.n++;
+    row.richness += d.richness;
+    if (d.discovered) {
+      row.discovered++;
+      row.discoveredRichness += d.richness;
+    }
+    if (d.exhausted) row.exhausted++;
+  }
+  for (const row of Object.values(byPrimary)) {
+    row.richness = r1(row.richness);
+    row.discoveredRichness = r1(row.discoveredRichness);
+  }
+  const operations: Record<string, { active: number; workers: number; technology: number }> = {};
+  for (const op of getMineOperations()) {
+    if (!op.active) continue;
+    const primary = depositsById.get(op.depositId)?.primaryCommodity ?? "unknown";
+    const row = (operations[primary] ??= { active: 0, workers: 0, technology: 0 });
+    row.active++;
+    row.workers += op.workers ?? 0;
+    row.technology += op.technology ?? 0;
+  }
+  for (const row of Object.values(operations)) {
+    row.workers = r1(row.workers);
+    row.technology = Math.round(row.technology / Math.max(1, row.active) * 100) / 100;
+  }
+  return { states, deposits: byPrimary, operations };
+}
 const recorder = createMoneyFlowRecorder(() => host.world);
 setTickStepObserver(recorder.observer);
 const staple = getStapleFoodGood()!;
@@ -170,7 +220,7 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; supplyUnits = {};
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
   let services = 0, hhIn = 0;
@@ -287,6 +337,8 @@ for (let month = run.nextMonth; month <= months; month++) {
   snap.sinks = Object.fromEntries(Object.entries(used2).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.ruralIn = Object.fromEntries(Object.entries(ruralIn).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   // Return goods the ports took in for their wool and hides (byproductExport.ts takeForeignGoods): good -> [units, value].
+  snap.supplyUnits = Object.fromEntries(Object.entries(supplyUnits).filter(([, v]) => Math.abs(v) > 0.05).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+  snap.mineral = mineralSnapshot();
   snap.stapleImports = Object.fromEntries(Object.entries(stapleImports).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
   {
