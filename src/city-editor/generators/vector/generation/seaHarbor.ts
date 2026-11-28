@@ -126,10 +126,12 @@ export type VectorHarborOutcome = { document: VectorCityDocument } | { failure: 
 export function raiseVectorHarbor(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
-  avoid: readonly Point[] = []
+  avoid: readonly Point[] = [],
+  /** How far from the centre the shores may lie when the town has port land on a farther shore (P9g-1). */
+  reachMeters = 0
 ): VectorHarborOutcome {
   try {
-    return raise(doc, settings, avoid);
+    return raise(doc, settings, avoid, reachMeters);
   } catch {
     // A polygon operation that fails on the coast leaves the town without a harbour, not without a skeleton.
     return { failure: "harbor-geometry" };
@@ -138,7 +140,8 @@ export function raiseVectorHarbor(
 function raise(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
-  avoid: readonly Point[]
+  avoid: readonly Point[],
+  reachMeters: number
 ): VectorHarborOutcome {
   const site = doc.site;
   if (!site) return { failure: "harbor-site" };
@@ -172,7 +175,8 @@ function raise(
     reach = Math.max(
       ...walls.flatMap(w => samplePath(w).map(s => Math.hypot(s.point[0] - hub[0], s.point[1] - hub[1]))),
       site.descriptor?.frame.cityRadiusMeters ??
-        0.6 * Math.min(...site.domain[0].outer.map(p => Math.max(Math.abs(p[0] - hub[0]), Math.abs(p[1] - hub[1]))))
+        0.6 * Math.min(...site.domain[0].outer.map(p => Math.max(Math.abs(p[0] - hub[0]), Math.abs(p[1] - hub[1])))),
+      reachMeters
     );
 
   // Shores: straight chords of the sea outline where it meets the land, inside the town reach.

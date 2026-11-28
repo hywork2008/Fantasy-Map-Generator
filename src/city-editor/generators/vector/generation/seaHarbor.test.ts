@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { vectorRenderData } from "../../../renderers/vector/renderData";
 import { defaultGenerationSettings } from "../../generation/settings";
@@ -5,6 +7,7 @@ import { defaultPopulationSettings } from "../../populationPlan";
 import { withPortTargets } from "../../site/siteConfig";
 import { pathIsClosed } from "../geometry/curves";
 import { regionArea, regionBoolean } from "../geometry/regions";
+import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { validateVectorHarbor } from "../harbor";
 import { vectorInputFromEditor } from "./editorInput";
@@ -175,5 +178,50 @@ describe("generated sea harbour (feature parity P5b)", () => {
     const riverSpaces = river.skeleton.environment!.harbor!.spaces;
     expect(riverSpaces.length).toBeGreaterThan(0);
     expect(riverSpaces.every(s => onRiver(s.id))).toBe(true);
+  });
+});
+
+describe("the port quarter of an FMG port whose water lies beyond its land (feature parity P9g-1)", () => {
+  const skeletonOf = (fixture: string) => {
+    const d = JSON.parse(readFileSync(resolve(__dirname, `../../../data/fixtures/${fixture}.json`), "utf8")).descriptor,
+      settings = {
+        ...defaultGenerationSettings(),
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population),
+        historicalPeriod: d.historicalPeriod ?? ("ageOfExploration" as const)
+      },
+      cityFrame = {
+        extentMeters: d.frame.extentMeters,
+        cityRadiusMeters: d.frame.cityRadiusMeters,
+        blockSizeMeters: 50
+      },
+      input = vectorInputFromEditor({ settings, seed: "p", frame: cityFrame, lotOccupancy: 1 });
+    return generateVectorSkeleton(input, {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed: "p",
+      ...vectorWallChoice(settings, "p", settings.historicalPeriod, cityFrame.extentMeters)
+    }).document;
+  };
+
+  it("takes quayside land on the river 427 m out, beyond the wall, reached by its road", () => {
+    // Myosiasos: walled, its river bank 427 m from its centre, its town sized for its people well short of it.
+    const doc = skeletonOf("myosiasos-20261007"),
+      harbor = doc.environment?.harbor;
+    expect(harbor).toBeDefined();
+    expect(validateVectorHarbor(doc)).toEqual([]);
+    expect(harbor!.piers.length + harbor!.quays.length).toBeGreaterThan(0);
+    // The quays stand on the bank beyond the wall.
+    const c = doc.site!.center,
+      out = (p: [number, number]) => Math.hypot(p[0] - c[0], p[1] - c[1]),
+      wall = Math.max(...samplePath(doc.paths["auto-wall"]).map(s => out(s.point)));
+    expect(Math.max(...harbor!.piers.flatMap(p => p.polygon.outer.map(out)))).toBeGreaterThan(wall + 100);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+  });
+
+  it("navigates a sea whose outline runs to thousands of points", () => {
+    // Obern: its sea and river outlines exceed the harbour's own 512-point rings.
+    const doc = skeletonOf("obern-20261027");
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(validateVectorHarbor(doc)).toEqual([]);
   });
 });

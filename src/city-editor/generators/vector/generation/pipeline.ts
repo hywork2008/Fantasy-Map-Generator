@@ -66,6 +66,7 @@ import {
   raiseVectorPlazaMarket
 } from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
+import { raiseVectorPortLand } from "./portLand";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
@@ -1569,8 +1570,12 @@ function skeleton(
     // outline would touch itself, the shores at the fault are left out and the harbour is raised again.
     const avoid: Point[] = [];
     let outcome = "harbor-geometry";
+    // A port whose water lies beyond its land takes a port quarter on the shore, reached by a harbour road (P9g-1).
+    const landward = doc,
+      port = raiseVectorPortLand(doc);
+    doc = port.document;
     for (let attempt = 0; attempt < 4; attempt++) {
-      const harbor = raiseVectorHarbor(doc, settings, avoid);
+      const harbor = raiseVectorHarbor(doc, settings, avoid, port.reachMeters);
       if (!("document" in harbor)) {
         outcome = attempt ? "harbor-geometry" : harbor.failure;
         break;
@@ -1589,7 +1594,11 @@ function skeleton(
       }
       avoid.push(...faults);
     }
-    if (outcome) diagnostics.push({ code: "harbor-unplaced", entityId: outcome, severity: "warning" });
+    if (outcome) {
+      // No harbour: the port quarter laid for it goes too.
+      doc = landward;
+      diagnostics.push({ code: "harbor-unplaced", entityId: outcome, severity: "warning" });
+    }
     // A port's fish market behind its quays (P9f-3), unless the land blocks cannot be cut round it.
     if (doc.environment?.harbor) {
       const before = structuredClone(doc),

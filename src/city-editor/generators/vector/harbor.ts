@@ -194,16 +194,19 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     const number = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 1e7;
     const positive = (x: unknown): x is number => number(x) && x > 0;
     const point = (x: unknown): x is Point => Array.isArray(x) && x.length === 2 && x.every(number);
-    const line = (x: unknown, min = 2): x is Point[] =>
-      Array.isArray(x) && x.length >= min && x.length <= 512 && x.every(point);
-    const ring = (x: unknown): x is Point[] => line(x, 3) && simpleContour(x, true);
-    const polygon = (x: unknown): x is VectorPolygon =>
+    const line = (x: unknown, min = 2, max = 512): x is Point[] =>
+      Array.isArray(x) && x.length >= min && x.length <= max && x.every(point);
+    const ring = (x: unknown, max = 512): x is Point[] => line(x, 3, max) && simpleContour(x, true);
+    const polygon = (x: unknown, max = 512): x is VectorPolygon =>
       record(x) &&
       keys(x, ["outer", "holes"]) &&
-      ring(x.outer) &&
+      ring(x.outer, max) &&
       Array.isArray(x.holes) &&
       x.holes.length <= 64 &&
-      x.holes.every(h => ring(h) && ringInside(h, x.outer as Point[]));
+      x.holes.every(h => ring(h, max) && ringInside(h, x.outer as Point[]));
+    /** The water a harbour navigates is the site's own (an FMG sea outline runs to thousands of points), as the
+     * site's water rings are; the harbour's own pieces keep the short limit. */
+    const WATER_POINTS = 1e5;
     const id = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= 160;
     if (
       !record(p) ||
@@ -250,7 +253,7 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     )
       fail();
     for (const name of ["land", "water"] as const)
-      if (!Array.isArray(n[name]) || n[name].length > 256 || !n[name].every(polygon)) fail();
+      if (!Array.isArray(n[name]) || n[name].length > 256 || !n[name].every(x => polygon(x, WATER_POINTS))) fail();
     if (
       !Array.isArray(n.depths) ||
       !n.depths.length ||
@@ -259,7 +262,7 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         d =>
           !keys(d, ["id", "polygon", "depthMeters", "levelMeters"]) ||
           !id(d.id) ||
-          !polygon(d.polygon) ||
+          !polygon(d.polygon, WATER_POINTS) ||
           !positive(d.depthMeters) ||
           !number(d.levelMeters) ||
           !inside([d.polygon], n.water)
@@ -388,8 +391,8 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         !p.cranes.some(c => c.id === q.craneId && c.berthId === q.id) ||
         ![q.a, q.b, q.outward, q.axis, q.landDrop].every(point) ||
         Math.abs(Math.hypot(...q.outward) - 1) > 1e-6 ||
-        !ring(q.water) ||
-        !ring(q.reservedWater) ||
+        !ring(q.water, WATER_POINTS) ||
+        !ring(q.reservedWater, WATER_POINTS) ||
         ![q.depth, q.reach, q.pulleyHeight, q.waterBelowQuay, q.transferHeight].every(positive) ||
         Math.abs(q.waterBelowQuay + (n.depths.find(d => d.id === q.waterId)?.levelMeters ?? Infinity)) > 0.01 ||
         !Array.isArray(q.swingDirections) ||
