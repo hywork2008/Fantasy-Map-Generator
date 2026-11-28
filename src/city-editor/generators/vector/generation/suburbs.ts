@@ -107,7 +107,7 @@ export function vectorSuburbanLots(
 
 /** The seam between an open town's land and the roadside strips beyond it (P9e): wider than the metre to which
  * `wallBerm` eases the town's outline. */
-const OPEN_SEAM_METERS = 2;
+export const OPEN_SEAM_METERS = 2;
 /** Farthest a roadside plot's corner may stand from its road's centre line: road half width plus the verge. */
 const ROAD_FRONTAGE_METERS = 8;
 /** Half the width of the roadside ribbon land either side of its approach: one row of lots each side. */

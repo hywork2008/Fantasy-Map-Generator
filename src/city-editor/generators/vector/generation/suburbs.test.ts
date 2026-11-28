@@ -197,7 +197,12 @@ describe("an FMG burg's growth along its approaches (urban morphology, feature p
 describe("an open town's roadside beyond its own land (feature parity P9e)", () => {
   it("keeps the town's land as its edge and lines only its approaches beyond it", () => {
     const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
-    settings.config = { ...settings.config, rivers: [], features: { ...settings.config.features, walls: false } };
+    // The shanty beyond an open town stands on land of its own (P9e-4); here only the roadside is looked at.
+    settings.config = {
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, walls: false, shanty: false }
+    };
     const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
       input = vectorInputFromEditor({ settings, seed: "p9e", frame, lotOccupancy: 1 }),
       wall = vectorWallChoice(settings, "p9e", input.context.historicalPeriod ?? "ageOfExploration"),
@@ -235,5 +240,38 @@ describe("an open town's roadside beyond its own land (feature parity P9e)", () 
     const settings = { ...defaultGenerationSettings(), descriptor: d };
     expect(settings.config.features.walls).toBe(true);
     expect(vectorWallChoice(settings, "p", "ageOfExploration").wall).toBe("none");
+  });
+});
+
+describe("an open town's wards and shanty (feature parity P9e-4)", () => {
+  it("lays the ward mix over the town's whole land and the shanty beyond it", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
+    settings.config = {
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, walls: false, shanty: true }
+    };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "s5", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "s5", input.context.historicalPeriod ?? "ageOfExploration"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "s5", ...wall }).document,
+      city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 4000, lotOccupancy: 1 }),
+      centre = city.site!.center,
+      reach = Math.max(
+        ...city.site!.edge!.flatMap(r => r.outer).map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))
+      ),
+      blocks = [...new Map(city.urban!.districts.map(d => [d.id.replace(/:parcel:\d+$/, ""), d])).values()],
+      out = (d: (typeof blocks)[number]) => {
+        const c = polygonCentroid(d.polygon.outer);
+        return Math.hypot(c[0] - centre[0], c[1] - centre[1]) / reach;
+      };
+    const shanty = blocks.filter(d => d.ward === "shanty");
+    expect(shanty.length).toBeGreaterThanOrEqual(3);
+    expect(shanty.length).toBeLessThanOrEqual(6);
+    for (const d of shanty) expect(d.inside).toBe(false);
+    // Wards reach the town's edge: past the 65% of its radius that once bounded an open town's wards.
+    expect(blocks.some(d => d.inside && d.ward && d.ward !== "shanty" && out(d) > 0.65)).toBe(true);
+    for (const d of blocks.filter(b => b.inside)) expect(d.ward).toBeDefined();
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 });

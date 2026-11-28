@@ -720,11 +720,15 @@ function* vectorUrbanSteps(
     };
   });
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
-  const wards = assignVectorWards(doc, planned, {
-    // A fort has no shanty (castle overhaul §6.2).
-    shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
-    cityRadiusMeters: radius * 0.65
-  });
+  // An open town's ward mix takes its whole land, as the mesh editor's takes every urban cell, so its slums lie at its
+  // edge and its park may stand there (P9e-4); the shanty then lies beyond its land, as beyond the mesh editor's
+  // town radius. A roadside village keeps its core.
+  const openWards = !walls.length && !villageFabric,
+    wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
+      // A fort has no shanty (castle overhaul §6.2).
+      shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
+      cityRadiusMeters: openWards ? radius : radius * 0.65
+    });
   const districts = planned.map(({ core: _core, ...d }) => {
     const ward = wards.get(d.id);
     return ward ? { ...d, ...ward } : d;

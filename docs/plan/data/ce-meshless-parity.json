@@ -670,7 +670,7 @@
       "id": "shanty",
       "mesh": "shanty town",
       "meshless": "partial",
-      "evidence": "P6h: the mesh editor's pickShanty (cell-free pickShantySpots): 3-6 street blocks beyond the wall in the band out to 1.8 times its reach, in the cone of the busiest approaches, nearest the wall first; ward shanty on urban.districts, built up whatever the demand. A site ending at the wall first grows by a strip along the two busiest approaches (land of its own, so blocks inside the wall never merge with it). Not yet: an open town's shanty band, ward-specific shanty fabric. P9e (2026-11-29): an open town's shanty band (0.9 to 1.8 times its core radius) takes the roadside strips beyond its land too, which stand outside the town as the land beyond a wall does.",
+      "evidence": "P6h: the mesh editor's pickShanty (cell-free pickShantySpots): 3-6 street blocks beyond the wall in the band out to 1.8 times its reach, in the cone of the busiest approaches, nearest the wall first; ward shanty on urban.districts, built up whatever the demand. A site ending at the wall first grows by a strip along the two busiest approaches (land of its own, so blocks inside the wall never merge with it). Not yet: an open town's shanty band, ward-specific shanty fabric. P9e (2026-11-29): an open town's shanty band (0.9 to 1.8 times its core radius) takes the roadside strips beyond its land too, which stand outside the town as the land beyond a wall does. P9e-4 (2026-11-29): an open town's shanty takes land of its own along its two busiest approaches from the edge of its town (raiseVectorShantyLand, a 2 m seam apart), in the band of 0.9 to 1.8 times the town's radius beyond its wards, as beyond the mesh editor's town radius; it no longer takes blocks of the town itself.",
       "stage": "P6",
       "checked": true
     },
@@ -727,9 +727,9 @@
       "category": "generated",
       "id": "parks",
       "mesh": "park wards and lawns",
-      "meshless": "partial",
-      "evidence": "P7c: park wards (assigned by the P6g ward mix) laid out by the mesh editor's park fabric through the cell-free layoutParkLawn: lawns inset 2.8 m from streets, the wall's and rivers' margins and 6 m off water, a walkway, grass tufts and canopies 11 m off the wall; a small park by the wall stays a bare esplanade; no house on a park block; stored as urban.parks (vector-urban-v16) and drawn as lawn, walk and canopy. Not yet: tree LOD and seasons (openSpaceTreeLod, P2c-2), parks of open towns' outskirts, census of the parks.",
-      "stage": "P7",
+      "meshless": "equivalent",
+      "evidence": "P7c: park wards (assigned by the P6g ward mix) laid out by the mesh editor's park fabric through the cell-free layoutParkLawn: lawns inset 2.8 m from streets, the wall's and rivers' margins and 6 m off water, a walkway, grass tufts and canopies 11 m off the wall; a small park by the wall stays a bare esplanade; no house on a park block; stored as urban.parks (vector-urban-v16) and drawn as lawn, walk and canopy. Not yet: tree LOD and seasons (openSpaceTreeLod, P2c-2), parks of open towns' outskirts, census of the parks. P2d-8 drew the park trees with the mesh editor's LOD and seasons. P9e-4 (2026-11-29): an open town's ward mix takes its whole land (inside its edge), as the mesh editor's fillInner takes every urban cell, so its park may stand out to its edge (it was held to the inner 65% of its radius); the parity census counts urban.parks.",
+      "stage": "P9",
       "checked": true,
       "census": "parks"
     },

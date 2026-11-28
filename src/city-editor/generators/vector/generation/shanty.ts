@@ -9,7 +9,7 @@ import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { townWallPaths } from "../townWalls";
-import { descriptorRoadIndex, wallBerm } from "./suburbs";
+import { descriptorRoadIndex, OPEN_SEAM_METERS, openTownRing, wallBerm } from "./suburbs";
 
 /** Half the width of the faubourg either side of its approach road. */
 const FAUBOURG_HALF_METERS = 45;
@@ -25,7 +25,8 @@ export const wantsShanty = (doc: VectorCityDocument) =>
  * Land for the extramural shanty of a walled town (P6h). The mesh editor picks its shanty cells in the band from
  * just inside the wall's reach to 1.8 times it, in the cone of the two busiest approaches (`pickShanty`); a meshless
  * site ends at the wall, so the site grows by a strip along each of those roads from the wall out to that band's
- * outer edge, clear of water and reserved ground. The urban stage then picks the shanty blocks on it.
+ * outer edge, clear of water and reserved ground. The urban stage then picks the shanty blocks on it. An open town's
+ * band runs from the edge of its own land (P9e-4), its strips a seam apart from it as its roadside strips are.
  */
 export function raiseVectorShantyLand(doc: VectorCityDocument): {
   document: VectorCityDocument;
@@ -34,9 +35,10 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
 } {
   const site = doc.site;
   if (!site || !wantsShanty(doc)) return { document: doc, grown: false };
-  const wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
-  if (!wall) return { document: doc, grown: false };
-  const ring = samplePath(wall).map(s => s.point),
+  const wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")),
+    open = wall ? undefined : openTownRing(doc);
+  if (!wall && !open) return { document: doc, grown: false };
+  const ring = wall ? samplePath(wall).map(s => s.point) : open!,
     center = site.center,
     borderR = Math.max(...ring.map(p => Math.hypot(p[0] - center[0], p[1] - center[1]))),
     reach = borderR * 1.8,
@@ -103,9 +105,13 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
     [
       ...allVectorWater(doc),
       ...featureReservations(doc),
-      { outer: ring, holes: [] },
-      // A berm before the wall keeps the strip off the gate openings, which belong to the town's land.
-      ...wallBerm(ring, 8)
+      ...(open
+        ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)])
+        : [
+            { outer: ring, holes: [] },
+            // A berm before the wall keeps the strip off the gate openings, which belong to the town's land.
+            ...wallBerm(ring, 8)
+          ])
     ],
     "difference"
   ).filter(r => regionArea(r) > 400);
@@ -115,7 +121,7 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
   if (!domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))))
     return { document: doc, grown: false };
   return {
-    document: { ...doc, site: { ...site, domain } },
+    document: { ...doc, site: { ...site, domain, ...(open ? { edge: site.edge ?? site.domain } : {}) } },
     grown: true,
     added: true
   };
