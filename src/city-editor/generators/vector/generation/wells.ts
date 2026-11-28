@@ -8,7 +8,7 @@ import { pointInPolygon, polygonCentroid } from "../../geom";
 import { featureReservations } from "../environmentState";
 import { fabricLinesNear } from "../fabric/lines";
 import { cellHouseCount, cellHouseRing, unpackPoints } from "../fabric/pack";
-import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
@@ -167,6 +167,44 @@ export function layoutVectorWells(
       plaza && !doc.placements["civic:plaza-furniture"]?.modelId.startsWith("market-cross-")
         ? [{ center: polygonCentroid(plaza.boundary.outer), sizeMeters: Math.sqrt(regionArea(plaza.boundary)) }]
         : [],
-    springs: []
+    springs: vectorSprings(doc)
   });
 }
+
+/**
+ * Where a river rises inside the map (P9g-4): the end of its course that lies on land well inside the frame, as the
+ * mesh editor's river source of kind `spring`. A well this near it is a spring basin. A river that enters from the
+ * frame's edge, or from other water, rises elsewhere.
+ */
+export function vectorSprings(doc: VectorCityDocument): Point[] {
+  const half = doc.frame.extentMeters / 2,
+    water = allVectorWater(doc);
+  return Object.values(doc.paths)
+    .filter(p => p.role === "river" && !p.id.includes("moat"))
+    .flatMap(p => {
+      const line = samplePath(p).map(s => s.point);
+      if (line.length < 2) return [];
+      return (
+        [
+          [line[0], line[1]],
+          [line.at(-1)!, line.at(-2)!]
+        ] as [Point, Point][]
+      ).flatMap(([end, next]) => {
+        const l = Math.hypot(end[0] - next[0], end[1] - next[1]) || 1,
+          // Beyond the end: dry ground where it rises, water where it runs into the sea or another river.
+          beyond: Point = [
+            end[0] + ((end[0] - next[0]) / l) * SPRING_BEYOND_METERS,
+            end[1] + ((end[1] - next[1]) / l) * SPRING_BEYOND_METERS
+          ];
+        return Math.max(Math.abs(end[0]), Math.abs(end[1])) < half - SPRING_FRAME_MARGIN_METERS &&
+          !water.some(w => containsRegion([w], beyond))
+          ? [end]
+          : [];
+      });
+    });
+}
+
+/** A river end this near the frame's edge comes from beyond the map. */
+const SPRING_FRAME_MARGIN_METERS = 20;
+/** How far past a river's end the ground is looked at. */
+const SPRING_BEYOND_METERS = 10;

@@ -81,6 +81,7 @@ import {
   vectorWallSettings
 } from "./wallShape";
 import { fitWallToGround, vectorWallGround } from "./wallTerrain";
+import { raiseVectorWatermills } from "./watermills";
 
 /** Sine of the shallowest angle a road or river may cross a generated wall shape at (20 degrees). */
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
@@ -797,6 +798,17 @@ function skeleton(
   )
     throw new Error("invalid-generation-settings");
   let doc = structuredClone(input);
+  // The cargo gate works and quay warehouses (P9f-2, P9g-2), the watermills (P9g-4), the fairground and the harbour
+  // market with their stalls (P9e-2, P9f-3) are generated only, never input: a regeneration or a replayed recipe
+  // lays them again.
+  if (doc.environment?.commerce) delete doc.environment.commerce;
+  if (doc.environment?.watermills) delete doc.environment.watermills;
+  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID]) {
+    const feature = doc.environment?.features[id];
+    if (!feature) continue;
+    for (const placement of feature.placementIds) delete doc.placements[placement];
+    delete doc.environment!.features[id];
+  }
   const old = doc.generation;
   if (old) {
     const ids = new Set(Object.keys(old.pathRevisions));
@@ -825,6 +837,7 @@ function skeleton(
     if (doc.environment?.guilds) delete doc.environment.guilds;
     if (doc.environment?.inns) delete doc.environment.inns;
     if (doc.environment?.landmarks) delete doc.environment.landmarks;
+
     if (doc.environment?.forest) delete doc.environment.forest;
     if (doc.environment?.landUse) delete doc.environment.landUse;
     // The plaza's market day is laid again on the new streets.
@@ -1632,6 +1645,15 @@ function skeleton(
     }
   }
   timed("connections-and-validation/harbor");
+  // Watermills on the river banks, after the harbour and the ferries have their shores (P9g-4).
+  const milled = raiseVectorWatermills(doc);
+  doc = milled.document;
+  if (milled.placed < milled.wanted)
+    diagnostics.push({
+      code: "watermill-unplaced",
+      entityId: String(milled.wanted - milled.placed),
+      severity: "warning"
+    });
   // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
   // shore, as the mesh editor keeps harbour wards from them.
   const housed = raiseVectorMonasteries(doc, deriveVectorBlocks(doc));

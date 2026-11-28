@@ -168,7 +168,7 @@ function collectObstacles(document: CityDocument): {
 type Box = [number, number, number, number];
 /** A ring with its edges bucketed by y band: a ray cast only meets edges spanning its y. */
 type BandedRing = { ring: Point[]; minY: number; maxY: number; bandHeight: number; bands: number[][] };
-type SurveyedWater = { rings: Point[][]; banded: BandedRing[]; box: Box };
+export type SurveyedWater = { rings: Point[][]; banded: BandedRing[]; box: Box };
 const surveyedWaterCache = new WeakMap<CityDocument, SurveyedWater[]>();
 
 function ringsBox(rings: Point[][]): Box {
@@ -196,6 +196,13 @@ function surveyedWater(document: CityDocument): SurveyedWater[] {
     surveyedWaterCache.set(document, water);
   }
   return water;
+}
+
+/** Surveyed water from its rings (each body's outer bank and island holes), for a town with no cells (P9g-4). */
+export function surveyedWaterOf(bodies: Point[][][]): SurveyedWater[] {
+  return bodies
+    .filter(rings => rings.some(ring => ring.length >= 3))
+    .map(rings => ({ rings, banded: rings.map(bandRing), box: ringsBox(rings) }));
 }
 
 function bandRing(ring: Point[]): BandedRing {
@@ -236,15 +243,15 @@ function inWater(p: Point, water: SurveyedWater): boolean {
   return water.banded.filter(ring => inBandedRing(p, ring)).length % 2 === 1;
 }
 
-function dryAt(document: CityDocument, p: Point): boolean {
-  return !surveyedWater(document).some(water => inWater(p, water));
+function dryAt(water: readonly SurveyedWater[], p: Point): boolean {
+  return !water.some(body => inWater(p, body));
 }
 
 const MAX_BANK_SETBACK = 2.5;
 
 /** The drawn FMG bank may turn independently of the coarse imported flow centreline. */
 function surveyedBankFrame(
-  document: CityDocument,
+  surveyed: readonly SurveyedWater[],
   bank: Point,
   flow: Point,
   bankNormal: Point,
@@ -252,7 +259,7 @@ function surveyedBankFrame(
 ): { tangent: Point; shore: Point; landNormal: Point } | null {
   let bestDistance = Number.POSITIVE_INFINITY;
   let best: { tangent: Point; shore: Point; landNormal: Point } | null = null;
-  for (const water of surveyedWater(document)) {
+  for (const water of surveyed) {
     const [x0, y0, x1, y1] = water.box;
     if (
       bank[0] < x0 - maxDistance ||
@@ -285,8 +292,12 @@ function surveyedBankFrame(
 
 /** Whether a footprint touches surveyed water: a corner in the water or an edge crossing a bank. */
 export function hitsSurveyedWater(document: CityDocument, polygon: Point[]): boolean {
+  return hitsWaterBodies(surveyedWater(document), polygon);
+}
+
+function hitsWaterBodies(surveyed: readonly SurveyedWater[], polygon: Point[]): boolean {
   const box = ringsBox([polygon]);
-  for (const water of surveyedWater(document)) {
+  for (const water of surveyed) {
     const w = water.box;
     if (w[0] > box[2] || w[2] < box[0] || w[1] > box[3] || w[3] < box[1]) continue;
     if (polygon.some(p => inWater(p, water))) return true;
@@ -313,6 +324,17 @@ export function fixedBankOffset(
   tangent: Point = [-normal[1], normal[0]],
   halfFrontage = 0
 ): number | null {
+  return bankOffsetIn(surveyedWater(document), centre, normal, halfWidth, tangent, halfFrontage);
+}
+
+function bankOffsetIn(
+  surveyed: readonly SurveyedWater[],
+  centre: Point,
+  normal: Point,
+  halfWidth: number,
+  tangent: Point = [-normal[1], normal[0]],
+  halfFrontage = 0
+): number | null {
   const reach = halfWidth * 2 + 10;
   const at = (d: number, u = 0): Point => [
     centre[0] + normal[0] * d + tangent[0] * u,
@@ -321,13 +343,13 @@ export function fixedBankOffset(
   let wet: number | null = null;
   for (let k = 0; k <= reach * 2 && wet === null; k++)
     for (const d of k ? [k * 0.5, -k * 0.5] : [0])
-      if (!dryAt(document, at(d))) {
+      if (!dryAt(surveyed, at(d))) {
         wet = d;
         break;
       }
   if (wet === null) return null;
   const front = halfFrontage > 0 ? [-halfFrontage, 0, halfFrontage] : [0];
-  for (let d = wet + 0.5; d <= wet + reach; d += 0.5) if (front.every(u => dryAt(document, at(d, u)))) return d + 0.3;
+  for (let d = wet + 0.5; d <= wet + reach; d += 0.5) if (front.every(u => dryAt(surveyed, at(d, u)))) return d + 0.3;
   return null;
 }
 
@@ -385,6 +407,52 @@ export function buildWatermillPlan(
       if (a && b) passages.push({ points: [a, b], widthMeters: group.style.widthMeters });
     }
   }
+  let reach: ReachableLand | null = null;
+  return layoutWatermills(
+    {
+      rivers,
+      water: surveyedWater(document),
+      obstacles,
+      passages,
+      fields,
+      isLand: point => isLandPoint(document, point),
+      reachable: point => {
+        reach ??= meshReachableLand(document);
+        return pointOnReachableLand(reach, point);
+      }
+    },
+    { buildingCount, derivedPopulation, targetCount },
+    rng
+  );
+}
+
+/** What the watermill planner reads of a town, with or without cells (shared with meshless, P9g-4). */
+export interface WatermillSite {
+  rivers: readonly { id: Id; points: Point[]; widthMeters: number; surveyed: boolean }[];
+  /** The drawn water of the rivers, by which a surveyed river's bank is found. */
+  water: readonly SurveyedWater[];
+  obstacles: WatermillObstacles;
+  passages: readonly Passage[];
+  fields: readonly Point[][];
+  isLand(point: Point): boolean;
+  /** A millhouse door on ground reached from the town centre through the gates and over the bridges (U5). */
+  reachable(point: Point): boolean;
+}
+
+export type WatermillObstacles = ReturnType<typeof collectObstacles>;
+
+/**
+ * The mesh editor's watermills on any town: candidate bank points every 18 m along the rivers, bridge mills (12–28
+ * m below a bridge) first, 36 m apart, clear of bridges, ferry landings and consecrated ground, walls and gates; a
+ * millhouse on the dry bank, its wheel in the water and a diagonal weir across a river 7 m and wider.
+ */
+export function layoutWatermills(
+  site: WatermillSite,
+  counts: { buildingCount: number; derivedPopulation: number; targetCount: number },
+  rng: ReturnType<typeof makeRng>
+): WatermillPlan {
+  const { buildingCount, derivedPopulation, targetCount } = counts,
+    { rivers, obstacles, passages, fields } = site;
 
   // Collect river segments
   const allSegments: RiverSegmentData[] = [];
@@ -465,7 +533,6 @@ export function buildWatermillPlan(
   candidates.sort((a, b) => b.score - a.score);
 
   let millIndex = 0;
-  let reach: ReachableLand | null = null;
   for (const cand of candidates) {
     if (mills.length >= targetCount) break;
 
@@ -480,10 +547,10 @@ export function buildWatermillPlan(
     const py = seg.a[1] + tangent[1] * (seg.length * fraction);
     // Bank contact point. FMG water is the surveyed bank polygon, whose edge need not sit
     // at half the descriptor width: walk out from the centreline to the first dry ground.
-    const bankOffset = seg.surveyed ? fixedBankOffset(document, [px, py], normal, halfWidth, tangent, 6.5) : halfWidth;
+    const bankOffset = seg.surveyed ? bankOffsetIn(site.water, [px, py], normal, halfWidth, tangent, 6.5) : halfWidth;
     if (bankOffset === null) continue;
     let bankPt: Point = [px + normal[0] * bankOffset, py + normal[1] * bankOffset];
-    const bankFrame = seg.surveyed ? surveyedBankFrame(document, bankPt, tangent, normal, halfWidth + 10) : null;
+    const bankFrame = seg.surveyed ? surveyedBankFrame(site.water, bankPt, tangent, normal, halfWidth + 10) : null;
     if (bankFrame) {
       tangent = bankFrame.tangent;
       normal = bankFrame.landNormal;
@@ -524,17 +591,17 @@ export function buildWatermillPlan(
     if (bankFrame) {
       // Keep the whole millhouse dry while bringing its river wall as close to the
       // surveyed shoreline as the bend allows. The cap keeps the wheel attached to the wall.
-      const footprint = (site: Point): Point[] => [
-        [site[0] - tangent[0] * hl2, site[1] - tangent[1] * hl2],
-        [site[0] + tangent[0] * hl2, site[1] + tangent[1] * hl2],
-        [site[0] + tangent[0] * hl2 + normal[0] * houseDepth, site[1] + tangent[1] * hl2 + normal[1] * houseDepth],
-        [site[0] - tangent[0] * hl2 + normal[0] * houseDepth, site[1] - tangent[1] * hl2 + normal[1] * houseDepth]
+      const footprint = (at: Point): Point[] => [
+        [at[0] - tangent[0] * hl2, at[1] - tangent[1] * hl2],
+        [at[0] + tangent[0] * hl2, at[1] + tangent[1] * hl2],
+        [at[0] + tangent[0] * hl2 + normal[0] * houseDepth, at[1] + tangent[1] * hl2 + normal[1] * houseDepth],
+        [at[0] - tangent[0] * hl2 + normal[0] * houseDepth, at[1] - tangent[1] * hl2 + normal[1] * houseDepth]
       ];
       let found = false;
       for (let setback = 0.5; setback <= MAX_BANK_SETBACK; setback += 0.5) {
-        const site: Point = [bankFrame.shore[0] + normal[0] * setback, bankFrame.shore[1] + normal[1] * setback];
-        if (hitsSurveyedWater(document, footprint(site))) continue;
-        bankPt = site;
+        const at: Point = [bankFrame.shore[0] + normal[0] * setback, bankFrame.shore[1] + normal[1] * setback];
+        if (hitsWaterBodies(site.water, footprint(at))) continue;
+        bankPt = at;
         found = true;
         break;
       }
@@ -543,15 +610,11 @@ export function buildWatermillPlan(
     const millCenter: Point = [bankPt[0] + normal[0] * (houseDepth / 2), bankPt[1] + normal[1] * (houseDepth / 2)];
 
     // Must be on land
-    if (!isLandPoint(document, millCenter)) {
+    if (!site.isLand(millCenter)) {
       continue;
     }
     // Its land-side door on ground reached from the town centre through the gates and over the bridges (U5).
-    reach ??= meshReachableLand(document);
-    if (
-      !pointOnReachableLand(reach, [bankPt[0] + normal[0] * (houseDepth + 2), bankPt[1] + normal[1] * (houseDepth + 2)])
-    )
-      continue;
+    if (!site.reachable([bankPt[0] + normal[0] * (houseDepth + 2), bankPt[1] + normal[1] * (houseDepth + 2)])) continue;
 
     // House vertices:
     // P1: river-side upstream
@@ -577,7 +640,7 @@ export function buildWatermillPlan(
       millCenter[1] - tangent[1] * hl2 + normal[1] * hd2
     ];
     const millhousePolygon = [p1, p2, p3, p4];
-    if (seg.surveyed && hitsSurveyedWater(document, millhousePolygon)) continue;
+    if (seg.surveyed && hitsWaterBodies(site.water, millhousePolygon)) continue;
     if (passages.some(passage => obstructsPassage(millhousePolygon, passage))) continue;
     // Cultivated plots are already laid out by the district generator. A mill
     // needs its own bank-side parcel instead of covering a working field.
@@ -601,7 +664,7 @@ export function buildWatermillPlan(
       bankPt[1] - normal[1] * (wheelWidth / 2 + 0.2)
     ];
 
-    if (bankFrame && !surveyedWater(document).some(water => inWater(wheelCenter, water))) continue;
+    if (bankFrame && !site.water.some(water => inWater(wheelCenter, water))) continue;
     const angleRad = Math.atan2(tangent[1], tangent[0]);
 
     const wheel: WatermillWheel = {

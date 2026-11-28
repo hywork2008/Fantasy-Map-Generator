@@ -18,6 +18,7 @@ import { validateVectorInns } from "../inn";
 import { validateVectorOpenLandmarks } from "../landmark";
 import { validateVectorLandUse } from "../landUse";
 import { validateVectorMonasteries } from "../monastery";
+import { validateVectorWatermills } from "../watermill";
 import { validateVectorLandscape } from "./landscape";
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -141,6 +142,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
           "guilds",
           "inns",
           "commerce",
+          "watermills",
           "landmarks",
           "forest",
           "landUse",
@@ -166,6 +168,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     ...validateVectorGuilds(doc),
     ...validateVectorInns(doc),
     ...validateVectorCommerce(doc),
+    ...validateVectorWatermills(doc),
     ...validateVectorOpenLandmarks(doc),
     ...validateVectorForest(doc),
     ...validateVectorLandUse(doc),

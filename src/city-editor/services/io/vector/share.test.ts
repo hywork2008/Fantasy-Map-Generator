@@ -28,8 +28,11 @@ describe("meshless shares", () => {
     expect(() => vectorRecipe(doc)).toThrow("vector-recipe-outdated");
   });
   it("reproduces geometry from the explicit recipe input and rejects lossy recipe sharing of manual output", () => {
+    // The town's people are known before its skeleton, as the editor plans it: the watermills (P9g-4) count them.
+    const input = syntheticVectorInput("share-recipe", 120, true);
+    input.context.targetPopulation = 300;
     const doc = generateVectorUrban(
-        generateVectorSkeleton(syntheticVectorInput("share-recipe", 120, true), {
+        generateVectorSkeleton(input, {
           ...DEFAULT_VECTOR_GENERATION,
           branches: 4,
           wall: "ellipse"

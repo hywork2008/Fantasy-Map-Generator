@@ -775,9 +775,9 @@
       "category": "generated",
       "id": "wells-and-water",
       "mesh": "wells, domestic water, watermills",
-      "meshless": "partial",
-      "evidence": "P7d: the mesh editor's water points (placeDomesticWater through the cell-free layoutDomesticWater) after the houses: a public basin on the civic plaza (a Christian town's market cross takes its place, P9d), one community well per 80 buildings (every fourth a rainwater cistern) at least 55 m apart on vacant ground of market, merchant, craftsman, patrician and unassigned street blocks with a walk of at most 12 m to a road, street or lane, and a service pond on vacant outskirts ground; stored as urban.wells (vector-urban-v16) and drawn as rim, water and access path. Not yet: spring basins (no river sources on the meshless site), watermills, the wellMeshes 3D parts, moat and fixed-road checks (no mesh reservations).",
-      "stage": "P7",
+      "meshless": "equivalent",
+      "evidence": "P7d: the mesh editor's water points (placeDomesticWater through the cell-free layoutDomesticWater) after the houses: a public basin on the civic plaza (a Christian town's market cross takes its place, P9d), one community well per 80 buildings (every fourth a rainwater cistern) at least 55 m apart on vacant ground of market, merchant, craftsman, patrician and unassigned street blocks with a walk of at most 12 m to a road, street or lane, and a service pond on vacant outskirts ground; stored as urban.wells (vector-urban-v16) and drawn as rim, water and access path. P9g-4 (2026-11-29): a river rising inside the map (an end well inside the frame with dry ground beyond it, the mesh editor's spring source) turns a well beside it into a spring basin; watermills are laid out by the mesh editor's planner cut cell-free (layoutWatermills: bridge mills, then bank mills on the fixed rivers, as many as the FMG economy's water mills or calculateWatermillCount), clear of bridges, walls, gates and reserved ground, stored as environment.watermills and drawn as millhouse, wheel and weir. Cisterns and ponds stay surfaces (wellMeshes draws wells and basins only).",
+      "stage": "P9g",
       "checked": true
     },
     {
@@ -839,7 +839,7 @@
       "id": "facilityMeshes",
       "mesh": "city3d/three/facilityMeshes (Facilities)",
       "meshless": "partial",
-      "evidence": "P2d-4: the cell-free createFacilityLayer (split out of createTownFacilities, whose castle garrisons stay in the mesh editor's callback) draws the meshless inns (courtyard lodgings), guild halls and yards, windmills and gallows as the BV facilities; their raised massing gives way and mounds, yards and courts stay as ground. Not yet: watermills, storage yards, tanneries and quay warehouses (not generated meshless), castle garrisons, relief (P8). P9g-2 (2026-11-29): the port's quay warehouses are drawn as the mesh editor's quay warehouse models.",
+      "evidence": "P2d-4: the cell-free createFacilityLayer (split out of createTownFacilities, whose castle garrisons stay in the mesh editor's callback) draws the meshless inns (courtyard lodgings), guild halls and yards, windmills and gallows as the BV facilities; their raised massing gives way and mounds, yards and courts stay as ground. Not yet: storage yards, tanneries and quay warehouses (not generated meshless), castle garrisons, relief (P8). P9g-2 (2026-11-29): the port's quay warehouses are drawn as the mesh editor's quay warehouse models. P9g-4 (2026-11-29): watermills are drawn as the mesh editor's watermill models, their wheels on the water.",
       "stage": "P2",
       "checked": true
     },

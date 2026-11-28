@@ -8,6 +8,7 @@ import { harborReservations } from "./harbor";
 import { innReservations } from "./inn";
 import { openLandmarkReservations } from "./landmark";
 import { monasteryReservations } from "./monastery";
+import { watermillReservations } from "./watermill";
 /** Reserved feature land a farm track may still cross: everything but the fields and woods. */
 export const builtFeatureReservations = (doc: VectorCityDocument) => [
   ...Object.values(doc.environment?.features ?? {}).map(f => f.boundary),
@@ -18,6 +19,7 @@ export const builtFeatureReservations = (doc: VectorCityDocument) => [
   ...guildReservations(doc),
   ...innReservations(doc),
   ...commerceReservations(doc),
+  ...watermillReservations(doc),
   ...openLandmarkReservations(doc),
   ...(doc.environment?.landscape
     ? [
@@ -35,6 +37,7 @@ export const featureReservations = (doc: VectorCityDocument) => [
   ...guildReservations(doc),
   ...innReservations(doc),
   ...commerceReservations(doc),
+  ...watermillReservations(doc),
   ...openLandmarkReservations(doc),
   ...forestReservations(doc),
   ...(doc.environment?.landscape

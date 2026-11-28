@@ -64,6 +64,7 @@ import { planRiverRevetments } from "./riverRevetments";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorGateFloors, vectorStructures } from "./structureMassing";
 import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
+import { vectorWatermillSurfaces } from "./watermill";
 export type VectorSurfaceKind =
   | "region"
   | "block"
@@ -150,7 +151,12 @@ export interface VectorRenderData {
   /** Level ground on relief (natural relief §5.1, §5.7): building plinths, yard terraces and their walls. */
   prisms?: ReliefPrism[];
   /** The finished ground for the mesh editor's 3D parts on relief: absolute heights and level foundations. */
-  ground?: { heightAt: (point: Point) => number; foundationAt: (ring: readonly Point[]) => number };
+  ground?: {
+    heightAt: (point: Point) => number;
+    foundationAt: (ring: readonly Point[]) => number;
+    /** The water's level at a point (a mill wheel's race), else a metre under the ground. */
+    waterAt: (point: Point) => number;
+  };
   /** Walls (with towers and gates) and bridges as the mesh editor's structure massing, for 3D. Only owners
    * drawn in this stage; the 2D view keeps the surfaces. */
   structures?: ReturnType<typeof vectorStructures>;
@@ -1209,6 +1215,7 @@ export function vectorRenderData(
   if (doc.environment?.guilds) surfaces.push(...vectorGuildSurfaces(doc.environment.guilds));
   if (doc.environment?.inns) surfaces.push(...vectorInnSurfaces(doc.environment.inns));
   if (doc.environment?.commerce) surfaces.push(...vectorCommerceSurfaces(doc.environment.commerce));
+  if (doc.environment?.watermills) surfaces.push(...vectorWatermillSurfaces(doc.environment.watermills));
   if (doc.environment?.landmarks) surfaces.push(...vectorOpenLandmarkSurfaces(doc.environment.landmarks));
   // Open land by use (U5b), under the woodland: tilled, mown, grazed, and wild ground in the biome's ground colour.
   const landUse = doc.environment?.landUse;
@@ -1830,6 +1837,7 @@ export function vectorRenderData(
         storageYards: (doc.environment?.commerce?.yards ?? []).map(y => ({ ...y, mainGoods: [], waterborne: false })),
         quayWarehouses: doc.environment?.commerce?.warehouses ?? []
       },
+      watermills: doc.environment?.watermills ?? [],
       arid:
         normalizeBuildingAppearanceContext({
           period: doc.context.historicalPeriod,
@@ -1903,7 +1911,8 @@ export function vectorRenderData(
       ? {
           ground: {
             heightAt: groundAt,
-            foundationAt: (ring: readonly Point[]) => terrain.foundationAt("", [...ring])
+            foundationAt: (ring: readonly Point[]) => terrain.foundationAt("", [...ring]),
+            waterAt: (point: Point) => terrain.waterAt(point) ?? groundAt(point) - 1
           }
         }
       : {})

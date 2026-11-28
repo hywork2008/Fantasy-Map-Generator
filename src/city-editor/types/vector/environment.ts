@@ -57,6 +57,8 @@ export interface VectorEnvironment {
   /** Cargo gate works of a town with approach commerce: livestock and grain markets, a granary, a retail court
    * (P9f-2). Its caravanserai is one of the inns. */
   commerce?: import("./commerce").VectorCommerceWorks;
+  /** Watermills on the rivers' banks by the mesh editor's watermill planner (P9g-4). */
+  watermills?: import("./watermill").VectorWatermill[];
   /** Windmills and the gallows beyond the town, by the mesh editor's aerial-landmark rules (P6f). */
   landmarks?: import("./landmark").VectorOpenLandmarks;
   /** Woodland raised by the forest settings, by the mesh editor's land-cover rules (P7b). */

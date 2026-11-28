@@ -603,9 +603,20 @@ export function createVectorScene(
       });
     // Inns, guild halls and yards, windmills and gallows as the mesh editor's BV facilities, religious houses as its
     // fitted friary assemblies (P2d-4). Their raised massing gives way; ground pieces stay under the models.
-    if (data.facilities && Object.values(data.facilities.aerial ?? {}).some(list => list?.length) && drawsOn)
+    if (
+      data.facilities &&
+      (Object.values(data.facilities.aerial ?? {}).some(list => list?.length) || data.facilities.watermills?.length) &&
+      drawsOn
+    )
       layer("facilities", [data.facilities, onRelief ? data.revision : 0], () => {
-        const facilities = createFacilityLayer(data.facilities!, harborCache, quality, onRelief),
+        const facilities = createFacilityLayer(
+            data.facilities!,
+            harborCache,
+            quality,
+            onRelief,
+            // A mill wheel turns in the river's water: on level ground a metre under the land (P9g-4).
+            data.ground?.waterAt ?? (() => WATER_Y - LAND_Y)
+          ),
           holder = new THREE.Group();
         holder.position.set(-data.center[0], -datum, data.center[1]);
         holder.userData = { kind: "feature", representation: "bv-facility" };
