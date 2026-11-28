@@ -3,6 +3,7 @@ import type { Point } from "../../../types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorBlock, VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
 import { planCirculadeLayout } from "../../circuladeLayout";
+import { bulkGatePoint } from "../../commerceGateFacilities";
 import { barbicanEra, MAX_BARBICAN_REACH_METERS } from "../../defenseClearance";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
 import { pointInPolygon, polygonCentroid } from "../../geom";
@@ -45,6 +46,7 @@ import {
 } from "./castle";
 import { connectVectorCivicCentre } from "./civic";
 import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
+import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
 import { raiseVectorForest, vectorForestSettings } from "./forest";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
@@ -1457,6 +1459,8 @@ function skeleton(
         if (containsRegion(free, evaluateAnchor(roads[i], hit.a))) joinVectorGenerationAnchors(doc, [hit.a, hit.b]);
   rebuildRoadGraph(doc);
   timed("connections-and-validation/road-joins");
+  // The market street of a town with approach commerce, a step wider inside its gate (P9f-2).
+  widenVectorMarketStreet(doc);
   connectVectorCivicCentre(doc);
   // An English-style town's guildhall stands in its market place before the stalls set out round it (plan W5c). A
   // square too small for it keeps the hall among the town's facilities, as designed, so nothing is reported.
@@ -1591,7 +1595,7 @@ function skeleton(
     diagnostics.push({ code: "monastery-unplaced", entityId: String(housed.wanted - founded), severity: "warning" });
   timed("connections-and-validation/monasteries");
   // The guilds of an FMG town's economy: halls in the core, yards outside the town (P6d).
-  const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc));
+  const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc), bulkGatePoint(vectorCommerceRoles(doc)) ?? undefined);
   doc = guilds.document;
   if (guilds.placed < guilds.wanted)
     diagnostics.push({ code: "guild-unplaced", entityId: String(guilds.wanted - guilds.placed), severity: "warning" });
@@ -1601,6 +1605,15 @@ function skeleton(
   doc = lodged.document;
   if (lodged.placed < lodged.wanted)
     diagnostics.push({ code: "inn-unplaced", entityId: String(lodged.wanted - lodged.placed), severity: "warning" });
+  // The cargo gate works of a town with approach commerce (P9f-2), after the wayside inn as in the mesh editor.
+  const traded = raiseVectorCommerce(doc, deriveVectorBlocks(doc));
+  doc = traded.document;
+  if (traded.placed < traded.wanted)
+    diagnostics.push({
+      code: "commerce-unplaced",
+      entityId: String(traded.wanted - traded.placed),
+      severity: "warning"
+    });
   timed("connections-and-validation/inns");
   // Land for the extramural shanty along the busiest approaches beyond the wall (P6h), before the open landmarks.
   const faubourg = raiseVectorShantyLand(doc);

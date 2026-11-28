@@ -3,6 +3,7 @@ import { historicalPeriodIndex } from "../../../../types/historicalPeriod";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { VECTOR_FEATURE_KINDS } from "../../../types/vector/environment";
 import { parseFreeformCity } from "../../freeform/freeformCity";
+import { validateVectorCommerce } from "../commerceWorks";
 import { validateVectorDefenses } from "../defense";
 import { validateVectorFerries } from "../ferry";
 import { validateVectorForest } from "../forest";
@@ -139,6 +140,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
           "monasteries",
           "guilds",
           "inns",
+          "commerce",
           "landmarks",
           "forest",
           "landUse",
@@ -163,6 +165,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     ...validateVectorMonasteries(doc),
     ...validateVectorGuilds(doc),
     ...validateVectorInns(doc),
+    ...validateVectorCommerce(doc),
     ...validateVectorOpenLandmarks(doc),
     ...validateVectorForest(doc),
     ...validateVectorLandUse(doc),

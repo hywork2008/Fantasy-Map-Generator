@@ -48,6 +48,7 @@ import type { VectorFurlongCourse } from "../../types/vector/landUse";
 import type { Monastery } from "../../types/vector/monastery";
 import type { VectorStage } from "../../types/vector/urban";
 import { collectOpenSpacePlan, type OpenSpacePlan } from "../openSpaceSites";
+import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
 import { vectorFerrySurfaces } from "./ferry";
 import { vectorGuildSurfaces } from "./guild";
@@ -1205,6 +1206,7 @@ export function vectorRenderData(
     surfaces.push(...vectorMonasterySurfaces(house));
   if (doc.environment?.guilds) surfaces.push(...vectorGuildSurfaces(doc.environment.guilds));
   if (doc.environment?.inns) surfaces.push(...vectorInnSurfaces(doc.environment.inns));
+  if (doc.environment?.commerce) surfaces.push(...vectorCommerceSurfaces(doc.environment.commerce));
   if (doc.environment?.landmarks) surfaces.push(...vectorOpenLandmarkSurfaces(doc.environment.landmarks));
   // Open land by use (U5b), under the woodland: tilled, mown, grazed, and wild ground in the biome's ground colour.
   const landUse = doc.environment?.landUse;
@@ -1411,6 +1413,7 @@ export function vectorRenderData(
     for (const inn of doc.environment?.inns ?? []) addFacilityFootprint(inn.id, inn.footprint);
     for (const hall of doc.environment?.guilds?.halls ?? []) addFacilityFootprint(hall.id, hall.footprint);
     for (const yard of doc.environment?.guilds?.yards ?? []) addFacilityFootprint(yard.id, yard.polygon);
+    for (const yard of doc.environment?.commerce?.yards ?? []) addFacilityFootprint(yard.id, yard.polygon);
     for (const item of doc.environment?.landmarks?.gallows ?? []) {
       const r = item.moundRadius;
       addFacilityFootprint(item.id, [
@@ -1820,7 +1823,8 @@ export function vectorRenderData(
         gallows: doc.environment?.landmarks?.gallows ?? [],
         gateInns: doc.environment?.inns ?? [],
         guildHalls: doc.environment?.guilds?.halls ?? [],
-        guildYards: doc.environment?.guilds?.yards ?? []
+        guildYards: doc.environment?.guilds?.yards ?? [],
+        storageYards: (doc.environment?.commerce?.yards ?? []).map(y => ({ ...y, mainGoods: [], waterborne: false }))
       },
       arid:
         normalizeBuildingAppearanceContext({

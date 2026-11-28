@@ -54,6 +54,9 @@ export interface VectorEnvironment {
   guilds?: import("./guild").VectorGuildWorks;
   /** Wayside inns and caravanserais on the busiest approach, by the mesh editor's inn rules (P6e). */
   inns?: import("./inn").GateInn[];
+  /** Cargo gate works of a town with approach commerce: livestock and grain markets, a granary, a retail court
+   * (P9f-2). Its caravanserai is one of the inns. */
+  commerce?: import("./commerce").VectorCommerceWorks;
   /** Windmills and the gallows beyond the town, by the mesh editor's aerial-landmark rules (P6f). */
   landmarks?: import("./landmark").VectorOpenLandmarks;
   /** Woodland raised by the forest settings, by the mesh editor's land-cover rules (P7b). */

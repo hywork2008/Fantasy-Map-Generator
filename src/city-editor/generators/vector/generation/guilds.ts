@@ -12,6 +12,7 @@ import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { validateVectorGuilds } from "../guild";
 import { vectorOccupiedSites } from "../occupancy";
+import { townWallPaths } from "../townWalls";
 
 /** Land beside the approach roads beyond the town a yard may take: square pieces this wide, out to this far. */
 const OUTSIDE_SPOT_METERS = 44;
@@ -37,7 +38,8 @@ const HALL_SPOT_SPACING_METERS = 60;
 export function vectorWorksSite(doc: VectorCityDocument, blocks: VectorBlock[]) {
   const site = doc.site!;
   const walls = Object.values(doc.paths).filter(p => p.role === "wall"),
-    outerWall = walls.find(w => pathIsClosed(w) && !w.id.includes("inner")),
+    // The town's own wall: a castle's curtain is not the town's (castle overhaul C2).
+    outerWall = townWallPaths(doc).find(w => pathIsClosed(w) && !w.id.includes("inner")),
     town = outerWall
       ? samplePath(outerWall).map(s => s.point)
       : site.domain.reduce((a, b) => (regionArea(b) > regionArea(a) ? b : a)).outer,
@@ -156,7 +158,9 @@ export function vectorWorksSite(doc: VectorCityDocument, blocks: VectorBlock[]) 
  */
 export function raiseVectorGuilds(
   doc: VectorCityDocument,
-  blocks: VectorBlock[]
+  blocks: VectorBlock[],
+  /** With approach commerce, the gate whose bulk cargo the timber, stone, lime and smiths' yards stand by (P9f-2). */
+  bulkGate?: Point
 ): { document: VectorCityDocument; wanted: number; placed: number } {
   const site = doc.site!,
     economy = site.descriptor?.economy,
@@ -164,7 +168,7 @@ export function raiseVectorGuilds(
     wanted = plan.reduce((n, f) => n + (f.hall ? 1 : 0) + f.ancillary.filter(k => k !== "tannery").length, 0);
   if (!wanted) return { document: doc, wanted: 0, placed: 0 };
   const { view } = vectorWorksSite(doc, blocks);
-  const works = placeGuildWorks(view, plan, economy?.year ?? 0);
+  const works = placeGuildWorks(view, plan, economy?.year ?? 0, bulkGate);
   const placed = works.halls.length + works.yards.length;
   if (!placed) return { document: doc, wanted, placed };
   // The site takes in the yards placed beyond it.

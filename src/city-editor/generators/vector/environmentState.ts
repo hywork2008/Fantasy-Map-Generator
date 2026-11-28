@@ -1,4 +1,5 @@
 import type { VectorCityDocument } from "../../types/vector/document";
+import { commerceReservations } from "./commerceWorks";
 import { defenseReservations } from "./defense";
 import { ferryReservations } from "./ferry";
 import { forestReservations } from "./forest";
@@ -16,6 +17,7 @@ export const builtFeatureReservations = (doc: VectorCityDocument) => [
   ...Object.values(doc.environment?.monasteries ?? {}).flatMap(monasteryReservations),
   ...guildReservations(doc),
   ...innReservations(doc),
+  ...commerceReservations(doc),
   ...openLandmarkReservations(doc),
   ...(doc.environment?.landscape
     ? [
@@ -32,6 +34,7 @@ export const featureReservations = (doc: VectorCityDocument) => [
   ...Object.values(doc.environment?.monasteries ?? {}).flatMap(monasteryReservations),
   ...guildReservations(doc),
   ...innReservations(doc),
+  ...commerceReservations(doc),
   ...openLandmarkReservations(doc),
   ...forestReservations(doc),
   ...(doc.environment?.landscape

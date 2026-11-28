@@ -74,4 +74,25 @@ describe("quarters by gate traffic (approach commerce, feature parity P9f)", () 
       for (let i = 0; i < cellHouseCount(cell); i++) expect(inMarketFunnel(plan, cellHouseRing(cell, i))).toBe(false);
     expect(on.urban!.report.unplacedPopulation).toBe(0);
   });
+
+  it("widens the market street inside its gate and lays the cargo gate works and the commerce inn (P9f-2)", () => {
+    const on = town("on"),
+      off = town(undefined),
+      widened = Object.values(on.paths).filter(p => p.role === "road" && p.width.stations.length);
+    expect(widened.length).toBeGreaterThan(0);
+    for (const p of widened) {
+      const narrow = Math.min(p.width.leftMeters, ...p.width.stations.map(s => s.leftMeters)),
+        wide = Math.max(p.width.leftMeters, ...p.width.stations.map(s => s.leftMeters));
+      expect(wide / narrow).toBeGreaterThan(1.25);
+    }
+    // Grain comes in by the trails: its market and granary inside their gate; luxury by the road: a caravanserai.
+    expect(on.environment!.commerce!.yards.map(y => y.name).sort()).toEqual(["Grain Market", "Granary"]);
+    const inns = on.environment!.inns!;
+    expect(inns.some(i => i.kind === "caravanserai")).toBe(true);
+    // One wayside inn outside the main gate, its court sized by the gate's 120 wagons a year.
+    expect(inns.find(i => i.kind === "inn")?.stableSpaces).toBe(120);
+    expect(off.environment?.commerce).toBeUndefined();
+    expect(Object.values(off.paths).some(p => p.role === "road" && p.width.stations.length)).toBe(false);
+    expect(on.urban!.report.unplacedPopulation).toBe(0);
+  });
 });
