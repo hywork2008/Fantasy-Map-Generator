@@ -270,7 +270,7 @@
       "id": "castle",
       "mesh": "castle settings",
       "meshless": "partial",
-      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read; relationship, form and ground are not (relationship follows the wall and the relief: on the wall line, in the town, or apart). The style follows the setting or resolveCastleStyle by period and culture, then the site: a bastioned citadel stands only on the wall line, apart or as a fort, else it is a late medieval castle with gun towers.",
+      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read. P9h-1 (2026-11-29): the relationship to the town walls is read too: integrated stands the castle on the wall line only (an auto position takes the edge; where no wall line takes it, castle-integration-unavailable and the castle stands where auto puts it), detached keeps it an enclosure of its own, in the town or apart on a height; the city settings set position, relationship, size, style and the castle moat. Not yet: form (keep and bailey or a residence round a court; the style builder lays the works) and ground (cliff or slope platform), P9h-2.",
       "stage": "P4",
       "checked": true
     },
@@ -1117,10 +1117,10 @@
       "category": "operation",
       "id": "castle-style",
       "mesh": "castle style",
-      "meshless": "missing",
-      "evidence": "Not present.",
-      "stage": "P4",
-      "checked": false
+      "meshless": "equivalent",
+      "evidence": "P9h-1 (2026-11-29): the city settings' castle style restyles the open city's generated castle at once (restyleVectorCastle), as the mesh editor's global castle style: the precinct, curtain, gate, approach, moat and town stay; the works, the motte and the castle's ditches are laid again by the style builder and the 3D view follows; undo restores the old style. A castle whose curtain was edited by hand keeps its works, as the mesh editor keeps its modular fortresses. The open ground before the castle (a bastioned citadel's esplanade) stays as generated.",
+      "stage": "P9h",
+      "checked": true
     },
     {
       "category": "operation",

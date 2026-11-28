@@ -2,6 +2,7 @@ import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "..
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../../../data/burialCultures";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { HISTORICAL_PERIODS } from "../../../types/historicalPeriod";
+import { CASTLE_STYLE_PROFILES } from "../../generators/castlePatterns";
 import {
   ELEVATION_PRESETS,
   ELEVATION_RELIEF_MAX,
@@ -17,11 +18,13 @@ import {
   riverSettings,
   withPortTargets
 } from "../../generators/site/siteConfig";
+import { restyleVectorCastle } from "../../generators/vector/generation/castle";
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
 import { VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
 import type { EditorLifetime } from "../../services/editorLifetime";
+import type { CastleStyle } from "../../types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "../../types/contracts/siteConfig";
 import type { GenerationSettings } from "../../types/generation";
 import type { ElevationPreset } from "../../types/generationSettings";
@@ -367,6 +370,69 @@ export function createVectorCitySettingsPanel(
       v => (s().moats = { ...(s().moats ?? {}), town: v })
     )
   );
+  // The castle (P9h-1): its siting is read on Generate city; its style also restyles the open city's castle at once,
+  // as the mesh editor's castle style does.
+  const castleOf = () => s().castle ?? {};
+  const castleControls = [
+    add(
+      select(
+        "castlePosition",
+        ["auto", "edge", "central"] as const,
+        () => castleOf().position ?? "auto",
+        v => (s().castle = { ...castleOf(), position: v }),
+        v => text(`castlePositions.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleRelationship",
+        ["auto", "integrated", "detached"] as const,
+        () => castleOf().relationship ?? "auto",
+        v => (s().castle = { ...castleOf(), relationship: v }),
+        v => text(`castleRelationships.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleSize",
+        ["auto", "small", "standard", "large"] as const,
+        () => castleOf().size ?? "auto",
+        v => (s().castle = { ...castleOf(), size: v }),
+        v => text(`castleSizes.${v}`)
+      )
+    ),
+    add(
+      check(
+        "castleMoat",
+        () => s().moats?.castle === true,
+        v => (s().moats = { ...(s().moats ?? {}), castle: v })
+      )
+    )
+  ];
+  const castleStyle = document.createElement("select");
+  castleStyle.dataset.citySetting = "castleStyle";
+  for (const value of ["auto", ...Object.keys(CASTLE_STYLE_PROFILES)]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value === "auto" ? text("auto") : CASTLE_STYLE_PROFILES[value as CastleStyle].label;
+    castleStyle.append(option);
+  }
+  const castleStyleOf = () => castleOf().style ?? "auto";
+  castleStyle.value = castleStyleOf();
+  scope.listen(castleStyle, "change", () => {
+    const style = castleStyle.value as CastleStyle | "auto";
+    s().castle = { ...castleOf(), style };
+    const doc = read(),
+      owned = !!doc.urban && matchesVectorUrbanFingerprint(doc, doc.urban.adoptedFingerprint),
+      next = restyleVectorCastle(doc, style);
+    if (next) {
+      if (owned && next.urban) next.urban.adoptedFingerprint = vectorUrbanFingerprint(next);
+      commit(next, text("changeCastleStyle"));
+    }
+    changed();
+  });
+  row("castleStyle", castleStyle);
+  castleControls.push(add({ element: castleStyle, sync: () => (castleStyle.value = castleStyleOf()) }));
   add(
     select(
       "layout",
@@ -466,6 +532,9 @@ export function createVectorCitySettingsPanel(
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
+    // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag).
+    const citadel = s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true;
+    for (const c of castleControls) (c.element as HTMLSelectElement).disabled = !citadel;
     // A roadside village is unwalled whatever its wall settings (ce-meshless-roadside-burgage-village.md §4.3).
     const village = s().plotFabric === "burgage-village";
     for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]"))

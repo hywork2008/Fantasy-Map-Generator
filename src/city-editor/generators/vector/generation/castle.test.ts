@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vectorRenderData } from "../../../renderers/vector/renderData";
+import type { CastleSettings } from "../../../types/castle";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
 import { defaultGenerationSettings } from "../../generation/settings";
@@ -10,7 +11,14 @@ import { cellHouseCount, cellHouseRing } from "../fabric/pack";
 import { pathIsClosed } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, vectorCastleGlacis, vectorCastleProfile } from "./castle";
+import {
+  CASTLE_FEATURE_ID,
+  CASTLE_SITE_ID,
+  restyleVectorCastle,
+  vectorCastleAssembly,
+  vectorCastleGlacis,
+  vectorCastleProfile
+} from "./castle";
 import { fortHousehold, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -22,14 +30,16 @@ function city(
   seed: string,
   moat = false,
   historicalPeriod: "highMedieval" | "earlyMedieval" = "highMedieval",
-  relief: { elevationPreset?: "slope"; elevationRelief?: number } = {}
+  relief: { elevationPreset?: "slope"; elevationRelief?: number } = {},
+  castle?: Partial<CastleSettings>
 ) {
   const settings = {
     ...defaultGenerationSettings(),
     population: defaultPopulationSettings(5000),
     historicalPeriod,
     moats: { castle: moat },
-    ...relief
+    ...relief,
+    ...(castle ? { castle } : {})
   };
   settings.config = { ...settings.config, features: { ...settings.config.features, citadel: true } };
   const wall = vectorWallChoice(settings, seed, historicalPeriod),
@@ -364,5 +374,46 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(pathIsClosed(curtain)).toBe(false);
     expect(vectorCastleProfile(document, document.generation!.settings, true).profile.style).toBe("bastion-citadel");
     expect(document.generation!.diagnostics.some(d => d.code === "castle-bastion-inner")).toBe(false);
+  });
+
+  it("reads the castle's relationship to the town wall and restyles the open castle in place (P9h-1)", () => {
+    // k2's castle stands on the town wall; asked to be an enclosure of its own it stands inside the town.
+    const { urban } = city("k2", false, "highMedieval", {}, { relationship: "detached" }),
+      curtain = urban.paths[`${CASTLE_FEATURE_ID}:curtain`],
+      wall = samplePath(urban.paths["auto-wall"]).map(s => s.point);
+    expect(urban.generation!.settings.castle!.relationship).toBe("detached");
+    expect(pathIsClosed(curtain)).toBe(true);
+    expect(urban.environment!.features[CASTLE_FEATURE_ID].boundary.outer.every(p => pointInPolygon(p, wall))).toBe(
+      true
+    );
+    // A central castle has no wall line to stand on: asked to be on the town wall, it says so and keeps its castle.
+    const central = city("k2", false, "highMedieval", {}, { relationship: "integrated", position: "central" }).urban;
+    expect(central.generation!.diagnostics.map(d => d.code)).toContain("castle-integration-unavailable");
+    expect(central.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+
+    // The castle on the wall, restyled as a motte-and-bailey and back: the precinct, curtain and gate stay; the works,
+    // the motte and its ditch are laid again, and the 3D view follows the style.
+    const base = city("k2").urban,
+      motte = restyleVectorCastle(base, "motte-bailey")!,
+      back = restyleVectorCastle(motte, "auto")!,
+      geometry = (d: typeof base) =>
+        JSON.stringify([
+          d.environment!.features[CASTLE_FEATURE_ID].boundary,
+          d.paths[`${CASTLE_FEATURE_ID}:curtain`],
+          d.connections.gates,
+          d.fabric
+        ]);
+    expect(motte.generation!.settings.castle!.style).toBe("motte-bailey");
+    expect(geometry(motte)).toBe(geometry(base));
+    expect(motte.environment!.relief!.earthworks.some(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID)).toBe(
+      true
+    );
+    expect(vectorCastleAssembly(motte)!.input).not.toEqual(vectorCastleAssembly(base)!.input);
+    expect(back.generation!.settings.castle!.style).toBeUndefined();
+    expect(back.environment!.features[CASTLE_FEATURE_ID].pieces).toEqual(
+      base.environment!.features[CASTLE_FEATURE_ID].pieces
+    );
+    expect(back.environment!.relief).toEqual(base.environment!.relief);
+    expect(vectorCastleAssembly(back)!.input).toEqual(vectorCastleAssembly(base)!.input);
   });
 });

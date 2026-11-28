@@ -22,6 +22,7 @@ export function vectorCastleChoice(
   return {
     position: c.position ?? "auto",
     size: c.size ?? "auto",
+    ...(c.relationship && c.relationship !== "auto" ? { relationship: c.relationship } : {}),
     ...(settings.moats?.castle ? { moat: true } : {}),
     ...(c.style && c.style !== "auto" ? { style: c.style } : {})
   };

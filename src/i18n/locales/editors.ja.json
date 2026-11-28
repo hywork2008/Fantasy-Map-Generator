@@ -296,6 +296,7 @@
           "inner-wall-unplaced": "街路と整合する旧市街の壁の位置がなく、外側の市壁のみとしました",
           "town-moat-unplaced": "どの向きでもすべての道路が堀を直角に近く渡れないため、堀のない市壁としました",
           "castle-unplaced": "街路・水面・中心の施設を避けて市壁の内側に城の区域を置けませんでした",
+          "castle-integration-unavailable": "城を市壁の上に置けませんでした（閉じた市壁がない、起伏がある、または合う区間がない）。自動の位置に置きました",
           "harbor-unplaced": "港を作れませんでした。町の中に、市壁や施設を避けて街路へつながるまっすぐな海岸・川岸がないか、敷地に起伏や動かせる川があります",
           "ferry-unplaced": "この道路が、その時代の橋では渡れない川に出る地点に、渡し場を置けませんでした",
           "civic-centre-unplaced": "都市の中心を置けませんでした。町の中心の近くに、道路と水面を避けて広場と教会を置ける土地がありません",
@@ -599,6 +600,28 @@
         "townWallBuildOrder": "二重市壁の建設順",
         "innerWallState": "旧市街の市壁",
         "townMoat": "町の堀",
+        "castlePosition": "城の位置",
+        "castlePositions": {
+          "auto": "自動",
+          "edge": "町の端",
+          "central": "町の中心"
+        },
+        "castleRelationship": "城と市壁",
+        "castleRelationships": {
+          "auto": "自動",
+          "integrated": "市壁と一体",
+          "detached": "独立した囲い"
+        },
+        "castleSize": "城の大きさ",
+        "castleSizes": {
+          "auto": "自動",
+          "small": "小",
+          "standard": "標準",
+          "large": "大"
+        },
+        "castleMoat": "城の堀",
+        "castleStyle": "城の様式",
+        "changeCastleStyle": "城の様式を変更",
         "layout": "町割り",
         "burial": "埋葬文化",
         "buildingPattern": "建物パターン",

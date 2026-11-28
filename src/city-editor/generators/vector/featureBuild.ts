@@ -79,6 +79,31 @@ function circle(center: Point, r: number, n = 8): VectorPolygon {
     holes: []
   };
 }
+/**
+ * A castle's or bastion's plain works on its curtain `ring`: a keep in the middle of its boundary and a tower (a
+ * bastion's diamond) on each corner. A castle's style replaces them where it draws its own (`raiseVectorCastle`).
+ */
+export function plainDefensePieces(
+  boundary: VectorPolygon,
+  ring: Point[],
+  kind: "castle" | "bastion",
+  heightMeters: number,
+  culture: "stone" | "timber"
+): { polygon: VectorPolygon; heightMeters: number; color: string }[] {
+  const side = Math.sqrt(regionArea(boundary)) * 0.22;
+  return [
+    {
+      polygon: box(polygonCentroid(boundary.outer), side, side),
+      heightMeters,
+      color: culture === "stone" ? "#8e887e" : "#8c684b"
+    },
+    ...ring.map(corner => ({
+      polygon: kind === "bastion" ? box(corner, 7, 7, Math.PI / 4) : circle(corner, 3.2),
+      heightMeters: heightMeters * 0.65,
+      color: "#8e887e"
+    }))
+  ];
+}
 /** The feature geometry on a document with no urban result to strip (generation, P4e). Builds a reviewable candidate. Geometry and activity are persisted rather than drawn procedurally later. */
 export function buildVectorFeature(
   input: VectorCityDocument,
@@ -175,15 +200,8 @@ export function buildVectorFeature(
         : addPath("curtain", "wall", ring, 1.2, true),
       wallAnchor = nearestRoadAnchor(wall, draft.gateNear ?? target);
     approachStart = evaluateAnchor(wall, wallAnchor);
-    const keep = box(center, Math.sqrt(regionArea(f.boundary)) * 0.22, Math.sqrt(regionArea(f.boundary)) * 0.22);
-    addPiece("structure", keep, draft.heightMeters, draft.culture === "stone" ? "#8e887e" : "#8c684b");
-    for (const corner of ring)
-      addPiece(
-        "structure",
-        draft.kind === "bastion" ? box(corner, 7, 7, Math.PI / 4) : circle(corner, 3.2),
-        draft.heightMeters * 0.65,
-        "#8e887e"
-      );
+    for (const piece of plainDefensePieces(f.boundary, ring, draft.kind, draft.heightMeters, draft.culture))
+      addPiece("structure", piece.polygon, piece.heightMeters, piece.color);
     const approach = addPath(
       "approach",
       "road",

@@ -9,10 +9,10 @@ import { pointInPolygon, segmentsIntersect } from "../../geom";
 import { makeRng } from "../../prng";
 import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
-import { buildVectorFeature } from "../featureBuild";
+import { buildVectorFeature, plainDefensePieces } from "../featureBuild";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { distance, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { offsetRing } from "../geometry/routing";
 import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
@@ -156,7 +156,9 @@ function castleSiting(doc: VectorCityDocument, settings: VectorGenerationSetting
     hub = doc.site!.center,
     radius = Math.max(...doc.site!.domain.flatMap(d => d.outer.map(p => distance(p, hub)))),
     rng = makeRng(`${settings.seed}:castle:placement`),
-    preferred = castle.position === "auto" ? (rng() < 0.85 ? "edge" : "central") : castle.position,
+    // A castle asked for on the town wall stands on its edge (the mesh editor: never central and integrated).
+    drawn = rng() < 0.85 ? "edge" : "central",
+    preferred = castle.position !== "auto" ? castle.position : castle.relationship === "integrated" ? "edge" : drawn,
     positions = castle.position === "auto" ? [preferred, preferred === "edge" ? "central" : "edge"] : [preferred],
     size: CastleSize =
       castle.size !== "auto"
@@ -758,83 +760,158 @@ export function raiseVectorCastle(
   for (const path of Object.values(built.paths))
     if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
     else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
+  layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+  return built;
+}
+
+/**
+ * The style's works inside the castle's curtain (P4e, castle overhaul C4): the mesh editor's style builder on the
+ * curtain ring, fitted to its court, as the castle's pieces, with the motte and ditches its style digs. `fullCurtain`
+ * is the whole ring of a castle on the town wall, whose own curtain is its town side alone. The pieces and the castle's
+ * earthworks are laid anew, so a restyle (P9h-1) calls this on the castle as it stands.
+ */
+function layVectorCastleWorks(
+  built: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  fullCurtain: Point[] | undefined,
+  detached: boolean,
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[],
+  /** The castle feature's plain keep and corner towers, where its pieces are already the style's (a restyle). */
+  plain?: VectorFeature["pieces"]
+) {
+  if (!settings.castle) return;
   const feature = built.environment!.features[CASTLE_FEATURE_ID],
     curtain = built.paths[`${CASTLE_FEATURE_ID}:curtain`],
     gate = Object.values(built.connections.gates).find(g => g.wallPathId === curtain?.id);
-  const styled = vectorCastleProfile(built, settings, !!integrated || detached);
+  const styled = vectorCastleProfile(built, settings, !!fullCurtain || detached);
   if (curtain && gate && styled.replaced)
     diagnostics.push({ code: "castle-bastion-inner", entityId: CASTLE_FEATURE_ID, severity: "warning" });
-  if (curtain && gate) {
-    // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
-    const sampled = integrated ? fullCurtain : samplePath(curtain).map(s => s.point),
-      ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
-      gatePoint = evaluateAnchor(curtain, gate.anchor),
-      styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
-      plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
-        wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
-        artillery: styled.replaced
-      }),
-      inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
-    const pieces: VectorFeature["pieces"] = [];
-    const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
-      const ring = polygon.filter((p, i) => distance(p, polygon[(i + polygon.length - 1) % polygon.length]) > 1e-3);
-      // Only simple footprints within the precinct are kept, as the document requires of every piece.
-      if (ring.length >= 3 && ring.length <= 512 && simpleContour(ring, true) && inside(ring))
-        pieces.push({
-          id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}`,
-          role,
-          polygon: { outer: ring, holes: [] },
-          heightMeters: height,
-          color
-        });
-    };
-    for (const c of plan.courtyards) piece("ground", c.polygon, 0.05, "#cfc3a8");
-    let keepKept = false;
-    for (const b of plan.buildings) {
-      const before = pieces.length;
-      // A motte's keep is a timber tower on the mound, not a stone great tower.
-      const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
-      piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
-      if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
-    }
-    const beforeTowers = pieces.length;
-    for (const t of plan.towers)
-      piece(
-        "structure",
-        t.polygon ??
-          Array.from({ length: 10 }, (_, i) => {
-            const a = (i * Math.PI * 2) / 10,
-              r = t.radius ?? 3;
-            return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
-          }),
-        TOWER_HEIGHT[t.kind] ?? 14,
-        t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
-      );
-    const towersKept = pieces.length - beforeTowers;
-    // The gate's outwork as the 3D draws it (the kit's forecourt along the castle's road), not the style's template.
-    const approachPath = built.paths[`${CASTLE_FEATURE_ID}:approach`],
-      towards = approachPath
-        ? samplePath(approachPath).find(q => distance(q.point, gatePoint) >= 12)?.point
-        : undefined,
-      { outworks } = castleAssemblyInput(plan, ring, gatePoint, {
-        id: CASTLE_FEATURE_ID,
-        toGround: p => p,
-        precinct: feature.boundary.outer,
-        ...(towards ? { approachTowards: towards } : {})
+  if (!curtain || !gate) return;
+  // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
+  const sampled = fullCurtain ?? samplePath(curtain).map(s => s.point),
+    ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
+    gatePoint = evaluateAnchor(curtain, gate.anchor),
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+      artillery: styled.replaced
+    }),
+    inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
+  const pieces: VectorFeature["pieces"] = [];
+  const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
+    const ring = polygon.filter((p, i) => distance(p, polygon[(i + polygon.length - 1) % polygon.length]) > 1e-3);
+    // Only simple footprints within the precinct are kept, as the document requires of every piece.
+    if (ring.length >= 3 && ring.length <= 512 && simpleContour(ring, true) && inside(ring))
+      pieces.push({
+        id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}`,
+        role,
+        polygon: { outer: ring, holes: [] },
+        heightMeters: height,
+        color
       });
-    for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
-    // The feature's corner towers stand where the style draws none; its plain keep gives way to the style's.
-    const [plainKeep, ...corners] = feature.pieces.filter(p => p.role === "structure");
-    if (!towersKept)
-      for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
-    // A style with buildings but no keep (a concentric castle's hall and chapel) keeps its court open (C4).
-    if (!keepKept && plainKeep && !plan.buildings.length)
-      pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
-    if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
-    raiseMotte(built, plan.ramparts);
-    raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat);
+  };
+  for (const c of plan.courtyards) piece("ground", c.polygon, 0.05, "#cfc3a8");
+  let keepKept = false;
+  for (const b of plan.buildings) {
+    const before = pieces.length;
+    // A motte's keep is a timber tower on the mound, not a stone great tower.
+    const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
+    piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
+    if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
   }
-  return built;
+  const beforeTowers = pieces.length;
+  for (const t of plan.towers)
+    piece(
+      "structure",
+      t.polygon ??
+        Array.from({ length: 10 }, (_, i) => {
+          const a = (i * Math.PI * 2) / 10,
+            r = t.radius ?? 3;
+          return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
+        }),
+      TOWER_HEIGHT[t.kind] ?? 14,
+      t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
+    );
+  const towersKept = pieces.length - beforeTowers;
+  // The gate's outwork as the 3D draws it (the kit's forecourt along the castle's road), not the style's template.
+  const approachPath = built.paths[`${CASTLE_FEATURE_ID}:approach`],
+    towards = approachPath ? samplePath(approachPath).find(q => distance(q.point, gatePoint) >= 12)?.point : undefined,
+    { outworks } = castleAssemblyInput(plan, ring, gatePoint, {
+      id: CASTLE_FEATURE_ID,
+      toGround: p => p,
+      precinct: feature.boundary.outer,
+      ...(towards ? { approachTowards: towards } : {})
+    });
+  for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
+  // The feature's corner towers stand where the style draws none; its plain keep gives way to the style's.
+  const [plainKeep, ...corners] = (plain ?? feature.pieces).filter(p => p.role === "structure");
+  if (!towersKept)
+    for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
+  // A style with buildings but no keep (a concentric castle's hall and chapel) keeps its court open (C4).
+  if (!keepKept && plainKeep && !plan.buildings.length)
+    pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
+  if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
+  const relief = built.environment?.relief;
+  if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
+  raiseMotte(built, plan.ramparts);
+  raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat);
+}
+
+/**
+ * How far the castle's curtain stands inside its precinct, as it was laid: the inset depends on the style that laid
+ * it (a bastioned citadel's is deeper), so it is read from the curtain rather than from the current style.
+ */
+function recordedCurtainInset(site: Point[], curtain: VectorPath): number {
+  const gaps = samplePath(curtain)
+    .map(q => Math.min(...site.map((a, i) => pointSegmentDistance(q.point, a, site[(i + 1) % site.length]))))
+    .sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)] ?? CASTLE_CURTAIN_INSET_METERS;
+}
+
+/**
+ * Restyle the generated castle in place (P9h-1), as the mesh editor's castle style applies at once to its procedural
+ * castles: the precinct, curtain, gate, approach and moat stay as they stand, and the works inside, the motte and the
+ * castle's ditches are laid again in `style` (`auto` by period and culture). The generation's settings keep the style,
+ * so the 3D view and a later generation follow it. A castle whose curtain was edited by hand is not the generation's
+ * own and keeps its works; then nothing is returned.
+ */
+export function restyleVectorCastle(doc: VectorCityDocument, style: string): VectorCityDocument | undefined {
+  const settings = doc.generation?.settings,
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  if (!settings?.castle || !doc.environment?.features[CASTLE_FEATURE_ID] || curtain?.origin !== "automatic")
+    return undefined;
+  const next = structuredClone(doc),
+    castle = { ...settings.castle };
+  if (style === "auto") delete castle.style;
+  else castle.style = style;
+  const restyled = { ...settings, castle };
+  next.generation!.settings = restyled;
+  const site = next.environment!.features[CASTLE_FEATURE_ID].boundary.outer,
+    integrated = !pathIsClosed(curtain);
+  // A motte raised on a level site made the relief for it; without the motte it goes again.
+  const relief = next.environment!.relief,
+    madeForMotte = !!relief && !relief.parts.length && relief.earthworks.every(w => w.ownerId === CASTLE_FEATURE_ID);
+  const feature = next.environment!.features[CASTLE_FEATURE_ID],
+    plain = plainDefensePieces(
+      feature.boundary,
+      offsetRing(site, -recordedCurtainInset(site, curtain)),
+      "castle",
+      feature.settings.heightMeters,
+      feature.settings.culture
+    )
+      .filter(p => !regionsExceed([p.polygon], [feature.boundary], 1e-5))
+      .map((p, i) => ({ id: `${CASTLE_FEATURE_ID}:plain:${i}`, role: "structure" as const, ...p }));
+  next.generation!.diagnostics = next.generation!.diagnostics.filter(d => d.code !== "castle-bastion-inner");
+  layVectorCastleWorks(
+    next,
+    restyled,
+    integrated ? offsetRing(site, -recordedCurtainInset(site, curtain)) : undefined,
+    castle.placement === "detached",
+    next.generation!.diagnostics,
+    plain
+  );
+  if (madeForMotte && !next.environment!.relief!.earthworks.length) delete next.environment!.relief;
+  return next;
 }
 
 /**
@@ -855,7 +932,7 @@ export function vectorCastleAssembly(
   const integrated = !pathIsClosed(curtain),
     site = feature.boundary.outer,
     sampled = integrated
-      ? offsetRing(site, -castleCurtainInset(doc, settings, true, site))
+      ? offsetRing(site, -recordedCurtainInset(site, curtain))
       : samplePath(curtain).map(s => s.point),
     ring = (distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled).filter(
       (p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6

@@ -1175,8 +1175,16 @@ function skeleton(
           }
           // A castle on the town wall (castle overhaul §4.2) is sited on this outline before its gates are made:
           // the wall is carried round the castle's curtain on the field side. On a bastioned trace it is the town's
-          // citadel, its bastions part of the trace (castle overhaul §2.3).
-          if (settings.castle && !options.castleUnplaced && isVectorWallShape(shape) && !inner && !openCoast) {
+          // citadel, its bastions part of the trace (castle overhaul §2.3). A castle asked to be an enclosure of its
+          // own (`detached`, P9h-1) is not.
+          if (
+            settings.castle &&
+            settings.castle.relationship !== "detached" &&
+            !options.castleUnplaced &&
+            isVectorWallShape(shape) &&
+            !inner &&
+            !openCoast
+          ) {
             const castle = integratedVectorCastleSite(
               next,
               settings,
@@ -1337,6 +1345,10 @@ function skeleton(
   }
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
+  // A castle asked for on the town wall (P9h-1) that no wall line takes (no closed wall, relief, no fitting site)
+  // stands where the generator would put it otherwise, and says so.
+  if (settings.castle?.relationship === "integrated" && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced)
+    diagnostics.push({ code: "castle-integration-unavailable", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   // A stone castle on a height apart from the town (castle overhaul C7), before one is sought in the town.
   let castleDetached = false;
   if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {

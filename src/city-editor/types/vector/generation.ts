@@ -51,6 +51,9 @@ export interface VectorGenerationSettings {
   castle?: {
     position: "auto" | "edge" | "central";
     size: "auto" | "small" | "standard" | "large";
+    /** The mesh editor's relationship to the town walls (P9h-1): `integrated` stands the castle on the wall line,
+     * `detached` keeps it an enclosure of its own (in the town, or apart on a height). Absent is `auto`. */
+    relationship?: "integrated" | "detached";
     moat?: boolean;
     style?: string;
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */

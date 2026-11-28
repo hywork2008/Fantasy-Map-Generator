@@ -203,8 +203,11 @@ export function vectorWallSettings(
     (s.castle === undefined ||
       (typeof s.castle === "object" &&
         s.castle !== null &&
-        Object.keys(s.castle).every(k => ["position", "size", "moat", "style", "garrison", "placement"].includes(k)) &&
+        Object.keys(s.castle).every(k =>
+          ["position", "size", "relationship", "moat", "style", "garrison", "placement"].includes(k)
+        ) &&
         (s.castle.placement === undefined || s.castle.placement === "detached") &&
+        (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
         ["auto", "edge", "central"].includes(s.castle.position) &&
         ["auto", "small", "standard", "large"].includes(s.castle.size) &&
         (s.castle.moat === undefined || typeof s.castle.moat === "boolean") &&
