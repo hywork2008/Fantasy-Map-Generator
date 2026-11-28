@@ -25,6 +25,11 @@ export interface VectorHousingHeights {
   expectedStoreys: number;
   /** Floor uses and heights of a house, with its variation when heights vary. */
   floors(houseKey: string, storeys: number): ReturnType<typeof lotFloorSpecs>;
+  /** Storeys of a house held to the requested height limit, never below one. */
+  limit(houseKey: string, storeys: number): number;
+  /** The storeys an FMG burg's houses inside the town may rise to when the town cannot house its people
+   * (growth pressure, P9e-3); undefined when heights do not vary or the burg has no urban-morphology profile. */
+  pressureStoreys?: number;
 }
 
 /** A street block and a draw identify a house across regenerations; the key feeds the height streams. */
@@ -49,7 +54,8 @@ export function vectorHousingHeights(
         1,
         storeysWithinLimit(limit, storeys, n => floors(key, n))
       ),
-    standard = residentialStoreys(period).standard;
+    standard = residentialStoreys(period).standard,
+    profile = doc.site?.descriptor?.urbanMorphology;
   return {
     varied,
     storeys: (key, blockId, inside, kind = "ordinary") =>
@@ -60,7 +66,18 @@ export function vectorHousingHeights(
           : standard
       ),
     expectedStoreys: expectedVectorHouseStoreys(period, requested, tradition),
-    floors
+    floors,
+    limit: capped,
+    ...(varied && profile
+      ? {
+          // The mesh editor's inside storeys (`planUrbanGrowth`): the standard storeys of the burg's own period, held
+          // to the town's period maximum (`fitMorphologyHeightDistribution`).
+          pressureStoreys: Math.min(
+            residentialStoreys(profile.period).standard,
+            residentialStoreys(period ?? "ageOfExploration").maximum
+          )
+        }
+      : {})
   };
 }
 

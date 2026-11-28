@@ -51,7 +51,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   riverDropMeters: { state: "not-applicable", stage: "P8" },
   terraces: { state: "not-applicable", stage: "P8" },
   buildingPattern: { state: "equivalent", stage: "P3" },
-  buildingHeightPolicy: { state: "partial", stage: "P3" },
+  buildingHeightPolicy: { state: "equivalent", stage: "P9" },
   buildingHeightLimit: { state: "equivalent", stage: "P3" },
   housingAreaScale: { state: "not-applicable", stage: "-" },
   forestSettings: { state: "partial", stage: "P7" },

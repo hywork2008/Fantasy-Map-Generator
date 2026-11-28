@@ -11,7 +11,7 @@ import type {
 } from "../../../types/vector/fabric";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
 import type { VectorUrbanSettings } from "../../../types/vector/urban";
-import type { ResidentialHeightKind } from "../../buildingHeightPolicy";
+import { fitResidentialHeightCapacity, type ResidentialHeightKind } from "../../buildingHeightPolicy";
 import {
   type BurgagePlanContext,
   burgagePerimeterCell,
@@ -38,6 +38,7 @@ import {
   ROAD_FACADE_CLEARANCE_METERS
 } from "../../organicBlocks";
 import { buildPerimeterBlocks } from "../../perimeterBlocks";
+import { dwellingCapacity } from "../../residentialCapacityFormula";
 import { createGenerationJoiner } from "../editing/network";
 import { curveSource } from "../editing/paths";
 import { fabricCellHash, fabricDistrictHash } from "../fabric/hash";
@@ -1503,6 +1504,42 @@ export function placeVectorPerimeterHouses(
         return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * Math.min(1, d / reach)] as const;
       })
     );
+  /** Houses of the town that may rise under growth pressure, as adopted. */
+  const liftable: {
+    entry: { storeys: number; dwellings: number };
+    key: string;
+    footprint: number;
+    kind: ResidentialHeightKind;
+  }[] = [];
+  /**
+   * The mesh editor's growth-pressure storeys (`fitMorphologyHeightDistribution`): the town's houses rise a storey at
+   * a time, lowest first and the market and merchant streets before the rich and the ordinary ones, to the burg's
+   * inside storeys and the height limit, until the dwellings it lacks are housed. Returns the dwellings added.
+   */
+  const liftUnderPressure = (short: number): number => {
+    if (!heights.pressureStoreys || !liftable.length) return 0;
+    const seed = doc.recipe.seed,
+      units = liftable.map(h => ({
+        key: h.key,
+        storeys: h.entry.storeys,
+        maximum: Math.max(h.entry.storeys, heights.limit(h.key, heights.pressureStoreys!)),
+        footprint: h.footprint,
+        priority:
+          (h.kind === "commercial" ? 0 : h.kind === "rich" ? 0.2 : 0.4) +
+          growthRandom(`${seed}:${h.key}:priority`) * 0.6
+      })),
+      before = units.reduce((n, u) => n + dwellingCapacity(u.footprint, u.storeys), 0),
+      fitted = fitResidentialHeightCapacity(units, before + short);
+    let added = 0;
+    fitted.forEach((u, i) => {
+      if (u.storeys === liftable[i].entry.storeys) return;
+      const dwellings = perimeterHouseDwellings(u.footprint, u.storeys);
+      added += dwellings - liftable[i].entry.dwellings;
+      liftable[i].entry.storeys = u.storeys;
+      liftable[i].entry.dwellings = dwellings;
+    });
+    return added;
+  };
   const budgeted = (h: (typeof plan.houses)[number]) =>
       !!growth && !h.outbuilding && !alwaysBuilt(h.cellId) && cells.has(h.cellId) && !cellInside(h.cellId),
     held: typeof plan.houses = [],
@@ -1602,14 +1639,23 @@ export function placeVectorPerimeterHouses(
       return;
     }
     if (region) growth!.budget[region] -= dwellings;
-    const list = adopted.get(house.cellId) ?? [];
-    list.push({
-      ring,
-      storeys,
-      dwellings,
-      entrance: packPoints([best.from, best.to], origin),
-      draw: rank.get(house)!
-    });
+    const list = adopted.get(house.cellId) ?? [],
+      entry = {
+        ring,
+        storeys,
+        dwellings,
+        entrance: packPoints([best.from, best.to], origin),
+        draw: rank.get(house)!
+      };
+    list.push(entry);
+    // A house of the town that may rise under growth pressure (P9e-3): a front house of a town lot.
+    if (heights.pressureStoreys && !plan.village && !house.outbuilding && !house.rear && cellInside(house.cellId))
+      liftable.push({
+        entry,
+        key: vectorHouseHeightKey(house.cellId, rank.get(house)!),
+        footprint: regionArea(site),
+        kind: heightKind(house.cellId)
+      });
     // CE lots may overlap their neighbours by a few square centimetres; an adopted house is occupancy too, so
     // a later lot never shares land with it and any house can become a placement (S2.1e2).
     occupied.insert({ ...boxOf(polygon), polygon: site });
@@ -1619,6 +1665,8 @@ export function placeVectorPerimeterHouses(
     if (house.farmstead && !house.outbuilding) farmsteads.add(house.farmstead);
   };
   for (let pass = 0; pass < 2; pass++) {
+    // A town that cannot house its people raises its houses before it builds beyond itself (P9e-3).
+    if (pass && capacity < required) capacity += liftUnderPressure(required - capacity);
     if (pass && capacity >= required) break;
     for (const house of pass ? held.splice(0) : order) {
       if (

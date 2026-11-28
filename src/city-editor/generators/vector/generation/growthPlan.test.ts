@@ -52,3 +52,39 @@ describe("an FMG burg's growth plan beyond its town (feature parity P9e-2)", () 
     expect(city.environment!.features[FAIR_FEATURE_ID]).toBeDefined();
   });
 });
+
+describe("growth pressure on the town's houses (feature parity P9e-3)", () => {
+  it("raises the walled town's houses to the burg's inside storeys before it builds beyond its budget", () => {
+    const d = obern();
+    d.burg.walls = true;
+    const settings = {
+        ...defaultGenerationSettings(),
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population),
+        historicalPeriod: d.historicalPeriod ?? ("ageOfExploration" as const)
+      },
+      frame = { extentMeters: d.frame.extentMeters, cityRadiusMeters: d.frame.cityRadiusMeters, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "p", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "p", settings.historicalPeriod, frame.extentMeters),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "p", ...wall }).document,
+      // The town as planned, and with 30% more people than its land was sized for.
+      storeys = (population: number) => {
+        const city = generateVectorUrban(structuredClone(skeleton), {
+            ...DEFAULT_VECTOR_URBAN,
+            population,
+            lotOccupancy: 1
+          }),
+          inside = Object.values(city.fabric!.cells).filter(c => c.inside);
+        return {
+          low: inside.reduce((n, c) => n + c.houses.storeys.filter(s => s < 3).length, 0),
+          high: inside.reduce((n, c) => n + c.houses.storeys.filter(s => s >= 3).length, 0),
+          unplaced: city.urban!.report.unplacedPopulation
+        };
+      },
+      planned = storeys(d.burg.population),
+      pressed = storeys(Math.round(d.burg.population * 1.3));
+    // The burg's period (age of exploration) stands its houses three storeys high inside the town.
+    expect(pressed.high / (pressed.low + pressed.high)).toBeGreaterThan(planned.high / (planned.low + planned.high));
+    expect(pressed.unplaced).toBe(0);
+  });
+});
