@@ -19,6 +19,7 @@ import { fortHousehold, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortifyVectorInput } from "./fortress";
+import { vectorGrowthBudget } from "./growthPlan";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
@@ -308,10 +309,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed))
       ).coreM2,
       // On burgage plots a facility takes whole plots, its yard with it (plan §6).
+      // An FMG burg with an urban-morphology profile houses its outside budget beyond its land (P9e-2).
+      profile = settings.descriptor.urbanMorphology,
+      townDwellings = Math.max(
+        1,
+        dwellings - (profile ? vectorGrowthBudget(profile, dwellings, wall.wall !== "none").budget : 0)
+      ),
       housingDwellings =
         isCompactV2Fabric(settings.plotFabric) && settings.facilityLayout === "population"
-          ? Math.max(1, Math.round(dwellings * 0.87))
-          : dwellings,
+          ? Math.max(1, Math.round(townDwellings * 0.87))
+          : townDwellings,
       need = fitBastions(() => {
         const housing =
           walledScale(housingDwellings) *

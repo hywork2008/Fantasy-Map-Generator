@@ -48,6 +48,7 @@ import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
 import { raiseVectorForest, vectorForestSettings } from "./forest";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
+import { FAIR_FEATURE_ID, raiseVectorFair, vectorGrowthPlan } from "./growthPlan";
 import { raiseVectorGuilds } from "./guilds";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
@@ -1637,6 +1638,11 @@ function skeleton(
       entityId: String(Math.round(ribbon.unplacedLength)),
       severity: "warning"
     });
+  // The fairground of an FMG burg that holds a fair, beside its busiest major approach (P9e-2).
+  const fair = raiseVectorFair(doc);
+  doc = fair.document;
+  if (!fair.placed && vectorGrowthPlan(doc)?.fair)
+    diagnostics.push({ code: "fair-unplaced", entityId: FAIR_FEATURE_ID, severity: "warning" });
   timed("connections-and-validation/ribbon");
   // The gallows and the windmills on open ground beyond the town (P6f).
   const marks = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc));

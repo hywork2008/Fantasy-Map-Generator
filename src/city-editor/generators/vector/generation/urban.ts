@@ -9,7 +9,7 @@ import { bvFacilityAsset } from "../../bvFacilityAsset";
 import { isCompactV2Fabric } from "../../compactBlocks";
 import { facilityPlacementOrder, facilityUseOf } from "../../facilityUses";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { pointInPolygon, polygonCentroid } from "../../geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "../editing/fabricHouses";
 import { isDetachedFabricLinePath } from "../editing/fabricLines";
@@ -29,6 +29,7 @@ import { vectorCastleGlacis } from "./castle";
 import { reserveEdgeWorks } from "./edgeWorks";
 import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTanneryRow } from "./facilityLots";
 import { placeFacilitiesOnPlots } from "./facilityPlots";
+import { vectorAbsorbedBlocks, vectorGrowthPlan, vectorGrowthRecord, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { raiseVectorLandUse } from "./landUse";
 import { layoutVectorParks } from "./parks";
@@ -838,7 +839,19 @@ function* vectorUrbanSteps(
       tanneryRow.placed.flatMap(id => (doc.placements[id] ? [doc.placements[id].site.outer] : []))
     ),
     ribbon = !sourceSite.descriptor?.urbanMorphology && vectorApproachBands(doc).bands.length > 0,
-    outsideBlocks = new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id)));
+    outsideBlocks = new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id))),
+    // An FMG burg with an urban-morphology profile builds its outside budget along its growth regions (P9e-2).
+    growthPlan = organic ? vectorGrowthPlan(doc) : undefined,
+    growthBudget = Object.fromEntries((growthPlan?.regions ?? []).map(r => [r.id, r.budget])),
+    wallLines = Object.values(doc.paths)
+      .filter(p => p.role === "wall")
+      .map(p => samplePath(p).map(q => q.point)),
+    growth = growthPlan && {
+      region: (polygon: Point[]) =>
+        vectorGrowthRegionOf(growthPlan, polygon, p => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)))
+          ?.id,
+      budget: growthBudget
+    };
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric);
     const placed = placeVectorPerimeterHouses(
@@ -860,7 +873,8 @@ function* vectorUrbanSteps(
       (id, polygon, residential) =>
         // A village's tofts are all homes; its green is its open space (ce-meshless-roadside-burgage-village.md V5).
         (residential || villageFabric || wards.get(id)?.ward !== "park") && suburbanLots(id, polygon, residential),
-      facilityCells
+      facilityCells,
+      growth
     );
     reattachFabricEntrances(doc);
     housingAttempts = organic.houses.length;
@@ -970,6 +984,16 @@ function* vectorUrbanSteps(
     districts,
     ...(parks.length ? { parks } : {}),
     ...(wells.length ? { wells } : {}),
+    ...(growthPlan
+      ? (() => {
+          const absorbed = vectorAbsorbedBlocks(
+            doc,
+            districts.filter(d => d.id === streetBlockOf(d.id))
+          );
+          const record = vectorGrowthRecord(growthPlan, growthBudget, absorbed.ids);
+          return { growth: absorbed.reason ? { ...record, reasons: [...record.reasons, absorbed.reason] } : record };
+        })()
+      : {}),
     ownedPaths,
     ownedPlacements,
     adoptedFingerprint: vectorUrbanFingerprint(doc),

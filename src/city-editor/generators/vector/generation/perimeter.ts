@@ -1392,7 +1392,11 @@ export function placeVectorPerimeterHouses(
    * people unhoused, as a residential suburb (the mesh editor's residential outskirts). */
   keepsLot: (cellId: string, polygon: Point[], residential: boolean) => boolean = () => true,
   /** Street blocks a facility stands in: recorded even beyond the wall with no house, so its door keeps its line. */
-  facilityCells: ReadonlySet<string> = new Set()
+  facilityCells: ReadonlySet<string> = new Set(),
+  /** An FMG burg's growth beyond its town (P9e-2): the region a lot there belongs to, and each region's dwellings
+   * left, spent as its houses are built. Its lots are built first, whatever the demand, up to the budget; the town
+   * then houses the rest. */
+  growth?: { region: (polygon: Point[]) => string | undefined; budget: Record<string, number> }
 ): { dwellings: number; houses: number } {
   // A detached line stays detached only where the plan drew the same line again; anything else is refused,
   // because the plan's new line would run beside or across the user's road.
@@ -1499,11 +1503,14 @@ export function placeVectorPerimeterHouses(
         return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * Math.min(1, d / reach)] as const;
       })
     );
-  const held: typeof plan.houses = [],
+  const budgeted = (h: (typeof plan.houses)[number]) =>
+      !!growth && !h.outbuilding && !alwaysBuilt(h.cellId) && cells.has(h.cellId) && !cellInside(h.cellId),
+    held: typeof plan.houses = [],
     // Lots beyond the wall come after every lot inside it, so no lot inside stays empty while people live outside
     // (pre-acceptance U3).
+    // A town that grows by its growth plan builds its outside budget first (P9e-2).
     beyond = (h: (typeof plan.houses)[number]) =>
-      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? 1 : 0,
+      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? (budgeted(h) ? -1 : 1) : 0,
     // A burgage rear house (B5) comes after every front house on its side of the wall: the yards fill up only once
     // the fronts are built (the burgage cycle). Compact lots have none, so their order is as it was.
     rear = (h: (typeof plan.houses)[number]) => (h.rear ? 1 : 0),
@@ -1588,6 +1595,13 @@ export function placeVectorPerimeterHouses(
     if (!best) return;
     // On relief a lot whose house would stand too high downhill, or on too steep ground, stays unbuilt (P8c).
     if (relief && !relief.buildable(polygon, best.to)) return;
+    // A growth lot takes its region's budget; one past it waits for the second pass, as a lot the town may need.
+    const region = !pass && growth && budgeted(house) ? growth.region(polygon) : undefined;
+    if (!pass && growth && budgeted(house) && (!region || (growth.budget[region] ?? 0) < dwellings)) {
+      held.push(house);
+      return;
+    }
+    if (region) growth!.budget[region] -= dwellings;
     const list = adopted.get(house.cellId) ?? [];
     list.push({
       ring,
@@ -1607,7 +1621,12 @@ export function placeVectorPerimeterHouses(
   for (let pass = 0; pass < 2; pass++) {
     if (pass && capacity >= required) break;
     for (const house of pass ? held.splice(0) : order) {
-      if (capacity >= required && rank.get(house)! > keepDraw && !alwaysBuilt(house.cellId)) {
+      if (
+        capacity >= required &&
+        rank.get(house)! > keepDraw &&
+        !alwaysBuilt(house.cellId) &&
+        !(budgeted(house) && !pass)
+      ) {
         if (!shanty) break;
         continue;
       }

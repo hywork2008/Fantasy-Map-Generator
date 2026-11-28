@@ -169,6 +169,17 @@ export type VectorUrbanAlgorithm =
   | "vector-urban-v66"
   | "vector-urban-v67"
   | "vector-urban-v68";
+/** What an FMG burg's growth plan gave the land beyond the town (feature parity P9e-2, `planUrbanGrowth`). */
+export interface VectorGrowthRecord {
+  outsideCap: number;
+  outsideBudget: number;
+  regions: { id: string; kind: "approachRibbon" | "anchorCluster"; budget: number; placed: number }[];
+  openWedges: number;
+  fair?: boolean;
+  /** Street blocks of an old suburb the last wall took in. */
+  absorbedBlockIds: string[];
+  reasons: string[];
+}
 export interface VectorUrban {
   algorithm: VectorUrbanAlgorithm;
   inputRevision: number;
@@ -192,6 +203,8 @@ export interface VectorUrban {
   parks?: VectorPark[];
   /** Wells, cisterns, the plaza basin and the service pond, by the mesh editor's water points (P7d). */
   wells?: VectorWaterPoint[];
+  /** An FMG burg's growth beyond its town by its urban-morphology profile (feature parity P9e-2). */
+  growth?: VectorGrowthRecord;
   ownedPaths: string[];
   ownedPlacements: string[];
   adoptedFingerprint: string;
