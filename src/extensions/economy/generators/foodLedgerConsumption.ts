@@ -100,7 +100,8 @@ function getPaidDemandShare(ledger: FoodLedger): number {
 
 /**
  * Averages the month's unpaid share of the priced grain need into `unpaidGrainShare` (§10.12): the
- * town grain left unbought for want of money, against all the market's buyers' need.
+ * town grain left unbought for want of money, against all the market's buyers' need. The same gap
+ * against the towns' own need goes to `urbanUnpaidGrainShare`, which grain merchants heed.
  */
 function updateUnpaidGrainShare(ledger: FoodLedger, observation: NonNullable<FoodLedger["monthlyConsumption"]>): void {
   const demand =
@@ -110,9 +111,20 @@ function updateUnpaidGrainShare(ledger: FoodLedger, observation: NonNullable<Foo
     Math.max(0, ledger.brewingGrainDemand ?? 0) / 12;
   const month = demand > 0 ? minmax(observation.urbanBudgetGap / demand, 0, 1) : 0;
   const months = Math.max(1, getMarketSettings().grainUnpaidDemandMonths);
-  const share = (ledger.unpaidGrainShare ?? 0) + (month - (ledger.unpaidGrainShare ?? 0)) / months;
-  if (share > 0.0001) ledger.unpaidGrainShare = rn(share, 4);
-  else delete ledger.unpaidGrainShare;
+  const town = observation.urbanNeed > 0 ? minmax(observation.urbanBudgetGap / observation.urbanNeed, 0, 1) : 0;
+  setAveragedShare(ledger, "unpaidGrainShare", month, months);
+  setAveragedShare(ledger, "urbanUnpaidGrainShare", town, months);
+}
+
+function setAveragedShare(
+  ledger: FoodLedger,
+  key: "unpaidGrainShare" | "urbanUnpaidGrainShare",
+  month: number,
+  months: number
+): void {
+  const share = (ledger[key] ?? 0) + (month - (ledger[key] ?? 0)) / months;
+  if (share > 0.0001) ledger[key] = rn(share, 4);
+  else delete ledger[key];
 }
 
 /**

@@ -58,7 +58,7 @@ function sample() {
       r2(b.treasury ?? 0)
     ]);
   }
-  /** [urbanNeed, urbanSupplied, urbanBudgetGap, urbanStockGap, townRelief, granary, price, farms' money, severe quarters, rural need, rural supplied, church alms, consigned units, paid to consigning merchants] */
+  /** [urbanNeed, urbanSupplied, urbanBudgetGap, urbanStockGap, townRelief, granary, price, farms' money, severe quarters, rural need, rural supplied, church alms, consigned units, paid to consigning merchants, unpaid share, towns' unpaid share] */
   const markets: Record<number, number[]> = {};
   for (const m of getMarkets()) {
     const l = m?.foodLedger;
@@ -79,7 +79,9 @@ function sample() {
       c?.ruralSupplied ?? 0,
       c?.churchAlms ?? 0,
       Object.values(l.consignedGrain ?? {}).reduce((sum, v) => sum + v, 0),
-      l.consignedGrainPaid ?? 0
+      l.consignedGrainPaid ?? 0,
+      l.unpaidGrainShare ?? 0,
+      l.urbanUnpaidGrainShare ?? 0
     ].map(r2);
   }
   return { famineByState, burgs, markets };

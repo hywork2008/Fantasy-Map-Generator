@@ -238,5 +238,5 @@
 - 仕組み:
   - 毎月、町の家がお金不足で買えなかった量（`urbanBudgetGap`）を、市場の値段の付く需要（町・泊まり客・農家の買い戻し・醸造）と比べ、`grainUnpaidDemandMonths`（既定3）か月で平均する（`FoodLedger.unpaidGrainShare`、foodLedgerConsumption.ts `updateUnpaidGrainShare`）。
   - 値段（`grainPriceDemand` purse、既定）: King の法則の収穫・蔵の比を、払える分（1 − 払えない割合、払えない割合は0.9まで）で割る。払えない分だけ需要が小さいとして、収穫が多い時と同じように値段が下がる。商人の見込みの値段（`forecastStaplePrice`）も同じ（`staplePriceTerms.paidDemand`）。need は前の King の法則だけ。
-  - 商人（grainArbitrage.ts）: 払えない割合の平均が `grainMerchantUnpaidLimit`（既定0.02）以上の市場へは運ばない。1 で止めない。
+  - 商人（grainArbitrage.ts）: 町の人が自分の要る量のうち払えない割合の平均（`urbanUnpaidGrainShare`）が `grainMerchantUnpaidLimit`（既定0.02）以上の市場へは運ばない。1 で止めない。値段に使う割合（農家の買い戻しを含む需要の全体と比べる）では、農家の買い戻しの大きい市場で町の不足が薄まり、商人が止まらなかった（2026-11-28、grain-integration-20261126.md §21.1）。
 - 見込み: 払えない市場では値段が下がり、町の人が買える量が増える。商人はそこへ運ばず、町の人の払いが土地の農家へ戻る。値段の下がりで農家の入りは減る。

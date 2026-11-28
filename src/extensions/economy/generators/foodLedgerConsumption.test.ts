@@ -431,6 +431,7 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(need.goods[stapleGood.i].price).toBeCloseTo(getStaplePriceMultiplier(0.7), 5);
     // The penniless town paid for none of its need: the average moves a third of the way to 1.
     expect(paid.foodLedger!.unpaidGrainShare).toBeCloseTo(1 / 3, 3);
+    expect(paid.foodLedger!.urbanUnpaidGrainShare).toBeCloseTo(1 / 3, 3);
   });
 
   it("lets the town treasury sell grain at the relief price in a dearth, while it lasts", () => {

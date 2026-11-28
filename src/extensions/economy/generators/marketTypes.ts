@@ -591,6 +591,11 @@ export interface FoodLedger {
    * not pay for, averaged over `grainUnpaidDemandMonths` (docs/plan/grain-price-integration.md §10.12).
    */
   unpaidGrainShare?: number;
+  /**
+   * Share of the towns' own grain need they could not pay for, averaged the same way; grain
+   * merchants send nothing to a market at `grainMerchantUnpaidLimit` or above (§10.12).
+   */
+  urbanUnpaidGrainShare?: number;
   /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
   staplePriceTerms?: {
     /** Share of the need the buyers pay for, that the supply was weighed against (§10.12). */

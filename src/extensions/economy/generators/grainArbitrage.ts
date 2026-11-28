@@ -151,8 +151,8 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
     const exporterPrice = price(exporter, 0);
     for (const importer of markets) {
       if (importer.i === exporter.i || isDearthEmbargoed(exporter, importer)) continue;
-      // Merchants send no grain where the people cannot pay for what is already there (§10.12).
-      if (grainMerchantUnpaidLimit < 1 && (importer.foodLedger!.unpaidGrainShare ?? 0) >= grainMerchantUnpaidLimit)
+      // Merchants send no grain where the towns cannot pay for what is already there (§10.12).
+      if (grainMerchantUnpaidLimit < 1 && (importer.foodLedger!.urbanUnpaidGrainShare ?? 0) >= grainMerchantUnpaidLimit)
         continue;
       const importerPrice = price(importer, 0);
       if (!(importerPrice > exporterPrice)) continue;

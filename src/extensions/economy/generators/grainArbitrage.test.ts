@@ -178,7 +178,8 @@ describe("settleGrainArbitrage", () => {
   });
 
   it("sends no grain to a market whose people cannot pay for the grain it has", () => {
-    dear.foodLedger!.unpaidGrainShare = 0.05;
+    dear.foodLedger!.urbanUnpaidGrainShare = 0.05;
+    dear.foodLedger!.unpaidGrainShare = 0.01;
     expect(settleGrainArbitrage(context)).toHaveLength(0);
     setMarketSettings({ grainMerchantUnpaidLimit: 1 });
     expect(settleGrainArbitrage(context)).toHaveLength(1);
