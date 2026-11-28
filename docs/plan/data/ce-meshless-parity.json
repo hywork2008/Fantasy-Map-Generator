@@ -80,8 +80,8 @@
       "category": "setting",
       "id": "config.relief",
       "mesh": "boolean",
-      "meshless": "partial",
-      "evidence": "P8a: the synthesized site's hill is kept as natural relief.",
+      "meshless": "equivalent",
+      "evidence": "P8a-P8j (docs/plan/ce-meshless-natural-relief.md): the synthesized site's hill, and an FMG town's heights (its lattice read from the exporter's north edge), are the natural relief; houses stand on level floors and plinths, streets are graded to it, the castle takes its heights, rivers cut their valleys, the sea and harbours lie level. Acceptance P8j: docs/analytics/ce-meshless-relief-p8j-20261128.md.",
       "stage": "P8",
       "checked": true
     },
@@ -314,8 +314,8 @@
       "category": "setting",
       "id": "elevationPreset",
       "mesh": "terrain settings",
-      "meshless": "partial",
-      "evidence": "P8a: the preset becomes a smooth natural landform over the frame (slope, dome, basin, valley) with rolling noise; a slope runs down the river. Buildings, roads and walls do not yet sit on it as P8c–P8f lay down.",
+      "meshless": "equivalent",
+      "evidence": "P8a-P8j: the preset becomes a smooth natural landform over the frame (slope, dome, basin, valley) with rolling noise, a slope running down the river; buildings, streets, walls, castles, rivers and harbours sit on it (acceptance P8j, docs/analytics/ce-meshless-relief-p8j-20261128.md). Not yet: a harbour on a steep river is one level quay (natural relief §12, P8i-3).",
       "stage": "P8",
       "checked": true
     },
@@ -323,8 +323,8 @@
       "category": "setting",
       "id": "elevationRelief",
       "mesh": "terrain settings",
-      "meshless": "partial",
-      "evidence": "P8a: scales the preset's span as in the mesh editor.",
+      "meshless": "equivalent",
+      "evidence": "P8a: scales the preset's span as in the mesh editor; the town follows it (P8c-P8j).",
       "stage": "P8",
       "checked": true
     },
@@ -332,7 +332,7 @@
       "category": "setting",
       "id": "elevationRotation",
       "mesh": "terrain settings",
-      "meshless": "partial",
+      "meshless": "equivalent",
       "evidence": "P8a: the slope or valley bearing; unset follows the first river, else the seed.",
       "stage": "P8",
       "checked": true
@@ -342,7 +342,7 @@
       "id": "terrainField",
       "mesh": "terrain settings",
       "meshless": "partial",
-      "evidence": "P8a: crag, spur, escarpment, meander and dome templates are natural landforms set back from the town (not ground made for a castle); cells is cell-specific.",
+      "evidence": "P8a, castle overhaul C7: crag, spur, escarpment, meander and dome templates are natural landforms set back from the town, and a castle seeks their heights; cells is cell-specific. Not yet: a town crossed by a template's cliff (its roads may run over the cliff, P8j) is deferred.",
       "stage": "P8",
       "checked": true
     },
@@ -784,8 +784,8 @@
       "category": "generated",
       "id": "terraces-and-grading",
       "mesh": "terraces, road grading",
-      "meshless": "partial",
-      "evidence": "Authored Freeform grading (M8); not generated.",
+      "meshless": "equivalent",
+      "evidence": "P8c-P8i: generated without stepping the ground: houses on level floors with stone plinths and undercrofts, yard terraces and plot walls, streets graded to the ground with cut and retaining faces, raised footways and flights of steps, levelled squares with steps at their edges, the castle's court terrace, earthworks (motte, ditches) and level quays. Freeform grading (M8) stays authored.",
       "stage": "P8",
       "checked": true
     },
@@ -793,8 +793,8 @@
       "category": "3d",
       "id": "bridgeMeshes",
       "mesh": "city3d/three/bridgeMeshes (Bridges)",
-      "meshless": "equivalent",
-      "evidence": "P2d-3: the cell-free createTownBridgesAt (split out of createTownBridges) builds each meshless bridge as the modular BV bridge over its deck line (vectorStructures' bridgeSite: width, stone or timber), on the mesh editor's land and water levels; the massing deck stays only as a fallback. On relief the massing deck is kept until P8.",
+      "meshless": "partial",
+      "evidence": "P2d-3: the cell-free createTownBridgesAt (split out of createTownBridges) builds each meshless bridge as the modular BV bridge over its deck line (vectorStructures' bridgeSite: width, stone or timber), on the mesh editor's land and water levels; the massing deck stays only as a fallback. On relief (P8i) the deck stands level over the water between heads at its height, but is still the massing deck, not the BV bridge.",
       "stage": "P2",
       "checked": true
     },
@@ -902,7 +902,7 @@
       "id": "pierMeshes",
       "mesh": "city3d/three/pierMeshes (Piers)",
       "meshless": "partial",
-      "evidence": "P2d-3: harbour piers (environment.harbor.piers, four-corner decks from the shared harbour generator) drawn by createTownPiers with level timber decking, piles and bollards; the flat pier outline stays in the 2D plan. Not yet: ferry jetties, piers on relief (P8).",
+      "evidence": "P2d-3: harbour piers (environment.harbor.piers, four-corner decks from the shared harbour generator) drawn by createTownPiers with level timber decking, piles and bollards; the flat pier outline stays in the 2D plan. On relief (P8i-3) piers are level decks at their quay's height over the water, drawn as surfaces. Not yet: ferry jetties, createTownPiers on relief.",
       "stage": "P2",
       "checked": true
     },
@@ -964,8 +964,8 @@
       "category": "3d",
       "id": "terrainFieldMesh",
       "mesh": "city3d/three/terrainFieldMesh (Terrain field)",
-      "meshless": "missing",
-      "evidence": "Not used by renderers/vector/scene3d.ts, which extrudes coloured polygons for roads, walls, rivers, bridges, regions and fabric houses.",
+      "meshless": "equivalent",
+      "evidence": "P8b: replaced by the natural relief's ground lattice (renderData terrain: cut open under levelled ground, coloured by slope), with the town's surfaces draped on it; flat sites keep the flat ground.",
       "stage": "P2",
       "checked": true
     },
@@ -983,7 +983,7 @@
       "id": "waterMeshes",
       "mesh": "city3d/three/waterMeshes (Water)",
       "meshless": "partial",
-      "evidence": "P2c: on flat sites without a harbour, river, lake and coast water is drawn by createTownWaterParts (the flat branch of createTownWater: same water tops at WATER_Y, TOWN_WATER_COLOR and bank skirts) under a ground cut open for it; the flat outlines stay as hidden pick targets. Relief (riverHydraulicMesh, quays) is P8; harbour water keeps its own surfaces (P5).",
+      "evidence": "P2c, 2026-11-28: on flat sites, harbour towns included, river, lake and coast water is drawn by createTownWaterParts (the flat branch of createTownWater: same water tops at WATER_Y, TOWN_WATER_COLOR and bank skirts) under a ground cut open for it; the flat outlines and the harbour's water plane stay as hidden pick targets. On relief (P8i) the rivers lie on their corridors' water and the sea and lakes level, drawn as their own surfaces rather than the mesh editor's riverHydraulicMesh.",
       "stage": "P2",
       "checked": true
     },

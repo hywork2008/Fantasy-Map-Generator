@@ -35,6 +35,14 @@ describe("meshless natural relief (P8a)", () => {
     expect(between).toBeGreaterThan(10);
     expect(between).toBeLessThanOrEqual(40);
     expect(fmgRelief({ size: 2, spacingMeters: 50, elevationsMeters: [5, 5, 5, 5] }, "flat")).toBeUndefined();
+    // The exporter's row 0 is the north edge (local +y).
+    const tilted = fmgRelief(
+        { size: 3, spacingMeters: 100, elevationsMeters: [40, 40, 40, 10, 10, 10, 0, 0, 0] },
+        "n"
+      )!,
+      northward = reliefHeightFunction({ ...tilted, parts: tilted.parts.filter(p => p.kind === "lattice") });
+    expect(northward([0, 100])).toBeCloseTo(40);
+    expect(northward([0, -100])).toBeCloseTo(0);
   });
 
   it("raises a motte with a level summit and cuts a ditch with a level floor", () => {

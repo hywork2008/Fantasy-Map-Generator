@@ -33,7 +33,7 @@ import { regionBoolean } from "../../generators/vector/geometry/regions";
 import { sampledWidth, samplePath } from "../../generators/vector/geometry/sampling";
 import { pathSurface } from "../../generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
-import { vectorTerrain } from "../../generators/vector/terrain";
+import { EXPOSURE_MAX_METERS, LANDMARK_EXPOSURE_MAX_METERS, vectorTerrain } from "../../generators/vector/terrain";
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import type { BuildingMassing } from "../../types/contracts/buildingMassing";
 import type { HarborCargoPile, HarborCrane } from "../../types/contracts/harborFabric";
@@ -624,6 +624,22 @@ export function vectorRenderData(
   const pendingStairs: { placement: VectorPlacement; floor: number }[] = [];
   /** The street's edge before a door, or undefined when no street lies near (§5.1). */
   const streetLevel = (p: Point) => roads?.entranceLevel(p) ?? undefined;
+  /**
+   * A building's floor at its street (§5.1), unless the street stands so far above its ground that the plinth would
+   * pass the exposure the generation built it under (a street along the brow of a drop above its lot, not the one it
+   * was built to): then the street is out of reach and the building stands on its door's own ground.
+   */
+  const reachedFloor = (
+    ring: Point[],
+    street: Point | undefined,
+    entry: number | undefined,
+    door: Point | undefined,
+    exposureMax: number
+  ) => {
+    const level = terrain.floorAt(ring, entry !== undefined ? street : door, entry ?? (door && terrain.heightAt(door)));
+    if (entry === undefined || level.floor - level.low <= exposureMax) return { level, entry };
+    return { level: terrain.floorAt(ring, door, door && terrain.heightAt(door)), entry: undefined };
+  };
   const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
   const groundAt = (p: Point): number => {
     const h = yardGroundAt(p);
@@ -705,17 +721,14 @@ export function vectorRenderData(
           street =
             reach && nearestOnPolyline(reach, [...ring, ring[0]]).dist <= STREET_REACH_METERS ? reach : undefined,
           entry = street ? streetLevel(street) : undefined,
-          // A rear building set back in a yard levels its floor to its door's own ground rather than floating at the
-          // uphill corner, so its doorway meets the yard naturally (§5.1).
-          doorPoint = entry === undefined ? entrance?.point : undefined,
-          doorLevel = doorPoint ? terrain.heightAt(doorPoint) : undefined,
           squareLevel = squareFootprintLevel(ring),
           modelEntrances = item.placement
             ? placementEntrances(item.placement.modelId, item.placement.appearance?.quality)
             : [];
         // Large churches on a slope embed their uphill masonry up to 1.5 m (below their windows) so their downhill
         // portals do not perch on an excessive cliff (§5.1).
-        let level: { floor: number; low: number; high: number };
+        let level: { floor: number; low: number; high: number },
+          entered = entry;
         if (squareLevel) level = squareLevel;
         else if (item.placement && modelEntrances.length) {
           const range = terrain.groundRange(ring),
@@ -734,8 +747,20 @@ export function vectorRenderData(
             target = doorGrounds.reduce((sum, h) => sum + h, 0) / doorGrounds.length + 0.15,
             floor = Math.min(range.high + 0.15, Math.max(target, range.high - 1.5));
           level = { floor, low: range.low, high: range.high };
-        } else level = terrain.floorAt(ring, entry !== undefined ? street : doorPoint, entry ?? doorLevel);
-        entrances.push({ id: item.id, floor: level.floor, level: entry ?? null });
+        } else {
+          // A rear building set back in a yard levels its floor to its door's own ground rather than floating at the
+          // uphill corner, so its doorway meets the yard naturally (§5.1).
+          const reached = reachedFloor(
+            ring,
+            street,
+            entry,
+            entrance?.point,
+            item.buildingKind === "housing" ? EXPOSURE_MAX_METERS : LANDMARK_EXPOSURE_MAX_METERS
+          );
+          level = reached.level;
+          entered = reached.entry;
+        }
+        entrances.push({ id: item.id, floor: level.floor, level: entered ?? null });
         item.elevationMeters += level.floor - 0.1;
         plinth(item.id, ring, level, modelEntrances.length ? "#d4cbb8" : undefined);
         if (item.placement && modelEntrances.length)
@@ -1017,9 +1042,13 @@ export function vectorRenderData(
             // A front house takes the street's level; a rear house set back in its yard levels its floor to its own
             // doorway's ground so its door meets the yard naturally (§5.1).
             nearStreet = nearestOnPolyline(access, [...ring, ring[0]]).dist <= STREET_REACH_METERS,
-            entry = nearStreet ? streetLevel(access) : undefined,
-            doorLevel = entry === undefined ? terrain.heightAt(door) : undefined,
-            level = terrain.floorAt(ring, entry !== undefined ? access : door, entry ?? doorLevel);
+            { level, entry } = reachedFloor(
+              ring,
+              access,
+              nearStreet ? streetLevel(access) : undefined,
+              door,
+              EXPOSURE_MAX_METERS
+            );
           floors.set(i, level);
           entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry ?? null });
         }

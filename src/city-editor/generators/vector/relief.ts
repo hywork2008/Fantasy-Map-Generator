@@ -241,7 +241,11 @@ export function settingsRelief(
   return { version: 1, source: "settings", seed, ...(landform ? { template: landform } : {}), parts, earthworks: [] };
 }
 
-/** FMG's heights as the low frequency, with rolling ground in proportion to them between the lattice points. */
+/**
+ * FMG's heights as the low frequency, with rolling ground in proportion to them between the lattice points. The
+ * exporter writes the lattice from its north edge (row 0 at local +y, `collectTerrain`); the lattice part counts its
+ * rows from its origin at -y, so the rows are turned over.
+ */
 export function fmgRelief(
   heightfield: { size: number; spacingMeters: number; elevationsMeters: number[] },
   seedText: string
@@ -264,7 +268,9 @@ export function fmgRelief(
         spacingMeters,
         columns: size,
         rows: size,
-        elevationsMeters: [...elevationsMeters]
+        elevationsMeters: Array.from({ length: size }, (_, row) =>
+          elevationsMeters.slice((size - 1 - row) * size, (size - row) * size)
+        ).flat()
       },
       {
         kind: "noise",
