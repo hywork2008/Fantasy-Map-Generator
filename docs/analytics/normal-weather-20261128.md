@@ -169,3 +169,18 @@ basket.mts の持ち手（`scripts/lib/observeViews.mts` の `moneyTotals`）に
 - 直し（2026-11-28）: 保存された文字列が前と同じなら、前に読んだ結果を返す（`Object.freeze` した共有の値）。golden は直す前と一致した（答えは変わらない）。golden の1年分は365秒 → 100秒。
 - 約7倍速で、36か月の計測は約2時間から約15〜20分になる見込み。
 - 同時に回す計測は4本までにする。この Mac mini（M4）の速いコアは4つで、5本目から省電力のコアに回る。
+
+### 9.1 町ごとの生産（2026-11-28）
+
+設定を覚えた後の CPU プロファイル（2か月）では、町ごとの生産（`production:burgLoop`）の大半が、生産の判断（`makeProductionDecision`）の中の布の注文（`getTextileMarketOrders`、2か月で18.4秒）だった。1回の判断の中で、候補の家の衣服の品と毛布のたびに同じ市場の注文を出し直していた。
+
+- 直し: 1回の判断の間だけ、市場ごとの布の注文を一度だけ出して覚える（`withTextileOrdersCache`、[textileDemand.ts](../../src/extensions/economy/generators/textileDemand.ts)、[production-generator.ts](../../src/extensions/economy/generators/production-generator.ts)）。判断を組み立てる間は市場を書き換えない。golden は一致した。golden の1年分は100秒 → 40秒。
+
+| 地図2103、2か月 | 1か月目 | 2か月目 | `production:burgLoop`（2か月） |
+| --- | ---: | ---: | ---: |
+| 設定を覚える前 | 208秒 | 176秒 | 204秒 |
+| 設定を覚えた後 | 33秒 | 23秒 | 23秒 |
+| 布の注文を覚えた後 | 24秒 | 16秒 | 7.5秒 |
+
+- 残りは、小売の補充（10%）、造船（10%）、人物の名簿（9%）、穀物の取引（8%）などに分かれ、大きな塊は無い。道の探索（2か月で7.4秒）はキャッシュがあり、消すのは道を舗装した年だけなので、読み込んだ直後の初めての組の探索が多い。
+- 36か月の計測は、約2時間から約10分の見込み。

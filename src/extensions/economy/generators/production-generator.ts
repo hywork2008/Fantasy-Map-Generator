@@ -190,7 +190,8 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   settleTextileHouseholdDemand,
-  withTextileDemandCycleCache
+  withTextileDemandCycleCache,
+  withTextileOrdersCache
 } from "./textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "./textileRecipeContracts";
 import { buyTownLuxuries } from "./townLuxuryPurchases";
@@ -2609,6 +2610,7 @@ export class ProductionModule {
     return bestPlan;
   }
 
+  /** Plans one decision; the market does not change while it is planned, so its textile orders are reckoned once. */
   private makeProductionDecision(
     index: ProductionIndex,
     state: BurgProductionState,
@@ -2618,6 +2620,30 @@ export class ProductionModule {
     workersLeft: number,
     fraction: number,
     candidateGoods: Good[] = index.productiveGoods
+  ): ProductionDecision | null {
+    return withTextileOrdersCache(() =>
+      this.planProductionDecision(
+        index,
+        state,
+        demandTargets,
+        demandCoverage,
+        activeGoalGoodId,
+        workersLeft,
+        fraction,
+        candidateGoods
+      )
+    );
+  }
+
+  private planProductionDecision(
+    index: ProductionIndex,
+    state: BurgProductionState,
+    demandTargets: number[],
+    demandCoverage: number[],
+    activeGoalGoodId: number | null,
+    workersLeft: number,
+    fraction: number,
+    candidateGoods: Good[]
   ): ProductionDecision | null {
     // Candidate list is only attached to production records when debug.production is on.
     const collectCandidates = Boolean(DEBUG.production);

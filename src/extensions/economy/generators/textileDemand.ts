@@ -477,8 +477,33 @@ export interface TextileMarketOrders {
   inputs: Readonly<Record<number, number>>;
 }
 
+// Orders by market while one production decision is planned: its candidate garments and blankets each
+// asked for the same market's orders, which were most of the burg loop (normal-weather-20261128.md §10).
+let ordersScopeDepth = 0;
+let scopedOrders: Map<Market, TextileMarketOrders> | null = null;
+
+/** Runs `fn` with each market's textile orders computed once; no market may change inside. */
+export function withTextileOrdersCache<T>(fn: () => T): T {
+  if (ordersScopeDepth++ === 0) scopedOrders = new Map();
+  try {
+    return fn();
+  } finally {
+    if (--ordersScopeDepth === 0) scopedOrders = null;
+  }
+}
+
 /** One cash/labor-constrained rural plan, shared by finished and intermediate demand. No settlement. */
 export function getTextileMarketOrders(market: Market): TextileMarketOrders {
+  if (!scopedOrders) return computeTextileMarketOrders(market);
+  let orders = scopedOrders.get(market);
+  if (!orders) {
+    orders = computeTextileMarketOrders(market);
+    scopedOrders.set(market, orders);
+  }
+  return orders;
+}
+
+function computeTextileMarketOrders(market: Market): TextileMarketOrders {
   const { request, rural } = textileSettlementRequest(market);
   const home = estimateRuralTextileProduction(...request);
   const commission = estimateTextileCommissions(market, home, {
