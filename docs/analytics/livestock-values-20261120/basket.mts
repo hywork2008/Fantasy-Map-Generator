@@ -74,6 +74,7 @@ let craft: Record<string, number> = run.state?.craft ?? {};
 let byGood: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
 let ruralIn: Record<string, [number, number]> = {};
+let stapleImports: Record<string, [number, number]> = {};
 // Wool by market (docs/analytics/wool-markets-20261119.md): every flow of wool, wool cloth and blankets.
 const WOOL_TRACKED = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
 let woolFlows: Record<number, Record<string, number>> = {};
@@ -84,6 +85,12 @@ setGoodFlowObserver(flow => {
     const row = (woolFlows[flow.marketId] ??= {});
     const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${trackedName}`;
     row[key] = (row[key] ?? 0) + flow.units;
+  }
+  if (flow.direction === "source" && flow.category === "stapleImport") {
+    const name = goodById.get(flow.goodId)?.name ?? String(flow.goodId);
+    const row = (stapleImports[name] ??= [0, 0]);
+    row[0] += flow.units;
+    row[1] += flow.units * priceOf(flow.goodId, flow.marketId);
   }
   if (flow.direction === "source" && SOURCES.has(flow.category)) {
     const value = flow.units * priceOf(flow.goodId, flow.marketId);
@@ -163,7 +170,7 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {};
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
   let services = 0, hhIn = 0;
@@ -279,6 +286,8 @@ for (let month = run.nextMonth; month <= months; month++) {
   }));
   snap.sinks = Object.fromEntries(Object.entries(used2).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.ruralIn = Object.fromEntries(Object.entries(ruralIn).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
+  // Return goods the ports took in for their wool and hides (byproductExport.ts takeForeignGoods): good -> [units, value].
+  snap.stapleImports = Object.fromEntries(Object.entries(stapleImports).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
   {
     const wool = getGoods().find(g => g.name === "Wool");

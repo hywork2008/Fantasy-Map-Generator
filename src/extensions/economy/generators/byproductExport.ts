@@ -29,9 +29,20 @@ const SPOILING_BYPRODUCTS: ReadonlySet<string> = new Set(EXPORTED_BYPRODUCTS);
 export const EXPORTED_WAX = "Beeswax";
 /**
  * What the staple ships brought back from the Low Countries and Gascony: Flemish cloth, wine, bay
- * salt, and the spices and silk of Bruges (docs/plan/byproduct-export.md §3.2).
+ * salt, and the spices and silk of Bruges (docs/plan/byproduct-export.md §3.2). Dyes, furs and iron
+ * came back too (docs/plan/wool-closed-market.md §7); a good the map makes itself is never a shortage, so
+ * these enter only where the map lacks them.
  */
-export const STAPLE_RETURN_GOODS = ["Fine Wool Cloth", "Wine", "Salt", "Spices", "Silk"] as const;
+export const STAPLE_RETURN_GOODS = [
+  "Fine Wool Cloth",
+  "Wine",
+  "Salt",
+  "Spices",
+  "Silk",
+  "Dyes",
+  "Furs",
+  "Iron Ingot"
+] as const;
 
 /** Weight of the latest month in a market's running monthly use of a good. */
 const USE_SMOOTHING = 0.2;
@@ -274,22 +285,38 @@ function spoilExcessByproducts(
   }
 }
 
-/** The foreign goods of `value` the ship brings back, filling the shortest return goods first. */
+/**
+ * The foreign goods of `value` the ship brings back. The value is split equally among the return goods
+ * the map lacks, each capped at its room (room × price); what a capped good cannot take goes to the others.
+ * The price drop from the return goods then spreads over the goods the map lacks, instead of falling on the
+ * one with the largest room (wine).
+ */
 function takeForeignGoods(
   market: Market,
   shortages: readonly { good: Good; price: number; room: number }[],
   value: number
 ): void {
+  const takes = shortages
+    .filter(entry => entry.price > 0 && entry.room * entry.price > 1e-9)
+    .map(entry => ({ ...entry, taken: 0 }));
   let left = value;
-  for (const { good, price, room } of shortages) {
-    if (!(left > 1e-9)) break;
-    const units = rn(Math.min(room, left / price), 4);
+  let active = takes;
+  while (left > 1e-9 && active.length) {
+    const each = left / active.length;
+    for (const entry of active) {
+      const give = Math.min(entry.room * entry.price - entry.taken, each);
+      entry.taken += give;
+      left -= give;
+    }
+    active = active.filter(entry => entry.room * entry.price - entry.taken > 1e-9);
+  }
+  for (const { good, price, taken } of takes) {
+    const units = rn(taken / price, 4);
     if (!(units > 0)) continue;
     const row = market.goods[good.i] ?? { stock: 0, price };
     row.stock = rn(row.stock + units, 4);
     market.goods[good.i] = row;
     recordShipped(market, good, -units);
     recordGoodFlow({ direction: "source", category: "stapleImport", goodId: good.i, units, marketId: market.i });
-    left -= units * price;
   }
 }
