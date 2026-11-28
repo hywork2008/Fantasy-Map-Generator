@@ -209,6 +209,37 @@ export function createVectorCitySettingsPanel(
   });
   row("elevationRelief", reliefScale);
   const reliefControl = add({ element: reliefScale, sync: () => (reliefScale.value = reliefValue()) });
+  // The compass bearings the approaches of a standalone site come in from (the mesh editor's manual far ends); empty
+  // leaves them to the seed. An FMG city keeps its own roads.
+  const bearings = document.createElement("input");
+  bearings.type = "text";
+  bearings.dataset.citySetting = "approachBearings";
+  bearings.placeholder = text("auto");
+  bearings.title = text("approachBearingsHint");
+  const bearingsValue = () =>
+    s().streets?.farNode === "manualBearings" ? (s().streets?.manualBearings ?? []).join(", ") : "";
+  bearings.value = bearingsValue();
+  scope.listen(bearings, "change", () => {
+    const values = bearings.value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number)
+      .filter(Number.isFinite)
+      .map(b => ((Math.round(b) % 360) + 360) % 360);
+    if (values.length)
+      s().streets = {
+        avoidSea: true,
+        foldSmoothing: true,
+        ...s().streets,
+        farNode: "manualBearings",
+        manualBearings: values
+      };
+    else delete s().streets;
+    bearings.value = bearingsValue();
+    changed();
+  });
+  row("approachBearings", bearings);
+  const bearingsControl = add({ element: bearings, sync: () => (bearings.value = bearingsValue()) });
   for (const feature of ["walls", "citadel", "plaza", "temple", "shanty"] as const)
     add(
       check(
@@ -408,7 +439,7 @@ export function createVectorCitySettingsPanel(
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
-    for (const c of [coast, ...rivers, elevation, landform, reliefControl])
+    for (const c of [coast, ...rivers, elevation, landform, reliefControl, bearingsControl])
       (c.element as HTMLSelectElement).disabled = fixedSite;
     (reliefControl.element as HTMLInputElement).disabled ||= (s().elevationPreset ?? "flat") === "flat";
     // A river's form is chosen once the river is.

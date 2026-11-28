@@ -48,8 +48,20 @@ const CIVIC_LAND_FACTOR = 1.5;
 /** The land block a religious house takes: its precinct (about 4,000–5,600 m²) with its street verges. */
 const MONASTERY_BLOCK_M2 = 5500;
 
+/**
+ * The approach bearings a standalone town is asked to take (the mesh editor's `streets.manualBearings` with the far
+ * end `manualBearings`): compass degrees, normalised to [0, 360). An FMG city keeps its own roads.
+ */
+export function manualRoadBearings(settings: GenerationSettings): number[] | undefined {
+  const streets = settings.streets;
+  if (settings.descriptor || streets?.farNode !== "manualBearings") return undefined;
+  const bearings = (streets.manualBearings ?? []).filter(Number.isFinite).map(b => ((b % 360) + 360) % 360);
+  return bearings.length ? bearings : undefined;
+}
+
 export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const { settings, seed } = request;
+  const bearings = manualRoadBearings(settings);
   // A roadside village is laid along its approaches, not on a round site (ce-meshless-roadside-burgage-village.md
   // §5.1): its site holds only the centre, and its map reaches as far as its roads must run.
   const village = settings.plotFabric === "burgage-village" && !settings.descriptor;
@@ -131,6 +143,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const synthesize = (siteFrame: typeof frame) => {
     const site = synthSite("largeTown", settings.config, seed, {
       ...siteFrame,
+      ...(bearings ? { roadBearings: bearings } : {}),
       extentMeters: ownFrame
         ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH
         : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3)
@@ -205,7 +218,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ownFrame ? WALLED_REACH : undefined,
       plainForm,
       // The map the site is laid on (`build` widens it to this), so the river and approaches reach its edge.
-      ownFrame ? 0 : Math.max(input.frame.extentMeters, frame.extentMeters)
+      ownFrame ? 0 : Math.max(input.frame.extentMeters, frame.extentMeters),
+      bearings
     );
     return site;
   };

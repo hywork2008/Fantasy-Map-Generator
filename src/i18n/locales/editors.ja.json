@@ -288,6 +288,7 @@
           "generation-worker": "生成処理を実行できませんでした。"
         },
         "diagnostics": {
+          "approach-bearing-unavailable": "指定した方位から入る街道を作れません（海へ出る方位か、川をもう一度渡るか橋を架けられない所で渡る方位です）",
           "bridge-unavailable": "候補地点に適法な自動橋を置けません",
           "branch-unreachable": "追加道路の目標点へ到達できません",
           "land-without-frontage": "到達可能な接道がない土地を保持しています",
@@ -568,6 +569,8 @@
         "river2Form": "川2の形",
         "elevationPreset": "起伏",
         "landform": "地形の形",
+        "approachBearings": "街道の入口方位",
+        "approachBearingsHint": "町に入る街道の方位（北から時計回りの度数）をカンマで区切って指定します（例: 0, 120, 240）。空欄ならseedで決めます。",
         "noLandform": "なし",
         "elevationRelief": "高低差の倍率",
         "river2": "川2",

@@ -48,6 +48,9 @@ interface RiverLayout {
 export interface SynthFrameOverride {
   extentMeters: number;
   cityRadiusMeters: number;
+  /** Compass bearings (degrees clockwise from north) of the approach roads, replacing the seeded ones. A bearing whose
+   * road would run into the sea is dropped. The seeded bearings are still drawn, so the rest of the site stays the same. */
+  roadBearings?: number[];
 }
 
 export function synthSite(
@@ -121,11 +124,14 @@ export function synthSite(
   const riverSpan = half * 1.12;
   const rivers = placements.map((p, i) => synthRiver(rng, p, i + 1, half, cityRadiusMeters, waterbody, riverSpan));
 
-  const roads = synthRoads(
+  const seeded = roadBearings(
     rng,
-    half,
-    roadBearings(rng, config, waterbody?.shoreAzimuthDeg ?? null, rivers, minExternalRoadsForExtent(extentMeters))
+    config,
+    waterbody?.shoreAzimuthDeg ?? null,
+    rivers,
+    minExternalRoadsForExtent(extentMeters)
   );
+  const roads = synthRoads(rng, half, frame?.roadBearings ? landBearings(frame.roadBearings, waterbody, half) : seeded);
 
   // Features come straight from the SiteConfig toggles — no population heuristics.
   // `port` still needs somewhere to dock, so it collapses to false without water.
@@ -606,6 +612,16 @@ function deriveArchetype(config: SiteConfig): BurgSiteArchetype {
 function spreadBearings(rng: Rng, n: number): number[] {
   const phase = rng.range(0, 360);
   return Array.from({ length: n }, (_, i) => (phase + (i * 360) / n + rng.range(-18, 18) + 360) % 360);
+}
+
+/** The requested bearings whose road from the centre out to the map's edge stays on land (crosses no shoreline). */
+function landBearings(bearings: number[], waterbody: BurgSiteWaterbody | null, half: number): number[] {
+  if (!waterbody) return bearings;
+  return bearings.filter(b => {
+    const [x, y] = azimuthToVec(b),
+      end: Point = [x * half * 1.05, y * half * 1.05];
+    return !waterbody.shoreline.some(line => line.slice(1).some((q, i) => segmentsIntersect([0, 0], end, line[i], q)));
+  });
 }
 
 function landwardBearings(shoreAzimuthDeg: number, n: number): number[] {

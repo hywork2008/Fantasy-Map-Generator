@@ -340,7 +340,7 @@ describe("settings meshless does not generate (feature parity P1)", () => {
   it("lists the requested settings meshless cannot generate yet, and nothing for a default city", () => {
     const settings = defaultGenerationSettings();
     settings.population = defaultPopulationSettings(3000);
-    settings.config.features.citadel = true;
+    settings.townWallDefensePolicy = "closed";
     settings.moats = { town: true };
     mount(createVectorDocument(), undefined, {
       seed: "p1",
@@ -350,7 +350,7 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     const box = panel.querySelector<HTMLElement>("[data-vector-setting-gaps]")!,
       ids = [...box.querySelectorAll<HTMLElement>("[data-setting-gap]")].map(li => li.dataset.settingGap);
     expect(box.hidden).toBe(false);
-    expect(ids).toEqual(expect.arrayContaining(["config.features.citadel", "moats"]));
+    expect(ids).toEqual(expect.arrayContaining(["townWallDefensePolicy", "moats"]));
     expect(box.textContent).not.toContain("{{");
     scope.dispose();
     panel.replaceChildren();

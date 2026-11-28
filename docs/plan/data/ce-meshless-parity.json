@@ -422,8 +422,8 @@
       "category": "setting",
       "id": "streets",
       "mesh": "farNode, manualBearings, avoidSea, foldSmoothing",
-      "meshless": "missing",
-      "evidence": "Not read; skeleton has branches and road width.",
+      "meshless": "equivalent",
+      "evidence": "P9a (2026-11-28): farNode manualBearings brings a standalone town's approaches in from the requested compass bearings (syntheticVectorInput, or synthSite roadBearings for a synthesized site); one beyond the river turns to the square crossing, a bearing whose road would run into the sea is dropped, and a bearing no road takes is reported (approach-bearing-unavailable). The City settings panel sets it (Approach bearings). descriptorEnd is how meshless always reads roads (an FMG city's own roads, which the mesh editor also keeps under every far-node mode); radial matches the straight seeded approaches. avoidSea false and foldSmoothing are cell-specific: meshless never lays a road on water, and has no mesh vertices to fold into.",
       "stage": "P9",
       "checked": true
     },
@@ -431,8 +431,8 @@
       "category": "setting",
       "id": "approachGrowthSource",
       "mesh": "neighbors | traffic",
-      "meshless": "missing",
-      "evidence": "Not read.",
+      "meshless": "equivalent",
+      "evidence": "P9b (2026-11-28): an FMG burg with an urban-morphology profile weighs its approaches as the mesh editor's planUrbanGrowth (approachGrowthWeight: the neighbouring towns' population and diplomacy, or with traffic the measured approach-traffic share) in vectorGrowthBands; the weights set each approach's growth length and its share of the roadside land.",
       "stage": "P9",
       "checked": true
     },
@@ -449,8 +449,8 @@
       "category": "setting",
       "id": "urbanCoreMode",
       "mesh": "legacy | compact",
-      "meshless": "missing",
-      "evidence": "Not read.",
+      "meshless": "not-applicable",
+      "evidence": "Cell-specific (P9, 2026-11-28): legacy and compact choose how the mesh editor's urban-core flood fill takes cells and whether it keeps the outer residential belt of cells. Meshless sizes the site by lot occupancy and houses beyond the wall by the approach bands and growth rows; the mesh editor's own skeleton-first method also refuses legacy.",
       "stage": "P9",
       "checked": true
     },
@@ -477,7 +477,7 @@
       "id": "mode",
       "mesh": "city | fort | terrain",
       "meshless": "missing",
-      "evidence": "The mode setting is not read. Its fort is made by the ordinary generation: a fort settlement (castle overhaul §6) for the fort burg group or a small unwalled castle town, and a castle apart on a height (§4.3).",
+      "evidence": "Not generated as a mode, by the user's decision (2026-11-28): fort is not needed, as the ordinary generation makes it (a fort settlement, castle overhaul §6, for the fort burg group or a small unwalled castle town, and a castle apart on a height, §4.3); terrain will be built when it is needed. An agreed exception until then.",
       "stage": "P9",
       "checked": true
     },
@@ -757,7 +757,7 @@
       "id": "suburban-landuse",
       "mesh": "suburban land use",
       "meshless": "partial",
-      "evidence": "P7a: the mesh editor's approach bands (suburbanProfile: trade from traffic rank 0.5, else rural; glacis clearance and ribbon length) and its lot rule, cut cell-free (suburbanLotKept): beyond the wall a house stands within 20 m of an approach, between the clearance and the ribbon's end from the gate, clear of the glacis, 20-220 m2, thinned by the band's spacing; the shanty and residential outskirts (when the town cannot house the demand otherwise) keep their blocks and clear the glacis. Ribbon houses stand whatever the demand; a site ending at the wall grows a strip along each band (vector-urban-v15). Not yet: the approachBeyond neighbour profiles (granary, frontier), barbican slack, kitchen gardens and field rows (farmland is skipped), open towns, the urban-morphology growth system (shapeUrbanGrowthFabric) for FMG burgs with a profile.",
+      "evidence": "P7a: the mesh editor's approach bands (suburbanProfile: trade from traffic rank 0.5, else rural; glacis clearance and ribbon length) and its lot rule, cut cell-free (suburbanLotKept): beyond the wall a house stands within 20 m of an approach, between the clearance and the ribbon's end from the gate, clear of the glacis, 20-220 m2, thinned by the band's spacing; the shanty and residential outskirts (when the town cannot house the demand otherwise) keep their blocks and clear the glacis. Ribbon houses stand whatever the demand; a site ending at the wall grows a strip along each band (vector-urban-v15). Not yet: the approachBeyond neighbour profiles (granary, frontier), barbican slack, kitchen gardens and field rows (farmland is skipped), open towns, the urban-morphology growth system (shapeUrbanGrowthFabric) for FMG burgs with a profile. P9b (2026-11-28): an FMG burg with an urban-morphology profile grows by the mesh editor's growth plan instead (vectorGrowthBands from planUrbanGrowth: approach weights, a major approach 150-500 m, a minor 50-180 m, sea routes none; the growth rows of shapeUrbanGrowthFabric: frontage within 15 degrees, rows thinning from 85% to 30% every 35 m, drawn with the row first in the key because the mesh editor's key leaves neighbouring rows nearly the same draw). Its outside budget from the wall phases, fairs, anchor clusters, open wedges and absorbed clusters are not ported: the houses beyond the wall stay demand-driven.",
       "stage": "P7",
       "checked": true
     },

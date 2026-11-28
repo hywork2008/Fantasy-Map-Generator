@@ -18,7 +18,7 @@ import { createVectorDocument } from "../document";
 import { connectVectorAnchors, rebuildRoadGraph } from "../editing/network";
 import { curveSource } from "../editing/paths";
 import { containsRegion, regionBoolean } from "../geometry/regions";
-import { simplifyFreehand } from "../geometry/sampling";
+import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { fmgRelief } from "../relief";
@@ -461,6 +461,33 @@ function wetStretches(course: Point[], p: Point, reach: number): [number, number
   return out;
 }
 
+/** Requested approach bearings (`streets.manualBearings` of a standalone town) no approach of the site comes in from,
+ * to within 15° at the map's edge. */
+export function unavailableRoadBearings(doc: VectorCityDocument): number[] {
+  const streets = (doc.context.requestedSettings as { streets?: { farNode?: string; manualBearings?: number[] } })
+    ?.streets;
+  // An FMG city keeps its own roads; a synthesized standalone site carries the placeholder burg 0 (FMG's burgs start
+  // at 1).
+  const fmgCity = doc.site?.kind === "fmg" && doc.site.id !== "fmg-burg:0";
+  if (fmgCity || streets?.farNode !== "manualBearings") return [];
+  const half = doc.frame.extentMeters / 2,
+    ends = Object.values(doc.paths)
+      .filter(p => p.role === "road")
+      .flatMap(p =>
+        samplePath(p)
+          .map(s => s.point)
+          .filter(q => Math.max(Math.abs(q[0]), Math.abs(q[1])) > half * 0.9)
+      )
+      .map(q => ((Math.atan2(q[0], q[1]) * 180) / Math.PI + 360) % 360);
+  return (streets.manualBearings ?? [])
+    .filter(Number.isFinite)
+    .map(b => ((b % 360) + 360) % 360)
+    .filter(b => !ends.some(e => Math.abs(((e - b + 540) % 360) - 180) <= 15));
+}
+
+/** Largest turn of a requested approach bearing off the river's normal that still comes straight in to its bridge. */
+const SQUARE_APPROACH_RADIANS = (8 * Math.PI) / 180;
+
 /** Where the ray from `from` along `direction` leaves the square frame of half-size `half`. */
 function rayToFrame(from: Point, direction: Point, half: number): Point {
   const l = Math.hypot(direction[0], direction[1]) || 1,
@@ -499,7 +526,10 @@ export function syntheticVectorInput(
    * (docs/plan/ce-outskirts-workshop-sizes.md §8.21). */
   riverForm: "straight" | "gentle" = "straight",
   /** The map the site is drawn on, when wider than `reach` gives: the river and the approaches run out to its edge. */
-  extentMeters = 0
+  extentMeters = 0,
+  /** Compass bearings (degrees clockwise from north) the approaches come in from, replacing the seeded ones (the mesh
+   * editor's `streets.manualBearings`). An approach beyond the river crosses it as the seeded river approach does. */
+  bearings?: readonly number[]
 ): VectorCityDocument {
   if (!(radius >= 30 && radius <= 3000 && Number.isFinite(radius))) throw new Error("site-frame");
   const doc = createVectorDocument(seed, Math.max(radius * 2 * reach, extentMeters)),
@@ -559,8 +589,35 @@ export function syntheticVectorInput(
   const beyondRiver = (p: Point) =>
     river &&
     (riverForm === "gentle" ? crossesCourse(p) : Math.sign(p[0] * normal[0] + p[1] * normal[1] - offset) === side);
-  let roads: Point[];
-  if (vary) {
+  // The approach across the river, along its normal so its bridge stays square to the flow; `skewDegrees` turns it
+  // off the normal. A meandering river is crossed where it comes nearest the centre: the approach from there runs out
+  // along the course's normal, so its bridge is square to the flow, and the town's bank beyond it is widest.
+  const across = (skewDegrees: number): Point => {
+    const skew = skewDegrees * (Math.PI / 180),
+      n: Point = [side * normal[0], side * normal[1]];
+    let d: Point = [n[0] * Math.cos(skew) - n[1] * Math.sin(skew), n[0] * Math.sin(skew) + n[1] * Math.cos(skew)];
+    if (riverForm === "gentle") {
+      const near = nearestOnPolyline([0, 0], riverPoints).point,
+        l = Math.hypot(near[0], near[1]);
+      if (l > 1e-6) d = [near[0] / l, near[1] / l];
+    }
+    return d;
+  };
+  /** Where each approach ends (`p`, on its bearing from the centre) and, when it does not come straight in along that
+   * bearing, the map-edge point it comes from. */
+  let roads: { p: Point; from?: Point }[];
+  if (bearings?.length) {
+    const out = radius * (reach - 0.1),
+      d = river ? across(0) : undefined;
+    // An approach from beyond the river comes in from its bearing and turns to the square crossing: no bridge is laid
+    // askew to the flow.
+    roads = bearings.map(b => {
+      const [x, y] = azimuthToVec(b),
+        p: Point = [x * out, y * out];
+      if (!d || !beyondRiver(p) || Math.acos(Math.min(1, x * d[0] + y * d[1])) <= SQUARE_APPROACH_RADIANS) return { p };
+      return { p: [d[0] * out, d[1] * out], from: rayToFrame(p, p, half) };
+    });
+  } else if (vary) {
     const count = rng.int(3, 6),
       start = rng.range(0, 2 * Math.PI),
       out = radius * (reach - 0.1);
@@ -569,30 +626,23 @@ export function syntheticVectorInput(
     for (let i = 0; i < count; i++) {
       const angle = start + ((i + rng.range(-0.25, 0.25)) / count) * 2 * Math.PI,
         p: Point = [Math.cos(angle) * out, Math.sin(angle) * out];
-      if (!beyondRiver(p)) roads.push(p);
+      if (!beyondRiver(p)) roads.push({ p });
     }
     // One approach crosses the river close to its normal so its bridge stays square to the flow.
     if (river) {
-      const skew = rng.range(-8, 8) * (Math.PI / 180),
-        n: Point = [side * normal[0], side * normal[1]];
-      let d: Point = [n[0] * Math.cos(skew) - n[1] * Math.sin(skew), n[0] * Math.sin(skew) + n[1] * Math.cos(skew)];
-      // A meandering river is crossed where it comes nearest the centre: the approach from there runs out along the
-      // course's normal, so its bridge is square to the flow, and the town's bank beyond it is widest.
-      if (riverForm === "gentle") {
-        const near = nearestOnPolyline([0, 0], riverPoints).point,
-          l = Math.hypot(near[0], near[1]);
-        if (l > 1e-6) d = [near[0] / l, near[1] / l];
-      }
-      roads.push([d[0] * out, d[1] * out]);
+      const d = across(rng.range(-8, 8));
+      roads.push({ p: [d[0] * out, d[1] * out] });
     }
   } else
-    roads = [
-      [radius * (reach - 0.1), 0],
-      [0, -radius * (reach - 0.1)],
-      [-radius * (reach - 0.1), 0],
-      [0, radius * (reach - 0.1)]
-    ];
-  for (const [i, p] of roads.entries()) {
+    roads = (
+      [
+        [radius * (reach - 0.1), 0],
+        [0, -radius * (reach - 0.1)],
+        [-radius * (reach - 0.1), 0],
+        [0, radius * (reach - 0.1)]
+      ] as Point[]
+    ).map(p => ({ p }));
+  for (const [i, { p, from }] of roads.entries()) {
     const out = Math.hypot(p[0], p[1]) / radius,
       // An approach across a meandering river starts past its last crossing of the ray, so the road itself stays dry
       // and the skeleton lays the bridge (as it does across a straight river).
@@ -607,9 +657,10 @@ export function syntheticVectorInput(
     // Nor where the bearing crosses a meander twice: the way in would need a second, oblique bridge.
     if (cut.length > 1) continue;
     // The approach comes in from the map's edge, unless that longer way would meet the river.
-    const edge = rayToFrame(p, p, half),
+    const edge = from ?? rayToFrame(p, p, half),
       wet = (q: Point) =>
         river && riverPoints.slice(1).some((b, k) => segmentsIntersect(q, endpoint, riverPoints[k], b));
+    if (from && wet(from)) continue;
     doc.paths[id] = importedPath(id, "road", [!wet(edge) || wet(p) ? edge : p, endpoint], 5);
   }
   site.fixedPaths = Object.values(doc.paths).map(p => structuredClone(p));

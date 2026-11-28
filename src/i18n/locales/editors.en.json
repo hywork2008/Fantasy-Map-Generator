@@ -288,6 +288,7 @@
           "generation-worker": "Could not run generation."
         },
         "diagnostics": {
+          "approach-bearing-unavailable": "No road comes in from this requested bearing: it heads out to sea, or would cross a river a second time or where no bridge can span it",
           "bridge-unavailable": "No legal automatic bridge at the candidate site",
           "branch-unreachable": "Optional road target is unreachable",
           "land-without-frontage": "Land retained without reachable road frontage",
@@ -569,6 +570,8 @@
         "river2Form": "River 2 form",
         "elevationPreset": "Elevation",
         "landform": "Landform",
+        "approachBearings": "Approach bearings",
+        "approachBearingsHint": "Compass bearings in degrees, clockwise from north, of the roads coming into the town, separated by commas (e.g. 0, 120, 240). Empty leaves them to the seed.",
         "noLandform": "None",
         "elevationRelief": "Relief scale",
         "walls": "City walls",

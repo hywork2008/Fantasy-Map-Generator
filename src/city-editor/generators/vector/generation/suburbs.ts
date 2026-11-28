@@ -1,11 +1,13 @@
 import type { OpusWorkhomeCulture } from "../../../../buildings/medieval/opusWorkhomeProfiles";
 import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
+import { growthRandom } from "../../../../utils/urbanMorphology";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
 import { type ApproachBand, type SuburbanLotContext, suburbanLotKept, suburbanProfile } from "../../suburbanLanduse";
+import { approachGrowthWeight, frontageSkewDegrees } from "../../urbanGrowth";
 import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
 import { gateOpening } from "../geometry/network";
@@ -78,13 +80,97 @@ export function vectorApproachBands(
   return { bands, walls, ring, closed: !!closed };
 }
 
+/** An approach band of an FMG burg with an urban-morphology profile, as the mesh editor grows it (`planUrbanGrowth`). */
+export interface VectorGrowthBand extends ApproachBand {
+  /** The approach's id in the mesh editor's growth plan, which seeds its rows. */
+  growthId: string;
+  /** Its share of the growth: the neighbouring towns' population, or the measured traffic (`approachGrowthSource`). */
+  weight: number;
+}
+
+/**
+ * The approaches along which an FMG burg with an urban-morphology profile grows beyond its wall (feature parity
+ * P9b), by the mesh editor's rules (`planUrbanGrowth`): each approach weighs its neighbouring towns' population and
+ * diplomacy, or with `approachGrowthSource: "traffic"` its share of the measured approach traffic, and a major
+ * approach (weight 0.55 and more) grows out 150-500 m past its glacis, a minor one 50-180 m. A sea route grows nothing.
+ * Undefined for a town without the profile, which keeps the land-use bands (`vectorApproachBands`).
+ */
+export function vectorGrowthBands(doc: VectorCityDocument, bands: ApproachBand[]): VectorGrowthBand[] | undefined {
+  const profile = doc.site?.descriptor?.urbanMorphology;
+  if (!profile) return undefined;
+  const roads = doc.site?.descriptor?.roads ?? [],
+    land = roads.filter(r => r.group !== "searoutes"),
+    populations = land
+      .flatMap(r => [...(r.nextBurgs ?? []), ...(r.nextBurg ? [r.nextBurg] : [])])
+      .map(b => Math.log1p(b.population ?? 0)),
+    byTraffic = doc.context.requestedSettings?.approachGrowthSource === "traffic",
+    maxTrafficShare = byTraffic ? Math.max(0, ...land.map(r => r.approachTraffic?.share ?? 0)) : undefined;
+  return bands.flatMap(band => {
+    const road = roads[descriptorRoadIndex(roads, band.groupId)];
+    if (road?.group === "searoutes") return [];
+    const { weight } = approachGrowthWeight(
+      road,
+      Math.max(...populations, 0),
+      Math.min(...populations, Infinity),
+      maxTrafficShare
+    );
+    if (!(weight > 0)) return [];
+    const major = weight >= 0.55;
+    return [
+      {
+        ...band,
+        length: major ? 150 + 350 * weight : 50 + 130 * weight,
+        growthId: road?.approachId ?? `${profile.seed}:${band.groupId}`,
+        weight
+      }
+    ];
+  });
+}
+
+/** The descriptor road an FMG road path or one of its branches was imported from (`vectorInputFromDescriptor`), or -1. */
+function descriptorRoadIndex(roads: readonly { routeId: number }[], pathId: string): number {
+  const [kind, route, index] = pathId.split(":");
+  if (kind !== "fmg-road" && kind !== "fmg-branch") return -1;
+  const i = Number(index);
+  return Number.isInteger(i) && String(roads[i]?.routeId) === route ? i : -1;
+}
+
+/** The mesh editor's growth row test (`shapeUrbanGrowthFabric`): a house beyond the wall stands on a grown approach,
+ * fronts it within 15°, and the rows thin out from 85% at the glacis to 30% at the approach's end, 35 m at a time. */
+function growthLotKept(polygon: Point[], bands: VectorGrowthBand[], wallDistance: (p: Point) => number): boolean {
+  const c = polygonCentroid(polygon),
+    near = bands
+      .map(band => ({ band, hit: nearestOnPolyline(c, band.points) }))
+      .sort((a, b) => a.hit.dist - b.hit.dist)[0];
+  if (!near || near.hit.dist > ROAD_FRONTAGE_METERS + RIBBON_HALF_METERS) return false;
+  const { band } = near,
+    s = alongLine(band.points, near.hit.segIndex, near.hit.t);
+  if (s < band.clearance || s > band.clearance + band.length) return false;
+  const area = Math.abs(regionArea({ outer: polygon, holes: [] }));
+  if (area > 220 || area < 20 || polygon.some(p => wallDistance(p) < band.clearance)) return false;
+  if (frontageSkewDegrees(polygon, band.points) > 15) return false;
+  const progress = Math.min(1, Math.max(0, (s - band.clearance) / band.length));
+  // The row number leads the draw's key: FNV-1a barely moves the high bits for a last character, so the mesh editor's
+  // `${id}:row:${n}` gives runs of neighbouring rows nearly the same draw, emptying or filling whole approaches.
+  return growthRandom(`row:${Math.floor(s / 35)}:${band.growthId}`) <= 0.85 - 0.55 * progress;
+}
+
+/** Distance along a line to the point `t` of the way along its segment `segIndex`. */
+function alongLine(line: Point[], segIndex: number, t: number): number {
+  let s = 0;
+  for (let i = 1; i <= segIndex; i++) s += distance(line[i], line[i - 1]);
+  const a = line[segIndex],
+    b = line[segIndex + 1];
+  return a && b ? s + distance(a, b) * t : s;
+}
+
 /**
  * The lot test for houses beyond the wall (P7a): the mesh editor's roadside ribbon (`suburbanLotKept`) for land
  * outside the curtain, the glacis only for the shanty and for residential outskirts (asked for by `residential`
  * when the town inside the wall and the ribbon cannot house everyone, as the mesh editor opens its residential
  * outskirts as suburbs). Inside the wall, or in an open town, every
- * lot keeps its house. A town of an FMG burg with an urban-morphology profile grows by the mesh editor's other
- * system (`shapeUrbanGrowthFabric`), not ported yet, and keeps every lot too.
+ * lot keeps its house. A town of an FMG burg with an urban-morphology profile grows by the mesh editor's growth rows
+ * instead (`vectorGrowthBands`, P9b).
  */
 export function vectorSuburbanLots(
   doc: VectorCityDocument,
@@ -93,16 +179,28 @@ export function vectorSuburbanLots(
    * `TANNERY_THINNING_METERS` (pre-acceptance U4). */
   stench: Point[][] = []
 ): (cellId: string, polygon: Point[], residential: boolean) => boolean {
-  if (doc.site?.descriptor?.urbanMorphology) return () => true;
   const { bands, walls } = vectorApproachBands(doc);
   const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if (!outer || !bands.length) return () => true;
   const ring = samplePath(outer).map(s => s.point),
-    ctx: SuburbanLotContext = {
-      bands,
-      wallDistance: p => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist)),
-      slack: 0
+    growth = vectorGrowthBands(doc, bands),
+    wallDistance = (p: Point) => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist));
+  if (growth)
+    return (cellId, polygon, residential) => {
+      if (pointInPolygon(polygonCentroid(polygon), ring)) return true;
+      // The shanty, and the houses the town needs beyond what its interior and the rows hold, keep only the glacis, as
+      // on any other town: no one is left unhoused.
+      if (residential || suburb(cellId)) {
+        const glacis = Math.min(...bands.map(b => b.clearance));
+        return !polygon.some(p => wallDistance(p) < glacis);
+      }
+      return growthLotKept(polygon, growth, wallDistance);
     };
+  const ctx: SuburbanLotContext = {
+    bands,
+    wallDistance,
+    slack: 0
+  };
   // A roadside plot fronts its road: the lanes behind the front row are yards and gardens, not more rows of houses
   // parallel to the road. Only the shanty and residential outskirts build back from the road.
   const fronts = (polygon: Point[]) =>
@@ -494,15 +592,19 @@ export function raiseVectorRibbonLand(
     downstream = downstreamOf(doc, ring),
     // The gate end of a road passing the tanners' bank (pre-acceptance U4): the stench keeps the houses away.
     nearTanneries = downstreamOf(doc, ring, TANNERY_NEIGHBOURHOOD_METERS);
-  const bands = vectorApproachBands(doc).bands.filter(b => b.profile !== "frontier");
+  // An FMG burg with an urban-morphology profile grows its approaches by the mesh editor's growth plan (P9b): their
+  // lengths and shares of the dwellings the interior cannot hold come from it.
+  const approach = vectorApproachBands(doc).bands,
+    growth = vectorGrowthBands(doc, approach),
+    bands: ApproachBand[] = growth ?? approach.filter(b => b.profile !== "frontier");
   const traffic = (id: string) => {
     const i = roads.findIndex((r, k) => id === `fmg-road:${r.routeId}:${k}`);
     return i >= 0 ? Math.max(0, roads[i].traffic ?? 0) : 0;
   };
+  const share = (b: ApproachBand) => (growth ? (b as VectorGrowthBand).weight : traffic(b.groupId) + 1);
   const takers = bands.filter(b => !downstream(b.points)),
     weights = takers.map(
-      b =>
-        (traffic(b.groupId) + 1) * (nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES)) ? TANNERY_RIBBON_WEIGHT : 1)
+      b => share(b) * (nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES)) ? TANNERY_RIBBON_WEIGHT : 1)
     ),
     total = weights.reduce((n, w) => n + w, 0);
   // The river below the town takes the works that foul the water; without such a strip they share the others.

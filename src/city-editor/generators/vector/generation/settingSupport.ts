@@ -56,10 +56,10 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   housingAreaScale: { state: "not-applicable", stage: "-" },
   forestSettings: { state: "partial", stage: "P7" },
   burialProfile: { state: "partial", stage: "P6" },
-  streets: { state: "missing", stage: "P9" },
-  approachGrowthSource: { state: "missing", stage: "P9" },
+  streets: { state: "equivalent", stage: "P9" },
+  approachGrowthSource: { state: "equivalent", stage: "P9" },
   approachCommerce: { state: "missing", stage: "P6" },
-  urbanCoreMode: { state: "missing", stage: "P9" },
+  urbanCoreMode: { state: "not-applicable", stage: "P9" },
   urbanNPatches: { state: "not-applicable", stage: "P9" },
   facilityLayout: { state: "partial", stage: "P6" },
   mode: { state: "missing", stage: "P9" }

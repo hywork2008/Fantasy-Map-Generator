@@ -52,6 +52,7 @@ import { raiseVectorGuilds } from "./guilds";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { raiseVectorInns } from "./inns";
+import { unavailableRoadBearings } from "./input";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { CIVIC_PLAZA_ID, raiseVectorPlazaMarket } from "./market";
@@ -1646,6 +1647,10 @@ function skeleton(
   for (const b of blocks)
     if (!b.reachable) diagnostics.push({ code: "land-without-frontage", entityId: b.id, severity: "warning" });
   timed("land-blocks");
+  // A requested approach bearing no road of the town comes in from (out to sea, across a meander twice, or ended at a
+  // river no bridge could span) is reported.
+  for (const bearing of unavailableRoadBearings(doc))
+    diagnostics.push({ code: "approach-bearing-unavailable", entityId: `bearing:${bearing}`, severity: "warning" });
   const owned = Object.values(doc.paths).filter(p => !before.has(p.id));
   doc.revision++;
   doc.generation = {
