@@ -225,3 +225,69 @@ describe("the port quarter of an FMG port whose water lies beyond its land (feat
     expect(validateVectorHarbor(doc)).toEqual([]);
   });
 });
+
+describe("harbour types, warehouses and the closed sea wall (feature parity P9g-2)", () => {
+  it("lays a port's quays before its closed sea wall, reached through a water gate", () => {
+    const seed = "w1",
+      settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };
+    settings.config = {
+      ...settings.config,
+      coast: "straight",
+      rivers: [],
+      features: { ...settings.config.features, port: true, walls: true },
+      wall: { ...settings.config.wall, coast: "seaWall" }
+    };
+    const wall = vectorWallChoice(settings, seed, "lateMedieval");
+    expect(wall.wallCoast).toBeUndefined();
+    const doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...wall
+    }).document;
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(validateVectorHarbor(doc)).toEqual([]);
+    // The wall stays closed; a road goes out to the quays through a gate in it.
+    expect(pathIsClosed(doc.paths["auto-wall"])).toBe(true);
+    const harborRoads = Object.keys(doc.paths).filter(id => id.startsWith("harbor-road:"));
+    expect(harborRoads.length).toBeGreaterThan(0);
+    expect(
+      Object.values(doc.connections.gates).some(g =>
+        doc.connections.nodes[g.nodeId].anchors.some(a => harborRoads.includes(a.pathId))
+      )
+    ).toBe(true);
+  });
+
+  it("raises the port's warehouses on the quays by its economy's port profile", () => {
+    const d = JSON.parse(
+      readFileSync(resolve(__dirname, "../../../data/fixtures/obern-20261027.json"), "utf8")
+    ).descriptor;
+    d.economy.portWarehouse = { ...d.economy.portWarehouse, layout: "quayRow", floorAreaM2: 3000, queuedSlots: 400 };
+    const settings = {
+        ...defaultGenerationSettings(),
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population),
+        historicalPeriod: d.historicalPeriod ?? ("ageOfExploration" as const)
+      },
+      cityFrame = {
+        extentMeters: d.frame.extentMeters,
+        cityRadiusMeters: d.frame.cityRadiusMeters,
+        blockSizeMeters: 50
+      },
+      doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed: "p", frame: cityFrame, lotOccupancy: 1 }), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "p",
+        ...vectorWallChoice(settings, "p", settings.historicalPeriod, cityFrame.extentMeters)
+      }).document,
+      stores = doc.environment?.commerce?.warehouses ?? [];
+    expect(stores.length).toBeGreaterThan(0);
+    expect(stores.every(w => w.layout === "quayRow" && w.ridge)).toBe(true);
+    // Clear of the harbour's quays and yards.
+    const quays = doc.environment!.harbor!.spaces.map(s => s.polygon);
+    for (const w of stores)
+      expect(
+        regionArea(
+          regionBoolean([{ outer: w.footprint, holes: [] }], quays, "intersection")[0] ?? { outer: [], holes: [] }
+        )
+      ).toBeLessThan(1);
+  });
+});

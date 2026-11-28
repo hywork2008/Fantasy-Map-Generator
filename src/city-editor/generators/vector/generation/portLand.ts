@@ -1,8 +1,8 @@
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
-import { pointInPolygon, polygonArea, segmentsIntersect } from "../../geom";
-import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
+import { pointInPolygon, polygonArea, segmentSegmentHit, segmentsIntersect } from "../../geom";
+import { createVectorGate, joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
 import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
@@ -17,7 +17,7 @@ import { openTownRing, wallBerm } from "./suburbs";
 /** A port water this far from the town's centre is not its harbour's. */
 const PORT_REACH_METERS = 900;
 /** The quayside land along the shore: its length and its depth inland (a harbour shore's land is 40 m deep). */
-const QUAYSIDE = { halfAlong: 70, depth: 48 } as const;
+const QUAYSIDE = { halfAlong: 70, depth: 48, roadEnd: 22 } as const;
 /** Half the width of the land either side of the harbour road. */
 const HARBOR_LANE_HALF_METERS = 14;
 /** A road this close to the quayside's back already serves it. */
@@ -26,7 +26,11 @@ const HARBOR_ROAD_MIN_METERS = 20;
 const HARBOR_ROAD_HALF_METERS = 2.5;
 /** A walled town's port land keeps off its wall by a glacis; an open town's by a seam (P9e-1). */
 const WALL_GLACIS_METERS = 25;
+/** A quayside keeps this far off a wall it lies under (a port's sea wall). */
+const QUAYSIDE_WALL_METERS = 4;
 const OPEN_SEAM_METERS = 2;
+/** The passage of a water gate through a sea wall to the quays. */
+const WATER_GATE_METERS = 5;
 
 const ring = (outer: Point[]): VectorPolygon => ({
   outer: polygonArea(outer) < 0 ? [...outer].reverse() : outer,
@@ -44,6 +48,14 @@ const ring = (outer: Point[]): VectorPolygon => ({
  * there is nothing to add.
  */
 export function raiseVectorPortLand(doc: VectorCityDocument): { document: VectorCityDocument; reachMeters?: number } {
+  try {
+    return raise(doc);
+  } catch {
+    // A polygon operation that fails on the shore leaves the town without its port quarter, not without a skeleton.
+    return { document: doc };
+  }
+}
+function raise(doc: VectorCityDocument): { document: VectorCityDocument; reachMeters?: number } {
   const site = doc.site,
     bodies = site && vectorHarborWater(doc);
   if (!site || !bodies?.length) return { document: doc };
@@ -62,8 +74,9 @@ export function raiseVectorPortLand(doc: VectorCityDocument): { document: Vector
       site.descriptor?.frame.cityRadiusMeters ?? 0
     );
   if (!town) return { document: doc };
-  const next = structuredClone(doc),
-    strips: VectorPolygon[] = [];
+  let next = structuredClone(doc);
+  const quaysides: VectorPolygon[] = [],
+    lanes: VectorPolygon[] = [];
   let farthest = 0;
   bodies.forEach(({ polygon, river }, k) => {
     if (!served(river)) return;
@@ -107,7 +120,7 @@ export function raiseVectorPortLand(doc: VectorCityDocument): { document: Vector
         at(-QUAYSIDE.halfAlong, QUAYSIDE.depth)
       ]),
       // The road ends behind the quays, a street their cart paths reach.
-      end = at(0, QUAYSIDE.depth);
+      end = at(0, QUAYSIDE.roadEnd);
     // The harbour road: from the nearest point of a road to the quayside (a walled town's from outside its wall),
     // crossing no wall. An open town's street may lead it straight out of the town.
     const outside = (p: Point) => !wall || !pointInPolygon(p, town),
@@ -117,15 +130,73 @@ export function raiseVectorPortLand(doc: VectorCityDocument): { document: Vector
         .filter(s => outside(s.point) && !containsRegion(water, s.point))
         .map(s => ({ ...s, d: Math.hypot(s.point[0] - end[0], s.point[1] - end[1]) }))
         .sort((a, b) => a.d - b.d)[0];
-    if (!start) return;
     // A road already reaches the quayside: the land alone.
-    if (start.d < HARBOR_ROAD_MIN_METERS) {
-      strips.push(quayside);
+    if (start && start.d < HARBOR_ROAD_MIN_METERS) {
+      quaysides.push(quayside);
       farthest = Math.max(farthest, best + QUAYSIDE.halfAlong);
       return;
     }
-    const crosses = walls.some(line => line.slice(1).some((b, i) => segmentsIntersect(start.point, end, line[i], b)));
-    if (crosses) return;
+    const crosses = (a: Point, b: Point) =>
+        walls.filter(line => line.slice(1).some((q, i) => segmentsIntersect(a, b, line[i], q))).length,
+      // Else a walled town's street goes out through a water gate in its wall, on the line to the quay.
+      gate =
+        wall && (!start || crosses(start.point, end))
+          ? (() => {
+              const reserved = [...featureReservations(next), ...Object.values(next.placements).map(p => p.site)],
+                wallSamples = samplePath(wall!),
+                line = wallSamples.map(q => q.point),
+                candidates = Object.values(next.paths)
+                  .filter(p => p.role === "road")
+                  .flatMap(p => densified(samplePath(p).map(s => s.point)).map(point => ({ path: p, point })))
+                  .filter(s => pointInPolygon(s.point, town))
+                  .map(s => ({ ...s, d: Math.hypot(s.point[0] - end[0], s.point[1] - end[1]) }))
+                  .sort((a, b) => a.d - b.d)
+                  .slice(0, 60);
+              // The nearest street whose way out crosses the wall once and nothing reserved.
+              for (const inner of candidates) {
+                if (crosses(inner.point, end) !== 1) continue;
+                const probe = {
+                  id: "probe",
+                  role: "road" as const,
+                  revision: 0,
+                  origin: "automatic" as const,
+                  editPolicy: "editable" as const,
+                  source: curveSource([inner.point, end], "polyline", false),
+                  width: { leftMeters: HARBOR_ROAD_HALF_METERS, rightMeters: HARBOR_ROAD_HALF_METERS, stations: [] }
+                };
+                if (regionsOverlap([pathSurface(probe)], reserved, 1e-3)) continue;
+                for (let i = 1; i <= line.length; i++) {
+                  const a = line[i - 1],
+                    b = line[i % line.length],
+                    hit = segmentSegmentHit(inner.point, end, a, b);
+                  if (!hit) continue;
+                  // The wall's own anchor at the crossing, between its samples, and how square the road meets it.
+                  const sa = wallSamples[i - 1],
+                    sb = wallSamples[i % line.length],
+                    seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+                    k = Math.hypot(hit.point[0] - a[0], hit.point[1] - a[1]) / seg,
+                    anchor =
+                      sa.anchor.segmentId === sb.anchor.segmentId && i < line.length
+                        ? { ...sa.anchor, t: sa.anchor.t + (sb.anchor.t - sa.anchor.t) * k }
+                        : k < 0.5
+                          ? sa.anchor
+                          : sb.anchor,
+                    road = Math.hypot(end[0] - inner.point[0], end[1] - inner.point[1]) || 1,
+                    cross = Math.abs(
+                      ((b[0] - a[0]) / seg) * ((end[1] - inner.point[1]) / road) -
+                        ((b[1] - a[1]) / seg) * ((end[0] - inner.point[0]) / road)
+                    );
+                  if (cross < 0.5) continue;
+                  return { ...inner, crossing: hit.point, anchor, cross };
+                }
+              }
+              return undefined;
+            })()
+          : undefined,
+      from = gate ?? start;
+    if (!from || (!gate && crosses(from.point, end))) return;
+    const points = gate ? [gate.point, gate.crossing, end] : [from.point, end];
+    if (points.slice(1).some((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]) < 2)) return;
     const id = `harbor-road:${k}`,
       road = {
         id,
@@ -133,42 +204,77 @@ export function raiseVectorPortLand(doc: VectorCityDocument): { document: Vector
         revision: 0,
         origin: "automatic" as const,
         editPolicy: "editable" as const,
-        source: curveSource([start.point, end], "polyline", false),
+        source: curveSource(points, "polyline", false),
         width: { leftMeters: HARBOR_ROAD_HALF_METERS, rightMeters: HARBOR_ROAD_HALF_METERS, stations: [] }
       };
     const surface = pathSurface(road);
     // The road keeps off the water but where it meets the quay, and off reserved ground.
     if (regionsOverlap([surface], featureReservations(next), 1e-3)) return;
     if (
+      gate &&
+      regionsOverlap(
+        [surface],
+        Object.values(next.placements).map(p => p.site),
+        1e-3
+      )
+    )
+      return;
+    if (
       regionBoolean([surface], water, "intersection").reduce((n, r) => n + regionArea(r), 0) >
       HARBOR_ROAD_HALF_METERS * 2 * 2
     )
       return;
-    const l = Math.hypot(end[0] - start.point[0], end[1] - start.point[1]),
-      v: Point = [(end[1] - start.point[1]) / l, -(end[0] - start.point[0]) / l],
+    const out = gate ? gate.crossing : from.point,
+      l = Math.hypot(end[0] - out[0], end[1] - out[1]),
+      v: Point = [(end[1] - out[1]) / l, -(end[0] - out[0]) / l],
       lane = ring([
-        [start.point[0] + v[0] * HARBOR_LANE_HALF_METERS, start.point[1] + v[1] * HARBOR_LANE_HALF_METERS],
+        [out[0] + v[0] * HARBOR_LANE_HALF_METERS, out[1] + v[1] * HARBOR_LANE_HALF_METERS],
         [end[0] + v[0] * HARBOR_LANE_HALF_METERS, end[1] + v[1] * HARBOR_LANE_HALF_METERS],
         [end[0] - v[0] * HARBOR_LANE_HALF_METERS, end[1] - v[1] * HARBOR_LANE_HALF_METERS],
-        [start.point[0] - v[0] * HARBOR_LANE_HALF_METERS, start.point[1] - v[1] * HARBOR_LANE_HALF_METERS]
+        [out[0] - v[0] * HARBOR_LANE_HALF_METERS, out[1] - v[1] * HARBOR_LANE_HALF_METERS]
       ]);
+    const before = gate ? structuredClone(next) : next;
     next.paths[id] = road;
     joinVectorGenerationAnchors(next, [
-      nearestRoadAnchor(start.path, start.point),
+      nearestRoadAnchor(from.path, from.point),
       { pathId: id, segmentId: "segment:0", t: 0 }
     ]);
-    strips.push(quayside, lane);
+    if (gate)
+      try {
+        next = createVectorGate(
+          next,
+          { ...gate.anchor, pathId: wall!.id },
+          { pathId: id, segmentId: "segment:0", t: 1 },
+          Math.max(WATER_GATE_METERS, (HARBOR_ROAD_HALF_METERS * 2) / gate.cross + 0.5),
+          "passage"
+        );
+      } catch {
+        next = before;
+        return;
+      }
+    quaysides.push(quayside);
+    lanes.push(lane);
     farthest = Math.max(farthest, best + QUAYSIDE.halfAlong);
   });
-  if (!strips.length) return { document: doc };
+  if (!quaysides.length) return { document: doc };
   const own = site.edge ?? site.domain,
-    keepOff = wall
-      ? [{ outer: town, holes: [] }, ...wallBerm(town, WALL_GLACIS_METERS)]
-      : own.flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]),
+    keepOff = (berm: number) =>
+      wall
+        ? [{ outer: town, holes: [] }, ...wallBerm(town, berm)]
+        : own.flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]),
+    cut = (pieces: VectorPolygon[], berm: number) =>
+      pieces.length
+        ? regionBoolean(
+            regionBoolean(pieces, [], "union"),
+            [...water, ...featureReservations(next), ...keepOff(berm)],
+            "difference"
+          )
+        : [],
+    // A quayside under a sea wall keeps only off the wall itself; the lane to it keeps the glacis.
     added = regionBoolean(
-      regionBoolean(strips, [], "union"),
-      [...water, ...featureReservations(next), ...keepOff],
-      "difference"
+      [...cut(quaysides, QUAYSIDE_WALL_METERS), ...cut(lanes, WALL_GLACIS_METERS)],
+      [],
+      "union"
     ).filter(r => regionArea(r) > 200);
   if (!added.length) return { document: doc };
   const domain = regionBoolean(site.domain, added, "union");

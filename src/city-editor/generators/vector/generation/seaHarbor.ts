@@ -1,4 +1,5 @@
 import { SHIP_DIMENSIONS } from "../../../data/ships";
+import type { HarborPreset } from "../../../types/document";
 import type { Point } from "../../../types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
@@ -291,10 +292,50 @@ function raise(
         true
       );
   let field: HarborWaterField | undefined;
+  // A port with a merchants' compound, a storehouse or docks has the wide quays of a warehouse port, as in the mesh
+  // editor (port-freight-queue-and-warehouses.md §6.2); the cargo its warehouses cannot hold waits on the yards.
+  const warehouse = site.descriptor?.economy?.portWarehouse,
+    preset: HarborPreset =
+      warehouse?.layout === "compound" || warehouse?.layout === "stateStore" || warehouse?.layout === "dock"
+        ? "warehouse"
+        : "dense",
+    // A river port's quay runs along the whole bank of its land, not only where it berths (the mesh editor's bank
+    // spaces, P9g-2): a 12 m strip 6 m in from each stretch of its river's bank beside the land.
+    // On natural relief each quay lies level at its own height; a bank strip joining them would step between them.
+    bankSpacesOf = (shores: HarborShore[]) =>
+      doc.environment?.relief
+        ? []
+        : shores
+            .filter(s => s.riverId)
+            .flatMap(shore => {
+              const piece = lands.get(shore.landId),
+                body = bodies.find(b => b.river === shore.riverId);
+              if (!piece || !body) return [];
+              const outline = body.polygon.outer;
+              return outline.flatMap((a, i) => {
+                const b = outline[(i + 1) % outline.length],
+                  length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                if (length < 1) return [];
+                const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                let inward: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+                if (pointInPolygon([mid[0] + inward[0], mid[1] + inward[1]], outline))
+                  inward = [-inward[0], -inward[1]];
+                // Only the bank beside this shore's land.
+                if (![a, mid, b].some(p => pointInPolygon([p[0] + inward[0] * 3, p[1] + inward[1] * 3], piece)))
+                  return [];
+                const shift = (p: Point): Point => [p[0] + inward[0] * 6, p[1] + inward[1] * 6];
+                return [
+                  {
+                    shore: { ...shore, id: `${shore.id}:bank:${i}`, a, b, inward, length, depth: 1 },
+                    polygon: corridor(shift(a), shift(b), 12)
+                  }
+                ];
+              });
+            });
   const planOn = (shores: HarborShore[]) => {
     const plan = planHarborOnShores({
       shores,
-      bankSpaces: [],
+      bankSpaces: bankSpacesOf(shores),
       streets,
       throughStreets: streets,
       barriers: blocked.flatMap(solidParts),
@@ -318,7 +359,7 @@ function raise(
         return !!polygon && pointInPolygon(root, polygon) && onLand(root);
       },
       connectable: p => onLand(p) && !containsRegion(blocked, p),
-      preset: () => "dense",
+      preset: () => preset,
       flatSite: () => true,
       waterBelowQuay: WATER_BELOW_QUAY_METERS,
       // Sea-going ships unload at a crane on the sea, not on the river.
@@ -326,7 +367,8 @@ function raise(
       waterField: () => (field ??= waterField()),
       // Touching quays are one quayside, a street in itself: one cart path links it to the town's streets, so no
       // row of parallel paths runs inland from each quay (every shore here has its own land).
-      sharedQuayAccess: true
+      sharedQuayAccess: true,
+      ...(warehouse ? { warehouse } : {})
     });
 
     // The quay paths that end on a street are the harbour's accesses.

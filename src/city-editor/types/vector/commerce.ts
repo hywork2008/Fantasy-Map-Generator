@@ -14,6 +14,25 @@ export interface VectorCommerceYard {
   polygon: Point[];
 }
 
+/** A port warehouse of the FMG economy's port profile on the quays (port-freight-queue-and-warehouses.md §6, P9g-2):
+ * a gabled row, a merchants' compound, a storehouse (on a cut led in from the water) or a dock warehouse. */
+export interface VectorQuayWarehouse {
+  id: Id;
+  layout: "quayRow" | "compound" | "stateStore" | "dock";
+  name: string;
+  footprint: Point[];
+  ridge?: [Point, Point];
+  court?: Point[];
+  cut?: Point[];
+  areaM2: number;
+  storeys: number;
+  mainGoods: string[];
+  queuedSlots: number;
+  year: number;
+}
+
 export interface VectorCommerceWorks {
   yards: VectorCommerceYard[];
+  /** The port's warehouses on its quays (P9g-2). */
+  warehouses?: VectorQuayWarehouse[];
 }

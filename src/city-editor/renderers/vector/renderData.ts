@@ -1414,6 +1414,7 @@ export function vectorRenderData(
     for (const hall of doc.environment?.guilds?.halls ?? []) addFacilityFootprint(hall.id, hall.footprint);
     for (const yard of doc.environment?.guilds?.yards ?? []) addFacilityFootprint(yard.id, yard.polygon);
     for (const yard of doc.environment?.commerce?.yards ?? []) addFacilityFootprint(yard.id, yard.polygon);
+    for (const store of doc.environment?.commerce?.warehouses ?? []) addFacilityFootprint(store.id, store.footprint);
     for (const item of doc.environment?.landmarks?.gallows ?? []) {
       const r = item.moundRadius;
       addFacilityFootprint(item.id, [
@@ -1824,7 +1825,8 @@ export function vectorRenderData(
         gateInns: doc.environment?.inns ?? [],
         guildHalls: doc.environment?.guilds?.halls ?? [],
         guildYards: doc.environment?.guilds?.yards ?? [],
-        storageYards: (doc.environment?.commerce?.yards ?? []).map(y => ({ ...y, mainGoods: [], waterborne: false }))
+        storageYards: (doc.environment?.commerce?.yards ?? []).map(y => ({ ...y, mainGoods: [], waterborne: false })),
+        quayWarehouses: doc.environment?.commerce?.warehouses ?? []
       },
       arid:
         normalizeBuildingAppearanceContext({

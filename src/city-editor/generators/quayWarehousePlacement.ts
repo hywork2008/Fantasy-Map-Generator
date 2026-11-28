@@ -2,7 +2,7 @@ import { historicalPeriodIndex } from "../../types/historicalPeriod";
 import type { PortWarehouseLayout, SitePortWarehouse, SiteStorageYard } from "../types/contracts/burgSiteEconomy";
 import type { HistoricalPeriod, Id, Point } from "../types/document";
 import { polygonArea } from "./geom";
-import type { GuildSiteView } from "./guildFacilityPlacement";
+import type { GuildWorksSite } from "./guildFacilityPlacement";
 import { facePoints } from "./mesh";
 
 /**
@@ -34,8 +34,10 @@ export interface QuayWarehouse {
   year: number;
 }
 
-export interface QuaySiteView extends GuildSiteView {
+export interface QuaySiteView extends GuildWorksSite {
   wardsUnder(polygon: Point[]): Set<string>;
+  /** Land pieces a warehouse may stand on; the mesh editor's land cells when absent (meshless, P9g-2). */
+  quaySpots?(): Point[][];
 }
 
 const NAMES: Record<QuayWarehouseLayout, string> = {
@@ -142,7 +144,7 @@ function bounds(points: Point[], grow: number): Point[] {
 }
 
 /** Direction and distance to the nearest water within reach, probing a ring of rays. */
-function shoreFrom(site: GuildSiteView, centre: Point): { normal: Point; dist: number } | null {
+function shoreFrom(site: GuildWorksSite, centre: Point): { normal: Point; dist: number } | null {
   let best: { normal: Point; dist: number } | null = null;
   for (let k = 0; k < PROBE_DIRECTIONS; k++) {
     const angle = (k / PROBE_DIRECTIONS) * Math.PI * 2;
@@ -165,10 +167,15 @@ interface Spot {
 
 function spots(site: QuaySiteView): Spot[] {
   const found: Spot[] = [];
-  for (const face of Object.values(site.document.mesh.faces)) {
-    const props = face.properties;
-    if (props.water !== "land" || BLOCKED_WARDS.has(props.ward ?? "")) continue;
-    const polygon = facePoints(site.document.mesh, face);
+  const document = site.document,
+    pieces =
+      site.quaySpots?.() ??
+      (document
+        ? Object.values(document.mesh.faces)
+            .filter(face => face.properties.water === "land" && !BLOCKED_WARDS.has(face.properties.ward ?? ""))
+            .map(face => facePoints(document.mesh, face))
+        : []);
+  for (const polygon of pieces) {
     if (polygon.length < 3) continue;
     // Cheap test first: is any water within reach of the face at all?
     if (!site.hitsWater(bounds(polygon, SHORE_REACH), 0)) continue;
@@ -229,6 +236,29 @@ function facesWater(
 }
 
 /**
+ * The ground the profile asks for and one warehouse's size along the shore and back from it; null when the port keeps
+ * its goods in merchants' houses or asks for less than half a warehouse.
+ */
+export function quayWarehouseSizes(
+  warehouse: SitePortWarehouse,
+  period: HistoricalPeriod,
+  townAreaM2: number
+): { target: number; along: number; depth: number } | null {
+  if (warehouse.layout === "merchantHouses") return null;
+  const target = quayWarehouseGroundArea(warehouse, period, townAreaM2),
+    piece = PIECE[warehouse.layout];
+  let along = piece.along,
+    depth = piece.depth;
+  if (warehouse.layout === "compound") {
+    // One court sized to the profile, within the Steelyard's order of size.
+    const area = Math.min(target, piece.along * piece.depth);
+    along = Math.sqrt(area * 1.4);
+    depth = area / along;
+  }
+  return target >= Math.min(along * depth, piece.along * piece.depth) * 0.5 ? { target, along, depth } : null;
+}
+
+/**
  * Lays the port's warehouses along the shore, nearest the water and the town first. A quay row is
  * gabled to the water; storehouses and dock warehouses run along it; a compound is one walled
  * court on the water. Stops when the profile's ground area is placed or the shore runs out.
@@ -240,19 +270,12 @@ export function placeQuayWarehouses(
   year: number
 ): QuayWarehouse[] {
   if (!warehouse || warehouse.layout === "merchantHouses" || site.town.length < 3) return [];
+  const sized = quayWarehouseSizes(warehouse, period, Math.abs(polygonArea(site.town)));
+  if (!sized) return [];
   const layout = warehouse.layout;
-  const target = quayWarehouseGroundArea(warehouse, period, Math.abs(polygonArea(site.town)));
+  const { target, along, depth } = sized;
   const piece = PIECE[layout];
   const storeys = quayWarehouseStoreys(period);
-  let along = piece.along;
-  let depth = piece.depth;
-  if (layout === "compound") {
-    // One court sized to the profile, within the Steelyard's order of size.
-    const area = Math.min(target, piece.along * piece.depth);
-    along = Math.sqrt(area * 1.4);
-    depth = area / along;
-  }
-  if (!(target >= Math.min(along * depth, piece.along * piece.depth) * 0.5)) return [];
   const maxPieces = layout === "compound" ? 1 : MAX_PIECES;
 
   const placed: QuayWarehouse[] = [];

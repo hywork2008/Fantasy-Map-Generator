@@ -67,6 +67,7 @@ import {
 } from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
 import { raiseVectorPortLand } from "./portLand";
+import { raiseVectorQuayWarehouses } from "./quayWarehouses";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
@@ -86,6 +87,9 @@ const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
 /** Side street width relative to a main street (5 m to 3 m by default). */
 const MINOR_STREET_WIDTH_RATIO = 0.6;
 /** Where a ring touches itself: a vertex on a non-adjacent edge (a pinch the validator rejects). */
+/** How far a port's closed sea wall keeps off the sea: the quayside's land before it (P9g-2). */
+const SEA_WALL_QUAYSIDE_METERS = 50;
+
 function contourFaults(ring: Point[]): Point[] {
   if (simpleContour(ring, true)) return [];
   const n = ring.length,
@@ -897,8 +901,10 @@ function skeleton(
     });
     // Standing water (sea, lake) the wall must keep off: as the mesh editor's `placeRing`, the outline is pulled in
     // ray by ray to stay clear of it, and straight sides survive where the water does not reach them (P5a).
+    // A port's closed sea wall stands back a quayside's depth, the harbour on the shore before it (P9g-2), as the
+    // mesh editor's harbour wards lie outside the wall on the shore cells.
     const seaRings = doc.site!.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
-      seaClearance = 6;
+      seaClearance = settings.port && seaWater && !openCoast && vectorPortWater(doc)() ? SEA_WALL_QUAYSIDE_METERS : 6;
     const clearOfSea = (ring: Point[]): Point[] => {
       if (!seaRings.length) return ring;
       const wet = (p: Point) =>
@@ -1618,6 +1624,11 @@ function skeleton(
         doc = before;
         diagnostics.push({ code: "harbor-market-unplaced", entityId: HARBOR_MARKET_ID, severity: "warning" });
       }
+      // The port's warehouses on its quays, by its economy's port profile (P9g-2).
+      const stored = raiseVectorQuayWarehouses(doc, deriveVectorBlocks(doc));
+      doc = stored.document;
+      if (stored.wanted && !stored.placed)
+        diagnostics.push({ code: "warehouse-unplaced", entityId: GENERATED_HARBOR_ID, severity: "warning" });
     }
   }
   timed("connections-and-validation/harbor");
