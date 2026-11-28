@@ -1,12 +1,12 @@
 import type { Point } from "../../types/primitives";
-import type { TerrainFeature } from "../../types/terrain";
+import type { TerrainFeature, TerrainRiverCorridor } from "../../types/terrain";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorPolygon } from "../../types/vector/generation";
 import { landingPlatforms, steppedFlights } from "../freeform/wayTerrain";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../geom";
 import { gradeRoads } from "../roadGrading";
 import { fieldFromParts } from "../terrainField/conform";
-import { corridorWaterAt } from "../terrainField/corridor";
+import { corridorStation, corridorWaterAt } from "../terrainField/corridor";
 import { sampleField } from "../terrainField/sample";
 import { evaluateTerrainFeatures, resolveTerrainFeatures } from "../terrainModel";
 import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, type StandingWater, vectorCoast } from "./coast";
@@ -45,15 +45,104 @@ function standingWater(doc: VectorCityDocument, naturalAt: (p: Point) => number)
     }));
   if (!bodies.length) return undefined;
   const harbor = doc.environment?.harbor,
-    onStanding =
-      harbor?.navigation.depths.some(d =>
-        bodies.some(b => b.polygons.some(g => d.polygon.outer.some(v => pointInPolygon(v, g.outer))))
-      ) ?? false;
-  return vectorCoast(
-    bodies,
-    onStanding ? [...harbor!.spaces.map(s => s.polygon), ...harbor!.piers.map(p => p.polygon)] : []
-  );
+    on = harbor
+      ? bodies.findIndex(b =>
+          harbor.navigation.depths.some(d =>
+            b.polygons.some(g => d.polygon.outer.some(v => pointInPolygon(v, g.outer)))
+          )
+        )
+      : -1,
+    pads = on >= 0 ? harborPads(doc) : [];
+  return {
+    // Quays and yards are ground; a pier is a deck on piles over the water.
+    coast: vectorCoast(
+      bodies,
+      pads.filter(p => p.ground).map(p => p.polygon)
+    ),
+    // The harbour's quays stand at its shore's level.
+    quays: pads.map(p => ({ ...p, level: bodies[on].level + SHORE_FREEBOARD_METERS }))
+  };
 }
+interface HarborPad {
+  polygon: VectorPolygon;
+  /** A quay or yard is level ground; a pier is a deck over the water. */
+  ground: boolean;
+}
+/** A harbour's quays, yards and piers, level at the water's edge (§5.6). */
+const harborPads = (doc: VectorCityDocument): HarborPad[] => {
+  const harbor = doc.environment?.harbor;
+  return harbor
+    ? [
+        ...harbor.spaces.map(s => ({ polygon: s.polygon, ground: true })),
+        ...harbor.piers.map(p => ({ polygon: p.polygon, ground: false }))
+      ]
+    : [];
+};
+/** A quay touching another (a yard behind it) is one level ground with it: pads within this of each other. */
+const QUAY_TOUCH_METERS = 1;
+/** Touching quays share a level while the river beside them falls no more than this. */
+const QUAY_GROUP_FALL_METERS = 1;
+/**
+ * A river harbour's quays on natural relief (§5.6): level, a shore's height over the highest of the river's water beside
+ * them. Quays that touch share one level, so a quay and the yard behind it are one floor, unless the river falls
+ * steeply past them.
+ */
+function riverQuays(pads: readonly HarborPad[], rivers: readonly TerrainRiverCorridor[]) {
+  const polygons = pads.map(p => p.polygon);
+  const levelNear = (p: Point) => {
+    let best: { distance: number; level: number } | undefined;
+    for (const corridor of rivers) {
+      const station = corridorStation(corridor, p);
+      if (station && (!best || station.distance < best.distance))
+        best = { distance: station.distance, level: station.bed + station.depth };
+    }
+    return best?.level;
+  };
+  // Each pad's water, lowest and highest along its outline.
+  const waters = polygons.map(g => {
+    const near = g.outer.map(levelNear).filter((l): l is number => l !== undefined);
+    return near.length ? { low: Math.min(...near), high: Math.max(...near) } : undefined;
+  });
+  const group = polygons.map((_, i) => i),
+    span = polygons.map((_, i) => waters[i]),
+    root = (i: number): number => {
+      while (group[i] !== i) i = group[i];
+      return i;
+    };
+  const near = (a: VectorPolygon, b: VectorPolygon) =>
+    a.outer.some(
+      p =>
+        pointInPolygon(p, b.outer) ||
+        b.outer.some((q, j) => segmentDistance(p, q, b.outer[(j + 1) % b.outer.length]) <= QUAY_TOUCH_METERS)
+    );
+  const touch = (a: VectorPolygon, b: VectorPolygon) => near(a, b) || near(b, a);
+  // Touching pads join while the water beside them all falls no more than QUAY_GROUP_FALL_METERS: on a steeper river
+  // each keeps its own level.
+  for (let i = 0; i < polygons.length; i++)
+    for (let j = i + 1; j < polygons.length; j++) {
+      const a = root(i),
+        b = root(j),
+        x = span[a],
+        y = span[b];
+      if (a === b || !x || !y || !touch(polygons[i], polygons[j])) continue;
+      const low = Math.min(x.low, y.low),
+        high = Math.max(x.high, y.high);
+      if (high - low > QUAY_GROUP_FALL_METERS) continue;
+      group[b] = a;
+      span[a] = { low, high };
+    }
+  return pads.flatMap((pad, i) => {
+    const water = span[root(i)];
+    return water && waters[i] ? [{ ...pad, level: water.high + SHORE_FREEBOARD_METERS }] : [];
+  });
+}
+const segmentDistance = (p: Point, a: Point, b: Point) => {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    lengthSq = dx * dx + dy * dy,
+    t = lengthSq ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq)) : 0;
+  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+};
 /** The lowest natural ground on a water's shore within the map, sampled every 8 m. */
 function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalAt: (p: Point) => number) {
   const half = doc.frame.extentMeters / 2,
@@ -126,7 +215,8 @@ function buildTerrain(doc: VectorCityDocument) {
   const reliefAt = relief ? reliefHeightFunction(relief) : undefined;
   const reliefBase = (p: Point) => (reliefAt ? reliefAt(p) : field ? sampleField(field, p) : 0);
   // The sea and lakes lie level on natural relief, the land coming down to them (P8i-2).
-  const coast = reliefAt && !source ? standingWater(doc, reliefAt) : undefined;
+  const standing = reliefAt && !source ? standingWater(doc, reliefAt) : undefined,
+    coast = standing?.coast;
   const baseAt = coast ? (p: Point) => coast.shape(p, reliefBase(p)) : reliefBase;
   const rivers =
     source || relief
@@ -181,8 +271,22 @@ function buildTerrain(doc: VectorCityDocument) {
             };
           })
       : [];
+  // A river harbour's quays are level ground beside the water, as the sea's are on its shore (§5.6, P8i-3).
+  const quays = standing?.quays ?? (relief && !source && rivers.length ? riverQuays(harborPads(doc), rivers) : []);
   const features: TerrainFeature[] = [
     ...rivers,
+    ...(standing
+      ? []
+      : quays
+          .filter(q => q.ground)
+          .map((q, i) => ({
+            kind: "platform" as const,
+            id: `terrain:quay:${i}`,
+            role: "pad" as const,
+            summit: { kind: "polygon" as const, points: q.polygon.outer },
+            levelMeters: q.level,
+            edge: { kind: "wall" as const }
+          }))),
     ...landingPlatforms(source?.ways ?? [], baseAt),
     ...(source?.plots ?? []).map(p => ({
       kind: "platform" as const,
@@ -359,6 +463,15 @@ function buildTerrain(doc: VectorCityDocument) {
       { point: b.from, level: b.top - 0.06, widthMeters: b.width * 2 },
       { point: b.to, level: b.top - 0.06, widthMeters: b.width * 2 }
     ]),
+    /** The level of the harbour quay, yard or pier at a point on natural relief, else null (§5.6). */
+    quayLevelAt: (p: Point) =>
+      quays.find(
+        q =>
+          pointInPolygon(p, q.polygon.outer) ||
+          q.polygon.outer.some((a, i) => segmentDistance(p, a, q.polygon.outer[(i + 1) % q.polygon.outer.length]) < 0.3)
+      )?.level ?? null,
+    /** The harbour's quays and yards (ground) and piers (decks), each at its level, on natural relief. */
+    quays,
     hasRelief: !!source || !!relief,
     relief,
     field,
