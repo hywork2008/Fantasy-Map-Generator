@@ -1584,6 +1584,14 @@ export function vectorRenderData(
       Math.max(5, (high - low) / 50)
     );
   }
+  // A harbour's water on relief lies at the sea's level, which follows the shore (P8i-2); its own level is drawn
+  // below the quays on level ground.
+  if (terrain.relief)
+    for (const surface of surfaces)
+      if (surface.pieceRole === "harbor-water" && !surface.heightAt) {
+        const below = surface.elevationMeters;
+        surface.heightAt = p => (terrain.waterAt(p) ?? terrain.heightAt(p)) - below;
+      }
   // Ground surfaces pushed past `add` (land use, forest, wells, generated precincts) lie on the relief too (P8b).
   if (terrain.relief)
     for (const surface of surfaces)
@@ -1593,7 +1601,9 @@ export function vectorRenderData(
         surface.kind !== "building" &&
         surface.kind !== "bridge" &&
         // A feature's structures already stand on their own levelled floor.
-        !(surface.kind === "feature" && surface.pieceRole === "structure")
+        !(surface.kind === "feature" && surface.pieceRole === "structure") &&
+        // A harbour's water lies level on the sea's (P8i-2).
+        surface.pieceRole !== "harbor-water"
       )
         surface.heightAt = surface.kind === "river" ? p => terrain.waterAt(p) ?? terrain.heightAt(p) : groundAt;
   if (doc.urban && !urban) warnings.push("stale-stages");

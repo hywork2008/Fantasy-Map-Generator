@@ -1,6 +1,7 @@
 import type { Point } from "../../types/primitives";
 import type { TerrainFeature } from "../../types/terrain";
 import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorPolygon } from "../../types/vector/generation";
 import { landingPlatforms, steppedFlights } from "../freeform/wayTerrain";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../geom";
 import { gradeRoads } from "../roadGrading";
@@ -8,6 +9,7 @@ import { fieldFromParts } from "../terrainField/conform";
 import { corridorWaterAt } from "../terrainField/corridor";
 import { sampleField } from "../terrainField/sample";
 import { evaluateTerrainFeatures, resolveTerrainFeatures } from "../terrainModel";
+import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, type StandingWater, vectorCoast } from "./coast";
 import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
 import { bridgeGeometry } from "./geometry/network";
 import { sampledWidth, samplePath } from "./geometry/sampling";
@@ -31,6 +33,47 @@ export const UNBUILDABLE_GROUND_SLOPE = 0.35;
 
 /** How far the bank's edge stands above the water on natural relief. */
 export const RIVER_BANK_FREEBOARD_METERS = 0.3;
+/** A town's sea and lakes on natural relief, with its harbour's quays as shore. */
+function standingWater(doc: VectorCityDocument, naturalAt: (p: Point) => number) {
+  const bodies: StandingWater[] = (doc.site?.water ?? [])
+    .filter(w => !w.riverPathId)
+    .map(w => ({
+      // The sea and a lake lie where their lowest shore within the map meets them: the land is not cut down to a
+      // fixed sea level, which would leave a steep shore through the town (P8i-2).
+      level: shoreLevel(doc, w.polygons, naturalAt) - SHORE_FREEBOARD_METERS,
+      polygons: w.polygons
+    }));
+  if (!bodies.length) return undefined;
+  const harbor = doc.environment?.harbor,
+    onStanding =
+      harbor?.navigation.depths.some(d =>
+        bodies.some(b => b.polygons.some(g => d.polygon.outer.some(v => pointInPolygon(v, g.outer))))
+      ) ?? false;
+  return vectorCoast(
+    bodies,
+    onStanding ? [...harbor!.spaces.map(s => s.polygon), ...harbor!.piers.map(p => p.polygon)] : []
+  );
+}
+/** The lowest natural ground on a water's shore within the map, sampled every 8 m. */
+function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalAt: (p: Point) => number) {
+  const half = doc.frame.extentMeters / 2,
+    c = doc.site?.center ?? [0, 0],
+    inside = (p: Point) => Math.abs(p[0] - c[0]) <= half && Math.abs(p[1] - c[1]) <= half;
+  let low = Infinity;
+  for (const g of polygons)
+    for (const ring of [g.outer, ...g.holes])
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i],
+          b = ring[(i + 1) % ring.length],
+          n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8));
+        for (let k = 0; k < n; k++) {
+          const p: Point = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+          if (inside(p)) low = Math.min(low, naturalAt(p));
+        }
+      }
+  return Number.isFinite(low) ? low : SEA_LEVEL_METERS + SHORE_FREEBOARD_METERS;
+}
+
 const cache = new WeakMap<VectorCityDocument, ReturnType<typeof buildTerrain>>();
 export function vectorTerrain(doc: VectorCityDocument) {
   let terrain = cache.get(doc);
@@ -81,7 +124,10 @@ function buildTerrain(doc: VectorCityDocument) {
         }
     }
   const reliefAt = relief ? reliefHeightFunction(relief) : undefined;
-  const baseAt = (p: Point) => (reliefAt ? reliefAt(p) : field ? sampleField(field, p) : 0);
+  const reliefBase = (p: Point) => (reliefAt ? reliefAt(p) : field ? sampleField(field, p) : 0);
+  // The sea and lakes lie level on natural relief, the land coming down to them (P8i-2).
+  const coast = reliefAt && !source ? standingWater(doc, reliefAt) : undefined;
+  const baseAt = coast ? (p: Point) => coast.shape(p, reliefBase(p)) : reliefBase;
   const rivers =
     source || relief
       ? Object.values(doc.paths)
@@ -163,7 +209,7 @@ function buildTerrain(doc: VectorCityDocument) {
           maxGrade: 0.1
         }))
     : [];
-  const waterAt = (p: Point) => corridorWaterAt(rivers, p);
+  const waterAt = (p: Point) => corridorWaterAt(rivers, p) ?? coast?.waterAt(p) ?? null;
   const bridgeProfiles = Object.values(doc.connections.bridges).map(b => {
     const geometry = bridgeGeometry(doc, b, vectorWaterSurfaces(doc)),
       center = evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor),

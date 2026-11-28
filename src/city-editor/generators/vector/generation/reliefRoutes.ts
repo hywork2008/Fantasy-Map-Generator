@@ -317,6 +317,10 @@ export function roundCorners(points: Point[], radius: number): Point[] {
  * Re-lay a standalone town's approach roads that climb too steeply for carts (§6.3). The road keeps its two ends; a
  * road crossing a river keeps its straight line, so its bridge stays where the site put it. Returns the ids re-laid.
  */
+/** Re-laid approaches keep this far apart within APPROACH_APART_REACH of the kept stretch's length from the centre. */
+const APPROACH_APART_METERS = 30;
+const APPROACH_APART_REACH = 1.3;
+
 export function rerouteApproachesOnRelief(
   doc: VectorCityDocument,
   /** Near the town the approach keeps its straight line: its roadside is where the town grows (gate ribbons). */
@@ -333,7 +337,11 @@ export function rerouteApproachesOnRelief(
       .map(p => samplePath(p).map(s => s.point)),
     crosses = riverCrossing(rivers),
     half = doc.frame.extentMeters / 2,
-    relaid: string[] = [];
+    relaid: string[] = [],
+    /** The re-laid ways so far, near the town: another approach keeps apart from them (P8i-2). */
+    laidNear: Point[][] = [],
+    center = site.center,
+    nearTown = (p: Point) => Math.hypot(p[0] - center[0], p[1] - center[1]) <= keepMeters * APPROACH_APART_REACH;
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" || path.origin !== "imported") continue;
     const line = samplePath(path).map(s => s.point);
@@ -372,6 +380,16 @@ export function rerouteApproachesOnRelief(
         edgeStarts(from, half, cell)
       );
       if (!route || route.length < 2) continue;
+      // Approaches that wind into one another near the town would enter it through one gap in its wall: the way
+      // stays straight instead (steep, but its own).
+      if (
+        route.some(
+          p =>
+            nearTown(p) &&
+            laidNear.some(line => line.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < APPROACH_APART_METERS))
+        )
+      )
+        continue;
       path.source = curveSource(
         roundCorners([...simplifyFreehand(route, cell * 0.6).slice(0, -1), ...kept], cell),
         "polyline",
@@ -390,6 +408,7 @@ export function rerouteApproachesOnRelief(
         });
         path.revision++;
         relaid.push(path.id);
+        laidNear.push(route.filter(nearTown));
         break;
       } catch {
         path.source = before;

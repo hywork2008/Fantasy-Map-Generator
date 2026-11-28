@@ -158,6 +158,22 @@ function translate(part: PointTerrainPart, by: Point): PointTerrainPart {
 }
 
 /** Downhill bearing of the first river in the city, start to end; rivers must run down the slope. */
+/** Toward the sea from the town: a slope falls to it and a valley opens on it (P8i-2). */
+function seaAzimuth(doc: VectorCityDocument): number | undefined {
+  const center = doc.site?.center ?? [0, 0];
+  let x = 0,
+    y = 0;
+  for (const w of doc.site?.water ?? [])
+    if (!w.riverPathId && w.id.startsWith("fmg-coast:"))
+      for (const g of w.polygons)
+        for (const v of g.outer) {
+          const d = Math.hypot(v[0] - center[0], v[1] - center[1]) || 1;
+          x += (v[0] - center[0]) / d;
+          y += (v[1] - center[1]) / d;
+        }
+  return Math.hypot(x, y) > 1e-6 ? Math.atan2(y, x) : undefined;
+}
+
 function riverAzimuth(doc: VectorCityDocument): number | undefined {
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "river") continue;
@@ -199,7 +215,7 @@ export function settingsRelief(
       azimuth =
         rotation !== undefined
           ? (rotation * Math.PI) / 180
-          : (riverAzimuth(doc) ?? ((hashSeed(seedText) % 360) * Math.PI) / 180);
+          : (seaAzimuth(doc) ?? riverAzimuth(doc) ?? ((hashSeed(seedText) % 360) * Math.PI) / 180);
     parts.push({
       kind: "preset",
       preset,
