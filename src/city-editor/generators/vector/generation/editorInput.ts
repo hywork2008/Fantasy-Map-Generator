@@ -15,7 +15,7 @@ import { regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
 import { castleGlacisWidth, castleSizeArea, garrisonCastleSize } from "./castle";
-import { fortHousehold } from "./castleChoice";
+import { fortHousehold, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortifyVectorInput } from "./fortress";
@@ -292,19 +292,14 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // An FMG town's wall is drawn on the descriptor's round site, which may hold half the houses its population needs
   // (pre-acceptance U2: 24–76% of the people lived inside). A walled FMG town's site is resized, larger or smaller, to
   // the land the native sizing gives the same population, until its dry land matches it (U3): a site larger than its
-  // houses leaves lots unbuilt inside the wall, which CE never should.
-  if (
-    descriptor &&
-    settings.descriptor &&
-    wall.wall !== "none" &&
-    input.lotOccupancy !== undefined &&
-    settings.population
-  ) {
+  // houses leaves lots unbuilt inside the wall, which CE never should. An open FMG town's site is its built-up land
+  // and is resized the same way (P9e).
+  if (descriptor && settings.descriptor && input.lotOccupancy !== undefined && settings.population) {
     const dwellings = getUrbanDwellings(settings.population.targetPopulation),
       // The abbey of a walled town stands outside the walls.
-      houses = monasteryKindsFor(settings.descriptor.civilization?.faith, period, true)
+      houses = monasteryKindsFor(settings.descriptor.civilization?.faith, period, wall.wall !== "none")
         .slice(0, monasteryCountFor(dwellings, period))
-        .filter(kind => kind !== "abbey").length,
+        .filter(kind => kind !== "abbey" || wall.wall === "none").length,
       facilityM2 = vectorFacilityLand(
         settings.population.targetPopulation,
         period,
@@ -419,7 +414,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const facilityM2 = vectorFacilityLand(
     housed(settings.population.targetPopulation),
     period,
-    !!settings.config.features.port,
+    vectorFeature(settings, "port"),
     settings.facilityLayout,
     vectorTownCulture(vectorTownProfile(first))
   ).coreM2;

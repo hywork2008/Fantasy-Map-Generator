@@ -1284,7 +1284,7 @@ const boxesMeet = (a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>) =>
   a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
 
 /** Share of a lot's place in the build order given by its distance from the town centre rather than its draw. */
-const CENTRE_WEIGHT = 0.6;
+export const CENTRE_WEIGHT = 0.6;
 
 /**
  * The door of a house on a burgage plot (docs/plan/ce-burgage-plot-fabric.md §5.4): the front house opens onto the
@@ -1484,6 +1484,8 @@ export function placeVectorPerimeterHouses(
   // lots the plan holds, only on the lot and the town's centre and size.
   const centre = doc.site?.center ?? [0, 0],
     wall = townWallPaths(doc).find(p => !p.id.includes("inner")),
+    // An open town with roadside strips beyond it is bounded by its own land (P9e).
+    edge = wall ? undefined : doc.site?.edge,
     reach = Math.max(
       1,
       ...(wall
@@ -1500,7 +1502,8 @@ export function placeVectorPerimeterHouses(
   const held: typeof plan.houses = [],
     // Lots beyond the wall come after every lot inside it, so no lot inside stays empty while people live outside
     // (pre-acceptance U3).
-    beyond = (h: (typeof plan.houses)[number]) => (wall && cells.has(h.cellId) && !cellInside(h.cellId) ? 1 : 0),
+    beyond = (h: (typeof plan.houses)[number]) =>
+      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? 1 : 0,
     // A burgage rear house (B5) comes after every front house on its side of the wall: the yards fill up only once
     // the fronts are built (the burgage cycle). Compact lots have none, so their order is as it was.
     rear = (h: (typeof plan.houses)[number]) => (h.rear ? 1 : 0),

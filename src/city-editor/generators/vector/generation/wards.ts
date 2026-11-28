@@ -10,6 +10,7 @@ import { assignWardMix, pickShantySpots, type WardSpot } from "../../wards";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { townWallPaths } from "../townWalls";
 import { CIVIC_PLAZA_ID } from "./market";
+import { descriptorRoadIndex } from "./suburbs";
 
 /** Street blocks this close are neighbours across a street; one this close to the wall line lies along it. */
 const NEIGHBOUR_METERS = 14;
@@ -129,7 +130,7 @@ export function assignVectorWards(
       roads = Object.values(doc.paths)
         .filter(p => p.role === "road" && !owned.has(p.id))
         .map(p => {
-          const fmg = descriptorRoads.findIndex((r, i) => p.id === `fmg-road:${r.routeId}:${i}`),
+          const fmg = descriptorRoadIndex(descriptorRoads, p.id),
             line = samplePath(p).map(q => local(q.point)),
             end = [line[0], line.at(-1)!].sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
           return { end, traffic: fmg >= 0 ? (descriptorRoads[fmg].traffic ?? 0) : 0 };

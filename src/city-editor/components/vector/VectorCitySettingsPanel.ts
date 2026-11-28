@@ -240,19 +240,21 @@ export function createVectorCitySettingsPanel(
   });
   row("approachBearings", bearings);
   const bearingsControl = add({ element: bearings, sync: () => (bearings.value = bearingsValue()) });
-  for (const feature of ["walls", "citadel", "plaza", "temple", "shanty"] as const)
+  // An FMG city's features are its burg's flags, shown and kept as they are (P9e).
+  const featureControls = (["walls", "citadel", "plaza", "temple", "shanty"] as const).map(feature =>
     add(
       check(
         feature,
-        () => s().config.features[feature] === true,
+        () => (s().descriptor ? !!s().descriptor!.burg[feature] : s().config.features[feature] === true),
         v => (s().config = { ...s().config, features: { ...s().config.features, [feature]: v } })
       )
-    );
+    )
+  );
   // An FMG city's waters are its own: one Port toggle for them all, as before the toggles were split.
   const port = add(
     check(
       "port",
-      () => s().config.features.port === true,
+      () => (s().descriptor ? !!s().descriptor!.burg.port : s().config.features.port === true),
       v => (s().config = { ...s().config, features: { ...s().config.features, port: v } })
     )
   );
@@ -439,7 +441,7 @@ export function createVectorCitySettingsPanel(
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
-    for (const c of [coast, ...rivers, elevation, landform, reliefControl, bearingsControl])
+    for (const c of [coast, ...rivers, elevation, landform, reliefControl, bearingsControl, ...featureControls, port])
       (c.element as HTMLSelectElement).disabled = fixedSite;
     (reliefControl.element as HTMLInputElement).disabled ||= (s().elevationPreset ?? "flat") === "flat";
     // A river's form is chosen once the river is.
@@ -455,7 +457,7 @@ export function createVectorCitySettingsPanel(
     const village = s().plotFabric === "burgage-village";
     for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]"))
       if (WALL_SETTINGS.has(element.dataset.citySetting ?? "")) {
-        element.disabled = village;
+        element.disabled = village || (fixedSite && element.dataset.citySetting === "walls");
         element.title = village ? text("villageUnwalled") : "";
       }
   }

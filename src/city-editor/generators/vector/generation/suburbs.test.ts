@@ -193,3 +193,47 @@ describe("an FMG burg's growth along its approaches (urban morphology, feature p
     expect(reach(raiseVectorRibbonLand(doc, false).document)).toBeGreaterThan(300);
   });
 });
+
+describe("an open town's roadside beyond its own land (feature parity P9e)", () => {
+  it("keeps the town's land as its edge and lines only its approaches beyond it", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
+    settings.config = { ...settings.config, rivers: [], features: { ...settings.config.features, walls: false } };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "p9e", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "p9e", input.context.historicalPeriod ?? "ageOfExploration"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "p9e", ...wall }).document,
+      edge = skeleton.site!.edge!;
+    expect(wall.wall).toBe("none");
+    expect(edge).toBeDefined();
+    const area = (regions: typeof edge) => regions.reduce((n, r) => n + Math.abs(polygonArea(r.outer)), 0);
+    expect(area(skeleton.site!.domain)).toBeGreaterThan(area(edge));
+    const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 4000, lotOccupancy: 1 }),
+      { bands, open } = vectorApproachBands(city);
+    expect(open).toBe(true);
+    let outside = 0;
+    for (const cell of Object.values(city.fabric!.cells)) {
+      for (let i = 0; i < cellHouseCount(cell); i++) {
+        const ring = cellHouseRing(cell, i);
+        // Past the lots of the town's edge, whose blocks reach a little beyond it.
+        const c = polygonCentroid(ring);
+        if (edge.some(r => pointInPolygon(c, r.outer) || nearestOnPolyline(c, [...r.outer, r.outer[0]]).dist < 15))
+          continue;
+        outside++;
+        // A house beyond the town's land is a roadside house: it fronts an approach (its lot within 20 m of the road),
+        // a modest one.
+        expect(Math.min(...bands.map(b => nearestOnPolyline(c, b.points).dist))).toBeLessThanOrEqual(22);
+        expect(Math.abs(polygonArea(ring))).toBeLessThanOrEqual(220);
+      }
+    }
+    expect(outside).toBeGreaterThan(0);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
+
+  it("takes an FMG city's walls, port and shanty from its burg, not the editor's site settings", () => {
+    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
+    d.burg.walls = false;
+    const settings = { ...defaultGenerationSettings(), descriptor: d };
+    expect(settings.config.features.walls).toBe(true);
+    expect(vectorWallChoice(settings, "p", "ageOfExploration").wall).toBe("none");
+  });
+});

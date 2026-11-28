@@ -49,6 +49,7 @@ import {
 import { deriveVectorBlocks, joinVectorGenerationAnchors } from "./pipeline";
 import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
+import { wantsShanty } from "./shanty";
 import { vectorApproachBands, vectorSuburbanLots } from "./suburbs";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
@@ -388,10 +389,15 @@ function* vectorUrbanSteps(
     shoreWall = circuits.length ? undefined : townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")),
     walls = shoreWall ? [{ outer: samplePath(shoreWall).map(q => q.point), holes: [] }] : circuits;
   // Thousands of district and street-block centres are tested against the wall ring; an edge index keeps it short.
-  const inWalls = walls.length ? indexedContains(walls) : undefined,
+  // An open town with roadside strips beyond it is bounded by its own land, as a walled one by its wall (P9e).
+  const inWalls = walls.length
+      ? indexedContains(walls)
+      : sourceSite.edge
+        ? indexedContains(sourceSite.edge)
+        : undefined,
     inside = (p: Point) => !inWalls || inWalls(p);
   const radius = Math.max(
-    ...sourceSite.domain
+    ...(sourceSite.edge ?? sourceSite.domain)
       .flatMap(p => p.outer)
       .map(p => Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]))
   );
@@ -715,9 +721,7 @@ function* vectorUrbanSteps(
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
   const wards = assignVectorWards(doc, planned, {
     // A fort has no shanty (castle overhaul §6.2).
-    shanty:
-      doc.generation?.settings.settlement !== "fort" &&
-      (doc.context.requestedSettings?.config?.features?.shanty ?? sourceSite.descriptor?.burg.shanty ?? false),
+    shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
     cityRadiusMeters: radius * 0.65
   });
   const districts = planned.map(({ core: _core, ...d }) => {

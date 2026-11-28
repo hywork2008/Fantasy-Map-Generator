@@ -399,10 +399,11 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
               .filter(c => c.cleared?.length)
               .map(c => [c.id, c.cleared!])
           ),
-          fabricDraw: Object.values(source.fabric.cells).reduce(
-            (n, c) => c.houses.draws.reduce((m, d) => Math.max(m, d), n),
-            -Infinity
-          )
+          // The town's own vacancy: lots beyond it (shanty, roadside) are built whatever the demand, and their draws
+          // say nothing about the lots left empty inside (P9e).
+          fabricDraw: Object.values(source.fabric.cells)
+            .filter(c => c.inside !== false)
+            .reduce((n, c) => c.houses.draws.reduce((m, d) => Math.max(m, d), n), -Infinity)
         }
       : {})
   });

@@ -9,16 +9,17 @@ import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { townWallPaths } from "../townWalls";
-import { wallBerm } from "./suburbs";
+import { descriptorRoadIndex, wallBerm } from "./suburbs";
 
 /** Half the width of the faubourg either side of its approach road. */
 const FAUBOURG_HALF_METERS = 45;
 /** A road ending this close to the wall line ends at its gate. */
 const GATE_METERS = 15;
 
-/** True when the town asks for the mesh editor's extramural shanty (`config.features.shanty`, or the FMG burg's). */
+/** True when the town asks for the mesh editor's extramural shanty: an FMG city by its burg's flag, a standalone town
+ * by `config.features.shanty`. */
 export const wantsShanty = (doc: VectorCityDocument) =>
-  doc.context.requestedSettings?.config?.features?.shanty ?? doc.site?.descriptor?.burg.shanty ?? false;
+  doc.site?.descriptor ? !!doc.site.descriptor.burg.shanty : !!doc.context.requestedSettings?.config?.features?.shanty;
 
 /**
  * Land for the extramural shanty of a walled town (P6h). The mesh editor picks its shanty cells in the band from
@@ -45,7 +46,7 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
   const approaches = Object.values(doc.paths)
     .filter(p => p.role === "road")
     .map(p => {
-      const i = descriptorRoads.findIndex((r, k) => p.id === `fmg-road:${r.routeId}:${k}`);
+      const i = descriptorRoadIndex(descriptorRoads, p.id);
       return { path: p, traffic: i >= 0 ? (descriptorRoads[i].traffic ?? 0) : 0 };
     })
     // A road through the wall, or one ending at its gate.

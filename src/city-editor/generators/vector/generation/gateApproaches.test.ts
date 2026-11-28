@@ -13,8 +13,10 @@ import { vectorWallChoice } from "./wallShape";
 
 function skeletonOf(json: unknown) {
   const raw = json as { descriptor?: BurgSiteDescriptor };
-  const d = structuredClone(raw.descriptor ?? (json as BurgSiteDescriptor)),
-    settings = {
+  const d = structuredClone(raw.descriptor ?? (json as BurgSiteDescriptor));
+  // The approaches are tested at the gates: an open FMG town (Obern) is walled for them.
+  d.burg.walls = true;
+  const settings = {
       ...defaultGenerationSettings(),
       descriptor: d,
       population: defaultPopulationSettings(d.burg.population)

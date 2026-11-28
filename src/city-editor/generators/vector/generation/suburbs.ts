@@ -22,16 +22,34 @@ const GATE_METERS = 15;
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /**
- * The approach land-use bands of a walled meshless town (P7a), by the mesh editor's rules (`suburbanProfile`): one
- * band per approach road beyond the wall, gate end first, profiled by its FMG traffic (trade from rank 0.5, else
- * rural) with the band's glacis clearance and ribbon length. Empty for an open town or one without approaches.
+ * An open town's own land as one ring (P9e): the piece of its edge (`site.edge`, else its site) holding its centre,
+ * else the largest. Undefined for a town with a wall, which bounds it instead, for a fort and for a roadside village,
+ * whose houses line their roads already.
+ */
+export function openTownRing(doc: VectorCityDocument): Point[] | undefined {
+  const site = doc.site;
+  if (!site || townWallPaths(doc).some(p => !p.id.includes("inner"))) return undefined;
+  if (doc.generation?.settings.settlement === "fort") return undefined;
+  if (doc.context.requestedSettings?.plotFabric === "burgage-village") return undefined;
+  const land = site.edge ?? site.domain,
+    piece =
+      land.find(p => pointInPolygon(site.center, p.outer)) ??
+      [...land].sort((a, b) => regionArea(b) - regionArea(a))[0];
+  return piece?.outer;
+}
+
+/**
+ * The approach land-use bands of a meshless town (P7a), by the mesh editor's rules (`suburbanProfile`): one band per
+ * approach road beyond the wall, gate end first, profiled by its FMG traffic (trade from rank 0.5, else rural) with
+ * the band's glacis clearance and ribbon length. An open town's bands start where its roads leave its land, with no
+ * glacis (P9e). Empty for a town without approaches.
  */
 export function vectorApproachBands(
   doc: VectorCityDocument,
   /** A coastal town's wall runs from shore to shore: closed across its ends (along the shore), it has approaches too
    * (docs/plan/ce-outskirts-workshop-sizes.md §8.11, §8.19). */
   options: { openWall?: boolean } = { openWall: true }
-): { bands: ApproachBand[]; walls: Point[][]; ring?: Point[]; closed?: boolean } {
+): { bands: ApproachBand[]; walls: Point[][]; ring?: Point[]; closed?: boolean; open?: boolean } {
   const walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(p => samplePath(p).map(s => s.point)),
@@ -39,8 +57,9 @@ export function vectorApproachBands(
     outer =
       closed ??
       (options.openWall ? townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")) : undefined);
-  if (!outer) return { bands: [], walls };
-  const ring = samplePath(outer).map(s => s.point),
+  const openRing = outer ? undefined : openTownRing(doc);
+  if (!outer && !openRing) return { bands: [], walls };
+  const ring = outer ? samplePath(outer).map(s => s.point) : openRing!,
     wallGap = (q: Point) => nearestOnPolyline(q, [...ring, ring[0]]).dist,
     roads = doc.site?.descriptor?.roads ?? [],
     owned = new Set(doc.urban?.ownedPaths ?? []);
@@ -69,15 +88,16 @@ export function vectorApproachBands(
       if (out < 0) return [];
       line = line.slice(out);
       if (line.length < 2) return [];
-      const i = roads.findIndex((r, k) => p.id === `fmg-road:${r.routeId}:${k}`),
+      const i = descriptorRoadIndex(roads, p.id),
         road = i >= 0 ? roads[i] : undefined,
         use =
           road && (road.traffic != null || road.trafficRank != null)
             ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
             : null;
-      return [{ groupId: p.id, points: line, ...suburbanProfile(undefined, doc.frame.extentMeters, true, use) }];
+      const band = suburbanProfile(undefined, doc.frame.extentMeters, !!outer, use);
+      return [{ groupId: p.id, points: line, ...band, ...(outer ? {} : { clearance: 0 }) }];
     });
-  return { bands, walls, ring, closed: !!closed };
+  return { bands, walls, ring, closed: !!closed, open: !outer };
 }
 
 /** An approach band of an FMG burg with an urban-morphology profile, as the mesh editor grows it (`planUrbanGrowth`). */
@@ -128,7 +148,7 @@ export function vectorGrowthBands(doc: VectorCityDocument, bands: ApproachBand[]
 }
 
 /** The descriptor road an FMG road path or one of its branches was imported from (`vectorInputFromDescriptor`), or -1. */
-function descriptorRoadIndex(roads: readonly { routeId: number }[], pathId: string): number {
+export function descriptorRoadIndex(roads: readonly { routeId: number }[], pathId: string): number {
   const [kind, route, index] = pathId.split(":");
   if (kind !== "fmg-road" && kind !== "fmg-branch") return -1;
   const i = Number(index);
@@ -179,10 +199,11 @@ export function vectorSuburbanLots(
    * `TANNERY_THINNING_METERS` (pre-acceptance U4). */
   stench: Point[][] = []
 ): (cellId: string, polygon: Point[], residential: boolean) => boolean {
-  const { bands, walls } = vectorApproachBands(doc);
+  const { bands, walls, ring: bandRing, open } = vectorApproachBands(doc);
   const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
-  if (!outer || !bands.length) return () => true;
-  const ring = samplePath(outer).map(s => s.point),
+  if ((!outer && !open) || !bands.length) return () => true;
+  // An open town keeps every lot on its own land; beyond it, the roadside rules hold as beyond a wall (P9e).
+  const ring = outer ? samplePath(outer).map(s => s.point) : bandRing!,
     growth = vectorGrowthBands(doc, bands),
     wallDistance = (p: Point) => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist));
   if (growth)
@@ -241,6 +262,9 @@ export function vectorSuburbanLots(
       suburbanLotKept(polygon, cellId, residential || suburb(cellId), ctx));
 }
 
+/** The seam between an open town's land and the roadside strips beyond it (P9e): wider than the metre to which
+ * `wallBerm` eases the town's outline. */
+const OPEN_SEAM_METERS = 2;
 /** Farthest a roadside plot's corner may stand from its road's centre line: road half width plus the verge. */
 const ROAD_FRONTAGE_METERS = 8;
 /** Half the width of the roadside ribbon land either side of its approach: one row of lots each side. */
@@ -583,9 +607,13 @@ export function raiseVectorRibbonLand(
   const site = doc.site;
   const none = { document: doc, unplacedLength: 0 };
   if (!site) return none;
-  const ring = outerWallRing(doc, true);
+  const approachBands = vectorApproachBands(doc),
+    // An open town's roadside grows from the edge of its own land (P9e).
+    open = !outerWallRing(doc, true) && !!approachBands.open,
+    ring = outerWallRing(doc, true) ?? (open ? approachBands.ring : undefined);
   if (!ring) return none;
   void faubourgAdded;
+  const slack = open ? 0 : barbicanSlack;
   const half = doc.frame.extentMeters / 2 - 4,
     strips: VectorPolygon[] = [],
     roads = site.descriptor?.roads ?? [],
@@ -594,11 +622,11 @@ export function raiseVectorRibbonLand(
     nearTanneries = downstreamOf(doc, ring, TANNERY_NEIGHBOURHOOD_METERS);
   // An FMG burg with an urban-morphology profile grows its approaches by the mesh editor's growth plan (P9b): their
   // lengths and shares of the dwellings the interior cannot hold come from it.
-  const approach = vectorApproachBands(doc).bands,
+  const approach = approachBands.bands,
     growth = vectorGrowthBands(doc, approach),
     bands: ApproachBand[] = growth ?? approach.filter(b => b.profile !== "frontier");
   const traffic = (id: string) => {
-    const i = roads.findIndex((r, k) => id === `fmg-road:${r.routeId}:${k}`);
+    const i = descriptorRoadIndex(roads, id);
     return i >= 0 ? Math.max(0, roads[i].traffic ?? 0) : 0;
   };
   const share = (b: ApproachBand) => (growth ? (b as VectorGrowthBand).weight : traffic(b.groupId) + 1);
@@ -616,7 +644,7 @@ export function raiseVectorRibbonLand(
   for (const band of bands) {
     const k = takers.indexOf(band),
       extra =
-        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + barbicanSlack : 0) +
+        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + slack : 0) +
         (riverside > 0 && banks.includes(band) ? riverside / banks.length / RIBBON_DWELLINGS_PER_METER : 0);
     // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold.
     const { points: line, along } = resampled(band.points, 5),
@@ -684,15 +712,23 @@ export function raiseVectorRibbonLand(
     [
       ...allVectorWater(doc),
       ...featureReservations(doc),
-      { outer: ring, holes: [] },
-      // The glacis along the whole wall, not only before the gates.
-      ...wallBerm(ring, glacis)
+      ...(open
+        ? // An open town's strips stand a seam apart from its own land, so its street blocks keep their outlines.
+          (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)])
+        : [
+            { outer: ring, holes: [] },
+            // The glacis along the whole wall, not only before the gates.
+            ...wallBerm(ring, glacis)
+          ])
     ],
     "difference"
   ).filter(r => regionArea(r) > 200);
   if (!land.length) return { ...none, unplacedLength };
   const domain = regionBoolean(site.domain, land, "union");
   return domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true)))
-    ? { document: { ...doc, site: { ...site, domain } }, unplacedLength }
+    ? {
+        document: { ...doc, site: { ...site, domain, ...(open ? { edge: site.edge ?? site.domain } : {}) } },
+        unplacedLength
+      }
     : { ...none, unplacedLength };
 }

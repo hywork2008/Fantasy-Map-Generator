@@ -12,6 +12,9 @@ export interface VectorSite {
   transform: { originMapUnits: Point; metersPerMapUnit: number; localAxes: "east-north" };
   center: Point;
   domain: VectorPolygon[];
+  /** An open town's own land, as it stood before the roadside strips beyond it joined the domain (P9e). A walled town
+   * is bounded by its wall instead. */
+  edge?: VectorPolygon[];
   water: { id: string; riverPathId?: string; polygons: VectorPolygon[] }[];
   fixedPaths: VectorPath[];
   crossings: {

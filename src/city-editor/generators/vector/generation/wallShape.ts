@@ -8,7 +8,7 @@ import { makeRng } from "../../prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
 import { portTargets } from "../../site/siteConfig";
 import { unitBastionedTownArea } from "./bastions";
-import { fortGarrison, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
+import { fortGarrison, vectorCastleChoice, vectorFeature, vectorFortChoice } from "./castleChoice";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -69,7 +69,7 @@ export function vectorWallChoice(
     layout = {
       ...(resolved !== "organic" ? { layout: resolved } : {}),
       ...(castle ? { castle } : {}),
-      ...(settings.config.features.port ? { port: true } : {})
+      ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   // A fort is its castle (castle overhaul §6): no town wall, the castle beside the meeting of its roads, sized for
   // the garrison it houses.
@@ -83,15 +83,15 @@ export function vectorWallChoice(
         position: castle.position === "auto" ? "central" : castle.position,
         garrison: fortGarrison(population)
       },
-      ...(settings.config.features.port ? { port: true } : {})
+      ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   }
   // A roadside village is unwalled whatever the wall settings say (ce-meshless-roadside-burgage-village.md §4.3).
   if (settings.plotFabric === "burgage-village") return { wall: "none", ...layout };
   // A bastioned town brings its own trace as input geometry (P4c); the skeleton keeps it.
   if (settings.townFortification?.kind === "bastioned")
-    return { wall: "none", ...(settings.config.features.port ? { port: true } : {}) };
-  if (!settings.config.features.walls) return { wall: "none", ...layout };
+    return { wall: "none", ...(vectorFeature(settings, "port") ? { port: true } : {}) };
+  if (!vectorFeature(settings, "walls")) return { wall: "none", ...layout };
   const rng = makeRng(`${seed}:vector-wall:choice`),
     wall = resolveWallShape(settings.wallShape, rng, bastionEra(period)),
     sides = settings.wallSides ?? 5 + Math.floor(rng() * 4),
@@ -117,7 +117,8 @@ export function vectorWallChoice(
         // Only a coast port opens it: a river port alone has no quay on the sea.
         resolved =
           coast === "auto"
-            ? settings.config.features.port && portTargets(settings.config).coast
+            ? vectorFeature(settings, "port") &&
+              (settings.descriptor ? !!settings.descriptor.waterbody : portTargets(settings.config).coast)
               ? "open"
               : "seaWall"
             : coast;

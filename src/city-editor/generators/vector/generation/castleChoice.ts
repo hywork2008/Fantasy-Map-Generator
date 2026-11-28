@@ -1,11 +1,22 @@
 import type { GenerationSettings } from "../../../types/generation";
 import type { VectorGenerationSettings } from "../../../types/vector/generation";
 
+/**
+ * A feature an FMG city has by its burg's flags, as the mesh editor's programme reads them (`siteToProgram`); a
+ * standalone town by its settings. An FMG city's site settings are the editor's defaults, not its own (P9e).
+ */
+export function vectorFeature(
+  settings: Pick<GenerationSettings, "config" | "descriptor">,
+  key: "walls" | "citadel" | "plaza" | "temple" | "port" | "shanty"
+): boolean {
+  return settings.descriptor ? !!settings.descriptor.burg[key] : !!settings.config.features[key];
+}
+
 /** The castle the mesh editor's settings ask for (P4e), or none. */
 export function vectorCastleChoice(
   settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats">
 ): VectorGenerationSettings["castle"] {
-  const wanted = settings.descriptor ? settings.descriptor.burg.citadel : settings.config.features.citadel;
+  const wanted = vectorFeature(settings, "citadel");
   if (!wanted) return undefined;
   const c = settings.castle ?? {};
   return {
