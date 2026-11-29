@@ -321,7 +321,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         period,
         !!descriptor.burg.port,
         settings.facilityLayout,
-        vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed))
+        vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings))
       ).coreM2,
       // On burgage plots a facility takes whole plots, its yard with it (plan §6).
       // An FMG burg with an urban-morphology profile houses its outside budget beyond its land (P9e-2).

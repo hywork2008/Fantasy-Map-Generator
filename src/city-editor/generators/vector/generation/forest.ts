@@ -1,3 +1,4 @@
+import type { BurgSiteBiome } from "../../../types/contracts/burgSiteDescriptor";
 import type { ForestSettings } from "../../../types/contracts/forest";
 import type { LandscapeClimate } from "../../../types/contracts/landscape";
 import type { Point } from "../../../types/primitives";
@@ -14,6 +15,7 @@ import { simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { landUseRegions } from "../landUse";
 import { vectorOccupiedSites } from "../occupancy";
+import { vectorSiteBiome } from "./housingCulture";
 import { vectorApproachBands } from "./suburbs";
 
 /** Pieces smaller than this are slivers between clearances, not woodland. */
@@ -105,9 +107,11 @@ export function vectorTreesGrow(doc: VectorCityDocument): boolean {
 
 /** The town's climate as the mesh editor's tree rules read it: the FMG burg's biome and temperature. */
 export function vectorLandscapeClimate(doc: VectorCityDocument): LandscapeClimate {
-  const descriptor = doc.site?.descriptor;
+  const descriptor = doc.site?.descriptor,
+    // A standalone town's biome chosen in the city settings too (P9j-3).
+    biome = descriptor?.biome ?? vectorSiteBiome(undefined, doc.context.requestedSettings);
   return {
-    ...(descriptor?.biome ? { biome: descriptor.biome } : {}),
+    ...(biome ? { biome: biome as BurgSiteBiome } : {}),
     temperatureC: descriptor?.climate?.temperatureC,
     climateBiomeKey: descriptor?.climate?.biomeKey
   };

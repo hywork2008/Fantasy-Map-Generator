@@ -1,4 +1,3 @@
-import { normalizeBuildingAppearanceContext } from "../../../buildings/appearance/resolver";
 import type { BuildingAppearance, BuildingAppearanceProfile } from "../../../buildings/appearance/types";
 import type { CastleKitInput } from "../../../buildings/fortresses/castleKit";
 import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "../../../buildings/landscape/trees";
@@ -24,7 +23,11 @@ import {
 } from "../../generators/vector/fabric/pack";
 import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "../../generators/vector/generation/castle";
 import { vectorLandscapeClimate } from "../../generators/vector/generation/forest";
-import { vectorTownProfile } from "../../generators/vector/generation/housingCulture";
+import {
+  vectorAppearanceContext,
+  vectorSiteBiome,
+  vectorTownProfile
+} from "../../generators/vector/generation/housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "../../generators/vector/generation/housingHeights";
 import { tanneryWaterWorks } from "../../generators/vector/generation/tanneryWaterWorks";
 import { evaluateAnchor } from "../../generators/vector/geometry/curves";
@@ -36,6 +39,7 @@ import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
 import { EXPOSURE_MAX_METERS, LANDMARK_EXPOSURE_MAX_METERS, vectorTerrain } from "../../generators/vector/terrain";
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import type { BuildingMassing } from "../../types/contracts/buildingMassing";
+import type { BurgSiteBiome } from "../../types/contracts/burgSiteDescriptor";
 import type { HarborCargoPile, HarborCrane } from "../../types/contracts/harborFabric";
 import type { CemeteryPlan } from "../../types/document";
 import type { Point } from "../../types/primitives";
@@ -1025,7 +1029,8 @@ export function vectorRenderData(
     const descriptor = doc.site?.descriptor,
       massing = massingContext({
         period: doc.context.historicalPeriod,
-        biome: descriptor?.biome,
+        // A standalone town's chosen biome too (P9j-3), as the mesh editor's massing reads the city's biome.
+        biome: descriptor?.biome ?? (vectorSiteBiome(descriptor, doc.context.requestedSettings) as BurgSiteBiome),
         civilization: descriptor?.civilization,
         seed: doc.recipe.seed
       }),
@@ -1839,14 +1844,8 @@ export function vectorRenderData(
       },
       watermills: doc.environment?.watermills ?? [],
       arid:
-        normalizeBuildingAppearanceContext({
-          period: doc.context.historicalPeriod,
-          tradition: doc.site?.descriptor?.civilization?.tradition,
-          temperatureC: doc.site?.descriptor?.climate?.temperatureC,
-          biome:
-            doc.site?.descriptor?.biome ??
-            (doc.site?.descriptor?.climate?.biomeKey ? { key: doc.site.descriptor.climate.biomeKey } : undefined)
-        }).arid === true
+        vectorAppearanceContext(doc.context.historicalPeriod, doc.site?.descriptor, doc.context.requestedSettings)
+          .arid === true
     },
     monasteries: Object.values(doc.environment?.monasteries ?? {}),
     openSpaces: vectorOpenSpaces(doc),

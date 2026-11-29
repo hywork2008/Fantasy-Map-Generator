@@ -146,6 +146,40 @@ describe("meshless city settings without the mesh editor", () => {
     }
   });
 
+  it("sets the mesh editor's housing climate, wall finish, biome and building heights (P9j-3)", () => {
+    const ui = mount();
+    try {
+      const city = generateVectorUrban(
+        generateVectorSkeleton(vectorInputFromEditor(ui.input), { ...DEFAULT_VECTOR_GENERATION, seed: "settings" })
+          .document,
+        { ...DEFAULT_VECTOR_URBAN, population: 3000 }
+      );
+      ui.history.commit(city, "generate");
+      // The wall finish restyles the open city's houses at once, as the housing culture does.
+      ui.pick("buildingWallFinish", "brick");
+      const houses = vectorRenderData(ui.history.document, "housing").surfaces.find(s => s.houses?.appearance)!.houses!;
+      expect(new Set(houses.appearance!.map(a => a?.wallFinish))).toEqual(new Set(["brick"]));
+      expect(ui.history.document.fabric).toEqual(city.fabric);
+      ui.pick("buildingAppearanceClimate", "arid");
+      expect(ui.history.document.context.requestedSettings?.buildingAppearanceClimate).toBe("arid");
+      // The biome and the heights are read on the next generation.
+      ui.pick("biome", "hotDesert");
+      expect(ui.input.settings.biomeKey).toBe("hotDesert");
+      ui.pick("buildingHeights", "uniform");
+      expect(ui.input.settings.buildingHeightPolicy).toBeUndefined();
+      ui.pick("buildingHeights", "varied");
+      expect(ui.input.settings.buildingHeightPolicy).toBeDefined();
+      const storeys = ui
+        .field<HTMLFieldSetElement>("buildingHeights")
+        .ownerDocument.querySelector<HTMLInputElement>(".ce-city-height-storeys")!;
+      storeys.value = "3";
+      storeys.dispatchEvent(new Event("change"));
+      expect(ui.input.settings.buildingHeightLimit).toEqual({ maxStoreys: 3 });
+    } finally {
+      ui.dispose();
+    }
+  });
+
   it("sets the castle's siting for Generate city and restyles the open castle at once (P9h-1)", () => {
     const ui = mount();
     try {

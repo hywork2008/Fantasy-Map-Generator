@@ -407,7 +407,10 @@
           "invalid": "The geometry or connections cannot satisfy this edit. The adopted city was kept."
         },
         "foundationLevel": "Pad level (absolute m)",
-        "setFoundation": "Apply pad level"
+        "setFoundation": "Apply pad level",
+        "quality": "Model quality",
+        "palette": "Market palette",
+        "appearance": "Change placement appearance"
       },
       "presentation": {
         "title": "Scene, exports and sharing",
@@ -647,7 +650,12 @@
         "forestMode": "Forest",
         "forestDensity": "Forest density",
         "housingCulture": "Housing culture",
-        "changeHousingCulture": "Change housing culture"
+        "changeHousingCulture": "Change housing culture",
+        "housingClimate": "Housing climate",
+        "housingWalls": "House walls",
+        "changeHousingAppearance": "Change housing appearance",
+        "biome": "Biome",
+        "buildingHeights": "Building heights"
       }
     },
     "forest": {

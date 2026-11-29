@@ -1,4 +1,5 @@
 import { MODEL_QUALITIES, type ModelQuality } from "../../../buildings/modelQuality";
+import { FOREST_3D_BUDGET } from "../../../city3d/forestBudget";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import { vectorUrbanStages } from "../../generators/vector/validation/urban";
@@ -144,6 +145,19 @@ export function createVectorPresentationPanel(
       readForestViewPreferences().quality,
       v => editorText(`cityEditor.forest.${v}` as EditorMessageKey)
     );
+  // The forest quality's limits, as the mesh editor's forest controls list them (P9j-3).
+  const forestHelp = document.createElement("p"),
+    forestLimits = document.createElement("details"),
+    forestLimitsTitle = document.createElement("summary");
+  forestHelp.textContent = editorText("cityEditor.forest.autoHelp");
+  forestLimitsTitle.textContent = editorText("cityEditor.forest.limits");
+  forestLimits.append(forestLimitsTitle);
+  for (const tier of ["light", "standard", "high"] as const) {
+    const row = document.createElement("p");
+    row.textContent = `${editorText(`cityEditor.forest.${tier}`)}: ${editorText("cityEditor.forest.budget", FOREST_3D_BUDGET[tier])}`;
+    forestLimits.append(row);
+  }
+  display.append(forestHelp, forestLimits);
   const seasonControls = createSeasonControls(
     season,
     () => {

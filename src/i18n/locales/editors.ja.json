@@ -407,7 +407,10 @@
           "invalid": "形状や接続の条件を満たせません。採用済み都市は保持されています。"
         },
         "foundationLevel": "敷地高（絶対標高m）",
-        "setFoundation": "敷地高を適用"
+        "setFoundation": "敷地高を適用",
+        "quality": "モデル品質",
+        "palette": "市の配色",
+        "appearance": "配置物の外観を変更"
       },
       "presentation": {
         "title": "表示・出力・共有",
@@ -647,7 +650,12 @@
         "forestMode": "森林",
         "forestDensity": "森林の密度",
         "housingCulture": "住宅の外観の文化",
-        "changeHousingCulture": "住宅の外観の文化を変更"
+        "changeHousingCulture": "住宅の外観の文化を変更",
+        "housingClimate": "住宅の気候",
+        "housingWalls": "住宅の壁",
+        "changeHousingAppearance": "住宅の外観を変更",
+        "biome": "生物群系",
+        "buildingHeights": "建物の高さ"
       }
     },
     "forest": {

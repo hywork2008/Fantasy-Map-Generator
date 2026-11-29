@@ -1,7 +1,13 @@
-import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "../../../buildings/appearance/types";
+import {
+  BUILDING_APPEARANCE_CLIMATES,
+  BUILDING_APPEARANCE_PROFILES,
+  BUILDING_WALL_FINISHES,
+  type BuildingAppearanceProfile
+} from "../../../buildings/appearance/types";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../../../data/burialCultures";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { HISTORICAL_PERIODS } from "../../../types/historicalPeriod";
+import { DEFAULT_BUILDING_HEIGHT_POLICY } from "../../generators/buildingHeightPolicy";
 import { CASTLE_STYLE_PROFILES } from "../../generators/castlePatterns";
 import {
   ELEVATION_PRESETS,
@@ -23,7 +29,7 @@ import { restyleVectorCastle } from "../../generators/vector/generation/castle";
 import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { VECTOR_FACILITY_KINDS, vectorPlacedFacilityCount } from "../../generators/vector/generation/facilityCounts";
-import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
+import { VECTOR_BIOMES, vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
 import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
 import type { EditorLifetime } from "../../services/editorLifetime";
@@ -33,6 +39,8 @@ import type { GenerationSettings } from "../../types/generation";
 import type { ElevationPreset } from "../../types/generationSettings";
 import type { TerrainTemplateId } from "../../types/terrain";
 import type { VectorCityDocument } from "../../types/vector/document";
+import { CLIMATE_LABELS, WALL_LABELS } from "../buildingAppearanceControls";
+import { buildingHeightLimitControls } from "../buildingHeightLimitControls";
 
 const text = (key: string) => editorText(`cityEditor.vector.settings.${key}` as EditorMessageKey);
 
@@ -626,11 +634,106 @@ export function createVectorCitySettingsPanel(
   });
   row("housingCulture", culture);
   controls.push({ element: culture, sync: () => (culture.value = cultureOf()) });
+  // The housing climate and wall finish change the houses' look only, as the culture does: they apply to the open
+  // city at once (the mesh editor's appearance controls, P9j-3).
+  const looks = (
+    key: "buildingAppearanceClimate" | "buildingWallFinish",
+    values: readonly string[],
+    labels: Record<string, EditorMessageKey>
+  ) => {
+    const element = document.createElement("select");
+    element.dataset.citySetting = key;
+    for (const value of ["", ...values]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value ? editorText(labels[value]) : text("auto");
+      element.append(option);
+    }
+    const of = () => (input.settings[key] as string | undefined) ?? "";
+    element.value = of();
+    scope.listen(element, "change", () => {
+      const settings = input.settings as unknown as Record<string, unknown> & Pick<GenerationSettings, "config">;
+      if (element.value) settings[key] = element.value;
+      else delete settings[key];
+      const doc = read(),
+        owned = !!doc.urban && matchesVectorUrbanFingerprint(doc, doc.urban.adoptedFingerprint),
+        requested = { ...(doc.context.requestedSettings ?? { config: structuredClone(settings.config) }) } as Record<
+          string,
+          unknown
+        >;
+      if (element.value) requested[key] = element.value;
+      else delete requested[key];
+      doc.context.requestedSettings = requested as NonNullable<VectorCityDocument["context"]["requestedSettings"]>;
+      if (owned && doc.urban) doc.urban.adoptedFingerprint = vectorUrbanFingerprint(doc);
+      commit(doc, text("changeHousingAppearance"));
+      changed();
+    });
+    row(key === "buildingAppearanceClimate" ? "housingClimate" : "housingWalls", element);
+    controls.push({ element, sync: () => (element.value = of()) });
+  };
+  looks("buildingAppearanceClimate", BUILDING_APPEARANCE_CLIMATES, CLIMATE_LABELS);
+  looks("buildingWallFinish", BUILDING_WALL_FINISHES, WALL_LABELS);
+  // A standalone town's biome, as the mesh editor's biome control sets it; an FMG city keeps its own (P9j-3).
+  const biome = add(
+    select(
+      "biome",
+      ["", ...VECTOR_BIOMES.map(b => b.key)],
+      () => s().biomeKey ?? "",
+      v => {
+        if (v) s().biomeKey = v;
+        else delete s().biomeKey;
+      },
+      v => (v ? (VECTOR_BIOMES.find(b => b.key === v)?.label ?? v) : editorText("cityEditor.messages.biomeUnspecified"))
+    )
+  );
+  // Building heights, as the mesh editor's height controls set them: varied storeys by street block or the period's
+  // uniform height, and the city's limits (P9j-3). Read on the next generation.
+  add(
+    select(
+      "buildingHeights",
+      ["varied", "uniform"] as const,
+      () => (s().buildingHeightPolicy ? "varied" : "uniform"),
+      v => {
+        if (v === "varied") s().buildingHeightPolicy = DEFAULT_BUILDING_HEIGHT_POLICY;
+        else delete s().buildingHeightPolicy;
+      },
+      v =>
+        editorText(
+          v === "varied"
+            ? "cityEditor.messages.buildingHeightModeVaried"
+            : "cityEditor.messages.buildingHeightModeUniform"
+        )
+    )
+  );
+  const limits = buildingHeightLimitControls(scope, s().buildingHeightLimit, "ce-city-height", limit => {
+    if (limit) s().buildingHeightLimit = limit;
+    else delete s().buildingHeightLimit;
+    changed();
+  });
+  body.append(limits);
+  controls.push({
+    element: limits,
+    sync: () => {
+      const limit = s().buildingHeightLimit;
+      limits.querySelector<HTMLInputElement>(".ce-city-height-storeys")!.value = String(limit?.maxStoreys ?? "");
+      limits.querySelector<HTMLInputElement>(".ce-city-height-meters")!.value = String(limit?.maxHeightMeters ?? "");
+    }
+  });
 
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
-    for (const c of [coast, ...rivers, elevation, landform, reliefControl, bearingsControl, ...featureControls, port])
+    for (const c of [
+      coast,
+      ...rivers,
+      elevation,
+      landform,
+      reliefControl,
+      bearingsControl,
+      ...featureControls,
+      port,
+      biome
+    ])
       (c.element as HTMLSelectElement).disabled = fixedSite;
     (reliefControl.element as HTMLInputElement).disabled ||= (s().elevationPreset ?? "flat") === "flat";
     // A river's form is chosen once the river is.

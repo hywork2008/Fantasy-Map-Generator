@@ -1063,10 +1063,10 @@
       "category": "operation",
       "id": "object-placement",
       "mesh": "object controls and placement palette",
-      "meshless": "partial",
-      "evidence": "Placement panel with BV models; palette and quality controls not compared.",
-      "stage": "P2",
-      "checked": false
+      "meshless": "equivalent",
+      "evidence": "Placement panel with BV models (category, model, facing, ignoring the period). P9j-3 (2026-11-30): the building placement edits set a placement's model quality and market palette with the mesh editor's controls (syncPlacementQualityControl, syncPlacementPaletteControl; setVectorPlacementAppearance), and the 3D draws a hand-set quality. The mesh editor's object scale is for its cell objects; meshless objects are placed at the catalogue model's own size.",
+      "stage": "P9j",
+      "checked": true
     },
     {
       "category": "operation",
@@ -1082,27 +1082,27 @@
       "id": "forest-controls",
       "mesh": "forest controls",
       "meshless": "partial",
-      "evidence": "Forest feature mode and density.",
-      "stage": "P7",
+      "evidence": "Forest feature mode and density in the city settings (P7b), the forest quality in the 3D display settings (P9j-1). P9j-3 (2026-11-30): the display settings list the forest quality's limits and its automatic help, as the mesh editor's forest controls. Not yet: the 2D representation (edge fill or every tree; the meshless plan draws its woodland as one surface) and applying the forest settings to the open city without regenerating it. The protected-farm summary counts locked cells (definition 3.4).",
+      "stage": "P9j",
       "checked": true
     },
     {
       "category": "operation",
       "id": "biome-controls",
       "mesh": "biome controls",
-      "meshless": "missing",
-      "evidence": "Not present in meshless panels.",
-      "stage": "P7",
-      "checked": false
+      "meshless": "equivalent",
+      "evidence": "P9j-3 (2026-11-30): the city settings offer the mesh editor's standard biomes (marine excepted) for a standalone town, kept as requestedSettings.biomeKey and read on the next generation by the house appearance and massing, the tree and farming rules (vectorSiteBiome); an FMG city keeps its burg's biome and the control is disabled, as the mesh editor's is for an imported site.",
+      "stage": "P9j",
+      "checked": true
     },
     {
       "category": "operation",
       "id": "building-appearance-controls",
       "mesh": "building appearance, height limit",
-      "meshless": "partial",
-      "evidence": "2026-11-10: the meshless City settings panel picks the housing culture (automatic or one of the six profiles), kept as requestedSettings.buildingAppearanceProfile and applied at once to the houses, towers and gates. Not yet: the appearance climate and the mesh editor's height controls in that panel.",
-      "stage": "P3",
-      "checked": false
+      "meshless": "equivalent",
+      "evidence": "2026-11-10: the meshless City settings panel picks the housing culture (automatic or one of the six profiles), kept as requestedSettings.buildingAppearanceProfile and applied at once to the houses, towers and gates. Not yet: the appearance climate and the mesh editor's height controls in that panel. P9j-3 (2026-11-30): the panel sets the mesh editor's housing climate (over the site's biome, as contextOf does) and wall finish, applied at once as the culture is, and the building heights (varied storeys or the period's uniform height, buildingHeightPolicy) and the city's height limits (the mesh editor's buildingHeightLimitControls) for the next generation. Model quality and simplification are in the 3D display settings (P9j-1). The mesh editor's terrain spacing is not taken (P9j-2).",
+      "stage": "P9j",
+      "checked": true
     },
     {
       "category": "operation",
