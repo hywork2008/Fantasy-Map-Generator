@@ -10,7 +10,8 @@ const mounted = vi.hoisted(() => ({
   calls: vi.fn(),
   update: vi.fn(),
   setDisplay: vi.fn(),
-  view: vi.fn()
+  view: vi.fn(),
+  relight: vi.fn()
 }));
 vi.mock("../../renderers/vector/view3d", () => ({
   mountVector3d: (host: HTMLElement, data: unknown, _select: unknown, quality: unknown, view: unknown) => {
@@ -23,6 +24,14 @@ vi.mock("../../renderers/vector/view3d", () => ({
       dispose: mounted.dispose,
       update: mounted.update,
       setDisplay: mounted.setDisplay,
+      relight: mounted.relight,
+      getPerformance: () => ({
+        camera: null,
+        frame: null,
+        scene: { objects: 1, meshes: 1, instances: 0, geometries: 1, materials: 1, vertices: 3 },
+        buildings: 4,
+        quality: "high"
+      }),
       getPlanView: () => null
     };
   }
@@ -115,6 +124,33 @@ describe("vector presentation lifetime", () => {
       latitude.value = "60";
       latitude.dispatchEvent(new Event("input"));
       expect(mounted.setDisplay.mock.lastCall![0].season).toMatchObject({ latitude: 60 });
+    } finally {
+      localStorage.clear();
+      s.close();
+    }
+  });
+  it("lights the shown view with the mesh editor's sun, fog and scenery and reports its performance (P9j-2)", async () => {
+    const s = setup();
+    try {
+      const view = s.panel.querySelector<HTMLSelectElement>('[data-presentation-field="view"]')!;
+      view.value = "3d";
+      view.dispatchEvent(new Event("change"));
+      await vi.waitFor(() => expect(mounted.calls).toHaveBeenCalledOnce());
+      const lighting = mounted.view.mock.calls[0][1].lighting;
+      expect(Object.keys(lighting).sort()).toEqual(["fog", "scenery", "sun"]);
+      const sun = s.panel.querySelector<HTMLElement>("[data-vector-display] .ce-sun-controls")!;
+      expect(sun.hidden).toBe(false);
+      const enabled = sun.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      enabled.checked = true;
+      enabled.dispatchEvent(new Event("change"));
+      expect(mounted.relight).toHaveBeenCalled();
+      expect(lighting.sun.enabled).toBe(true);
+      const performance = s.panel.querySelector<HTMLDetailsElement>(".ce-performance")!;
+      performance.open = true;
+      performance.dispatchEvent(new Event("toggle"));
+      expect(performance.querySelector("pre")!.textContent).toContain("3D");
+      performance.open = false;
+      performance.dispatchEvent(new Event("toggle"));
     } finally {
       localStorage.clear();
       s.close();

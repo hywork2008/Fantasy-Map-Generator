@@ -2,11 +2,36 @@ import { editorText } from "../../i18n/editorMessages";
 import { type City3dPerformanceSnapshot, collectSvgMetrics } from "../renderers/renderMetrics";
 import type { CityDocument } from "../types/document";
 
+/** What the panel records of the open city, from either editor (the meshless view's too, P9j-2). */
+export interface PerformanceCity {
+  population: number | null;
+  city: Record<string, unknown>;
+  settings: Record<string, unknown>;
+}
+
+/** The mesh editor's city in the panel's record. */
+export function meshPerformanceCity(city: CityDocument): PerformanceCity {
+  return {
+    population: city.populationPlan?.settings.targetPopulation ?? city.populationReport?.targetPopulation ?? null,
+    city: {
+      seed: city.fabric?.generation?.seed ?? city.fabric?.seed ?? null,
+      frame: city.frame,
+      historicalPeriod: city.historicalPeriod ?? null,
+      gridKind: city.gridKind ?? null,
+      buildingPattern: city.buildingPattern ?? null
+    },
+    settings: {
+      housingDisplay: city.populationPlan?.settings.housingDisplay ?? null,
+      displayDwellings: city.populationPlan?.displayDwellings ?? null
+    }
+  };
+}
+
 interface Options {
   host: HTMLElement;
   map: HTMLElement;
   scope: { listen(target: EventTarget, type: string, handler: (event: Event) => void): void };
-  getDocument(): CityDocument;
+  getCity(): PerformanceCity;
   getSettings(): object;
   get3d(): City3dPerformanceSnapshot | null;
 }
@@ -68,29 +93,22 @@ export function mountPerformancePanel(options: Options) {
       dirty = false;
     }
     const rect = options.host.getBoundingClientRect();
-    const city = options.getDocument();
+    const city = options.getCity();
     const sorted = [...intervals].sort((a, b) => a - b);
     const p95 = sorted.length ? sorted[Math.ceil(sorted.length * 0.95) - 1] : null;
     const frame = three?.frame;
     const context = {
       mode,
-      population: city.populationPlan?.settings.targetPopulation ?? city.populationReport?.targetPopulation ?? null,
+      population: city.population,
       viewport: {
         width: Math.round(rect.width),
         height: Math.round(rect.height),
         devicePixelRatio: window.devicePixelRatio
       },
-      city: {
-        seed: city.fabric?.generation?.seed ?? city.fabric?.seed ?? null,
-        frame: city.frame,
-        historicalPeriod: city.historicalPeriod ?? null,
-        gridKind: city.gridKind ?? null,
-        buildingPattern: city.buildingPattern ?? null
-      },
+      city: city.city,
       settings: {
         ...options.getSettings(),
-        housingDisplay: city.populationPlan?.settings.housingDisplay ?? null,
-        displayDwellings: city.populationPlan?.displayDwellings ?? null,
+        ...city.settings,
         svgViewBox: svg?.getAttribute("viewBox") ?? null
       },
       browser: navigator.userAgent,

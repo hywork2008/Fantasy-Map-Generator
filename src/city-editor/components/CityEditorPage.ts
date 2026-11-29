@@ -129,7 +129,7 @@ import { mountModelAuthorsPanel } from "./modelAuthorsPanel";
 import { createModeSwitch, type EditorMode } from "./modeSwitch";
 import { buildObjectControls } from "./objectControls";
 import { mountOperationHelp } from "./operationHelp";
-import { mountPerformancePanel } from "./performancePanel";
+import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
 import { mountVectorCityEditor, type VectorEditorSession } from "./vector/VectorEditorPage";
 import { buildWayControls } from "./wayControls";
 
@@ -3404,7 +3404,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     host: canvas,
     map,
     scope,
-    getDocument: () => documents.documentState,
+    getCity: () => meshPerformanceCity(documents.documentState),
     get3d: () => city3d.getPerformance(),
     getSettings: () => ({
       forestView: readForestViewPreferences(),

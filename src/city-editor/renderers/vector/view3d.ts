@@ -4,8 +4,24 @@ import { WebGPURenderer } from "three/webgpu";
 import type { ModelQuality } from "../../../buildings/modelQuality";
 import type { ForestQualityPreference } from "../../types/contracts/forest";
 import type { SimplificationPreferences } from "../../types/contracts/simplification";
+import { type FogSettings, readFogSettings } from "../fogControls";
 import { ForestAutoQuality } from "../forestAutoQuality";
+import { type City3dPerformanceSnapshot, type City3dRenderMetrics, collectSceneMetrics } from "../renderMetrics";
+import { readScenerySettings, type ScenerySettings } from "../sceneryControls";
 import type { SeasonSettings } from "../seasonControls";
+import { createSkyBackdrop } from "../skyBackdrop";
+import { readSunSettings, type SunSettings, updateSun } from "../sunLighting";
+
+/** Thinner than this, a mesh is a ground piece and casts no shadow. */
+const FLAT_RISE_METERS = 0.3;
+
+/** The mesh editor's lighting settings, as its view and the meshless view share them (P9j-2). */
+export interface VectorLighting {
+  sun: SunSettings;
+  fog: FogSettings;
+  scenery: ScenerySettings;
+}
+
 import { vectorPickHouse, vectorPickOwner } from "./picking";
 import type { VectorRenderData } from "./renderData";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
@@ -36,6 +52,9 @@ export function mountVector3d(
     forestQuality?: ForestQualityPreference;
     /** The trees' display month and a standalone town's latitude (P9j-1). */
     season?: SeasonSettings;
+    /** The mesh editor's sun, distance fog and scenery, shared with its view (P9j-2). Edited in place by the panel,
+     * which then calls `relight`. */
+    lighting?: VectorLighting;
     /** The 2D map's view: the 3D view opens straight above it at the same scale, as the mesh editor's view. */
     planView?: VectorPlanView | null;
   } = {}
@@ -86,12 +105,53 @@ export function mountVector3d(
     targetHeight = (bounds.min.y + bounds.max.y) / 2;
   scene.add(model.group, new THREE.HemisphereLight(0xffffff, 0x706552, 2.3));
   const light = new THREE.DirectionalLight(0xffffff, 2);
-  light.position.set(
-    data.center[0] - data.extentMeters,
-    targetHeight + data.extentMeters * 2,
-    -data.center[1] + data.extentMeters
-  );
-  scene.add(light);
+  scene.add(light, light.target);
+  // The mesh editor's sky, scenery and distance fog round the town, and its sun with shadows when set (P9j-2).
+  const lighting = view.lighting ?? {
+      sun: readSunSettings(),
+      fog: readFogSettings(),
+      scenery: readScenerySettings()
+    },
+    sky = createSkyBackdrop(() => draw()),
+    atmosphere = new THREE.Fog(0xc5c5bf),
+    atmosphereRange = Math.max(600, data.extentMeters / 2);
+  scene.add(sky.group);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  light.shadow.mapSize.set(4096, 4096);
+  /** The sun on the town's current scene: the mesh editor's sun when set, else this view's own light. */
+  const relight = () => {
+    const box = new THREE.Box3();
+    model.group.updateMatrixWorld(true);
+    model.group.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.receiveShadow = true;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      // Flat ground pieces (fields, yards, the glacis) lie a little over the ground: they cast no shadow on it.
+      const extent = new THREE.Box3().setFromObject(mesh);
+      mesh.castShadow =
+        !extent.isEmpty() &&
+        extent.max.y - extent.min.y >= FLAT_RISE_METERS &&
+        materials.some(m => !m.transparent || m.opacity >= 1);
+    });
+    box.setFromObject(model.group);
+    sky.fitBounds(box.isEmpty() ? bounds : box);
+    if (lighting.sun.enabled) updateSun(light, box.isEmpty() ? bounds : box, lighting.sun);
+    else {
+      light.intensity = 2;
+      light.color.set(0xffffff);
+      light.castShadow = false;
+      light.position.set(
+        data.center[0] - data.extentMeters,
+        targetHeight + data.extentMeters * 2,
+        -data.center[1] + data.extentMeters
+      );
+      light.target.position.set(data.center[0], targetHeight, -data.center[1]);
+      light.target.updateMatrixWorld();
+    }
+  };
+  relight();
   const controls = new OrbitControls(camera, renderer.domElement);
   // The mesh editor's controls: the wheel zooms toward the cursor and panning stays on the ground plane.
   controls.enableDamping = false;
@@ -130,6 +190,7 @@ export function mountVector3d(
     camera.updateProjectionMatrix();
   }
   framePlan(initialPlan);
+  let lastFrame: City3dRenderMetrics | null = null;
   let frame = 0,
     previousFrame: { at: number; endedAt: number } | undefined,
     moving = false,
@@ -141,7 +202,28 @@ export function mountVector3d(
       // Houses near the camera take their detailed models and façades before the frame is drawn.
       const lod = model.updateCamera(camera, renderer.domElement.clientHeight);
       renderer.domElement.dataset.vectorDetailedHouses = String(lod.detailedHouses);
+      // The fog's onset follows the camera's focus, as in the mesh editor's view; its colour is the sky's horizon.
+      const focus = camera.position.distanceTo(controls.target);
+      atmosphere.near = (focus * lighting.fog.startPercent) / 100;
+      atmosphere.far =
+        atmosphere.near + Math.max(atmosphereRange, focus * 0.75) * (100 / Math.max(1, lighting.fog.strength));
+      scene.fog = lighting.fog.strength > 0 ? atmosphere : null;
+      sky.update(camera, lighting.sun);
+      sky.setScenery(lighting.scenery);
+      atmosphere.color.copy(sky.horizon);
       renderer.render(scene, camera);
+      lastFrame = {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        lines: renderer.info.render.lines,
+        points: renderer.info.render.points,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        width: renderer.domElement.width,
+        height: renderer.domElement.height,
+        cpuMs: performance.now() - start,
+        sampledAt: performance.now()
+      };
       // Consecutive camera frames are sampled, pauses between gestures are not (as the mesh editor's view).
       const cpuMs = performance.now() - start,
         previous = previousFrame;
@@ -279,6 +361,28 @@ export function mountVector3d(
     },
     /** Redraw the city from new render data in the same view: camera, controls and selection outline stay, and only
      * the layers whose inputs changed are rebuilt. */
+    /** Apply the sun, fog and scenery after the panel changed them (P9j-2). */
+    relight() {
+      if (disposed) return;
+      relight();
+      draw();
+    },
+    /** The mesh editor's performance snapshot of this view (P9j-2). */
+    getPerformance(): City3dPerformanceSnapshot {
+      return {
+        camera: {
+          position: camera.position.toArray(),
+          target: controls.target.toArray(),
+          zoom: camera.zoom,
+          fov: camera.fov
+        },
+        frame: lastFrame,
+        forestQuality: forestQuality.snapshot,
+        scene: collectSceneMetrics(scene),
+        buildings: Number(renderer.domElement.dataset.vectorBuildings ?? 0),
+        quality
+      };
+    },
     /** Redraw with other display settings, as the mesh editor's quality, simplification, forest and season controls
      * do (P9j-1): the camera stays, and only the layers they change are rebuilt. */
     setDisplay(next: {
@@ -311,6 +415,7 @@ export function mountVector3d(
       model.dispose();
       model = replacement;
       scene.add(model.group);
+      relight();
       draw();
     },
     png: () =>
@@ -330,6 +435,8 @@ export function mountVector3d(
       renderer.domElement.removeEventListener("pointerdown", pointerDown);
       renderer.domElement.removeEventListener("pointerup", pointerUp);
       clearSelection();
+      sky.dispose();
+      light.shadow.dispose();
       controls.dispose();
       model.dispose();
       layers.dispose();

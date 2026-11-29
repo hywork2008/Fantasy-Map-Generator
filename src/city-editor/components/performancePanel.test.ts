@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createDocument } from "../generators/document";
-import { mountPerformancePanel } from "./performancePanel";
+import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -27,7 +27,7 @@ it("samples only while open, refreshes changed SVG, exports context and stops af
   const panel = mountPerformancePanel({
     host,
     map,
-    getDocument: () => createDocument("metrics", 100),
+    getCity: () => meshPerformanceCity(createDocument("metrics", 100)),
     getSettings: () => ({ modelQuality: "low" }),
     get3d,
     scope: {

@@ -2,10 +2,14 @@ import { MODEL_QUALITIES, type ModelQuality } from "../../../buildings/modelQual
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import { vectorUrbanStages } from "../../generators/vector/validation/urban";
+import { createFogControls, readFogSettings } from "../../renderers/fogControls";
+import { createSceneryControls, readScenerySettings } from "../../renderers/sceneryControls";
 import { createSeasonControls, DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "../../renderers/seasonControls";
+import { createSunControls } from "../../renderers/sunControls";
+import { readSunSettings, writeSunSettings } from "../../renderers/sunLighting";
 import { renderVectorDocument } from "../../renderers/vector/documentSvg";
 import { vectorRenderData } from "../../renderers/vector/renderData";
-import type { mountVector3d, VectorPlanView } from "../../renderers/vector/view3d";
+import type { mountVector3d, VectorLighting, VectorPlanView } from "../../renderers/vector/view3d";
 import {
   readModelQualityPreference,
   readSimplificationPreferences,
@@ -20,6 +24,7 @@ import type { ForestQualityPreference } from "../../types/contracts/forest";
 import type { SimplificationPreference } from "../../types/contracts/simplification";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorStage } from "../../types/vector/urban";
+import { mountPerformancePanel } from "../performancePanel";
 
 /** The 2D map's north-up view, read from its SVG viewBox (plan +y is SVG -y). */
 function readPlanView(map: HTMLElement): VectorPlanView | null {
@@ -151,7 +156,50 @@ export function createVectorPresentationPanel(
     (target, type, handler) => scope.listen(target, type, handler),
     () => scene?.setDisplay({ season })
   );
-  display.append(seasonControls.panel);
+  // The mesh editor's lighting and atmosphere (P9j-2): the sun and its shadows, distance fog and the scenery round
+  // the town, shared with its view. An FMG city shows no scenery, as there: the world map is its surroundings.
+  const lighting: VectorLighting = { sun: readSunSettings(), fog: readFogSettings(), scenery: readScenerySettings() };
+  if (read().site?.kind === "fmg") lighting.scenery.style = "none";
+  const listen = (target: EventTarget, type: string, handler: () => void) => scope.listen(target, type, handler),
+    relight = () => scene?.relight(),
+    sun = createSunControls(lighting.sun, listen, () => {
+      writeSunSettings(lighting.sun);
+      relight();
+    });
+  sun.hidden = false;
+  sun.append(
+    createFogControls(lighting.fog, listen, relight),
+    createSceneryControls(lighting.scenery, listen, relight)
+  );
+  display.append(seasonControls.panel, sun);
+  // The mesh editor's performance panel on the meshless map and 3D view (P9j-2).
+  const performancePanel = mountPerformancePanel({
+    host: box,
+    map,
+    scope,
+    getCity: () => {
+      const doc = read();
+      return {
+        population: doc.urban?.report.targetPopulation ?? doc.context.targetPopulation ?? null,
+        city: {
+          seed: doc.recipe.seed,
+          frame: doc.frame,
+          historicalPeriod: doc.context.historicalPeriod ?? null,
+          site: doc.site?.kind ?? null,
+          stage: selected
+        },
+        settings: { plotFabric: doc.urban?.settings.plotFabric ?? null }
+      };
+    },
+    get3d: () => (view.value === "3d" && !host.hidden ? (scene?.getPerformance() ?? null) : null),
+    getSettings: () => ({
+      editor: "meshless",
+      forestView: readForestViewPreferences(),
+      modelQuality: readModelQualityPreference(),
+      simplification: readSimplificationPreferences()
+    })
+  });
+  scope.own(() => performancePanel.dispose());
   box.append(display);
   scope.listen(modelQuality, "change", () => {
     writeModelQualityPreference(modelQuality.value as ModelQuality);
@@ -245,6 +293,7 @@ export function createVectorPresentationPanel(
           simplification: readSimplificationPreferences(),
           forestQuality: readForestViewPreferences().quality,
           season,
+          lighting,
           planView: readPlanView(map)
         }
       );
