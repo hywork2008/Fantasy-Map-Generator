@@ -13,6 +13,7 @@ import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDem
 import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
+import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
 
 /** A horseshoe lot is 100 kg; a grown horse wears 0.8 kg of shoes a year (docs/plan/iron-uses-1300.md §7.1). */
@@ -44,16 +45,18 @@ export function settleIronwareBuyers(): void {
   const horseshoes = goods.find(good => good.name === "Horseshoes");
   const nailRow = getGoodDemandCalibration("Nails");
   const markets = getMarkets().filter(Boolean);
+  const townOf = (market: (typeof markets)[number]) => {
+    const town = burgs[market.centerBurgId];
+    return town?.i && !town.removed && town.i === market.centerBurgId ? town : undefined;
+  };
 
   // Nails: each market's town buys its nails from the town treasury, paced by the town's people.
   if (nails && nailRow && isGoodEnabled(nails)) {
+    const townPopulation = getTownPopulationByMarket();
     for (const market of markets) {
-      const town = burgs.find(burg => burg?.i && !burg.removed && burg.i === market.centerBurgId);
+      const town = townOf(market);
       if (!town) continue;
-      let population = 0;
-      for (const burg of burgs) {
-        if (burg?.i && !burg.removed && burg.market === market.i) population += burg.population ?? 0;
-      }
+      const population = townPopulation.get(market.i) ?? 0;
       const annual = getAnnualLotsPerTownPerson(nailRow, market) ?? 0;
       const requested = (laborPeople(population, rate) * annual) / 12;
       const price = market.goods[nails.i]?.price ?? 0;
@@ -68,17 +71,20 @@ export function settleIronwareBuyers(): void {
   // Horseshoes: each state's farm budget, split across its markets by their grown horses.
   if (horseshoes && isGoodEnabled(horseshoes)) {
     const heads = horsesByMarket();
-    const stateOfMarket = new Map<number, number>();
+    // The markets with grown horses, by the state of their town, from one walk over the markets.
+    const marketsByState = new Map<number, typeof markets>();
     for (const market of markets) {
-      const town = burgs.find(burg => burg?.i && !burg.removed && burg.i === market.centerBurgId);
-      if (town?.state) stateOfMarket.set(market.i, town.state);
+      const state = townOf(market)?.state;
+      if (!state || !((heads.get(market.i) ?? 0) > 0)) continue;
+      const list = marketsByState.get(state);
+      if (list) list.push(market);
+      else marketsByState.set(state, [market]);
     }
     const states = world.pack.states ?? [];
     for (const state of states) {
       if (!state?.i || state.removed) continue;
-      const stateMarkets = markets.filter(
-        market => stateOfMarket.get(market.i) === state.i && (heads.get(market.i) ?? 0) > 0
-      );
+      const stateMarkets = marketsByState.get(state.i);
+      if (!stateMarkets) continue;
       const stateHorses = stateMarkets.reduce((sum, market) => sum + (heads.get(market.i) ?? 0), 0);
       if (!(stateHorses > 0)) continue;
       const farmBudget = Math.max(0, state.treasury ?? 0) * STATE_BUDGET_SHARE_OF_TREASURY;

@@ -18,7 +18,6 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_STOCK_CYCLES, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
-import type { LuxuryTier } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
 import { EXPORTED_WOOL, getInlandWoolKeep, getWoolExportPortIds, getWoolExportPrice } from "./woolExport";
 
@@ -84,28 +83,58 @@ function updateUse(market: Market, good: Good, intake: Record<string, number>): 
   return { use, inflow };
 }
 
+/** Each market's monthly need of each return good, by market id then good id (getReturnGoodNeeds). */
+type ReturnGoodNeeds = ReadonlyMap<number, ReadonlyMap<number, number>>;
+
 /**
- * A return good's monthly need in the market: its household demand, its towns' calibrated lots
- * and their monthly luxury budget for it (spices, silk, fine cloth; docs/plan/byproduct-export.md §7.4).
- * A good no one sends shows no use of its own, so its need sets the target instead.
+ * Each market's monthly need of each return good: its household demand, its towns' calibrated lots and their
+ * monthly luxury budget for it (spices, silk, fine cloth; docs/plan/byproduct-export.md §7.4). A good no one
+ * sends shows no use of its own, so its need sets the target instead. The towns are walked once for all the
+ * markets and goods, not once per market and good.
  */
-function getReturnGoodNeed(market: Market, good: Good, luxuryBudgets: Record<LuxuryTier, number> | undefined): number {
+function getReturnGoodNeeds(returns: readonly Good[]): ReturnGoodNeeds {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1000);
-  let need = getMonthlyHouseholdDemand(market, good.name);
-  for (const burg of world.pack.burgs ?? []) {
-    if (!burg?.i || burg.removed || burg.market !== market.i) continue;
-    need += getCalibratedMonthlyLots({
-      goodName: good.name,
-      laborPeopleBurg: laborPeople(burg.population ?? 0, rate),
-      port: Boolean(burg.port),
-      capital: Boolean(burg.capital),
-      market
-    });
+  const burgs = world.pack.burgs ?? [];
+  const luxuryBudgets = luxuryBudgetByMarketTier(burgs);
+  const markets = new Map<number, Market>();
+  for (const market of getMarkets()) if (market) markets.set(market.i, market);
+  const needs = new Map<number, Map<number, number>>();
+  for (const market of markets.values()) {
+    const byGood = new Map<number, number>();
+    const budgets = luxuryBudgets.get(market.i);
+    for (const good of returns) {
+      const price = market.goods[good.i]?.price || good.value;
+      byGood.set(
+        good.i,
+        getMonthlyHouseholdDemand(market, good.name) + luxuryStockTarget(budgets, good, price) / LUXURY_STOCK_CYCLES
+      );
+    }
+    needs.set(market.i, byGood);
   }
-  const price = market.goods[good.i]?.price || good.value;
-  need += luxuryStockTarget(luxuryBudgets, good, price) / LUXURY_STOCK_CYCLES;
-  return Math.max(0, need);
+  for (const burg of burgs) {
+    if (!burg?.i || burg.removed || !burg.market) continue;
+    const market = markets.get(burg.market);
+    const byGood = needs.get(burg.market);
+    if (!market || !byGood) continue;
+    const people = laborPeople(burg.population ?? 0, rate);
+    for (const good of returns) {
+      const lots = getCalibratedMonthlyLots({
+        goodName: good.name,
+        laborPeopleBurg: people,
+        port: Boolean(burg.port),
+        capital: Boolean(burg.capital),
+        market
+      });
+      if (lots) byGood.set(good.i, (byGood.get(good.i) ?? 0) + lots);
+    }
+  }
+  return needs;
+}
+
+/** A market's monthly need of a return good, from the table getReturnGoodNeeds built. */
+function returnGoodNeed(needs: ReturnGoodNeeds, market: Market, good: Good): number {
+  return Math.max(0, needs.get(market.i)?.get(good.i) ?? 0);
 }
 
 /**
@@ -133,7 +162,7 @@ interface ReturnShortage {
 function getReturnShortages(
   market: Market,
   returns: readonly Good[],
-  luxuryBudgets: ReturnType<typeof luxuryBudgetByMarketTier>,
+  needs: ReturnGoodNeeds,
   settings: ReturnType<typeof getMarketSettings>,
   shortInMap: ReadonlySet<number>
 ): ReturnShortage[] {
@@ -141,7 +170,7 @@ function getReturnShortages(
     .filter(good => shortInMap.has(good.i))
     .map(good => {
       const entry = market.byproductUse?.[good.i];
-      const use = Math.max(entry?.use ?? 0, getReturnGoodNeed(market, good, luxuryBudgets.get(market.i)));
+      const use = Math.max(entry?.use ?? 0, returnGoodNeed(needs, market, good));
       return { good, use };
     })
     .filter(({ use }) => use > 0)
@@ -164,7 +193,7 @@ function getReturnShortages(
  */
 function getReturnGoodsShortInMap(
   returns: readonly Good[],
-  luxuryBudgets: ReturnType<typeof luxuryBudgetByMarketTier>,
+  needs: ReturnGoodNeeds,
   settings: ReturnType<typeof getMarketSettings>
 ): Set<number> {
   const short = new Set<number>();
@@ -174,11 +203,7 @@ function getReturnGoodsShortInMap(
     for (const market of getMarkets()) {
       if (!market) continue;
       stock += Math.max(0, market.goods[good.i]?.stock ?? 0);
-      const use = Math.max(
-        market.byproductUse?.[good.i]?.use ?? 0,
-        getReturnGoodNeed(market, good, luxuryBudgets.get(market.i))
-      );
-      need += use;
+      need += Math.max(market.byproductUse?.[good.i]?.use ?? 0, returnGoodNeed(needs, market, good));
     }
     if (need > 0 && stock < need * settings.byproductReturnMonths) short.add(good.i);
   }
@@ -202,15 +227,15 @@ function planWoolBarter(): { wool: Good; inlandKeep: Map<number, number>; ports:
   const portIds = getWoolExportPortIds();
   if (!portIds.size) return undefined;
   const returns = findGoods(STAPLE_RETURN_GOODS);
-  const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
+  const needs = getReturnGoodNeeds(returns);
   const inlandKeep = getInlandWoolKeep(wool, portIds);
-  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
+  const shortInMap = getReturnGoodsShortInMap(returns, needs, settings);
   const ports: WoolBarterPort[] = [];
   for (const market of getMarkets()) {
     if (!market || !portIds.has(market.i)) continue;
     const price = getWoolExportPrice(market, wool);
     if (!(price > 0)) continue;
-    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
+    const shortages = getReturnShortages(market, returns, needs, settings, shortInMap);
     const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     // The port does not sell its wool abroad while it fetches more at home (§2.2 の2).
     const dearAtHome = (market.goods[wool.i]?.price ?? 0) > price;
@@ -283,8 +308,8 @@ function settleHideAndTallowExport(): number {
   const returns = findGoods(STAPLE_RETURN_GOODS);
   const intake = getOrCreateMarketGoodProductionTotals() ?? {};
   const ports = portMarketIds();
-  const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
-  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
+  const needs = getReturnGoodNeeds(returns);
+  const shortInMap = getReturnGoodsShortInMap(returns, needs, settings);
   let total = 0;
   for (const market of getMarkets()) {
     if (!market) continue;
@@ -310,7 +335,7 @@ function settleHideAndTallowExport(): number {
     if (settings.byproductExport !== "staple" || !ports.has(market.i)) continue;
     // The return goods no one on the map sends it, the fewest months of stock first, and the value
     // that fills them to the target.
-    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
+    const shortages = getReturnShortages(market, returns, needs, settings, shortInMap);
     let returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     if (!(returnValue > 0)) continue;
     let exportedValue = 0;

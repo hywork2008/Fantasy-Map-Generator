@@ -14,21 +14,29 @@ import { Markets } from "./markets-generator";
 /** Iron goods the households buy from the market each month (the others are bought by the markets or by sinks). */
 export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons"] as const;
 
+/** The towns' population of each market, by market id, from one walk over the towns. */
+export function getTownPopulationByMarket(): Map<number, number> {
+  const population = new Map<number, number>();
+  for (const burg of getWorldContext().pack.burgs ?? []) {
+    if (!burg?.i || burg.removed || !burg.market) continue;
+    population.set(burg.market, (population.get(burg.market) ?? 0) + (burg.population ?? 0));
+  }
+  return population;
+}
+
 /** Each market's households buy the month's replacement of each household iron good, paid from the rural wallet. */
 export function settleIronwareHouseholds(): void {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1000);
-  const burgs = world.pack.burgs ?? [];
+  let townPopulation: Map<number, number> | undefined;
   for (const name of HOUSEHOLD_IRONWARE_GOODS) {
     const good = getGoods().find(candidate => candidate.name === name);
     const row = getGoodDemandCalibration(name);
     if (!good || !row || !isGoodEnabled(good)) continue;
+    townPopulation ??= getTownPopulationByMarket();
     for (const market of getMarkets()) {
       if (!market) continue;
-      let population = 0;
-      for (const burg of burgs) {
-        if (burg?.i && !burg.removed && burg.market === market.i) population += burg.population ?? 0;
-      }
+      const population = townPopulation.get(market.i) ?? 0;
       const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
       const requested = (laborPeople(population, rate) * annual) / 12;
       const price = market.goods[good.i]?.price ?? 0;
