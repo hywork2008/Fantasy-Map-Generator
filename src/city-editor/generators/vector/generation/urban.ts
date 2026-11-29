@@ -22,6 +22,7 @@ import { sampledClosedRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { validateVectorOpenLandmarks } from "../landmark";
 import { townCircuits, townWallPaths } from "../townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
 import { vectorUrbanStages } from "../validation/urban";
@@ -32,6 +33,7 @@ import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTa
 import { placeFacilitiesOnPlots } from "./facilityPlots";
 import { vectorAbsorbedBlocks, vectorGrowthPlan, vectorGrowthRecord, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { layoutVectorParks } from "./parks";
 import {
@@ -74,6 +76,7 @@ import {
 } from "./villagePlan";
 import { assignVectorWards, streetBlockOf, wardHeightKind } from "./wards";
 import { layoutVectorWells } from "./wells";
+import { vectorWindmillSiting } from "./windmillSiting";
 import { dressWorkhomes } from "./workhomeExteriors";
 
 export const DEFAULT_VECTOR_URBAN: VectorUrbanSettings = {
@@ -424,6 +427,20 @@ function* vectorUrbanSteps(
         )
       : { placed: [], unplaced: [], lanes: [], leats: [], islands: [] };
   timed("programme-and-domain/tannery-row");
+  // A windmill downwind of the tanners' row would take its smell into the flour: those mills are sited again, before
+  // the houses are laid round them (docs/plan/ce-windmill-siting.md W2).
+  const stench = tanneryRow.placed.flatMap(id => (doc.placements[id] ? [doc.placements[id].site.outer] : []));
+  if (stench.length && doc.environment?.landmarks?.windmills.length) {
+    const siting = vectorWindmillSiting(doc, stench),
+      had = doc.environment.landmarks.windmills.length;
+    if (doc.environment.landmarks.windmills.some(m => !siting.clearsStench(m.center))) {
+      const resited = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc), { stench });
+      if (!validateVectorOpenLandmarks(resited.document).length) {
+        doc.environment = resited.document.environment;
+        if (resited.placed < had) reasons.push("windmill-unplaced");
+      }
+    }
+  }
   // Ropewalks beside the roads out of the gates (docs/plan/ce-outskirts-workshop-sizes.md S1), laid as the tanners'
   // row is: the street plan keeps off them.
   const ropewalks =

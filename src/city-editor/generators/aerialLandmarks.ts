@@ -683,6 +683,11 @@ export interface WindmillPlan {
   gates: Point[];
   /** Sail facing, radians CCW from east. */
   facing: number;
+  /** How far out from the town edge a mill is tried, metres (meshless, P9i-3); the mesh editor's 22-90 m walled and
+   * 25-120 m open when omitted. */
+  reach?: [number, number];
+  /** Whether a mill of this kind may stand here (meshless: the wind's way and the stench, P9i-3). */
+  accepts?: (center: Point, kind: Windmill["kind"]) => boolean;
 }
 
 /** How many mills, which kinds and which way they face, read from the mesh document. Draws the seeded facing. */
@@ -741,7 +746,11 @@ export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPla
       }
       t -= len;
     }
-    const offset = site.walled ? rng.range(22, 90) : rng.range(25, 120);
+    const offset = plan.reach
+      ? rng.range(plan.reach[0], plan.reach[1])
+      : site.walled
+        ? rng.range(22, 90)
+        : rng.range(25, 120);
     let center: Point = [at[0] + normal[0] * offset, at[1] + normal[1] * offset];
     if (site.insideTown(center)) continue;
     // The seeded offset can land inside the glacis. Step out along the same normal.
@@ -771,6 +780,7 @@ export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPla
     if (out.some(m => Math.hypot(m.center[0] - center[0], m.center[1] - center[1]) < 34)) continue;
     if (gates.some(g => Math.hypot(g[0] - center[0], g[1] - center[1]) < 45)) continue;
     const kind: Windmill["kind"] = towerMills && rng() < 0.45 ? "tower" : "post";
+    if (plan.accepts && !plan.accepts(center, kind)) continue;
     const sailLength = WINDMILL_SAIL_RADIUS_METERS[kind];
     const baseRadius = kind === "tower" ? 3.6 : 5;
     const sweep = circle(center, sailLength + 1.2, 12);
