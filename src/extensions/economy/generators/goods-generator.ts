@@ -1849,9 +1849,12 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     // Shoes for the working horses: 0.8 kg a breeding or old horse a year (docs/plan/iron-uses-1300.md §7.1, a model value).
+    // The state buys them for the farm and cart horses from its farm budget, not the army's orders: a utility good
+    // like the cauldrons, and essential in war (horses still need shoes), not military. The transport sink is the
+    // smiths' catalogue's (smithingProductProgram.ts); the demand categories have no transport.
     name: "Horseshoes",
-    warEconomyType: "military",
-    tags: ["military"],
+    warEconomyType: "essential",
+    tags: ["utilities"],
     icon: "good-tools",
     color: "#7d7d7d",
     value: 3,
