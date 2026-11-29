@@ -671,7 +671,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralTownServices: 1,
   ruralTownPaymentShare: 0.3,
   ruralImputedRent: 0.1,
-  townToolsKgPerPerson: 1.4,
+  townToolsKgPerPerson: 0.8,
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,

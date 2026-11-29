@@ -1848,6 +1848,48 @@ export const GOODS_DATA: GoodData[] = [
     demandCoverage: { utilities: 1 }
   },
   {
+    // Shoes for the working horses: 0.8 kg a breeding or old horse a year (docs/plan/iron-uses-1300.md §7.1, a model value).
+    name: "Horseshoes",
+    warEconomyType: "military",
+    tags: ["military"],
+    icon: "good-tools",
+    color: "#7d7d7d",
+    value: 3,
+    chance: 0,
+    recipes: [{ "Iron Ingot": 0.1, Charcoal: 0.2 }],
+    unit: "set",
+    demandCoverage: { utilities: 1 }
+  },
+  {
+    // Rivets, hinges and fastenings: 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1, a model value).
+    name: "Nails",
+    warEconomyType: "strategic",
+    tags: ["construction"],
+    icon: "good-tools",
+    color: "#8a8a8a",
+    value: 3,
+    chance: 0,
+    recipes: [{ "Iron Ingot": 0.1, Charcoal: 0.2 }],
+    unit: "keg",
+    demandCoverage: { construction: 1 }
+  },
+  {
+    // Cauldrons and hearth iron: 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1, a model value).
+    name: "Cauldrons",
+    warEconomyType: "strategic",
+    tags: ["utilities"],
+    icon: "good-tools",
+    color: "#b07d4f",
+    value: 4,
+    chance: 0,
+    recipes: [
+      { Bronze: 0.1, Charcoal: 0.2 },
+      { "Iron Ingot": 0.1, Charcoal: 0.2 }
+    ],
+    unit: "pot",
+    demandCoverage: { utilities: 1 }
+  },
+  {
     name: "Arms",
     warEconomyType: "military",
     tags: ["military"],
@@ -1933,6 +1975,8 @@ export const GOODS_DATA: GoodData[] = [
   {
     name: "Muskets",
     ...WOOD_RECIPE_CONTRACTS.Muskets,
+    // Wrought-iron barrel, forge-welded: the iron route needs the high-temperature furnace (docs/plan/iron-uses-1300.md §7.4).
+    recipeTechnologies: ["highTempFurnace"],
     // Gunpowder-era good (see GUNPOWDER_ERA_GOODS above): the personal firearm itself, distinct
     // from Gunpowder (propellant) and Bullets (shot) above and from Artillery (the crew-served
     // heavy gun) below. Firearm units draw this per head instead of the generic Arms set —
@@ -1974,6 +2018,9 @@ export const GOODS_DATA: GoodData[] = [
       { "Iron Ingot": 2, Charcoal: 1 },
       { Bronze: 1, Charcoal: 1 }
     ],
+    // The iron route casts iron guns, so it needs the high-temperature furnace (docs/plan/iron-uses-1300.md §7.3).
+    // Bronze founding, the 1300 route, stays open.
+    recipeTechnologies: ["highTempFurnace", undefined],
     unit: "cannon",
     // As with Muskets, market production represents an aggregate of foundry output.
     retailLotSize: 0.01,
@@ -3764,6 +3811,9 @@ const GOOD_TRADE_PROFILES: Record<string, GoodTradeProfile> = {
   Saltpeter: tradeProfile(3, 3, 4, 2, 0, 4, 2),
   Coal: tradeProfile(5, 4, 2, 0, 0, 5, 2),
   Coke: tradeProfile(5, 4, 3, 1, 0, 5, 2),
+  Horseshoes: tradeProfile(3, 3, 3, 1, 0, 4, 2),
+  Nails: tradeProfile(2, 2, 3, 1, 0, 4, 2),
+  Cauldrons: tradeProfile(4, 4, 3, 2, 0, 4, 2),
   Steel: tradeProfile(4, 3, 4, 1, 0, 5, 2),
   "Machine Parts": tradeProfile(3, 2, 4, 2, 0, 4, 2),
   "Copper Wire": tradeProfile(4, 3, 4, 1, 0, 5, 2),

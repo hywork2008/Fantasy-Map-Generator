@@ -69,6 +69,9 @@ export interface CraftDomainEmploymentRecord {
 export const CRAFT_DOMAIN_BY_GOOD_NAME: Readonly<Record<string, CraftKnowledgeDomain>> = {
   Bronze: "metallurgy",
   Tools: "metallurgy",
+  Horseshoes: "metallurgy",
+  Nails: "metallurgy",
+  Cauldrons: "metallurgy",
   Arms: "metallurgy",
   Bullets: "metallurgy",
   Harnesses: "metallurgy",

@@ -313,6 +313,50 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     ]
   },
   {
+    goodName: "Horseshoes",
+    domain: "metallurgy",
+    inlandShare: 0.3,
+    portShare: 0.3,
+    provenances: ["householdPerCapita"],
+    // 0.8 kg a breeding or old horse a year, about 0.106 horses a person (docs/plan/iron-uses-1300.md §7.1).
+    annualLotsPerPerson: 0.00085,
+    fixtureLotsPerMonth: 0.07,
+    laborPointsPerLotAtDefaultRate: 0.0126,
+    residualWeight: 0,
+    sources: ["model value: 0.8 kg a horse a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"]
+  },
+  {
+    goodName: "Nails",
+    domain: "metallurgy",
+    inlandShare: 0.3,
+    portShare: 0.3,
+    provenances: ["householdPerCapita"],
+    // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
+    annualLotsPerPerson: 0.0005,
+    fixtureLotsPerMonth: 0.04,
+    laborPointsPerLotAtDefaultRate: 0.0126,
+    residualWeight: 0,
+    sources: [
+      "model value: 0.05 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+    ]
+  },
+  {
+    goodName: "Cauldrons",
+    domain: "metallurgy",
+    inlandShare: 0.3,
+    portShare: 0.3,
+    provenances: ["householdPerCapita"],
+    // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
+    annualLotsPerPerson: 0.0003,
+    fixtureLotsPerMonth: 0.03,
+    laborPointsPerLotAtDefaultRate: 0.0126,
+    residualWeight: 0,
+    typicalRecipeIndex: 0,
+    sources: [
+      "model value: 0.03 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+    ]
+  },
+  {
     goodName: "Arms",
     domain: "metallurgy",
     inlandShare: 0.25,

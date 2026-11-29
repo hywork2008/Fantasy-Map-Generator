@@ -136,7 +136,7 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "smithing",
     peoplePerThousandUrban: { min: 2, max: 5, inlandTypicalPerThousand: 3 },
-    goodNames: ["Tools", "Arms", "Harnesses"],
+    goodNames: ["Tools", "Arms", "Harnesses", "Horseshoes"],
     guildDomain: "metallurgy",
     sources: ["E1 smiths 0.6%; smelter site labor is added separately and is not this row"]
   },
@@ -150,7 +150,7 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "metalwares",
     peoplePerThousandUrban: { min: 2, max: 20, inlandTypicalPerThousand: 4 },
-    goodNames: ["Bronze", "Bullets"],
+    goodNames: ["Bronze", "Bullets", "Nails", "Cauldrons"],
     guildDomain: "metallurgy",
     sources: ["provisional: pewter, brass, nails, locks, pins; E2 metal 0.5 × leather includes export work"]
   },
