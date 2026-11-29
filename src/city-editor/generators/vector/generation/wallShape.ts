@@ -28,6 +28,8 @@ export const VECTOR_BASTION_COUNT_MAX = 48;
  * range. Palmanova was laid out from the 350 m effective range of its guns; Vauban's exterior side was 180 toises
  * (351 m). */
 export const VECTOR_BASTION_FRONT_METERS = 350;
+/** Least share of the town a single wall holds (`wallShare`), as the old-town wall's least share. */
+export const MIN_VECTOR_WALL_SHARE = 0.1;
 
 /**
  * The town wall the mesh editor's settings ask for (P4a). The skeleton-first shape families (`unitWallShape`) are
@@ -69,6 +71,7 @@ export function vectorWallChoice(
   | "port"
   | "wallCoast"
   | "settlement"
+  | "wallShare"
 > {
   const resolved = resolveEffectiveLayout(settings.layout ?? settings.config.layout, extentMeters, seed),
     castle = vectorCastleChoice(settings),
@@ -130,6 +133,18 @@ export function vectorWallChoice(
             : coast;
       return resolved === "seaWall" ? {} : { wallCoast: resolved };
     })(),
+    // A single wall the walled share asks to hold less than the whole town (P9h-3): as the mesh editor insets its
+    // wall to the share (`splitUrbanCore`), the rest of the town stands outside it as residential outskirts. Only a
+    // share the user chose: the mesh editor's default follows the map's width, which says nothing of the town
+    // (ce-extramural-growth-without-economy.md §5.3). Circulade and Bram keep their wall at the settlement's edge.
+    ...(settings.townWallRings !== "double" &&
+    wall !== "bastioned" &&
+    (!layout.layout || layout.layout === "classic") &&
+    settings.walledAreaShare !== undefined &&
+    Number.isFinite(settings.walledAreaShare) &&
+    settings.walledAreaShare < 1
+      ? { wallShare: Math.max(MIN_VECTOR_WALL_SHARE, settings.walledAreaShare) }
+      : {}),
     // The mesh editor's old town takes the walled share, 45% by default (`innerWalledAreaShare`).
     // Circulade and Bram towns keep one wall, as in the mesh editor.
     ...(settings.townWallRings === "double" && (!layout.layout || layout.layout === "classic")
@@ -194,6 +209,7 @@ export function vectorWallSettings(
       | "port"
       | "wallCoast"
       | "settlement"
+      | "wallShare"
     >
   >
 ) {
@@ -241,6 +257,13 @@ export function vectorWallSettings(
     (s.townMoat === undefined || (typeof s.townMoat === "boolean" && s.wall !== "none")) &&
     (s.port === undefined || typeof s.port === "boolean") &&
     (s.wallCoast === undefined || (["seaWall", "open", "opening"].includes(s.wallCoast) && s.wall !== "none")) &&
+    (s.wallShare === undefined ||
+      (s.wall !== "none" &&
+        s.wall !== "bastioned" &&
+        s.innerWall === undefined &&
+        Number.isFinite(s.wallShare) &&
+        s.wallShare >= MIN_VECTOR_WALL_SHARE &&
+        s.wallShare < 1)) &&
     (s.innerWall === undefined ||
       (s.wall !== "none" &&
         typeof s.innerWall === "object" &&

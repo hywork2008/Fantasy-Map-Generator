@@ -9,7 +9,7 @@ import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "../
 import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
 import { gateOpening } from "../geometry/network";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
 import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
@@ -48,10 +48,18 @@ export function vectorSuburbanLots(
   // An open town keeps every lot on its own land; beyond it, the roadside rules hold as beyond a wall (P9e).
   const ring = outer ? samplePath(outer).map(s => s.point) : bandRing!,
     growth = vectorGrowthPlan(doc),
-    wallDistance = (p: Point) => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist));
+    wallDistance = (p: Point) => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist)),
+    // The residential outskirts of a wall holding a share of the town (P9h-3) are the town's own blocks: every lot
+    // there keeps its house beyond the glacis, as on the mesh editor's outskirts cells.
+    outskirts = vectorWallOutskirts(doc),
+    glacisMeters = Math.min(...bands.map(b => b.clearance)),
+    inOutskirts = (polygon: Point[]) =>
+      !!outskirts &&
+      containsRegion(outskirts, polygonCentroid(polygon)) &&
+      !polygon.some(p => wallDistance(p) < glacisMeters);
   if (growth)
     return (cellId, polygon, residential) => {
-      if (pointInPolygon(polygonCentroid(polygon), ring)) return true;
+      if (pointInPolygon(polygonCentroid(polygon), ring) || inOutskirts(polygon)) return true;
       // The shanty, and the houses the town needs beyond what its interior and the rows hold, keep only the glacis, as
       // on any other town: no one is left unhoused.
       if (residential || suburb(cellId)) {
@@ -100,6 +108,7 @@ export function vectorSuburbanLots(
     };
   return (cellId, polygon, residential) =>
     pointInPolygon(polygonCentroid(polygon), ring) ||
+    inOutskirts(polygon) ||
     ((residential || suburb(cellId) || fronts(polygon)) &&
       !reeks(polygon) &&
       suburbanLotKept(polygon, cellId, residential || suburb(cellId), ctx));
@@ -264,9 +273,15 @@ function outerWallRing(doc: VectorCityDocument, open = false): Point[] | undefin
  * inside the outer wall, the ground already reserved beyond it (cemetery, castle, fortress works) and placements.
  * The ring between the round site and a narrower wall holds no street block; the town grows beyond the wall only
  * along the approaches (`raiseVectorShantyLand`, `raiseVectorRibbonLand`). An open sea wall keeps the land on the
- * town's side of its line. A town without a wall keeps its site.
+ * town's side of its line. A town without a wall keeps its site; one whose wall holds only a share of it keeps the
+ * land within the line that wall would take round the whole town.
  */
-export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocument {
+export function clipVectorDomainToWall(
+  doc: VectorCityDocument,
+  /** The wall holds a share of the town (P9h-3): the line it would take holding the whole town, within which the
+   * land beyond it is the town's residential outskirts. */
+  outskirts?: Point[]
+): VectorCityDocument {
   const site = doc.site;
   if (!site) return doc;
   const walls = Object.values(doc.paths).filter(p => p.role === "wall" && !p.id.includes("inner"));
@@ -280,7 +295,7 @@ export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocum
     ...Object.values(doc.placements).map(p => ({ outer: p.site.outer, holes: p.site.holes }))
   ];
   let inside: VectorPolygon[];
-  const ring = outerWallRing(doc);
+  const ring = outskirts ?? outerWallRing(doc);
   if (ring) inside = [{ outer: ring, holes: [] }];
   else {
     // An open wall line ending at the shore: the land it hides from the centre is outside. A piece of the site that
@@ -323,14 +338,33 @@ export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocum
   }
   if (!domain.length || !domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))))
     return doc;
-  return { ...doc, site: { ...site, domain } };
+  // The town's own land, from which the ribbons and shanty strips beyond it keep a seam.
+  return { ...doc, site: { ...site, domain, ...(outskirts ? { edge: domain } : {}) } };
 }
 
-/** Free land inside the outer wall: the site there less water, reserved ground, placements and every path. */
-export function vectorInteriorFreeM2(doc: VectorCityDocument): number {
-  const ring = outerWallRing(doc, true),
+/**
+ * The residential outskirts of a town whose single outer wall holds a share of it (P9h-3, the mesh editor's walled
+ * share): the town's own land (`site.edge`) the wall was drawn inside. Undefined for a wall holding the whole town.
+ */
+export function vectorWallOutskirts(doc: VectorCityDocument): VectorPolygon[] | undefined {
+  return doc.generation?.settings.wallShare && outerWallRing(doc) ? doc.site?.edge : undefined;
+}
+/** Glacis kept beyond a wall without approach bands to measure it on. */
+const DEFAULT_GLACIS_METERS = 25;
+
+/** The glacis before a wall: the least clearance of its approach bands. */
+function vectorGlacisMeters(doc: VectorCityDocument): number {
+  const clearances = vectorApproachBands(doc).bands.map(b => b.clearance);
+  return clearances.length ? Math.min(...clearances) : DEFAULT_GLACIS_METERS;
+}
+
+/** Free land inside the outer wall: the site there less water, reserved ground, placements and every path. With
+ * `share` (P9h-3), the residential outskirts beyond the wall's glacis count too. */
+export function vectorInteriorFreeM2(doc: VectorCityDocument, outskirts = false): number {
+  const wallRing = outerWallRing(doc, true),
     site = doc.site;
-  if (!ring || !site) return 0;
+  if (!wallRing || !site) return 0;
+  const land = outskirts ? (site.edge ?? site.domain) : [{ outer: wallRing, holes: [] }];
   const obstacles: VectorPolygon[] = [
     ...allVectorWater(doc),
     ...featureReservations(doc),
@@ -344,14 +378,17 @@ export function vectorInteriorFreeM2(doc: VectorCityDocument): number {
       } catch {
         return [];
       }
-    })
+    }),
+    // The glacis before the wall, not the ground inside it.
+    ...(outskirts
+      ? regionBoolean(wallBerm(wallRing, vectorGlacisMeters(doc)), [{ outer: wallRing, holes: [] }], "difference")
+      : [])
   ];
   try {
-    return regionBoolean(
-      regionBoolean(site.domain, [{ outer: ring, holes: [] }], "intersection"),
-      obstacles,
-      "difference"
-    ).reduce((n, r) => n + regionArea(r), 0);
+    return regionBoolean(regionBoolean(site.domain, land, "intersection"), obstacles, "difference").reduce(
+      (n, r) => n + regionArea(r),
+      0
+    );
   } catch {
     return 0;
   }
@@ -364,13 +401,15 @@ export function vectorRibbonShortfall(
   storeys: number,
   lotOccupancy = 1,
   /** Population facilities to come (facility mode): their sites inside the town and beyond it, in m². */
-  facilities: VectorFacilityLand = NO_FACILITY_LAND
+  facilities: VectorFacilityLand = NO_FACILITY_LAND,
+  /** The wall holds a share of the town (P9h-3): its residential outskirts hold dwellings too. */
+  outskirts = false
 ): { dwellings: number; riverside: number } {
   const site = doc.site;
   if (!site || !outerWallRing(doc, true)) return { dwellings: 0, riverside: 0 };
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
-    interior = Math.max(0, vectorInteriorFreeM2(doc) - facilities.coreM2) * perM2 * 0.9;
+    interior = Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9;
   // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
   // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
   return {
@@ -445,12 +484,14 @@ export function raiseVectorRibbonLand(
   shortfall = 0,
   barbicanSlack = 0,
   /** Dwellings' worth of riverside works for the strips beside the river below the town. */
-  riverside = 0
+  riverside = 0,
+  /** The town's land runs on beyond its wall as residential outskirts (P9h-3): the strips start a seam beyond it. */
+  outskirts = false
 ): { document: VectorCityDocument; unplacedLength: number } {
   const site = doc.site;
   const none = { document: doc, unplacedLength: 0 };
   if (!site) return none;
-  const approachBands = vectorApproachBands(doc),
+  const approachBands = vectorApproachBands(doc, { openWall: true, chain: outskirts }),
     // An open town's roadside grows from the edge of its own land (P9e).
     open = !outerWallRing(doc, true) && !!approachBands.open,
     ring = outerWallRing(doc, true) ?? (open ? approachBands.ring : undefined);
@@ -563,7 +604,9 @@ export function raiseVectorRibbonLand(
         : [
             { outer: ring, holes: [] },
             // The glacis along the whole wall, not only before the gates.
-            ...wallBerm(ring, glacis)
+            ...wallBerm(ring, glacis),
+            // Residential outskirts: a seam apart from the town's own land, as an open town's strips.
+            ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
           ])
     ],
     "difference"

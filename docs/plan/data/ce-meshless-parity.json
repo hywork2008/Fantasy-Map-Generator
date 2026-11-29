@@ -179,9 +179,9 @@
       "category": "setting",
       "id": "layout",
       "mesh": "auto | organic | circulade | bram | classic",
-      "meshless": "partial",
-      "evidence": "P4d: circulade and bram are laid from the mesh editor's vector planners (planCirculadeLayout, planPolygonalCirculadeLayout) around the site centre, sized to the built-up disc, before the routed streets; auto resolves as resolveEffectiveLayout (concentric plans only on maps of 700 m or less); both keep one wall. Rings break at water, the civic precinct and walls, because meshless keeps its own civic centre instead of the planner's small plaza and temple (P6). classic fills each district (skeleton block) with the mesh editor's classic block infill (buildPerimeterBlocks classic: Voronoi neighbourhoods of rows and lanes) instead of the organic streets; the mesh editor applies it per mesh cell, meshless per district.",
-      "stage": "P4",
+      "meshless": "equivalent",
+      "evidence": "P4d: circulade and bram are laid from the mesh editor's vector planners (planCirculadeLayout, planPolygonalCirculadeLayout) around the site centre, sized to the built-up disc, before the routed streets; auto resolves as resolveEffectiveLayout (concentric plans only on maps of 700 m or less); both keep one wall. Meshless keeps its own civic centre (plaza, church, churchyard sized by the population) instead of the planner's small plaza and temple; since P9h-3 the rings and spokes are carried round it (ringsClearOf: each ring point the precinct refuses moves out along its ray past the precinct, at most 0.6 m outward per metre along the ring, each ring 20 m outside the one within), so the rings wrap the civic centre as a circulade's inner ring wraps its church and break only at water, other precincts and walls. classic fills each district (skeleton block) with the mesh editor's classic block infill (buildPerimeterBlocks classic: Voronoi neighbourhoods of rows and lanes) instead of the organic streets; the mesh editor applies it per mesh cell, meshless per district.",
+      "stage": "P9h",
       "checked": true
     },
     {
@@ -242,9 +242,9 @@
       "category": "setting",
       "id": "walledAreaShare",
       "mesh": "GenerationSettings",
-      "meshless": "partial",
-      "evidence": "P4b: sizes the old-town wall of a double-walled town. A single wall still encloses the whole site (the mesh editor insets it to the share).",
-      "stage": "P4",
+      "meshless": "equivalent",
+      "evidence": "P4b: sizes the old-town wall of a double-walled town. P9h-3: a single wall (not bastioned, circulade or Bram, as in the mesh editor) of a share below 1 (at least 10%) is drawn at the share's area inside the town's own land and grown until it takes in the civic centre; the land between it and the line it would take round the whole town (site.edge) is the town's residential outskirts, its blocks built to the demand beyond the glacis, as the mesh editor insets its wall to the share (splitUrbanCore) and keeps the rest as residential outskirts. Only a share the user set: the mesh editor's default follows the map's width (ce-extramural-growth-without-economy.md §5.3). A wall whose outskirts no gate reaches, or which finds no line round the civic centre, holds the whole town (wall-share-unavailable).",
+      "stage": "P9h",
       "checked": true
     },
     {

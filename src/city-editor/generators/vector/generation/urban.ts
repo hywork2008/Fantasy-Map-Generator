@@ -52,7 +52,7 @@ import { deriveVectorBlocks, joinVectorGenerationAnchors } from "./pipeline";
 import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";
-import { vectorApproachBands, vectorSuburbanLots } from "./suburbs";
+import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import {
@@ -844,7 +844,11 @@ function* vectorUrbanSteps(
       tanneryRow.placed.flatMap(id => (doc.placements[id] ? [doc.placements[id].site.outer] : []))
     ),
     ribbon = !sourceSite.descriptor?.urbanMorphology && vectorApproachBands(doc).bands.length > 0,
-    outsideBlocks = new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id))),
+    // A town whose wall holds a share of it (P9h-3) builds its residential outskirts and its roadside beyond them to
+    // the demand, as the mesh editor's outskirts cells: they are its own land, not a ribbon raised whatever the demand.
+    outsideBlocks = vectorWallOutskirts(doc)
+      ? new Set<string>()
+      : new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id))),
     commercePlan = organic ? vectorCommercePlan(doc) : null,
     // An FMG burg with an urban-morphology profile builds its outside budget along its growth regions (P9e-2).
     growthPlan = organic ? vectorGrowthPlan(doc) : undefined,

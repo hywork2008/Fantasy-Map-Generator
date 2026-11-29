@@ -38,7 +38,13 @@ export function vectorApproachBands(
   doc: VectorCityDocument,
   /** A coastal town's wall runs from shore to shore: closed across its ends (along the shore), it has approaches too
    * (docs/plan/ce-outskirts-workshop-sizes.md §8.11, §8.19). */
-  options: { openWall?: boolean } = { openWall: true }
+  options: {
+    openWall?: boolean;
+    /** The town's land runs on beyond its wall as residential outskirts (P9h-3): a road from the gate that ends on
+     * another road's end runs on along it, so the band reaches past the town's land as it does from a wall at the
+     * edge. By default, read from the generation's settings. */
+    chain?: boolean;
+  } = { openWall: true }
 ): { bands: ApproachBand[]; walls: Point[][]; ring?: Point[]; closed?: boolean; open?: boolean } {
   const walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
@@ -52,41 +58,64 @@ export function vectorApproachBands(
   const ring = outer ? samplePath(outer).map(s => s.point) : openRing!,
     wallGap = (q: Point) => nearestOnPolyline(q, [...ring, ring[0]]).dist,
     roads = doc.site?.descriptor?.roads ?? [],
-    owned = new Set(doc.urban?.ownedPaths ?? []);
-  const bands = Object.values(doc.paths)
-    .filter(p => p.role === "road" && !owned.has(p.id))
-    .flatMap((p): ApproachBand[] => {
-      let line = samplePath(p).map(s => s.point);
-      if (!line.some(q => !pointInPolygon(q, ring))) return [];
-      // Gate end first: the end inside the wall or nearest its line.
-      const score = (q: Point) => (pointInPolygon(q, ring) ? -1 : wallGap(q));
-      if (score(line.at(-1)!) < score(line[0])) line = [...line].reverse();
-      if (score(line[0]) > GATE_METERS) return [];
-      // The band starts at the gate: where the road leaves the wall, to within 2 m.
-      line = line
-        .slice(1)
-        .flatMap((b, i): Point[] => {
-          const a = line[i],
-            n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
-          return Array.from(
-            { length: n },
-            (_, k): Point => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]
-          );
-        })
-        .concat([line.at(-1)!]);
-      const out = line.findIndex(q => !pointInPolygon(q, ring));
-      if (out < 0) return [];
-      line = line.slice(out);
-      if (line.length < 2) return [];
-      const i = descriptorRoadIndex(roads, p.id),
-        road = i >= 0 ? roads[i] : undefined,
-        use =
-          road && (road.traffic != null || road.trafficRank != null)
-            ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
-            : null;
-      const band = suburbanProfile(undefined, doc.frame.extentMeters, !!outer, use);
-      return [{ groupId: p.id, points: line, ...band, ...(outer ? {} : { clearance: 0 }) }];
-    });
+    owned = new Set(doc.urban?.ownedPaths ?? []),
+    chain = options.chain ?? (outer !== undefined && !!doc.generation?.settings.wallShare);
+  const roadsOut = Object.values(doc.paths).filter(p => p.role === "road" && !owned.has(p.id)),
+    lines = new Map(roadsOut.map(p => [p.id, samplePath(p).map(s => s.point)])),
+    candidates = roadsOut.filter(p => !pathIsClosed(p)),
+    near = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5;
+  /** The road's line run on along the roads whose end meets its far end, outward from the town. */
+  const chained = (id: string, line: Point[]): Point[] => {
+    const used = new Set([id]);
+    for (;;) {
+      const end = line.at(-1)!,
+        // Only a road leading on away from the wall, not a street back into the town.
+        next = candidates.find(q => {
+          if (used.has(q.id)) return false;
+          const l = lines.get(q.id)!,
+            far = near(l[0], end) ? l.at(-1)! : near(l.at(-1)!, end) ? l[0] : undefined;
+          return !!far && wallGap(far) > wallGap(end) && !pointInPolygon(far, ring);
+        });
+      if (!next) return line;
+      used.add(next.id);
+      const l = lines.get(next.id)!,
+        forward = near(l[0], end) ? l : [...l].reverse();
+      line = [...line, ...forward.slice(1)];
+    }
+  };
+  const bands = roadsOut.flatMap((p): ApproachBand[] => {
+    let line = lines.get(p.id)!;
+    if (!line.some(q => !pointInPolygon(q, ring))) return [];
+    // Gate end first: the end inside the wall or nearest its line.
+    const score = (q: Point) => (pointInPolygon(q, ring) ? -1 : wallGap(q));
+    if (score(line.at(-1)!) < score(line[0])) line = [...line].reverse();
+    if (score(line[0]) > GATE_METERS) return [];
+    if (chain) line = chained(p.id, line);
+    // The band starts at the gate: where the road leaves the wall, to within 2 m.
+    line = line
+      .slice(1)
+      .flatMap((b, i): Point[] => {
+        const a = line[i],
+          n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+        return Array.from(
+          { length: n },
+          (_, k): Point => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]
+        );
+      })
+      .concat([line.at(-1)!]);
+    const out = line.findIndex(q => !pointInPolygon(q, ring));
+    if (out < 0) return [];
+    line = line.slice(out);
+    if (line.length < 2) return [];
+    const i = descriptorRoadIndex(roads, p.id),
+      road = i >= 0 ? roads[i] : undefined,
+      use =
+        road && (road.traffic != null || road.trafficRank != null)
+          ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
+          : null;
+    const band = suburbanProfile(undefined, doc.frame.extentMeters, !!outer, use);
+    return [{ groupId: p.id, points: line, ...band, ...(outer ? {} : { clearance: 0 }) }];
+  });
   return { bands, walls, ring, closed: !!closed, open: !outer };
 }
 

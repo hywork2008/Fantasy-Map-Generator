@@ -23,7 +23,7 @@ import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castl
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
-import { VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
+import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
 import type { EditorLifetime } from "../../services/editorLifetime";
 import type { CastleStyle } from "../../types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "../../types/contracts/siteConfig";
@@ -48,6 +48,7 @@ const WALL_SETTINGS = new Set([
   "wallShape",
   "wallSides",
   "townWallRings",
+  "walledAreaShare",
   "townWallBuildOrder",
   "innerWallState",
   "townMoat"
@@ -348,6 +349,25 @@ export function createVectorCitySettingsPanel(
       v => (s().townWallRings = v)
     )
   );
+  // The mesh editor's walled share (P9h-3): with one wall, the part of the town inside it; with two, the old town.
+  const share = document.createElement("input");
+  share.type = "number";
+  share.min = String(MIN_VECTOR_WALL_SHARE * 100);
+  share.max = "100";
+  share.step = "5";
+  share.dataset.citySetting = "walledAreaShare";
+  share.placeholder = text("auto");
+  share.title = text("walledAreaShareHint");
+  const shareOf = () => (s().walledAreaShare === undefined ? "" : String(Math.round(s().walledAreaShare! * 100)));
+  share.value = shareOf();
+  scope.listen(share, "change", () => {
+    const n = Number(share.value);
+    if (share.value === "" || !Number.isFinite(n)) delete s().walledAreaShare;
+    else s().walledAreaShare = Math.min(1, Math.max(MIN_VECTOR_WALL_SHARE, n / 100));
+    changed();
+  });
+  row("walledAreaShare", share);
+  controls.push({ element: share, sync: () => (share.value = shareOf()) });
   add(
     select(
       "townWallBuildOrder",

@@ -13,7 +13,8 @@ export interface VectorSite {
   center: Point;
   domain: VectorPolygon[];
   /** An open town's own land, as it stood before the roadside strips beyond it joined the domain (P9e). A walled town
-   * is bounded by its wall instead. */
+   * is bounded by its wall instead, but for one whose wall holds a share of it (P9h-3): its own land is the wall's
+   * town and the residential outskirts round it. */
   edge?: VectorPolygon[];
   water: { id: string; riverPathId?: string; polygons: VectorPolygon[] }[];
   fixedPaths: VectorPath[];
@@ -76,6 +77,9 @@ export interface VectorGenerationSettings {
   /** A wet town moat round the outer wall, bridged on every road (P4c-2). */
   townMoat?: boolean;
   innerWall?: { share: number; state: "standing" | "razed"; order?: "outer-first" | "inner-first" };
+  /** Share of the town's land a single outer wall holds (P9h-3, the mesh editor's walled share); the rest stands
+   * outside it as residential outskirts. Omitted: the wall holds the whole town. */
+  wallShare?: number;
   /** A sea harbour raised on the coast by the mesh editor's harbour and ship planners (P5b). */
   port?: boolean;
   /** The sea side of the town wall (P5b-2): absent or `seaWall` closes it along the shore. */

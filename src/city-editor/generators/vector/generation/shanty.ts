@@ -28,7 +28,11 @@ export const wantsShanty = (doc: VectorCityDocument) =>
  * outer edge, clear of water and reserved ground. The urban stage then picks the shanty blocks on it. An open town's
  * band runs from the edge of its own land (P9e-4), its strips a seam apart from it as its roadside strips are.
  */
-export function raiseVectorShantyLand(doc: VectorCityDocument): {
+export function raiseVectorShantyLand(
+  doc: VectorCityDocument,
+  /** The town's land runs on beyond its wall as residential outskirts (P9h-3): the strips start a seam beyond it. */
+  outskirts = false
+): {
   document: VectorCityDocument;
   grown: boolean;
   added?: boolean;
@@ -110,7 +114,8 @@ export function raiseVectorShantyLand(doc: VectorCityDocument): {
         : [
             { outer: ring, holes: [] },
             // A berm before the wall keeps the strip off the gate openings, which belong to the town's land.
-            ...wallBerm(ring, 8)
+            ...wallBerm(ring, 8),
+            ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
           ])
     ],
     "difference"
