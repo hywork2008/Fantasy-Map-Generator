@@ -635,6 +635,8 @@
           "slope": "平らな台地（土の斜面）"
         },
         "castleGroundRise": "台地の高さ (m)",
+        "facilityCount": "施設の数",
+        "facilityCountHint": "次に都市を生成した時に使う。空欄は自動",
         "castleMoat": "城の堀",
         "castleStyle": "城の様式",
         "changeCastleStyle": "城の様式を変更",

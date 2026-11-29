@@ -10,6 +10,7 @@ import {
   ELEVATION_RELIEF_STEP,
   elevationReliefScale
 } from "../../generators/elevationPreset";
+import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "../../generators/facilitySettings";
 import {
   portTargets,
   RIVER_FORMS,
@@ -21,6 +22,7 @@ import {
 import { restyleVectorCastle } from "../../generators/vector/generation/castle";
 import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
+import { VECTOR_FACILITY_KINDS, vectorPlacedFacilityCount } from "../../generators/vector/generation/facilityCounts";
 import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
 import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
@@ -493,6 +495,55 @@ export function createVectorCitySettingsPanel(
   });
   row("castleStyle", castleStyle);
   castleControls.push(add({ element: castleStyle, sync: () => (castleStyle.value = castleStyleOf()) }));
+  // Facility counts, as the mesh editor's facility panel sets them: read on the next generation (P9i-2).
+  const facilityKind = document.createElement("select"),
+    facilityCount = document.createElement("input"),
+    facilityPlaced = document.createElement("output"),
+    facilityRow = document.createElement("span");
+  facilityKind.dataset.citySetting = "facilityKind";
+  for (const kind of VECTOR_FACILITY_KINDS) {
+    const option = document.createElement("option");
+    option.value = kind;
+    option.textContent = editorText(`cityEditor.messages.${FACILITY_LABELS[kind]}` as EditorMessageKey, {
+      value0: ""
+    })
+      .trim()
+      .replace(/^[（(]|[）)]$/g, "");
+    facilityKind.append(option);
+  }
+  facilityCount.type = "number";
+  facilityCount.min = "0";
+  facilityCount.step = "1";
+  facilityCount.dataset.citySetting = "facilityCount";
+  facilityCount.placeholder = text("auto");
+  facilityCount.title = text("facilityCountHint");
+  facilityRow.style.cssText = "display:flex;gap:4px;align-items:center";
+  facilityRow.append(facilityKind, facilityCount, facilityPlaced);
+  const selectedFacility = () => facilityKind.value as FacilityKind;
+  const syncFacility = () => {
+    const kind = selectedFacility();
+    facilityCount.max = String(kind === "gallows" ? 1 : MAX_FACILITY_COUNT);
+    facilityCount.value = s().facilityCounts?.[kind]?.toString() ?? "";
+    facilityPlaced.textContent = read().urban
+      ? editorText("cityEditor.messages.facilityPlacedCount", { value0: vectorPlacedFacilityCount(read(), kind) })
+      : "";
+  };
+  scope.listen(facilityKind, "change", syncFacility);
+  scope.listen(facilityCount, "change", () => {
+    const kind = selectedFacility(),
+      n = Number(facilityCount.value),
+      { [kind]: _, ...rest } = s().facilityCounts ?? {};
+    const next =
+      facilityCount.value === "" || !Number.isFinite(n)
+        ? rest
+        : { ...rest, [kind]: Math.max(0, Math.min(kind === "gallows" ? 1 : MAX_FACILITY_COUNT, Math.round(n))) };
+    if (Object.keys(next).length) s().facilityCounts = next;
+    else delete s().facilityCounts;
+    changed();
+    syncFacility();
+  });
+  row("facilityCount", facilityRow);
+  add({ element: facilityKind, sync: syncFacility });
   add(
     select(
       "layout",

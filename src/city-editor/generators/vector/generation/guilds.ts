@@ -1,6 +1,7 @@
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
+import { facilityWorksPlan, requestedFacilityCounts } from "../../facilitySettings";
 import { bufferPolygon, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
 import { planGuildFacilities } from "../../guildFacilities";
 import { type GuildSpot, type GuildWorksSite, placeGuildWorks } from "../../guildFacilityPlacement";
@@ -164,7 +165,11 @@ export function raiseVectorGuilds(
 ): { document: VectorCityDocument; wanted: number; placed: number } {
   const site = doc.site!,
     economy = site.descriptor?.economy,
-    plan = planGuildFacilities(economy, doc.context.historicalPeriod ?? "ageOfExploration"),
+    // The counts set in the city settings replace the economy's halls and yards kind by kind (P9i-2).
+    plan = facilityWorksPlan(
+      planGuildFacilities(economy, doc.context.historicalPeriod ?? "ageOfExploration"),
+      requestedFacilityCounts(doc.context.requestedSettings)
+    ),
     wanted = plan.reduce((n, f) => n + (f.hall ? 1 : 0) + f.ancillary.filter(k => k !== "tannery").length, 0);
   if (!wanted) return { document: doc, wanted: 0, placed: 0 };
   const { view } = vectorWorksSite(doc, blocks);

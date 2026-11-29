@@ -3,6 +3,7 @@ import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
 import { MONASTERY_NAMES, monasteryCountFor, monasteryKindsFor } from "../../aerialLandmarks";
+import { facilityMonasteryKinds, requestedFacilityCounts } from "../../facilitySettings";
 import { bufferPolygon, convexHull, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
 import { fitMonastery, type Monastery } from "../../monasteryLayout";
 import { makeRng } from "../../prng";
@@ -64,9 +65,13 @@ export function raiseVectorMonasteries(
     walls = Object.values(doc.paths).filter(p => p.role === "wall"),
     outerWall = walls.find(w => pathIsClosed(w) && !w.id.includes("inner")),
     walled = !!outerWall,
-    kinds = monasteryKindsFor(site.descriptor?.civilization?.faith, period, walled).slice(
-      0,
-      monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)
+    // The counts set in the city settings replace the automatic ones kind by kind (P9i-2).
+    kinds = facilityMonasteryKinds(
+      monasteryKindsFor(site.descriptor?.civilization?.faith, period, walled).slice(
+        0,
+        monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)
+      ),
+      requestedFacilityCounts(doc.context.requestedSettings)
     );
   if (!kinds.length) return { document: doc, wanted: 0 };
   const town = outerWall

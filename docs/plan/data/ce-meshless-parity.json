@@ -605,7 +605,7 @@
       "id": "monastery",
       "mesh": "monastery layout",
       "meshless": "partial",
-      "evidence": "P6c: the mesh editor's founding rules (monasteryKindsFor: faith and period; monasteryCountFor: town size) and precinct planner (fitMonastery) on the meshless land blocks, scored as placeMonasteries; stored as fixed precincts (environment.monasteries) drawn as massing. P9i-1 (2026-11-30): a walled town's abbey stands outside the walls, 40-280 m out as in the mesh editor, on a land block there or on a piece beside an approach road beyond the glacis; the site grows to take its precinct and the ground from its gate to the road. FMG cities found their houses by the burg's faith (Myosiasos: friary and abbey, Archiagu: two Orthodox monasteries). Not yet: the catalogue's precinct models, the facility-count overrides.",
+      "evidence": "P6c: the mesh editor's founding rules (monasteryKindsFor: faith and period; monasteryCountFor: town size) and precinct planner (fitMonastery) on the meshless land blocks, scored as placeMonasteries; stored as fixed precincts (environment.monasteries) drawn as massing. P9i-1 (2026-11-30): a walled town's abbey stands outside the walls, 40-280 m out as in the mesh editor, on a land block there or on a piece beside an approach road beyond the glacis; the site grows to take its precinct and the ground from its gate to the road. FMG cities found their houses by the burg's faith (Myosiasos: friary and abbey, Archiagu: two Orthodox monasteries). P9i-2: the counts set in the city settings replace the automatic houses kind by kind. Not yet: the catalogue's precinct models.",
       "stage": "P9i",
       "checked": true
     },
@@ -624,7 +624,7 @@
       "id": "guild-facilities",
       "mesh": "guild facilities",
       "meshless": "partial",
-      "evidence": "P6d: the FMG economy's guilds (planGuildFacilities) placed by the mesh editor's rules (placeGuildWorks, now given a cell-free view): a chapter's hall (with a belfry for a prestigious cloth guild) in a core land block, yards beside the approach roads beyond the town (the site grows to take them), a bleaching field on a river bank upstream; stored as environment.guilds and drawn as massing. Not yet: tanneries, craftsman streets, the catalogue's hall models, standalone towns (no economy).",
+      "evidence": "P6d: the FMG economy's guilds (planGuildFacilities) placed by the mesh editor's rules (placeGuildWorks, now given a cell-free view): a chapter's hall (with a belfry for a prestigious cloth guild) in a core land block, yards beside the approach roads beyond the town (the site grows to take them), a bleaching field on a river bank upstream; stored as environment.guilds and drawn as massing. Not yet: tanneries, craftsman streets, the catalogue's hall models, standalone towns (no economy). P9i-2 (2026-11-30): the hall and yard counts set in the city settings replace the economy's kind by kind, a standalone town's too.",
       "stage": "P6",
       "checked": true
     },
@@ -652,8 +652,8 @@
       "id": "windmills-and-gallows",
       "mesh": "windmills and the gallows (aerial landmarks)",
       "meshless": "partial",
-      "evidence": "P6f: the mesh editor's rules, cut cell-free (placeWindmillsAroundTown, placeGallowsOnApproach, windmillCountFor): post mills from the high medieval period and tower mills from the late, beyond the town edge or the walls' glacis, as many as the FMG economy's wind capacity or one per ~1,400 buildings (fewer on a river), facing into the FMG prevailing wind; the gallows mound 130-520 m out beside an approach road for 400+ buildings. Stored as environment.landmarks and drawn flat (mound, tower, sails, pillars). Not yet: elevation scoring (flat site until P8), fields and buildings as obstacles, 3D mill and gallows models, the facility-count overrides.",
-      "stage": "P6",
+      "evidence": "P6f: the mesh editor's rules, cut cell-free (placeWindmillsAroundTown, placeGallowsOnApproach, windmillCountFor): post mills from the high medieval period and tower mills from the late, beyond the town edge or the walls' glacis, as many as the FMG economy's wind capacity or one per ~1,400 buildings (fewer on a river), facing into the FMG prevailing wind; the gallows mound 130-520 m out beside an approach road for 400+ buildings. Stored as environment.landmarks and drawn flat (mound, tower, sails, pillars). P9i-2 (2026-11-30): the gallows count set in the city settings (0 or 1) overrides the size rule. Not yet: elevation scoring, fields and buildings as obstacles, 3D mill and gallows models.",
+      "stage": "P9i",
       "checked": true
     },
     {
@@ -1109,9 +1109,9 @@
       "id": "facility-panel",
       "mesh": "facility panel",
       "meshless": "partial",
-      "evidence": "Urban report lists facilities; not the same panel.",
-      "stage": "P6",
-      "checked": false
+      "evidence": "P9i-2 (2026-11-30): the city settings set the mesh editor's facility counts (facilityCounts: the religious houses, the guild halls and yards, the wayside inns and caravanserais, the gallows; empty is automatic) for the next generation, and show how many of the chosen kind the open city has. The counts replace the automatic ones kind by kind with the mesh editor's rules (facilityMonasteryKinds, facilityWorksPlan, facilityLodging, now shared). Not offered: the tannery and the storage yards, not generated meshless. As in the mesh editor, an inn needs an approach with recorded traffic.",
+      "stage": "P9i",
+      "checked": true
     },
     {
       "category": "operation",

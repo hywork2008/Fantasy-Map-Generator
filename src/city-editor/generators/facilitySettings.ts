@@ -1,7 +1,8 @@
-import type { GuildDomain, SiteStorageYard } from "../types/contracts/burgSiteEconomy";
+import type { GuildDomain, SiteLodging, SiteStorageYard } from "../types/contracts/burgSiteEconomy";
 import type { CityDocument } from "../types/document";
 
 import { FACILITY_LABELS, type FacilityKind } from "../types/facilities";
+import type { PlannedGuildFacility } from "./guildFacilities";
 
 export { FACILITY_LABELS, type FacilityKind } from "../types/facilities";
 
@@ -71,4 +72,66 @@ export function facilityStorage(document: CityDocument, original: SiteStorageYar
       result.push({ form, origin, areaM2: 300, mainGoods: [], inflowAzimuthDeg: null, waterborne: false });
   }
   return result;
+}
+
+export type FacilityCounts = Partial<Record<FacilityKind, number>>;
+
+/** The religious houses a town founds with the set counts: a set kind is replaced by that many houses of it. */
+export function facilityMonasteryKinds<K extends string>(defaults: readonly K[], counts: FacilityCounts = {}): K[] {
+  let kinds = [...defaults];
+  for (const kind of ["abbey", "friary", "orthodoxMonastery"] as const) {
+    const requested = counts[kind];
+    if (requested === undefined) continue;
+    kinds = kinds.filter(k => k !== kind);
+    kinds.push(...Array.from({ length: requested }, () => kind as unknown as K));
+  }
+  return kinds;
+}
+
+/** The guild works with the set counts: a set hall or yard kind is dropped from the economy's plan and added that
+ * many times as a chapter of its own. Tanneries keep the economy's plan. */
+export function facilityWorksPlan(plan: PlannedGuildFacility[], counts: FacilityCounts = {}): PlannedGuildFacility[] {
+  const works = plan.map(g => ({
+    ...g,
+    hall: counts[g.domain] === undefined && g.hall,
+    ancillary: g.ancillary.filter(kind => kind === "tannery" || counts[kind] === undefined)
+  }));
+  for (const domain of HALL_DOMAINS)
+    for (let i = 0; i < (counts[domain] ?? 0); i++)
+      works.push({
+        domain,
+        status: "chapter",
+        practitioners: 0,
+        hall: true,
+        belfry: false,
+        workshopWeight: 0,
+        ancillary: []
+      });
+  for (const [kind, domain] of Object.entries(YARD_DOMAINS))
+    for (let i = 0; i < (counts[kind as keyof typeof YARD_DOMAINS] ?? 0); i++)
+      works.push({
+        domain,
+        status: "chapter",
+        practitioners: 0,
+        hall: false,
+        belfry: false,
+        workshopWeight: 0,
+        ancillary: [kind as keyof typeof YARD_DOMAINS]
+      });
+  return works;
+}
+
+/** The wayside lodgings with the set counts: a set kind replaces the economy's, one small yard each. */
+export function facilityLodging(economy: readonly SiteLodging[], counts: FacilityCounts = {}): SiteLodging[] {
+  const lodging = economy.filter(item => counts[item.kind] === undefined);
+  for (const kind of ["inn", "caravanserai"] as const)
+    for (let i = 0; i < (counts[kind] ?? 0); i++) lodging.push({ kind, count: 1, scale: 1, stableSpaces: 8 });
+  return lodging;
+}
+
+/** The facility counts a meshless city was generated with (`GenerationSettings.facilityCounts`), or none when the
+ * stored value is not a valid set of counts. */
+export function requestedFacilityCounts(settings: { facilityCounts?: unknown } | undefined): FacilityCounts {
+  const counts = settings?.facilityCounts;
+  return counts !== undefined && validFacilityCounts(counts) ? (counts as FacilityCounts) : {};
 }

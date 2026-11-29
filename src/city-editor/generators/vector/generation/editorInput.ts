@@ -6,6 +6,7 @@ import { monasteryCountFor, monasteryKindsFor } from "../../aerialLandmarks";
 import { supportsBuildingHeightVariation } from "../../buildingHeightPolicy";
 import { burgageLandFactor } from "../../burgage/profiles";
 import { isCompactV2Fabric } from "../../compactBlocks";
+import { facilityMonasteryKinds, requestedFacilityCounts } from "../../facilitySettings";
 import { bastionEra } from "../../generation/skeleton/wallShapes";
 import { planPopulation } from "../../populationPlan";
 import { riverSettings } from "../../site/siteConfig";
@@ -308,9 +309,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   if (descriptor && settings.descriptor && input.lotOccupancy !== undefined && settings.population) {
     const dwellings = getUrbanDwellings(settings.population.targetPopulation),
       // The abbey of a walled town stands outside the walls.
-      houses = monasteryKindsFor(settings.descriptor.civilization?.faith, period, wall.wall !== "none")
-        .slice(0, monasteryCountFor(dwellings, period))
-        .filter(kind => kind !== "abbey" || wall.wall === "none").length,
+      houses = facilityMonasteryKinds(
+        monasteryKindsFor(settings.descriptor.civilization?.faith, period, wall.wall !== "none").slice(
+          0,
+          monasteryCountFor(dwellings, period)
+        ),
+        requestedFacilityCounts(settings)
+      ).filter(kind => kind !== "abbey" || wall.wall === "none").length,
       facilityM2 = vectorFacilityLand(
         settings.population.targetPopulation,
         period,
@@ -438,9 +443,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // The religious houses the skeleton will found take whole blocks of the houses' land too (P6c); a walled town's
   // abbey stands outside the walls.
   const walled = wall.wall !== "none",
-    houses = monasteryKindsFor(settings.descriptor?.civilization?.faith, period, walled)
-      .slice(0, monasteryCountFor(getUrbanDwellings(housed(settings.population.targetPopulation)), period))
-      .filter(kind => !(kind === "abbey" && walled)).length;
+    houses = facilityMonasteryKinds(
+      monasteryKindsFor(settings.descriptor?.civilization?.faith, period, walled).slice(
+        0,
+        monasteryCountFor(getUrbanDwellings(housed(settings.population.targetPopulation)), period)
+      ),
+      requestedFacilityCounts(settings)
+    ).filter(kind => !(kind === "abbey" && walled)).length;
   if (!reserved && !castleM2 && !townCastleM2 && !civic.specs.length && !houses)
     return build(fitBastions(() => size(0, facilityM2)));
   // The civic centre takes its area from the houses' land, and more: lots stop short of its setbacks and the

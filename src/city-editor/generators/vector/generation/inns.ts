@@ -1,6 +1,7 @@
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
+import { facilityLodging, requestedFacilityCounts } from "../../facilitySettings";
 import { placeInnsOnApproach } from "../../gateInnPlacement";
 import { regionBoolean, regionsExceed } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
@@ -24,7 +25,11 @@ export function raiseVectorInns(
     // With approach commerce one wayside inn outside the land main gate, its court sized by the gate's wagons,
     // replaces the economy's wayside inns; caravanserais stay (approach-commerce-quarters.md §6.2, P9f-2).
     commerce = vectorCommerceInn(doc),
-    economic = (economy?.facilities ?? []).filter(item => item.count > 0),
+    // The counts set in the city settings replace the economy's lodgings kind by kind (P9i-2).
+    economic = facilityLodging(
+      economy?.facilities ?? [],
+      requestedFacilityCounts(doc.context.requestedSettings)
+    ).filter(item => item.count > 0),
     wanted = commerce ? [commerce.lodging, ...economic.filter(item => item.kind !== "inn")] : economic;
   if (!wanted.length) return { document: doc, wanted: 0, placed: 0 };
   const busiest = commerce

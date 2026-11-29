@@ -11,6 +11,7 @@ import {
   windmillCountFor,
   windmillFacingRadians
 } from "../../aerialLandmarks";
+import { requestedFacilityCounts } from "../../facilitySettings";
 import { polygonCentroid } from "../../geom";
 import { makeRng } from "../../prng";
 import { evaluateAnchor } from "../geometry/curves";
@@ -39,7 +40,9 @@ export function raiseVectorOpenLandmarks(
     buildings = getUrbanDwellings(doc.context.targetPopulation ?? 0),
     rivers = Object.values(doc.paths).some(p => p.role === "river" && p.id !== "town-moat"),
     count = windmillCountFor(buildings, doc.context.historicalPeriod, rivers, descriptor?.economy?.mills?.wind),
-    gallowsWanted = buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0;
+    // A gallows count set in the city settings (0 or 1) overrides the size rule, as in the mesh editor (P9i-2).
+    gallowsSet = requestedFacilityCounts(doc.context.requestedSettings).gallows,
+    gallowsWanted = gallowsSet ?? (buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0);
   if (!count && !gallowsWanted) return { document: doc, wanted: 0, placed: 0 };
   const { view, town, roads } = vectorWorksSite(doc, blocks);
   if (town.length < 3) return { document: doc, wanted: count + gallowsWanted, placed: 0 };

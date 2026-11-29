@@ -92,6 +92,9 @@ export interface GenerationSettings {
    * settlement edge so its spoke roads can reach the gates. FMG imports without
    * bridgeable rivers retain the supplied town radius without the random inset. */
   walledAreaShare?: number;
+  /** Meshless: the facility counts set in the city settings, read on the next generation as the mesh editor reads a
+   * document's `facilityCounts`. Unset kinds keep the automatic count. */
+  facilityCounts?: Partial<Record<import("./facilities").FacilityKind, number>>;
   /** "double" adds an old-town wall inside the outer wall (`walledAreaShare` then sizes
    * the old town and the outer wall encloses the whole built-up area). Circulade and
    * Bram layouts stay single. Default "single". */

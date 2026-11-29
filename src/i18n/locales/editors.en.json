@@ -635,6 +635,8 @@
           "slope": "Flat platform, earth slope"
         },
         "castleGroundRise": "Platform rise (m)",
+        "facilityCount": "Facility count",
+        "facilityCountHint": "Used on the next Generate city. Empty is automatic",
         "castleMoat": "Castle moat",
         "castleStyle": "Castle style",
         "changeCastleStyle": "Change castle style",

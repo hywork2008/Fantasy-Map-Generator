@@ -32,7 +32,7 @@ import {
   STANDARD_GLACIS_METERS
 } from "./defenseClearance";
 import { placeDomesticWater } from "./domesticWater";
-import { facilityStorage, HALL_DOMAINS, YARD_DOMAINS } from "./facilitySettings";
+import { facilityLodging, facilityMonasteryKinds, facilityStorage, facilityWorksPlan } from "./facilitySettings";
 import { featureGroupVertices } from "./features";
 import { ferryLandingReserves } from "./ferryLanding";
 import { circuitRing, gateTownCircuit, outerTownCircuit, polygonOverlaps, townGates } from "./fortifications";
@@ -536,14 +536,10 @@ function monasteryBlocks(site: Site): MonasteryBlock[] {
 
 function placeMonasteries(site: Site, input: AerialLandmarkInput, rng: Rng): Monastery[] {
   const document = site.document;
-  const defaults = monasteryKinds(document, site.walled).slice(0, monasteryCount(input.buildings.length, document));
-  let kinds = [...defaults];
-  for (const kind of ["abbey", "friary", "orthodoxMonastery"] as const) {
-    const requested = document.facilityCounts?.[kind];
-    if (requested === undefined) continue;
-    kinds = kinds.filter(k => k !== kind);
-    kinds.push(...Array.from({ length: requested }, () => kind));
-  }
+  const kinds = facilityMonasteryKinds(
+    monasteryKinds(document, site.walled).slice(0, monasteryCount(input.buildings.length, document)),
+    document.facilityCounts
+  );
   const count = kinds.length;
   if (!count || site.town.length < 3) return [];
   const gates = townGates(document)
@@ -1243,39 +1239,8 @@ export function buildAerialLandmarkPlan(
   const economy = economyOnDocument(document);
   const guildPlan = planGuildFacilities(economy, document.historicalPeriod ?? "ageOfExploration");
   const counts = document.facilityCounts ?? {};
-  const worksPlan = guildPlan.map(g => ({
-    ...g,
-    hall: counts[g.domain] === undefined && g.hall,
-    ancillary: g.ancillary.filter(kind => kind === "tannery" || counts[kind] === undefined)
-  }));
-  for (const domain of HALL_DOMAINS) {
-    for (let i = 0; i < (counts[domain] ?? 0); i++)
-      worksPlan.push({
-        domain,
-        status: "chapter",
-        practitioners: 0,
-        hall: true,
-        belfry: false,
-        workshopWeight: 0,
-        ancillary: []
-      });
-  }
-  for (const [kind, domain] of Object.entries(YARD_DOMAINS)) {
-    for (let i = 0; i < (counts[kind as keyof typeof YARD_DOMAINS] ?? 0); i++)
-      worksPlan.push({
-        domain,
-        status: "chapter",
-        practitioners: 0,
-        hall: false,
-        belfry: false,
-        workshopWeight: 0,
-        ancillary: [kind as keyof typeof YARD_DOMAINS]
-      });
-  }
-  const lodging = [...(economy?.facilities ?? [])].filter(item => counts[item.kind] === undefined);
-  for (const kind of ["inn", "caravanserai"] as const) {
-    for (let i = 0; i < (counts[kind] ?? 0); i++) lodging.push({ kind, count: 1, scale: 1, stableSpaces: 8 });
-  }
+  const worksPlan = facilityWorksPlan(guildPlan, counts);
+  const lodging = facilityLodging(economy?.facilities ?? [], counts);
   // One commerce inn outside the land main gate replaces economy wayside inns. Caravanserais stay.
   // Off, a sea main gate, or zero wagons keeps the busiest-road placement.
   const commerceOn = document.fabric?.generation?.settings?.approachCommerce === "on";

@@ -1,6 +1,7 @@
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorPolygon } from "../../types/vector/generation";
+import { MAX_FACILITY_COUNT } from "../facilitySettings";
 import { pointInPolygon } from "../geom";
 import type { Monastery } from "../monasteryLayout";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
@@ -21,7 +22,12 @@ const polygon = (v: unknown): v is Point[] =>
 export function validateVectorMonasteries(doc: VectorCityDocument): string[] {
   const houses = doc.environment?.monasteries;
   if (houses === undefined) return [];
-  if (!houses || typeof houses !== "object" || Array.isArray(houses) || Object.keys(houses).length > 16)
+  if (
+    !houses ||
+    typeof houses !== "object" ||
+    Array.isArray(houses) ||
+    Object.keys(houses).length > 3 * MAX_FACILITY_COUNT
+  )
     return ["monasteries"];
   const water = allVectorWater(doc),
     domain = doc.site?.domain ?? [];
