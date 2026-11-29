@@ -87,6 +87,7 @@
 - 買い手と予算（[ironwareHouseholds.ts](../../src/extensions/economy/generators/ironwareHouseholds.ts)、[ironwareBuyers.ts](../../src/extensions/economy/generators/ironwareBuyers.ts)）:
   - 鍋は、市場の町の家と農村の家の両方が買う（2026-11-29 修正）。必要量は町と農村の人口の合計で数える。生産の下限も、履物と同じく `getMarketBuyerFactor` で農村の分まで広げる（`TOWN_AND_COUNTRY_HOUSEHOLD_GOODS`）。支払いは、食品の家計と同じく人数の割合で分ける（`payForHouseholdGoods`）。町の家は蓄えの上の現金から、農村の家はその月の町での買い物の予算から払う。値段は、他の家計の品と同じく市場の値段。それまでは、町の人口だけで数えた量を、農村の財布だけから払っていた。
   - 釘は市場の町の金庫、蹄鉄は州の農業の予算から買う。
+  - 蹄鉄の生産の下限は、市場の育った馬（繁殖・老馬）× 0.8 kg で決める（[horseshoeDemand.ts](../../src/extensions/economy/generators/horseshoeDemand.ts)、2026-11-29 修正）。町の1人あたりの量を「馬の蹄鉄 ÷ 町の人数」として返すので、町の人数に関わらず、市場全体の下限が州の買う量と一致する。それまでは、生産を町の人口×0.00085、消費を馬の数で決めていて、馬の多い地図や少ない地図で在庫が積み上がるか、足りなくなるおそれがあった。行の 0.00085 は、市場が分からない時の代わりの値として残した。
   - 州の農業の予算は、農業技術の投資（[agTechInvestment.ts](../../src/extensions/economy/generators/agTechInvestment.ts)）と1つを分け合う。年の予算は州の金庫の `STATE_BUDGET_SHARE_OF_TREASURY`（0.1）。
   - 蹄鉄は毎月、年の予算の1/12まで使う。年の投資は、来年1年分の蹄鉄の費用（その月の馬の数と値段で計算）を先に取り置き、残りで道具と水利を買う（2026-11-29 修正。それまでは、蹄鉄が毎月、年の予算と同じ額を別に使えた）。
   - 予算の上限は、買い手が払う値段（`customerBuyPrice`、市場の利ざやと通行料を含む）で計算する。それまでは市場の中値で計算していたので、必要量の約9割しか買えなかった。

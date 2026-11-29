@@ -14,6 +14,7 @@ import {
   setMarkets
 } from "../economyContext";
 import { AgTechInvestment } from "./agTechInvestment";
+import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { getStateHorseshoeYearCost, settleIronwareBuyers } from "./ironwareBuyers";
@@ -27,6 +28,7 @@ const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 function setup(stateTreasury: number): void {
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
+  worldContext.populationRate = 1000;
   worldContext.pack = {
     burgs: [{}, { i: 1, cell: 0, x: 0, y: 0, market: 1, state: 1, population: 0 }],
     states: [{ i: 0 }, { i: 1, treasury: stateTreasury }],
@@ -85,6 +87,14 @@ describe("ironwareBuyers horseshoes", () => {
     const monthBudget = (12 * STATE_BUDGET_SHARE_OF_TREASURY) / 12;
     expect(12 - state().treasury).toBeLessThanOrEqual(monthBudget + 1e-9);
     expect(getMarkets()[0].goods[HORSESHOES_ID].stock).toBeGreaterThan(10 - MONTHLY_LOTS);
+  });
+
+  it("makes the smiths' floor of shoes what the market's horses wear out, whatever its town people", () => {
+    // 2,000 town people stand for the 150 horses' 1.2 lots a year.
+    (worldContext.pack.burgs[1] as { population: number }).population = 2;
+    const row = getGoodDemandCalibration("Horseshoes")!;
+    const perPerson = getAnnualLotsPerTownPerson(row, getMarkets()[0]) ?? 0;
+    expect(perPerson * 2000).toBeCloseTo(MONTHLY_LOTS * 12, 6);
   });
 
   it("gives the year's shoes the first call on the farm budget before the tools", () => {

@@ -9,34 +9,14 @@
  * made or lost.
  */
 import { rn } from "../../hostUtils";
-import { getMarketCellColumn, getOrCreateFaunaStockTable } from "../context/cellTables";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
+import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
-
-/** A horseshoe lot is 100 kg; a grown horse wears 0.8 kg of shoes a year (docs/plan/iron-uses-1300.md §7.1). */
-const HORSESHOE_LOTS_PER_HORSE = 0.8 / 100;
-
-/** Grown horses (breeding and old cohorts) by market, from the herd table. */
-function horsesByMarket(): Map<number, number> {
-  const heads = new Map<number, number>();
-  const table = getOrCreateFaunaStockTable();
-  if (!table) return heads;
-  const column = getMarketCellColumn();
-  for (const [key, cohorts] of Object.entries(table)) {
-    const split = key.indexOf(":");
-    if (key.slice(split + 1) !== "Horses" || !cohorts) continue;
-    const marketId = column[Number(key.slice(0, split))];
-    const grown = (cohorts.breeding ?? 0) + (cohorts.old ?? 0);
-    if (!marketId || !(grown > 0)) continue;
-    heads.set(marketId, (heads.get(marketId) ?? 0) + grown);
-  }
-  return heads;
-}
 
 type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 
@@ -56,7 +36,7 @@ interface HorseshoeOrder {
 
 /** Each state's monthly horseshoe orders, by the state of each market's town (docs/plan/iron-uses-1300.md §7.1). */
 function horseshoeOrdersByState(horseshoesId: number, markets: MarketList): Map<number, HorseshoeOrder[]> {
-  const heads = horsesByMarket();
+  const heads = getGrownHorsesByMarket();
   const orders = new Map<number, HorseshoeOrder[]>();
   for (const market of markets) {
     const horses = heads.get(market.i) ?? 0;

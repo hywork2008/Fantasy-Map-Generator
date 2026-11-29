@@ -15,6 +15,7 @@ import {
 } from "./footwearDemand";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
+import { getHorseshoeAnnualLotsPerTownPerson } from "./horseshoeDemand";
 import type { Market } from "./marketTypes";
 
 export type DemandProvenanceKind =
@@ -318,7 +319,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.3,
     portShare: 0.3,
     provenances: ["householdPerCapita"],
-    // 0.8 kg a breeding or old horse a year, about 0.106 horses a person (docs/plan/iron-uses-1300.md §7.1).
+    // 0.8 kg a breeding or old horse a year, about 0.106 horses a person (docs/plan/iron-uses-1300.md §7.1). In a
+    // market the floor counts the market's horses instead (horseshoeDemand.ts); this rate is the fallback.
     annualLotsPerPerson: 0.00085,
     fixtureLotsPerMonth: 0.07,
     laborPointsPerLotAtDefaultRate: 0.0126,
@@ -762,6 +764,9 @@ export function getAnnualLotsPerTownPerson(
   if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
   // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
+  // Horseshoes follow the market's grown horses, the ones the state shoes (horseshoeDemand.ts); the row's
+  // per-person rate is kept only where no market is given.
+  if (row.goodName === "Horseshoes" && market) return getHorseshoeAnnualLotsPerTownPerson(market.i);
   if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
   // The towns' forging fuel follows their Tools floor, a sack a set.
   if (row.goodName === "Charcoal")
