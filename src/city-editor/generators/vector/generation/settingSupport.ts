@@ -22,7 +22,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   "config.features.walls": { state: "equivalent", stage: "P4" },
   "config.features.citadel": { state: "equivalent", stage: "P4" },
   "config.features.plaza": { state: "equivalent", stage: "P9" },
-  "config.features.temple": { state: "partial", stage: "P9i" },
+  "config.features.temple": { state: "equivalent", stage: "P9i" },
   "config.features.port": { state: "partial", stage: "P5" },
   "config.features.shanty": { state: "partial", stage: "P6" },
   "config.wall.envelope": { state: "not-applicable", stage: "P4" },
@@ -61,7 +61,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   approachCommerce: { state: "partial", stage: "P9f" },
   urbanCoreMode: { state: "not-applicable", stage: "P9" },
   urbanNPatches: { state: "not-applicable", stage: "P9" },
-  facilityLayout: { state: "partial", stage: "P6" },
+  facilityLayout: { state: "equivalent", stage: "P9i" },
   mode: { state: "missing", stage: "P9" }
 };
 

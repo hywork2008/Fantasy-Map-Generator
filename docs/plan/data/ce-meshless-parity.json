@@ -116,8 +116,8 @@
       "category": "setting",
       "id": "config.features.temple",
       "mesh": "CityProgram",
-      "meshless": "partial",
-      "evidence": "As plaza, on every site (P9d); an FMG city reads its burg's temple flag (FMG's major temple, from about 20,000 people), as the mesh editor's programme does. The church is the population tier's Christian model whatever the faith: temples by faith are P9i.",
+      "meshless": "equivalent",
+      "evidence": "As plaza, on every site (P9d); an FMG city reads its burg's temple flag (FMG's major temple, from about 20,000 people), as the mesh editor's programme does. P9i-5 (2026-11-30): the mesh editor has no temples by faith either (templeType is never set; a temple is a chapel below 24 m and a basilica above), so the population tier's church is the same programme.",
       "stage": "P9i",
       "checked": true
     },
@@ -467,9 +467,9 @@
       "category": "setting",
       "id": "facilityLayout",
       "mesh": "population facilities",
-      "meshless": "partial",
-      "evidence": "medieval-facilities mode places BV facilities; not the mesh editor's population facility rules.",
-      "stage": "P6",
+      "meshless": "equivalent",
+      "evidence": "medieval-facilities mode sets facilityLayout population and places the mesh editor's facility programme (buildPopulationFacilityRequests). P9i-5 (2026-11-30): measured beside the mesh editor (1,000 and 5,000 people, open and walled, a through river, 8 towns): the mesh editor places 230-238 of 241 at 5,000 and 42-45 of 45 at 1,000; meshless all of its 232 and 39. The programme is the mesh editor's with the planned meshless refinements: a guild hall by the housing culture (one town guildhall raised with the civic centre, bv-workhome-facade-variation.md W5a) and a butcher's shop per plot on burgage plots (ce-town-trade-rear-works.md R3).",
+      "stage": "P9i",
       "checked": true
     },
     {
@@ -594,8 +594,8 @@
       "category": "generated",
       "id": "temple",
       "mesh": "temple element",
-      "meshless": "partial",
-      "evidence": "Church by population tier (village chapel to catalogue basilica, P0b) on every site (P9d). Not yet: temples by faith and their landmark structures (P9i).",
+      "meshless": "equivalent",
+      "evidence": "Church by population tier (village chapel to catalogue basilica, P0b) on every site (P9d), drawn as the catalogue's church model. P9i-5 (2026-11-30): the mesh editor sizes its temple by the map extent and draws a chapel below 24 m and the basilica above, by no faith (templeType is never set); the meshless tier by the population replaces the extent (definition 3.4). Temples by faith are in neither editor.",
       "stage": "P9i",
       "checked": true,
       "census": "temples"
@@ -641,9 +641,9 @@
       "category": "generated",
       "id": "landmarks",
       "mesh": "landmark instances",
-      "meshless": "missing",
-      "evidence": "Not generated. P6f took the mesh editor's free-standing aerial landmarks (windmills, gallows) as its own row; placed asset instances stay here.",
-      "stage": "P6",
+      "meshless": "partial",
+      "evidence": "P9i-5 (2026-11-30): the mesh editor's landmark instances are of two kinds. The population facilities it places as landmark instances (allocateBVFacilities) are meshless facility placements (population-facilities). Not yet: its landmark tool, which places the bundled schematic studies (Pantheon, San Vitale, Chartres) or a loaded landmark asset on free land with its site checks; an operation, moved to P9k.",
+      "stage": "P9k",
       "checked": true,
       "census": "landmarks"
     },
@@ -717,9 +717,9 @@
       "category": "generated",
       "id": "population-facilities",
       "mesh": "population facility allocation",
-      "meshless": "partial",
-      "evidence": "Facilities mode only, own search.",
-      "stage": "P6",
+      "meshless": "equivalent",
+      "evidence": "P9i-5 (2026-11-30): the same programme (buildPopulationFacilityRequests, with the W5a guild halls and the R3 butchers' row) placed on the meshless plots and lots (facilityLots, facilityPlots; the tanners' row, ropewalks and kiln works beyond the houses) instead of the mesh editor's allocateBVFacilities on cell infill. Measured beside the mesh editor: every required facility placed in 6 of 8 towns, 230 of 232 in the other two (district), against 95-100% in the mesh editor; no unplaced population in either.",
+      "stage": "P9i",
       "checked": true,
       "census": "facilities"
     },
@@ -956,8 +956,8 @@
       "id": "structureMeshes",
       "mesh": "city3d/three/structureMeshes (Structures)",
       "meshless": "partial",
-      "evidence": "P2a: meshless walls, curtain towers, gate flanks and lintels (no barbican) and bridge decks use createStructureMassing via the cell-free wall/gate helpers shared with renderers/structureMassing.ts. Landmarks and temples are not yet structures.",
-      "stage": "P2",
+      "evidence": "P2a: meshless walls, curtain towers, gate flanks and lintels (no barbican) and bridge decks use createStructureMassing via the cell-free wall/gate helpers shared with renderers/structureMassing.ts. P9i-5 (2026-11-30): the church is drawn as the catalogue's church model, not the mesh editor's temple massing (chapel box or basilica parts). Not yet: the massing of placed landmark assets, which waits for the landmark tool (P9k).",
+      "stage": "P9k",
       "checked": true
     },
     {
