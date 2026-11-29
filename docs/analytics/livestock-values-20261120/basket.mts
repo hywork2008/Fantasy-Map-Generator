@@ -30,6 +30,7 @@ import { setTickStepObserver } from "../../../src/generators/tickProfiler";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
+import { getGoodsAnnualBalance } from "../../../src/extensions/economy/generators/goodsAnnualBalance";
 import { getStapleFoodGood, FARMGATE_PRICE_SHARE } from "../../../src/extensions/economy/generators/foodProduction";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import { getStateFiscalReportState } from "../../../src/extensions/economy/state/stateFiscalReportStore";
@@ -435,6 +436,24 @@ for (let month = run.nextMonth; month <= months; month++) {
     snap.portWool = { ports: side(true), inland: side(false) };
   }
   if (month % 12 === 0) {
+    // The year's balance of every good (docs/plan/goods-annual-balance.md): what the map has over or short of.
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    snap.annualBalance = Object.fromEntries(
+      getGoodsAnnualBalance({ months: 12 })
+        .rows.filter(row => row.supply[0] > 0 || row.uses[0] > 0 || (row.demand ?? 0) > 0)
+        .map(row => [
+          row.goodName,
+          {
+            groups: Object.fromEntries(Object.entries(row.groups).filter(([, v]) => v[0] !== 0).map(([k, v]) => [k, [r2(v[0]), r2(v[1])]])),
+            supply: row.supply.map(r2),
+            uses: row.uses.map(r2),
+            unused: row.unused.map(r2),
+            stockChange: row.stockChange === null ? null : r2(row.stockChange),
+            demand: row.demand === null ? null : r2(row.demand),
+            stock: r2(getMarkets().reduce((sum, m) => sum + Math.max(0, m.goods?.[row.goodId]?.stock ?? 0), 0))
+          }
+        ])
+    );
     const cheese = getGoods().find(g => g.name === "Cheese");
     snap.dairyMarkets = [...marketById.values()].map(m => ({ i: m.i, tradition: m.dairyTraditionLitersPerHead, cheesePrice: cheese ? m.goods?.[cheese.i]?.price : undefined, cheeseStock: cheese ? m.goods?.[cheese.i]?.stock : undefined }));
   }

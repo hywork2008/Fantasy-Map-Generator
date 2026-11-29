@@ -3,7 +3,7 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
-import { getWoolBarterPortRoom, settleWoolBarter } from "./byproductExport";
+import { getWoolBarterPortRoom, settleByproductExport, settleWoolBarter } from "./byproductExport";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 
@@ -109,6 +109,52 @@ describe("wool barter export", () => {
     expect(getWoolBarterPortRoom().get(1)).toBe(0);
     expect(settleWoolBarter()).toBe(0);
     expect(port.goods[1].stock).toBe(20);
+  });
+
+  describe("wool's first claim on the return goods", () => {
+    const LEATHER = 8;
+    /** A port with wool, 50 lots of leather used 1 a month, and salt it lacks used 2 a month. */
+    function portWithLeather(woolStock: number, unsoldWool: number): Market {
+      setupWorld([1]);
+      setGoods([
+        ...goodsWithReturns(),
+        { i: LEATHER, name: "Leather", tags: [], unit: "lot", value: 10, icon: "", color: "" } as unknown as Good
+      ]);
+      const port = marketWithSaltNeed(1, woolStock, 3, 2);
+      port.goods[LEATHER] = { stock: 50, price: 10 } as Market["goods"][number];
+      port.byproductUse![LEATHER] = { intake: 0, stock: 50, shipped: 0, use: 1, inflow: 0 };
+      port.unsoldRuralGoods = { 1: unsoldWool };
+      setMarkets([port]);
+      setMarketSettings({
+        woolExport: "barter",
+        woolExportDomesticMonths: 0,
+        byproductExport: "staple",
+        byproductReturnMonths: 3,
+        byproductExcessSpoil: 0
+      });
+      return port;
+    }
+    const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+
+    it("ships no leather while the port has wool it could not ship", () => {
+      const port = portWithLeather(keep + 5, 0);
+      settleByproductExport();
+      // The barter took 1.5 lots of wool; the 3.5 left wait for the room.
+      expect(port.goods[1].stock).toBeCloseTo(keep + 3.5, 4);
+      expect(port.goods[LEATHER].stock).toBe(50);
+    });
+
+    it("ships no leather while the farms have wool the port did not buy", () => {
+      const port = portWithLeather(keep, 4);
+      settleByproductExport();
+      expect(port.goods[LEATHER].stock).toBe(50);
+    });
+
+    it("ships leather into the room when no wool is waiting", () => {
+      const port = portWithLeather(keep, 0);
+      settleByproductExport();
+      expect(port.goods[LEATHER].stock).toBeLessThan(50);
+    });
   });
 
   it("ships nothing when wool export is off", () => {

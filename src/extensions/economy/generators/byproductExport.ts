@@ -267,9 +267,19 @@ export function getWoolBarterPortRoom(): Map<number, number> {
  * Returns the value exported.
  */
 export function settleWoolBarter(): number {
+  return shipWoolBarter().value;
+}
+
+/**
+ * The wool barter of settleWoolBarter, with the value of the wool still waiting for each port's return goods
+ * after it: the port's surplus it could not ship, its farms' unsold wool, and a share of the inland farms' unsold
+ * wool by the port's return room. Ports whose wool is dearer than the export price wait for none.
+ */
+function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
   const settings = getMarketSettings();
+  const woolWaiting = new Map<number, number>();
   const plan = planWoolBarter();
-  if (!plan) return 0;
+  if (!plan) return { value: 0, woolWaiting };
   const { wool, inlandKeep } = plan;
   let total = 0;
   for (const { market, price, shortages, take } of plan.ports) {
@@ -280,8 +290,10 @@ export function settleWoolBarter(): number {
       Math.max(0, row.stock - demand * settings.ruralGoodsStockMonths - (inlandKeep.get(market.i) ?? 0)),
       4
     );
-    if (!(surplus > 0)) continue;
     const units = rn(Math.min(surplus, take), 4);
+    const unsold = Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
+    const waiting = surplus - units + unsold;
+    if (waiting > 1e-6) woolWaiting.set(market.i, waiting * price);
     if (!(units > 0)) continue;
     row.stock = rn(row.stock - units, 4);
     recordGoodFlow({ direction: "sink", category: "stapleExport", goodId: wool.i, units, marketId: market.i });
@@ -289,18 +301,41 @@ export function settleWoolBarter(): number {
     takeForeignGoods(market, shortages, value);
     total += value;
   }
-  return rn(total, 4);
+  shareInlandWoolWaiting(plan, woolWaiting);
+  return { value: rn(total, 4), woolWaiting };
+}
+
+/** The inland farms' unsold wool, at each port's export price, shared by the ports' return value. */
+function shareInlandWoolWaiting(
+  plan: NonNullable<ReturnType<typeof planWoolBarter>>,
+  woolWaiting: Map<number, number>
+): void {
+  const portIds = new Set(plan.ports.map(port => port.market.i));
+  let inlandUnsold = 0;
+  for (const market of getMarkets()) {
+    if (market && !portIds.has(market.i)) inlandUnsold += Math.max(0, market.unsoldRuralGoods?.[plan.wool.i] ?? 0);
+  }
+  if (!(inlandUnsold > 0)) return;
+  const open = plan.ports.filter(port => port.take > 0);
+  const takes = open.reduce((sum, port) => sum + port.take, 0);
+  if (!(takes > 0)) return;
+  for (const { market, price, take } of open) {
+    woolWaiting.set(market.i, (woolWaiting.get(market.i) ?? 0) + ((inlandUnsold * take) / takes) * price);
+  }
 }
 
 /**
  * Ships the ports' wool for return goods (settleWoolBarter), then updates each market's running use of the
- * by-products and return goods and ships the ports' surplus. Returns the value exported.
+ * by-products and return goods and ships the ports' surplus. Wool has the first claim on the return goods:
+ * hides and tallow take only the room the waiting wool leaves (docs/plan/wool-closed-market.md §9.1).
+ * Returns the value exported.
  */
 export function settleByproductExport(): number {
-  return rn(settleWoolBarter() + settleHideAndTallowExport(), 4);
+  const wool = shipWoolBarter();
+  return rn(wool.value + settleHideAndTallowExport(wool.woolWaiting), 4);
 }
 
-function settleHideAndTallowExport(): number {
+function settleHideAndTallowExport(woolWaiting: ReadonlyMap<number, number> = new Map()): number {
   const settings = getMarketSettings();
   const withWax = settings.beeswaxExport === "staple" || settings.waxSurplus === "tithe";
   const byproducts = findGoods(withWax ? [...EXPORTED_BYPRODUCTS, EXPORTED_WAX] : EXPORTED_BYPRODUCTS);
@@ -336,7 +371,9 @@ function settleHideAndTallowExport(): number {
     // The return goods no one on the map sends it, the fewest months of stock first, and the value
     // that fills them to the target.
     const shortages = getReturnShortages(market, returns, needs, settings, shortInMap);
-    let returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
+    // The room the wool still waiting for it holds stays for the wool: next month's barter takes it.
+    let returnValue =
+      shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0) - (woolWaiting.get(market.i) ?? 0);
     if (!(returnValue > 0)) continue;
     let exportedValue = 0;
     for (const { good, use } of byproductUse) {
