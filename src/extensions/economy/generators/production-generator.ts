@@ -101,6 +101,7 @@ import {
 } from "./guildKnowledgeTypes";
 import { GUILD_PROFIT_SHARE, GuildTreasury } from "./guildTreasury";
 import { debitRuralHouseholdWealth, openRuralTownBudget, recordRuralTownGoodsPaid } from "./householdWealth";
+import { settleIronwareBuyers } from "./ironwareBuyers";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
@@ -745,6 +746,8 @@ export class ProductionModule {
       settleFoodProcessingHouseholds();
       // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
       settleIronwareHouseholds();
+      // The town and the state buy the nails and horseshoes their works wear out (docs/plan/iron-uses-1300.md §7.5).
+      settleIronwareBuyers();
       this.recordCarcassAndBreadWork(cycle, slaughter);
 
       // A0: record market×good demand / production estimate / trade / end stock for the year rollup.
