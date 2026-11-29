@@ -751,12 +751,18 @@ export function getTownToolsSetsPerPerson(): number {
   return getMarketSettings().townToolsKgPerPerson / TOOLS_KG_PER_SET;
 }
 
+/** Household goods every household of the market buys, the countryside's included (ironwareHouseholds.ts). */
+export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons"]);
+
 export function getAnnualLotsPerTownPerson(
   row: Pick<GoodDemandCalibrationRow, "goodName" | "annualLotsPerPerson">,
   market?: Pick<Market, "i">
 ): number | undefined {
   if (row.annualLotsPerPerson == null) return undefined;
   if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
+  // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
+  // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
+  if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
   // The towns' forging fuel follows their Tools floor, a sack a set.
   if (row.goodName === "Charcoal")
     return Math.max(0, row.annualLotsPerPerson - CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS + getTownToolsSetsPerPerson());

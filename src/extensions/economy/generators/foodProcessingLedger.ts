@@ -4,6 +4,7 @@ import { getRaisinStorageLoss } from "../../../simulation/raisinStorageSettings"
 import { getTreelessTownAleWoodland } from "../../../simulation/townAleSettings";
 import { getTownMeadLiters } from "../../../simulation/townMeadSettings";
 import { getSeasonalTemperatureOffset } from "../../../utils/seasonUtils";
+import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { registerContextFallbackReset } from "../context/economyApi";
 import {
@@ -741,25 +742,32 @@ export function getFoodProcessingProductionHeadroom(
  * its purse it spends in town each month. Bread comes first; these never eat into it
  * (docs/plan/market-goods-settlement.md §2.1).
  */
-type HouseholdGoodsPurses = {
+export type HouseholdGoodsPurses = {
   towns: { id: number; people: number; spendable: number }[];
   rural: number;
   ruralPeople: number;
 };
 
-function getHouseholdGoodsPurses(market: Market): HouseholdGoodsPurses {
+/**
+ * `known` passes the market's towns and farm people when the caller has counted them for all the markets at
+ * once (ironwareHouseholds.ts), instead of walking every town and cell for each market.
+ */
+export function getHouseholdGoodsPurses(
+  market: Market,
+  known?: { towns: readonly Burg[]; ruralPeople: number }
+): HouseholdGoodsPurses {
   const world = getWorldContext();
-  const towns = world.pack.burgs
-    .filter(burg => burg.i && !burg.removed && burg.market === market.i)
-    .map(burg => ({
-      id: burg.i!,
-      people: getBurgPeople(burg.population),
-      spendable: getUrbanHouseholdSpendable(burg)
-    }));
+  const towns = (
+    known?.towns ?? world.pack.burgs.filter(burg => burg.i && !burg.removed && burg.market === market.i)
+  ).map(burg => ({
+    id: burg.i!,
+    people: getBurgPeople(burg.population),
+    spendable: getUrbanHouseholdSpendable(burg)
+  }));
   return {
     towns,
     rural: openRuralTownBudget(market),
-    ruralPeople: getMarketRuralPopulation(world, market.i)
+    ruralPeople: known ? known.ruralPeople : getMarketRuralPopulation(world, market.i)
   };
 }
 
@@ -769,7 +777,7 @@ function getHouseholdGoodsPurses(market: Market): HouseholdGoodsPurses {
  * its purse for these goods holds. The cash goes into the market treasury; returns the units they
  * paid for.
  */
-function payForHouseholdGoods(
+export function payForHouseholdGoods(
   market: Market,
   purses: HouseholdGoodsPurses,
   units: number,
