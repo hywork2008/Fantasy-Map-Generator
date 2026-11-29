@@ -41,7 +41,13 @@ export function fitVectorCastlePlan(
   plan: FortressPlan,
   ring: Point[],
   gatePoint: Point,
-  options: { wallWidthMeters: number; artillery?: boolean }
+  options: {
+    wallWidthMeters: number;
+    artillery?: boolean;
+    /** Where a motte-and-bailey's motte is seated, given where it stands in the court (P9h-2: at the bailey's edge,
+     * its ditch and the bailey's joined in a figure of eight); absent or undefined leaves it there. */
+    motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined;
+  }
 ): FortressPlan {
   widenOuterWard(plan, ring);
   const inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
@@ -63,6 +69,21 @@ export function fitVectorCastlePlan(
     return plan;
   }
   fitMotte(plan, court);
+  const seated = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
+  if (seated && options.motteAt) {
+    const c = polygonCentroid(seated),
+      radius = Math.max(...seated.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))),
+      to = options.motteAt({ centre: c, radius });
+    if (to) {
+      moveMotte(plan, c, radius, p => [p[0] + to[0] - c[0], p[1] + to[1] - c[1]]);
+      // The bailey's corner towers give way to the mound now standing at its edge.
+      plan.towers = plan.towers.filter(
+        t =>
+          Math.hypot(t.point[0] - to[0], t.point[1] - to[1]) < 1e-6 ||
+          Math.hypot(t.point[0] - to[0], t.point[1] - to[1]) > radius + 2
+      );
+    }
+  }
   const centre = polygonCentroid(court),
     courtSide = Math.sqrt(Math.abs(polygonArea(court))),
     spread = Math.min(MAX_SPREAD, Math.max(1, courtSide / TEMPLATE_COURT_METERS)),
@@ -294,7 +315,13 @@ function fitMotte(plan: FortressPlan, court: Point[]) {
       away > 1e-6
         ? [centre[0] + ((c[0] - centre[0]) / away) * reach, centre[1] + ((c[1] - centre[1]) / away) * reach]
         : centre,
-    move = (p: Point): Point => [to[0] + (p[0] - c[0]) * scale, to[1] + (p[1] - c[1]) * scale],
+    move = (p: Point): Point => [to[0] + (p[0] - c[0]) * scale, to[1] + (p[1] - c[1]) * scale];
+  moveMotte(plan, c, radius, move);
+}
+
+/** Moves the motte about `c` with all that stands on it: its summit palisade, cross palisade, tower and ramp. */
+function moveMotte(plan: FortressPlan, c: Point, radius: number, move: (p: Point) => Point) {
+  const mound = plan.ramparts.find(r => r.kind === "motte_slope"),
     near = (p: Point) => Math.hypot(p[0] - c[0], p[1] - c[1]) < radius * 2;
   for (const r of plan.ramparts)
     if (r === mound || (r.kind === "palisade" && r.polygon.every(near))) r.polygon = r.polygon.map(move);

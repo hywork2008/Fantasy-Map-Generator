@@ -32,9 +32,25 @@ export type VectorReliefPart = PointTerrainPart | VectorReliefPresetPart | Vecto
 
 /**
  * Earth people moved: they change the ground (§4.1). A motte is a flat-topped cone; a ditch a trench of
- * level floor with sloping sides along a line or ring.
+ * level floor with sloping sides along a line or ring; a platform the level ground of a castle (P9h-2).
  */
 export type VectorEarthwork =
+  | {
+      kind: "platform";
+      id: string;
+      ownerId?: string;
+      /** The level ground's outline. */
+      outline: Point[];
+      /** Absolute level of the platform. */
+      levelMeters: number;
+      /** A cliff stands at its edge; a slope falls to the natural ground over `runMeters` beyond it. */
+      edge: "cliff" | "slope";
+      runMeters: number;
+      /** A road up to it: along this line the platform falls to the natural ground over `rampRunMeters`, an earth
+       * ramp, whatever its edge. */
+      ramp?: Point[];
+      rampRunMeters?: number;
+    }
   | {
       kind: "mound";
       id: string;

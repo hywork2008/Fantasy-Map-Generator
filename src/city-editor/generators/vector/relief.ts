@@ -89,15 +89,57 @@ function distanceToLine(point: Point, line: readonly Point[], closed: boolean): 
   return best;
 }
 
-/** The ground with the earthworks: mounds raise it (max), ditches cut it (min) (§4.2). */
+/** Half the width of the earth ramp a road climbs to a cliff-edged platform on. */
+const PLATFORM_RAMP_HALF_METERS = 4;
+/** Each platform's outline bounds, so the ground far from it is read without walking its outline. */
+const PLATFORM_BOUNDS = new WeakMap<object, [number, number, number, number]>();
+
+/** The ground of a platform at `point`: its level inside, falling to `ground` over its edge's run; else `ground`. */
+function platformHeight(e: Extract<VectorEarthwork, { kind: "platform" }>, ground: number, point: Point): number {
+  let box = PLATFORM_BOUNDS.get(e);
+  if (!box) {
+    const xs = e.outline.map(p => p[0]),
+      ys = e.outline.map(p => p[1]);
+    box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    PLATFORM_BOUNDS.set(e, box);
+  }
+  const reach = Math.max(e.runMeters, e.rampRunMeters ?? 0);
+  if (point[0] < box[0] - reach || point[1] < box[1] - reach) return ground;
+  if (point[0] > box[2] + reach || point[1] > box[3] + reach) return ground;
+  if (pointInRing(point, e.outline)) return e.levelMeters;
+  const d = distanceToLine(point, e.outline, true),
+    onRamp =
+      !!e.ramp &&
+      e.ramp.length >= 2 &&
+      e.rampRunMeters !== undefined &&
+      distanceToLine(point, e.ramp, false) < PLATFORM_RAMP_HALF_METERS,
+    run = onRamp ? e.rampRunMeters! : e.edge === "slope" ? e.runMeters : 0;
+  if (d >= run) return ground;
+  return e.levelMeters + (ground - e.levelMeters) * (d / Math.max(1e-6, run));
+}
+
+function pointInRing(point: Point, ring: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i],
+      [xj, yj] = ring[j];
+    if (yi > point[1] !== yj > point[1] && point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The ground with the earthworks: platforms level it, mounds raise it (max), ditches cut it (min) (§4.2). */
 export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural: number, point: Point): number {
   let height = natural;
+  for (const e of earthworks) if (e.kind === "platform") height = platformHeight(e, height, point);
+  // A mound's flank falls to the ground it was raised on, a platform's where one is.
+  const levelled = height;
   for (const e of earthworks)
     if (e.kind === "mound") {
       const d = Math.hypot(point[0] - e.center[0], point[1] - e.center[1]);
       if (d >= e.baseRadiusMeters) continue;
       const t = (d - e.summitRadiusMeters) / Math.max(1e-6, e.baseRadiusMeters - e.summitRadiusMeters),
-        level = d <= e.summitRadiusMeters ? e.summitMeters : e.summitMeters + (natural - e.summitMeters) * t;
+        level = d <= e.summitRadiusMeters ? e.summitMeters : e.summitMeters + (levelled - e.summitMeters) * t;
       height = Math.max(height, level);
     }
   for (const e of earthworks)

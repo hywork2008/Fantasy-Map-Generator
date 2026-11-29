@@ -619,6 +619,19 @@
           "standard": "標準",
           "large": "大"
         },
+        "castleForm": "城の形式",
+        "castleForms": {
+          "auto": "自動",
+          "keep-bailey": "主塔と中庭",
+          "courtyard": "中庭を囲む居館"
+        },
+        "castleGround": "城の地盤",
+        "castleGrounds": {
+          "natural": "自然地形",
+          "cliff": "平らな台地（崖の縁）",
+          "slope": "平らな台地（土の斜面）"
+        },
+        "castleGroundRise": "台地の高さ (m)",
         "castleMoat": "城の堀",
         "castleStyle": "城の様式",
         "changeCastleStyle": "城の様式を変更",

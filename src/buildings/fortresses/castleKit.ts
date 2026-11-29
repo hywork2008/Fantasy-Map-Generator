@@ -75,6 +75,14 @@ export interface KitMotte {
   summitRadiusMeters: number;
   heightMeters: number;
 }
+/** A timber bridge on trestles from `from` (at its height) up to `to` (at its height): a motte's flying bridge. */
+export interface KitBridge {
+  from: KitPoint;
+  fromMeters: number;
+  to: KitPoint;
+  toMeters: number;
+  widthMeters: number;
+}
 export interface CastleKitInput {
   id: string;
   /** A point inside the castle: battlements face away from it. */
@@ -92,6 +100,7 @@ export interface CastleKitInput {
   outworks: KitOutwork[];
   /** The mound as a solid: left out where the ground itself is raised (CE's earthworks). */
   motte?: KitMotte;
+  bridges?: KitBridge[];
 }
 
 const STONE: Surface = "stone";
@@ -109,6 +118,7 @@ export function createCastleAssembly(input: CastleKitInput): CityStructureMeshes
   for (const gate of input.gates) gatePart(kit, gate);
   for (const tower of input.towers) raised(kit, tower.baseMeters, () => towerPart(kit, tower));
   for (const building of input.buildings) raised(kit, building.baseMeters, () => buildingPart(kit, building));
+  for (const bridge of input.bridges ?? []) bridgePart(kit, bridge);
   return kit.finish();
 }
 
@@ -661,5 +671,43 @@ function motte(kit: ModelKit, m: KitMotte) {
       0.06,
       6
     );
+  }
+}
+
+const BRIDGE = { deck: 0.3, rail: 1, post: 0.25, pitch: 3 };
+
+/** A timber bridge: its sloping deck, a rail on each side, and trestle posts down to the ground at its foot's level. */
+function bridgePart(kit: ModelKit, b: KitBridge) {
+  const dx = b.to[0] - b.from[0],
+    dz = b.to[1] - b.from[1],
+    run = Math.hypot(dx, dz);
+  if (run < 0.5) return;
+  const rise = b.toMeters - b.fromMeters,
+    length = Math.hypot(run, rise),
+    yaw = -Math.atan2(dz, dx),
+    pitch = Math.atan2(rise, run),
+    across: KitPoint = [-dz / run, dx / run],
+    mid = (t: number, side = 0): [number, number, number] => [
+      b.from[0] + dx * t + across[0] * side,
+      b.fromMeters + rise * t,
+      b.from[1] + dz * t + across[1] * side
+    ];
+  const deck = kit.box("bridge-deck", mid(0.5), [length, BRIDGE.deck, b.widthMeters], "oak");
+  deck.rotation.set(0, yaw, pitch);
+  for (const side of [-1, 1]) {
+    const [x, y, z] = mid(0.5, (side * (b.widthMeters - 0.15)) / 2),
+      rail = kit.box("bridge-rail", [x, y + BRIDGE.rail, z], [length, 0.12, 0.12], "oak");
+    rail.rotation.set(0, yaw, pitch);
+  }
+  // Trestles: posts in pairs from the foot's ground to the deck, every few metres along it.
+  const pairs = Math.max(1, Math.floor(run / BRIDGE.pitch));
+  for (let i = 1; i <= pairs; i++) {
+    const t = Math.min(0.95, i / (pairs + 1));
+    for (const side of [-1, 1]) {
+      const [x, y, z] = mid(t, (side * (b.widthMeters - 0.3)) / 2),
+        height = y - b.fromMeters + 1;
+      if (height > 0.3)
+        kit.box("bridge-post", [x, b.fromMeters - 1 + height / 2, z], [BRIDGE.post, height, BRIDGE.post], "oak");
+    }
   }
 }

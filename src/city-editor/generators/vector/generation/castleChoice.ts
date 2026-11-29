@@ -12,6 +12,9 @@ export function vectorFeature(
   return settings.descriptor ? !!settings.descriptor.burg[key] : !!settings.config.features[key];
 }
 
+/** The highest castle platform a document holds (P9h-2): the mesh editor sets no bound; this keeps it a castle mound. */
+export const MAX_CASTLE_RISE_METERS = 40;
+
 /** The castle the mesh editor's settings ask for (P4e), or none. */
 export function vectorCastleChoice(
   settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats">
@@ -23,6 +26,11 @@ export function vectorCastleChoice(
     position: c.position ?? "auto",
     size: c.size ?? "auto",
     ...(c.relationship && c.relationship !== "auto" ? { relationship: c.relationship } : {}),
+    ...(c.form && c.form !== "auto" ? { form: c.form } : {}),
+    ...(c.ground === "cliff" || c.ground === "slope" ? { ground: c.ground } : {}),
+    ...(c.groundRiseMeters !== undefined && Number.isFinite(c.groundRiseMeters)
+      ? { groundRiseMeters: Math.max(0, Math.min(MAX_CASTLE_RISE_METERS, c.groundRiseMeters)) }
+      : {}),
     ...(settings.moats?.castle ? { moat: true } : {}),
     ...(c.style && c.style !== "auto" ? { style: c.style } : {})
   };

@@ -19,6 +19,7 @@ import {
   withPortTargets
 } from "../../generators/site/siteConfig";
 import { restyleVectorCastle } from "../../generators/vector/generation/castle";
+import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
@@ -401,6 +402,25 @@ export function createVectorCitySettingsPanel(
         v => text(`castleSizes.${v}`)
       )
     ),
+    // The form and ground (P9h-2): a classic castle's keep or range, and the platform it stands on.
+    add(
+      select(
+        "castleForm",
+        ["auto", "keep-bailey", "courtyard"] as const,
+        () => castleOf().form ?? "auto",
+        v => (s().castle = { ...castleOf(), form: v }),
+        v => text(`castleForms.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleGround",
+        ["natural", "cliff", "slope"] as const,
+        () => castleOf().ground ?? "natural",
+        v => (s().castle = { ...castleOf(), ground: v }),
+        v => text(`castleGrounds.${v}`)
+      )
+    ),
     add(
       check(
         "castleMoat",
@@ -409,6 +429,26 @@ export function createVectorCitySettingsPanel(
       )
     )
   ];
+  const rise = document.createElement("input");
+  rise.type = "number";
+  rise.min = "0";
+  rise.max = String(MAX_CASTLE_RISE_METERS);
+  rise.step = "1";
+  rise.dataset.citySetting = "castleGroundRise";
+  rise.placeholder = text("auto");
+  const riseOf = () => (castleOf().groundRiseMeters === undefined ? "" : String(castleOf().groundRiseMeters));
+  rise.value = riseOf();
+  scope.listen(rise, "change", () => {
+    const n = Number(rise.value),
+      { groundRiseMeters: _, ...rest } = castleOf();
+    s().castle =
+      rise.value === "" || !Number.isFinite(n)
+        ? rest
+        : { ...rest, groundRiseMeters: Math.min(MAX_CASTLE_RISE_METERS, Math.max(0, n)) };
+    changed();
+  });
+  row("castleGroundRise", rise);
+  castleControls.push(add({ element: rise, sync: () => (rise.value = riseOf()) }));
   const castleStyle = document.createElement("select");
   castleStyle.dataset.citySetting = "castleStyle";
   for (const value of ["auto", ...Object.keys(CASTLE_STYLE_PROFILES)]) {

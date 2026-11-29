@@ -11,6 +11,7 @@ import { cellHouseCount, cellHouseRing } from "../fabric/pack";
 import { pathIsClosed } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorTerrain } from "../terrain";
+import { validateVectorDocument } from "../validation/document";
 import {
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,
@@ -415,5 +416,70 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     );
     expect(back.environment!.relief).toEqual(base.environment!.relief);
     expect(vectorCastleAssembly(back)!.input).toEqual(vectorCastleAssembly(base)!.input);
+  });
+
+  it("seats the motte at the bailey's edge with joined ditches and a bridge; lays the form and the ground (P9h-2)", () => {
+    // The motte stands on the curtain, away from the gate; the bailey's ditch ends at the motte's own, a figure of
+    // eight; the bailey's palisade ends there too, and a timber bridge climbs to the summit.
+    const motte = city("k2", false, "earlyMedieval").urban,
+      works = motte.environment!.relief!.earthworks,
+      mound = works.find(w => w.kind === "mound");
+    if (mound?.kind !== "mound") throw new Error("no motte");
+    const ring = motte.environment!.features[CASTLE_FEATURE_ID].boundary.outer,
+      edge = Math.min(
+        ...ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length],
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            t = Math.max(
+              0,
+              Math.min(1, ((mound.center[0] - a[0]) * dx + (mound.center[1] - a[1]) * dy) / (dx * dx + dy * dy))
+            );
+          return Math.hypot(mound.center[0] - a[0] - dx * t, mound.center[1] - a[1] - dy * t);
+        })
+      );
+    expect(edge).toBeLessThan(mound.baseRadiusMeters);
+    const ends = works
+      .filter(w => w.kind === "ditch" && w.id.includes("bailey-ditch"))
+      .flatMap(w => (w.kind === "ditch" ? [w.line[0], w.line.at(-1)!] : []))
+      .map(p => Math.hypot(p[0] - mound.center[0], p[1] - mound.center[1]));
+    expect(ends.some(d => d < mound.baseRadiusMeters + 3 + 2.5)).toBe(true);
+    const kit = vectorCastleAssembly(motte)!.input;
+    expect(kit.walls[0].closed).toBe(false);
+    expect(kit.bridges?.length).toBe(1);
+    expect(kit.bridges![0].toMeters).toBeGreaterThan(3);
+    expect(validateVectorDocument(motte)).toEqual([]);
+
+    // A classic castle's form: its keep, or a range round its court.
+    const keep = city("k2", false, "highMedieval", {}, { style: "classic", form: "keep-bailey" }).urban,
+      range = city("k2", false, "highMedieval", {}, { style: "classic", form: "courtyard" }).urban;
+    expect(vectorCastleAssembly(keep)!.input.buildings.map(b => b.kind)).toContain("keep");
+    expect(vectorCastleAssembly(range)!.input.buildings.map(b => b.kind)).toEqual(
+      expect.arrayContaining(["residence", "hall"])
+    );
+    expect(vectorCastleAssembly(range)!.input.buildings.map(b => b.kind)).not.toContain("keep");
+
+    // The ground: a cliff-edged platform 12 m over a level site, its court on it, its road up an earth ramp.
+    const cliff = city("k2", false, "highMedieval", {}, { ground: "cliff" }).urban,
+      platform = cliff.environment!.relief!.earthworks.find(w => w.kind === "platform"),
+      assembly = vectorCastleAssembly(cliff)!,
+      ground = vectorTerrain(cliff).heightAt,
+      castle = cliff.environment!.features[CASTLE_FEATURE_ID],
+      centre = castle.boundary.outer.reduce(
+        (c, p) => [c[0] + p[0] / castle.boundary.outer.length, c[1] + p[1] / castle.boundary.outer.length],
+        [0, 0]
+      ) as [number, number];
+    expect(platform?.kind === "platform" && platform.levelMeters).toBeCloseTo(12, 5);
+    expect(ground(centre)).toBeCloseTo(12, 5);
+    expect(assembly.baseMeters).toBeCloseTo(12, 5);
+    expect(assembly.terrace).toBeDefined();
+    const approach = samplePath(cliff.paths[`${CASTLE_FEATURE_ID}:approach`]).map(q => q.point),
+      climb = approach.map(ground);
+    // The ramp falls along the road, never a cliff under it.
+    for (let i = 1; i < approach.length; i++)
+      expect(Math.abs(climb[i] - climb[i - 1])).toBeLessThan(
+        Math.hypot(approach[i][0] - approach[i - 1][0], approach[i][1] - approach[i - 1][1]) * 0.5 + 0.05
+      );
+    expect(validateVectorDocument(cliff)).toEqual([]);
   });
 });

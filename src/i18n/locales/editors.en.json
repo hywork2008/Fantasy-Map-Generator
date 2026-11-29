@@ -619,6 +619,19 @@
           "standard": "Standard",
           "large": "Large"
         },
+        "castleForm": "Castle form",
+        "castleForms": {
+          "auto": "Automatic",
+          "keep-bailey": "Keep and courtyard",
+          "courtyard": "Residence around a courtyard"
+        },
+        "castleGround": "Castle ground",
+        "castleGrounds": {
+          "natural": "Natural ground",
+          "cliff": "Flat platform, cliff edge",
+          "slope": "Flat platform, earth slope"
+        },
+        "castleGroundRise": "Platform rise (m)",
         "castleMoat": "Castle moat",
         "castleStyle": "Castle style",
         "changeCastleStyle": "Change castle style",

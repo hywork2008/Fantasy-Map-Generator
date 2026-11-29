@@ -269,9 +269,9 @@
       "category": "setting",
       "id": "castle",
       "mesh": "castle settings",
-      "meshless": "partial",
-      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read. P9h-1 (2026-11-29): the relationship to the town walls is read too: integrated stands the castle on the wall line only (an auto position takes the edge; where no wall line takes it, castle-integration-unavailable and the castle stands where auto puts it), detached keeps it an enclosure of its own, in the town or apart on a height; the city settings set position, relationship, size, style and the castle moat. Not yet: form (keep and bailey or a residence round a court; the style builder lays the works) and ground (cliff or slope platform), P9h-2.",
-      "stage": "P4",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read. P9h-1 (2026-11-29): the relationship to the town walls is read too: integrated stands the castle on the wall line only (an auto position takes the edge; where no wall line takes it, castle-integration-unavailable and the castle stands where auto puts it), detached keeps it an enclosure of its own, in the town or apart on a height; the city settings set position, relationship, size, style and the castle moat. P9h-2 (2026-11-29): the form lays a classic castle's keep and bailey or its range round a court by the mesh editor's classic layout (layoutCastleOnRing, cut from layoutCastle; other styles lay their own buildings, as in the mesh editor); the ground raises a level platform over the precinct's highest ground and the rise (12 m on a level site, none on relief), edged by a stone-faced cliff or an earth slope, with an earth ramp up the castle's road (the mesh editor's walled switchback ramp is not built).",
+      "stage": "P9h",
       "checked": true
     },
     {
@@ -566,7 +566,7 @@
       "id": "moat",
       "mesh": "castle and town moats",
       "meshless": "equivalent",
-      "evidence": "Town moat (P4c-2, bridged on every road) and castle moat (P4e; on a castle on the town wall, along its town side and stopping short of the town wall, castle overhaul 2026-11-27) are generated; a motte-and-bailey's motte and bailey ditches and a spur castle's neck ditch are earthworks.",
+      "evidence": "Town moat (P4c-2, bridged on every road) and castle moat (P4e; on a castle on the town wall, along its town side and stopping short of the town wall, castle overhaul 2026-11-27) are generated; a motte-and-bailey's motte and bailey ditches and a spur castle's neck ditch are earthworks. P9h-2 (2026-11-29): the motte stands at the bailey's edge on its curtain, its ditch and the bailey's joined in a figure of eight, the bailey's palisade ending at it, and a timber bridge climbs from the bailey to its summit.",
       "stage": "P4",
       "checked": true
     },

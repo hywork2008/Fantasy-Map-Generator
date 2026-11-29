@@ -399,6 +399,21 @@ function validVectorRelief(r: unknown): boolean {
         (w.summitRadiusMeters as number) < 0
       )
         return false;
+    } else if (w.kind === "platform") {
+      if (
+        !Array.isArray(w.outline) ||
+        w.outline.length < 3 ||
+        w.outline.length > 1024 ||
+        !w.outline.every(reliefPoint) ||
+        !finite(w.levelMeters) ||
+        (w.edge !== "cliff" && w.edge !== "slope") ||
+        !finite(w.runMeters) ||
+        (w.runMeters as number) < 0 ||
+        (w.ramp !== undefined &&
+          (!Array.isArray(w.ramp) || w.ramp.length < 2 || w.ramp.length > 4096 || !w.ramp.every(reliefPoint))) ||
+        (w.rampRunMeters !== undefined && (!finite(w.rampRunMeters) || (w.rampRunMeters as number) < 0))
+      )
+        return false;
     } else if (w.kind === "ditch") {
       if (
         !Array.isArray(w.line) ||

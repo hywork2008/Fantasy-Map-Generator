@@ -8,7 +8,13 @@ import { makeRng } from "../../prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
 import { portTargets } from "../../site/siteConfig";
 import { unitBastionedTownArea } from "./bastions";
-import { fortGarrison, vectorCastleChoice, vectorFeature, vectorFortChoice } from "./castleChoice";
+import {
+  fortGarrison,
+  MAX_CASTLE_RISE_METERS,
+  vectorCastleChoice,
+  vectorFeature,
+  vectorFortChoice
+} from "./castleChoice";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -204,10 +210,27 @@ export function vectorWallSettings(
       (typeof s.castle === "object" &&
         s.castle !== null &&
         Object.keys(s.castle).every(k =>
-          ["position", "size", "relationship", "moat", "style", "garrison", "placement"].includes(k)
+          [
+            "position",
+            "size",
+            "relationship",
+            "form",
+            "ground",
+            "groundRiseMeters",
+            "moat",
+            "style",
+            "garrison",
+            "placement"
+          ].includes(k)
         ) &&
         (s.castle.placement === undefined || s.castle.placement === "detached") &&
         (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
+        (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
+        (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&
+        (s.castle.groundRiseMeters === undefined ||
+          (Number.isFinite(s.castle.groundRiseMeters) &&
+            s.castle.groundRiseMeters >= 0 &&
+            s.castle.groundRiseMeters <= MAX_CASTLE_RISE_METERS)) &&
         ["auto", "edge", "central"].includes(s.castle.position) &&
         ["auto", "small", "standard", "large"].includes(s.castle.size) &&
         (s.castle.moat === undefined || typeof s.castle.moat === "boolean") &&

@@ -1,4 +1,10 @@
-import type { CastleKitInput, KitBuilding, KitPoint, KitTower } from "../../../../buildings/fortresses/castleKit";
+import type {
+  CastleKitInput,
+  KitBridge,
+  KitBuilding,
+  KitPoint,
+  KitTower
+} from "../../../../buildings/fortresses/castleKit";
 import type { Point } from "../../../types/primitives";
 import type { FortressPlan } from "../../castleLayoutBuilder";
 import { pointInPolygon, polygonCentroid } from "../../geom";
@@ -26,6 +32,27 @@ const BUILDING_HEIGHT: Record<string, number> = {
   tamon_yagura: 9
 };
 const MOTTE_KEEP_HEIGHT_METERS = 12;
+
+/** The motte's summit radius as a share of its foot's (the style builder's summit palisade). */
+export const MOTTE_SUMMIT_SHARE = 0.52;
+
+/** The bridge's deck width, from the bailey up to the motte's summit. */
+export const MOTTE_BRIDGE_METERS = 2.4;
+
+/** The motte's bridge (the style's timber ramp): from its foot in the bailey to the summit's edge. */
+export function motteBridge(plan: FortressPlan): { from: Point; to: Point } | undefined {
+  const ramp = plan.defensiveGates.find(g => g.kind === "timber_ramp")?.approachPoints,
+    mound = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
+  if (!ramp || ramp.length < 2 || !mound) return undefined;
+  const [from, centre] = ramp,
+    radius = Math.max(...mound.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))) * MOTTE_SUMMIT_SHARE,
+    d = Math.hypot(from[0] - centre[0], from[1] - centre[1]);
+  if (d <= radius) return undefined;
+  return {
+    from,
+    to: [centre[0] + ((from[0] - centre[0]) / d) * radius, centre[1] + ((from[1] - centre[1]) / d) * radius]
+  };
+}
 
 export interface CastleAssemblyOptions {
   id: string;
@@ -243,6 +270,11 @@ export function castleAssemblyInput(
     ];
   });
 
+  // The motte's flying bridge from the bailey to its summit's edge (P9h-2).
+  const bridge = motteBridge(plan),
+    bridges: KitBridge[] = bridge
+      ? [{ from: g(bridge.from), fromMeters: 0, to: g(bridge.to), toMeters: summit, widthMeters: MOTTE_BRIDGE_METERS }]
+      : [];
   return {
     id: options.id,
     inside,
@@ -252,6 +284,7 @@ export function castleAssemblyInput(
     buildings,
     gates,
     outworks,
+    ...(bridges.length ? { bridges } : {}),
     ...(motte && motteCentre && options.motteHeightMeters
       ? {
           motte: {

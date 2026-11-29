@@ -3,6 +3,7 @@ import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorFeature } from "../../../types/vector/environment";
 import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
+import { layoutCastleOnRing } from "../../castleLayout";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../../castlePatterns";
 import { pointInPolygon, segmentsIntersect } from "../../geom";
@@ -20,7 +21,7 @@ import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
 import { naturalHeightFunction } from "../relief";
 import { vectorTerrain } from "../terrain";
-import { castleAssemblyInput } from "./castleAssembly";
+import { castleAssemblyInput, MOTTE_BRIDGE_METERS, MOTTE_SUMMIT_SHARE, motteBridge } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { CART_GRADE, gradedRoute, roundCorners } from "./reliefRoutes";
@@ -790,12 +791,19 @@ function layVectorCastleWorks(
   // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
   const sampled = fullCurtain ?? samplePath(curtain).map(s => s.point),
     ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
-    gatePoint = evaluateAnchor(curtain, gate.anchor),
-    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
-    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
-      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
-      artillery: styled.replaced
-    }),
+    gatePoint = evaluateAnchor(curtain, gate.anchor);
+  // The castle's earthworks are laid anew: its platform first, which the motte and the ditches then stand on and cut.
+  const relief = built.environment?.relief;
+  if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
+  raiseCastlePlatform(built, settings);
+  const { plan } = vectorCastlePlan(
+      built,
+      settings,
+      ring,
+      gatePoint,
+      !!fullCurtain || detached,
+      settings.castle.moat ? undefined : motteSeat(built, ring, gatePoint, !!fullCurtain)
+    ),
     inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
   const pieces: VectorFeature["pieces"] = [];
   const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
@@ -843,6 +851,9 @@ function layVectorCastleWorks(
       ...(towards ? { approachTowards: towards } : {})
     });
   for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
+  // The timber bridge from the bailey up to the motte's summit (natural relief §2.2, P9h-2).
+  const bridge = motteBridge(plan);
+  if (bridge) piece("structure", strip(bridge.from, bridge.to, MOTTE_BRIDGE_METERS), 1, "#7a5f43");
   // The feature's corner towers stand where the style draws none; its plain keep gives way to the style's.
   const [plainKeep, ...corners] = (plain ?? feature.pieces).filter(p => p.role === "structure");
   if (!towersKept)
@@ -851,10 +862,215 @@ function layVectorCastleWorks(
   if (!keepKept && plainKeep && !plan.buildings.length)
     pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
   if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
-  const relief = built.environment?.relief;
-  if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
   raiseMotte(built, plan.ramparts);
   raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat);
+}
+
+/**
+ * The castle's plan on its curtain ring (C4): the style builder's works fitted to its court. A classic castle lays the
+ * mesh editor's classic buildings instead (P9h-2): a keep and bailey or a range round a court, by the castle's form.
+ * `motteAt` seats a motte-and-bailey's motte (`motteSeat`, or where the generation seated it).
+ */
+function vectorCastlePlan(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  ring: Point[],
+  gatePoint: Point,
+  apart: boolean,
+  motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined
+) {
+  const styled = vectorCastleProfile(doc, settings, apart),
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+      artillery: styled.replaced,
+      ...(motteAt ? { motteAt } : {})
+    });
+  if (styled.profile.style === "classic") {
+    const form =
+        settings.castle?.form ?? (makeRng(`${settings.seed}:castle:shape`)() < 0.6 ? "keep-bailey" : "courtyard"),
+      layout = layoutCastleOnRing(ring, gatePoint, { id: CASTLE_FEATURE_ID, form, parts: [] }, 8);
+    if (layout) {
+      plan.style = "classic";
+      plan.buildings = layout.parts.map(part => ({
+        id: `classic-${part.role}`,
+        kind: CLASSIC_PART_KIND[part.role],
+        polygon: part.footprint,
+        roofStyle: part.role === "keep" ? "pyramid" : "gable"
+      }));
+      plan.courtyards = [{ polygon: layout.court, texture: "earth" }];
+    }
+  }
+  return { plan, styled };
+}
+
+/** The style builders' building kinds for the classic castle's parts (the mesh editor's keep is 16 m, its wings 7 m). */
+const CLASSIC_PART_KIND = {
+  keep: "small_keep",
+  range: "palace_wing",
+  hall: "great_hall",
+  service: "service",
+  chapel: "chapel"
+} as const;
+
+/** The motte's own ditch: its lip this far beyond the mound's foot (`raiseMotte`). */
+const MOTTE_DITCH_LIP_METERS = 6;
+
+/**
+ * Where a motte-and-bailey's motte is seated (natural relief §2.2, P9h-2): at the bailey's edge, the side away from
+ * the gate, its centre on the curtain or as near it as the ground beyond allows, so its own ditch and the bailey's
+ * join in a figure of eight. Its ditch stays within the castle's open ground and clear of the roads, rivers, works
+ * and houses beyond the precinct; its summit, where the keep stands, within the precinct. Where nothing fits it stays
+ * where the court fitting put it.
+ */
+function motteSeat(doc: VectorCityDocument, ring: Point[], gatePoint: Point, integrated: boolean) {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID];
+  if (!feature) return undefined;
+  const site = feature.boundary.outer;
+  let reach: Point[], own: Point[];
+  try {
+    reach = offsetRing(site, CASTLE_GLACIS_METERS);
+    // The precinct and the wall along its edge (a castle on the town wall) are the castle's own.
+    own = offsetRing(site, 3);
+  } catch {
+    return undefined;
+  }
+  const approach = `${CASTLE_FEATURE_ID}:approach`,
+    blocked = [
+      ...allVectorWater(doc),
+      ...featureReservations(doc),
+      ...vectorOccupiedSites(doc, "reserved"),
+      ...Object.values(doc.paths)
+        .filter(p => p.id !== approach && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`) && p.role !== "wall")
+        .map(pathSurface),
+      ...(integrated
+        ? []
+        : Object.values(doc.paths)
+            .filter(p => p.role === "wall" && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`))
+            .map(pathSurface))
+    ];
+  return ({ centre, radius }: { centre: Point; radius: number }): Point | undefined => {
+    const away = distance(centre, gatePoint) || 1,
+      u: Point = [(centre[0] - gatePoint[0]) / away, (centre[1] - gatePoint[1]) / away],
+      exit = rayExit(ring, centre, u);
+    if (exit === undefined) return undefined;
+    for (let depth = 0; depth < exit; depth += 2) {
+      const at: Point = [centre[0] + u[0] * (exit - depth), centre[1] + u[1] * (exit - depth)],
+        lip = disc(at, radius + MOTTE_DITCH_LIP_METERS, 24);
+      if (!disc(at, radius * 0.6, 12).every(p => containsRegion([feature.boundary], p))) continue;
+      if (!lip.every(p => pointInPolygon(p, reach))) continue;
+      let beyond: VectorPolygon[];
+      try {
+        beyond = regionBoolean([{ outer: lip, holes: [] }], [{ outer: own, holes: [] }], "difference");
+      } catch {
+        continue;
+      }
+      if (beyond.length && regionsOverlap(beyond, blocked, 1e-5)) continue;
+      return at;
+    }
+    return undefined;
+  };
+}
+
+/** How far from `from` along `u` the ray leaves the ring; undefined if it does not. */
+function rayExit(ring: Point[], from: Point, u: Point): number | undefined {
+  let best: number | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      e: Point = [b[0] - a[0], b[1] - a[1]],
+      denom = u[0] * e[1] - u[1] * e[0];
+    if (Math.abs(denom) < 1e-9) continue;
+    const w: Point = [a[0] - from[0], a[1] - from[1]],
+      t = (w[0] * e[1] - w[1] * e[0]) / denom,
+      s = (w[0] * u[1] - w[1] * u[0]) / denom;
+    if (t > 1e-6 && s >= 0 && s <= 1 && (best === undefined || t < best)) best = t;
+  }
+  return best;
+}
+
+function disc(centre: Point, radius: number, n: number): Point[] {
+  return Array.from({ length: n }, (_, i): Point => {
+    const a = (i * Math.PI * 2) / n;
+    return [centre[0] + Math.cos(a) * radius, centre[1] + Math.sin(a) * radius];
+  });
+}
+
+/** The longest stretch of the ring, sampled every 2 m, outside the circle; undefined where the ring keeps out of it. */
+function ringOutside(ring: Point[], centre: Point, radius: number): Point[] | undefined {
+  const dense = densifyLine([...ring, ring[0]], 2).slice(0, -1),
+    out = dense.map(p => distance(p, centre) >= radius);
+  if (out.every(Boolean) || !out.some(Boolean)) return undefined;
+  // Start just after a point inside, so each stretch outside runs unbroken.
+  const start = out.findIndex((o, i) => o && !out[(i + out.length - 1) % out.length]);
+  let best: Point[] = [],
+    run: Point[] = [];
+  for (let k = 0; k < dense.length; k++) {
+    const i = (start + k) % dense.length;
+    if (out[i]) run.push(dense[i]);
+    else {
+      if (run.length > best.length) best = run;
+      run = [];
+    }
+  }
+  if (run.length > best.length) best = run;
+  return best.length >= 2 ? best : undefined;
+}
+
+function strip(a: Point, b: Point, width: number): Point[] {
+  const d = distance(a, b) || 1,
+    n: Point = [(-(b[1] - a[1]) / d) * (width / 2), ((b[0] - a[0]) / d) * (width / 2)];
+  return [
+    [a[0] + n[0], a[1] + n[1]],
+    [b[0] + n[0], b[1] + n[1]],
+    [b[0] - n[0], b[1] - n[1]],
+    [a[0] - n[0], a[1] - n[1]]
+  ];
+}
+
+/** The mesh editor's castle platform rise on a level site (`DEFAULT_CASTLE_RISE_METERS`); on relief it is none. */
+const CASTLE_RISE_METERS = 12;
+
+/**
+ * The castle's ground (the mesh editor's castle ground, P9h-2): a level platform over the precinct's highest ground
+ * and the rise asked for, its edge a cliff (a stone face) or an earth slope of 1.5 times the rise and at least 10 m. The
+ * castle's road climbs to its gate on an earth ramp at the cart grade, or as steep as the road's length needs. The
+ * mesh editor levels the castle's highest cell the same way; on a level site it raises it 12 m.
+ */
+function raiseCastlePlatform(doc: VectorCityDocument, settings: VectorGenerationSettings) {
+  const ground = settings.castle?.ground,
+    feature = doc.environment?.features[CASTLE_FEATURE_ID];
+  if (!ground || !feature) return;
+  const onRelief = !!doc.environment?.relief?.parts.length,
+    rise = settings.castle!.groundRiseMeters ?? (onRelief ? 0 : CASTLE_RISE_METERS);
+  if (!(rise > 0) && !onRelief) return;
+  const site = feature.boundary.outer,
+    top = vectorTerrain(doc).groundRange(site).high;
+  let outline: Point[];
+  try {
+    // A cliff stands just inside the precinct, so its stone face is the precinct's edge.
+    outline = offsetRing(site, ground === "cliff" ? -0.5 : 0.5);
+  } catch {
+    outline = site;
+  }
+  const run = Math.max(10, rise * 1.5),
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    ramp = approach ? samplePath(approach).map(q => q.point) : undefined,
+    climb = top + rise - Math.min(...(ramp ?? []).map(vectorTerrain(doc).heightAt), top + rise),
+    length = ramp ? ramp.slice(1).reduce((n, p, i) => n + distance(ramp[i], p), 0) : 0;
+  doc.environment!.relief ??= { version: 1, source: "settings", seed: 0, parts: [], earthworks: [] };
+  doc.environment!.relief.earthworks.push({
+    kind: "platform",
+    id: `${CASTLE_FEATURE_ID}:platform`,
+    ownerId: CASTLE_FEATURE_ID,
+    outline,
+    levelMeters: top + rise,
+    edge: ground,
+    runMeters: run,
+    ...(ramp && ramp.length >= 2
+      ? { ramp, rampRunMeters: Math.max(run, Math.min(climb / CART_GRADE, length - CASTLE_CURTAIN_INSET_METERS)) }
+      : {})
+  });
 }
 
 /**
@@ -938,17 +1154,23 @@ export function vectorCastleAssembly(
       (p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6
     ),
     gatePoint = evaluateAnchor(curtain, gate.anchor),
-    styled = vectorCastleProfile(doc, settings, integrated || settings.castle.placement === "detached"),
-    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
-    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
-      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
-      artillery: styled.replaced
-    });
+    earthworks = doc.environment?.relief?.earthworks ?? [],
+    mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
+    platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID),
+    // The motte stands where the generation seated it: its mound's centre.
+    { plan } = vectorCastlePlan(
+      doc,
+      settings,
+      ring,
+      gatePoint,
+      integrated || settings.castle.placement === "detached",
+      mound?.kind === "mound" ? () => mound.center : undefined
+    );
   const terrain = vectorTerrain(doc),
-    mound = doc.environment?.relief?.earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
     range = terrain.relief ? terrain.groundRange(site) : undefined;
   let baseMeters = 0;
-  if (range) {
+  if (platform?.kind === "platform") baseMeters = platform.levelMeters;
+  else if (range) {
     if (mound && doc.environment?.relief) {
       // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
       // on its own land rather than floating at the motte's summit.
@@ -960,13 +1182,26 @@ export function vectorCastleAssembly(
   // The road leaving the gate: its outwork lies along it, some 12 m out.
   const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
     approachTowards = approach ? samplePath(approach).find(s => distance(s.point, gatePoint) >= 12)?.point : undefined;
+  // A motte at the bailey's edge: the bailey's palisade ends at the motte's ditch, which closes the bailey there.
+  const curtainLine =
+    mound?.kind === "mound" && plan.style === "motte-bailey"
+      ? ringOutside(ring, mound.center, mound.baseRadiusMeters + MOTTE_DITCH_METERS)
+      : undefined;
   return {
     baseMeters,
-    ...(range && !mound && range.high - range.low > 0.1 ? { terrace: site } : {}),
+    // A cliff-edged platform stands on its stone face; a court on a slope on its terrace.
+    ...(platform?.kind === "platform"
+      ? platform.edge === "cliff"
+        ? { terrace: site }
+        : {}
+      : range && !mound && range.high - range.low > 0.1
+        ? { terrace: site }
+        : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
+      ...(curtainLine ? { curtainLine } : {}),
       ...(approachTowards ? { approachTowards } : {}),
       // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
       // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
@@ -988,7 +1223,7 @@ function raiseMotte(doc: VectorCityDocument, ramparts: { kind: string; polygon: 
       slope.polygon.reduce((n, p) => n + p[1], 0) / slope.polygon.length
     ],
     base = Math.min(...slope.polygon.map(p => distance(p, center))),
-    summit = base * 0.52,
+    summit = base * MOTTE_SUMMIT_SHARE,
     ground = vectorTerrain(doc).heightAt,
     ring = (r: number, n: number) =>
       Array.from({ length: n }, (_, i): Point => {
@@ -1024,6 +1259,19 @@ function raiseMotte(doc: VectorCityDocument, ramparts: { kind: string; polygon: 
     }
   );
 }
+/** The stretches of a line left when the points `cut` picks are taken out. */
+function splitRun(run: Point[], cut: (p: Point) => boolean): Point[][] {
+  const runs: Point[][] = [];
+  let current: Point[] = [];
+  for (const p of run)
+    if (cut(p)) {
+      if (current.length >= 2) runs.push(current);
+      current = [];
+    } else current.push(p);
+  if (current.length >= 2) runs.push(current);
+  return runs;
+}
+
 /** A bailey's ditch: its line this far inside the precinct's edge, outside the palisade (castle overhaul, 2026-11-27). */
 const BAILEY_DITCH = { inset: 4, width: 5, floorWidth: 1.5, depth: 2 };
 /** A neck ditch cut across the ridge a castle on a spur is joined by, just outside its precinct. */
@@ -1070,18 +1318,25 @@ function raiseCastleDitches(doc: VectorCityDocument, style: string, detached: bo
     } catch {
       return;
     }
-    causeway(line, true).forEach((run, k) => {
-      works.push({
-        kind: "ditch",
-        id: `${CASTLE_FEATURE_ID}:bailey-ditch:${k}`,
-        ownerId: CASTLE_FEATURE_ID,
-        line: run,
-        closed: false,
-        widthMeters: BAILEY_DITCH.width,
-        floorWidthMeters: BAILEY_DITCH.floorWidth,
-        floorMeters: Math.min(...run.map(ground)) - BAILEY_DITCH.depth
+    // A motte at the bailey's edge: its own ditch closes the bailey's there, the two joined in a figure of eight.
+    const mound = works.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
+      motteDitch = mound?.kind === "mound" ? mound.baseRadiusMeters + MOTTE_DITCH_METERS / 2 : 0,
+      outsideMotte = (run: Point[]) =>
+        mound?.kind === "mound" ? splitRun(run, p => distance(p, mound.center) < motteDitch) : [run];
+    causeway(line, true)
+      .flatMap(outsideMotte)
+      .forEach((run, k) => {
+        works.push({
+          kind: "ditch",
+          id: `${CASTLE_FEATURE_ID}:bailey-ditch:${k}`,
+          ownerId: CASTLE_FEATURE_ID,
+          line: run,
+          closed: false,
+          widthMeters: BAILEY_DITCH.width,
+          floorWidthMeters: BAILEY_DITCH.floorWidth,
+          floorMeters: Math.min(...run.map(ground)) - BAILEY_DITCH.depth
+        });
       });
-    });
   }
   if (detached && style !== "motte-bailey") {
     const centre: Point = [

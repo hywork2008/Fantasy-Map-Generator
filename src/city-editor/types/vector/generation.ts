@@ -54,6 +54,14 @@ export interface VectorGenerationSettings {
     /** The mesh editor's relationship to the town walls (P9h-1): `integrated` stands the castle on the wall line,
      * `detached` keeps it an enclosure of its own (in the town, or apart on a height). Absent is `auto`. */
     relationship?: "integrated" | "detached";
+    /** The mesh editor's castle form (P9h-2): a classic castle's keep and bailey, or its range round a court. Absent
+     * is `auto` (drawn from the seed). Other styles lay their own buildings, as in the mesh editor. */
+    form?: "keep-bailey" | "courtyard";
+    /** The mesh editor's castle ground (P9h-2): a level platform over the precinct's highest ground, edged by a cliff
+     * or an earth slope. Absent is the natural ground. */
+    ground?: "cliff" | "slope";
+    /** The platform's rise over that ground; absent is 12 m on a level site and none on relief, as in the mesh editor. */
+    groundRiseMeters?: number;
     moat?: boolean;
     style?: string;
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
