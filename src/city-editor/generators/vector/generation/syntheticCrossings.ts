@@ -5,7 +5,7 @@ import { planSkeletonCrossings } from "../../generation/skeleton/crossings";
 import { dryRuns } from "../../generation/skeleton/inputs";
 import { rebuildRoadGraph } from "../editing/network";
 import { curveSource, removeVectorPath } from "../editing/paths";
-import { evaluateAnchor } from "../geometry/curves";
+import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { pathIntersections } from "../geometry/intersections";
 import { bridgeGeometry, distance, nearestRoadAnchor, unit } from "../geometry/network";
 import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
@@ -54,93 +54,18 @@ export function bridgeSyntheticCrossings(source: VectorCityDocument): VectorCity
     if (!node.anchors.length) delete doc.connections.nodes[node.id];
   }
   rebuildRoadGraph(doc);
-  // Each crossing gets a straight leg a little longer than its bridge, laid along the road's course there.
-  const planned: { roadId: string; riverId: string; at: Point; span: number }[] = [];
-  for (const bridge of bridges) {
-    const road = doc.paths[roadIds[bridge.roadId]],
-      river = doc.paths[riverIds[bridge.riverIndex]];
-    if (!road || !river || road.source.kind !== "curve") continue;
-    const hit = pathIntersections(river, road)
-      .map(h => ({ h, d: distance(evaluateAnchor(river, h.a), bridge.point) }))
-      .sort((x, y) => x.d - y.d)[0]?.h;
-    if (!hit) continue;
-    const at = evaluateAnchor(road, hit.b),
-      tangent = unit(evaluateAnchor(river, hit.a, true)),
-      along = unit(evaluateAnchor(road, hit.b, true)),
-      // The leg is laid square to the river where it crosses, the direction the planner turned it toward.
-      normal: Point = [-tangent[1], tangent[0]],
-      axis: Point = normal[0] * along[0] + normal[1] * along[1] >= 0 ? normal : [-normal[0], -normal[1]],
-      sine = Math.max(0.1, Math.abs(tangent[0] * axis[1] - tangent[1] * axis[0])),
-      halfWater = inputs.rivers[bridge.riverIndex].halfWidth,
-      half = Math.max(road.width.leftMeters, road.width.rightMeters),
-      cosine = Math.sqrt(Math.max(0, 1 - sine * sine)),
-      span = (halfWater + 1.2 + (half * cosine) / sine) / sine + 0.5,
-      leg = span + 2,
-      points = samplePath(road)
-        .map(s => s.point)
-        .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 1e-6);
-    // Distances along the road from the crossing, so a winding road is cut by its own course.
-    const cumulative = points.map((_, i) => (i ? 0 : 0));
-    for (let i = 1; i < points.length; i++) cumulative[i] = cumulative[i - 1] + distance(points[i - 1], points[i]);
-    let k = 0;
-    for (let i = 0; i < points.length; i++) if (distance(points[i], at) < distance(points[k], at)) k = i;
-    const atDistance =
-        cumulative[k] +
-        (points[k + 1] && distance(points[k + 1], at) < distance(points[k], points[k + 1])
-          ? distance(points[k], at)
-          : -distance(points[k], at)),
-      before = points.filter((_, i) => cumulative[i] < atDistance - leg),
-      after = points.filter((_, i) => cumulative[i] > atDistance + leg);
-    if (!before.length || !after.length) continue;
-    const a: Point = [at[0] - axis[0] * leg, at[1] - axis[1] * leg],
-      b: Point = [at[0] + axis[0] * leg, at[1] + axis[1] * leg];
-    const relaidRoad = { ...road, source: curveSource([...before, a, b, ...after], "polyline", false) };
-    try {
-      // A leg that folds the road back over itself (a crossing on a bend) is not laid; the road is cut instead.
-      pathSurface(relaidRoad);
-    } catch {
-      continue;
-    }
-    doc.paths[road.id] = relaidRoad;
-    planned.push({ roadId: road.id, riverId: river.id, at, span });
-  }
-  // Anchors are taken once every leg is laid, so two bridges on one road keep their own legs. A bridge the
-  // document would refuse (a mouth reaching the sea, a bank too close) is not built; the road is then cut back.
-  const waters = vectorWaterSurfaces(doc),
-    water = allVectorWater(doc);
-  const placeBridges = () => {
-    for (const id of Object.keys(doc.connections.bridges))
-      if (id.startsWith("site-bridge:")) delete doc.connections.bridges[id];
-    let number = 0;
-    for (const { roadId, riverId, at, span } of planned) {
-      const road = doc.paths[roadId];
-      if (!road) continue;
-      const anchor = nearestRoadAnchor(road, at),
-        segment = road.source.kind === "curve" ? road.source.segments.find(s => s.id === anchor.segmentId) : undefined;
-      if (!segment || distance(evaluateAnchor(road, anchor), at) > 0.05) continue;
-      // `span` runs from the river's centre to one landing.
-      const dt = span / distance(segment.from, segment.to);
-      if (anchor.t - dt <= 0 || anchor.t + dt >= 1) continue;
-      const id = `site-bridge:${number++}`,
-        bridge = {
-          id,
-          roadPathId: roadId,
-          riverAnchor: nearestRoadAnchor(doc.paths[riverId], at),
-          from: { ...anchor, t: anchor.t - dt },
-          to: { ...anchor, t: anchor.t + dt },
-          structure: "stone" as const,
-          dryLandingMeters: 1,
-          editPolicy: "fixed" as const
-        };
-      try {
-        bridgeGeometry(doc, bridge, waters);
-        doc.connections.bridges[id] = bridge;
-      } catch {
-        // Not built: the road is cut back before the water below.
-      }
-    }
-    return Object.values(doc.connections.bridges).map(b => ({ outer: bridgeGeometry(doc, b, waters).deck, holes: [] }));
-  };
+  const planned = layBridgeLegs(
+      doc,
+      bridges.map(b => ({
+        roadId: roadIds[b.roadId],
+        riverId: riverIds[b.riverIndex],
+        point: b.point,
+        halfWater: inputs.rivers[b.riverIndex].halfWidth
+      }))
+    ),
+    water = allVectorWater(doc),
+    placeBridges = () => placeSiteBridges(doc, planned);
+  // A bridge the document refuses is not built; the road is then cut back.
   // A road still wet past its bridges (a shore it follows, a crossing with no square site) ends before the water;
   // the bridges on what is left of it stand again. The exact test is the skeleton's own.
   let decks = placeBridges();
@@ -300,4 +225,119 @@ function length(line: Point[]): number {
   let n = 0;
   for (let i = 1; i < line.length; i++) n += distance(line[i - 1], line[i]);
   return n;
+}
+
+/** A road crossing a river to be spanned by a bridge: the river's half width there, near `point`. */
+export interface SiteCrossing {
+  roadId: string;
+  riverId: string;
+  point: Point;
+  halfWater: number;
+}
+export type PlannedSiteBridge = { roadId: string; riverId: string; at: Point; span: number };
+
+/**
+ * Each crossing gets a straight leg a little longer than its bridge, laid along the road's course there, square to
+ * the river where it crosses. The legs are laid in place; the crossings whose leg was laid are returned.
+ */
+export function layBridgeLegs(doc: VectorCityDocument, crossings: SiteCrossing[]): PlannedSiteBridge[] {
+  const planned: PlannedSiteBridge[] = [];
+  for (const crossing of crossings) {
+    const road = doc.paths[crossing.roadId],
+      river = doc.paths[crossing.riverId];
+    if (!road || !river || road.source.kind !== "curve") continue;
+    const hit = pathIntersections(river, road)
+      .map(h => ({ h, d: distance(evaluateAnchor(river, h.a), crossing.point) }))
+      .sort((x, y) => x.d - y.d)[0]?.h;
+    if (!hit) continue;
+    const at = evaluateAnchor(road, hit.b),
+      tangent = unit(evaluateAnchor(river, hit.a, true)),
+      along = unit(evaluateAnchor(road, hit.b, true)),
+      // The leg is laid square to the river where it crosses, the direction the planner turned it toward.
+      normal: Point = [-tangent[1], tangent[0]],
+      axis: Point = normal[0] * along[0] + normal[1] * along[1] >= 0 ? normal : [-normal[0], -normal[1]],
+      sine = Math.max(0.1, Math.abs(tangent[0] * axis[1] - tangent[1] * axis[0])),
+      half = Math.max(road.width.leftMeters, road.width.rightMeters),
+      cosine = Math.sqrt(Math.max(0, 1 - sine * sine)),
+      span = (crossing.halfWater + 1.2 + (half * cosine) / sine) / sine + 0.5,
+      leg = span + 2,
+      closed = pathIsClosed(road);
+    let points = samplePath(road)
+      .map(s => s.point)
+      .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 1e-6);
+    // A closed road (a fortress's ring street) is walked from the point opposite the crossing, so the leg falls
+    // inside the walk and the road closes again behind it.
+    if (closed) {
+      if (distance(points[0], points.at(-1)!) < 1e-6) points.pop();
+      let near = 0;
+      for (let i = 0; i < points.length; i++) if (distance(points[i], at) < distance(points[near], at)) near = i;
+      const from = (near + Math.floor(points.length / 2)) % points.length;
+      points = [...points.slice(from), ...points.slice(0, from)];
+    }
+    // Distances along the road from the crossing, so a winding road is cut by its own course.
+    const cumulative = points.map(() => 0);
+    for (let i = 1; i < points.length; i++) cumulative[i] = cumulative[i - 1] + distance(points[i - 1], points[i]);
+    let k = 0;
+    for (let i = 0; i < points.length; i++) if (distance(points[i], at) < distance(points[k], at)) k = i;
+    const atDistance =
+        cumulative[k] +
+        (points[k + 1] && distance(points[k + 1], at) < distance(points[k], points[k + 1])
+          ? distance(points[k], at)
+          : -distance(points[k], at)),
+      before = points.filter((_, i) => cumulative[i] < atDistance - leg),
+      after = points.filter((_, i) => cumulative[i] > atDistance + leg);
+    if (!before.length || !after.length) continue;
+    const a: Point = [at[0] - axis[0] * leg, at[1] - axis[1] * leg],
+      b: Point = [at[0] + axis[0] * leg, at[1] + axis[1] * leg];
+    const relaidRoad = { ...road, source: curveSource([...before, a, b, ...after], "polyline", closed) };
+    try {
+      // A leg that folds the road back over itself (a crossing on a bend) is not laid; the road is cut instead.
+      pathSurface(relaidRoad);
+    } catch {
+      continue;
+    }
+    doc.paths[road.id] = relaidRoad;
+    planned.push({ roadId: road.id, riverId: river.id, at, span });
+  }
+  return planned;
+}
+
+/**
+ * The site's bridges on the laid legs, again from scratch (`site-bridge:` ids). Anchors are taken once every leg is
+ * laid, so two bridges on one road keep their own legs. A bridge the document would refuse (a mouth reaching the
+ * sea, a bank too close) is not built. Returns every bridge deck.
+ */
+export function placeSiteBridges(doc: VectorCityDocument, planned: PlannedSiteBridge[]): VectorPolygon[] {
+  const waters = vectorWaterSurfaces(doc);
+  for (const id of Object.keys(doc.connections.bridges))
+    if (id.startsWith("site-bridge:")) delete doc.connections.bridges[id];
+  let number = 0;
+  for (const { roadId, riverId, at, span } of planned) {
+    const road = doc.paths[roadId];
+    if (!road) continue;
+    const anchor = nearestRoadAnchor(road, at),
+      segment = road.source.kind === "curve" ? road.source.segments.find(s => s.id === anchor.segmentId) : undefined;
+    if (!segment || distance(evaluateAnchor(road, anchor), at) > 0.05) continue;
+    // `span` runs from the river's centre to one landing.
+    const dt = span / distance(segment.from, segment.to);
+    if (anchor.t - dt <= 0 || anchor.t + dt >= 1) continue;
+    const id = `site-bridge:${number++}`,
+      bridge = {
+        id,
+        roadPathId: roadId,
+        riverAnchor: nearestRoadAnchor(doc.paths[riverId], at),
+        from: { ...anchor, t: anchor.t - dt },
+        to: { ...anchor, t: anchor.t + dt },
+        structure: "stone" as const,
+        dryLandingMeters: 1,
+        editPolicy: "fixed" as const
+      };
+    try {
+      bridgeGeometry(doc, bridge, waters);
+      doc.connections.bridges[id] = bridge;
+    } catch {
+      // Not built: the road is cut back before the water below.
+    }
+  }
+  return Object.values(doc.connections.bridges).map(b => ({ outer: bridgeGeometry(doc, b, waters).deck, holes: [] }));
 }

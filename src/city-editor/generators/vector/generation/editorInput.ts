@@ -245,12 +245,22 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     doc.environment = { ...(doc.environment ?? { features: {}, hidden: [] }), relief };
     rerouteApproachesOnRelief(doc, frame.cityRadiusMeters * 1.4);
   };
+  /** A bastioned town on an FMG city or a synthesized coast or river (P9h-4), as on the plain site below. */
+  const fortifiedIfAsked = (doc: VectorCityDocument) => {
+    if (!settings.townFortification || village) return doc;
+    const fortified = fortifyVectorInput(doc, settings, seed);
+    if ("failure" in fortified) throw new Error(fortified.failure);
+    return fortified.document;
+  };
   const build = (radius: number, civic = true) => {
     let doc = descriptor
       ? // A synthesized site's roads run over its rivers; an FMG city's bring their certified crossings (P5a).
         settings.descriptor
-        ? vectorInputFromDescriptor(descriptor)
-        : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
+        ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor))
+        : // A bastioned town's routes cross the rivers where the fortress planner squared them (P9h-4).
+          settings.townFortification && !village
+          ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
+          : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
       : plainSite(radius, civic);
     doc.recipe.seed = seed;
     doc.context.historicalPeriod = period;

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import archiagu from "../../../data/fixtures/archiagu-20261010.json";
 import { vectorRenderData } from "../../../renderers/vector/renderData";
+import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "../../../types/generation";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { defaultPopulationSettings } from "../../populationPlan";
+import { samplePath } from "../geometry/sampling";
+import { validateVectorDocument } from "../validation/document";
 import { vectorInputFromEditor } from "./editorInput";
 import { FORTRESS_WALL_ID } from "./fortress";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -62,9 +66,68 @@ describe("meshless bastioned town from the mesh editor's fortress planner (featu
     expect(() =>
       vectorInputFromEditor({ settings: settingsFor({ streetPlan: "organic" }), seed: "g3", frame, lotOccupancy: 1 })
     ).not.toThrow();
-    // A river through the works needs sluices, which meshless does not adopt yet (P5).
-    expect(() => vectorInputFromEditor({ settings: settingsFor({}, true), seed: "g4", frame })).toThrow(
-      "fortress-water-conflict"
-    );
+    // A wet ditch cannot be held where a river runs through the works, as in the mesh editor.
+    expect(() =>
+      vectorInputFromEditor({ settings: settingsFor({ ditch: "wet", outworks: "none" }, true), seed: "g4", frame })
+    ).toThrow("fortress-water-conflict");
+  });
+
+  // A river through the works passes it at sluices (P9h-4), on the plain site and on a synthesized meander.
+  for (const rivers of [undefined, ["meander"]] as const)
+    it(`closes the works at sluices where ${rivers ? "a meander" : "the river"} runs through and bridges the routes`, () => {
+      const seed = "g4",
+        settings = settingsFor({}, true);
+      if (rivers) settings.config = { ...settings.config, rivers: [...rivers] };
+      const input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }),
+        plan = Object.values(input.environment!.defenses!)[0];
+      expect(plan.sluices!.length).toBeGreaterThan(0);
+      for (const sluice of plan.sluices!)
+        expect(plan.curtains.find(c => c.id === sluice.curtainId)?.closure).toBe("sluice");
+      expect(validateVectorDocument(input)).toEqual([]);
+      const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, wall: "none" }).document,
+        city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 5000, lotOccupancy: 1 });
+      // Every road over the river stands on a bridge.
+      expect(Object.keys(city.connections.bridges).length).toBeGreaterThan(0);
+      expect(city.urban!.report.unplacedPopulation).toBe(0);
+      expect(validateVectorDocument(city)).toEqual([]);
+    });
+
+  it("fortifies an FMG city on its own roads, keeping their courses beyond the glacis (P9h-4)", () => {
+    const d = structuredClone((archiagu as { descriptor: BurgSiteDescriptor }).descriptor);
+    d.burg.walls = true;
+    const settings: GenerationSettings = {
+        ...settingsFor({}),
+        config: defaultGenerationSettings().config,
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population)
+      },
+      seed = d.burg.seed ?? String(d.burg.id),
+      fmgFrame = {
+        extentMeters: d.frame.extentMeters,
+        cityRadiusMeters: d.frame.cityRadiusMeters,
+        blockSizeMeters: 50
+      },
+      plain = vectorInputFromEditor({ settings: { ...settings, townFortification: undefined }, seed, frame: fmgFrame }),
+      input = vectorInputFromEditor({ settings, seed, frame: fmgFrame, lotOccupancy: 1 }),
+      plan = Object.values(input.environment!.defenses!)[0];
+    expect(plan.boundaryKind).toBe("waterfront");
+    const roads = Object.values(input.paths).filter(p => p.role === "road" && p.id.startsWith("fmg-road:"));
+    expect(roads.length).toBeGreaterThan(1);
+    for (const road of roads) {
+      // The road's far end is still where FMG's road leaves the map.
+      const end = samplePath(road).at(-1)!.point,
+        source = samplePath(plain.paths[road.id]).map(s => s.point);
+      expect(Math.min(...[source[0], source.at(-1)!].map(p => Math.hypot(p[0] - end[0], p[1] - end[1])))).toBeLessThan(
+        0.5
+      );
+    }
+    const skeleton = generateVectorSkeleton(input, {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed,
+        ...vectorWallChoice(settings, seed, "ageOfExploration", fmgFrame.extentMeters)
+      }).document,
+      city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: d.burg.population, lotOccupancy: 1 });
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+    expect(validateVectorDocument(city)).toEqual([]);
   });
 });

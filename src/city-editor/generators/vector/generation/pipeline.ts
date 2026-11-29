@@ -1334,7 +1334,16 @@ function skeleton(
   }
   let bridgeNumber = 0;
   for (const river of Object.values(doc.paths).filter(p => p.role === "river" && p.id !== TOWN_MOAT_ID)) {
-    if (Object.values(doc.connections.bridges).some(b => b.riverAnchor.pathId === river.id)) continue;
+    // A bastioned town's routes bridge the river out beyond the works (P9h-4): the town still needs its own bridge.
+    const fortress = !!Object.keys(doc.environment?.defenses ?? {}).length;
+    if (
+      Object.values(doc.connections.bridges).some(
+        b =>
+          b.riverAnchor.pathId === river.id &&
+          (!fortress || containsRegion(doc.site!.domain, evaluateAnchor(river, b.riverAnchor)))
+      )
+    )
+      continue;
     // A river FMG crosses by ferry has no bridge of the period; its roads end at ferry landings (P5b-4).
     if (isFerryRiver(doc, river)) continue;
     const samples = samplePath(river).filter(s => containsRegion(doc.site!.domain, s.point));

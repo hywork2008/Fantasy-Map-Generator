@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "../../generation/settings";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean } from "../geometry/regions";
+import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { validateVectorMonasteries } from "../monastery";
+import { validateVectorDocument } from "../validation/document";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -55,6 +58,39 @@ describe("religious houses by the mesh editor's precinct rules (feature parity P
             0
           )
         ).toBeLessThan(0.5);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
+
+  it("lays a walled town's abbey outside the walls beside an approach road, the site taking its precinct (P9i-1)", () => {
+    const seed = "a1",
+      settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(8000),
+        historicalPeriod: "lateMedieval" as const
+      };
+    settings.config = { ...settings.config, coast: "none", features: { ...settings.config.features, walls: true } };
+    const skeleton = generateVectorSkeleton(
+        vectorInputFromEditor({
+          settings,
+          seed,
+          frame: { extentMeters: 1600, cityRadiusMeters: 400, blockSizeMeters: 50 },
+          lotOccupancy: 1
+        }),
+        { ...DEFAULT_VECTOR_GENERATION, seed, ...vectorWallChoice(settings, seed, "lateMedieval") }
+      ).document,
+      wall = samplePath(Object.values(skeleton.paths).find(p => p.role === "wall")!).map(s => s.point),
+      houses = Object.values(skeleton.environment?.monasteries ?? {}),
+      abbey = houses.find(h => h.kind === "abbey")!;
+    expect(houses.map(h => h.kind).sort()).toEqual(["abbey", "friary"]);
+    expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("monastery-unplaced");
+    const centre = polygonCentroid(abbey.precinct),
+      edge = nearestOnPolyline(centre, wall).dist;
+    expect(pointInPolygon(centre, wall)).toBe(false);
+    expect(edge).toBeGreaterThan(40);
+    expect(edge).toBeLessThan(280);
+    expect(validateVectorMonasteries(skeleton)).toEqual([]);
+    const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 8000, lotOccupancy: 1 });
+    expect(validateVectorDocument(city)).toEqual([]);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 });

@@ -37,7 +37,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   innerWallState: { state: "equivalent", stage: "P4" },
   townWallDefensePolicy: { state: "not-applicable", stage: "P4" },
   walledAreaShare: { state: "equivalent", stage: "P9h" },
-  townFortification: { state: "partial", stage: "P4" },
+  townFortification: { state: "equivalent", stage: "P9h" },
   moats: { state: "partial", stage: "P4" },
   castle: { state: "equivalent", stage: "P9h" },
   castleStreetLinks: { state: "not-applicable", stage: "P4" },

@@ -251,9 +251,9 @@
       "category": "setting",
       "id": "townFortification",
       "mesh": "bastioned town: outworks, ditch, street plan",
-      "meshless": "partial",
-      "evidence": "P4c: standalone sites are planned by the mesh editor's cell-free fortress planner (planBastionedTownFromInputs) on skeleton inputs built from the meshless site: trace as a fixed wall with gates, gate routes replacing the approach roads (ending inside the built-up disc), ring street, works as a fixed defense plan (bastions, curtains, ravelins, dry or wet ditch, covered way, glacis, accesses). Outworks none/ravelins, ditch dry/wet and street plan radial/organic (chords inside the town are left to the skeleton). Not yet: a river or coast through the works (sluices, fortress-water-conflict until P5) and FMG-linked sites, whose fixed roads cannot be rerouted.",
-      "stage": "P4",
+      "meshless": "equivalent",
+      "evidence": "P4c: standalone sites are planned by the mesh editor's cell-free fortress planner (planBastionedTownFromInputs) on skeleton inputs built from the meshless site: trace as a fixed wall with gates, gate routes replacing the approach roads (ending inside the built-up disc), ring street, works as a fixed defense plan (bastions, curtains, ravelins, dry or wet ditch, covered way, glacis, accesses). Outworks none/ravelins, ditch dry/wet and street plan radial/organic (chords inside the town are left to the skeleton). P9h-4: a river through the works is closed at the planner's sluices (curtains closed by a sluice, a water gate where the river passes the trace, the gate left out at a bastion salient) and a shore at its shore closures (waterfront plans of FMG coastal cities); the routes are bridged where the planner squared them (layBridgeLegs, as on synthesized sites), and the town gets its own bridge too. Synthesized coasts and rivers (meander, great bend) are fortified like the plain site, and FMG cities on their own roads: the planner keeps their courses beyond the glacis (fixed roads), their ids and their certified bridges. As in the mesh editor, a wet ditch with water through the works is refused (fortress-water-conflict), and so is a synthesized coast (straight, bay, cape: fortress-access-unreachable, measured on both editors).",
+      "stage": "P9h",
       "checked": true
     },
     {
@@ -555,9 +555,9 @@
       "category": "generated",
       "id": "bastioned-town",
       "mesh": "bastionedTown",
-      "meshless": "partial",
-      "evidence": "P4c, rechecked in P9c (2026-11-28): generated on standalone sites by the mesh editor's cell-free fortress planner (see townFortification). Not yet: a river or coast through the works, FMG-linked sites.",
-      "stage": "P4",
+      "meshless": "equivalent",
+      "evidence": "P4c, rechecked in P9c (2026-11-28): generated on standalone sites by the mesh editor's cell-free fortress planner (see townFortification). P9h-4: rivers through the works (sluices), FMG coastal cities (waterfront) and FMG cities on their fixed roads, as the mesh editor; see townFortification.",
+      "stage": "P9h",
       "checked": true,
       "census": "bastionedTown"
     },
@@ -605,8 +605,8 @@
       "id": "monastery",
       "mesh": "monastery layout",
       "meshless": "partial",
-      "evidence": "P6c: the mesh editor's founding rules (monasteryKindsFor: faith and period; monasteryCountFor: town size) and precinct planner (fitMonastery) on the meshless land blocks, scored as placeMonasteries; stored as fixed precincts (environment.monasteries) drawn as massing. Not yet: a walled town's abbey outside the walls (the site has no ground there: monastery-unplaced), the catalogue's precinct models, FMG cities.",
-      "stage": "P6",
+      "evidence": "P6c: the mesh editor's founding rules (monasteryKindsFor: faith and period; monasteryCountFor: town size) and precinct planner (fitMonastery) on the meshless land blocks, scored as placeMonasteries; stored as fixed precincts (environment.monasteries) drawn as massing. P9i-1 (2026-11-30): a walled town's abbey stands outside the walls, 40-280 m out as in the mesh editor, on a land block there or on a piece beside an approach road beyond the glacis; the site grows to take its precinct and the ground from its gate to the road. FMG cities found their houses by the burg's faith (Myosiasos: friary and abbey, Archiagu: two Orthodox monasteries). Not yet: the catalogue's precinct models, the facility-count overrides.",
+      "stage": "P9i",
       "checked": true
     },
     {
