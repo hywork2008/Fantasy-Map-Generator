@@ -185,36 +185,78 @@ function getReturnGoodsShortInMap(
   return short;
 }
 
+/** A port market's wool barter this month: the export price, the return goods it can take, and their value. */
+interface WoolBarterPort {
+  market: Market;
+  price: number;
+  shortages: ReturnShortage[];
+  /** Wool the foreign buyers take this month: the return goods' value over the export price; 0 when the port's wool is dearer than the export price. */
+  take: number;
+}
+
+/** Each port's wool barter for this month, with the wool and the inland keep the ports hold (docs/plan/wool-closed-market.md §2.2, §6). */
+function planWoolBarter(): { wool: Good; inlandKeep: Map<number, number>; ports: WoolBarterPort[] } | undefined {
+  const settings = getMarketSettings();
+  const wool = findGoods([EXPORTED_WOOL])[0];
+  if (!wool) return undefined;
+  const portIds = getWoolExportPortIds();
+  if (!portIds.size) return undefined;
+  const returns = findGoods(STAPLE_RETURN_GOODS);
+  const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
+  const inlandKeep = getInlandWoolKeep(wool, portIds);
+  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
+  const ports: WoolBarterPort[] = [];
+  for (const market of getMarkets()) {
+    if (!market || !portIds.has(market.i)) continue;
+    const price = getWoolExportPrice(market, wool);
+    if (!(price > 0)) continue;
+    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
+    const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
+    // The port does not sell its wool abroad while it fetches more at home (§2.2 の2).
+    const dearAtHome = (market.goods[wool.i]?.price ?? 0) > price;
+    ports.push({ market, price, shortages, take: dearAtHome ? 0 : rn(returnValue / price, 4) });
+  }
+  return { wool, inlandKeep, ports };
+}
+
+/**
+ * The wool each port market holds beyond its own months of demand: what the foreign buyers take this month
+ * and the inland markets' keep. The port buys the farms' wool up to its own target plus this, and no more,
+ * so wool the barter cannot ship stays with the farms as unsold instead of piling up at the port
+ * (docs/plan/wool-closed-market.md §2.2 の3).
+ */
+export function getWoolBarterPortRoom(): Map<number, number> {
+  const room = new Map<number, number>();
+  const plan = planWoolBarter();
+  if (!plan) return room;
+  for (const { market, take } of plan.ports) {
+    room.set(market.i, rn(take + (plan.inlandKeep.get(market.i) ?? 0), 4));
+  }
+  return room;
+}
+
 /**
  * Ships the ports' wool surplus for the return goods, not coin (docs/plan/wool-closed-market.md §6). It
  * sells only as far as the return goods fill their `byproductReturnMonths` target, so the sink follows the
- * map's need for foreign goods. Returns the value exported.
+ * map's need for foreign goods, and not while the port's own price is above the export price (§2.2 の2).
+ * Returns the value exported.
  */
 export function settleWoolBarter(): number {
   const settings = getMarketSettings();
-  const wool = findGoods([EXPORTED_WOOL])[0];
-  if (!wool) return 0;
-  const ports = getWoolExportPortIds();
-  if (!ports.size) return 0;
-  const returns = findGoods(STAPLE_RETURN_GOODS);
-  const luxuryBudgets = luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []);
-  const inlandKeep = getInlandWoolKeep(wool, ports);
-  const shortInMap = getReturnGoodsShortInMap(returns, luxuryBudgets, settings);
+  const plan = planWoolBarter();
+  if (!plan) return 0;
+  const { wool, inlandKeep } = plan;
   let total = 0;
-  for (const market of getMarkets()) {
-    if (!market || !ports.has(market.i)) continue;
+  for (const { market, price, shortages, take } of plan.ports) {
     const row = market.goods[wool.i];
     const demand = market.rawGoodDemand?.[wool.i];
-    const price = getWoolExportPrice(market, wool);
-    if (!row || demand === undefined || !(price > 0)) continue;
+    if (!row || demand === undefined || !(take > 0)) continue;
     const surplus = rn(
       Math.max(0, row.stock - demand * settings.ruralGoodsStockMonths - (inlandKeep.get(market.i) ?? 0)),
       4
     );
     if (!(surplus > 0)) continue;
-    const shortages = getReturnShortages(market, returns, luxuryBudgets, settings, shortInMap);
-    const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
-    const units = rn(Math.min(surplus, returnValue / price), 4);
+    const units = rn(Math.min(surplus, take), 4);
     if (!(units > 0)) continue;
     row.stock = rn(row.stock - units, 4);
     recordGoodFlow({ direction: "sink", category: "stapleExport", goodId: wool.i, units, marketId: market.i });

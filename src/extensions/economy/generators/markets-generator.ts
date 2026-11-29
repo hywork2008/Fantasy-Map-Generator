@@ -40,6 +40,7 @@ import {
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
+import { getWoolBarterPortRoom } from "./byproductExport";
 import { CaravanMovement } from "./caravanMovement";
 import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "./cellFoodRescue";
 import type { CellFreshFoodInput } from "./cellFoodRescueTypes";
@@ -230,7 +231,6 @@ import {
 } from "./tradeTransportRoom";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { getUrbanCraftCapacityRecords } from "./urbanCraftCapacity";
-import { EXPORTED_WOOL, getWoolExportPortIds, getWoolExportPrice } from "./woolExport";
 
 /** A cask, pot or bottle a drink goes out in (returnableContainers.ts). */
 function isDrinkContainerId(goodId: number): boolean {
@@ -543,7 +543,8 @@ export class MarketsModule {
   /** Wool the dealers may buy this month for other markets' families, by market (wardrobe-fibre-mix.md §8). */
   private woolDealerRoom = new Map<number, number>();
   /** Port markets whose wool the foreign buyers take (docs/plan/wool-export.md). */
-  private woolExportPorts = new Set<number>();
+  /** Wool each port market holds beyond its own months of demand for the barter and the inland keep (getWoolBarterPortRoom). */
+  private woolPortRoom = new Map<number, number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -1064,7 +1065,7 @@ export class MarketsModule {
     const cells = this.worldContext.pack.cells;
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.woolDealerRoom = getWoolDealerRoom(getMarkets());
-    this.woolExportPorts = getWoolExportPortIds();
+    this.woolPortRoom = getWoolBarterPortRoom();
     // What the farms keep over the purchase cap is counted per month of intake.
     for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
@@ -1810,7 +1811,7 @@ export class MarketsModule {
     // Live arrivals have already been selected and debited in real animals at source. Other rural
     // goods are bought from the farms up to what the market can sell and paid for at the farmgate;
     // the rest stays with the farms (docs/plan/rural-goods-farmgate-payment.md §3).
-    const offered = good.name === EXPORTED_WOOL ? keepHomeWool(market, amount) : amount;
+    const offered = good.name === "Wool" ? keepHomeWool(market, amount) : amount;
     if (offered <= 0) return;
     const resolvedAmount = isFarmgatePaidRuralGood(good)
       ? this.buyRuralGood(market, good, marketGood, offered)
@@ -1880,9 +1881,10 @@ export class MarketsModule {
     // stock ran out (and whose recorded use fell to nothing) buys again. Below the value the market
     // holds back to the months of demand it can sell. Before the first raw-good pricing there is no
     // demand to cap by, so the start buys everything.
-    // At a port the foreign buyers take whatever wool the market does not use (docs/plan/wool-export.md).
-    const exportPort = good.name === EXPORTED_WOOL && this.woolExportPorts.has(market.i);
-    if (demandRecord && marketGood.price < baseValue && !exportPort) {
+    // At a port the market also holds the wool the foreign buyers take this month for the return goods and
+    // the inland markets' keep, and no more (docs/plan/wool-closed-market.md §2.2 の3).
+    const portRoom = good.name === "Wool" ? (this.woolPortRoom.get(market.i) ?? 0) : 0;
+    if (demandRecord && marketGood.price < baseValue) {
       // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
       // The families' spinning wheels want the wool their clothes and blankets went without; their
       // own draws are in the record, so a short month must not hold the next month's buying short.
@@ -1893,7 +1895,7 @@ export class MarketsModule {
       const reserveRoom = getFoodProcessingProductionHeadroom(market, good.name, 0);
       const room = Math.max(
         0,
-        demand * getMarketSettings().ruralGoodsStockMonths - Math.max(0, marketGood.stock),
+        demand * getMarketSettings().ruralGoodsStockMonths + portRoom - Math.max(0, marketGood.stock),
         Number.isFinite(reserveRoom) ? reserveRoom : 0
       );
       const dealer = good.name === "Wool" ? (this.woolDealerRoom.get(market.i) ?? 0) : 0;
@@ -1911,13 +1913,11 @@ export class MarketsModule {
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
     const terms = market.ruralPriceTerms?.[good.i];
-    const intakePrice = terms
+    const price = terms
       ? getRuralIntakePrice(good, baseValue, terms, Math.max(0, marketGood.stock) + bought)
       : marketGood.price > 0
         ? marketGood.price
         : baseValue;
-    // At a port the clip is bought for the foreign buyers' price, which the farms are paid on too.
-    const price = exportPort ? Math.max(intakePrice, getWoolExportPrice(market, good)) : intakePrice;
     const owed = rn(bought * price * FARMGATE_PRICE_SHARE, 2);
     if (treasury && owed > 0) {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
@@ -2046,7 +2046,6 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
 
-    const woolExportPorts = getWoolExportPortIds();
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
       const textileOrders = getTextileMarketOrders(market);
@@ -2127,11 +2126,8 @@ export class MarketsModule {
         recordAnnualDemand(market, good.i, demand);
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, demand];
-        // The foreign buyers' price holds the ports' wool up (docs/plan/wool-export.md).
-        const floor =
-          shornGood && woolExportPorts.has(market.i)
-            ? Math.max(getPriceFloor(good, baseValue), getWoolExportPrice(market, good))
-            : getPriceFloor(good, baseValue);
+        // The export price is no floor: the map's own demand and stock price the ports' wool (docs/plan/wool-closed-market.md §2.2 の3).
+        const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
         const pricedStock = woodDraw === undefined ? marketGood.stock : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
         const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);

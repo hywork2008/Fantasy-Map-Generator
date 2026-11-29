@@ -3,7 +3,7 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
-import { settleWoolBarter } from "./byproductExport";
+import { getWoolBarterPortRoom, settleWoolBarter } from "./byproductExport";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 
@@ -89,6 +89,26 @@ describe("wool barter export", () => {
     expect(portA.goods[1].stock).toBeCloseTo(own + 15, 4);
     expect(portB.goods[1].stock).toBeCloseTo(own + 5, 4);
     expect(inland.goods[1].stock).toBe(4);
+  });
+
+  it("lets the port hold beyond its own keep only what the barter takes, plus the inland keep", () => {
+    setupWorld([1]);
+    // Room 6 lots of salt × 10 = 60 of value over the wool's export price 40: the foreign buyers take 1.5 lots.
+    const port = marketWithSaltNeed(1, 20, 3, 2);
+    setMarkets([port]);
+    setMarketSettings({ woolExport: "barter", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+    expect(getWoolBarterPortRoom().get(1)).toBeCloseTo(1.5, 4);
+  });
+
+  it("ships no wool, and holds none for the barter, while the port's wool is dearer than the export price", () => {
+    setupWorld([1]);
+    const port = marketWithSaltNeed(1, 20, 3, 100);
+    port.goods[1].price = 50;
+    setMarkets([port]);
+    setMarketSettings({ woolExport: "barter", woolExportDomesticMonths: 0 });
+    expect(getWoolBarterPortRoom().get(1)).toBe(0);
+    expect(settleWoolBarter()).toBe(0);
+    expect(port.goods[1].stock).toBe(20);
   });
 
   it("ships nothing when wool export is off", () => {
