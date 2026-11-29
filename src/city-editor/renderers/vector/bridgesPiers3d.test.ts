@@ -42,6 +42,46 @@ describe("meshless bridges and piers as the mesh editor's 3D models (feature par
     }
   });
 
+  it("builds the modular BV bridge on relief too, its deck at the massing deck's level (P9j-4)", () => {
+    const seed = "j4",
+      settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(3000),
+        elevationPreset: "valley" as const
+      };
+    settings.config = { ...settings.config, coast: "none", rivers: ["through"] };
+    const doc = generateVectorSkeleton(
+        vectorInputFromEditor({
+          settings,
+          seed,
+          frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 },
+          lotOccupancy: 1
+        }),
+        { ...DEFAULT_VECTOR_GENERATION, seed, ...vectorWallChoice(settings, seed, "ageOfExploration") }
+      ).document,
+      data = vectorRenderData(doc, "regions"),
+      bridges = data.structures!.filter(s => s.kind === "bridge");
+    expect(data.terrain).toBeDefined();
+    expect(bridges.length).toBeGreaterThan(0);
+    expect(bridges.every(b => b.bridgeLevel !== undefined)).toBe(true);
+    const scene = createVectorScene(data);
+    try {
+      const all = meshesOf(scene.group),
+        holders = all.filter(o => o.userData.representation === "bv-bridge");
+      expect(holders.map(h => h.userData.id).sort()).toEqual(bridges.map(b => b.owner).sort());
+      scene.group.updateMatrixWorld(true);
+      // The deck's top (its parapets above it) is where the massing deck's was: its heads' level and 0.95 m. The scene
+      // stands at absolute heights.
+      const bridge = bridges[0],
+        top = new THREE.Box3().setFromObject(holders.find(h => h.userData.id === bridge.owner)!).max.y,
+        datumTop = bridge.bridgeLevel! + 0.95;
+      expect(top).toBeGreaterThan(datumTop - 0.5);
+      expect(top).toBeLessThan(datumTop + 2.5);
+    } finally {
+      scene.dispose();
+    }
+  });
+
   it("builds harbour piers as the mesh editor's timber piers instead of flat outlines", () => {
     const seed = "w1",
       settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };

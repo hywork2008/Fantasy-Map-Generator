@@ -19,6 +19,7 @@ import { createTownBuildingDetails } from "../../../city3d/three/buildingDetails
 import { createBvPrototypeCache } from "../../../city3d/three/bvInstances";
 import { createTownCranes, createTownHarborCargo } from "../../../city3d/three/craneMeshes";
 import { createFacilityLayer } from "../../../city3d/three/facilityMeshes";
+import { applyForestGroundTexture, createForestGroundTexture } from "../../../city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "../../../city3d/three/forestMeshes";
 import { createTownMonasteries } from "../../../city3d/three/friaryMeshes";
 import { createTownObjects } from "../../../city3d/three/objectMeshes";
@@ -449,6 +450,40 @@ export function createVectorScene(
       ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })
       : undefined;
     if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
+    // On relief the woodland's floor is the mesh editor's forest ground cover, painted on the ground rather than
+    // laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre.
+    const forestCover = !!(reliefMaterial && data.forest?.regions.length);
+    if (reliefMaterial && data.forest?.regions.length) {
+      const [cx, cy] = data.center,
+        extent = data.extentMeters + 2 * Math.max(Math.abs(cx), Math.abs(cy)),
+        regions = data.forest.regions.map((r, i) => {
+          const outer = r.outer.map((p): Point => [p[0] - cx, p[1] - cy]),
+            xs = outer.map(p => p[0]),
+            ys = outer.map(p => p[1]);
+          return {
+            id: `environment:forest:${i}`,
+            outer,
+            holes: r.holes.map(h => h.map((p): Point => [p[0] - cx, p[1] - cy])),
+            sourceFaceIds: [],
+            areaM2: regionArea(r),
+            bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
+              number,
+              number,
+              number,
+              number
+            ]
+          };
+        }),
+        cover = createForestGroundTexture(
+          {
+            frame: { extentMeters: extent },
+            forestSettings: { density: data.forest.density }
+          } as unknown as CityDocument,
+          { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 }
+        );
+      applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent);
+      disposers.push(() => cover.dispose());
+    }
     const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
     if (!data.terrain) {
       if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
@@ -690,78 +725,83 @@ export function createVectorScene(
     // Woodland as the mesh editor's forest (P2d-6): floor, far crowns and near trees by the camera, in the
     // town's climate and the settings' density. Its flat surface stays in the 2D plan only.
     if (data.forest && drawsOn) {
-      const forestLayer = layer("forest", [data.forest, season, outskirtsLod, onRelief ? data.revision : 0], () => {
-        const f = data.forest!,
-          forestDocument = {
-            format: "vector-forest",
-            generationSeed: f.seed,
-            forestSettings: { density: f.density },
-            ...(f.climate.biome ? { biome: f.climate.biome } : {}),
-            buildingAppearanceContext: {
-              temperatureC: f.climate.temperatureC
-            },
-            fabric: {
-              generation: {
-                settings: {
-                  descriptor: {
-                    climate: { biomeKey: f.climate.climateBiomeKey }
+      const forestLayer = layer(
+        "forest",
+        [data.forest, season, outskirtsLod, onRelief ? data.revision : 0, forestCover],
+        () => {
+          const f = data.forest!,
+            forestDocument = {
+              format: "vector-forest",
+              generationSeed: f.seed,
+              forestSettings: { density: f.density },
+              ...(f.climate.biome ? { biome: f.climate.biome } : {}),
+              buildingAppearanceContext: {
+                temperatureC: f.climate.temperatureC
+              },
+              fabric: {
+                generation: {
+                  settings: {
+                    descriptor: {
+                      climate: { biomeKey: f.climate.climateBiomeKey }
+                    }
                   }
                 }
               }
-            }
-          } as unknown as CityDocument,
-          regions = f.regions.map((r, i) => {
-            const xs = r.outer.map(p => p[0]),
-              ys = r.outer.map(p => p[1]);
-            return {
-              id: `environment:forest:${i}`,
-              outer: r.outer as Point[],
-              holes: r.holes as Point[][],
-              sourceFaceIds: [],
-              areaM2: regionArea(r),
-              bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
-                number,
-                number,
-                number,
-                number
-              ]
-            };
-          }),
-          forest = createTownForest(
-            forestDocument,
-            {
-              regions,
-              forestFaceIds: [],
-              areaM2: regions.reduce((n, r) => n + r.areaM2, 0),
-              protectedFarmCount: 0,
-              protectedFarmAreaM2: 0
-            },
-            onRelief,
-            // The forest has its own quality in the mesh editor, automatic by default.
-            options.forestQuality ?? "standard",
-            outskirtsLod,
-            season
-          ),
-          holder = new THREE.Group();
-        holder.position.set(-data.center[0], -datum, data.center[1]);
-        holder.userData = {
-          id: "environment:forest",
-          kind: "feature",
-          featureKind: "forest",
-          representation: "bv-forest"
-        };
-        holder.add(forest.group);
-        return {
-          object: holder,
-          dispose: () => forest.dispose(),
-          cameraUpdate: (camera, height) => ({
-            changed: !!forest.update(camera, height),
-            pending: false
-          }),
-          setQuality: (next: Forest3dQuality) => forest.setQuality(next),
-          bvKinds: ["forest"]
-        };
-      });
+            } as unknown as CityDocument,
+            regions = f.regions.map((r, i) => {
+              const xs = r.outer.map(p => p[0]),
+                ys = r.outer.map(p => p[1]);
+              return {
+                id: `environment:forest:${i}`,
+                outer: r.outer as Point[],
+                holes: r.holes as Point[][],
+                sourceFaceIds: [],
+                areaM2: regionArea(r),
+                bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
+                  number,
+                  number,
+                  number,
+                  number
+                ]
+              };
+            }),
+            forest = createTownForest(
+              forestDocument,
+              {
+                regions,
+                forestFaceIds: [],
+                areaM2: regions.reduce((n, r) => n + r.areaM2, 0),
+                protectedFarmCount: 0,
+                protectedFarmAreaM2: 0
+              },
+              onRelief,
+              // The forest has its own quality in the mesh editor, automatic by default.
+              options.forestQuality ?? "standard",
+              outskirtsLod,
+              season,
+              forestCover
+            ),
+            holder = new THREE.Group();
+          holder.position.set(-data.center[0], -datum, data.center[1]);
+          holder.userData = {
+            id: "environment:forest",
+            kind: "feature",
+            featureKind: "forest",
+            representation: "bv-forest"
+          };
+          holder.add(forest.group);
+          return {
+            object: holder,
+            dispose: () => forest.dispose(),
+            cameraUpdate: (camera, height) => ({
+              changed: !!forest.update(camera, height),
+              pending: false
+            }),
+            setQuality: (next: Forest3dQuality) => forest.setQuality(next),
+            bvKinds: ["forest"]
+          };
+        }
+      );
       setForestQuality = forestLayer.setQuality;
       if (options.forestQuality) setForestQuality?.(options.forestQuality);
     }
@@ -827,56 +867,68 @@ export function createVectorScene(
     const level = { heightAt: () => LAND_Y, surfaceAt: () => LAND_Y };
     for (const owner of data.structures ?? []) {
       if (!owner.parts.length) continue;
-      layer(`structure:${owner.owner}`, [owner, data.wallProfile, !!data.terrain], () => {
-        if (owner.bridgeSite && !data.terrain) {
-          const bridges = createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
-            holder = new THREE.Group();
-          if (bridges.replaced.size) {
-            holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
-            holder.userData = {
-              id: owner.owner,
-              kind: owner.kind,
-              representation: "bv-bridge"
-            };
-            holder.add(bridges.group);
-            return {
-              object: holder,
-              dispose: () => bridges.dispose(),
-              massed: [owner.owner]
-            };
+      layer(
+        `structure:${owner.owner}`,
+        [owner, data.wallProfile, !!data.terrain, data.terrain ? data.revision : 0],
+        () => {
+          // On relief the modular bridge stands on its heads' level over the river's own water (P9j-4), as its
+          // massing deck did; on flat ground on the mesh editor's land and water levels.
+          const onRelief = !!data.terrain && owner.bridgeLevel !== undefined && !!data.ground;
+          if (owner.bridgeSite && (!data.terrain || onRelief)) {
+            const head = owner.bridgeLevel ?? 0,
+              bridges = onRelief
+                ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
+                    data.ground!.waterAt(p)
+                  )
+                : createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
+              holder = new THREE.Group();
+            if (bridges.replaced.size) {
+              holder.position.set(-data.center[0], onRelief ? -datum : -datum - LAND_Y, data.center[1]);
+              holder.userData = {
+                id: owner.owner,
+                kind: owner.kind,
+                representation: "bv-bridge"
+              };
+              holder.add(bridges.group);
+              return {
+                object: holder,
+                dispose: () => bridges.dispose(),
+                massed: [owner.owner]
+              };
+            }
+            bridges.dispose();
           }
-          bridges.dispose();
+          // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
+          // rest (timber walls, footings, bridges).
+          const stonework =
+            owner.kind === "wall" && owner.material === "stone"
+              ? createTownWallParts(owner.parts, harborCache, quality, {
+                  profile: data.wallProfile ?? "legacy",
+                  wallIds: [owner.owner],
+                  gates: owner.gates ?? []
+                })
+              : undefined;
+          const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),
+            holder = new THREE.Group();
+          if (stonework) holder.add(stonework.group);
+          // Massing is in plan metres at absolute heights; the scene group sits at the centre and the datum.
+          holder.position.set(-data.center[0], -datum, data.center[1]);
+          holder.userData = {
+            id: owner.owner,
+            kind: owner.kind,
+            representation: "structure-massing"
+          };
+          holder.add(meshes.group);
+          return {
+            object: holder,
+            dispose: () => {
+              stonework?.dispose();
+              meshes.dispose();
+            },
+            massed: [owner.owner]
+          };
         }
-        // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
-        // rest (timber walls, footings, bridges).
-        const stonework =
-          owner.kind === "wall" && owner.material === "stone"
-            ? createTownWallParts(owner.parts, harborCache, quality, {
-                profile: data.wallProfile ?? "legacy",
-                wallIds: [owner.owner],
-                gates: owner.gates ?? []
-              })
-            : undefined;
-        const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),
-          holder = new THREE.Group();
-        if (stonework) holder.add(stonework.group);
-        // Massing is in plan metres at absolute heights; the scene group sits at the centre and the datum.
-        holder.position.set(-data.center[0], -datum, data.center[1]);
-        holder.userData = {
-          id: owner.owner,
-          kind: owner.kind,
-          representation: "structure-massing"
-        };
-        holder.add(meshes.group);
-        return {
-          object: holder,
-          dispose: () => {
-            stonework?.dispose();
-            meshes.dispose();
-          },
-          massed: [owner.owner]
-        };
-      });
+      );
     }
     // Roads use the mesh editor's wearing-course meshes. Their outlines stay as hidden pick targets, so a road
     // or fabric line is still selected by its own id.

@@ -793,9 +793,9 @@
       "category": "3d",
       "id": "bridgeMeshes",
       "mesh": "city3d/three/bridgeMeshes (Bridges)",
-      "meshless": "partial",
-      "evidence": "P2d-3: the cell-free createTownBridgesAt (split out of createTownBridges) builds each meshless bridge as the modular BV bridge over its deck line (vectorStructures' bridgeSite: width, stone or timber), on the mesh editor's land and water levels; the massing deck stays only as a fallback. On relief (P8i) the deck stands level over the water between heads at its height, but is still the massing deck, not the BV bridge.",
-      "stage": "P2",
+      "meshless": "equivalent",
+      "evidence": "P2d-3: the cell-free createTownBridgesAt (split out of createTownBridges) builds each meshless bridge as the modular BV bridge over its deck line (vectorStructures' bridgeSite: width, stone or timber), on the mesh editor's land and water levels; the massing deck stays only as a fallback. On relief (P8i) the deck stands level over the water between heads at its height. P9j-4 (2026-11-30): on relief too the modular BV bridge replaces the massing deck, its banks at the heads' level (bridgeLevel) and its piers in the river's own water (the relief's waterAt), so its deck stands where the massing deck stood.",
+      "stage": "P9j",
       "checked": true
     },
     {
@@ -856,8 +856,8 @@
       "category": "3d",
       "id": "forestMeshes",
       "mesh": "city3d/three/forestMeshes (Forest (with ground texture and tree details))",
-      "meshless": "partial",
-      "evidence": "P2d-6: the P7b woodland (environment.forest regions and density) drawn by createTownForest: floor, far crown chunks and the camera-driven middle and near trees, species from the town's climate (a stand-in document carries the seed, density, biome and temperature). The flat woodland surface stays in the 2D plan only. The forest quality (the shared preference, automatic from the frame times by default) and the season (P2d-8) have since been read, and the forest layer is drawn on relief. P9j-1 (2026-11-30): the meshless 3D display settings set the forest quality. Not yet: the ground texture.",
+      "meshless": "equivalent",
+      "evidence": "P2d-6: the P7b woodland (environment.forest regions and density) drawn by createTownForest: floor, far crown chunks and the camera-driven middle and near trees, species from the town's climate (a stand-in document carries the seed, density, biome and temperature). The flat woodland surface stays in the 2D plan only. The forest quality (the shared preference, automatic from the frame times by default) and the season (P2d-8) have since been read, and the forest layer is drawn on relief. P9j-1 (2026-11-30): the meshless 3D display settings set the forest quality. P9j-4 (2026-11-30): on relief the forest floor is the mesh editor's ground cover painted on the ground (createForestGroundTexture, applyForestGroundTexture; createTownForest's groundCoverOnTerrain), as on the mesh editor's terrain field, not floor polygons that a slope cuts through; flat ground keeps the floor polygons, as there.",
       "stage": "P9j",
       "checked": true
     },

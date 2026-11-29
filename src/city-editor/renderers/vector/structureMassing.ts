@@ -70,6 +70,8 @@ export interface VectorStructureOwner {
   material?: StructureMaterial;
   gates?: TownWallGate[];
   bridgeSite?: BridgeSite;
+  /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
+  bridgeLevel?: number;
 }
 
 /** A passage gate's floor on relief: level, at the ground under the gate's centre (natural relief §5.4). */
@@ -308,6 +310,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     out.push({
       owner: bridge.id,
       kind: "bridge",
+      ...(terrain.hasRelief ? { bridgeLevel: level } : {}),
       // The mesh editor's modular bridge over the same deck line (P2d-3); the massing part is its fallback.
       bridgeSite: {
         id: bridge.id,
