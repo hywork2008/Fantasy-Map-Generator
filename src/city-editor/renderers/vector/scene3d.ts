@@ -44,6 +44,7 @@ import type { SimplificationPreferences } from "../../types/contracts/simplifica
 import type { CityDocument, CityElement } from "../../types/document";
 import type { Point } from "../../types/primitives";
 import type { CityTerrain } from "../../types/terrain";
+import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "../seasonControls";
 import { stairStructures } from "../terrainMassing";
 import { fabricDoorFrontage } from "./fabricDoors";
 import { createVectorLandscapeTrees } from "./landscapeTrees";
@@ -250,6 +251,8 @@ export function createVectorScene(
     simplification?: SimplificationPreferences;
     /** The forest's starting quality; the view's automatic quality changes it in place (`setForestQuality`). */
     forestQuality?: Forest3dQuality;
+    /** The trees' display month, as the mesh editor's season controls set it (P9j-1); its default when omitted. */
+    season?: SeasonSettings;
   } = {}
 ) {
   const simplification = options.simplification ?? {
@@ -358,11 +361,13 @@ export function createVectorScene(
     materials.clear();
   };
   // The trees' look in the descriptor's month, or for a standalone town the mesh editor's default display month
-  // and latitude (July at 45°): leaf-out, autumn colours and bare branches (P2d-8).
-  const season = treeSeason(data.seasonDescriptor, "descriptor", {
-    latitude: 45,
-    month: 7
-  });
+  // and latitude (July at 45°): leaf-out, autumn colours and bare branches (P2d-8). The viewer may pick another
+  // month, and a standalone town's latitude, as in the mesh editor (P9j-1).
+  const shown = options.season ?? DEFAULT_SEASON_SETTINGS,
+    season = treeSeason(data.seasonDescriptor, shown.month, {
+      latitude: shown.latitude,
+      month: shown.standaloneMonth
+    });
   try {
     // Flat water uses the mesh editor's water tops and bank skirts, sunk below a ground cut open for it.
     const waterParts: TownWaterPart[] = data.terrain

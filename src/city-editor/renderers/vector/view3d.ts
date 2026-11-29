@@ -5,6 +5,7 @@ import type { ModelQuality } from "../../../buildings/modelQuality";
 import type { ForestQualityPreference } from "../../types/contracts/forest";
 import type { SimplificationPreferences } from "../../types/contracts/simplification";
 import { ForestAutoQuality } from "../forestAutoQuality";
+import type { SeasonSettings } from "../seasonControls";
 import { vectorPickHouse, vectorPickOwner } from "./picking";
 import type { VectorRenderData } from "./renderData";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
@@ -33,6 +34,8 @@ export function mountVector3d(
   view: {
     simplification?: SimplificationPreferences;
     forestQuality?: ForestQualityPreference;
+    /** The trees' display month and a standalone town's latitude (P9j-1). */
+    season?: SeasonSettings;
     /** The 2D map's view: the 3D view opens straight above it at the same scale, as the mesh editor's view. */
     planView?: VectorPlanView | null;
   } = {}
@@ -45,11 +48,13 @@ export function mountVector3d(
     quality,
     layers,
     simplification: view.simplification,
-    forestQuality: forestQuality.effective
+    forestQuality: forestQuality.effective,
+    season: view.season
   });
   // Layers survive redraws of this view, so an edit rebuilds only the layers whose inputs changed.
   const layers = new VectorSceneLayers();
-  let model = createVectorScene(data, sceneOptions());
+  let model = createVectorScene(data, sceneOptions()),
+    current = data;
   let renderer: WebGPURenderer;
   try {
     // Opaque 8-bit output. Reversed depth covers the large range; logarithmic depth would run in every material.
@@ -274,8 +279,25 @@ export function mountVector3d(
     },
     /** Redraw the city from new render data in the same view: camera, controls and selection outline stay, and only
      * the layers whose inputs changed are rebuilt. */
+    /** Redraw with other display settings, as the mesh editor's quality, simplification, forest and season controls
+     * do (P9j-1): the camera stays, and only the layers they change are rebuilt. */
+    setDisplay(next: {
+      quality?: ModelQuality;
+      simplification?: SimplificationPreferences;
+      forestQuality?: ForestQualityPreference;
+      season?: SeasonSettings;
+    }) {
+      if (disposed) return;
+      if (next.quality) quality = next.quality;
+      if (next.simplification) view.simplification = next.simplification;
+      if (next.season) view.season = { ...next.season };
+      if (next.forestQuality) view.forestQuality = next.forestQuality;
+      forestQuality.setPreference(view.simplification?.outskirts === "off" ? "high" : (view.forestQuality ?? "auto"));
+      this.update(current);
+    },
     update(next: VectorRenderData) {
       if (disposed) return;
+      current = next;
       const replacement = createVectorScene(next, sceneOptions());
       clearSelection();
       renderer.domElement.dataset.vectorStage = next.stage;

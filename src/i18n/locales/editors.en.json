@@ -436,6 +436,7 @@
         "restoreLegacy": "Open archived original in the mesh editor",
         "invalidShare": "This vector share is invalid or exceeds its size budget. No city was imported.",
         "replay": "Recreate shared recipe",
+        "display": "3D display",
         "glbHint": "Geometry and model dimensions are retained. Custom BV shaders are approximated by standard glTF materials."
       },
       "objects": {

@@ -1,14 +1,23 @@
+import { MODEL_QUALITIES, type ModelQuality } from "../../../buildings/modelQuality";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import { vectorUrbanStages } from "../../generators/vector/validation/urban";
+import { createSeasonControls, DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "../../renderers/seasonControls";
 import { renderVectorDocument } from "../../renderers/vector/documentSvg";
 import { vectorRenderData } from "../../renderers/vector/renderData";
 import type { mountVector3d, VectorPlanView } from "../../renderers/vector/view3d";
-import { readModelQualityPreference, readSimplificationPreferences } from "../../services/browserPreferences";
+import {
+  readModelQualityPreference,
+  readSimplificationPreferences,
+  writeModelQualityPreference,
+  writeSimplificationPreferences
+} from "../../services/browserPreferences";
 import type { EditorLifetime } from "../../services/editorLifetime";
-import { readForestViewPreferences } from "../../services/forestViewPreferences";
+import { readForestViewPreferences, writeForestViewPreferences } from "../../services/forestViewPreferences";
 import { downloadVectorBlob, serializeVectorSvg, vectorGlb, vectorPng } from "../../services/io/vector/exports";
 import { type VectorRecipe, vectorRecipe, vectorShareUrl } from "../../services/io/vector/share";
+import type { ForestQualityPreference } from "../../types/contracts/forest";
+import type { SimplificationPreference } from "../../types/contracts/simplification";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorStage } from "../../types/vector/urban";
 
@@ -37,6 +46,11 @@ export function vectorViewExtent(svg: SVGSVGElement, width: number): number {
   svg.dataset.viewExtent = String(extent);
   return extent;
 }
+const MODEL_QUALITY_LABELS: Record<ModelQuality, EditorMessageKey> = {
+  low: "cityEditor.messages.modelQualityLow",
+  standard: "cityEditor.messages.modelQualityStandard",
+  high: "cityEditor.messages.modelQualityHigh"
+};
 const text = (key: string) => editorText(`cityEditor.vector.presentation.${key}` as EditorMessageKey);
 export function createVectorPresentationPanel(
   scope: EditorLifetime,
@@ -70,6 +84,93 @@ export function createVectorPresentationPanel(
   status.className = "ce-vector-presentation-status";
   box.append(legend, view, stage);
   parent.append(box);
+  // The mesh editor's 3D display settings (P9j-1): model quality, simplification and forest quality are the editor's
+  // shared preferences, the trees' month and a standalone town's latitude a preference of this view only.
+  const season: SeasonSettings = { ...DEFAULT_SEASON_SETTINGS },
+    display = document.createElement("details"),
+    displayTitle = document.createElement("summary");
+  displayTitle.textContent = text("display");
+  display.dataset.vectorDisplay = "";
+  display.append(displayTitle);
+  const choice = (
+    name: string,
+    caption: string,
+    values: readonly string[],
+    selected: string,
+    labelOf: (v: string) => string
+  ) => {
+    const label = document.createElement("label"),
+      control = document.createElement("select");
+    control.name = name;
+    for (const value of values) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = labelOf(value);
+      control.append(option);
+    }
+    control.value = selected;
+    label.append(caption, control);
+    display.append(label);
+    return control;
+  };
+  const modelQuality = choice(
+      "modelQuality",
+      editorText("cityEditor.messages.modelQuality"),
+      MODEL_QUALITIES,
+      readModelQualityPreference(),
+      v => editorText(MODEL_QUALITY_LABELS[v as ModelQuality])
+    ),
+    simplification = (["urban", "outskirts"] as const).map(region =>
+      choice(
+        `${region}Simplification`,
+        editorText(
+          region === "urban" ? "cityEditor.messages.urbanSimplification" : "cityEditor.messages.outskirtsSimplification"
+        ),
+        ["auto", "off"],
+        readSimplificationPreferences()[region],
+        v =>
+          editorText(v === "off" ? "cityEditor.messages.simplificationOff" : "cityEditor.messages.simplificationAuto")
+      )
+    ),
+    forest = choice(
+      "forestQuality",
+      editorText("cityEditor.forest.quality"),
+      ["auto", "light", "standard", "high"],
+      readForestViewPreferences().quality,
+      v => editorText(`cityEditor.forest.${v}` as EditorMessageKey)
+    );
+  const seasonControls = createSeasonControls(
+    season,
+    () => {
+      const descriptor = read().site?.descriptor;
+      return {
+        month: descriptor?.date?.month,
+        climate: (descriptor?.climate?.monthlyMeanTemperatureC?.length ?? 0) >= 12
+      };
+    },
+    (target, type, handler) => scope.listen(target, type, handler),
+    () => scene?.setDisplay({ season })
+  );
+  display.append(seasonControls.panel);
+  box.append(display);
+  scope.listen(modelQuality, "change", () => {
+    writeModelQualityPreference(modelQuality.value as ModelQuality);
+    scene?.setDisplay({ quality: modelQuality.value as ModelQuality });
+  });
+  for (const control of simplification)
+    scope.listen(control, "change", () => {
+      const next = {
+        urban: simplification[0].value as SimplificationPreference,
+        outskirts: simplification[1].value as SimplificationPreference
+      };
+      writeSimplificationPreferences(next);
+      scene?.setDisplay({ simplification: next });
+    });
+  scope.listen(forest, "change", () => {
+    const quality = forest.value as ForestQualityPreference;
+    writeForestViewPreferences({ ...readForestViewPreferences(), quality });
+    scene?.setDisplay({ forestQuality: quality });
+  });
   box.style.cssText = "min-width:0";
   host.hidden = true;
   let displayed = read(),
@@ -102,6 +203,8 @@ export function createVectorPresentationPanel(
   };
   const draw3d = async () => {
     syncToggle();
+    // The month list follows the city shown: an FMG city's month and climate, else a standalone town's latitude.
+    seasonControls.refresh();
     if (view.value !== "3d") {
       scope.invalidate("vector-3d");
       // Leaving a shown 3D view hands its target and scale to the 2D map, as in the mesh editor.
@@ -141,6 +244,7 @@ export function createVectorPresentationPanel(
         {
           simplification: readSimplificationPreferences(),
           forestQuality: readForestViewPreferences().quality,
+          season,
           planView: readPlanView(map)
         }
       );

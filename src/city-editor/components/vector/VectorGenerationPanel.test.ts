@@ -350,7 +350,9 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     const box = panel.querySelector<HTMLElement>("[data-vector-setting-gaps]")!,
       ids = [...box.querySelectorAll<HTMLElement>("[data-setting-gap]")].map(li => li.dataset.settingGap);
     expect(box.hidden).toBe(false);
-    expect(ids).toEqual(expect.arrayContaining(["facilityLayout", "moats"]));
+    expect(ids).toEqual(expect.arrayContaining(["moats"]));
+    // The facility programme is generated meshless with the mesh editor's effect (P9i-5).
+    expect(ids).not.toContain("facilityLayout");
     expect(box.textContent).not.toContain("{{");
     scope.dispose();
     panel.replaceChildren();

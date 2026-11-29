@@ -10,7 +10,7 @@ import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generat
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
 import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
 import { vectorRenderData } from "./renderData";
-import { createVectorScene } from "./scene3d";
+import { createVectorScene, VectorSceneLayers } from "./scene3d";
 
 describe("meshless trees with the mesh editor's tree LOD and seasons (feature parity P2d-8)", () => {
   it("passes the FMG burg's month and climate to the trees' seasonal look", () => {
@@ -61,6 +61,40 @@ describe("meshless trees with the mesh editor's tree LOD and seasons (feature pa
       expect(lod.length).toBeGreaterThan(0);
     } finally {
       scene.dispose();
+    }
+  });
+
+  it("rebuilds only the tree layers when the viewer picks another month for a standalone town (P9j-1)", () => {
+    const seed = "p7c-b",
+      input = vectorInputFromEditor({
+        settings: {
+          ...defaultGenerationSettings(),
+          population: defaultPopulationSettings(3000),
+          historicalPeriod: "lateMedieval" as const,
+          buildingPattern: "medieval" as const
+        },
+        seed,
+        frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+        lotOccupancy: 1
+      }),
+      doc = generateVectorUrban(
+        generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, wall: "ellipse" }).document,
+        { ...DEFAULT_VECTOR_URBAN, population: 3000, lotOccupancy: 1 }
+      ),
+      data = vectorRenderData(doc, "housing"),
+      layers = new VectorSceneLayers(),
+      july = createVectorScene(data, { layers });
+    july.dispose();
+    const january = createVectorScene(data, {
+      layers,
+      season: { month: "descriptor", latitude: 45, standaloneMonth: 1 }
+    });
+    try {
+      expect(layers.built).toContain("open-spaces");
+      expect(layers.built).not.toContain("houses");
+    } finally {
+      january.dispose();
+      layers.dispose();
     }
   });
 });

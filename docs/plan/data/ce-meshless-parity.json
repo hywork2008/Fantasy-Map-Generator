@@ -857,8 +857,8 @@
       "id": "forestMeshes",
       "mesh": "city3d/three/forestMeshes (Forest (with ground texture and tree details))",
       "meshless": "partial",
-      "evidence": "P2d-6: the P7b woodland (environment.forest regions and density) drawn by createTownForest: floor, far crown chunks and the camera-driven middle and near trees, species from the town's climate (a stand-in document carries the seed, density, biome and temperature). The flat woodland surface stays in the 2D plan only. Not yet: the forest quality setting (always standard), seasons (P2d-8), the ground texture, relief (P8).",
-      "stage": "P7",
+      "evidence": "P2d-6: the P7b woodland (environment.forest regions and density) drawn by createTownForest: floor, far crown chunks and the camera-driven middle and near trees, species from the town's climate (a stand-in document carries the seed, density, biome and temperature). The flat woodland surface stays in the 2D plan only. The forest quality (the shared preference, automatic from the frame times by default) and the season (P2d-8) have since been read, and the forest layer is drawn on relief. P9j-1 (2026-11-30): the meshless 3D display settings set the forest quality. Not yet: the ground texture.",
+      "stage": "P9j",
       "checked": true
     },
     {
@@ -1000,9 +1000,9 @@
       "category": "3d",
       "id": "treeSeason",
       "mesh": "city3d/three/treeSeason (Tree seasons)",
-      "meshless": "partial",
-      "evidence": "P2d-8: the 3D view resolves treeSeason from the FMG burg's descriptor (its month and monthly temperatures), or the mesh editor's standalone default (July at 45°), and passes it to the forest, the open-space trees and the landscape trees. Not yet: the month and latitude controls of the mesh editor's lighting panel (the meshless view has none).",
-      "stage": "P7",
+      "meshless": "equivalent",
+      "evidence": "P2d-8: the 3D view resolves treeSeason from the FMG burg's descriptor (its month and monthly temperatures), or the mesh editor's standalone default (July at 45°), and passes it to the forest, the open-space trees and the landscape trees. Not yet: the month and latitude controls of the mesh editor's lighting panel (the meshless view has none). P9j-1 (2026-11-30): the meshless presentation panel's 3D display settings carry the mesh editor's season controls (createSeasonControls): the map's month or any month for an FMG city with monthly climate, a month and a latitude for a standalone town; the open view redraws only its tree layers.",
+      "stage": "P9j",
       "checked": true
     },
     {
@@ -1171,10 +1171,10 @@
       "category": "operation",
       "id": "render-quality-and-performance",
       "mesh": "render quality and performance panels",
-      "meshless": "missing",
-      "evidence": "Not present.",
-      "stage": "P2",
-      "checked": false
+      "meshless": "partial",
+      "evidence": "P9j-1 (2026-11-30): the meshless presentation panel's 3D display settings set the mesh editor's shared model quality, urban and outskirts simplification and forest quality preferences, and the open view redraws in place (setDisplay); the meshless view already read them. Not yet: the sun and shadows, distance fog and scenery of the mesh editor's lighting panel, the terrain spacing, the performance panel.",
+      "stage": "P9j",
+      "checked": true
     },
     {
       "category": "operation",
