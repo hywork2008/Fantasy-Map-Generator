@@ -32,6 +32,7 @@ import {
   migrateGrapesGood,
   migrateHearthAshGoods,
   migrateHoneyForageLands,
+  migrateHorseshoeCategory,
   migrateInkBarrel,
   migrateLeatherByproduct,
   migrateLegacyOreIngotGoods,
@@ -1703,6 +1704,26 @@ describe("GoodsModule", () => {
     expect(getGoods()[1].tags).toContain("freshFood");
     expect(getGoods()[2].tags).not.toContain("freshFood");
     expect(migrateFreshFoodTags()).toBe(false);
+  });
+
+  it("moves Horseshoes saved as a military good to an essential utility good, once", () => {
+    setGoods([
+      {
+        i: 1,
+        name: "Horseshoes",
+        warEconomyType: "military",
+        tags: ["military"],
+        value: 3,
+        unit: "set",
+        icon: "good-tools",
+        color: "#7d7d7d"
+      }
+    ]);
+
+    expect(migrateHorseshoeCategory()).toBe(true);
+    expect(getGoods()[0].warEconomyType).toBe("essential");
+    expect(getGoods()[0].tags).toEqual(["utilities"]);
+    expect(migrateHorseshoeCategory()).toBe(false);
   });
 
   it("exposes coastal and nearshore habitat predicates to Goods distributions", () => {

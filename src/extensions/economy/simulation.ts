@@ -137,6 +137,7 @@ import {
   migrateGrapesGood,
   migrateHearthAshGoods,
   migrateHoneyForageLands,
+  migrateHorseshoeCategory,
   migrateIndustrialSteamGoods,
   migrateInkBarrel,
   migrateLeatherByproduct,
@@ -412,7 +413,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
   migrateLivestock1300Values,
   // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
-  migrateSoap1300
+  migrateSoap1300,
+  // docs/plan/iron-uses-1300.md §7.5: horseshoes a utility good, essential in war, not military.
+  migrateHorseshoeCategory
 ];
 
 /**

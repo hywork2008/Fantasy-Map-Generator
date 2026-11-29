@@ -5486,6 +5486,22 @@ export function migrateLiveAnimalTags(): boolean {
   return changed;
 }
 
+/**
+ * Gives Horseshoes the class of a utility good, essential in war, in catalogues saved while it was a military
+ * good (docs/plan/iron-uses-1300.md §7.5): the state shoes the farm and cart horses, not the army.
+ * Ids and stock are kept, so a measurement map keeps its start.
+ */
+export function migrateHorseshoeCategory(): boolean {
+  const good = getGoods().find(candidate => candidate.name === "Horseshoes");
+  if (good?.warEconomyType !== "military") return false;
+  good.warEconomyType = "essential";
+  good.tags = [
+    ...good.tags.filter(tag => tag !== "military"),
+    ...(good.tags.includes("utilities") ? [] : ["utilities"])
+  ];
+  return true;
+}
+
 /** Adds the common no-cold-chain tag to pre-tag saved catalogues without changing their ids or stock. */
 export function migrateFreshFoodTags(): boolean {
   let changed = false;

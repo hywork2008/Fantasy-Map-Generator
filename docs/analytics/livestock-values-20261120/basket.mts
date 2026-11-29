@@ -80,6 +80,7 @@ let stapleImports: Record<string, [number, number]> = {};
 // category and good. "+" source (mined, smelted, burned), "-" used (smelting, recipes).
 const MINERAL_TRACKED = new Set(["Iron Ore", "Iron Ingot", "Charcoal", "Silver Ore", "Silver Ingot", "Gold Ore", "Gold Ingot", "Copper Ore", "Copper Ingot", "Coal"]);
 const MINERAL_CATEGORIES = new Set(["mineSupply", "smelterSupply", "burgCraft", "ruralCraft", "smelting", "recipeInput"]);
+let stapleExports: Record<string, [number, number]> = {};
 let supplyUnits: Record<string, number> = {};
 let transferUnits: Record<string, number> = {};
 // Stock audit for the cauldrons (docs/analytics/cauldron-trace-20261129): every flow and the market stock, each month.
@@ -115,6 +116,13 @@ setGoodFlowObserver(flow => {
   if (mineralName && MINERAL_TRACKED.has(mineralName) && MINERAL_CATEGORIES.has(flow.category)) {
     const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${mineralName}`;
     supplyUnits[key] = (supplyUnits[key] ?? 0) + flow.units;
+  }
+  // Staple exports (docs/analytics/wool-port-fix-20261130): wool, hides, tallow and wax sold off the map, good -> [units, value].
+  if (flow.direction === "sink" && flow.category === "stapleExport") {
+    const name = goodById.get(flow.goodId)?.name ?? String(flow.goodId);
+    const row = (stapleExports[name] ??= [0, 0]);
+    row[0] += flow.units;
+    row[1] += flow.units * priceOf(flow.goodId, flow.marketId);
   }
   if (flow.direction === "source" && flow.category === "stapleImport") {
     const name = goodById.get(flow.goodId)?.name ?? String(flow.goodId);
@@ -239,7 +247,7 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; supplyUnits = {}; transferUnits = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; stapleExports = {}; supplyUnits = {}; transferUnits = {};
   cauldronBalance = {}; cauldronStartStock = cauldronStock();
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
@@ -399,6 +407,32 @@ for (let month = run.nextMonth; month <= months; month++) {
       clothStock: cloth ? m.goods?.[cloth.i]?.stock : undefined,
       flows: woolFlows[m.i] ?? {}
     }));
+  }
+  snap.stapleExports = Object.fromEntries(Object.entries(stapleExports).map(([k, v]) => [k, [Math.round(v[0] * 10) / 10, Math.round(v[1])]]));
+  // The ports' wool against the inland markets' (docs/analytics/wool-port-fix-20261130): stock, price over value,
+  // unsold at the farms and the wool shipped off the map, so a port holding wool it cannot ship shows.
+  {
+    const wool = getGoods().find(g => g.name === "Wool");
+    const portIds = new Set<number>();
+    for (const b of (pack.burgs ?? []) as { i?: number; removed?: boolean; port?: number; market?: number }[]) {
+      if (b?.i && !b.removed && b.port && b.market) portIds.add(b.market);
+    }
+    const side = (port: boolean) => {
+      const ms = [...marketById.values()].filter(m => portIds.has(m.i) === port);
+      const ratios = ms.map(m => (wool ? (m.goods?.[wool.i]?.price ?? 0) / wool.value : 0)).filter(r => r > 0).sort((a, b) => a - b);
+      const at = (f: number) => ratios[Math.min(ratios.length - 1, Math.floor(f * ratios.length))] ?? 0;
+      let stock = 0, unsold = 0, shipped = 0, demand = 0;
+      for (const m of ms) {
+        if (!wool) continue;
+        stock += Math.max(0, m.goods?.[wool.i]?.stock ?? 0);
+        unsold += m.unsoldRuralGoods?.[wool.i] ?? 0;
+        demand += m.rawGoodDemand?.[wool.i] ?? 0;
+        shipped += woolFlows[m.i]?.["-stapleExport:Wool"] ?? 0;
+      }
+      const r1 = (v: number) => Math.round(v * 10) / 10;
+      return { markets: ms.length, stock: r1(stock), demand: r1(demand), unsold: r1(unsold), shipped: r1(shipped), priceP10: at(0.1), priceP50: at(0.5), priceP90: at(0.9) };
+    };
+    snap.portWool = { ports: side(true), inland: side(false) };
   }
   if (month % 12 === 0) {
     const cheese = getGoods().find(g => g.name === "Cheese");
