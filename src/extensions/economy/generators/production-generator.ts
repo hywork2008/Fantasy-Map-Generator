@@ -74,6 +74,7 @@ import {
   refreshAleHouseholdDemand,
   settleFoodProcessingHouseholds
 } from "./foodProcessingLedger";
+
 import {
   getMarketBuyerFactor,
   getRuralChandlerPeople,
@@ -100,6 +101,7 @@ import {
 } from "./guildKnowledgeTypes";
 import { GUILD_PROFIT_SHARE, GuildTreasury } from "./guildTreasury";
 import { debitRuralHouseholdWealth, openRuralTownBudget, recordRuralTownGoodsPaid } from "./householdWealth";
+import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
 import { livestockFeedMonth, withLivestockFeedPeriod } from "./livestockFeedState";
@@ -741,6 +743,8 @@ export class ProductionModule {
         )
       );
       settleFoodProcessingHouseholds();
+      // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
+      settleIronwareHouseholds();
       this.recordCarcassAndBreadWork(cycle, slaughter);
 
       // A0: record market×good demand / production estimate / trade / end stock for the year rollup.

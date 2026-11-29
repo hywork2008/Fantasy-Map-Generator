@@ -81,6 +81,14 @@ let stapleImports: Record<string, [number, number]> = {};
 const MINERAL_TRACKED = new Set(["Iron Ore", "Iron Ingot", "Charcoal", "Silver Ore", "Silver Ingot", "Gold Ore", "Gold Ingot", "Copper Ore", "Copper Ingot", "Coal"]);
 const MINERAL_CATEGORIES = new Set(["mineSupply", "smelterSupply", "burgCraft", "ruralCraft", "smelting", "recipeInput"]);
 let supplyUnits: Record<string, number> = {};
+let transferUnits: Record<string, number> = {};
+// Stock audit for the cauldrons (docs/analytics/cauldron-trace-20261129): every flow and the market stock, each month.
+let cauldronBalance: Record<string, number> = {};
+let cauldronStartStock = 0;
+const cauldronStock = (): number => {
+  const good = getGoods().find(g => g.name === "Cauldrons");
+  return good ? getMarkets().filter(Boolean).reduce((t, m) => t + (m.goods[good.i]?.stock ?? 0), 0) : 0;
+};
 // Wool by market (docs/analytics/wool-markets-20261119.md): every flow of wool, wool cloth and blankets.
 const WOOL_TRACKED = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
 let woolFlows: Record<number, Record<string, number>> = {};
@@ -91,6 +99,17 @@ setGoodFlowObserver(flow => {
     const row = (woolFlows[flow.marketId] ??= {});
     const key = `${flow.direction === "source" ? "+" : "-"}${flow.category}:${trackedName}`;
     row[key] = (row[key] ?? 0) + flow.units;
+  }
+  // Transfers (docs/analytics/cauldron-trace-20261129): where the iron goods move between burgs and markets, by category.
+  const ironwareName = goodById.get(flow.goodId)?.name;
+  if (ironwareName === "Cauldrons") {
+    const sign = flow.direction === "source" ? "+" : flow.direction === "sink" ? "-" : "~";
+    const key = `${sign}${flow.category}`;
+    cauldronBalance[key] = (cauldronBalance[key] ?? 0) + flow.units;
+  }
+  if (flow.direction === "transfer" && ironwareName && ["Cauldrons", "Nails", "Horseshoes"].includes(ironwareName)) {
+    const key = `${ironwareName}:${flow.category}`;
+    transferUnits[key] = (transferUnits[key] ?? 0) + flow.units;
   }
   const mineralName = goodById.get(flow.goodId)?.name;
   if (mineralName && MINERAL_TRACKED.has(mineralName) && MINERAL_CATEGORIES.has(flow.category)) {
@@ -220,7 +239,8 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; supplyUnits = {};
+  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; supplyUnits = {}; transferUnits = {};
+  cauldronBalance = {}; cauldronStartStock = cauldronStock();
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
   let services = 0, hhIn = 0;
@@ -337,8 +357,34 @@ for (let month = run.nextMonth; month <= months; month++) {
   snap.sinks = Object.fromEntries(Object.entries(used2).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.ruralIn = Object.fromEntries(Object.entries(ruralIn).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   // Return goods the ports took in for their wool and hides (byproductExport.ts takeForeignGoods): good -> [units, value].
+  {
+    const end = cauldronStock();
+    const net = Object.entries(cauldronBalance).reduce((t, [k, v]) => t + (k[0] === "+" ? v : k[0] === "-" ? -v : 0), 0);
+    snap.cauldronAudit = { start: Math.round(cauldronStartStock * 10) / 10, end: Math.round(end * 10) / 10, flows: Object.fromEntries(Object.entries(cauldronBalance).map(([k, v]) => [k, Math.round(v * 10) / 10])), residual: Math.round(((end - cauldronStartStock) - net) * 10) / 10 };
+  }
+  snap.transferUnits = Object.fromEntries(Object.entries(transferUnits).map(([k, v]) => [k, Math.round(v * 10) / 10]));
   snap.supplyUnits = Object.fromEntries(Object.entries(supplyUnits).filter(([, v]) => Math.abs(v) > 0.05).map(([k, v]) => [k, Math.round(v * 10) / 10]));
   snap.mineral = mineralSnapshot();
+  // The three iron goods per market: stock, price and the monthly demand the market sets (docs/analytics/iron-goods-20261129).
+  snap.ironGoods = Object.fromEntries(["Horseshoes", "Nails", "Cauldrons"].map(name => {
+    const good = getGoods().find(g => g.name === name);
+    if (!good) return [name, null];
+    const rows = getMarkets().filter(Boolean).map(m => ({
+      market: m.i,
+      stock: Math.round((m.goods[good.i]?.stock ?? 0) * 100) / 100,
+      price: Math.round((m.goods[good.i]?.price ?? 0) * 100) / 100,
+      demand: Math.round(((m.rawGoodDemand?.[good.i] ?? 0)) * 1000) / 1000
+    }));
+    const sum = (f: (r: { stock: number; demand: number }) => number) => Math.round(rows.reduce((t, r) => t + f(r), 0) * 100) / 100;
+    return [name, {
+      markets: rows.length,
+      marketsWithDemand: rows.filter(r => r.demand > 0).length,
+      marketsWithDemandAndNoStock: rows.filter(r => r.demand > 0 && r.stock <= 0).length,
+      stockTotal: sum(r => r.stock),
+      demandTotal: sum(r => r.demand),
+      top: rows.filter(r => r.demand > 0).sort((a, b) => b.demand - a.demand).slice(0, 5)
+    }];
+  }));
   snap.stapleImports = Object.fromEntries(Object.entries(stapleImports).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
   {
