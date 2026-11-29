@@ -1,0 +1,99 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { worldContext } from "../../hostCore";
+import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { getOrCreateFaunaStockTable } from "../context/cellTables";
+import {
+  clearEconomyContext,
+  getMarkets,
+  getStateAgriculturalProductivity,
+  initEconomyContext,
+  setCultivatedArea,
+  setGoodCellColumn,
+  setGoods,
+  setMarketCellColumn,
+  setMarkets
+} from "../economyContext";
+import { AgTechInvestment } from "./agTechInvestment";
+import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { Goods } from "./goods-generator";
+import { getStateHorseshoeYearCost, settleIronwareBuyers } from "./ironwareBuyers";
+import { Markets } from "./markets-generator";
+
+const HORSESHOES_ID = 1;
+const TOOLS_ID = 2;
+/** 100 breeding and 50 old horses wear 150 × 0.8 kg a year: 1.2 lots, 0.1 a month. */
+const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
+
+function setup(stateTreasury: number): void {
+  initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
+  worldContext.options = { year: 500 };
+  worldContext.pack = {
+    burgs: [{}, { i: 1, cell: 0, x: 0, y: 0, market: 1, state: 1, population: 0 }],
+    states: [{ i: 0 }, { i: 1, treasury: stateTreasury }],
+    cells: {
+      i: [0, 1],
+      p: [
+        [0, 0],
+        [1, 1]
+      ],
+      h: Uint8Array.from([55, 55]),
+      r: Uint16Array.from([0, 0]),
+      state: Uint16Array.from([1, 1]),
+      routes: {}
+    }
+  } as unknown as PackedGraph;
+  setGoods([
+    { i: HORSESHOES_ID, name: "Horseshoes", tags: ["military"], value: 3, unit: "set", icon: "", color: "" },
+    { i: TOOLS_ID, name: "Tools", tags: ["construction"], value: 14, unit: "set", icon: "", color: "" }
+  ]);
+  setGoodCellColumn(new Uint16Array([0, 0]));
+  setMarketCellColumn(new Uint16Array([1, 1]));
+  setCultivatedArea(new Float32Array([50, 50]));
+  Goods.sync();
+  setMarkets([
+    {
+      i: 1,
+      centerBurgId: 1,
+      color: "#111",
+      goods: { [HORSESHOES_ID]: { stock: 10, price: 3 }, [TOOLS_ID]: { stock: 100, price: 14 } },
+      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+    }
+  ]);
+  Markets.sync();
+  const herds = getOrCreateFaunaStockTable()!;
+  herds["0:Horses"] = { breeding: 100, old: 50 } as never;
+}
+
+const state = () => (worldContext.pack.states as { treasury: number }[])[1];
+
+describe("ironwareBuyers horseshoes", () => {
+  beforeEach(() => setup(1200));
+  afterEach(() => clearEconomyContext());
+
+  it("buys the month's shoes from the state, and the money reaches the market", () => {
+    settleIronwareBuyers();
+    const market = getMarkets()[0];
+    expect(market.goods[HORSESHOES_ID].stock).toBeCloseTo(10 - MONTHLY_LOTS, 4);
+    expect(1200 - state().treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
+    expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("spends no more than a twelfth of the state's yearly farm budget in a month", () => {
+    // A twelfth of 12 × 0.1 is 0.1: less than the 0.3 the month's shoes cost.
+    setup(12);
+    settleIronwareBuyers();
+    const monthBudget = (12 * STATE_BUDGET_SHARE_OF_TREASURY) / 12;
+    expect(12 - state().treasury).toBeLessThanOrEqual(monthBudget + 1e-9);
+    expect(getMarkets()[0].goods[HORSESHOES_ID].stock).toBeGreaterThan(10 - MONTHLY_LOTS);
+  });
+
+  it("gives the year's shoes the first call on the farm budget before the tools", () => {
+    const yearCost = getStateHorseshoeYearCost().get(1) ?? 0;
+    expect(yearCost).toBeGreaterThan(0);
+    // A farm budget that covers only the year's shoes leaves nothing for the state's tools.
+    setup(yearCost / STATE_BUDGET_SHARE_OF_TREASURY);
+    AgTechInvestment.settleAnnual();
+    expect(getStateAgriculturalProductivity()[1] ?? 0).toBe(0);
+    expect(getMarkets()[0].goods[TOOLS_ID].stock).toBe(100);
+  });
+});

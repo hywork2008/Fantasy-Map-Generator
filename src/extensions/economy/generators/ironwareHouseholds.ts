@@ -39,7 +39,8 @@ export function settleIronwareHouseholds(): void {
       const population = townPopulation.get(market.i) ?? 0;
       const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
       const requested = (laborPeople(population, rate) * annual) / 12;
-      const price = market.goods[good.i]?.price ?? 0;
+      // The households pay the market's customer price (its margin and tolls), not the mid price.
+      const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
       if (!(requested > 0) || !(price > 0)) continue;
       // The purchase is capped by what the rural wallet holds, so it never runs the wallet below zero.
       const budget = Math.min(market.foodLedger?.ruralHouseholdWealth ?? 0, requested * price);
