@@ -3,6 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import input from "../../city-editor/data/fixtures/vegides-20261026.json";
 import { buildBlockFabric } from "../../city-editor/generators/blockInfill";
 import type { DistrictFabric } from "../../city-editor/generators/blockInfill.types";
+import { HALL_DOMAINS } from "../../city-editor/generators/facilitySettings";
 import type { GateInn } from "../../city-editor/generators/gateInnPlacement";
 import { generateCityOnDocument } from "../../city-editor/generators/generation/generateCity";
 import { pointInPolygon } from "../../city-editor/generators/geom";
@@ -11,7 +12,7 @@ import { parseIncomingPayload } from "../../city-editor/services/io/incomingCity
 import { cityEditorDocument, cityEditorSettings } from "../../city-editor/services/io/shareRequest";
 import type { CityDocument, Point } from "../../city-editor/types/document";
 import { createBvPrototypeCache } from "./bvInstances";
-import { createTownFacilities } from "./facilityMeshes";
+import { createFacilityLayer, createTownFacilities } from "./facilityMeshes";
 
 let city: CityDocument;
 let fabric: DistrictFabric;
@@ -257,6 +258,31 @@ it.each([0, 0.25, 0.85, 1, 1.2])("immerses low-bank BV wheels at a %s m river dr
     const mesh = layer.pickables.find(mesh => layer.resolve({ object: mesh, instanceId: 0 })?.id === site.id);
     expect(mesh).toBeDefined();
   }
+  layer.dispose();
+  expect(cache.size).toBe(0);
+});
+
+it("raises a BV hall for every guild domain, the victualling trades' as enclosed guild halls (P9i-4)", () => {
+  const halls = HALL_DOMAINS.map((domain, i) => ({
+    id: `hall-${domain}`,
+    domain,
+    name: domain,
+    practitioners: 10,
+    year: 1400,
+    footprint: [
+      [i * 40, 0],
+      [i * 40 + 20, 0],
+      [i * 40 + 20, 12],
+      [i * 40, 12]
+    ] as Point[],
+    ridge: [
+      [i * 40, 6],
+      [i * 40 + 20, 6]
+    ] as [Point, Point]
+  }));
+  const cache = createBvPrototypeCache(),
+    layer = createFacilityLayer({ aerial: { guildHalls: halls }, arid: false }, cache, "low");
+  expect(layer.accepted.map(site => site.id).sort()).toEqual(halls.map(h => h.id).sort());
   layer.dispose();
   expect(cache.size).toBe(0);
 });

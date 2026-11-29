@@ -18,6 +18,7 @@ import { models as glass } from "../../buildings/medieval/37-glassworkers-hallsM
 import { models as printing } from "../../buildings/medieval/38-printing-modelsModels";
 import { models as instruments } from "../../buildings/medieval/39-instrument-makers-hallsModels";
 import { models as sand } from "../../buildings/medieval/40-sand-yardsModels";
+import { MEDIEVAL_VARIANTS } from "../../buildings/medieval/medievalVariants";
 import { WATERMILL_HOUSE_METERS } from "../../buildings/mills/millDimensions";
 import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "../../buildings/mills/waterMill";
 import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
@@ -63,6 +64,13 @@ const guildModels: Record<string, BvDefinition> = {
   instruments: medieval(instruments[0]),
   printing: medieval(printing[0])
 };
+/** The victualling trades' halls, which have no hall of their own in the catalogue: its enclosed guild halls, drawn
+ * at the layer's tier (P9i-4). */
+const ENCLOSED_HALL_DOMAINS = new Set(["baking", "brewing", "victualling"]);
+function enclosedHall(role: string, tier: "high" | "low"): BvDefinition {
+  const id = `trade-hall.guild-enclosed.${role}`;
+  return adoptedDefinition(MEDIEVAL_VARIANTS, `medieval.${id}`, `${id}:${tier}`, { level: tier });
+}
 const yardModels: Record<string, BvDefinition> = {
   timberYard: lumber,
   stoneYard: medieval(stoneYards[0]),
@@ -400,7 +408,7 @@ export function createFacilityLayer(
     if (model) fitFacility(yard.id, yard.name, yard.polygon, model);
   }
   for (const hall of aerial?.guildHalls ?? []) {
-    const model = guildModels[hall.domain];
+    const model = ENCLOSED_HALL_DOMAINS.has(hall.domain) ? enclosedHall(hall.domain, tier) : guildModels[hall.domain];
     if (model) fitFacility(hall.id, hall.name, hall.footprint, model, true);
   }
   for (const yard of aerial?.tanneries ?? []) fitFacility(yard.id, yard.name, yard.yard, medieval(tanneries[0]));
