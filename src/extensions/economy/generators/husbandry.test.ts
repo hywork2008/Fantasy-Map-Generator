@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setMarketSettings } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
@@ -179,6 +179,95 @@ describe("husbandry", () => {
       expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 70)).toBeCloseTo(25 * CATTLE_HA);
       expect(calculateDesiredPastureAreaHectares(worldContext, 0)).toBeCloseTo(25 * CATTLE_HA);
       expect(Object.keys(getOrCreateFaunaStockTable()!)).toHaveLength(0);
+    });
+  });
+
+  describe("sheep target range (docs/plan/sheep-target-setting.md §15)", () => {
+    /** One state of two forest cells: a crowded one nearly all fields, and a thinly peopled one. */
+    function twoCellStateWorld(state = [1, 1], province = [1, 2]): void {
+      worldContext.pack = {
+        cells: {
+          i: new Uint16Array([0, 1]),
+          h: new Uint8Array([30, 30]),
+          biomeCode: new Uint8Array([1, 1]),
+          pop: new Float32Array([1000, 10]),
+          area: new Float32Array([100, 100]),
+          burg: new Uint16Array([0, 0]),
+          state: new Uint16Array(state),
+          province: new Uint16Array(province),
+          c: [[1], [0]]
+        },
+        burgs: [],
+        landUse: {
+          revision: 1,
+          cells: [
+            { allocatedAreaHa: 9500, diagnostics: [], patches: [] },
+            { allocatedAreaHa: 5, diagnostics: [], patches: [] }
+          ]
+        }
+      } as unknown as PackedGraph;
+      worldContext.distanceScale = 1;
+      worldContext.populationRate = 1;
+      worldContext.biomesData = biomesData({ 1: ["forest"] }) as never;
+      setCultivatedArea(new Float32Array([9500, 5]));
+      setGoods([SHEEP_GOOD] as never);
+    }
+    // Spare grazing in sheep: workable land (left x 0.9) plus the grazed fallow, at 500/1,200 ha a sheep.
+    const fallowHa = (cultivated: number) => (cultivated * 0.33 * 400) / 1500;
+    const spare0 = (500 * 0.9 + fallowHa(9500)) / SHEEP_HA;
+    const spare1 = (9995 * 0.9 + fallowHa(5)) / SHEEP_HA;
+    const own = [1000 * 1.3, 10 * 1.3];
+
+    it("counts by province by default", () => {
+      expect(DEFAULT_MARKET_SETTINGS.sheepTargetRange).toBe("province");
+    });
+
+    it("shares a province's farm sheep over its cells by their spare grazing", () => {
+      twoCellStateWorld([1, 1], [1, 1]);
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "province" });
+      const sheep = [0, 1].map(cell => getLivestockHerdTargets(worldContext, cell).Sheep);
+      const pool = own[0] + own[1];
+      expect(sheep[0]).toBeCloseTo((pool * spare0) / (spare0 + spare1));
+      expect(sheep[1]).toBeCloseTo((pool * spare1) / (spare0 + spare1));
+    });
+
+    it("shares a state's farm sheep over its cells by their spare grazing", () => {
+      twoCellStateWorld();
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "state" });
+      const sheep = [0, 1].map(cell => getLivestockHerdTargets(worldContext, cell).Sheep);
+      const pool = own[0] + own[1];
+      expect(sheep[0]).toBeCloseTo((pool * spare0) / (spare0 + spare1));
+      expect(sheep[1]).toBeCloseTo((pool * spare1) / (spare0 + spare1));
+      expect(sheep[0] + sheep[1]).toBeCloseTo(pool);
+    });
+
+    it("keeps each cell's own target by cell, across provinces and on neutral land", () => {
+      twoCellStateWorld();
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "cell" });
+      expect([0, 1].map(cell => getLivestockHerdTargets(worldContext, cell).Sheep)).toEqual([
+        expect.closeTo(own[0]),
+        expect.closeTo(own[1])
+      ]);
+      // The two cells lie in different provinces of the state.
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "province" });
+      expect(getLivestockHerdTargets(worldContext, 0).Sheep).toBeCloseTo(own[0]);
+      twoCellStateWorld([0, 0]);
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "state" });
+      expect(getLivestockHerdTargets(worldContext, 1).Sheep).toBeCloseTo(own[1]);
+    });
+
+    it("leaves the wet-land pastoral sheep in their cell and counts other herds before the spare", () => {
+      twoCellStateWorld();
+      setGoods([CATTLE_GOOD, SHEEP_GOOD] as never);
+      worldContext.pack.cells.wetPastoralDietShare = Float32Array.from([WET_PASTORAL_DIET_SHARE_MAX, 0]);
+      setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "state" });
+      const crowded = getLivestockHerdTargets(worldContext, 0);
+      const sparse = getLivestockHerdTargets(worldContext, 1);
+      // The crowded cell's cattle and pastoral herd need more than its land and fallow: no spare.
+      const pastoralSheep = 1000 * 2;
+      expect(crowded.Sheep).toBeCloseTo(pastoralSheep);
+      expect(sparse.Sheep).toBeCloseTo(own[0] + own[1]);
+      delete worldContext.pack.cells.wetPastoralDietShare;
     });
   });
 

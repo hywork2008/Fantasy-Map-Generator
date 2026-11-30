@@ -202,6 +202,9 @@ export const HAY_PLAN_HERD_MODES = ["wintered", "current"] as const;
 export type HayPlanHerdMode = (typeof HAY_PLAN_HERD_MODES)[number];
 export const HERD_OFFTAKE_SPREAD_MODES = ["toRenewal", "legacy"] as const;
 export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
+/** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
+export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
+export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
 export const BYPRODUCT_FARMGATE_MODES = ["pay", "free"] as const;
 export type ByproductFarmgateMode = (typeof BYPRODUCT_FARMGATE_MODES)[number];
 export type HeirlessEstateMode = (typeof HEIRLESS_ESTATE_MODES)[number];
@@ -589,6 +592,14 @@ export type MarketSettings = {
    */
   sheepPerRuralPerson: number;
   /**
+   * Range over which the sheep target is summed (docs/plan/sheep-target-setting.md §15-16). "province"
+   * (the default) and "state" share the range's rural people x sheepPerRuralPerson over its cells by the grazing land
+   * the other herds leave, so flocks sit where the land is, as the large flocks of c.1300 did on
+   * thinly peopled uplands and marshes; herds, pasture and herders stay in their cells. "cell" keeps
+   * the target in each cell. The pastoral sheep of wet lands always stay in their cell.
+   */
+  sheepTargetRange: SheepTargetRangeMode;
+  /**
    * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
    */
@@ -809,6 +820,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   clothingLinenKgPerPersonYear: 0.15,
   undyedWoolWardrobeShare: 0.45,
   sheepPerRuralPerson: 1.3,
+  sheepTargetRange: "province",
   woadHectaresPerThousandPeople: 0.1,
   grazingDryMatterIntakeShare: 0.025,
   sheepLiveWeightKg: 20,
@@ -1219,6 +1231,11 @@ const hayPlanHerdMode = (value: unknown): HayPlanHerdMode =>
     ? (value as HayPlanHerdMode)
     : DEFAULT_MARKET_SETTINGS.hayPlanHerd;
 
+const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
+  SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
+    ? (value as SheepTargetRangeMode)
+    : DEFAULT_MARKET_SETTINGS.sheepTargetRange;
+
 const herdOfftakeSpreadMode = (value: unknown): HerdOfftakeSpreadMode =>
   HERD_OFFTAKE_SPREAD_MODES.includes(value as HerdOfftakeSpreadMode)
     ? (value as HerdOfftakeSpreadMode)
@@ -1429,6 +1446,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
+    sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", parsed.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", parsed.sheepLiveWeightKg),
@@ -1614,6 +1632,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
+    sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", next.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", next.sheepLiveWeightKg),

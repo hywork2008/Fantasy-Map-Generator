@@ -144,6 +144,8 @@ import {
   type RuralWorkYearMode,
   SALT_IMPORT_MODES,
   type SaltImportMode,
+  SHEEP_TARGET_RANGE_MODES,
+  type SheepTargetRangeMode,
   STATE_BUDGET_INCOME_MODES,
   STATE_RESERVE_FLOOR_MODES,
   type StateBudgetIncomeMode,
@@ -3228,6 +3230,31 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.sheepPerRuralPerson}
                 onChange={v => updateMarketSetting("sheepPerRuralPerson", v)}
               />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepTargetRangeTip")}>
+            <td />
+            <td>
+              <label htmlFor="sheepTargetRange">{t("simulation.sheepTargetRange")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="sheepTargetRange"
+                value={marketSettings.sheepTargetRange}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      sheepTargetRange: e.target.value as SheepTargetRangeMode
+                    })
+                  )
+                }
+              >
+                {SHEEP_TARGET_RANGE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.sheepTargetRange_${mode}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
           <tr data-tip={t("simulation.woadHectaresPerThousandPeopleTip")}>
