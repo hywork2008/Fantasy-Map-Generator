@@ -25,9 +25,11 @@ import { createVectorEditPanel } from "./VectorEditPanel";
 import { createVectorEnvironmentPanel } from "./VectorEnvironmentPanel";
 import { createVectorFabricHousePanel } from "./VectorFabricHousePanel";
 import { createVectorGenerationPanel } from "./VectorGenerationPanel";
+import { createVectorMarketAreaPanel } from "./VectorMarketAreaPanel";
 import { createVectorObjectPanel } from "./VectorObjectPanel";
 import { createVectorPlacementPanel } from "./VectorPlacementPanel";
 import { createVectorPresentationPanel, vectorViewExtent } from "./VectorPresentationPanel";
+import { createVectorShipPanel } from "./VectorShipPanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
 import { attachVectorMeasure } from "./vectorMeasure";
 
@@ -138,6 +140,8 @@ export function mountVectorCityEditor(
   let environmentPanel: ReturnType<typeof createVectorEnvironmentPanel> | undefined;
   let placementPanel: ReturnType<typeof createVectorPlacementPanel> | undefined;
   let objectPanel: ReturnType<typeof createVectorObjectPanel> | undefined;
+  let marketPanel: ReturnType<typeof createVectorMarketAreaPanel> | undefined;
+  let shipPanel: ReturnType<typeof createVectorShipPanel> | undefined;
   let housePanel: ReturnType<typeof createVectorFabricHousePanel> | undefined;
   let editPanel: ReturnType<typeof createVectorEditPanel> | undefined;
   let generationPanel: ReturnType<typeof createVectorGenerationPanel> | undefined;
@@ -161,6 +165,8 @@ export function mountVectorCityEditor(
     objectPanel?.refresh();
     housePanel?.refresh();
     environmentPanel?.refresh();
+    marketPanel?.refresh();
+    shipPanel?.refresh();
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
     workbench?.refresh();
@@ -254,6 +260,7 @@ export function mountVectorCityEditor(
       }
       placementPanel?.select(id);
       objectPanel?.select(id);
+      if (shipPanel?.select(id)) return;
       const pathId = doc.paths[id]
         ? id
         : (doc.connections.bridges[id]?.roadPathId ?? doc.connections.nodes[id]?.anchors[0]?.pathId);
@@ -507,6 +514,28 @@ export function mountVectorCityEditor(
     },
     options.openMeshDocument,
     () => session.history.currentEntryKey,
+    () => session.history.peek()
+  );
+  // Market areas and ships stand beside the generated city: committed directly, nothing around them is rebuilt.
+  const commitBeside = (doc: VectorCityDocument, label: string) => {
+    scope.invalidate("import");
+    session.history.commit(doc, label);
+    refresh();
+  };
+  marketPanel = createVectorMarketAreaPanel(
+    scope,
+    controls,
+    map,
+    () => session.history.document,
+    commitBeside,
+    () => session.history.peek()
+  );
+  shipPanel = createVectorShipPanel(
+    scope,
+    controls,
+    map,
+    () => session.history.document,
+    commitBeside,
     () => session.history.peek()
   );
   workbench = createVectorWorkbench(

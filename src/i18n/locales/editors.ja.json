@@ -462,6 +462,61 @@
           "object-required": "このツールで配置したオブジェクトを選んでください。"
         }
       },
+      "markets": {
+        "pick": "中心を地図で指定",
+        "picking": "地図をクリックすると市場の中心になります。",
+        "beforeHall": "選んだ会館の前にする",
+        "remove": "指定した市場を取り除く",
+        "designated": "指定",
+        "generated": "生成",
+        "market-day": "開場",
+        "closed": "閉場",
+        "failed": "市場を置けません：",
+        "hint": "家・建物・道・市壁・水の無い空き地の矩形で、16 m以内に既存の道が必要です。会館前は、配置の道具で置いた市場会館・市庁舎・布会館の正面60 m以内です。自由造形の市場はFreeformの敷地を読み込んだ時に使えます。屋台は旧CEの市場の規則で並べ、周りの生成済みの町は作り直しません。",
+        "errors": {
+          "market-area-invalid": "区域は各辺12〜120 mで、地図の内側に収めて下さい。",
+          "market-area-existing": "区域が他の市場と重なっています。",
+          "market-area-street": "区域から16 m以内に道がありません。",
+          "market-area-hall": "市場会館・市庁舎・布会館を選び、その正面60 m以内に区域を置いて下さい。",
+          "market-area-locked": "会館がロックされています。",
+          "market-area-freeform": "自由造形の市場にはFreeformの敷地の読み込みが必要です。",
+          "market-area-occupied": "区域に家・建物・道・他の敷地が掛かっています。",
+          "market-area-water": "区域か入口の道が水に掛かっています。",
+          "market-area-access": "道からの入口が家を横切ります。",
+          "market-area-space": "区域に屋台が入りません。",
+          "feature-missing": "市場を選んで下さい。",
+          "feature-fixed": "市場がロックされています。"
+        }
+      },
+      "ships": {
+        "title": "船",
+        "ship": "船",
+        "type": "種類（新しい船）",
+        "east": "東 (m)",
+        "north": "北 (m)",
+        "length": "全長 (m)",
+        "angle": "向き・東基準 (°)",
+        "sails": "帆",
+        "gunports": "砲門",
+        "sailsSet": "展帆",
+        "sailsFurled": "畳帆",
+        "gunportsClosed": "閉",
+        "gunportsOpen": "開",
+        "pick": "位置を地図で指定",
+        "picking": "地図をクリックすると船の位置になります。",
+        "update": "船を更新",
+        "remove": "船を取り除く",
+        "add": "新しい船を置く",
+        "failed": "船を変更できません：",
+        "errors": {
+          "ship-harbor-required": "この都市には港がありません。",
+          "ship-required": "船を選んで下さい。",
+          "ship-water": "船は港の十分に深い水面に置き、桟橋・他の船・家に掛からないようにして下さい。",
+          "ship-length": "全長がこの種類の範囲外です。",
+          "ship-type": "船の種類が不明です。",
+          "ship-transform": "位置・向き・全長を入力して下さい。"
+        }
+      },
       "environment": {
         "title": "敷地・景観・地形",
         "kind": "用途",

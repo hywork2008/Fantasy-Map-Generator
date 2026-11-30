@@ -462,6 +462,61 @@
           "object-required": "choose an object placed with this tool."
         }
       },
+      "markets": {
+        "pick": "Pick the centre on the map",
+        "picking": "Click the map to set the market's centre.",
+        "beforeHall": "Before the chosen hall",
+        "remove": "Remove designated market",
+        "designated": "Designated",
+        "generated": "Generated",
+        "market-day": "market day",
+        "closed": "closed",
+        "failed": "Cannot lay the market:",
+        "hint": "A rectangle of free ground (no house, building, road, wall or water under it) with an existing road within 16 m. Before a hall: a market hall, town hall or cloth hall placed with the placement tools, the area within 60 m of its front. Freeform markets need an imported Freeform site. The stalls are laid by the mesh editor's market rules; nothing generated around the area is rebuilt.",
+        "errors": {
+          "market-area-invalid": "the area must be 12–120 m on each side and inside the map.",
+          "market-area-existing": "the area overlaps another market.",
+          "market-area-street": "no road comes within 16 m of the area.",
+          "market-area-hall": "choose a market hall, town hall or cloth hall and keep the area in front of it, within 60 m.",
+          "market-area-locked": "the hall is locked.",
+          "market-area-freeform": "a freeform market needs an imported Freeform site.",
+          "market-area-occupied": "a house, building, road or other site lies under the area.",
+          "market-area-water": "the area or its way in lies on water.",
+          "market-area-access": "its way in from the road would cross a house.",
+          "market-area-space": "no stall fits in the area.",
+          "feature-missing": "choose a market.",
+          "feature-fixed": "the market is locked."
+        }
+      },
+      "ships": {
+        "title": "Ships",
+        "ship": "Ship",
+        "type": "Type (for a new ship)",
+        "east": "East (m)",
+        "north": "North (m)",
+        "length": "Length (m)",
+        "angle": "Heading, from east (°)",
+        "sails": "Sails",
+        "gunports": "Gun ports",
+        "sailsSet": "Set",
+        "sailsFurled": "Furled",
+        "gunportsClosed": "Closed",
+        "gunportsOpen": "Open",
+        "pick": "Pick the position on the map",
+        "picking": "Click the map to set the ship's position.",
+        "update": "Update ship",
+        "remove": "Remove ship",
+        "add": "Place new ship",
+        "failed": "Cannot change the ship:",
+        "errors": {
+          "ship-harbor-required": "the city has no harbour.",
+          "ship-required": "choose a ship.",
+          "ship-water": "the ship must lie on the harbour's water, deep enough, clear of piers, other ships and houses.",
+          "ship-length": "the length is out of this ship type's range.",
+          "ship-type": "unknown ship type.",
+          "ship-transform": "enter a position, heading and length."
+        }
+      },
       "environment": {
         "title": "Sites, landscape and terrain",
         "kind": "Use",

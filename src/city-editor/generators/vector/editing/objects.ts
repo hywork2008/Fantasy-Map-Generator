@@ -15,13 +15,19 @@ export const VECTOR_OBJECT_PREFIX = "manual:object:";
 
 export const isVectorObject = (id: string) => id.startsWith(VECTOR_OBJECT_PREFIX);
 
-/** Generated houses and lanes stay as they are; the urban ledger only records the new revision. */
-function commitBeside(source: VectorCityDocument, edit: (doc: VectorCityDocument) => void): VectorCityDocument {
+/**
+ * An edit beside the generated city: houses and lanes stay as they are; the urban ledger only records the new
+ * revision. `edit` changes the copy it is given, or returns the document to keep instead.
+ */
+export function commitVectorBeside(
+  source: VectorCityDocument,
+  edit: (doc: VectorCityDocument) => VectorCityDocument | undefined
+): VectorCityDocument {
   assertVectorDocument(source);
   const u = source.urban,
     fresh = !!u && u.inputRevision === source.revision && matchesVectorUrbanFingerprint(source, u.adoptedFingerprint);
-  const doc = structuredClone(source);
-  edit(doc);
+  const copy = structuredClone(source),
+    doc = edit(copy) ?? copy;
   doc.revision++;
   if (fresh) refreshUrbanLedger(doc, []);
   assertVectorDocument(doc);
@@ -67,7 +73,7 @@ export function addVectorObject(
     model.dispose();
   }
   let placementId = "";
-  const document = commitBeside(source, doc => {
+  const document = commitVectorBeside(source, doc => {
     let n = 1;
     while (Object.hasOwn(doc.placements, `${VECTOR_OBJECT_PREFIX}${modelId}:${n}`)) n++;
     placementId = `${VECTOR_OBJECT_PREFIX}${modelId}:${n}`;
@@ -98,7 +104,7 @@ export function removeVectorObject(source: VectorCityDocument, id: string): Vect
   const p = source.placements[id];
   if (!p || !isVectorObject(id)) throw new Error("object-required");
   if (p.editPolicy === "fixed") throw new Error("dependency-protected-placement");
-  return commitBeside(source, doc => {
+  return commitVectorBeside(source, doc => {
     delete doc.placements[id];
   });
 }

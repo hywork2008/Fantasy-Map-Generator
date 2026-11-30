@@ -1072,8 +1072,8 @@
       "category": "operation",
       "id": "market-area",
       "mesh": "market area controls",
-      "meshless": "missing",
-      "evidence": "No market generation to edit.",
+      "meshless": "equivalent",
+      "evidence": "P9k-2 (2026-11-30): the meshless editor's Market areas section designates a market as the mesh editor's market-area controls do (placeDesignatedMarket): a 12-120 m rectangle by centre, width, depth and angle, as a street market (a road within 16 m of its middle, corners or sides), before a market hall, town hall or cloth hall (in front of it, within 60 m; the hall's front fills the centre and angle as the mesh editor's use-selection does) or a freeform market (an imported Freeform site); at most 128 markets, none overlapping. It is a market feature (feature:market-area:N) with its way in from the road, laid with the mesh editor's stalls and aisles (raiseVectorMarketDay), and every market's day (generated plazas, fairs and harbour markets too) is opened or closed with its stalls; a designated one can be removed. It takes free ground only, as the object tool does (no house, placement, road, wall, water or precinct under it), where the mesh editor fits stalls between what stands; the generated city around it is kept (commitVectorBeside), not rebuilt.",
       "stage": "P9k",
       "checked": true
     },
@@ -1127,9 +1127,9 @@
       "id": "ship-editing",
       "mesh": "ship placement and state",
       "meshless": "partial",
-      "evidence": "Harbour ships keep display state (M9 harbor acceptance).",
-      "stage": "P5",
-      "checked": false
+      "evidence": "P9k-2 (2026-11-30): the meshless editor's Ships section edits the harbour's ships as the mesh editor's ship tool and inspector do: a ship (picked in the list or on the map) is moved, turned, resized within its type's range, its sails set or furled and its gun ports opened or closed, or removed; a new ship of any type (the four generated and the Model Viewer ships) is placed on the harbour's water, in the water body under it, moored to the nearest land. Every change keeps the harbour plan valid (its water deep enough for the draught, navigable, clear of piers and other ships) and off the houses; a ship moved off its berth leaves its cargo handling, a lighter whose source ship is removed its transfer. The generated city around it is kept. Not yet: dragging and the rotate handle on the map (the position is picked or typed), ships on water where the city has no harbour.",
+      "stage": "P9k",
+      "checked": true
     },
     {
       "category": "operation",
