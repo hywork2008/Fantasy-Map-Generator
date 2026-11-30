@@ -32,6 +32,7 @@ import {
   registerContextFallbackReset
 } from "../context/economyApi";
 import { getMarkets } from "../economyContext";
+import type { Market } from "./marketTypes";
 
 export interface LivestockBodyProfile {
   readonly liveWeightKg: number;
@@ -48,15 +49,20 @@ const LEAN_SHARE_OF_EDIBLE = 0.85;
 const PIG_EDIBLE_SHARE_OF_CARCASS = 0.7;
 const PIG_LEAN_SHARE_OF_CARCASS = 0.6;
 const PIG_FAT_SHARE_OF_CARCASS = 0.1;
+const OWNER_KEY_MARKET_STRIDE = 65536;
 
 let fallbackProgressByState: Record<number, number> = {};
 let policyEpoch = 0;
+let cacheVersion = 0;
 
 let cacheSettings: MarketSettings | undefined;
 let cachePeriod: string | undefined;
 let cacheEpoch = -1;
-let profileCache = new Map<string, LivestockTierProfile>();
-let progressCache = new Map<string, number>();
+let cacheSlice: unknown;
+let cacheMarketsRef: readonly Market[] | undefined;
+let marketByIdCache: Map<number, Market> | undefined;
+let profileCache = new Map<number, LivestockTierProfile>();
+let progressCache = new Map<number, number>();
 
 registerContextFallbackReset(() => {
   fallbackProgressByState = {};
@@ -68,8 +74,15 @@ export function invalidateLivestockBodyPolicyCache(): void {
   cacheSettings = undefined;
   cachePeriod = undefined;
   cacheEpoch = -1;
+  cacheSlice = undefined;
+  cacheMarketsRef = undefined;
+  marketByIdCache = undefined;
   profileCache.clear();
   progressCache.clear();
+}
+
+function ownerCacheKey(stateId: number, marketId: number | undefined): number {
+  return stateId * OWNER_KEY_MARKET_STRIDE + (marketId ?? 0);
 }
 
 function getHistoricalPeriod(): string | undefined {
@@ -79,6 +92,10 @@ function getHistoricalPeriod(): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function getCurrentSliceRef(): unknown {
+  return isEconomyContextReady() ? getEconomySlice() : undefined;
 }
 
 function getOrCreateProgressTable(): Record<number, number> {
@@ -98,30 +115,30 @@ function getOrCreateProgressTable(): Record<number, number> {
 }
 
 function ensureCacheFresh(settings: MarketSettings, period: string | undefined): void {
-  if (cacheSettings === settings && cachePeriod === period && cacheEpoch === policyEpoch) return;
+  const slice = getCurrentSliceRef();
+  if (cacheSettings === settings && cachePeriod === period && cacheEpoch === policyEpoch && cacheSlice === slice) {
+    return;
+  }
+  cacheVersion++;
   cacheSettings = settings;
   cachePeriod = period;
   cacheEpoch = policyEpoch;
+  cacheSlice = slice;
+  cacheMarketsRef = undefined;
+  marketByIdCache = undefined;
   profileCache = new Map();
   progressCache = new Map();
 }
 
-export function getLivestockPolicyCacheKey(): string {
+/**
+ * Monotonic integer version for livestock policy caches. Increments whenever settings,
+ * historical period, active map economy slice, or annual/manual progress epoch changes.
+ */
+export function getLivestockPolicyVersion(): number {
   const settings = getMarketSettings();
-  const period = getHistoricalPeriod() ?? "";
-  return [
-    settings.livestockEraScaling,
-    settings.livestockEraFloor,
-    settings.grazingDryMatterIntakeShare,
-    settings.sheepLiveWeightKg,
-    settings.goatLiveWeightKg,
-    settings.cattleLiveWeightKg,
-    settings.horseLiveWeightKg,
-    settings.horsePastureFeedShare,
-    settings.camelLiveWeightKg,
-    period,
-    policyEpoch
-  ].join(":");
+  const period = getHistoricalPeriod();
+  ensureCacheFresh(settings, period);
+  return cacheVersion;
 }
 
 /** Starting floor tier for the world (0 under fixed scaling). */
@@ -131,9 +148,29 @@ export function getActiveLivestockFloorTier(): LivestockHusbandryTier {
   return resolveLivestockFloorTier(getHistoricalPeriod(), settings.livestockEraFloor);
 }
 
+function lookupMarketById(marketId: number | undefined): Market | undefined {
+  if (!(marketId && marketId > 0) || !isEconomyContextReady()) return undefined;
+  const markets = getMarkets();
+  if (!marketByIdCache || cacheMarketsRef !== markets) {
+    cacheMarketsRef = markets;
+    marketByIdCache = new Map();
+    for (let i = 0; i < markets.length; i++) {
+      const entry = markets[i];
+      if (entry) marketByIdCache.set(entry.i, entry);
+    }
+  }
+  return marketByIdCache.get(marketId);
+}
+
+/** O(1) lookup of a market's active nitrogen fertilizer stock share in [0, 1]. */
+export function getMarketNitrogenFertilizerStock(marketId: number | undefined): number {
+  const market = lookupMarketById(marketId);
+  if (!market) return 0;
+  return Math.max(0, Math.min(1, market.nitrogenFertilizerStock ?? 0));
+}
+
 function getMarketChemicalFertilizerIndex(marketId: number | undefined): number {
-  if (!(marketId && marketId > 0) || !isEconomyContextReady()) return 0;
-  const market = getMarkets().find(entry => entry.i === marketId);
+  const market = lookupMarketById(marketId);
   if (!market) return 0;
   const phosphate = Math.max(0, Math.min(1, market.fertilizerStock ?? 0));
   const nitrogen = Math.max(0, Math.min(1, market.nitrogenFertilizerStock ?? 0));
@@ -182,7 +219,7 @@ export function getEffectiveLivestockProgress(stateId = 0, marketId?: number): n
   if (settings.livestockEraScaling === "fixed") return 0;
   const period = getHistoricalPeriod();
   ensureCacheFresh(settings, period);
-  const key = `${stateId}:${marketId ?? 0}`;
+  const key = ownerCacheKey(stateId, marketId);
   const cached = progressCache.get(key);
   if (cached !== undefined) return cached;
 
@@ -203,7 +240,7 @@ export function getEffectiveLivestockTierProfile(stateId = 0, marketId?: number)
   if (settings.livestockEraScaling === "fixed") return LIVESTOCK_TIER_PROFILES[0];
   const period = getHistoricalPeriod();
   ensureCacheFresh(settings, period);
-  const key = `${stateId}:${marketId ?? 0}`;
+  const key = ownerCacheKey(stateId, marketId);
   const cached = profileCache.get(key);
   if (cached) return cached;
   const profile = interpolateLivestockTierProfile(getEffectiveLivestockProgress(stateId, marketId));

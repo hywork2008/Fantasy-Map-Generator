@@ -210,7 +210,7 @@ import { InnStays } from "./generators/innStays";
 import { LeveeSites } from "./generators/leveeSites";
 import { Levees } from "./generators/levees";
 import { clearLiveAnimalCatchAccumulators } from "./generators/liveAnimalCatch";
-import { settleAnnualLivestockProgress } from "./generators/livestockBodyPolicy";
+import { invalidateLivestockBodyPolicyCache, settleAnnualLivestockProgress } from "./generators/livestockBodyPolicy";
 import { scheduleLivestockFeedPeriods } from "./generators/livestockFeedSchedule";
 import {
   compactLivestockLotLedger,
@@ -1457,6 +1457,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       clearLiveAnimalCatchAccumulators();
       clearFaunaPopulation();
+      invalidateLivestockBodyPolicyCache();
       clearViticultureAllocationShares();
       clearStrategicProcurementExpenses();
       clearTreasuryAllocationSnapshots();
@@ -1794,6 +1795,7 @@ function register(api: SimulationExtensionAPI): () => void {
     id: "economy.initialization",
     label: "Preparing economy",
     run: async context => {
+      invalidateLivestockBodyPolicyCache();
       const taskStartedAt = performance.now();
       const step = <T>(label: string, fn: () => T): T => {
         const startedAt = performance.now();
@@ -2892,6 +2894,7 @@ function register(api: SimulationExtensionAPI): () => void {
     clearPublicWorksSettlements();
     clearLiveAnimalCatchAccumulators();
     clearFaunaPopulation();
+    invalidateLivestockBodyPolicyCache();
     clearViticultureAllocationShares();
     resetEffectiveCapacities(getWorldContext().pack.burgs);
     StrategicProcurement.clear();

@@ -18,7 +18,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getRuralHouseholdWealth } from "./householdWealth";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
-import { getPastureGrowth, HAY_WORK_DAYS_PER_TONNE_DM } from "./livestockFeedPolicy";
+import { getEffectiveHayWorkDaysPerTonneDm, getPastureGrowth } from "./livestockFeedPolicy";
 import { livestockFeedPeriod } from "./livestockFeedState";
 import type { Market } from "./marketTypes";
 import { getModifiers } from "./production-utils";
@@ -105,11 +105,15 @@ export function settleWinterSlaughter(): void {
       };
       accounts.set(market.i, account);
     }
+    const stateId = world.pack.cells.state?.[cell] ?? 0;
     const demand = calculateHusbandryDemand(world, cell);
     const hay = feed[cell];
     // Routine care and the actual haymaking work retain priority over meat processing.
     const labor = getHusbandryLaborBudget(cell, month, demand);
-    const hayDays = hay?.harvestPeriod === period ? (hay.harvestedKg / 1000) * HAY_WORK_DAYS_PER_TONNE_DM : 0;
+    const hayDays =
+      hay?.harvestPeriod === period
+        ? (hay.harvestedKg / 1000) * getEffectiveHayWorkDaysPerTonneDm(stateId, market?.i)
+        : 0;
     const residue = getCropResidueState()?.cells[cell];
     const residueDays = residue?.samples.find(sample => sample.period === period)?.workDays ?? 0;
     const availableDays = Math.max(0, labor.reservedDays - labor.careDays - hayDays - residueDays);
@@ -130,6 +134,8 @@ export function settleWinterSlaughter(): void {
         : [];
     const sample = settleWinterSlaughterCell(state, {
       cellId: cell,
+      stateId,
+      marketId: market?.i,
       period,
       people,
       herds: localHerds,

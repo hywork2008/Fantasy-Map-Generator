@@ -4,7 +4,15 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/
 import { LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN, LIVESTOCK_TIER_PROFILES } from "../../../utils/livestockHusbandryPolicy";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setCultivatedArea,
+  setFloweringForageArea,
+  setMarketCellColumn,
+  setMarkets
+} from "../economyContext";
+import { getArableForageAreas } from "./husbandry";
 import {
   getEffectiveCandleKgPerPerson,
   getEffectiveFootwearPairsPerPerson,
@@ -16,6 +24,7 @@ import {
 } from "./livestockBodyPolicy";
 import { calculateLivestockHayPlan } from "./livestockFeedPolicy";
 import type { Market } from "./marketTypes";
+import { createWinterSlaughterState, settleWinterSlaughterCell } from "./winterSlaughter";
 
 const simulation = {
   currentYear: 1300,
@@ -149,5 +158,82 @@ describe("livestockBodyPolicy", () => {
     // Lean-season hay gap drops by the full 300 kg without drying loss.
     expect(withRoots.seasonalGapKg).toBeCloseTo(withoutRoots.seasonalGapKg - 300, 6);
     expect(withRoots.rawHarvestKg).toBeLessThan(withoutRoots.rawHarvestKg);
+  });
+
+  it("flushes cached progress immediately when a new map replaces the economy slice under identical settings", () => {
+    setStateLivestockProgressForTests(1, 1.5);
+    expect(getEffectiveLivestockProgress(1, 1)).toBeCloseTo(1.5, 6);
+
+    // Simulate loading a fresh map with the same MarketSettings and historicalPeriod.
+    simulation.extensions = { economy: {} };
+    expect(getEffectiveLivestockProgress(1, 1)).toBe(0);
+    expect(getLivestockBodyProfile("Cattle", 1, 1).liveWeightKg).toBeCloseTo(177, 6);
+  });
+
+  it("conserves cropland across sown grain, clover ley, winter roots and bare fallow under four-course rotation", () => {
+    worldContext.pack.cells = {
+      i: [0],
+      h: [25],
+      pop: [1],
+      state: Uint16Array.from([1])
+    } as unknown as PackedGraph["cells"];
+    setMarketCellColumn(Uint16Array.from([1]));
+    setCultivatedArea(Float32Array.from([100]));
+    setFloweringForageArea(Float32Array.from([25]));
+    setTechnologyProgressForTests([
+      { technologyId: "fourCourseRotation", scope: "state", ownerId: 1, stage: "diffused", diffusion: 1 }
+    ]);
+
+    // Diffused four-course raises sown share to 0.77, leaving 23 ha non-sown for ley + root + bare fallow.
+    const rotated = getArableForageAreas(worldContext, 0);
+    expect(rotated.bareFallowHa).toBeCloseTo(0, 6);
+    expect(rotated.leyHa + rotated.rootHa + rotated.bareFallowHa).toBeCloseTo(23, 6);
+    expect(rotated.leyHa / rotated.rootHa).toBeCloseTo(2, 6);
+
+    // Adding full nitrogen fertilizer raises sown share to 0.92, leaving 8 ha non-sown.
+    setMarkets([{ i: 1, centerBurgId: 1, color: "#000", goods: {}, nitrogenFertilizerStock: 1 } as Market]);
+    const fertilized = getArableForageAreas(worldContext, 0);
+    expect(fertilized.bareFallowHa).toBeCloseTo(0, 6);
+    expect(fertilized.leyHa + fertilized.rootHa + fertilized.bareFallowHa).toBeCloseTo(8, 6);
+  });
+
+  it("uses state-specific livestock progress in settleWinterSlaughterCell", () => {
+    setStateLivestockProgressForTests(1, 1);
+    const temperaturesC = [0, 1, 4, 8, 13, 17, 19, 18, 14, 9, 4, 1];
+    const baseInput = {
+      cellId: 0,
+      period: 10,
+      people: 400,
+      herds: { Cattle: { young: 0, breeding: 10, old: 2 } },
+      allowedSpecies: ["Cattle"],
+      temperaturesC,
+      forageKg: [0, 0, 0],
+      hayKg: 0,
+      workDays: 100,
+      handlingKg: 10000,
+      storageKg: 10000,
+      saltKg: 1000,
+      woodKg: 1000,
+      saltPricePerKg: 0.1,
+      woodPricePerKg: 0.1,
+      cashBudget: 1000
+    };
+
+    const tier0Sample = settleWinterSlaughterCell(createWinterSlaughterState(), {
+      ...baseInput,
+      herds: { Cattle: { young: 0, breeding: 10, old: 2 } },
+      stateId: 0
+    });
+    const tier1Sample = settleWinterSlaughterCell(createWinterSlaughterState(), {
+      ...baseInput,
+      herds: { Cattle: { young: 0, breeding: 10, old: 2 } },
+      stateId: 1,
+      marketId: 1
+    });
+
+    expect(tier0Sample).not.toBeNull();
+    expect(tier1Sample).not.toBeNull();
+    expect(tier1Sample!.feedNeedBeforeKg).toBeGreaterThan(tier0Sample!.feedNeedBeforeKg * 1.4);
+    expect(tier1Sample!.carcassKg).toBeGreaterThan(tier0Sample!.carcassKg * 1.4);
   });
 });

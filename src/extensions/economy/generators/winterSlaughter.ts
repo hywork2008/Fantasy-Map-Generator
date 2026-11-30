@@ -9,6 +9,7 @@ import {
   WINTER_SLAUGHTER_POLICY,
   type WinterPreservationMethod
 } from "./winterSlaughterPolicy";
+import { SHEEP_ANNUAL_WOOL_KG } from "./woolProductionPolicy";
 
 function resolveWinterCarcassProfile(species: string, stateId = 0, marketId?: number): CarcassProfile | undefined {
   const base = EXPERIMENTAL_CARCASS_PROFILES[species];
@@ -23,8 +24,6 @@ function resolveWinterCarcassProfile(species: string, stateId = 0, marketId?: nu
     otherCarcassKgPerHead: Math.max(0, body.carcassKg - body.leanMeatKg - body.edibleFatKg)
   };
 }
-
-import { SHEEP_ANNUAL_WOOL_KG } from "./woolProductionPolicy";
 
 export interface WinterMeatStock {
   id: string;
@@ -123,6 +122,8 @@ export interface WinterSlaughterState extends SlaughterTransactionState {
 
 export interface WinterSlaughterInput {
   cellId: number;
+  stateId?: number;
+  marketId?: number;
   period: number;
   people: number;
   herds: Record<string, FaunaCohorts>;
@@ -289,7 +290,7 @@ export function settleWinterSlaughterCell(
     sourceOpeningCohorts: structuredClone(input.herds),
     sourceClosingCohorts: {},
     foregoneAnnualWoolPotentialKg: 0,
-    feedNeedBeforeKg: feedNeed(input.herds),
+    feedNeedBeforeKg: feedNeed(input.herds, input.stateId, input.marketId),
     feedNeedAfterKg: 0,
     forecastUnmetBeforeKg: 0,
     forecastUnmetAfterKg: 0,
@@ -378,10 +379,10 @@ export function settleWinterSlaughterCell(
     for (const cohort of ["old", "young"] as const) {
       for (const species of ["Pig", "Cattle", "Sheep"]) {
         const herd = input.herds[species];
-        const adult = resolveWinterCarcassProfile(species);
+        const adult = resolveWinterCarcassProfile(species, input.stateId, input.marketId);
         if (!herd || !adult || !input.allowedSpecies.includes(species)) continue;
         const gap = forecastWinterFeedGap(monthlyNeed, input.forageKg, input.hayKg, input.cropResidues);
-        const perHeadFeed = (getAnnualFeedDmKgPerHead()[species] ?? 0) / 12;
+        const perHeadFeed = (getAnnualFeedDmKgPerHead(input.stateId, input.marketId)[species] ?? 0) / 12;
         // Pig season is an authored mast-finish scenario, NOT a saving of the grazing ledger.
         if (species !== "Pig" && !(gap > 0)) continue;
         const factor = cohort === "young" ? p.youngYieldFactor : 1;
@@ -530,7 +531,7 @@ export function settleWinterSlaughterCell(
         }
       }
     }
-  sample.feedNeedAfterKg = feedNeed(input.herds);
+  sample.feedNeedAfterKg = feedNeed(input.herds, input.stateId, input.marketId);
   sample.sourceClosingCohorts = structuredClone(input.herds);
   sample.forecastUnmetAfterKg = forecastWinterFeedGap(
     sample.feedNeedAfterKg,

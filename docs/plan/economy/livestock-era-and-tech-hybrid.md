@@ -288,31 +288,41 @@ candleKg      = settings.candleKgPerPerson * (eraDemand.candleKgPerPerson / base
 
 ### 6.2 耕地内輪作飼料（`floweringForageArea` の直接接続と冬根菜の分離）
 
-[agriculturalLandUse.ts](../../../src/extensions/economy/generators/agriculturalLandUse.ts) は既に `fourCourseRotation` に応じた耕地内飼料コース面積 `floweringForageArea[cellId]`（`= currentArea * FOUR_COURSE_CLOVER_LEY_SHARE (0.25) * fourCourseRotation * cloverSuitability`）を算出・保持している。[husbandry.ts](../../../src/extensions/economy/generators/husbandry.ts) の休閑放牧計算をこれに直接接続し、裸地休閑との二重計上や牧草上限による頭打ちを解消する。
+[agriculturalLandUse.ts](../../../src/extensions/economy/generators/agriculturalLandUse.ts) は既に `fourCourseRotation` と窒素肥料に応じた実効作付割合 `calculateEffectiveSownShareFromFactors(fourCourse, nitrogen)`（最大 `0.92`、四輪作単体で `0.67 → 0.77`）および耕地内クローバー区画面積 `floweringForageArea[cellId]`（`= currentArea * FOUR_COURSE_CLOVER_LEY_SHARE (0.25) * fourCourseRotation * cloverSuitability`）を算出している。[husbandry.ts](../../../src/extensions/economy/generators/husbandry.ts) は農地モデルと同一の `effectiveSownShare` を共有し、非作付耕地 `nonSownHa = cultivatedHa * (1 - effectiveSownShare)` の内枠にクローバー・冬根菜・裸地休閑を収めることで、穀物作付と飼料コースの耕地二重計上（合計 > 100%）を防ぐ。
 
-1. **裸地休閑放牧（従来どおり、乾燥地・寒冷地は自然牧草以下でクランプ）**:
+1. **耕地内面積の配分（`getArableForageAreas`）**:
    ```ts
-   const cultivatedHa = getCellCultivatedHectares(world, cellId);
-   const leyHa = Math.min(cultivatedHa, getFloweringForageArea()[cellId] ?? 0);
-   const bareFallowHa = Math.max(0, cultivatedHa * (1 - DEFAULT_ANNUAL_SOWN_SHARE) - leyHa);
+   const effectiveSownShare = calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
+   const nonSownHa = Math.max(0, cultivatedHa * (1 - effectiveSownShare));
+   const rawLeyHa = Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
+   const rawRootHa = rawLeyHa * (FOUR_COURSE_ROOT_AREA_SHARE / FOUR_COURSE_CLOVER_LEY_SHARE);
+   const requested = rawLeyHa + rawRootHa;
+   const scale = requested > nonSownHa && requested > 0 ? nonSownHa / requested : 1;
+   const leyHa = rawLeyHa * scale;
+   const rootHa = rawRootHa * scale;
+   const bareFallowHa = Math.max(0, nonSownHa - leyHa - rootHa);
+   ```
+   - `fourCourse = 0, nitrogen = 0`（Tier 0・四輪作未導入）では `effectiveSownShare = 0.67`・`leyHa = rootHa = 0`・`bareFallowHa = 0.33 * cultivatedHa` となり、既存計算とビットレベルで一致する。
+   - `fourCourse = 1`（diffused）では `effectiveSownShare = 0.77`・`nonSownHa = 0.23 * cultivatedHa` となり、クローバーと冬根菜は `2:1` 比率のまま非作付枠 `23%` 内に収まり、穀物＋クローバー＋冬根菜＋裸地休閑の合計が常に厳密に `100%` を保つ。
+2. **裸地休閑放牧（従来どおり、乾燥地・寒冷地は自然牧草以下でクランプ）**:
+   ```ts
    const bareFallowDmKg = bareFallowHa * Math.min(FALLOW_GRAZING_DM_KG_PER_HA, pastureKgPerHa);
    ```
-   - `leyHa = 0`（Tier 0・四輪作未導入）では既存の `getGrazedFallowPastureEquivalentHectares` とビットレベルで一致する。
-2. **クローバー牧草コース（夏季放牧・採草向け、`floweringForageArea` の 100%）**:
-   - ノーフォーク四輪作ではクローバーと冬根菜（蕪）はそれぞれ独立した作付区画である。そのため [agriculturalLandUse.ts](../../../src/extensions/economy/generators/agriculturalLandUse.ts) が算出した `floweringForageArea[cellId]`（最大で耕地の 25%）を分割せず、全量を夏季クローバー牧草コースとして計上する。栽培牧草は自然粗放牧草を上回る収量を持つため、`Math.min(..., pastureKgPerHa)` で頭打ちにせず気温成長係数 `climateFactor = Math.min(1, degreeMonths / PASTURE_FULL_GROWTH_DEGREE_MONTHS)` でスケールする：
+3. **クローバー牧草コース（夏季放牧・採草向け）**:
+   - 栽培牧草は自然粗放牧草を上回る収量を持つため、`Math.min(..., pastureKgPerHa)` で頭打ちにせず気温成長係数 `climateFactor = getBasePastureGrowth(world, cellId).annualKgPerHa / PASTURE_ANNUAL_DM_KG_PER_HECTARE` でスケールする：
      ```ts
      const cloverDmKg = leyHa * CLOVER_LEY_DM_KG_PER_HA * climateFactor;
      ```
      （`CLOVER_LEY_DM_KG_PER_HA = 2400` kg DM/ha、モデル仮値）。
    - `getGrazedFallowPastureEquivalentHectares` は `(bareFallowDmKg + cloverDmKg) / pastureKgPerHa` を返す。
-3. **冬季根菜飼料コース（蕪・ビート等、クローバーとは別の作付区画）**:
-   - 牧草の月別配分を人工的に平準化するのではなく、四輪作導入に伴う **耕地内の独立した冬根菜コース**（`rootHa = cultivatedHa * FOUR_COURSE_ROOT_AREA_SHARE * fourCourseRotation * cloverSuitability`、`FOUR_COURSE_ROOT_AREA_SHARE = 0.125`［農地モデルの `FOUR_COURSE_FALLOW_REDUCTION_MAX = 0.10` と同規模帯のモデル仮値］、または `leyHa * 0.5`）から得られる追加の冬飼料（`arableWinterFodderKg`）として分離計算する：
+4. **冬季根菜飼料コース（蕪・ビート等）**:
+   - 牧草の月別配分を人工的に平準化するのではなく、四輪作導入に伴う **耕地内の独立した冬根菜コース**（`rootHa`）から得られる追加の冬飼料（`arableWinterFodderKg`）として分離計算する：
      ```ts
      const arableWinterFodderKg = rootHa * TURNIP_WINTER_DM_KG_PER_HA * climateFactor;
      ```
      （`TURNIP_WINTER_DM_KG_PER_HA = 3200` kg DM/ha、モデル仮値）。
    - `calculateLivestockHayPlan` および月次給餌（`livestockFeed.ts`）において、`arableWinterFodderKg` は **草の成長量が月次必要量を下回る月（冬ギャップ月）の不足量へ比例配分して直接充当** する（干草の乾燥ロス 15%・貯蔵ロスを経由せず、まず冬根菜で冬ギャップを埋め、残りのギャップだけを夏草の干草で補う）。
-   - これにより、`floweringForageArea` を削って面積を過小評価する問題や、牧草収量倍率（牧草地側）と輪作冬根菜（耕地側）の二重計上を避けつつ、物理的に素直な冬飼料ボトルネック解消を実現できる。
+   - これにより、耕地の二重計上や牧草収量倍率（牧草地側）との重複を避けつつ、物理的に素直な冬飼料ボトルネック解消を実現できる。
 
 ### 6.3 高密度草地での干草刈り労働効率
 
@@ -374,12 +384,13 @@ $$\text{effectiveHayWorkDaysPerTonneDm} = \text{HAY\_WORK\_DAYS\_PER\_TONNE\_DM}
 
 ## 8. キャッシュと性能設計
 
-1. **国家・市場別キャッシュ無効化キー**:
-   - `livestockBodyPolicy.ts` は `{ settingsRef, historicalPeriod, progressEpoch }` を世代キーとし、設定変更・年次畜産進捗更新・施肥ストック年次更新・ロード/リセット時に `Map<string, ResolvedLivestockPolicy>` をクリアする。
-   - 月次ホットパスでは O(1) の Map 参照のみとなり、性能劣化を防止する。
+1. **国家・市場別キャッシュ無効化とゼロ文字列割当設計**:
+   - `livestockBodyPolicy.ts` は `{ settingsRef, historicalPeriod, policyEpoch, economySliceRef }` の参照・整数比較で鮮度を判定し、変更時に単調増加整数 `cacheVersion`（`getLivestockPolicyVersion()`）をインクリメントして `Map<number, ...>` をクリアする。
+   - 同一設定・同一時代で別地図を読み込んだ際も `economySliceRef` の切り替わりと `simulation.ts` の地図リセット・unregister・`economy.initialization` での明示的 `invalidateLivestockBodyPolicyCache()` 呼び出しの両面で即時無効化される。
+   - 国家×市場キャッシュおよび `getAnnualFeedDmKgPerHead` のキーは文字列テンプレートではなく整数複合キー `stateId * 65536 + (marketId ?? 0)` を用い、市場の施肥ストック参照も `marketByIdCache` による O(1) 参照とする。
 2. **`getLivestockHayPlan` / `getSharedSheep` のキャッシュ**:
    - `getLivestockHayPlan` のメモ化キーに `arableWinterFodderKg` を追加する。
-   - `getSharedSheep`（`husbandry.ts`）のキャッシュキーに `getLivestockPolicyCacheKey()` を含める。
+   - `getSharedSheep`（`husbandry.ts`）のキャッシュキーに整数 `getLivestockPolicyVersion()` を含める。
 3. **セーブデータ互換性**:
    - 経済スライスに追加する `livestockProgressByState?: Record<number, number>` はオプショナルフィールドとする。旧セーブ読み込み時に未定義であれば `Math.min(2, resolvedFloorTier)` で遅延初期化されるため、既存 `.fmg` ファイルと完全互換。
 
@@ -435,8 +446,9 @@ $$\text{effectiveHayWorkDaysPerTonneDm} = \text{HAY\_WORK\_DAYS\_PER\_TONNE\_DM}
    - Phase 1 では 1300 年チーズ需給校正（[dairy-demand.md](../dairy-demand.md)）への波及を抑えるため乳量は現行固定（牛 500 L / 山羊 150 L / 羊 75 L）、馬の牽引力も現行固定とする。近世・近代での乳量増産・重輓馬の牽引効率向上は Phase 1 検証後の独立タスクとして切り分ける。
 3. **1300 年での可食肉減少（−30〜35%）の波及**:
    - 現行の `herdDiet.ts` と `slaughter.ts` は 18 世紀スコットランド基準の可食肉を 1300 年地図でも使っていたため、Tier 0 統一で肉供給は約 0.67 倍になる。25 か月計測で湿潤地域の `herdDietShare` や町の肉購入・家計籠（肉魚区分）への影響を確認し、必要であれば `URBAN_MEAT_KG_PER_PERSON_YEAR` や屠畜率（`HERD_MEAT_OFFTAKE.share`）との整合を点検する。
-4. **豚の時代別可食肉量および飼料調整定数の史料裏付け**:
+4. **豚の時代別可食肉量・飼料調整定数および蕪の中耕労働（未接続）**:
    - Tier 1〜3 の豚可食肉（`25 / 35 / 48 kg`）および §6 の飼料・労働調整値（`pastureYieldMultiplier`, `CLOVER_LEY_DM_KG_PER_HA`, `TURNIP_WINTER_DM_KG_PER_HA`, `LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN`, 干草労働の面積/質量 50:50 比率）はいずれもモデル仮値であり、必要に応じて史料確認・Simulation settings 化を検討する。
+   - 蕪（冬根菜コース）の中耕・収穫労働は Phase 1 では**未接続**（追加労働ゼロ・無償供給扱い）。史実の蕪中耕は労働集約的であるため、四輪作時代の農村労働バランスを精密化する際に `agriculturalLandUse.ts` の `FOUR_COURSE_LABOR_SAVINGS_MAX` とあわせて再検討する。
 5. **Phase 2（下流ボトルネック解消・史料用途追加）との接続**:
    - Phase 1 で獣脂の供給過大（+43%）を解消した後の残余剰・未充足状況を確認したうえで、[goods-balance-and-byproduct-audit.md](goods-balance-and-byproduct-audit.md) §5 Phase 2（農村の自家製ディップ蝋燭、町の資金制約による靴・革の品・蝋燭の未充足解消、造船グリージング・縮絨石鹸・役牛/水車潤滑・農耕牛馬具・鞴）へ進む。
 
@@ -481,15 +493,18 @@ Step 3（体重・歩留まりの一本化）に入る前に、`fourCourseRotati
 | **獣脂 加工消費 / 腐敗廃棄 (`lost`)** | `44.4k → 41.9k` / **`37.3k → 17.0k` (−54.4%)** | `35.4k → 33.9k` / **`59.8k → 30.7k` (−48.7%)** |
 | **獣脂 市場在庫 (m24) / 価格比 (`P/V`)** | `76.8k → 54.0k` / **`0.32 → 0.485`** | `86.2k → 61.0k` / **`0.28 → 0.390`** |
 | 皮革供給 / 腐敗 / 価格比 (`P/V`) | `1,059k → 1,059k` / `168k → 182k` / `0.75 → 0.69` | `1,081k → 1,081k` / `244k → 258k` / `0.63 → 0.56` |
-| 肉供給 | `470.6k → 328.2k` (−30.3%) | `479.4k → 333.7k` (−30.4%) |
+| 肉供給 / 肉価格比 (`P/V`) | `470.6k → 328.2k` (−30.3%) / `1.000 → 1.000` | `479.4k → 333.7k` (−30.4%) / `1.000 → 1.000` |
+| 都市の肉購入額（購入充足率 / 販売比率） | `124.9k → 124.5k` (`96.7% → 96.4%` / `10.6% → 15.2%`) | `115.6k → 115.5k` (`99.5% → 99.4%` / `9.6% → 13.8%`) |
+| 都市主食充足率 (`urbanFood`, 2 年目) | `98.42% → 98.35%` | `99.09% → 99.06%` |
+| `herdDietShare`（2201: 全セル平均 / 正値平均 / p50） | `0.0600 → 0.0599` / `0.1102 → 0.1101` / `0.0919 → 0.0919` | （2203 セーブ基準: `0.0590 / 0.1104 / 0.0919`） |
 | チーズ供給 / 価格比 (`P/V`) | `76.3k → 76.3k` (+0.0%) / `1.06 → 1.05` | `77.2k → 77.2k` (−0.0%) / `1.11 → 1.12` |
 | 商品付加価値 (`goodsVA`) | `409.3k → 376.9k` (−7.91%) | `402.0k → 368.0k` (−8.46%) |
 
 - **評価**:
   1. 1300 年基準の家畜頭数・牧草・冬飼料・羊毛・チーズ・主食は 0% 差で完全に維持された。
-  2. 獣脂の市場供給（`84.9k / 86.1k`）は既存需要（`79.8k / 80.8k`）とほぼ均衡（供給 ≒ 需要 × 1.06）し、腐敗廃棄は両地図で約半減（−49〜−54%）、価格比も `0.30 → 0.485` / `0.27 → 0.390` へ大きく回復した。
-  3. 依然として価格比が `0.6` に届かず 17k〜31k 樽の腐敗が残る原因は供給側ではなく、`Tallow Candles` の生産が需要の 32〜41%（`31.0k / 75.5k`, `24.7k / 77.0k`）で資金制約により止まっている下流ボトルネックにある。これは予定どおり Phase 2（農村の自家製ディップ蝋燭および下流資金制約の解消）で対処する。
-  4. 可食肉供給は −30.3〜−30.4% となったが、主食供給・人口・冬飼料への悪化は見られなかった。
+  2. 獣脂の市場供給（`84.9k / 86.1k`）は既存需要（`79.8k / 80.8k`）とほぼ均衡（供給 ≒ 需要 × 1.06）し、腐敗廃棄は両地図で約半減（−49〜−54%）、価格比も `0.32 → 0.485` / `0.28 → 0.390` へ**改善（ただし監査目標帯 `0.6〜1.0` は未達）**した。
+  3. 依然として価格比が目標帯 `0.6` に届かず 17k〜31k 樽の腐敗が残る原因は供給側ではなく、`Tallow Candles` の生産が需要の 32〜41%（`31.0k / 75.5k`, `24.7k / 77.0k`）で資金制約により止まっている下流ボトルネックにある。これは予定どおり Phase 2（農村の自家製ディップ蝋燭および下流資金制約の解消）で対処する。
+  4. 可食肉供給は −30.3〜−30.4% となったが、総供給は都市の年間肉需要（2201: `25.8M kg`, 2203: `23.2M kg`）を依然大きく上回っているため、**都市の肉購入充足率は `96.7% → 96.4%` / `99.5% → 99.4%` とほぼ不変**であり、減少分は農村の自家消費余剰（販売比率 `10.6% → 15.2%` / `9.6% → 13.8%`）が吸収した。肉価格比（在庫を持たず物価水準連動のため `1.000` 固定）、都市主食充足率（`98.4%` / `99.1%`）、および乳カロリーが支配的な `herdDietShare`（`0.0600 → 0.0599`）にも悪化は生じなかった。
 
 ### 11.3 Step 4 検証（近世基準 `england_1600` / Tier 1、`world-2201`、2026-12-01）
 
@@ -497,17 +512,41 @@ Step 3（体重・歩留まりの一本化）に入る前に、`fourCourseRotati
 
 | 指標（24 か月目 / 2 年目計） | 2201 Tier 0 → `england_1600` (Tier 1) | 備考 |
 | --- | ---: | --- |
-| 牛 / 羊 / 馬（百万頭） | `4.18 → 3.75` (−10.2%) / `23.21 → 20.80` (−10.4%) / `1.23 → 1.11` (−10.3%) | `sheepPerRuralPerson` 2.8→2.5 (−10.7%) と四輪作未導入セーブによる差。頭数崩壊なし |
+| 牛 / 羊 / 馬（百万頭） | `4.18 → 3.75` (−10.2%) / `23.21 → 20.80` (−10.4%) / `1.23 → 1.11` (−10.3%) | 下記注記（冬セーブへの即時段差適用による初冬一回限りの lean cull） |
 | 牧草地 (`pastureKeptHa`) / 牧夫 (`herdersAssigned`) | `11.54M → 11.33M` (−1.8%) / `366k → 361k` (−1.5%) | 牧草倍率 1.45× と干草労働効率補正により土地・労働破綻なし |
-| 冬飼料充足率 / 不足セル数 | `1.000 / 2` → **`1.000 / 0`** | 全セル充足 |
+| 冬飼料充足率 / 不足セル数 | `1.000 / 2` → **`1.000 / 0`** | 2 年目は全セル充足 |
 | 羊毛供給 / 輸出 / 価格比 (`P/V`) | `7,183 → 7,561` (+5.3%) / `4,105 → 4,693` (+14.3%) / `0.63 → 0.65` | 羊 −10.4% でも 0.85 kg/頭により増産 |
-| 肉供給 | `328.2k → 346.9k` (+5.7%) | 大型化により頭数減を上回る増産 |
+| 肉供給 / 都市肉購入額 | `328.2k → 346.9k` (+5.7%) / `124.5k → 112.0k` | 大型化により頭数減を上回る増産 |
 | 獣脂供給 / 加工消費 / 需要 / 価格比 | `84.9k → 118.8k` (+40.0%) / `41.9k → 52.9k` / `79.8k → 155.3k` / `0.49 → 0.44` | 蝋燭需要 2 倍に連動（加工は下流資金制約で 28%） |
 | 皮革供給 / 需要 / 価格比 (`P/V`) | `1,059k → 728k` (−31.3%) / `1,141k → 2,274k` / `0.69 → 1.75` | 靴需要 2 倍化・牛皮 1 頭 1 枚維持により [leather-uses.md](../leather-uses.md) §4.4 どおり逼迫 |
-| チーズ供給 / 価格比 (`P/V`) | `76.3k → 65.6k` (−14.0%) / `1.05 → 1.17` | 乳量固定・牛 −10.2% の影響は緩やか（§10-2 で将来対応） |
+| チーズ供給 / 価格比 (`P/V`) | `76.3k → 65.6k` (−14.0%) / `1.05 → 1.17` | 乳量固定・初冬 cull 後の回復途上の影響（§10-2 で将来対応） |
 | 主食供給 (`staple25`) / `goodsVA` | `240.7k → 239.8k` (−0.38%) / `376.9k → 388.3k` (+3.01%) | 安定稼働 |
 
+- **牛・馬・豚まで約 −10% となった原因の確認（6 か月診断プローブ）**:
+  - 牛・馬の目標頭数自体は Tier 0 と完全一致（牛 `4.926M`・馬 `1.443M`、羊のみ `sheepPerRuralPerson` 2.8→2.5 で `25.33M → 23.45M`）。
+  - 減少の真因は、`world-2201.fmg` が冬に保存された Tier 0 セーブ（干草在庫約 2.6B kg）であるところに、0 か月目で設定を即座に Tier 1（体重 +40〜47%）へ切り替えたため、最初の夏収穫（6 か月目、Tier 1 干草 `4.37B kg`）より前の 2〜3 か月目に干草在庫が枯渇し、694 セルで一回限りの lean cull（牛・馬・羊・豚の一斉間引き）が発火したことである。
+  - 6 か月目の Tier 1 干草収穫以降は不足セル 0・lean cull 0 となり、m12 → m24 にかけて牛 `3.55M → 3.75M`・馬 `1.06M → 1.11M`・羊 `19.38M → 20.80M`・豚 `1.08M → 1.19M` といずれも目標頭数へ向かって回復している（この初冬段差ショックこそが、プレイ中の技術進行に年上限 `+0.04` を設けた理由である）。
 - 全量出力（Git 管理外 `docs/analytics/raw/livestock-hybrid-20261201/`）の SHA-256:
   - `basket-2201-step4-tier0.json`: `2f96f39816d560fd91f72f383affa906346349a5e648266843991f58e4351b6c`
   - `basket-2203-step4-tier0.json`: `e841612c417c388aa3dc41cdb2bb56008ffab8e660462a5fdd8bd1852caba468`
   - `basket-2201-step4-england1600.json`: `0215f2816385ead5da3d20e0f3cbbe8ee2d5650c2ca7109c7482bc58726cce20`
+
+### 11.4 四輪作・世代交代平滑化・化学肥料・実行時間検証（レビュー対応、2026-12-01）
+
+§11.2〜§11.3 の 1300 年セーブでは `floweringForageArea = 0`・年次平滑化 = 0・化学肥料在庫 = 0 で未通過だった経路を直接検証するため、`world-2201.fmg` 上で 2 つの追加計測と単一プロセス実行時間ベンチマークを実施した。
+
+1. **四輪作普及＋世代交代平滑化プローブ（`probe-2201-fourcourse-smoothing.json`、25 か月）**:
+   - 全国家に `fourCourseRotation: diffused`（1.0）・`selectiveLivestockBreeding: adopted`（0.75）を設定し、Tier 0 から 25 か月進行。
+   - **世代交代レート上限の平滑化**: `effectiveProgress` が年次ティックごとに **`0.040 → 0.080 → 0.120`**（牛体重 `180.32 → 183.64 → 186.96 kg`、牧草倍率 `1.018 → 1.036 → 1.054`）と滑らかに進み、25 か月を通じて **`cullCells = 0`, `deathCells = 0`**（不足セルは 24/25 か月で `0`、m15 のみ `5`）で §11.3 のような初冬段差ショックは一切発生しなかった。
+   - **耕地二重計上の防止（`getArableForageAreas`）**: `totalCultivatedHa = 6.242M ha`・`totalFloweringHa = 265,848 ha`（正値 1,455 セル）に対し、`leyHa = 227,715 ha`・`rootHa = 113,858 ha`・`bareFallowHa = 1,094,093 ha` へ非作付枠内に収まり、全 4,919 セルで **`maxShareSum = 1.000000`, `overflowCells = 0`**。
+   - **冬根菜飼料の冬ギャップ充当**: 年間産出 `333.4M kg` に対し、25 か月累計 **`716.4M kg`** が冬季月のみへ直接給餌された（Dec–Jan `80〜86M kg/月`、Feb `65〜70M kg`、Mar `17M kg`、Apr–Sep `0.0M kg`）。
+2. **Tier 2→3 化学肥料実在庫プローブ（`probe-2201-tier2-chemfert.json`、13 か月）**:
+   - `livestockEraFloor: "improved"`（Tier 2）＋ `fourCourseRotation: diffused` に加え、奇数市場のみ `fertilizerStock = 0.6, nitrogenFertilizerStock = 0.4`、偶数市場を `0` に設定して 13 か月進行。
+   - **市場別 Tier 2→3 分岐**: 同一国家内でも偶数市場 `prog = 2.000`（牛 `380 kg`, 牧草 `2.100×`）・奇数市場 `prog = 2.500`（牛 `440 kg`, 牧草 `2.475×`）へ実在庫連動で正しく分岐。
+   - **窒素肥料＋四輪作での耕地保存**: 作付割合が `0.77`〜`0.83` へ上昇する条件でも `leyHa = 202,709 ha`・`rootHa = 101,354 ha`・`bareFallowHa = 842,140 ha` へ自動縮尺され、全セルで **`maxShareSum = 1.000000`, `overflowCells = 0`**。冬根菜給餌は 13 か月累計 `379.5M kg`、2 年目冬（m10〜m13）は `shortCells = 0`, `cullCells = 0`。
+3. **1 か月実行時間ベンチマーク（キャッシュ整数キー・`marketByIdCache` 最適化後、単一プロセス `world-2201.fmg`）**:
+   - `livestockEraScaling: "fixed"`（m2）: **`17,000 ms/月`**（m1 ウォームアップ `22,911 ms`）
+   - `livestockEraScaling: "hybrid"`（m3〜m4）: **`16,208 ms` / `16,998 ms/月`**（平均 `16,603 ms/月`、`fixed` とのオーバーヘッド差なし）
+- 全量出力（Git 管理外 `docs/analytics/raw/livestock-hybrid-20261201/`）の SHA-256:
+  - `probe-2201-fourcourse-smoothing.json`: `4500f03b27f8ea4d5f78d0f9761455723884dfe6a4e373a0d465f199ef65cba6`
+  - `probe-2201-tier2-chemfert.json`: `33b3f7882ed688c48ea454f9a69db1dda3180aacd638feb8423ede90769bcfc8`

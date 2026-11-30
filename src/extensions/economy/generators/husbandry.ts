@@ -31,7 +31,7 @@ import {
   FOUR_COURSE_ROOT_AREA_SHARE,
   TURNIP_WINTER_DM_KG_PER_HA
 } from "../../../utils/livestockHusbandryPolicy";
-import type { WorldContext } from "../../hostCore";
+import { getFourCourseRotationEffect, type WorldContext } from "../../hostCore";
 import {
   getCultivatedArea,
   getFloweringForageArea,
@@ -42,10 +42,12 @@ import {
   getMarketCellColumn,
   getOrCreateFaunaStockTable,
   getSimulationContext,
-  getWorldContext
+  getWorldContext,
+  isEconomyContextReady
 } from "../economyContext";
 import {
   calculateBurgBuiltAreaHectares,
+  calculateEffectiveSownShareFromFactors,
   calculatePhysicalAreaHectares,
   calculateTerrainWorkableShare,
   FOUR_COURSE_CLOVER_LEY_SHARE,
@@ -53,7 +55,7 @@ import {
 } from "./agriculturalLandUse";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
-import { getLivestockPolicyCacheKey } from "./livestockBodyPolicy";
+import { getLivestockPolicyVersion, getMarketNitrogenFertilizerStock } from "./livestockBodyPolicy";
 import {
   calculateWinterFeedShare,
   getAnnualFeedDmKgPerHead,
@@ -68,7 +70,6 @@ import {
   CAMELS_PER_RURAL_PERSON,
   CATTLE_FOLLOWERS_PER_DRAUGHT_OX,
   CLEARED_PASTURE_PER_CULTIVATED_HA,
-  DEFAULT_ANNUAL_SOWN_SHARE,
   DRAUGHT_HEADS_PER_CULTIVATED_HA,
   DRAUGHT_HEADS_PER_RURAL_PERSON_MAX,
   FALLOW_GRAZING_DM_KG_PER_HA,
@@ -380,7 +381,7 @@ function getSharedSheep(world: Readonly<WorldContext>, range: SheepTargetRangeMo
     world.pack.landUse?.revision ?? -1,
     getSimulationContext()?.tickCount ?? 0,
     getSheepPerRuralPerson(),
-    getLivestockPolicyCacheKey(),
+    getLivestockPolicyVersion(),
     world.populationRate
   ].join(":");
   const cultivated = world.pack.landUse ?? getCultivatedArea();
@@ -452,18 +453,44 @@ export function getPastureHectaresPerHead(world: Readonly<WorldContext>, cellId:
 }
 
 /**
+ * Partitions the non-sown portion of cultivated land (`1 - effectiveSownShare`) across clover ley,
+ * winter root course, and bare fallow without double-counting cropland already allocated to staple
+ * crops in agriculturalLandUse.ts (docs/plan/economy/livestock-era-and-tech-hybrid.md §6.2).
+ */
+export function getArableForageAreas(
+  world: Readonly<WorldContext>,
+  cellId: number
+): { bareFallowHa: number; leyHa: number; rootHa: number } {
+  const cultivatedHa = getCellCultivatedHectares(world, cellId);
+  if (!(cultivatedHa > 0)) return { bareFallowHa: 0, leyHa: 0, rootHa: 0 };
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = isEconomyContextReady() ? getMarketCellColumn()[cellId] : undefined;
+  const fourCourse = stateId > 0 ? getFourCourseRotationEffect(stateId) : 0;
+  const nitrogen = getMarketNitrogenFertilizerStock(marketId);
+  const effectiveSownShare = calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
+  const nonSownHa = Math.max(0, cultivatedHa * (1 - effectiveSownShare));
+  if (getMarketSettings().livestockEraScaling === "fixed") {
+    return { bareFallowHa: nonSownHa, leyHa: 0, rootHa: 0 };
+  }
+  const rawLeyHa = Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
+  const rawRootHa = rawLeyHa * (FOUR_COURSE_ROOT_AREA_SHARE / FOUR_COURSE_CLOVER_LEY_SHARE);
+  const requestedFodderHa = rawLeyHa + rawRootHa;
+  const scale = requestedFodderHa > nonSownHa && requestedFodderHa > 0 ? nonSownHa / requestedFodderHa : 1;
+  const leyHa = rawLeyHa * scale;
+  const rootHa = rawRootHa * scale;
+  const bareFallowHa = Math.max(0, nonSownHa - leyHa - rootHa);
+  return { bareFallowHa, leyHa, rootHa };
+}
+
+/**
  * Arable winter root fodder (turnips) produced by the separate root course of four-course rotation
- * (docs/plan/economy/livestock-era-and-tech-hybrid.md §6.2). Derived from agriculturalLandUse's
- * floweringForageArea (up to 25% clover ley) so climate suitability stays aligned without splitting
- * the clover course; 0 without four-course rotation or under fixed scaling.
+ * (docs/plan/economy/livestock-era-and-tech-hybrid.md §6.2). Bounded together with the clover ley by
+ * the non-sown cropland share so staple crops, ley, roots and bare fallow never exceed 100%.
  */
 export function getArableWinterFodderKg(world: Readonly<WorldContext>, cellId: number): number {
-  if (getMarketSettings().livestockEraScaling === "fixed") return 0;
-  const cultivatedHa = getCellCultivatedHectares(world, cellId);
-  const leyHa = Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
-  if (!(leyHa > 0)) return 0;
+  const { rootHa } = getArableForageAreas(world, cellId);
+  if (!(rootHa > 0)) return 0;
   const climateFactor = getBasePastureGrowth(world, cellId).annualKgPerHa / PASTURE_ANNUAL_DM_KG_PER_HECTARE;
-  const rootHa = leyHa * (FOUR_COURSE_ROOT_AREA_SHARE / FOUR_COURSE_CLOVER_LEY_SHARE);
   return rootHa * TURNIP_WINTER_DM_KG_PER_HA * climateFactor;
 }
 
@@ -475,12 +502,7 @@ export function getArableWinterFodderKg(world: Readonly<WorldContext>, cellId: n
 export function getGrazedFallowPastureEquivalentHectares(world: Readonly<WorldContext>, cellId: number): number {
   const pastureKgPerHa = getPastureGrowth(world, cellId).annualKgPerHa;
   if (!(pastureKgPerHa > 0)) return 0;
-  const cultivatedHa = getCellCultivatedHectares(world, cellId);
-  const leyHa =
-    getMarketSettings().livestockEraScaling === "fixed"
-      ? 0
-      : Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
-  const bareFallowHa = Math.max(0, cultivatedHa * (1 - DEFAULT_ANNUAL_SOWN_SHARE) - leyHa);
+  const { bareFallowHa, leyHa } = getArableForageAreas(world, cellId);
   const bareFallowDmKg = bareFallowHa * Math.min(FALLOW_GRAZING_DM_KG_PER_HA, pastureKgPerHa);
   if (!(leyHa > 0)) return bareFallowDmKg / pastureKgPerHa;
   const climateFactor = getBasePastureGrowth(world, cellId).annualKgPerHa / PASTURE_ANNUAL_DM_KG_PER_HECTARE;

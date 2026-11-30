@@ -7,7 +7,7 @@ import {
   getLivestockBodyProfile,
   getLivestockHayWorkDaysMultiplier,
   getLivestockPastureYieldMultiplier,
-  getLivestockPolicyCacheKey
+  getLivestockPolicyVersion
 } from "./livestockBodyPolicy";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 
@@ -186,8 +186,8 @@ export function getLivestockHayPlan(
   return plan;
 }
 
-let feedCacheKey = "";
-const feedPerHeadByOwner = new Map<string, Readonly<Record<string, number>>>();
+let feedCacheVersion = -1;
+const feedPerHeadByOwner = new Map<number, Readonly<Record<string, number>>>();
 
 /**
  * A year's dry-matter feed per head: effective live weight x daily grazing intake share x 365
@@ -195,15 +195,15 @@ const feedPerHeadByOwner = new Map<string, Readonly<Record<string, number>>>();
  * Calling without stateId uses the world's starting era floor (or fixed baseline settings).
  */
 export function getAnnualFeedDmKgPerHead(stateId = 0, marketId?: number): Readonly<Record<string, number>> {
-  const settings: MarketSettings = getMarketSettings();
-  const key = getLivestockPolicyCacheKey();
-  if (key !== feedCacheKey) {
-    feedCacheKey = key;
+  const version = getLivestockPolicyVersion();
+  if (version !== feedCacheVersion) {
+    feedCacheVersion = version;
     feedPerHeadByOwner.clear();
   }
-  const ownerKey = `${stateId}:${marketId ?? 0}`;
+  const ownerKey = stateId * 65536 + (marketId ?? 0);
   const cached = feedPerHeadByOwner.get(ownerKey);
   if (cached) return cached;
+  const settings: MarketSettings = getMarketSettings();
   const year = (species: string) =>
     getLivestockBodyProfile(species, stateId, marketId).liveWeightKg * settings.grazingDryMatterIntakeShare * 365;
   const table: Readonly<Record<string, number>> = {
