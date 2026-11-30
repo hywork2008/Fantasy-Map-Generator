@@ -1,4 +1,5 @@
 /** Authored dry-matter and hand-harvest assumptions, not historical measurements. */
+import { getMarketSettings, type MarketSettings } from "../../../simulation/marketSettings";
 import type { WorldContext } from "../../hostCore";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 
@@ -156,13 +157,29 @@ export function getLivestockHayPlan(
   cells.set(cellId, { key, plan });
   return plan;
 }
-export const ANNUAL_FEED_DM_KG_PER_HEAD: Readonly<Record<string, number>> = {
-  Cattle: 3000,
-  Sheep: 500,
-  Goats: 600,
-  Horses: 3500,
-  Camels: 6000
-};
+let feedSettings: MarketSettings | undefined;
+let feedPerHead: Readonly<Record<string, number>> = {};
+
+/**
+ * A year's dry-matter feed per head: live weight x the daily grazing intake share x 365, from Simulation
+ * settings (docs/plan/sheep-target-setting.md §11). The weights are those of c.1300: a sheep of about 20 kg
+ * and a bull of 177 kg from bones of 1220-1300 (La Poutre 2017). The earlier flat 500/3,000/3,500 kg for a
+ * sheep, cow and horse fed animals of about 55 kg, 330 kg and 380 kg at 2.5%, near modern stock.
+ */
+export function getAnnualFeedDmKgPerHead(): Readonly<Record<string, number>> {
+  const settings = getMarketSettings();
+  if (settings === feedSettings) return feedPerHead;
+  const year = (kg: number) => kg * settings.grazingDryMatterIntakeShare * 365;
+  feedSettings = settings;
+  feedPerHead = {
+    Cattle: year(settings.cattleLiveWeightKg),
+    Sheep: year(settings.sheepLiveWeightKg),
+    Goats: year(settings.goatLiveWeightKg),
+    Horses: year(settings.horseLiveWeightKg),
+    Camels: year(settings.camelLiveWeightKg)
+  };
+  return feedPerHead;
+}
 
 export interface LivestockFeedSample {
   period: number;

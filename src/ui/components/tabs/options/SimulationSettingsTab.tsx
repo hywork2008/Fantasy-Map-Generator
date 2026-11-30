@@ -3244,6 +3244,90 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.grazingDryMatterIntakeShareTip")}>
+            <td />
+            <td>{t("simulation.grazingDryMatterIntakeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grazingDryMatterIntakeShare"
+                min={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.min}
+                max={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.max}
+                step={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.step}
+                value={marketSettings.grazingDryMatterIntakeShare}
+                onChange={v => updateMarketSetting("grazingDryMatterIntakeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.sheepLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.sheepLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.sheepLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.sheepLiveWeightKg.step}
+                value={marketSettings.sheepLiveWeightKg}
+                onChange={v => updateMarketSetting("sheepLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.goatLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.goatLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="goatLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.goatLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.goatLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.goatLiveWeightKg.step}
+                value={marketSettings.goatLiveWeightKg}
+                onChange={v => updateMarketSetting("goatLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cattleLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.cattleLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cattleLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.cattleLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.cattleLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.cattleLiveWeightKg.step}
+                value={marketSettings.cattleLiveWeightKg}
+                onChange={v => updateMarketSetting("cattleLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.horseLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.horseLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="horseLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.horseLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.horseLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.horseLiveWeightKg.step}
+                value={marketSettings.horseLiveWeightKg}
+                onChange={v => updateMarketSetting("horseLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.camelLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.camelLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="camelLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.camelLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.camelLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.camelLiveWeightKg.step}
+                value={marketSettings.camelLiveWeightKg}
+                onChange={v => updateMarketSetting("camelLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.stapleSeasonalRisePerMonthTip")}>
             <td />
             <td>{t("simulation.stapleSeasonalRisePerMonth")}</td>

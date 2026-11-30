@@ -57,6 +57,7 @@ import {
   livestockFeedPeriod,
   withLivestockFeedPeriod
 } from "./livestockFeedState";
+import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
 import { MilitaryResources } from "./militaryResources";
@@ -71,6 +72,7 @@ describe("physical livestock feed budget", () => {
   beforeEach(() => {
     // These cases pin the present-herd hay plan and the twelfth-a-month herd sales (docs/plan/hay-plan-herd.md, herd-offtake-spread.md).
     setMarketSettings({
+      ...ROUND_FEED_TEST_SETTINGS,
       hayPlanHerd: "current",
       herdOfftakeSpread: "legacy",
       feedCrisisBudget: "worth",

@@ -3046,8 +3046,14 @@ export class MarketsModule {
     industrialDemandFactor: number,
     ctx: GlobalTradeContext
   ): number {
-    const laggedPrice = this.get(marketId)?.goods[good.i]?.price;
+    const market = this.get(marketId);
+    const laggedPrice = market?.goods[good.i]?.price;
+    // The wool the families' wheels went without last month, as the market's own buying from its farms
+    // counts it: without it a market with no sheep and no stock showed no wool demand to the trade
+    // (docs/plan/sheep-target-setting.md §8).
+    const homeWoolShort = good.name === "Wool" ? Math.max(0, market?.ruralTextileProduction?.woolShortLots ?? 0) : 0;
     return (
+      homeWoolShort +
       this.calculateGoodDemand(
         good,
         population,

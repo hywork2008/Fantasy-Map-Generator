@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   calculateLivestockHayPlan,
   calculateWinterFeedShare,
+  getAnnualFeedDmKgPerHead,
   HAY_DRY_MATTER_RETENTION,
   HAY_STORAGE_LOSS_PER_MONTH
 } from "./livestockFeedPolicy";
@@ -84,5 +86,21 @@ describe("seasonal livestock hay planning", () => {
     expect(plan.seasonalGapKg).toBeCloseTo((12000 * share * 8) / 12, 3);
     const larger = calculateLivestockHayPlan(12000 * (share + 0.02), 12000, longWinter);
     expect(larger.rawHarvestKg * HAY_DRY_MATTER_RETENTION).toBeLessThan(larger.seasonalGapKg);
+  });
+});
+
+describe("yearly feed per head", () => {
+  afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
+
+  it("feeds the c.1300 live weights at the daily grazing share, and follows the settings", () => {
+    const feed = getAnnualFeedDmKgPerHead();
+    // A 20 kg sheep and a 177 kg bull from bones of 1220-1300, eating 2.5% of their weight a day.
+    expect(feed.Sheep).toBeCloseTo(20 * 0.025 * 365, 8);
+    expect(feed.Cattle).toBeCloseTo(177 * 0.025 * 365, 8);
+    expect(feed.Horses).toBeCloseTo(300 * 0.025 * 365, 8);
+    expect(feed.Camels).toBeCloseTo(6000, -1);
+    setMarketSettings({ sheepLiveWeightKg: 40, grazingDryMatterIntakeShare: 0.02 });
+    expect(getAnnualFeedDmKgPerHead().Sheep).toBeCloseTo(40 * 0.02 * 365, 8);
+    expect(getAnnualFeedDmKgPerHead().Cattle).toBeCloseTo(177 * 0.02 * 365, 8);
   });
 });

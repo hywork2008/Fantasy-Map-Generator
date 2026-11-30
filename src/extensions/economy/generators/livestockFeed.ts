@@ -34,9 +34,9 @@ import {
 import { calculateHusbandryDemand, getForageAreaHectares, getGrazedCarryingCapacity } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import {
-  ANNUAL_FEED_DM_KG_PER_HEAD,
   FODDER_DM_KG_PER_LOT,
   FODDER_STOCK_YEARS,
+  getAnnualFeedDmKgPerHead,
   getLivestockHayPlan,
   getPastureGrowth,
   HAY_DRY_MATTER_RETENTION,
@@ -54,7 +54,7 @@ import { getWoolOutput } from "./woolProduction";
 
 export function getLivestockMonthlyFeedNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
-  return Object.entries(ANNUAL_FEED_DM_KG_PER_HEAD).reduce((sum, [name, kg]) => {
+  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     return sum + (heads * kg) / 12;
@@ -91,7 +91,7 @@ function emptyLedger(): LivestockFeedLedger {
 function getWinteredHerdAnnualNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   const goods = getGoods();
-  return Object.entries(ANNUAL_FEED_DM_KG_PER_HEAD).reduce((sum, [name, kg]) => {
+  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     const good = goods.find(row => row.name === name);
@@ -536,7 +536,7 @@ export function settleLeanCondition(row: LivestockFeedLedger, monthlyNeedKg: num
 function removeStarvedStock(cell: number, share: number): void {
   const table = getOrCreateFaunaStockTable();
   if (!table || !(share > 0)) return;
-  for (const name of Object.keys(ANNUAL_FEED_DM_KG_PER_HEAD)) {
+  for (const name of Object.keys(getAnnualFeedDmKgPerHead())) {
     const herd = table[`${cell}:${name}`];
     if (!herd) continue;
     herd.young *= 1 - share;

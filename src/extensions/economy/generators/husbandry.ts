@@ -45,8 +45,8 @@ import {
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import {
-  ANNUAL_FEED_DM_KG_PER_HEAD,
   calculateWinterFeedShare,
+  getAnnualFeedDmKgPerHead,
   getLivestockHayPlan,
   getPastureGrowth,
   HAY_WORK_DAYS_PER_TONNE_DM
@@ -314,7 +314,7 @@ export function getLivestockHerdTargets(world: Readonly<WorldContext>, cellId: n
 
 /** Pasture hectares that feed one animal for a year at local growth, after utilization losses. */
 export function getPastureHectaresPerHead(world: Readonly<WorldContext>, cellId: number, goodName: string): number {
-  const need = ANNUAL_FEED_DM_KG_PER_HEAD[goodName] ?? 0;
+  const need = getAnnualFeedDmKgPerHead()[goodName] ?? 0;
   const growth = getPastureGrowth(world, cellId).annualKgPerHa * PASTURE_FEED_UTILIZATION;
   if (need > 0 && growth > 0) return need / growth;
   const density = getGrazedStockingDensity(goodName);
@@ -426,13 +426,13 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     const careHeads = herd ? existingHeads : (plannedHeads.get(name) ?? 0);
     if (!(careHeads > 0)) continue;
     totalCareHeads += careHeads;
-    annualFeedNeedKg += careHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[name] ?? 0);
+    annualFeedNeedKg += careHeads * (getAnnualFeedDmKgPerHead()[name] ?? 0);
     const good = goodsByName.get(name);
     const winteredHeads =
       winteredHay && herd && good && isGoodEnabled(good)
         ? Math.max(careHeads, getGrazedCarryingCapacity(cellId, good))
         : careHeads;
-    hayFeedNeedKg += winteredHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[name] ?? 0);
+    hayFeedNeedKg += winteredHeads * (getAnnualFeedDmKgPerHead()[name] ?? 0);
     workersNoDogs += careHeads / profile.baselineHeadsPerHerder;
     weightedValue += careHeads * (goodsByName.get(name)?.value ?? 0);
     perGoodDemand.push({ careHeads, profile });
@@ -563,7 +563,7 @@ export function getGrazedCarryingCapacity(
   const targets = calculateGrazingLandAllocation(world, cellId, area);
   const heads = targets.find(row => row.goodName === good.name)?.capacityHeads ?? 0;
   const annualNeedKg = targets.reduce(
-    (sum, row) => sum + row.capacityHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[row.goodName] ?? 0),
+    (sum, row) => sum + row.capacityHeads * (getAnnualFeedDmKgPerHead()[row.goodName] ?? 0),
     0
   );
   const growth = getPastureGrowth(world, cellId);

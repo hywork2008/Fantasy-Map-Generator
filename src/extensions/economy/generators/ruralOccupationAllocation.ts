@@ -63,7 +63,7 @@ import { drawWildFaunaOfftake, hasWildGameHabitat, previewWildFaunaOfftake } fro
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { isGoodEnabled } from "./goods-generator";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
-import { ANNUAL_FEED_DM_KG_PER_HEAD, getPastureGrowth, HAY_WORK_DAYS_PER_TONNE_DM } from "./livestockFeedPolicy";
+import { getAnnualFeedDmKgPerHead, getPastureGrowth, HAY_WORK_DAYS_PER_TONNE_DM } from "./livestockFeedPolicy";
 import { getFeedShortfallResponse } from "./livestockFeedState";
 import { getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
 import { calculateViticultureDemand, getPerennialMonthlyLaborWeights } from "./viticulture";
@@ -992,7 +992,7 @@ function getRegrowthHayDays(world: Readonly<WorldContext>, cellId: number): numb
   // Without a forage record the cut itself, which reads the standing grass, is the only bound.
   if (!(area > 0)) return Array(12).fill(Number.POSITIVE_INFINITY);
   const table = getOrCreateFaunaStockTable();
-  const needKg = Object.entries(ANNUAL_FEED_DM_KG_PER_HEAD).reduce((sum, [name, kg]) => {
+  const needKg = Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     return sum + (heads * kg) / 12;

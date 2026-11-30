@@ -199,6 +199,17 @@ describe("rural household wool processing", () => {
     expect(home.woolShortLots).toBeCloseTo((1 - getLinenWardrobeShare()) * woolPerGarment + woolPerBlanket, 8);
   });
 
+  it("does not count as wool shortfall the blankets the families' bedding money buys from the market stock", () => {
+    const market = addPlantRoutes();
+    market.goods[byName("Wool").i] = { stock: 0, price: 1 };
+    const woolPerBlanket = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Blankets"][0]["Wool Cloth"];
+    const reservation = { wardrobeNeed: 0, wardrobePrice: 1, blanketNeed: 1, blanketStock: 0.6, blanketPrice: 1 };
+    const home = settleRuralTextileProduction(market, 0, 1, 0, 1000, reservation);
+    expect(home.blankets).toBe(0);
+    // 0.6 of the blanket comes from the stock they can pay for; only the other 0.4 lacked wool.
+    expect(home.woolShortLots).toBeCloseTo(0.4 * woolPerBlanket, 8);
+  });
+
   describe("dyed and undyed wool (docs/plan/dyes-lead-pewter-1300.md §2.2-§2.3)", () => {
     const dyedRoutes = () => {
       setGoods(
@@ -271,6 +282,18 @@ describe("rural household wool processing", () => {
     const draws = flows.filter(flow => flow.goodId === byName("Wool").i && flow.category === "recipeInput");
     expect(draws.reduce((sum, flow) => sum + flow.units, 0)).toBeCloseTo(home.blanketSpending, 8);
     expect(home.woolNeedLots).toBeCloseTo(woolPerBlanket, 8);
+  });
+
+  it("orders the wool the families' own clip lacks, spinning the clip once across the local and imported plans", () => {
+    const market = addPlantRoutes();
+    const woolPerBlanket = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Blankets"][0]["Wool Cloth"];
+    market.goods[byName("Wool").i] = { stock: 0, price: 1 };
+    market.homeWoolStock = woolPerBlanket / 2;
+    const plan = estimateRuralTextileProduction(market, 0, 1, 0, 1000);
+    // Half the blanket is the families' own clip; the other half must be ordered, not spun from the same clip again.
+    expect(plan.blankets).toBeCloseTo(1, 1);
+    expect(plan.inputOrders![byName("Wool").i]).toBeCloseTo(woolPerBlanket / 2, 2);
+    expect(market.homeWoolStock).toBe(woolPerBlanket / 2);
   });
 
   it("uses cheaper fiber first then falls back within one need, budget and labor limit", () => {
@@ -454,6 +477,13 @@ describe("rural household wool processing", () => {
       textileOrdersByMarket: new Map([[1, orders]])
     };
     const expected = api.calculateGoodDemand(good, 10, 100, 0.2, 0.3, market.goods[good.i].price, 1);
+    expect(api.calculateMarketTradeDemand(good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
+    // The wool the families went without is trade demand for wool only (docs/plan/sheep-target-setting.md §8).
+    const wool = byName("Wool");
+    market.goods[wool.i] ??= { stock: 0, price: wool.value };
+    const woolDemand = api.calculateGoodDemand(wool, 10, 100, 0.2, 0.3, market.goods[wool.i].price, 1);
+    market.ruralTextileProduction = { ...market.ruralTextileProduction!, woolShortLots: 2.5 };
+    expect(api.calculateMarketTradeDemand(wool, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(woolDemand + 2.5, 8);
     expect(api.calculateMarketTradeDemand(good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
   });
 

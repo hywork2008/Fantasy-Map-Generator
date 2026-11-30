@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setMarketSettings } from "../../../simulation/marketSettings";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
@@ -25,6 +26,7 @@ import {
   isGrazedLivestockGood
 } from "./husbandry";
 import { withLivestockFeedPeriod } from "./livestockFeedState";
+import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 
 const CATTLE_GOOD = {
@@ -100,6 +102,7 @@ const SHEEP_HA = 500 / 1200;
 
 describe("husbandry", () => {
   beforeEach(() => {
+    setMarketSettings(ROUND_FEED_TEST_SETTINGS);
     simulationContext.extensions = {};
     initEconomyContext({ worldContext, simulationContext } as unknown as ExtensionAPI);
     setGoods([CATTLE_GOOD] as never);

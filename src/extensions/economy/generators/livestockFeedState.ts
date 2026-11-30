@@ -9,7 +9,7 @@ import {
   getSimulationYear,
   getWorldContext
 } from "../economyContext";
-import { ANNUAL_FEED_DM_KG_PER_HEAD, getPastureGrowth } from "./livestockFeedPolicy";
+import { getAnnualFeedDmKgPerHead, getPastureGrowth } from "./livestockFeedPolicy";
 
 let activeFeedPeriod: number | undefined;
 registerContextFallbackReset(() => {
@@ -49,7 +49,7 @@ export function getAnnualLivestockFeedFactor(
   targets: readonly { goodName: string; capacityHeads: number }[]
 ): number {
   const required = targets.reduce(
-    (sum, row) => sum + row.capacityHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[row.goodName] ?? 0),
+    (sum, row) => sum + row.capacityHeads * (getAnnualFeedDmKgPerHead()[row.goodName] ?? 0),
     0
   );
   if (!(required > 0)) return 1;

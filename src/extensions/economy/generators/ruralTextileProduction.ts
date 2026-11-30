@@ -98,7 +98,8 @@ function runRuralTextileProduction(
   stockLimitedPreview = false,
   laborCapacityOverride?: number,
   cashOverride?: number,
-  useGarden = true
+  useGarden = true,
+  ownWoolOverride?: number
 ): RuralTextileProduction {
   const result: RuralTextileProduction = {
     inputOrders: {},
@@ -172,7 +173,7 @@ function runRuralTextileProduction(
   let cash = Math.max(0, cashOverride ?? getRuralHouseholdWealth(market));
   // The families' own clip, kept from the market for their homes: spun before any wool is bought, and
   // never paid for (docs/plan/wool-export.md §6).
-  let ownWool = Math.max(0, market.homeWoolStock ?? 0);
+  let ownWool = Math.max(0, ownWoolOverride ?? market.homeWoolStock ?? 0);
   const ownInput = (chain: RuralTextileChain) => (chain.weavesCloth && chain.input.name === "Wool" ? ownWool : 0);
   const inputPrice = (chain: RuralTextileChain) =>
     market.goods[chain.input.i]?.price ?? (quoteInputs ? chain.input.value : 0);
@@ -530,6 +531,9 @@ function runRuralTextileProduction(
       recordGoodFlow({ ...flow, marketId: market.i });
   };
   produceFromGarden(result.laborCapacity - beddingLaborReserved, true);
+  // The blankets the families still had to make after the market stock their bedding money can buy: what
+  // the wool shortfall counts, not the whole bedding need (docs/plan/sheep-target-setting.md §8の5).
+  let blanketsToMake = blanketNeed;
   for (const chain of chains) {
     const garment = HOUSEHOLD_GARMENT_NAMES.has(chain.product.name);
     const beddingBudget = beddingCash();
@@ -541,6 +545,7 @@ function runRuralTextileProduction(
           reservation.blanketNeed - Math.min(reservation.blanketStock, beddingBudget / reservation.blanketPrice)
         )
       : blanketNeed;
+    if (!garment) blanketsToMake = beddingNeed;
     const produced = produce(
       chain,
       garment ? garmentRoom(chain.product.name, true) : Math.max(0, beddingNeed - result.blankets),
@@ -588,10 +593,11 @@ function runRuralTextileProduction(
   const woolLots = (garments: number, blankets: number) =>
     garments * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT +
     (spins("Wool Blankets") ? blankets : 0) * WOOL_LOTS_PER_CLOTH * WOOL_CLOTH_LOTS_PER_BLANKET_LOT;
-  result.woolShortLots = woolLots(Math.max(0, woolPart - woolMade), Math.max(0, blanketNeed - result.blankets));
+  result.woolShortLots = woolLots(Math.max(0, woolPart - woolMade), Math.max(0, blanketsToMake - result.blankets));
   result.woolNeedLots = woolLots(woolPart, blanketNeed);
   result.linenGarments = linenMade;
   result.undyedGarments = undyedMade;
+  if (estimate) result.homeWoolLeft = ownWool;
   completeDiagnostics();
   return result;
 }
@@ -654,7 +660,9 @@ export function estimateRuralTextileProduction(...request: RuralTextileRequest):
     false,
     workLeft,
     cashLeft,
-    false
+    false,
+    // The local plan already spun part of the families' own wool; estimates never draw it down.
+    local.homeWoolLeft
   );
   const inputs = { ...local.inputOrders };
   for (const [id, units] of Object.entries(imported.inputOrders ?? {})) inputs[+id] = (inputs[+id] ?? 0) + units;

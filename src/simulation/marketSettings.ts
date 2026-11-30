@@ -593,6 +593,18 @@ export type MarketSettings = {
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
    */
   woadHectaresPerThousandPeople: number;
+  /** Dry matter a grazing animal eats a day, as a share of its live weight (docs/plan/sheep-target-setting.md §11). 2-3% is the usual range; 2% keeps a mature animal, 2.5% is the planning figure for grazing (University of Maryland Extension). */
+  grazingDryMatterIntakeShare: number;
+  /** Live weight of a sheep, kg. About 20 kg (44 lb) from sheep bones of 1220-1300 (La Poutre 2017, after Thomas et al.); sheep c.1600 were 60% heavier (Broadberry et al.). */
+  sheepLiveWeightKg: number;
+  /** Live weight of a goat, kg. 25 kg: about a sheep's size (model policy, no source found). */
+  goatLiveWeightKg: number;
+  /** Live weight of a head of cattle, kg. About 177 kg (390 lb), a bull from bones of 1220-1300, nine times a sheep (La Poutre 2017). */
+  cattleLiveWeightKg: number;
+  /** Live weight of a horse, kg. 300 kg: a pony of about 14 hands, the usual height of English horses of 1200-1350 by bones (Exeter Warhorse Project 2022); the weight is model policy. */
+  horseLiveWeightKg: number;
+  /** Live weight of a camel, kg. 657 kg keeps the earlier 6,000 kg of feed a year at 2.5% (model policy). */
+  camelLiveWeightKg: number;
   staplePriceCeiling: number;
   staplePriceFloor: number;
   stapleSurplusElasticity: number;
@@ -798,6 +810,12 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   undyedWoolWardrobeShare: 0.45,
   sheepPerRuralPerson: 1.3,
   woadHectaresPerThousandPeople: 0.1,
+  grazingDryMatterIntakeShare: 0.025,
+  sheepLiveWeightKg: 20,
+  goatLiveWeightKg: 25,
+  cattleLiveWeightKg: 177,
+  horseLiveWeightKg: 300,
+  camelLiveWeightKg: 657,
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
   stapleSurplusElasticity: -0.5,
@@ -940,6 +958,12 @@ export const MARKET_SETTING_LIMITS = {
   undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
   sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
   woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
+  grazingDryMatterIntakeShare: { min: 0.015, max: 0.04, step: 0.001 },
+  sheepLiveWeightKg: { min: 10, max: 80, step: 1 },
+  goatLiveWeightKg: { min: 10, max: 80, step: 1 },
+  cattleLiveWeightKg: { min: 80, max: 700, step: 1 },
+  horseLiveWeightKg: { min: 150, max: 800, step: 10 },
+  camelLiveWeightKg: { min: 300, max: 900, step: 1 },
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
   stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
@@ -1406,6 +1430,12 @@ function readMarketSettings(stored: string | null): MarketSettings {
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
+    grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", parsed.grazingDryMatterIntakeShare),
+    sheepLiveWeightKg: clamp("sheepLiveWeightKg", parsed.sheepLiveWeightKg),
+    goatLiveWeightKg: clamp("goatLiveWeightKg", parsed.goatLiveWeightKg),
+    cattleLiveWeightKg: clamp("cattleLiveWeightKg", parsed.cattleLiveWeightKg),
+    horseLiveWeightKg: clamp("horseLiveWeightKg", parsed.horseLiveWeightKg),
+    camelLiveWeightKg: clamp("camelLiveWeightKg", parsed.camelLiveWeightKg),
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
@@ -1585,6 +1615,12 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
+    grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", next.grazingDryMatterIntakeShare),
+    sheepLiveWeightKg: clamp("sheepLiveWeightKg", next.sheepLiveWeightKg),
+    goatLiveWeightKg: clamp("goatLiveWeightKg", next.goatLiveWeightKg),
+    cattleLiveWeightKg: clamp("cattleLiveWeightKg", next.cattleLiveWeightKg),
+    horseLiveWeightKg: clamp("horseLiveWeightKg", next.horseLiveWeightKg),
+    camelLiveWeightKg: clamp("camelLiveWeightKg", next.camelLiveWeightKg),
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),

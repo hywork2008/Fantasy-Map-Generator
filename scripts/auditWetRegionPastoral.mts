@@ -28,7 +28,7 @@ import { getCropMix } from "../src/extensions/economy/generators/agriculturalLan
 import { getDomesticatedCarryingCapacity } from "../src/extensions/economy/generators/faunaPopulation";
 import { GROSS_FOOD_NEED } from "../src/extensions/economy/generators/foodConstants";
 import {
-  ANNUAL_FEED_DM_KG_PER_HEAD,
+  getAnnualFeedDmKgPerHead,
   calculateWinterFeedShare,
   getLivestockHayPlan,
   getPastureGrowth,
@@ -152,7 +152,7 @@ try {
     add(row, "annualMeanTempTimesPeople", (people * temperatures.reduce((a, t) => a + t, 0)) / 12);
     add(row, "grazingMonthsTimesPeople", people * growth.weights.filter(w => w > 0).length);
     add(row, "pastureGrowthKgHaTimesPeople", people * growth.annualKgPerHa);
-    const cowKg = ANNUAL_FEED_DM_KG_PER_HEAD.Cattle;
+    const cowKg = getAnnualFeedDmKgPerHead().Cattle;
     const cowHa = husbandry.getPastureHectaresPerHead(world, cell, "Cattle");
     if (growth.annualKgPerHa > 0 && Number.isFinite(cowHa)) {
       const hay = getLivestockHayPlan(world, cell, cowKg, cowHa);
