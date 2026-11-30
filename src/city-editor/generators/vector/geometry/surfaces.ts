@@ -96,7 +96,9 @@ function buildPathSurface(path: VectorPath): PathSurface {
       const width = side === 1 ? v.w.left : v.w.right;
       const a: Point = [v.p[0] - before[1] * width * side, v.p[1] + before[0] * width * side];
       const b: Point = [v.p[0] - after[1] * width * side, v.p[1] + after[0] * width * side];
-      if (Math.abs(cross(before, after)) < 1e-10) {
+      // A vertex on a nearly straight line (a course that FMG split) would give two offset points a fraction of a
+      // micrometre apart, which the contour test reads as the band touching itself.
+      if (Math.abs(cross(before, after)) < 1e-10 || distance(a, b) < 1e-6) {
         if (dot(before, after) <= 0) throw new Error("width-fold");
         return [a];
       }

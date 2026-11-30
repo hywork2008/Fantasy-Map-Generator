@@ -925,6 +925,8 @@ function skeleton(
       innerScale = Math.sqrt(inner?.share ?? 1);
     wallSides = sides;
     const attempts: { rotation: number; scale: number }[] = [];
+    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too. */
+    const resized: { rotation: number; scale: number }[] = [];
     // A wall holding a share of the town (P9h-3) takes in the civic centre, as the old-town wall does: it grows from
     // the share's size until it clears the plaza, church and churchyard, at most to the whole town's.
     const wallShareScales =
@@ -1184,6 +1186,17 @@ function skeleton(
         ...turns.filter(t => t.scale === 1 && !fits.includes(t)),
         ...turns.filter(t => t.scale !== 1 && !fits.includes(t))
       );
+      // Last, drawn further in or out: a fixed FMG bridge lying across the wall's band at every size above is left
+      // outside the town, or taken inside it. Only outlines clear of every road, river and deck are tried; a moat
+      // is dropped before the wall is resized.
+      if (!wallShareScales)
+        resized.push(
+          ...[0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
+            Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale })).filter(({ rotation }) =>
+              steepEnough(wallPath(outerSource(rotation, scale)))
+            )
+          )
+        );
     }
     // A preset outline cannot turn; eased in or out a little it meets a river or road that grazes it (a meandering
     // river can run along it) at a steeper angle (docs/plan/ce-outskirts-workshop-sizes.md §8.23).
@@ -1202,10 +1215,11 @@ function skeleton(
         diagnostics.push({ code: "town-moat-unplaced", entityId: TOWN_MOAT_ID, severity: "warning" });
       // A bastioned town's roads enter through its curtains where any turn allows it; otherwise through a bastion,
       // whose ground then stays open (`reserveVectorBastions`).
-      const tries =
-        shape === "bastioned"
-          ? [true, false].flatMap(curtainGates => attempts.map(a => ({ ...a, curtainGates })))
-          : attempts.map(a => ({ ...a, curtainGates: false }));
+      const outlines = withMoat ? attempts : [...attempts, ...resized],
+        tries =
+          shape === "bastioned"
+            ? [true, false].flatMap(curtainGates => outlines.map(a => ({ ...a, curtainGates })))
+            : outlines.map(a => ({ ...a, curtainGates: false }));
       for (const { rotation, scale: outerScale, curtainGates } of tries) {
         try {
           const tried = new Set(extended);

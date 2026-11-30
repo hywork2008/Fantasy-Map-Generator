@@ -8,7 +8,7 @@ import {
 import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../../../utils/fixedBurgCrossings";
 import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath, VectorSegment } from "../../../types/vector/document";
 import type { VectorPolygon, VectorSite } from "../../../types/vector/generation";
 import { closeCorridor } from "../../generation/skeleton/vector";
 import { azimuthToVec, nearestOnPolyline, segmentsIntersect } from "../../geom";
@@ -17,7 +17,7 @@ import { gentleRiverCourse } from "../../site/synthSite";
 import { createVectorDocument } from "../document";
 import { connectVectorAnchors, rebuildRoadGraph } from "../editing/network";
 import { curveSource } from "../editing/paths";
-import { containsRegion, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
@@ -37,15 +37,106 @@ export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
   ),
   holes: []
 });
+/**
+ * A course without consecutive repeated points, with its widths. FMG descriptors saved before the clip fix in
+ * `sitePolylineGeometry` can repeat a point that two clipped spans rounded to; a repeat is not a span.
+ */
+function withoutRepeats(points: Point[], widths?: number[]): { points: Point[]; widths: number[] } {
+  const kept: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const last = kept.length ? points[kept.at(-1)!] : undefined;
+    if (!last || Math.hypot(points[i][0] - last[0], points[i][1] - last[1]) >= 1e-6) kept.push(i);
+  }
+  return { points: kept.map(i => points[i]), widths: widths ? kept.map(i => widths[i]) : [] };
+}
 const importedPath = (id: string, role: VectorPath["role"], points: Point[], width: number): VectorPath => ({
   id,
   role,
   revision: 0,
   origin: "imported",
   editPolicy: "fixed",
-  source: curveSource(points, "polyline", false),
+  source: curveSource(withoutRepeats(points).points, "polyline", false),
   width: { leftMeters: width / 2, rightMeters: width / 2, stations: [] }
 });
+/**
+ * The course with each corner rounded on an arc of at least `minRadius` (a band's half width): a centreline bending
+ * tighter than that folds the band's inner edge. A corner whose legs are too short for that arc takes the widest arc
+ * they hold (half of a shared leg, nearly all of an end leg). Arcs are drawn in steps of at most 10 degrees.
+ */
+export function filletCourse(points: Point[], minRadius: number): Point[] {
+  if (points.length < 3) return points.map(copy);
+  const legs = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1])),
+    out: Point[] = [copy(points[0])];
+  for (let i = 1; i < points.length - 1; i++) {
+    const v = points[i],
+      d1: Point = [(v[0] - points[i - 1][0]) / legs[i - 1], (v[1] - points[i - 1][1]) / legs[i - 1]],
+      d2: Point = [(points[i + 1][0] - v[0]) / legs[i], (points[i + 1][1] - v[1]) / legs[i]],
+      turn = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1])));
+    if (turn < (2 * Math.PI) / 180) {
+      out.push(copy(v));
+      continue;
+    }
+    const room = Math.min(legs[i - 1] * (i === 1 ? 0.95 : 0.5), legs[i] * (i === points.length - 2 ? 0.95 : 0.5)),
+      // Nearly reversing legs cannot hold any arc beside the vertex: tan(turn/2) grows without bound.
+      tangentFactor = Math.tan(Math.min(turn, Math.PI * 0.995) / 2),
+      reach = Math.min(minRadius * tangentFactor, room),
+      radius = reach / tangentFactor,
+      side = Math.sign(d1[0] * d2[1] - d1[1] * d2[0]) || 1,
+      start: Point = [v[0] - d1[0] * reach, v[1] - d1[1] * reach],
+      centre: Point = [start[0] - d1[1] * radius * side, start[1] + d1[0] * radius * side],
+      from = Math.atan2(start[1] - centre[1], start[0] - centre[0]),
+      steps = Math.max(2, Math.ceil(turn / ((10 * Math.PI) / 180)));
+    for (let k = 0; k <= steps; k++) {
+      const a = from + side * turn * (k / steps);
+      out.push([centre[0] + Math.cos(a) * radius, centre[1] + Math.sin(a) * radius]);
+    }
+  }
+  out.push(copy(points.at(-1)!));
+  return withoutRepeats(out).points;
+}
+/**
+ * An imported road whose course folds its own width (an FMG road that turns back on itself near the town point) is
+ * drawn with its corners rounded, as a carriageway would take them.
+ */
+function importedRoad(id: string, points: Point[], width: number): VectorPath {
+  const path = importedPath(id, "road", points, width);
+  if (surfaceHolds(path)) return path;
+  const straightened = withoutSpikes(withoutRepeats(points).points);
+  for (const course of [straightened, filletCourse(straightened, width * 0.55)]) {
+    const eased = importedPath(id, "road", course, width);
+    if (surfaceHolds(eased)) return eased;
+  }
+  return path;
+}
+/**
+ * The course without its spikes: an inner vertex where it turns back by more than `maxTurnDegrees` is dropped (FMG
+ * joins a road to the town point and back out along nearly the same line), until none is left.
+ */
+export function withoutSpikes(points: Point[], maxTurnDegrees = 120): Point[] {
+  const out = points.map(copy),
+    limit = Math.cos((maxTurnDegrees * Math.PI) / 180);
+  for (let i = 1; i < out.length - 1; ) {
+    const a = out[i - 1],
+      v = out[i],
+      b = out[i + 1],
+      d1: Point = [v[0] - a[0], v[1] - a[1]],
+      d2: Point = [b[0] - v[0], b[1] - v[1]],
+      n = Math.hypot(...d1) * Math.hypot(...d2);
+    if (n > 0 && (d1[0] * d2[0] + d1[1] * d2[1]) / n < limit) {
+      out.splice(i, 1);
+      i = Math.max(1, i - 1);
+    } else i++;
+  }
+  return out;
+}
+const surfaceHolds = (path: VectorPath) => {
+  try {
+    pathSurface(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
 /** Where the segment from inside point `a` to `b` leaves the square window of half size `half`. */
 function windowExit(a: Point, b: Point, half: number): Point {
   let t = 1;
@@ -139,42 +230,44 @@ export function vectorInputFromDescriptor(
   const witnesses = new Map<string, { pathId: string; segmentId: string; t: number }>();
   for (const crossing of fixed?.crossings ?? []) {
     const id = `fmg-river:${crossing.riverId}:${crossing.geometryVersion}`,
-      segmentId = `witness:${crossing.geometryVersion}`,
-      controls = crossing.witness.controls;
-    const existing = doc.paths[id];
-    const source =
+      controls = crossing.witness.controls,
+      existing = doc.paths[id],
+      existingSegments = existing?.source.kind === "curve" ? existing.source.segments : [];
+    const piece = (segmentId: string): VectorSegment =>
       crossing.witness.kind === "cubic"
         ? {
-            kind: "curve" as const,
-            closed: false,
-            segments: [
-              {
-                id: segmentId,
-                kind: "cubic" as const,
-                from: copy(controls[0]),
-                control1: copy(controls[1]),
-                control2: copy(controls[2]),
-                to: copy(controls[3])
-              }
-            ]
+            id: segmentId,
+            kind: "cubic",
+            from: copy(controls[0]),
+            control1: copy(controls[1]),
+            control2: copy(controls[2]),
+            to: copy(controls[3])
           }
-        : {
-            kind: "curve" as const,
-            closed: false,
-            segments: [{ id: segmentId, kind: "line" as const, from: copy(controls[0]), to: copy(controls[1]) }]
-          };
+        : { id: segmentId, kind: "line", from: copy(controls[0]), to: copy(controls[1]) };
     const river = d.rivers.find(r => r.riverId === crossing.riverId);
     if (!river) throw new Error("fixed-input-invalid");
-    const width = river.widthMeters;
-    if (existing && JSON.stringify(existing.source) !== JSON.stringify(source))
-      throw new Error("fixed-witness-conflict");
+    const width = river.widthMeters,
+      same = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6,
+      shape = (segment: VectorSegment) => JSON.stringify({ ...segment, id: "" }),
+      shared = existingSegments.find(s => shape(s) === shape(piece("")));
+    // Two crossings near a joint of the river each carry one of the two pieces that meet there: the river is both
+    // pieces, one after the other. Pieces that neither repeat nor join are a conflict.
+    let segmentId = shared?.id ?? `witness:${crossing.geometryVersion}`,
+      segments = shared ? existingSegments : [piece(segmentId)];
+    if (existing && !shared) {
+      segmentId = `witness:${crossing.geometryVersion}:${existingSegments.length}`;
+      const added = piece(segmentId);
+      if (same(existingSegments.at(-1)!.to, added.from)) segments = [...existingSegments, added];
+      else if (same(added.to, existingSegments[0].from)) segments = [added, ...existingSegments];
+      else throw new Error("fixed-witness-conflict");
+    }
     doc.paths[id] = {
       id,
       role: "river",
       revision: 0,
       origin: "imported",
       editPolicy: "fixed",
-      source,
+      source: { kind: "curve", closed: false, segments },
       width: { leftMeters: width / 2, rightMeters: width / 2, stations: [] }
     };
     witnesses.set(String(crossing.id), { pathId: id, segmentId, t: crossing.witness.parameter });
@@ -193,11 +286,9 @@ export function vectorInputFromDescriptor(
       }
     } else
       for (let i = 0; i < river.segments.length; i++) {
-        const trimmed = trimToWindow(
-            river.segments[i].points,
-            river.segments[i].widthsMeters,
-            doc.frame.extentMeters / 2
-          ),
+        const course = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters);
+        if (course.points.length < 2) continue;
+        const trimmed = trimToWindow(course.points, course.widths, doc.frame.extentMeters / 2),
           smoothed =
             options.curvedRivers && !surveyed?.rings.length
               ? smoothCourse(trimmed.points, trimmed.widthsMeters)
@@ -230,6 +321,20 @@ export function vectorInputFromDescriptor(
               );
             }
           }
+        // A bend still too tight for a wide river is rounded on an arc of its half width; where its legs are too
+        // short for that, the channel narrows to what the arc holds rather than the town not being drawn. A surveyed
+        // river keeps its surveyed water; only its centreline is rounded.
+        if (!surfaceHolds(doc.paths[id])) {
+          const width = Math.max(river.widthMeters, ...segment.widthsMeters),
+            rounded = filletCourse(segment.points, width * 0.55);
+          // Surveyed water is drawn from its rings, so its centreline band may narrow further than a drawn one.
+          for (const scale of surveyed?.rings.length ? [1, 0.5, 0.25, 0.1, 0.05] : [1, 0.75, 0.5, 0.35, 0.25]) {
+            const narrowed = importedPath(id, "river", rounded, width * scale);
+            if (!surfaceHolds(narrowed)) continue;
+            doc.paths[id] = narrowed;
+            break;
+          }
+        }
         if (surveyed?.rings.length)
           site.water.push({
             id: `water:${id}`,
@@ -271,15 +376,18 @@ export function vectorInputFromDescriptor(
       if (!polygon) throw new Error("coastal-coverage-missing");
       site.water.push({ id: `fmg-coast:${i}`, polygons: [{ outer: polygon, holes: [] }] });
     }
-    if (!site.water.some(w => !w.riverPathId)) throw new Error("coastal-coverage-missing");
+    // A port whose shore lies beyond the window (a lake port kilometres from its drawn shore) has no coast here, as
+    // in the mesh editor (`extractCoast`): FMG's waterfront check reports it; City Editor does not invent one.
+    if (d.waterbody.shoreline.some(line => line.length >= 2) && !site.water.some(w => !w.riverPathId))
+      throw new Error("coastal-coverage-missing");
   }
   for (const [i, road] of d.roads.entries())
     if (road.group !== "searoutes") {
       const id = `fmg-road:${road.routeId}:${i}`;
-      doc.paths[id] = importedPath(id, "road", road.path.map(copy), fixed?.roadWidthMeters ?? 5);
+      doc.paths[id] = importedRoad(id, road.path.map(copy), fixed?.roadWidthMeters ?? 5);
       for (const [j, branch] of (road.sharedBranches ?? []).entries()) {
         const branchId = `fmg-branch:${road.routeId}:${i}:${j}`;
-        doc.paths[branchId] = importedPath(branchId, "road", branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
+        doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
       }
     }
   // A road over a river FMG crosses by ferry ends on the town bank, where its ferry lands (P5b-4).
@@ -312,6 +420,21 @@ export function vectorInputFromDescriptor(
         doc.paths[`${id}:far`] = importedPath(`${id}:far`, "road", far, path.width.leftMeters + path.width.rightMeters);
     }
   }
+  // A land road FMG drew straight across the sea or a lake to its next node ends on the town's shore: nothing
+  // bridges open water, and a road left running into it would hold the whole town back (`unbridged-road`).
+  const coast = site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons);
+  if (coast.length)
+    for (const path of Object.values(doc.paths)) {
+      if (path.role !== "road" || !/^fmg-(road|branch):/.test(path.id)) continue;
+      if (!regionsOverlap(regionBoolean([pathSurface(path)], site.domain, "intersection"), coast, 1e-5)) continue;
+      const cut = roadToFerryLanding(
+        samplePath(path).map(s => s.point),
+        path.width.leftMeters,
+        p => containsRegion(coast, p),
+        site.center
+      );
+      if (cut && cut.length >= 2) doc.paths[path.id] = importedRoad(path.id, cut, path.width.leftMeters * 2);
+    }
   // Fixed deck and approaches are copied, not refitted to the derived river band or a city mesh.
   for (const crossing of fixed?.crossings ?? []) {
     const roadId = `fmg-crossing:${crossing.id}`,

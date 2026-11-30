@@ -7,7 +7,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { readCsv, writeCsv } from "../src/city-editor/services/analysis/batchCsv.ts";
 
 const root = resolve(import.meta.dirname, "..");
-const usage = "Usage: npm run ce:perf -- <map.fmg|inputs.csv> <report.jsonl> [--burg 1,2] [--name exact-name] [--limit N] [--repeat 3] [--render] [--details] [--timeout-ms 120000] [--setting townWallBuildOrder=inner-first] [--warm] [--warmup 3] [--jobs N] [--svg-dir dir]\n       npm run ce:perf -- <map.fmg> <inputs.csv> --list [--burg 1,2] [--name exact-name]";
+const usage = "Usage: npm run ce:perf -- <map.fmg|inputs.csv> <report.jsonl> [--burg 1,2] [--name exact-name] [--limit N] [--repeat 3] [--render] [--details] [--timeout-ms 120000] [--setting townWallBuildOrder=inner-first] [--warm] [--warmup 3] [--jobs N] [--svg-dir dir] [--engine meshless|mesh]\n       npm run ce:perf -- <map.fmg> <inputs.csv> --list [--burg 1,2] [--name exact-name]";
 const args = process.argv.slice(2);
 /** Generation settings that `--setting` may override for A/B runs on the same input list. */
 const SETTING_OVERRIDES = {
@@ -167,7 +167,7 @@ function summarize(results) {
 async function main() {
   const inputArg = args.shift(), outputArg = args.shift();
   let list = false, render = false, details = false, repeat = 1, limit, timeoutMs = 120000, prepareTimeoutMs = 600000;
-  let warm = false, warmup = 3, jobs = 1, svgDir;
+  let warm = false, warmup = 3, jobs = 1, svgDir, engine = "meshless";
   const tokens = [];
   const overrides = {};
   const value = flag => { const val = args.shift(); if (!val || val.startsWith("--")) throw new Error(`Missing value for ${flag}`); return val; };
@@ -179,6 +179,8 @@ async function main() {
     else if (flag === "--warm") warm = true;
     else if (flag === "--warmup") warmup = Number(value(flag));
     else if (flag === "--jobs") jobs = Number(value(flag));
+    // FMG hands its cities to the meshless editor (P9k-1); `--engine mesh` times the mesh-first generator.
+    else if (flag === "--engine") { engine = value(flag); if (!["meshless", "mesh"].includes(engine)) throw new Error("--engine must be meshless or mesh"); }
     else if (flag === "--svg-dir") { svgDir = resolve(value(flag)); render = true; }
     else if (flag === "--burg") {
       const ids = value(flag).split(",");
@@ -204,6 +206,7 @@ async function main() {
   const input = resolve(inputArg), output = resolve(outputArg);
   const format = extname(input).toLowerCase();
   if (![".fmg", ".csv"].includes(format)) throw new Error("Input must be .fmg or housing/CE input .csv");
+  if (engine === "meshless" && Object.keys(overrides).length) throw new Error("--setting applies to --engine mesh only");
   if (list && (format !== ".fmg" || render || repeat !== 1 || warm || jobs !== 1 || Object.keys(overrides).length))
     throw new Error("--list requires .fmg and cannot use --render, --repeat, --warm, --jobs or --setting");
   const paths = [output, `${output}.meta.json`, ...(!list ? [`${output}.summary.json`, ...(format === ".fmg" ? [`${output}.inputs.csv`] : [])] : [])];
@@ -213,7 +216,7 @@ async function main() {
   }
   const metadata = { schemaVersion: 1, createdAt: new Date().toISOString(), input, inputHash: hashFile(input),
     codeHash: codeHash(), node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model,
-    mode: list ? "list" : "measure", repeat, render, details, tokens, limit: limit ?? null, timeoutMs, prepareTimeoutMs,
+    mode: list ? "list" : "measure", engine, repeat, render, details, tokens, limit: limit ?? null, timeoutMs, prepareTimeoutMs,
     settingOverrides: overrides, warm, warmup: warm ? warmup : 0, jobs, svgDir: svgDir ?? null,
     execution: `${jobs > 1 ? `parallel-${jobs}` : "sequential"}-${warm ? "warm-process-per-job" : "fresh-process-per-run"}`,
     archiveReadMs: null, inputListHash: null };
@@ -259,7 +262,7 @@ async function main() {
   const queue = rows.flatMap(row => Array.from({ length: repeat }, (_, i) => ({ row, run: i + 1 })));
   const measureOne = async (w, { row, run }) => {
     const svgPath = svgDir ? join(svgDir, `${row.burg_id}${repeat > 1 ? `-${run}` : ""}.svg`) : undefined;
-    const request = { mode: "measure", row, render, overrides, svgPath };
+    const request = { mode: "measure", engine, row, render, overrides, svgPath };
     const measured = w ? await w.run(request, timeoutMs) : await worker(request, timeoutMs);
     const fmgTimings = Object.fromEntries(Object.entries(row).filter(([key, val]) => key.startsWith("fmg_") && key.endsWith("_ms") && val !== "" && Number.isFinite(Number(val))).map(([key, val]) => [key, Number(val)]));
     const exportTimings = Object.fromEntries(Object.entries(row).filter(([key, val]) => key.startsWith("export_") && key.endsWith("_ms") && val !== "" && Number.isFinite(Number(val))).map(([key, val]) => [key, Number(val)]));
@@ -274,7 +277,7 @@ async function main() {
       while (queue.length && !stopping) {
         const task = queue.shift();
         if (w && !w.runs) for (let i = 0; i < warmup && !stopping; i++) {
-          const warmed = await w.run({ mode: "measure", row: task.row, render, overrides }, timeoutMs);
+          const warmed = await w.run({ mode: "measure", engine, row: task.row, render, overrides }, timeoutMs);
           if (warmed.status !== "generated" && warmed.status !== "rejected") break;
         }
         if (stopping) break;
@@ -282,7 +285,7 @@ async function main() {
         appendFileSync(output, `${JSON.stringify(result)}\n`);
         results.push(result);
         writeFileSync(`${output}.summary.json`, `${JSON.stringify(summarize(results), null, 2)}\n`);
-        console.error(`[ce:perf] ${results.length}/${total} burg=${task.row.burg_id} ${task.row.name} run=${task.run} ${result.status} generation=${result.timings?.generationMs === undefined ? "n/a" : `${Math.round(result.timings.generationMs)}ms`}${jobs > 1 ? ` job=${index}` : ""}`);
+        console.error(`[ce:perf] ${results.length}/${total} burg=${task.row.burg_id} ${task.row.name} run=${task.run} ${result.status} generation=${result.timings?.generationMs === undefined ? "n/a" : `${Math.round(result.timings.generationMs)}ms`}${result.error ? ` error=${result.failedStage ?? ""}:${result.error}` : ""}${jobs > 1 ? ` job=${index}` : ""}`);
         if (details) {
           if (task.run === 1) printBreakdown("FMG descriptor (input export)", result.fmgBreakdown);
           printBreakdown(`CE generation run=${task.run}`, result.generationBreakdown);

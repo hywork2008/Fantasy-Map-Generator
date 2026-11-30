@@ -20,6 +20,31 @@ npm run ce:perf -- "temp/world.fmg" temp/ce-first-five.jsonl --limit 5
 
 ID 0・削除済み都市を除き、重複指定は除く。不明なID・名前はコマンドを失敗させる。FMGの都市ごとのdescriptor作成に失敗した場合は、その都市のエラーを保存して他都市を続ける。都市の位置、川、道路や橋の入力を変更して成功扱いにする処理は行わない。
 
+## 生成エンジン（既定 meshless）
+
+FMGから開くCEの都市は meshless エディタで生成される（P9k-1）。`ce:perf` も既定でこれと同じ経路を測る: FMGの descriptor → `vectorHandoffSettings`（burg種別で区画様式・円形市壁）→ 生成パネル既定値の `vectorCityRequest` → `generateVectorSkeleton` → `generateVectorUrban` → `validateVectorDocument`。CEは再試行しないので、例外は1回で失敗（`status: "error"`、`failedStage` に input / skeleton / urban / validation / render）。
+
+```sh
+# meshless（既定）。--render は meshless のSVG（serializeVectorSvg）を作り、--svg-dir で保存する
+npm run ce:perf -- "temp/world.fmg" temp/meshless.jsonl --warm --jobs 6
+# 旧来の mesh-first 生成を測る（--setting はこちらだけで使える）
+npm run ce:perf -- "temp/world.fmg" temp/mesh.jsonl --engine mesh
+```
+
+meshless の行には `engine`, `group`, `population`, `plotFabric`, `wall`, `timings`（inputMs / skeletonMs / urbanMs / generationMs / validationMs）、`stages`（工程別の時間）、`quality`（住宅数・未配置人口・診断コード別件数など）、失敗時は `error` と `stack` が入る。
+
+### 測定と修正の繰り返し
+
+```sh
+npm run ce:perf -- map.fmg out/r0.jsonl --warm --jobs 6            # 全都市（入力一覧 out/r0.jsonl.inputs.csv も保存）
+npm run ce:perf:query -- out/r0.jsonl failures                     # 原因別の件数と、再計測用の --burg 一覧
+npm run ce:perf -- out/r0.jsonl.inputs.csv out/r1.jsonl --burg …   # CEだけ直したら同じ入力で失敗都市を再計測
+npm run ce:perf -- map.fmg out/r2.jsonl --burg …                   # FMG側を直したら .fmg から再エクスポート
+npm run ce:perf:query -- out/r2.jsonl meshless                     # 工程別の時間と遅い都市
+```
+
+検証用の地図は `npm run fmg:small -- <dir> --scope world --local-storage settings.json`（`{"initialSettlementPattern":"standard"}`）で作れる。記録例: docs/analytics/ce-meshless-fmg-20261130.md。
+
 ## 生成設定を上書きして比較する
 
 同じ入力一覧で、生成設定だけを変えた計測を行う。上書き内容は `.meta.json` の `settingOverrides` に保存する。
@@ -37,7 +62,7 @@ npm run ce:perf -- temp/ce-inputs.csv temp/inner.jsonl --burg 1,2 --setting town
 | innerWallState | standing / razed |
 | generationMethod | mesh-first / skeleton-first |
 
-`--setting` は複数指定できる。`--list` とは併用できない。
+`--setting` は複数指定できる。`--list` とは併用できない。`--engine mesh` のときだけ使える。
 
 ## 暖機計測・並列計測・SVG書き出し
 

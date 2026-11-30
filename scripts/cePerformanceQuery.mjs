@@ -17,6 +17,8 @@ const COMMANDS = {
   compare: "2つのレポートの工程別の差分: compare <before.jsonl> <after.jsonl>",
   quality: "出力が変わる変更の品質ガード: quality <before.jsonl> <after.jsonl>（1つでも悪化なら終了コード1）",
   fabric: "区画構築（buildBlockFabric）の呼び出し回数と呼び出し元",
+  failures: "生成の成否: 失敗の原因別件数と都市ID（--burg に渡せる形）、burg種別・区画様式別の成功率と時間",
+  meshless: "meshless（既定のエンジン）の工程別時間: 骨格・市街化・検証と、市街化の内訳",
 };
 
 const usage = `Usage: npm run ce:perf:query -- <report.jsonl> <command> [arg] [options]
@@ -566,6 +568,60 @@ commands.quality = async function () {
     (a.nondeterministicCities.length ? `\n\n非決定の都市: ${a.nondeterministicCities.join(", ")}` : "") +
     `\n\n※ 目視確認は \`ce:perf -- ... --svg-dir <dir>\` で代表都市のSVGを書き出して行う。決定性は --repeat 2 以上で測る。`);
   if (failed.length) process.exitCode = 1;
+};
+
+// 失敗の原因: 識別子の番号を * に畳んで同種の失敗をまとめる（例: geometry:fmg-river:*:width-fold）。
+const failureKey = (r) => `${r.failedStage ?? r.status}: ${String(r.error ?? r.status).replace(/(fmg-[a-z]+|auto-[a-z-]+|bridge):(\d+:)*\d+/g, "$1:*").replace(/segment:\d+/g, "segment:*")}`;
+commands.failures = async function () {
+  const records = applyFilters(await load(file));
+  const ok = records.filter((r) => r.generated && r.status === "generated");
+  const failed = records.filter((r) => !(r.generated && r.status === "generated"));
+  const groups = new Map();
+  for (const r of failed) {
+    const key = failureKey(r);
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const causes = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
+    .map(([key, rs]) => ({ cause: key, count: rs.length, burgIds: rs.map((r) => r.burgId) }));
+  const kinds = new Map();
+  for (const r of records) {
+    const key = `${r.group ?? "-"} / ${r.plotFabric ?? "-"}${r.wall && r.wall !== "none" ? ` / ${r.wall}` : ""}`;
+    kinds.set(key, [...(kinds.get(key) ?? []), r]);
+  }
+  const byKind = [...kinds.entries()].sort((a, b) => b[1].length - a[1].length).map(([kind, rs]) => {
+    const t = stats(rs.filter((r) => r.generated).map(gen));
+    // 生成はできても人口を住まわせきれない都市（未配置人口が目標の10%超）と、住宅が1棟もない都市。
+    const short = rs.filter((r) => r.generated && (r.quality?.unplacedPopulation ?? 0) > 0.1 * (r.quality?.targetPopulation || Infinity)).length;
+    const empty = rs.filter((r) => r.generated && r.quality?.houses === 0).length;
+    return { kind, cities: rs.length, generated: rs.filter((r) => r.generated && r.status === "generated").length, housingShort: short, noHouses: empty, medianMs: t.median, p95Ms: t.p95, maxMs: t.max };
+  });
+  const t = stats(ok.map(gen));
+  emit("failures", { cities: records.length, generated: ok.length, causes, byKind, generationMs: t },
+    `${records.length} 都市中 ${ok.length} 生成（${pc(ok.length / records.length)}）。生成時間 中央値 ${ms(t.median)} ms / p95 ${ms(t.p95)} ms / 最大 ${ms(t.max)} ms\n\n` +
+    (causes.length ? table(["件数", "原因（工程: エラー）", "burg"], causes.map((c) => [c.count, c.cause, c.burgIds.slice(0, flags.top).join(",") + (c.burgIds.length > flags.top ? ",…" : "")])) +
+      `\n\n再計測: \`npm run ce:perf -- <inputs.csv> <out.jsonl> --burg ${failed.map((r) => r.burgId).join(",")}\`` : "失敗なし") +
+    "\n\n### burg種別 / 区画様式 / 市壁\n\n" +
+    table(["種別", "都市", "成功", "住宅不足>10%", "住宅0", "中央値 ms", "p95 ms", "最大 ms"], byKind.map((k) => [k.kind, k.cities, k.generated, k.housingShort, k.noHouses, ms(k.medianMs), ms(k.p95Ms), ms(k.maxMs)])));
+};
+commands.meshless = async function () {
+  const records = applyFilters(await load(file)).filter((r) => r.engine === "meshless" && r.generated);
+  if (!records.length) fail("No generated meshless records (run ce:perf with the default --engine meshless)");
+  const parts = ["inputMs", "skeletonMs", "urbanMs", "validationMs", "svgBuildMs"].map((key) => ({ key, ...stats(records.map((r) => r.timings?.[key])) }));
+  const phases = new Map();
+  for (const r of records) {
+    const per = new Map();
+    for (const s of r.stages ?? []) per.set(`${s.group}/${s.phase}`, (per.get(`${s.group}/${s.phase}`) ?? 0) + s.ms);
+    for (const [key, value] of per) phases.set(key, [...(phases.get(key) ?? []), value]);
+  }
+  const rows = [...phases.entries()].map(([key, values]) => ({ key, ...stats(values) }))
+    .sort((a, b) => b.sum - a.sum).slice(0, flags.top);
+  const slow = [...records].sort((a, b) => gen(b) - gen(a)).slice(0, flags.top);
+  emit("meshless", { cities: records.length, parts, phases: rows, slowest: slow.map((r) => ({ burgId: r.burgId, name: r.name, generationMs: gen(r) })) },
+    table(["区分", "n", "中央値 ms", "p95 ms", "最大 ms", "合計 s"], parts.map((p) => [p.key, p.n, ms(p.median), ms(p.p95), ms(p.max), f(p.sum / 1000, 1)])) +
+    "\n\n### 工程（合計時間の大きい順）\n\n" +
+    table(["工程", "都市", "中央値 ms", "p95 ms", "最大 ms", "合計 s"], rows.map((p) => [p.key, p.n, ms(p.median), ms(p.p95), ms(p.max), f(p.sum / 1000, 1)])) +
+    "\n\n### 遅い都市\n\n" +
+    table(["burg", "種別", "人口", "区画", "市壁", "生成 ms"], slow.map((r) => [cityLabel(r), r.group, r.population, r.plotFabric, r.wall, ms(gen(r))])));
 };
 
 await commands[command]();

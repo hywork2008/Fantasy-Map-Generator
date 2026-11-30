@@ -70,6 +70,11 @@ function plot(modelId: string, center: Point, facing: number): Point[] | null {
   ].map(([x, z]) => [center[0] + x * c + z * s, center[1] + x * s - z * c] as Point);
 }
 
+/** A bearing in [0, 360): -1e-14 turned up by a full turn rounds to 360, which is 0. */
+function inBearingRange(degrees: number): number {
+  const turned = degrees < 0 ? degrees + 360 : degrees;
+  return turned >= 360 ? turned - 360 : turned;
+}
 function place(doc: VectorCityDocument, id: string, modelId: string, at: Point, facing: number, site: Point[]) {
   // The square's piece belongs to the plaza like its stalls; the churchyard's stand on the yard and its wall, which
   // a cemetery feature does not list, and share the church's street access.
@@ -79,7 +84,8 @@ function place(doc: VectorCityDocument, id: string, modelId: string, at: Point, 
     id,
     modelId,
     position: at,
-    facingDegrees: facing,
+    // A bearing from `atan2` runs from -180 to 180; a placement faces 0 to 360. One already in range is kept as is.
+    facingDegrees: inBearingRange(facing),
     origin: "automatic",
     editPolicy: "editable",
     site: { outer: site, holes: [] },
