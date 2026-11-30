@@ -315,4 +315,58 @@ describe("wool barter export", () => {
       expect(getWoolBarterPortRoom().get(1)).toBe(0);
     });
   });
+
+  describe("coin mode", () => {
+    it("settles all surplus wool in coin without taking return goods when money supply is off", () => {
+      setupWorld([1]);
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "coin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      const value = settleWoolBarter();
+      expect(port.goods[1].stock).toBeCloseTo(keep, 4);
+      // No return goods (salt) are imported by wool in pure coin mode.
+      expect(port.goods[4].stock).toBe(0);
+      expect(port.marketTreasury!.balance).toBeCloseTo(150, 2);
+      expect(value).toBeCloseTo(150, 2);
+      expect(port.woolExportShipped).toBeCloseTo(5, 4);
+      expect(port.woolExportCoinShipped).toBeCloseTo(5, 4);
+      expect(getWoolBarterExportDemand().get(1)).toBeCloseTo(5, 4);
+      expect(getWoolBarterPortRoom().get(1)).toBe(Number.POSITIVE_INFINITY);
+    });
+
+    it("delivers Silver Ingots for all surplus wool without return goods when money supply is on", () => {
+      const SILVER = 9;
+      setupWorld([1]);
+      setGoods([
+        ...goodsWithReturns(),
+        { i: SILVER, name: "Silver Ingot", tags: [], unit: "ingot", value: 5, icon: "", color: "" } as unknown as Good
+      ]);
+      simulationContext.worldSettings = { [MONEY_SUPPLY_SETTING]: "on" };
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "coin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      settleWoolBarter();
+      expect(port.goods[1].stock).toBeCloseTo(keep, 4);
+      expect(port.goods[4].stock).toBe(0);
+      // All 5 surplus lots x 30 = 150 value -> 30 Silver Ingots (value 5 each).
+      expect(port.goods[SILVER]?.stock).toBeCloseTo(30, 4);
+      expect(port.marketTreasury!.balance).toBe(0);
+    });
+
+    it("does not ship in coin mode while local wool is dearer than the export ceiling", () => {
+      setupWorld([1]);
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      port.goods[1].price = 50;
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "coin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      expect(settleWoolBarter()).toBe(0);
+      expect(port.goods[1].stock).toBeCloseTo(keep + 5, 4);
+      expect(port.marketTreasury!.balance).toBe(0);
+      expect(getWoolBarterExportDemand().get(1)).toBe(0);
+      expect(getWoolBarterPortRoom().get(1)).toBe(0);
+    });
+  });
 });

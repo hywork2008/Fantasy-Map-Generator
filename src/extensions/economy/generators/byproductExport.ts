@@ -25,6 +25,7 @@ import {
   getInlandWoolKeep,
   getWoolExportPortIds,
   getWoolExportPrice,
+  isWoolBarterEnabled,
   isWoolCoinSettlementEnabled
 } from "./woolExport";
 
@@ -252,10 +253,12 @@ function planWoolBarter(
   if (!wool) return undefined;
   const portIds = getWoolExportPortIds();
   if (!portIds.size) return undefined;
-  const returns = findGoods(STAPLE_RETURN_GOODS);
-  const needs = getReturnGoodNeeds(returns);
+  const withBarter = isWoolBarterEnabled();
+  const returns = withBarter ? findGoods(STAPLE_RETURN_GOODS) : [];
+  const needs = withBarter ? getReturnGoodNeeds(returns) : undefined;
   const inlandKeep = getInlandWoolKeep(wool, portIds);
-  const shortInMap = getReturnGoodsShortInMap(returns, needs, settings, includeMonthUse);
+  const shortInMap =
+    withBarter && needs ? getReturnGoodsShortInMap(returns, needs, settings, includeMonthUse) : undefined;
   const ports: WoolBarterPort[] = [];
   for (const market of getMarkets()) {
     if (!market || !portIds.has(market.i)) continue;
@@ -267,7 +270,10 @@ function planWoolBarter(
     // Value wool at its market price (capped at the export ceiling), on the same footing as the return goods,
     // so surplus-depressed wool clears more lots per unit of return value and self-corrects toward equilibrium.
     const price = marketPrice > 0 ? Math.min(ceilingPrice, marketPrice) : ceilingPrice;
-    const shortages = getReturnShortages(market, returns, needs, settings, shortInMap, includeMonthUse);
+    const shortages =
+      withBarter && needs && shortInMap
+        ? getReturnShortages(market, returns, needs, settings, shortInMap, includeMonthUse)
+        : [];
     const returnValue = dearAtHome ? 0 : shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
     ports.push({
       market,
