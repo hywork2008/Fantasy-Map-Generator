@@ -470,11 +470,13 @@ export class DevelopmentPotentialModule {
     setRuralFoodCapacity(agriculture.ruralFoodCapacity);
     world.pack.cells.wetPastoralDietShare = agriculture.wetPastoralDietShare;
     // Herds, not rainfall alone, decide how much of the wet-land diet is milk and meat.
+    const marketCells = getMarketCellColumn();
     world.pack.cells.herdDietShare = calculateHerdDietShare(
       agriculture.wetPastoralDietShare,
       cellId => Math.max(0, world.pack.cells.pop[cellId] ?? 0) * Math.max(1, world.populationRate || 1),
       getFaunaStockTable(),
-      meatSoldShareByCell()
+      meatSoldShareByCell(),
+      cellId => ({ stateId: world.pack.cells.state?.[cellId] ?? 0, marketId: marketCells[cellId] })
     );
     setCultivatedArea(agriculture.cultivatedArea);
     setFloweringForageArea(agriculture.floweringForageArea);

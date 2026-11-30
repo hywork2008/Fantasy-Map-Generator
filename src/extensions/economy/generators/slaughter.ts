@@ -37,12 +37,11 @@ import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { HERD_MEAT_OFFTAKE } from "./herdDiet";
 import { creditRuralHouseholdWealth } from "./householdWealth";
+import { getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
-import { EXPERIMENTAL_CARCASS_PROFILES } from "./winterSlaughterPolicy";
 
 /**
  * Heads that give one roll (a hide) of Leather when the catalogue's Leather has no recipe: a hide is
@@ -52,25 +51,18 @@ import { EXPERIMENTAL_CARCASS_PROFILES } from "./winterSlaughterPolicy";
 const LEATHER_HEADS_PER_ROLL: Readonly<Record<string, number>> = { Cattle: 1 };
 
 /**
- * Live weight of a slaughtered head, kg: the carcass over a dressing share of 0.55 for cattle and 0.5
- * for small stock. A pig gives no tallow: its fat is lard and is sold with the meat (MEAT_KG_PER_HEAD
- * counts it).
+ * Food-herd species slaughtered into carcass meat (and rendered tallow for ruminants).
+ * Pigs give 0 rendered tallow because their fat is lard and is counted in edible meat.
  */
-const LIVE_KG_PER_HEAD: Readonly<Record<string, number>> = {
-  Cattle: EXPERIMENTAL_CARCASS_PROFILES.Cattle.carcassKgPerHead / 0.55,
-  Sheep: EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5,
-  Goats: EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5,
-  Pig: 0
-};
+const SLAUGHTER_FOOD_SPECIES: ReadonlySet<string> = new Set(["Cattle", "Sheep", "Goats", "Pig"]);
 
 /**
- * Rendered tallow a slaughtered head gives: the live weight times `tallowLiveWeightShare`, the loose
- * internal fat less the share eaten and the rendering loss (docs/plan/tallow-supply-and-farm-uses.md §3).
- * Undefined for an animal that gives none.
+ * Rendered tallow a slaughtered head gives from the unified era/tech body policy
+ * (docs/plan/economy/livestock-era-and-tech-hybrid.md §7.1). Undefined for non-slaughter species.
  */
-function tallowKgPerHead(animal: string): number | undefined {
-  const live = LIVE_KG_PER_HEAD[animal];
-  return live === undefined ? undefined : live * Math.max(0, getMarketSettings().tallowLiveWeightShare);
+function tallowKgPerHead(animal: string, stateId: number, marketId: number): number | undefined {
+  if (!SLAUGHTER_FOOD_SPECIES.has(animal)) return undefined;
+  return getLivestockBodyProfile(animal, stateId, marketId).tallowKgPerHead;
 }
 
 /**
@@ -118,13 +110,6 @@ export interface SlaughterResult {
   leatherByMarket: Map<number, number>;
 }
 
-/** Edible lean and fat a slaughtered head gives (herdDiet.ts; the pig after winterSlaughterPolicy.ts). */
-const MEAT_KG_PER_HEAD: Readonly<Record<string, number>> = {
-  Cattle: HERD_MEAT_OFFTAKE.Cattle.edibleKg,
-  Sheep: HERD_MEAT_OFFTAKE.Sheep.edibleKg,
-  Goats: HERD_MEAT_OFFTAKE.Goats.edibleKg,
-  Pig: EXPERIMENTAL_CARCASS_PROFILES.Pig.leanKgPerHead + EXPERIMENTAL_CARCASS_PROFILES.Pig.edibleFatKgPerHead
-};
 /** Meat a townsperson buys in a year (provisional; docs/plan/livestock-meat-sales.md §2.1). */
 export const URBAN_MEAT_KG_PER_PERSON_YEAR = 25;
 /**
@@ -240,12 +225,14 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
+  const burgs = getWorldContext().pack.burgs ?? [];
   for (const market of getMarkets()) {
     let meatKg = 0;
     let marketTallow = 0;
     const carcass = leanFactors.get(market.i) ?? 1;
+    const stateId = burgs[market.centerBurgId]?.state ?? 0;
     for (const animal of animals) {
-      const tallowKg = tallow ? tallowKgPerHead(animal.name) : undefined;
+      const tallowKg = tallow ? tallowKgPerHead(animal.name, stateId, market.i) : undefined;
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])
         : undefined;
@@ -279,7 +266,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       if (leatherUnits > 0)
         result.leatherByMarket.set(market.i, (result.leatherByMarket.get(market.i) ?? 0) + leatherUnits);
       result.rennet += rennetUnits;
-      meatKg += heads * (MEAT_KG_PER_HEAD[animal.name] ?? 0) * carcass;
+      meatKg += heads * getLivestockBodyProfile(animal.name, stateId, market.i).edibleMeatKg * carcass;
     }
     if (tallow && marketTallow > 0) {
       const kept = rn(Math.min(marketTallow, farmTallowNeed.get(market.i) ?? 0), 2);

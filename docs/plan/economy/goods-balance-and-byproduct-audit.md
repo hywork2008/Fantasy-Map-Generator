@@ -3,9 +3,9 @@
 ## 状態
 
 - 2026-11-30 作成（調査完了・作業指針化）。
-- 2026-12-01 更新: §4.2 の設計方式を **案3: ハイブリッド方式** で確定し、Phase 1 の詳細設計を [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) にまとめた。
+- 2026-12-01 更新: §4.2 の設計方式を **案3: ハイブリッド方式** で確定し、Phase 1 の詳細設計および実装・25 か月検証を完了した（[livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) §11）。1300 年基準で獣脂供給が `123.4k→84.9k` / `125.5k→86.1k`（−31%）、腐敗が半減（−49〜−54%）、価格比が `0.32→0.49` / `0.28→0.39` へ改善し、需給はほぼ均衡した。
 - 前提: [sheep-target-setting.md](../sheep-target-setting.md) で 1300 年イングランド基準の羊頭数・羊毛輸出（`woolExport: "barterAndCoin"` 既定採用）まで完了。
-- 次の作業: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) §9 に従い Phase 1（ハイブリッド方式の実装と 25 か月計測検証）を進め、その後 Phase 2 へ移行する。
+- 次の作業: **Phase 2（皮革・獣脂の下流ボトルネック解消と史料用途の追加）** — 獣脂需給はほぼ均衡したが `Tallow Candles` 生産が需要の 32〜41% で止まっているため、農村の自家製ディップ蝋燭および町の資金制約解消から着手する。
 
 ---
 
@@ -154,14 +154,12 @@
 
 ## 5. 作業指針（フェーズ別の優先順位）
 
-### Phase 1: 家畜生体重・屠畜歩留まりの一本化と時代／研究設計（最優先）
+### Phase 1: 家畜生体重・屠畜歩留まりの一本化と時代／研究設計（完了・2026-12-01）
 
-1. **方式決定（完了・2026-12-01）**: §4.2 の **案3（ハイブリッド方式）** を採用し、詳細設計を [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) に確定した。
-2. **屠畜モデルの体重連動**: `slaughter.ts` の `LIVE_KG_PER_HEAD`・`MEAT_KG_PER_HEAD`（および `herdDiet.ts`・`winterSlaughter.ts`）が 18 世紀固定値ではなく、統合ポリシー（`livestockBodyPolicy.ts`）から生体重・枝肉・可食肉・脂肪率を読むように直す。
-3. **時代別プリセット／畜産・肥育研究の定義（設計済み）**:
-   - Tier 0（1300 年基準: 牛 177 kg・羊 20 kg・獣脂率 0.029・靴 1 足・蝋燭 1 kg）〜 Tier 3（近代）の 4 段階を定義し、`england_1600` プリセットと `livestockEraScaling` / `livestockEraFloor` を追加する。
-   - `fourCourseRotation`（Era 1、Tier 0→1）・新設 `selectiveLivestockBreeding`（Era 4、Tier 1→2）を世代交代レート上限で平滑化し、Tier 2→3 は市場の実施肥ストック（`fertilizerStock` / `nitrogenFertilizerStock`）で駆動して「生体重」「脂肪率」「牧草収量・四輪作冬飼料」を整合的に引き上げる（詳細: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md)）。
-4. **検証**: `s2201-k2.8-opt2` / `s2203-k2.8-opt2` で 25 か月計測し、獣脂の供給・腐敗・価格比（現状 0.27〜0.30 → 目標 0.6〜1.0 帯）と肉供給・町の食べ物充足率・`england_1600` での頭数安定性を確認する。
+1. **方式決定（完了）**: §4.2 の **案3（ハイブリッド方式）** を採用し、詳細設計を [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) に確定した。
+2. **屠畜モデルの体重連動（完了）**: `slaughter.ts`・`herdDiet.ts`・`winterSlaughter.ts` の 18 世紀固定値を廃止し、`livestockBodyPolicy.ts` へ一本化した。
+3. **時代別プリセット／畜産・肥育研究の実装（完了）**: `livestockHusbandryPolicy.ts`・`fourCourseRotation` 待機年数・`selectiveLivestockBreeding`（Era 4）・市場施肥ストック連動（Tier 2→3）・世代交代レート上限・`england_1600` プリセット・牧草倍率/四輪作冬根菜/干草労働補正・羊毛・時代別履物/蝋燭需要を実装。
+4. **検証（完了）**: `world-2201` / `world-2203` で 25 か月計測し、Tier 0 で獣脂供給 −31%（需要とほぼ均衡）・腐敗 −49〜−54%・価格比 `0.39〜0.49` 回復、および `england_1600`（Tier 1）での頭数・冬飼料充足（`1.000`, 不足セル 0）を確認した（詳細: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) §11）。
 
 ### Phase 2: 皮革・獣脂の下流ボトルネック解消と史料用途の追加
 

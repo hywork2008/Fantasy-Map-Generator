@@ -26,13 +26,20 @@ import { resolveBiomeOutputRate } from "../../../data/biomeEconomy";
 import type { MonthlyWeights } from "../../../data/cropCalendars";
 import { getMarketSettings, type SheepTargetRangeMode } from "../../../simulation/marketSettings";
 import type { BiomeTag } from "../../../types/biome";
+import {
+  CLOVER_LEY_DM_KG_PER_HA,
+  FOUR_COURSE_ROOT_AREA_SHARE,
+  TURNIP_WINTER_DM_KG_PER_HA
+} from "../../../utils/livestockHusbandryPolicy";
 import type { WorldContext } from "../../hostCore";
 import {
   getCultivatedArea,
+  getFloweringForageArea,
   getGoods,
   getHusbandryMonthlyWorkDays,
   getHusbandryRequiredWorkers,
   getHusbandryWorkers,
+  getMarketCellColumn,
   getOrCreateFaunaStockTable,
   getSimulationContext,
   getWorldContext
@@ -41,16 +48,20 @@ import {
   calculateBurgBuiltAreaHectares,
   calculatePhysicalAreaHectares,
   calculateTerrainWorkableShare,
+  FOUR_COURSE_CLOVER_LEY_SHARE,
   WORKABLE_DAYS_PER_ADULT
 } from "./agriculturalLandUse";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
+import { getLivestockPolicyCacheKey } from "./livestockBodyPolicy";
 import {
   calculateWinterFeedShare,
   getAnnualFeedDmKgPerHead,
+  getBasePastureGrowth,
+  getEffectiveHayWorkDaysPerTonneDm,
   getLivestockHayPlan,
   getPastureGrowth,
-  HAY_WORK_DAYS_PER_TONNE_DM
+  PASTURE_ANNUAL_DM_KG_PER_HECTARE
 } from "./livestockFeedPolicy";
 import { getAnnualLivestockFeedFactor, getRecentlyFedHerdShare, livestockFeedMonth } from "./livestockFeedState";
 import {
@@ -369,7 +380,7 @@ function getSharedSheep(world: Readonly<WorldContext>, range: SheepTargetRangeMo
     world.pack.landUse?.revision ?? -1,
     getSimulationContext()?.tickCount ?? 0,
     getSheepPerRuralPerson(),
-    JSON.stringify(getAnnualFeedDmKgPerHead()),
+    getLivestockPolicyCacheKey(),
     world.populationRate
   ].join(":");
   const cultivated = world.pack.landUse ?? getCultivatedArea();
@@ -431,19 +442,50 @@ export function getLivestockHerdTargets(world: Readonly<WorldContext>, cellId: n
 
 /** Pasture hectares that feed one animal for a year at local growth, after utilization losses. */
 export function getPastureHectaresPerHead(world: Readonly<WorldContext>, cellId: number, goodName: string): number {
-  const need = getAnnualFeedDmKgPerHead()[goodName] ?? 0;
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const need = getAnnualFeedDmKgPerHead(stateId, marketId)[goodName] ?? 0;
   const growth = getPastureGrowth(world, cellId).annualKgPerHa * PASTURE_FEED_UTILIZATION;
   if (need > 0 && growth > 0) return need / growth;
   const density = getGrazedStockingDensity(goodName);
   return density > 0 ? 1 / density : 0;
 }
 
-/** Grazed fallow inside the cropland, as pasture-equivalent hectares of forage. */
+/**
+ * Arable winter root fodder (turnips) produced by the separate root course of four-course rotation
+ * (docs/plan/economy/livestock-era-and-tech-hybrid.md §6.2). Derived from agriculturalLandUse's
+ * floweringForageArea (up to 25% clover ley) so climate suitability stays aligned without splitting
+ * the clover course; 0 without four-course rotation or under fixed scaling.
+ */
+export function getArableWinterFodderKg(world: Readonly<WorldContext>, cellId: number): number {
+  if (getMarketSettings().livestockEraScaling === "fixed") return 0;
+  const cultivatedHa = getCellCultivatedHectares(world, cellId);
+  const leyHa = Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
+  if (!(leyHa > 0)) return 0;
+  const climateFactor = getBasePastureGrowth(world, cellId).annualKgPerHa / PASTURE_ANNUAL_DM_KG_PER_HECTARE;
+  const rootHa = leyHa * (FOUR_COURSE_ROOT_AREA_SHARE / FOUR_COURSE_CLOVER_LEY_SHARE);
+  return rootHa * TURNIP_WINTER_DM_KG_PER_HA * climateFactor;
+}
+
+/**
+ * Grazed bare fallow plus four-course summer clover ley inside the cropland, expressed as
+ * pasture-equivalent hectares of forage. Bare fallow stays capped at local pasture growth;
+ * cultivated clover leys are not capped by extensive rough-pasture yield (§6.2).
+ */
 export function getGrazedFallowPastureEquivalentHectares(world: Readonly<WorldContext>, cellId: number): number {
   const pastureKgPerHa = getPastureGrowth(world, cellId).annualKgPerHa;
   if (!(pastureKgPerHa > 0)) return 0;
-  const fallow = getCellCultivatedHectares(world, cellId) * (1 - DEFAULT_ANNUAL_SOWN_SHARE);
-  return (fallow * Math.min(FALLOW_GRAZING_DM_KG_PER_HA, pastureKgPerHa)) / pastureKgPerHa;
+  const cultivatedHa = getCellCultivatedHectares(world, cellId);
+  const leyHa =
+    getMarketSettings().livestockEraScaling === "fixed"
+      ? 0
+      : Math.min(cultivatedHa, Math.max(0, getFloweringForageArea()[cellId] ?? 0));
+  const bareFallowHa = Math.max(0, cultivatedHa * (1 - DEFAULT_ANNUAL_SOWN_SHARE) - leyHa);
+  const bareFallowDmKg = bareFallowHa * Math.min(FALLOW_GRAZING_DM_KG_PER_HA, pastureKgPerHa);
+  if (!(leyHa > 0)) return bareFallowDmKg / pastureKgPerHa;
+  const climateFactor = getBasePastureGrowth(world, cellId).annualKgPerHa / PASTURE_ANNUAL_DM_KG_PER_HECTARE;
+  const cloverDmKg = leyHa * CLOVER_LEY_DM_KG_PER_HA * climateFactor;
+  return (bareFallowDmKg + cloverDmKg) / pastureKgPerHa;
 }
 
 /**
@@ -533,6 +575,10 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
   const winteredHay = getMarketSettings().hayPlanHerd !== "current";
   let hayFeedNeedKg = 0;
 
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
+
   // Habitat and land constrain new targets, not the care owed to animals already present.
   for (const [name, profile] of Object.entries(HUSBANDRY_SPECIES_PROFILES)) {
     const herd = stock?.[`${cellId}:${name}`];
@@ -543,13 +589,13 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     const careHeads = herd ? existingHeads : (plannedHeads.get(name) ?? 0);
     if (!(careHeads > 0)) continue;
     totalCareHeads += careHeads;
-    annualFeedNeedKg += careHeads * (getAnnualFeedDmKgPerHead()[name] ?? 0);
+    annualFeedNeedKg += careHeads * (feedBySpecies[name] ?? 0);
     const good = goodsByName.get(name);
     const winteredHeads =
       winteredHay && herd && good && isGoodEnabled(good)
         ? Math.max(careHeads, getGrazedCarryingCapacity(cellId, good))
         : careHeads;
-    hayFeedNeedKg += winteredHeads * (getAnnualFeedDmKgPerHead()[name] ?? 0);
+    hayFeedNeedKg += winteredHeads * (feedBySpecies[name] ?? 0);
     workersNoDogs += careHeads / profile.baselineHeadsPerHerder;
     weightedValue += careHeads * (goodsByName.get(name)?.value ?? 0);
     perGoodDemand.push({ careHeads, profile });
@@ -572,13 +618,16 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     for (let month = 0; month < 12; month++) weightedMonthlyLabor[month] += speciesWorkers * weights[month];
   }
 
+  const arableWinterFodderKg = getArableWinterFodderKg(world, cellId);
   const hayPlan = getLivestockHayPlan(
     world,
     cellId,
     hayFeedNeedKg,
-    calculateDesiredPastureAreaHectares(world, cellId) + getGrazedFallowPastureEquivalentHectares(world, cellId)
+    calculateDesiredPastureAreaHectares(world, cellId) + getGrazedFallowPastureEquivalentHectares(world, cellId),
+    arableWinterFodderKg
   );
-  const hayWorkers = ((hayPlan.rawHarvestKg / 1000) * HAY_WORK_DAYS_PER_TONNE_DM) / WORKABLE_DAYS_PER_ADULT;
+  const hayWorkers =
+    ((hayPlan.rawHarvestKg / 1000) * getEffectiveHayWorkDaysPerTonneDm(stateId, marketId)) / WORKABLE_DAYS_PER_ADULT;
   for (let month = 0; month < 12; month++) weightedMonthlyLabor[month] += hayWorkers * hayPlan.harvestWeights[month];
   const careWorkers = requiredWorkers;
   requiredWorkers += hayWorkers;
@@ -593,7 +642,9 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
             })
           ),
           Array.from(readAgriculturalClimate(world, cellId).monthlyMeanTemperatureC),
-          population * (world.populationRate ?? 1000)
+          population * (world.populationRate ?? 1000),
+          stateId,
+          marketId
         )
       : { annualDays: 0, monthlyWeights: Array(12).fill(0) };
   const slaughterWorkers = slaughterPlan.annualDays / WORKABLE_DAYS_PER_ADULT;
@@ -679,14 +730,20 @@ export function getGrazedCarryingCapacity(
   const area = getForageAreaHectares(cellId);
   const targets = calculateGrazingLandAllocation(world, cellId, area);
   const heads = targets.find(row => row.goodName === good.name)?.capacityHeads ?? 0;
-  const annualNeedKg = targets.reduce(
-    (sum, row) => sum + row.capacityHeads * (getAnnualFeedDmKgPerHead()[row.goodName] ?? 0),
-    0
-  );
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
+  const annualNeedKg = targets.reduce((sum, row) => sum + row.capacityHeads * (feedBySpecies[row.goodName] ?? 0), 0);
   const growth = getPastureGrowth(world, cellId);
+  const arableWinterFodderKg = getArableWinterFodderKg(world, cellId);
   // Winter, not the annual total, limits the herd a cell can keep (E1 §7.45).
-  const winterShare = calculateWinterFeedShare(annualNeedKg, area * growth.annualKgPerHa, growth.weights);
-  const landShare = Math.min(getAnnualLivestockFeedFactor(cellId, area, targets), winterShare);
+  const winterShare = calculateWinterFeedShare(
+    annualNeedKg,
+    area * growth.annualKgPerHa,
+    growth.weights,
+    arableWinterFodderKg
+  );
+  const landShare = Math.min(getAnnualLivestockFeedFactor(cellId, area, targets, arableWinterFodderKg), winterShare);
   // Where last year's herd went hungry, keepers winter as many as they actually fed, or the land's
   // share scaled by the fed share if larger: a small shortfall must not drop a growing herd's
   // capacity to its current size (E1 §7.61).

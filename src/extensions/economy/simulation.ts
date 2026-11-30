@@ -210,6 +210,7 @@ import { InnStays } from "./generators/innStays";
 import { LeveeSites } from "./generators/leveeSites";
 import { Levees } from "./generators/levees";
 import { clearLiveAnimalCatchAccumulators } from "./generators/liveAnimalCatch";
+import { settleAnnualLivestockProgress } from "./generators/livestockBodyPolicy";
 import { scheduleLivestockFeedPeriods } from "./generators/livestockFeedSchedule";
 import {
   compactLivestockLotLedger,
@@ -2367,6 +2368,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // must run before the year's harvests so this year's weather feeds this year's harvest
     // (docs/plan/harvest-weather-variability.md §4.3).
     ClimateDisasters.settleAnnual();
+    // Smooth per-state livestock husbandry progress (herd-generation lag) after fertilizer
+    // investments and before fauna/agriculture recompute (docs/plan/economy/livestock-era-and-tech-hybrid.md §4.3).
+    settleAnnualLivestockProgress();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation

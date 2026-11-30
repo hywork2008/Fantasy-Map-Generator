@@ -17,8 +17,9 @@
  * unchanged — it still recipe-consumes Wool off the market the same way it always has.
  */
 
-import { getOrCreateFaunaStockTable, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getOrCreateFaunaStockTable, getWorldContext } from "../economyContext";
 import { getHusbandryCareFactor } from "./husbandry";
+import { getLivestockProgressAdultFleeceKg } from "./livestockBodyPolicy";
 import { getLivestockFeedCoverage } from "./livestockFeedState";
 import { getSheepAnnualWoolKg, WOOL_KG_PER_MARKET_LOT } from "./woolProductionPolicy";
 
@@ -28,7 +29,13 @@ export { FLEECES_PER_WOOL_MARKET_LOT } from "./woolProductionPolicy";
 export function getAnnualWoolPotentialKg(cellId: number): number {
   const cohorts = getOrCreateFaunaStockTable()?.[`${cellId}:Sheep`];
   if (!cohorts) return 0;
-  const fleece = getSheepAnnualWoolKg(getWorldContext().options?.historicalPeriod);
+  const world = getWorldContext();
+  const stateId = world.pack?.cells?.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const fleece = getSheepAnnualWoolKg(
+    world.options?.historicalPeriod,
+    getLivestockProgressAdultFleeceKg(stateId, marketId)
+  );
   return (
     Math.max(0, cohorts.young) * fleece.young +
     Math.max(0, cohorts.breeding) * fleece.breeding +

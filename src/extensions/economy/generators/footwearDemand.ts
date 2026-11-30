@@ -6,6 +6,7 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarkets, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
+import { getEffectiveCandleKgPerPerson, getEffectiveFootwearPairsPerPerson } from "./livestockBodyPolicy";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 
@@ -31,7 +32,7 @@ export function isFootwearForEveryone(): boolean {
 export function getFootwearAnnualLotsPerPerson(goodName: string): number | undefined {
   if (!isFootwearGood(goodName) || !isFootwearForEveryone()) return undefined;
   const settings = getMarketSettings();
-  const bootLots = settings.footwearPairsPerPerson / BOOTS_PAIRS_PER_LOT;
+  const bootLots = getEffectiveFootwearPairsPerPerson() / BOOTS_PAIRS_PER_LOT;
   return goodName === "Boots" ? bootLots : bootLots * BOOTS_HIDES_PER_LOT * settings.leatherGoodsShare;
 }
 
@@ -55,7 +56,7 @@ export function isCountrysideGood(goodName: string): boolean {
 /** Lots a person burns or wears out a year when the countryside buys too; undefined otherwise. */
 export function getCountrysideAnnualLotsPerPerson(goodName: string): number | undefined {
   if (goodName === "Tallow Candles") {
-    return isCandlesForEveryone() ? getMarketSettings().candleKgPerPerson / CANDLE_KG_PER_LOT : undefined;
+    return isCandlesForEveryone() ? getEffectiveCandleKgPerPerson() / CANDLE_KG_PER_LOT : undefined;
   }
   // The wax of the parish lights, town and country alike (docs/plan/church-wax.md).
   if (goodName === "Candles") {
