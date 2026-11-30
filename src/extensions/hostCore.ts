@@ -65,7 +65,6 @@ export {
 export {
   getAtmosphericSteamPumpingEffect,
   getFourCourseRotationEffect,
-  getSelectiveLivestockBreedingEffect,
   getStateLivestockTechTarget
 } from "../generators/technologyProgress";
 export { raiseUndeadOnCellEntered } from "../generators/undeadRaising";

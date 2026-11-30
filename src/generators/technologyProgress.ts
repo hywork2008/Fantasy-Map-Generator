@@ -232,17 +232,6 @@ export function getFourCourseRotationEffect(stateId: number): number {
   return 0;
 }
 
-/**
- * Local uptake of selective livestock breeding (Era 4, docs/plan/economy/livestock-era-and-tech-hybrid.md §4.2).
- */
-export function getSelectiveLivestockBreedingEffect(stateId: number): number {
-  const stage = getTechnologyStage("selectiveLivestockBreeding", stateId);
-  if (stage === "diffused") return 1;
-  if (stage === "adopted") return 0.75;
-  if (stage === "demonstrated") return 0.35;
-  return 0;
-}
-
 function getContinuousLivestockNodeEffect(technologyId: string, stateId: number): number {
   if (!(stateId > 0)) return 0;
   const entry = getProgressIndex(getTechnologyState().progress).get(progressKey(technologyId, "state", stateId));

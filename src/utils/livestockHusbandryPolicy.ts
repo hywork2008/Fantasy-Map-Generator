@@ -17,6 +17,7 @@ export type LivestockEraFloorMode = (typeof LIVESTOCK_ERA_FLOOR_MODES)[number];
 export type LivestockWeightSpecies = "Cattle" | "Sheep" | "Goats" | "Horses" | "Camels";
 export type LivestockCarcassSpecies = "Cattle" | "Sheep" | "Goats";
 
+/** Biological/husbandry parameters that scale smoothly with era floor, state agrarian tech and real fertilizer stock. */
 export interface LivestockTierProfile {
   readonly liveWeightKg: Readonly<Record<LivestockWeightSpecies, number>>;
   readonly dressingShare: Readonly<Record<LivestockCarcassSpecies, number>>;
@@ -26,11 +27,18 @@ export interface LivestockTierProfile {
   /** Model placeholder (calibration TBD): pasture dry-matter yield multiplier over c.1300 extensive grazing. */
   readonly pastureYieldMultiplier: number;
   readonly adultFleeceKg: number;
+}
+
+/** Period-floor household demand norms; deliberately separate from LivestockTierProfile so tech progress cannot move them. */
+export interface EraHouseholdByproductDemand {
   readonly footwearPairsPerPerson: number;
   readonly candleKgPerPerson: number;
 }
 
-/** Maximum annual gain in a state's effective livestock progress (herd-generation lag; ~25 years per tier, model placeholder). */
+/**
+ * Maximum annual gain in a state's effective livestock progress (biological herd-generation lag;
+ * ~25 years per tier, model placeholder). Intentionally independent of technologyDevelopmentSpeed.
+ */
 export const LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN = 0.04;
 
 /** Physical ceiling on effective rendered tallow share of live weight (matches MARKET_SETTING_LIMITS.tallowLiveWeightShare.max). */
@@ -39,11 +47,15 @@ export const LIVESTOCK_MAX_EFFECTIVE_TALLOW_SHARE = 0.06;
 /** Minimum state husbandry progress required before market chemical-fertilizer stock lifts pastures toward Tier 3. */
 export const LIVESTOCK_FERTILIZER_MIN_STATE_PROGRESS = 1.5;
 
-/** Split of four-course arable fodder leys between summer clover and winter roots (model placeholders, calibration TBD). */
-export const CLOVER_COURSE_SHARE = 0.6;
-export const ROOT_COURSE_SHARE = 0.4;
+/**
+ * Arable fodder yields under four-course rotation (model placeholders, calibration TBD):
+ * - Summer clover uses the full floweringForageArea (up to 25% of cultivated land).
+ * - Winter roots (turnips) are a separate arable course scaled against cultivated area (up to 12.5%
+ *   when fully adopted and suited), matching the separate root and clover courses of Norfolk rotation.
+ */
 export const CLOVER_LEY_DM_KG_PER_HA = 2400;
 export const TURNIP_WINTER_DM_KG_PER_HA = 3200;
+export const FOUR_COURSE_ROOT_AREA_SHARE = 0.125;
 
 /**
  * Anchor profiles for continuous livestock progress in [0, 3].
@@ -60,9 +72,7 @@ export const LIVESTOCK_TIER_PROFILES: Readonly<Record<LivestockHusbandryTier, Li
     pigEdibleMeatKg: 20.5,
     tallowShare: 0.029,
     pastureYieldMultiplier: 1,
-    adultFleeceKg: 0.7,
-    footwearPairsPerPerson: 1,
-    candleKgPerPerson: 1
+    adultFleeceKg: 0.7
   },
   1: {
     liveWeightKg: { Cattle: 260, Sheep: 28, Goats: 30, Horses: 360, Camels: 657 },
@@ -71,9 +81,7 @@ export const LIVESTOCK_TIER_PROFILES: Readonly<Record<LivestockHusbandryTier, Li
     pigEdibleMeatKg: 25,
     tallowShare: 0.038,
     pastureYieldMultiplier: 1.45,
-    adultFleeceKg: 0.85,
-    footwearPairsPerPerson: 2,
-    candleKgPerPerson: 2
+    adultFleeceKg: 0.85
   },
   2: {
     liveWeightKg: { Cattle: 380, Sheep: 42, Goats: 35, Horses: 450, Camels: 657 },
@@ -82,9 +90,7 @@ export const LIVESTOCK_TIER_PROFILES: Readonly<Record<LivestockHusbandryTier, Li
     pigEdibleMeatKg: 35,
     tallowShare: 0.048,
     pastureYieldMultiplier: 2.1,
-    adultFleeceKg: 1.3,
-    footwearPairsPerPerson: 2,
-    candleKgPerPerson: 2.6
+    adultFleeceKg: 1.3
   },
   3: {
     liveWeightKg: { Cattle: 500, Sheep: 55, Goats: 40, Horses: 550, Camels: 657 },
@@ -93,11 +99,26 @@ export const LIVESTOCK_TIER_PROFILES: Readonly<Record<LivestockHusbandryTier, Li
     pigEdibleMeatKg: 48,
     tallowShare: 0.05,
     pastureYieldMultiplier: 2.85,
-    adultFleeceKg: 2,
-    footwearPairsPerPerson: 2.5,
-    candleKgPerPerson: 2.6
+    adultFleeceKg: 2
   }
 };
+
+/**
+ * Household footwear and tallow-candle norms by starting era floor only (never scaled by livestock tech).
+ * Tier 0: medieval baseline (leather-uses.md §4.1, candle-demand.md §4.1).
+ * Tier 1: early modern (Gregory King 1696: 2 pairs/year).
+ * Tier 2+: 18th century (England 1711 excise: 2.6 kg tallow candles/person/year, Fouquet & Pearson).
+ */
+export const ERA_HOUSEHOLD_BYPRODUCT_DEMAND: Readonly<Record<LivestockHusbandryTier, EraHouseholdByproductDemand>> = {
+  0: { footwearPairsPerPerson: 1, candleKgPerPerson: 1 },
+  1: { footwearPairsPerPerson: 2, candleKgPerPerson: 2 },
+  2: { footwearPairsPerPerson: 2, candleKgPerPerson: 2.6 },
+  3: { footwearPairsPerPerson: 2.5, candleKgPerPerson: 2.6 }
+};
+
+export function getEraHouseholdByproductDemand(tier: LivestockHusbandryTier): EraHouseholdByproductDemand {
+  return ERA_HOUSEHOLD_BYPRODUCT_DEMAND[tier];
+}
 
 const FLOOR_TIER_BY_PERIOD: Readonly<Record<HistoricalPeriod, LivestockHusbandryTier>> = {
   classicalAntiquity: 0,
@@ -166,9 +187,7 @@ export function interpolateLivestockTierProfile(progress: number): LivestockTier
     pigEdibleMeatKg: lerp(low.pigEdibleMeatKg, high.pigEdibleMeatKg, t),
     tallowShare: lerp(low.tallowShare, high.tallowShare, t),
     pastureYieldMultiplier: lerp(low.pastureYieldMultiplier, high.pastureYieldMultiplier, t),
-    adultFleeceKg: lerp(low.adultFleeceKg, high.adultFleeceKg, t),
-    footwearPairsPerPerson: lerp(low.footwearPairsPerPerson, high.footwearPairsPerPerson, t),
-    candleKgPerPerson: lerp(low.candleKgPerPerson, high.candleKgPerPerson, t)
+    adultFleeceKg: lerp(low.adultFleeceKg, high.adultFleeceKg, t)
   };
 }
 

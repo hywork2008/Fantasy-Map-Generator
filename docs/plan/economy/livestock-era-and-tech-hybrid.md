@@ -2,9 +2,10 @@
 
 ## 状態
 
-- 2026-12-01 設計作成（[goods-balance-and-byproduct-audit.md](goods-balance-and-byproduct-audit.md) §4.2「案3: ハイブリッド方式」採択に基づく Phase 1 詳細設計）。
-- 2026-12-01 改訂（レビュー反映: 化学肥料の施肥ストック連動、世代交代レート上限による平滑化、`fourCourseRotation` 待機年数、`floweringForageArea` 直接参照と冬根菜の冬季ギャップ直接充当、Tier 1 羊生体重 28 kg 修正、履物・蝋燭需要の研究連動からの分離、牛皮面積換算の Phase 1 除外、`livestockEraFloor`・羊毛・豚・仮値表記の整理）。
-- 実装前。次に進めるべき作業は §9 の Step 1〜5 に沿った実装および 25 か月検証計測。
+- 2026-12-01 設計作成・改訂（[goods-balance-and-byproduct-audit.md](goods-balance-and-byproduct-audit.md) §4.2「案3: ハイブリッド方式」採択に基づく Phase 1 詳細設計）。
+- 2026-12-01 Step 1〜2 実装済み（純粋ポリシー・`selectiveLivestockBreeding` ノード・`fourCourseRotation` 待機年数・`MarketSettings` / `england_1600` プリセット・UI・i18n）。ただし `livestockEraScaling` / `livestockEraFloor` の実経済への接続は Step 3〜4 で行う。
+- 2026-12-01 Step 2 ベースライン計測完了（§11: `fourCourseRotation` 待機年数追加単体の影響を `world-2201` / `world-2203` で切り分け済み）。
+- 次に進めるべき作業: §9 の Step 3〜5（`livestockBodyPolicy.ts`・屠畜/飼料/羊毛/需要接続・Step 3〜4 後の 25 か月計測検証）へ進む。
 
 ---
 
@@ -44,10 +45,10 @@ flowchart LR
 
 | モジュール | 責務 |
 | --- | --- |
-| `src/utils/livestockHusbandryPolicy.ts`（新設） | `HistoricalPeriod` 別の開始下限ティア、Tier 0〜3 の基準プロファイル（生体重・歩留まり・獣脂率・牧草収量倍率・羊毛・時代別履物/蝋燭需要）、連続進行度 `progress ∈ [0, 3]` の線形補間関数、技術ノード ID 定数。外部状態を持たない純粋関数群。 |
+| `src/utils/livestockHusbandryPolicy.ts`（新設） | `HistoricalPeriod` 別の開始下限ティア、Tier 0〜3 の基準プロファイル（`LivestockTierProfile`: 生体重・歩留まり・獣脂率・牧草収量倍率・羊毛）、それとは型レベルで分離した開始時代専用の需要表（`ERA_HOUSEHOLD_BYPRODUCT_DEMAND`: 履物・蝋燭）、連続進行度 `progress ∈ [0, 3]` の線形補間関数、技術段階変換関数。外部状態を持たない純粋関数群。 |
 | `src/generators/technologyDefinitions.ts` | Era 1 `fourCourseRotation` に `minimumYearsAtPreviousStage` を追加し、Era 4（前工業化期）に **`selectiveLivestockBreeding`（選択的品種改良・肥育畜産）** ノードを追加。 |
-| `src/generators/technologyProgress.ts` | `getSelectiveLivestockBreedingEffect(stateId)` および国家別の農法・品種改良目標値 `getStateLivestockTechTarget(stateId)`（`0..2`）を公開。 |
-| `src/extensions/hostCore.ts` | `getStateLivestockTechTarget` / `getSelectiveLivestockBreedingEffect` を経済拡張へ re-export。 |
+| `src/generators/technologyProgress.ts` | 国家別の農法・品種改良目標値 `getStateLivestockTechTarget(stateId)`（`0..2`）を単一の窓口として公開（旧来の階段値版は誤用防止のため公開しない）。 |
+| `src/extensions/hostCore.ts` | `getStateLivestockTechTarget` を経済拡張へ re-export。 |
 | `src/extensions/economy/generators/livestockBodyPolicy.ts`（新設） | 国家別の世代交代平滑化状態（`livestockProgressByState`、年次追従）を管理し、市場の実施肥ストック（`Market.fertilizerStock` / `Market.nitrogenFertilizerStock`、Tier 2→3）および `MarketSettings` と合成して、実効 `LivestockBodyProfile`・`AnnualFeedDmKg`・`PastureFeedBonus`・時代別 `HouseholdByproductDemand` をキャッシュ付きで返す単一の窓口。 |
 
 ---
@@ -133,6 +134,7 @@ flowchart LR
      minimumYearsAtPreviousStage: { demonstrated: 5, adopted: 10 }
      ```
    - これにより、1300 年開始の 25 か月計測中は `known` 止まりとなり、全国家が厳密に Tier 0（`0.00`）を保つ。
+   - **影響範囲の注意**: `fourCourseRotation` は [agriculturalLandUse.ts](../../../src/extensions/economy/generators/agriculturalLandUse.ts) で作物収量（最大 +12%）・農作業労働（最大 −8%）・休閑削減（最大 +10%）・地力回復にも作用している。待機年数の追加により、これまで 1 年目に四輪作へ到達していた国家の穀物・食料基準も本来の 1300 年水準へ戻るため、Step 3 着手前に待機年数変更単体での 25 か月ベースラインを確認して影響を切り分ける。なお、`heldLongEnough` の既存仕様により `technologyDevelopmentSpeed` を 5 倍以上に上げた場合は待機年数が 0 年になりうる。
 
 2. **新設ノード `selectiveLivestockBreeding`（Era 4）**
    ```ts
@@ -175,7 +177,7 @@ flowchart LR
        : current; // 一度改良された群れは退行しない
      livestockProgressByState[stateId] = next;
      ```
-   - これにより、技術が `demonstrated` や `adopted` へ遷移した年でも、生体重の年変化は **最大 +1.6〜2.0% / 年** に抑えられ、生きた群れの世代交代として自然に移行する。
+   - これにより、技術が `demonstrated` や `adopted` へ遷移した年でも、生体重の年変化は **最大 +1.6〜2.0% / 年** に抑えられ、生きた群れの世代交代として自然に移行する。なお、`LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN` は牛・羊の世代交代という生物学的制約を表すため、意図的に `technologyDevelopmentSpeed` には連動させない（研究を加速しても家畜の世代交代ペースは変わらない）。
 3. **市場別の近代施肥上乗せ（Tier 2 → 3）**:
    - 市場 `market` の実施肥ストック `chemFert = 0.5 * clamp(market.fertilizerStock ?? 0, 0, 1) + 0.5 * clamp(market.nitrogenFertilizerStock ?? 0, 0, 1)`。
    - 国家の基盤が Tier 2 に近づいている場合（`stateProgress >= 1.5`）、または開始時代下限が `3` の場合に Tier 2→3 分を加算：
@@ -218,9 +220,10 @@ const isFixed = settings.livestockEraScaling === "fixed";
 const floorTier = isFixed ? 0 : resolveFloorTier(world.options?.historicalPeriod, settings.livestockEraFloor);
 const progress = isFixed ? 0 : resolveEffectiveLivestockProgress(stateId, marketId, floorTier);
 
-const tier = interpolateTierProfile(progress);     // 家畜体格・歩留まり・獣脂・牧草（0..3）
-const eraTier = interpolateTierProfile(floorTier); // 履物・蝋燭需要（開始時代下限のみ）
-const base = LIVESTOCK_TIER_PROFILES[0];           // Tier 0 基準
+const tier = interpolateLivestockTierProfile(progress);   // 家畜体格・歩留まり・獣脂・牧草（0..3）
+const eraDemand = getEraHouseholdByproductDemand(floorTier); // 履物・蝋燭需要（開始時代下限のみ、型で分離）
+const base = LIVESTOCK_TIER_PROFILES[0];                  // Tier 0 基準
+const baseDemand = ERA_HOUSEHOLD_BYPRODUCT_DEMAND[0];
 
 // 生体重: ユーザー基準値 × (現在Tier生体重 / Tier0基準生体重)
 liveWeightKg[species] = settingsWeight(species) * (tier.liveWeightKg[species] / base.liveWeightKg[species]);
@@ -235,9 +238,9 @@ edibleMeatKg.Pig = tier.pigEdibleMeatKg;
 // 獣脂率: ユーザー基準値 × (現在Tier獣脂率 / Tier0基準獣脂率)、物理上限 0.06 でクランプ
 tallowShare = Math.min(0.06, Math.max(0, settings.tallowLiveWeightShare) * (tier.tallowShare / base.tallowShare));
 
-// 需要（履物・蝋燭）: 開始時代下限（eraTier）のみに連動（畜産研究では変わらない）
-footwearPairs = settings.footwearPairsPerPerson * (eraTier.footwearPairs / base.footwearPairs);
-candleKg      = settings.candleKgPerPerson * (eraTier.candleKg / base.candleKg);
+// 需要（履物・蝋燭）: 開始時代下限（ERA_HOUSEHOLD_BYPRODUCT_DEMAND）のみに連動（畜産研究では変わらない）
+footwearPairs = settings.footwearPairsPerPerson * (eraDemand.footwearPairsPerPerson / baseDemand.footwearPairsPerPerson);
+candleKg      = settings.candleKgPerPerson * (eraDemand.candleKgPerPerson / baseDemand.candleKgPerPerson);
 ```
 
 #### 全ケースでの検算（二重適用ゼロ・互換性確認）
@@ -296,21 +299,21 @@ candleKg      = settings.candleKgPerPerson * (eraTier.candleKg / base.candleKg);
    const bareFallowDmKg = bareFallowHa * Math.min(FALLOW_GRAZING_DM_KG_PER_HA, pastureKgPerHa);
    ```
    - `leyHa = 0`（Tier 0・四輪作未導入）では既存の `getGrazedFallowPastureEquivalentHectares` とビットレベルで一致する。
-2. **クローバー牧草コース（夏季放牧・採草向け、輪作コースの `CLOVER_SHARE = 0.6`、仮値）**:
-   - 栽培牧草（クローバー等）は自然粗放牧草を上回る収量を持つため、`Math.min(..., pastureKgPerHa)` で頭打ちにせず、気温成長係数 `climateFactor = Math.min(1, degreeMonths / PASTURE_FULL_GROWTH_DEGREE_MONTHS)` のみでスケールする：
+2. **クローバー牧草コース（夏季放牧・採草向け、`floweringForageArea` の 100%）**:
+   - ノーフォーク四輪作ではクローバーと冬根菜（蕪）はそれぞれ独立した作付区画である。そのため [agriculturalLandUse.ts](../../../src/extensions/economy/generators/agriculturalLandUse.ts) が算出した `floweringForageArea[cellId]`（最大で耕地の 25%）を分割せず、全量を夏季クローバー牧草コースとして計上する。栽培牧草は自然粗放牧草を上回る収量を持つため、`Math.min(..., pastureKgPerHa)` で頭打ちにせず気温成長係数 `climateFactor = Math.min(1, degreeMonths / PASTURE_FULL_GROWTH_DEGREE_MONTHS)` でスケールする：
      ```ts
-     const cloverDmKg = leyHa * CLOVER_COURSE_SHARE * CLOVER_LEY_DM_KG_PER_HA * climateFactor;
+     const cloverDmKg = leyHa * CLOVER_LEY_DM_KG_PER_HA * climateFactor;
      ```
      （`CLOVER_LEY_DM_KG_PER_HA = 2400` kg DM/ha、モデル仮値）。
    - `getGrazedFallowPastureEquivalentHectares` は `(bareFallowDmKg + cloverDmKg) / pastureKgPerHa` を返す。
-3. **冬季根菜飼料コース（蕪・ビート等、輪作コースの `ROOT_SHARE = 0.4`、仮値）**:
-   - 牧草の月別配分を人工的に平準化するのではなく、**耕地から得られる追加の冬飼料（`arableWinterFodderKg`）** として分離計算する：
+3. **冬季根菜飼料コース（蕪・ビート等、クローバーとは別の作付区画）**:
+   - 牧草の月別配分を人工的に平準化するのではなく、四輪作導入に伴う **耕地内の独立した冬根菜コース**（`rootHa = cultivatedHa * FOUR_COURSE_ROOT_AREA_SHARE * fourCourseRotation * cloverSuitability`、`FOUR_COURSE_ROOT_AREA_SHARE = 0.125`［農地モデルの `FOUR_COURSE_FALLOW_REDUCTION_MAX = 0.10` と同規模帯のモデル仮値］、または `leyHa * 0.5`）から得られる追加の冬飼料（`arableWinterFodderKg`）として分離計算する：
      ```ts
-     const arableWinterFodderKg = leyHa * ROOT_COURSE_SHARE * TURNIP_WINTER_DM_KG_PER_HA * climateFactor;
+     const arableWinterFodderKg = rootHa * TURNIP_WINTER_DM_KG_PER_HA * climateFactor;
      ```
      （`TURNIP_WINTER_DM_KG_PER_HA = 3200` kg DM/ha、モデル仮値）。
    - `calculateLivestockHayPlan` および月次給餌（`livestockFeed.ts`）において、`arableWinterFodderKg` は **草の成長量が月次必要量を下回る月（冬ギャップ月）の不足量へ比例配分して直接充当** する（干草の乾燥ロス 15%・貯蔵ロスを経由せず、まず冬根菜で冬ギャップを埋め、残りのギャップだけを夏草の干草で補う）。
-   - これにより、牧草収量倍率（牧草地側）と輪作冬根菜（耕地側）の二重計上を避けつつ、物理的に素直な冬飼料ボトルネック解消を実現できる。
+   - これにより、`floweringForageArea` を削って面積を過小評価する問題や、牧草収量倍率（牧草地側）と輪作冬根菜（耕地側）の二重計上を避けつつ、物理的に素直な冬飼料ボトルネック解消を実現できる。
 
 ### 6.3 高密度草地での干草刈り労働効率
 
@@ -411,6 +414,7 @@ $$\text{effectiveHayWorkDaysPerTonneDm} = \text{HAY\_WORK\_DAYS\_PER\_TONNE\_DM}
 
 #### B. 実地図 25 か月計測（1300 年基準＋近世基準の比較）
 - 対象地図: `s2201-k2.8-opt2/world-2201.fmg`、`s2203-k2.8-opt2/world-2203.fmg`（`historicalPeriod: "highMedieval"`, 25 か月、`woolExport: "barterAndCoin"`, `byproductExport: "staple"`）。
+- 事前ベースライン（Step 2 完了時点、Step 3 着手前）: `fourCourseRotation` 待機年数追加単体で `world-2201` / `world-2203` を 25 か月計測し、穀物・食料・羊毛の基準値変動を Step 3〜4 の効果と切り分けて記録する。
 - 確認項目と合格目安：
   1. **1300 年基準（`england_1300` / Tier 0）**:
      - **25 か月計測終了時に全国家の `fourCourseRotation` が `locked`/`known` に留まり、`effectiveProgress = 0.00` を維持していること**。
@@ -436,3 +440,32 @@ $$\text{effectiveHayWorkDaysPerTonneDm} = \text{HAY\_WORK\_DAYS\_PER\_TONNE\_DM}
    - Tier 1〜3 の豚可食肉（`25 / 35 / 48 kg`）および §6 の飼料・労働調整値（`pastureYieldMultiplier`, `CLOVER_LEY_DM_KG_PER_HA`, `TURNIP_WINTER_DM_KG_PER_HA`, `LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN`, 干草労働の面積/質量 50:50 比率）はいずれもモデル仮値であり、必要に応じて史料確認・Simulation settings 化を検討する。
 5. **Phase 2（下流ボトルネック解消・史料用途追加）との接続**:
    - Phase 1 で獣脂の供給過大（+43%）を解消した後の残余剰・未充足状況を確認したうえで、[goods-balance-and-byproduct-audit.md](goods-balance-and-byproduct-audit.md) §5 Phase 2（農村の自家製ディップ蝋燭、町の資金制約による靴・革の品・蝋燭の未充足解消、造船グリージング・縮絨石鹸・役牛/水車潤滑・農耕牛馬具・鞴）へ進む。
+
+---
+
+## 11. 計測記録
+
+### 11.1 Step 2 ベースライン（`fourCourseRotation` 待機年数追加単体の影響切り分け、2026-12-01）
+
+Step 3（体重・歩留まりの一本化）に入る前に、`fourCourseRotation` への待機年数追加（`{ demonstrated: 5, adopted: 10 }`）単体の影響を、直前の `barterAndCoinV2` 計測と同一条件（`world-2201.fmg` / `world-2203.fmg`, `historicalPeriod: "highMedieval"`, 25 か月, `harvestVariability: 0`, `sheepPerRuralPerson: 2.8`, `sheepTargetRange: "province"`, `horsePastureFeedShare: 0.6`, `woolExport: "barterAndCoin"`, `byproductExport: "staple"`）で比較した。
+
+| 指標（24 か月目 / 2 年目計） | 2201 (`barterAndCoinV2` → Step 2) | 2203 (`barterAndCoinV2` → Step 2) |
+| --- | ---: | ---: |
+| 牛（百万頭） | `4.05 → 4.18` (+3.14%) | `4.14 → 4.27` (+3.25%) |
+| 羊（百万頭） | `23.08 → 23.21` (+0.56%) | `23.66 → 23.79` (+0.52%) |
+| 馬（百万頭） | `1.20 → 1.23` (+2.53%) | `1.21 → 1.24` (+2.63%) |
+| 冬飼料充足率 / 不足セル数 | `1.000 / 2` → `1.000 / 2` | `1.000 / 0` → `1.000 / 0` |
+| 4 穀物収穫（小麦+大麦+燕麦+ライ麦） | `717.7k → 703.6k` (−1.97%) | `643.6k → 651.8k` (+1.28%) |
+| 4 穀物直接消費 (`usedAsIs`) | `496.7k → 500.1k` (+0.69%) | `430.8k → 430.9k` (+0.03%) |
+| 羊毛供給 / 輸出 / 価格比 (`P/V`) | `7,161 → 7,182` / `4,081 → 4,013` / `0.61 → 0.59` | `7,342 → 7,359` / `4,119 → 4,128` / `0.66 → 0.65` |
+| **獣脂供給 / 腐敗 / 価格比 (`P/V`)** | **`130.9k → 123.4k` (−5.8%)** / `40.6k → 37.3k` / `0.30 → 0.32` | **`133.3k → 125.5k` (−5.9%)** / `63.7k → 59.8k` / `0.27 → 0.28` |
+| **皮革供給 / 腐敗 / 価格比 (`P/V`)** | **`1,159k → 1,059k` (−8.6%)** / `191k → 168k` / `0.63 → 0.75` | **`1,187k → 1,081k` (−8.9%)** / `274k → 244k` / `0.56 → 0.63` |
+| 肉供給 | `496.0k → 470.6k` (−5.1%) | `505.8k → 479.4k` (−5.2%) |
+| 商品付加価値 (`goodsVA`) | `396.3k → 409.3k` (+3.28%) | `392.1k → 402.0k` (+2.53%) |
+| 金庫 0 の町比率 (`emptyTownShare`, m25) | `6.64% → 8.97%` | `5.01% → 5.34%` |
+
+- **確認されたメカニズム**: 従来は 1300 年地図でも 1 年目に `fourCourseRotation` が発火した国家で耕地面積が縮み、耕地比例の役牛・馬の目標減少による余剰屠畜が発生していた。待機年数の追加で 25 か月間が純粋な 1300 年水準（四輪作なし）に保たれたことで、役牛・馬の余剰屠畜が消えて牛 +3.1〜3.3%・馬 +2.5〜2.6% となり、屠畜副産物の 2 年目供給が獣脂 −5.8〜5.9%・皮革 −8.6〜8.9%・肉 −5.1〜5.2% だけ減少した。穀物消費・冬飼料充足・羊毛校正は維持されている。
+- 以後、Step 3〜4 の効果はこの Step 2 ベースラインと比較して評価する。
+- 全量出力（Git 管理外 `docs/analytics/raw/livestock-hybrid-20261201/`）の SHA-256:
+  - `basket-2201-step2-baseline.json`: `5cd4c05a4064a785ee2e9b3a476f4f29f17cf971fc536033f6d9e3e5baed5b5a`
+  - `basket-2203-step2-baseline.json`: `95ad427bf35c9d14bf56dedddd526ae0bd952e1bc81f1a45a71c4508d71954ba`

@@ -15,7 +15,6 @@ import {
   getMechanizedTextilesEffect,
   getMechanizedTextilesOutputMultiplier,
   getMilitarySignalRocketsEffect,
-  getSelectiveLivestockBreedingEffect,
   getStagingAndOrbitalInsertionEffect,
   getStateBridgeSkewLimit,
   getStateLivestockTechTarget,
@@ -381,10 +380,8 @@ describe("technologyProgress", () => {
       { technologyId: "selectiveLivestockBreeding", scope: "state", ownerId: 3, stage: "diffused", diffusion: 1 }
     ]);
     // State 1 has not adopted fourCourseRotation yet, so breeding does not add on top.
-    expect(getSelectiveLivestockBreedingEffect(1)).toBeCloseTo(0.35);
     expect(getStateLivestockTechTarget(1)).toBeCloseTo(0.25);
     // State 2: fourCourseRotation 0.5 + 0.5*0.4 = 0.7; breeding 0.5 + 0.5*0.5 = 0.75 -> 1.45.
-    expect(getSelectiveLivestockBreedingEffect(2)).toBeCloseTo(0.75);
     expect(getStateLivestockTechTarget(2)).toBeCloseTo(1.45);
     // State 3: both diffused -> 2.0; neutral state 0 -> 0.
     expect(getStateLivestockTechTarget(3)).toBe(2);

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HISTORICAL_PERIODS } from "../types/historicalPeriod";
 import {
   continuousLivestockTechStageEffect,
+  ERA_HOUSEHOLD_BYPRODUCT_DEMAND,
+  getEraHouseholdByproductDemand,
   hayWorkDaysMultiplierForPastureYield,
   interpolateLivestockTierProfile,
   LIVESTOCK_TIER_PROFILES,
@@ -63,10 +65,14 @@ describe("livestockHusbandryPolicy", () => {
     }
   });
 
-  it("computes linear hay-work efficiency multiplier and continuous tech stage effects", () => {
+  it("computes hay-work efficiency multiplier from area/mass split and continuous tech stage effects", () => {
     expect(hayWorkDaysMultiplierForPastureYield(1)).toBeCloseTo(1, 8);
     expect(hayWorkDaysMultiplierForPastureYield(2)).toBeCloseTo(0.75, 8);
     expect(hayWorkDaysMultiplierForPastureYield(0.5)).toBeCloseTo(1, 8);
+
+    expect(getEraHouseholdByproductDemand(0)).toEqual(ERA_HOUSEHOLD_BYPRODUCT_DEMAND[0]);
+    expect(getEraHouseholdByproductDemand(1)).toEqual({ footwearPairsPerPerson: 2, candleKgPerPerson: 2 });
+    expect(getEraHouseholdByproductDemand(2)).toEqual({ footwearPairsPerPerson: 2, candleKgPerPerson: 2.6 });
 
     expect(continuousLivestockTechStageEffect("locked", 0)).toBe(0);
     expect(continuousLivestockTechStageEffect("known", 0)).toBe(0);
