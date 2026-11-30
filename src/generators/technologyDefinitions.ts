@@ -121,7 +121,8 @@ const ERA_1: readonly TechnologyDefinition[] = [
     prerequisites: ["threeFieldAgriculture", "ironToolsAndDraftAnimals"],
     known: { min: { urbanPopulation: 8, treasury: 15 } },
     demonstrated: { min: { urbanPopulation: 12, treasury: 30 } },
-    adopted: { min: { urbanPopulation: 20, treasury: 60, administration: 0.15 } }
+    adopted: { min: { urbanPopulation: 20, treasury: 60, administration: 0.15 } },
+    minimumYearsAtPreviousStage: { demonstrated: 5, adopted: 10 }
   },
   {
     id: "improvedMining",
@@ -507,6 +508,20 @@ const ERA_4: readonly TechnologyDefinition[] = [
     known: { min: { textiles: 0.2, metallurgy: 0.2, urbanPopulation: 28 } },
     demonstrated: { min: { textiles: 0.32, metallurgy: 0.28, urbanPopulation: 32, treasury: 190 } },
     adopted: { min: { textiles: 0.42, metallurgy: 0.32, urbanPopulation: 38, treasury: 230, administration: 0.42 } }
+  },
+  // docs/plan/economy/livestock-era-and-tech-hybrid.md §4.2: 18th-century selective breeding and
+  // fattening husbandry (Bakewell / enclosed fattening pastures). Independent of textiles/metallurgy
+  // so pastoral and agrarian states can advance livestock without heavy industry.
+  {
+    id: "selectiveLivestockBreeding",
+    label: "Selective livestock breeding",
+    era: 4,
+    scope: "state",
+    prerequisites: ["fourCourseRotation", "recordReplication", "commercialFinance"],
+    known: { min: { urbanPopulation: 24, treasury: 120, printing: 0.25 } },
+    demonstrated: { min: { urbanPopulation: 30, treasury: 170, printing: 0.35, administration: 0.35 } },
+    adopted: { min: { urbanPopulation: 38, treasury: 220, printing: 0.45, administration: 0.45 } },
+    minimumYearsAtPreviousStage: { demonstrated: 4, adopted: 6 }
   }
 ];
 

@@ -18,9 +18,21 @@ describe("economyPresets", () => {
     expect(applied.sheepTargetRange).toBe("province");
     expect(applied.woolExport).toBe("barterAndCoin");
     expect(applied.byproductExport).toBe("staple");
+    expect(applied.livestockEraScaling).toBe("hybrid");
+    expect(applied.livestockEraFloor).toBe("byPeriod");
     expect(applied.sheepLiveWeightKg).toBe(20);
     expect(applied.horsePastureFeedShare).toBe(0.6);
     expect(detectEconomyPreset(applied)).toBe("england_1300");
+  });
+
+  it("applies the England c.1600 preset by raising the floor without overwriting Tier 0 baseline weights", () => {
+    const applied = applyEconomyPreset("england_1600");
+    expect(applied.livestockEraScaling).toBe("hybrid");
+    expect(applied.livestockEraFloor).toBe("earlyModern");
+    expect(applied.sheepPerRuralPerson).toBe(2.5);
+    expect(applied.sheepLiveWeightKg).toBe(20);
+    expect(applied.cattleLiveWeightKg).toBe(177);
+    expect(detectEconomyPreset(applied)).toBe("england_1600");
   });
 
   it("switches cleanly to closed_market and back to standard without stale knobs", () => {

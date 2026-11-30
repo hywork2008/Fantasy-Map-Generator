@@ -124,6 +124,10 @@ import {
   type LeanConditionMode,
   type LeanCullMode,
   type LeanDeathMode,
+  LIVESTOCK_ERA_FLOOR_MODES,
+  LIVESTOCK_ERA_SCALING_MODES,
+  type LivestockEraFloorMode,
+  type LivestockEraScalingMode,
   MARKET_DISSOLVE_CARGO_MODES,
   MARKET_SETTING_LIMITS,
   MARKET_TOLL_OWNER_MODES,
@@ -3301,6 +3305,53 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.woadHectaresPerThousandPeople}
                 onChange={v => updateMarketSetting("woadHectaresPerThousandPeople", v)}
               />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.livestockEraScalingTip")}>
+            <td />
+            <td>
+              <label htmlFor="livestockEraScaling">{t("simulation.livestockEraScaling")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="livestockEraScaling"
+                value={marketSettings.livestockEraScaling}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ livestockEraScaling: e.target.value as LivestockEraScalingMode })
+                  )
+                }
+              >
+                {LIVESTOCK_ERA_SCALING_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.livestockEraScaling_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.livestockEraFloorTip")}>
+            <td />
+            <td>
+              <label htmlFor="livestockEraFloor">{t("simulation.livestockEraFloor")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="livestockEraFloor"
+                value={marketSettings.livestockEraFloor}
+                disabled={marketSettings.livestockEraScaling === "fixed"}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ livestockEraFloor: e.target.value as LivestockEraFloorMode })
+                  )
+                }
+              >
+                {LIVESTOCK_ERA_FLOOR_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.livestockEraFloor_${mode}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
           <tr data-tip={t("simulation.grazingDryMatterIntakeShareTip")}>

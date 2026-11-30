@@ -8,7 +8,7 @@
  */
 import { type MarketSettings, setMarketSettings } from "./marketSettings";
 
-export const ECONOMY_PRESET_IDS = ["standard", "england_1300", "closed_market"] as const;
+export const ECONOMY_PRESET_IDS = ["standard", "england_1300", "england_1600", "closed_market"] as const;
 export type EconomyPresetId = (typeof ECONOMY_PRESET_IDS)[number];
 export type EconomyPresetSelection = EconomyPresetId | "custom";
 
@@ -21,6 +21,8 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
   sheepTargetRange: "province",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
+  livestockEraScaling: "hybrid",
+  livestockEraFloor: "byPeriod",
   grazingDryMatterIntakeShare: 0.025,
   sheepLiveWeightKg: 20,
   goatLiveWeightKg: 25,
@@ -54,6 +56,18 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
       ...MEDIEVAL_1300_BASE,
       // Broadberry et al. (2010): ~3.17 sheep per total inhabitant with export flocks (~3.06-3.09 at k=2.8 on Britain maps).
       sheepPerRuralPerson: 2.8,
+      woolExport: "barterAndCoin",
+      byproductExport: "staple"
+    }
+  },
+  england_1600: {
+    id: "england_1600",
+    settings: {
+      ...MEDIEVAL_1300_BASE,
+      // Keep Tier 0 baseline weights and raise the starting era floor to earlyModern (Tier 1)
+      // so hybrid scaling never double-applies era multipliers (docs/plan/economy/livestock-era-and-tech-hybrid.md §5.3).
+      livestockEraFloor: "earlyModern",
+      sheepPerRuralPerson: 2.5,
       woolExport: "barterAndCoin",
       byproductExport: "staple"
     }

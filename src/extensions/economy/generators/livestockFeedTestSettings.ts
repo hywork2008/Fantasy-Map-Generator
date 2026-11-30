@@ -6,6 +6,7 @@ import type { MarketSettings } from "../../../simulation/marketSettings";
  * the c.1300 weights (livestockFeedPolicy.ts getAnnualFeedDmKgPerHead).
  */
 export const ROUND_FEED_TEST_SETTINGS: Partial<MarketSettings> = {
+  livestockEraScaling: "fixed",
   grazingDryMatterIntakeShare: 10 / 365,
   sheepLiveWeightKg: 50,
   goatLiveWeightKg: 60,

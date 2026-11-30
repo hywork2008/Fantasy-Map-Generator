@@ -1,5 +1,8 @@
+import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "../utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { worldSettings } from "./worldSettings";
+
+export { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode };
 
 /**
  * Market founding and dissolution (docs/plan/market-founding-viability.md §3.1–3.2). Saved with the
@@ -205,6 +208,9 @@ export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
 /** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
 export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
 export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
+/** How livestock body weights, carcass yields, tallow share and pasture yields scale across eras and tech (docs/plan/economy/livestock-era-and-tech-hybrid.md). */
+export const LIVESTOCK_ERA_SCALING_MODES = ["hybrid", "fixed"] as const;
+export type LivestockEraScalingMode = (typeof LIVESTOCK_ERA_SCALING_MODES)[number];
 export const BYPRODUCT_FARMGATE_MODES = ["pay", "free"] as const;
 export type ByproductFarmgateMode = (typeof BYPRODUCT_FARMGATE_MODES)[number];
 export type HeirlessEstateMode = (typeof HEIRLESS_ESTATE_MODES)[number];
@@ -604,6 +610,10 @@ export type MarketSettings = {
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
    */
   woadHectaresPerThousandPeople: number;
+  /** Hybrid era-floor + technology progression scaling for livestock body size, yields and pasture, or fixed baseline settings. */
+  livestockEraScaling: LivestockEraScalingMode;
+  /** Starting era floor for hybrid livestock scaling: map HistoricalPeriod or an explicit raised tier floor. */
+  livestockEraFloor: LivestockEraFloorMode;
   /** Dry matter a grazing animal eats a day, as a share of its live weight (docs/plan/sheep-target-setting.md §11). 2-3% is the usual range; 2% keeps a mature animal, 2.5% is the planning figure for grazing (University of Maryland Extension). */
   grazingDryMatterIntakeShare: number;
   /** Live weight of a sheep, kg. About 20 kg (44 lb) from sheep bones of 1220-1300 (La Poutre 2017, after Thomas et al.); sheep c.1600 were 60% heavier (Broadberry et al.). */
@@ -824,6 +834,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   sheepPerRuralPerson: 1.3,
   sheepTargetRange: "province",
   woadHectaresPerThousandPeople: 0.1,
+  livestockEraScaling: "hybrid",
+  livestockEraFloor: "byPeriod",
   grazingDryMatterIntakeShare: 0.025,
   sheepLiveWeightKg: 20,
   goatLiveWeightKg: 25,
@@ -1240,6 +1252,16 @@ const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
     ? (value as SheepTargetRangeMode)
     : DEFAULT_MARKET_SETTINGS.sheepTargetRange;
 
+const livestockEraScalingMode = (value: unknown): LivestockEraScalingMode =>
+  LIVESTOCK_ERA_SCALING_MODES.includes(value as LivestockEraScalingMode)
+    ? (value as LivestockEraScalingMode)
+    : DEFAULT_MARKET_SETTINGS.livestockEraScaling;
+
+const livestockEraFloorMode = (value: unknown): LivestockEraFloorMode =>
+  LIVESTOCK_ERA_FLOOR_MODES.includes(value as LivestockEraFloorMode)
+    ? (value as LivestockEraFloorMode)
+    : DEFAULT_MARKET_SETTINGS.livestockEraFloor;
+
 const herdOfftakeSpreadMode = (value: unknown): HerdOfftakeSpreadMode =>
   HERD_OFFTAKE_SPREAD_MODES.includes(value as HerdOfftakeSpreadMode)
     ? (value as HerdOfftakeSpreadMode)
@@ -1452,6 +1474,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
+    livestockEraScaling: livestockEraScalingMode(parsed.livestockEraScaling),
+    livestockEraFloor: livestockEraFloorMode(parsed.livestockEraFloor),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", parsed.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", parsed.sheepLiveWeightKg),
     goatLiveWeightKg: clamp("goatLiveWeightKg", parsed.goatLiveWeightKg),
@@ -1639,6 +1663,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
+    livestockEraScaling: livestockEraScalingMode(next.livestockEraScaling),
+    livestockEraFloor: livestockEraFloorMode(next.livestockEraFloor),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", next.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", next.sheepLiveWeightKg),
     goatLiveWeightKg: clamp("goatLiveWeightKg", next.goatLiveWeightKg),

@@ -62,7 +62,12 @@ export {
   LIVELIHOOD_CODE,
   reconcileSubsistenceCapacityFromFood
 } from "../generators/subsistenceCapacity";
-export { getAtmosphericSteamPumpingEffect, getFourCourseRotationEffect } from "../generators/technologyProgress";
+export {
+  getAtmosphericSteamPumpingEffect,
+  getFourCourseRotationEffect,
+  getSelectiveLivestockBreedingEffect,
+  getStateLivestockTechTarget
+} from "../generators/technologyProgress";
 export { raiseUndeadOnCellEntered } from "../generators/undeadRaising";
 export type { Point } from "../generators/voronoi";
 export { runWithSimulationRandom } from "../simulation/simulationRandom";
