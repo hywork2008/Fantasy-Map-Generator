@@ -1,0 +1,43 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { applyEconomyPreset, detectEconomyPreset, ECONOMY_PRESETS } from "./economyPresets";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "./marketSettings";
+
+describe("economyPresets", () => {
+  afterEach(() => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+  });
+
+  it("recognizes DEFAULT_MARKET_SETTINGS as the standard preset", () => {
+    expect(detectEconomyPreset(DEFAULT_MARKET_SETTINGS)).toBe("standard");
+  });
+
+  it("applies the England c.1300 preset with export flocks and barter export enabled", () => {
+    const applied = applyEconomyPreset("england_1300");
+    expect(applied.sheepPerRuralPerson).toBe(2.8);
+    expect(applied.sheepTargetRange).toBe("province");
+    expect(applied.woolExport).toBe("barter");
+    expect(applied.byproductExport).toBe("staple");
+    expect(applied.sheepLiveWeightKg).toBe(20);
+    expect(applied.horsePastureFeedShare).toBe(0.6);
+    expect(detectEconomyPreset(applied)).toBe("england_1300");
+  });
+
+  it("switches cleanly to closed_market and back to standard without stale knobs", () => {
+    applyEconomyPreset("england_1300");
+    const closed = applyEconomyPreset("closed_market");
+    expect(closed.sheepPerRuralPerson).toBe(1.3);
+    expect(closed.woolExport).toBe("off");
+    expect(closed.byproductExport).toBe("off");
+    expect(detectEconomyPreset(closed)).toBe("closed_market");
+
+    const standard = applyEconomyPreset("standard");
+    expect(detectEconomyPreset(standard)).toBe("standard");
+    expect(standard.woolExport).toBe(ECONOMY_PRESETS.standard.settings.woolExport);
+  });
+
+  it("reports custom when a user adjusts any preset-managed setting", () => {
+    applyEconomyPreset("england_1300");
+    const tweaked = setMarketSettings({ sheepPerRuralPerson: 3.1 });
+    expect(detectEconomyPreset(tweaked)).toBe("custom");
+  });
+});

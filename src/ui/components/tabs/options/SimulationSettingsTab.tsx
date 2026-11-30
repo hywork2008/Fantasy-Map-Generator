@@ -19,6 +19,12 @@ import {
   setCraftEmploymentShare
 } from "../../../../simulation/craftSettings";
 import {
+  applyEconomyPreset,
+  detectEconomyPreset,
+  ECONOMY_PRESET_IDS,
+  type EconomyPresetId
+} from "../../../../simulation/economyPresets";
+import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
@@ -204,6 +210,7 @@ export const SimulationSettingsTab: React.FC = () => {
   };
 
   const [marketSettings, setMarketSettingsState] = useState(getMarketSettings);
+  const activeEconomyPreset = detectEconomyPreset(marketSettings);
   const updateMarketSetting = (key: keyof MarketSettings, value: string) => {
     const number = Number(value);
     if (Number.isFinite(number)) setMarketSettingsState(setMarketSettings({ [key]: number }));
@@ -233,6 +240,31 @@ export const SimulationSettingsTab: React.FC = () => {
       <p data-tip={t("simulation.headingTip")}>{t("simulation.heading")}</p>
       <table>
         <tbody>
+          <tr data-tip={t("simulation.economyPresetTip")}>
+            <td />
+            <td>
+              <label htmlFor="economyPreset">{t("simulation.economyPreset")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="economyPreset"
+                value={activeEconomyPreset}
+                onChange={e => {
+                  const id = e.target.value;
+                  if (id !== "custom") setMarketSettingsState(applyEconomyPreset(id as EconomyPresetId));
+                }}
+              >
+                {ECONOMY_PRESET_IDS.map(id => (
+                  <option key={id} value={id}>
+                    {t(`simulation.economyPreset_${id}`)}
+                  </option>
+                ))}
+                {activeEconomyPreset === "custom" && (
+                  <option value="custom">{t("simulation.economyPreset_custom")}</option>
+                )}
+              </select>
+            </td>
+          </tr>
           <tr data-tip={t("simulation.baseBirthRateTip")}>
             <td>
               <LockIconButton id="demographicBirthRate" />
