@@ -274,17 +274,9 @@ function planWoolBarter(
   return { wool, inlandKeep, ports };
 }
 
-/**
- * The wool each port market holds beyond its own months of demand: what the foreign buyers take this month
- * (projecting this month's consumption of return goods so ports do not under-buy after last month's export
- * filled return stocks, and lending spare return-good room from ports without unsold wool to ports that had
- * unsold wool last month) and the inland markets' keep. Total allocated return value never exceeds the ports'
- * combined projected return room (docs/plan/wool-closed-market.md §2.2 の3, docs/plan/sheep-target-setting.md §20).
- */
-export function getWoolBarterPortRoom(): Map<number, number> {
-  const room = new Map<number, number>();
-  const plan = planWoolBarter(true);
-  if (!plan) return room;
+/** Allocates projected monthly wool barter take across ports, lending spare return room to ports with unsold wool. */
+function allocateWoolBarterPortTakes(plan: NonNullable<ReturnType<typeof planWoolBarter>>): Map<number, number> {
+  const takes = new Map<number, number>();
   const allocated = new Map<number, number>();
   const lenders: { id: number; cap: number }[] = [];
   const borrowers: { id: number; need: number }[] = [];
@@ -308,8 +300,35 @@ export function getWoolBarterPortRoom(): Map<number, number> {
     }
   }
   for (const port of plan.ports) {
-    const take = port.dearAtHome ? 0 : rn((allocated.get(port.market.i) ?? 0) / port.price, 4);
-    room.set(port.market.i, rn(take + (plan.inlandKeep.get(port.market.i) ?? 0), 4));
+    takes.set(port.market.i, port.dearAtHome ? 0 : rn((allocated.get(port.market.i) ?? 0) / port.price, 4));
+  }
+  return takes;
+}
+
+/**
+ * Projected wool export demand (lots/month) at each open port market, excluding inland domestic keep.
+ * Used by market pricing so port wool prices reflect foreign barter demand alongside domestic use
+ * (docs/plan/sheep-target-setting.md §21).
+ */
+export function getWoolBarterExportDemand(): Map<number, number> {
+  const plan = planWoolBarter(true);
+  return plan ? allocateWoolBarterPortTakes(plan) : new Map();
+}
+
+/**
+ * The wool each port market holds beyond its own months of demand: what the foreign buyers take this month
+ * (projecting this month's consumption of return goods so ports do not under-buy after last month's export
+ * filled return stocks, and lending spare return-good room from ports without unsold wool to ports that had
+ * unsold wool last month) and the inland markets' keep. Total allocated return value never exceeds the ports'
+ * combined projected return room (docs/plan/wool-closed-market.md §2.2 の3, docs/plan/sheep-target-setting.md §20).
+ */
+export function getWoolBarterPortRoom(): Map<number, number> {
+  const room = new Map<number, number>();
+  const plan = planWoolBarter(true);
+  if (!plan) return room;
+  const takes = allocateWoolBarterPortTakes(plan);
+  for (const port of plan.ports) {
+    room.set(port.market.i, rn((takes.get(port.market.i) ?? 0) + (plan.inlandKeep.get(port.market.i) ?? 0), 4));
   }
   return room;
 }
@@ -387,6 +406,7 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
   let total = 0;
   let overflowWaitingValue = 0;
   for (const s of states) {
+    s.port.market.woolExportShipped = s.shippedUnits;
     if (s.row && s.shippedUnits > 0) {
       s.row.stock = rn(s.row.stock - s.shippedUnits, 4);
       recordGoodFlow({

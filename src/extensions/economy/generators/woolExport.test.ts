@@ -3,7 +3,12 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
-import { getWoolBarterPortRoom, settleByproductExport, settleWoolBarter } from "./byproductExport";
+import {
+  getWoolBarterExportDemand,
+  getWoolBarterPortRoom,
+  settleByproductExport,
+  settleWoolBarter
+} from "./byproductExport";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 
@@ -230,6 +235,25 @@ describe("wool barter export", () => {
     setMarkets([port]);
     setMarketSettings({ woolExport: "off", woolExportDomesticMonths: 0 });
     expect(settleWoolBarter()).toBe(0);
+    expect(getWoolBarterExportDemand().size).toBe(0);
     expect(port.goods[1].stock).toBe(20);
+  });
+
+  it("reports pure export demand without inland keep and records shipped lots for pricing", () => {
+    setupWorld([1]);
+    const port = marketWithSaltNeed(1, 20, 3, 2);
+    const inland = {
+      i: 2,
+      goods: { 1: { stock: 0, price: 40 } },
+      rawGoodDemand: { 1: 2 },
+      marketTreasury: { balance: 0 }
+    } as unknown as Market;
+    setMarkets([port, inland]);
+    setMarketSettings({ woolExport: "barter", woolExportDomesticMonths: 6, byproductReturnMonths: 3 });
+    // Port room includes 12 lots of inland keep; export demand excludes it (60 / 30 = 2 lots).
+    expect(getWoolBarterExportDemand().get(1)).toBeCloseTo(2, 4);
+    expect(getWoolBarterPortRoom().get(1)).toBeCloseTo(14, 4);
+    settleWoolBarter();
+    expect(port.woolExportShipped).toBeCloseTo(2, 4);
   });
 });

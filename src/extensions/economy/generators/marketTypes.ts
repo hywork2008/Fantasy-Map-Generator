@@ -29,6 +29,8 @@ export interface Market {
   ruralPriceTerms?: Record<number, [number, number, number]>;
   /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
   unsoldRuralGoods?: Record<number, number>;
+  /** Wool lots shipped off the map from this port last cycle (docs/plan/sheep-target-setting.md §21). */
+  woolExportShipped?: number;
   /**
    * Lots merchants ordered this month from the market's towns for short markets elsewhere, by Good,
    * made on top of the towns' own caps next cycle (docs/plan/merchant-production-orders.md).

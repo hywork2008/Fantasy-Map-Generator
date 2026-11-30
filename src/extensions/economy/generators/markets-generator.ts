@@ -40,7 +40,7 @@ import {
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
-import { getWoolBarterPortRoom } from "./byproductExport";
+import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExport";
 import { CaravanMovement } from "./caravanMovement";
 import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "./cellFoodRescue";
 import type { CellFreshFoodInput } from "./cellFoodRescueTypes";
@@ -2047,6 +2047,7 @@ export class MarketsModule {
       getMarketSettings().byproductPricing === "stockAndDemand" ? this.collectTownTargetDemand(goods) : undefined;
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
+    const woolExportDemand = getWoolBarterExportDemand();
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
@@ -2155,13 +2156,23 @@ export class MarketsModule {
         const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
         market.rawGoodDemand[good.i] = rn(demand, 4);
         recordAnnualDemand(market, good.i, demand);
+        // Include foreign barter demand in port wool pricing (without inflating domestic rawGoodDemand keep),
+        // paired with last cycle's shipped export supply and any unsold farm wool (sheep-target-setting.md §21).
+        const exportDemand = good.name === "Wool" ? (woolExportDemand.get(market.i) ?? 0) : 0;
+        const pricingDemand = demand + exportDemand;
         const baseValue = good.value * priceLevel;
-        market.ruralPriceTerms[good.i] = [0, baseValue, demand];
-        // The export price is no floor: the map's own demand and stock price the ports' wool (docs/plan/wool-closed-market.md §2.2 の3).
+        market.ruralPriceTerms[good.i] = [0, baseValue, pricingDemand];
+        // The export price is no floor: the port's demand (domestic + barter export) and supply price the wool.
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, demand);
-        const pricedStock = woodDraw === undefined ? marketGood.stock : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
-        const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);
+        const woolExportSupply =
+          exportDemand > 0
+            ? Math.max(0, market.woolExportShipped ?? exportDemand) +
+              Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0)
+            : 0;
+        const pricedStock =
+          woodDraw === undefined ? marketGood.stock + woolExportSupply : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
+        const targetPrice = getRawGoodTargetPrice(good, baseValue, pricingDemand, pricedStock);
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
       }
