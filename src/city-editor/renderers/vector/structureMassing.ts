@@ -13,7 +13,13 @@ import type { StructureMassing, StructureMaterial } from "../../types/contracts/
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { BridgeSite } from "../bridgeSites";
-import { curtainTowersAlong, gateMassesAt, wallBodyHeight, wallRunsWithOpenings } from "../structureMassing";
+import {
+  curtainTowersAlong,
+  gateMassesAt,
+  landmarkAssetStructures,
+  wallBodyHeight,
+  wallRunsWithOpenings
+} from "../structureMassing";
 import { resolveWallGeometry } from "../wallSvg";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
@@ -65,7 +71,7 @@ const unit = (v: Point): Point => {
  */
 export interface VectorStructureOwner {
   owner: string;
-  kind: "wall" | "bridge";
+  kind: "wall" | "bridge" | "landmark";
   parts: StructureMassing[];
   material?: StructureMaterial;
   gates?: TownWallGate[];
@@ -339,6 +345,23 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         }
       ]
     });
+  }
+  // Landmarks placed with the landmark tool (P9k-3) as the mesh editor's landmark massing; a BV landmark is its model.
+  const placed = doc.environment?.placedLandmarks;
+  for (const instance of Object.values(placed?.instances ?? {})) {
+    const p = doc.placements[instance.placementId],
+      asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
+    if (!p?.display || asset?.bvModel) continue;
+    const parts = landmarkAssetStructures(`landmark:${p.id}`, asset?.name, p.display.footprint);
+    if (terrain.hasRelief)
+      for (const part of [...parts]) {
+        // It stands level on its highest ground, on a foundation down to its lowest.
+        const { low, high } = footprintGround(part.footprint!, ground);
+        part.baseElevationMeters += high;
+        const foundation = foundationUnder(part, low);
+        if (foundation) parts.push(foundation);
+      }
+    out.push({ owner: p.id, kind: "landmark", parts });
   }
   return out;
 }

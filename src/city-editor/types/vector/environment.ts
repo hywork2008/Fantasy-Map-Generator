@@ -61,6 +61,8 @@ export interface VectorEnvironment {
   watermills?: import("./watermill").VectorWatermill[];
   /** Windmills and the gallows beyond the town, by the mesh editor's aerial-landmark rules (P6f). */
   landmarks?: import("./landmark").VectorOpenLandmarks;
+  /** Landmarks placed with the landmark tool and the assets they came from (P9k-3). */
+  placedLandmarks?: import("./landmarkTool").VectorPlacedLandmarks;
   /** Woodland raised by the forest settings, by the mesh editor's land-cover rules (P7b). */
   forest?: import("./forest").VectorForest;
   /** The open land beyond the town split into arable, meadow, pasture and wild ground (pre-acceptance U5b). */

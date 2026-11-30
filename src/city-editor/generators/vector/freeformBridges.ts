@@ -4,11 +4,12 @@ import { bridgeGeometry } from "./geometry/network";
 import { regionsOverlap } from "./geometry/regions";
 import { pathSurface } from "./geometry/surfaces";
 import { vectorWaterSurfaces } from "./geometry/water";
-/** Import only straight, fully landed crossings that pass the common historical policy. */
-export function adoptFreeformBridges(doc: VectorCityDocument): void {
+/** Import only straight, fully landed crossings that pass the common historical policy. `riverIds` limits the
+ * crossings to those rivers (a river drawn into the Freeform ledger, P9k-3). */
+export function adoptFreeformBridges(doc: VectorCityDocument, riverIds?: ReadonlySet<string>): void {
   const waters = vectorWaterSurfaces(doc);
   for (const road of Object.values(doc.paths).filter(p => p.role === "road"))
-    for (const river of Object.values(doc.paths).filter(p => p.role === "river")) {
+    for (const river of Object.values(doc.paths).filter(p => p.role === "river" && (!riverIds || riverIds.has(p.id)))) {
       if (!regionsOverlap([pathSurface(road)], [pathSurface(river)], 1e-5)) continue;
       if (road.source.kind !== "curve" || river.source.kind !== "curve") throw Error("freeform-crossing");
       const hits = pathIntersections(road, river);

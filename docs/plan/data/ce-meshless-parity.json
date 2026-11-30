@@ -641,8 +641,8 @@
       "category": "generated",
       "id": "landmarks",
       "mesh": "landmark instances",
-      "meshless": "partial",
-      "evidence": "P9i-5 (2026-11-30): the mesh editor's landmark instances are of two kinds. The population facilities it places as landmark instances (allocateBVFacilities) are meshless facility placements (population-facilities). Not yet: its landmark tool, which places the bundled schematic studies (Pantheon, San Vitale, Chartres) or a loaded landmark asset on free land with its site checks; an operation, moved to P9k.",
+      "meshless": "equivalent",
+      "evidence": "P9i-5 (2026-11-30): the mesh editor's landmark instances are of two kinds. The population facilities it places as landmark instances (allocateBVFacilities) are meshless facility placements (population-facilities). P9k-3 (2026-11-30): the meshless editor's Landmarks section is the mesh editor's landmark tool (placeLandmark, transformPlacedLandmark): a bundled schematic study (Pantheon, San Vitale, Chartres) or a loaded landmark asset (checked by validateLandmarks and kept in the document, environment.placedLandmarks) is placed by position and rotation (picked on the map or typed) on free land: its minimum site inside the map, with no road, river, wall, water, house, building, landmark or precinct under it; each required entrance reaches a road within 80 m ahead of it by a way in of its width (a road path joined to the road) that crosses no wall, water, house or building. It is a placement (display kind landmark) with its footprint, drawn with its schematic art in 2D; it is moved or turned by placing it again under its id, and removed with its ways in. The generated city around it is kept (commitVectorBeside).",
       "stage": "P9k",
       "checked": true,
       "census": "landmarks"
@@ -955,8 +955,8 @@
       "category": "3d",
       "id": "structureMeshes",
       "mesh": "city3d/three/structureMeshes (Structures)",
-      "meshless": "partial",
-      "evidence": "P2a: meshless walls, curtain towers, gate flanks and lintels (no barbican) and bridge decks use createStructureMassing via the cell-free wall/gate helpers shared with renderers/structureMassing.ts. P9i-5 (2026-11-30): the church is drawn as the catalogue's church model, not the mesh editor's temple massing (chapel box or basilica parts). Not yet: the massing of placed landmark assets, which waits for the landmark tool (P9k).",
+      "meshless": "equivalent",
+      "evidence": "P2a: meshless walls, curtain towers, gate flanks and lintels (no barbican) and bridge decks use createStructureMassing via the cell-free wall/gate helpers shared with renderers/structureMassing.ts. P9i-5 (2026-11-30): the church is drawn as the catalogue's church model, not the mesh editor's temple massing (chapel box or basilica parts). P9k-3 (2026-11-30): a landmark placed with the landmark tool is drawn by the mesh editor's landmark massing (landmarkAssetStructures, shared with renderers/structureMassing.ts): a roof on each footprint part, a spire on the largest part of a sacred building; on relief level on its highest ground over a foundation; a BV landmark asset is its model.",
       "stage": "P9k",
       "checked": true
     },
@@ -1054,9 +1054,9 @@
       "category": "operation",
       "id": "freeform-ledger",
       "mesh": "ledger tool",
-      "meshless": "partial",
-      "evidence": "Freeform grading and pads (M8).",
-      "stage": "P8",
+      "meshless": "equivalent",
+      "evidence": "Freeform grading and pads (M8). P9k-3 (2026-11-30): the meshless editor's Freeform ledger section draws as the mesh editor's ledger tool (commitRiver, commitZone) on hand-graded ground (an imported Freeform site or the terrain settings; a generated city's natural relief has no ledger): a river of 1-80 m width, at least 4 m long, inside the map, crossing no pad, house, building or wall, its bed cut its depth (a tenth of its width, 1.4 m at least) under the ground and falling downstream, its banks sloping back 6 m; a road it crosses takes a bridge square to it by the bridge rules (adoptFreeformBridges), and where none can be built the river is refused, as in the mesh editor. Park, farm and forest zones of 4 m2 at least inside the map. Both enter the ledger (environment.terrain rivers and zones) with the Freeform import's path and region ids, are listed and removed (a river with its bridges); the preserved Freeform source is unchanged.",
+      "stage": "P9k",
       "checked": true
     },
     {

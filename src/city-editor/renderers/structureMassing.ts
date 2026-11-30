@@ -453,6 +453,18 @@ function pushFootprint(
   );
 }
 
+/** A placed landmark asset's footprint as the mesh editor's landmark massing: a roof on each part, a spire on the
+ * largest part of a sacred building. Shared with the meshless editor's landmark tool (P9k-3). */
+export function landmarkAssetStructures(
+  id: string,
+  name: string | undefined,
+  parts: LandmarkPolygon[]
+): StructureMassing[] {
+  const out: StructureMassing[] = [];
+  addLandmarkPolygons(out, id, name, parts, SACRED.test(name ?? ""));
+  return out;
+}
+
 function addLandmarkPolygons(
   out: StructureMassing[],
   id: string,

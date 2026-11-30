@@ -953,6 +953,8 @@ export function createVectorScene(
       if (surface.pieceRole === "pier" && data.piers?.some(p => p.id === surface.id) && !data.terrain) continue;
       if (surface.pieceRole === "landscape-tree" || (surface.pieceRole === "bv-well" && data.wells?.length)) continue;
       if ((surface.kind === "wall" || surface.kind === "bridge") && massed.has(surface.id)) continue;
+      // A placed landmark is drawn as its structure massing (P9k-3).
+      if (surface.kind === "building" && surface.buildingKind === "landmark" && massed.has(surface.id)) continue;
       // A roadside village's buildings take the Opus village models (ce-meshless-roadside-burgage-village.md V4).
       if (surface.houses?.village) {
         const { ids, elevationsMeters, village } = surface.houses;

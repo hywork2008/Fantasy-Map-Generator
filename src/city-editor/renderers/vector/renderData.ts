@@ -1716,7 +1716,13 @@ export function vectorRenderData(
       )
         surface.heightAt = surface.kind === "river" ? p => terrain.waterAt(p) ?? terrain.heightAt(p) : groundAt;
   if (doc.urban && !urban) warnings.push("stale-stages");
-  const drawn = new Set(surfaces.filter(s => s.kind === "wall" || s.kind === "bridge").map(s => s.id)),
+  const drawn = new Set(
+      surfaces
+        .filter(
+          s => s.kind === "wall" || s.kind === "bridge" || (s.kind === "building" && s.buildingKind === "landmark")
+        )
+        .map(s => s.id)
+    ),
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));

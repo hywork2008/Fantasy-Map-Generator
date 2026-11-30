@@ -25,6 +25,8 @@ import { createVectorEditPanel } from "./VectorEditPanel";
 import { createVectorEnvironmentPanel } from "./VectorEnvironmentPanel";
 import { createVectorFabricHousePanel } from "./VectorFabricHousePanel";
 import { createVectorGenerationPanel } from "./VectorGenerationPanel";
+import { createVectorLandmarkPanel } from "./VectorLandmarkPanel";
+import { createVectorLedgerPanel } from "./VectorLedgerPanel";
 import { createVectorMarketAreaPanel } from "./VectorMarketAreaPanel";
 import { createVectorObjectPanel } from "./VectorObjectPanel";
 import { createVectorPlacementPanel } from "./VectorPlacementPanel";
@@ -142,6 +144,8 @@ export function mountVectorCityEditor(
   let objectPanel: ReturnType<typeof createVectorObjectPanel> | undefined;
   let marketPanel: ReturnType<typeof createVectorMarketAreaPanel> | undefined;
   let shipPanel: ReturnType<typeof createVectorShipPanel> | undefined;
+  let ledgerPanel: ReturnType<typeof createVectorLedgerPanel> | undefined;
+  let landmarkPanel: ReturnType<typeof createVectorLandmarkPanel> | undefined;
   let housePanel: ReturnType<typeof createVectorFabricHousePanel> | undefined;
   let editPanel: ReturnType<typeof createVectorEditPanel> | undefined;
   let generationPanel: ReturnType<typeof createVectorGenerationPanel> | undefined;
@@ -167,6 +171,8 @@ export function mountVectorCityEditor(
     environmentPanel?.refresh();
     marketPanel?.refresh();
     shipPanel?.refresh();
+    ledgerPanel?.refresh();
+    landmarkPanel?.refresh();
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
     workbench?.refresh();
@@ -531,6 +537,23 @@ export function mountVectorCityEditor(
     () => session.history.peek()
   );
   shipPanel = createVectorShipPanel(
+    scope,
+    controls,
+    map,
+    () => session.history.document,
+    commitBeside,
+    () => session.history.peek()
+  );
+  // The Freeform ledger and the landmark tool (P9k-3) stand beside the generated city too.
+  ledgerPanel = createVectorLedgerPanel(
+    scope,
+    controls,
+    map,
+    () => session.history.document,
+    commitBeside,
+    () => session.history.peek()
+  );
+  landmarkPanel = createVectorLandmarkPanel(
     scope,
     controls,
     map,

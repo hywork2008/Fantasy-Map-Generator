@@ -18,6 +18,7 @@ import { validateVectorInns } from "../inn";
 import { validateVectorOpenLandmarks } from "../landmark";
 import { validateVectorLandUse } from "../landUse";
 import { validateVectorMonasteries } from "../monastery";
+import { validateVectorPlacedLandmarks } from "../placedLandmarks";
 import { validateVectorWatermills } from "../watermill";
 import { validateVectorLandscape } from "./landscape";
 
@@ -144,6 +145,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
           "commerce",
           "watermills",
           "landmarks",
+          "placedLandmarks",
           "forest",
           "landUse",
           "landscape",
@@ -170,6 +172,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     ...validateVectorCommerce(doc),
     ...validateVectorWatermills(doc),
     ...validateVectorOpenLandmarks(doc),
+    ...validateVectorPlacedLandmarks(doc),
     ...validateVectorForest(doc),
     ...validateVectorLandUse(doc),
     ...validateVectorLandscape(doc)

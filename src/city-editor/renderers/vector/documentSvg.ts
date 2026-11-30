@@ -3,6 +3,7 @@ import { gateOpening } from "../../generators/vector/geometry/network";
 import { evaluatePresetPiece, presetPieces } from "../../generators/vector/geometry/presets";
 import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
 import type { VectorStage } from "../../types/vector/urban";
+import { renderNormalizedLandmarkSvg } from "../landmarkSvg";
 import { element, polygon } from "../svgPrimitives";
 import { vectorRenderData } from "./renderData";
 
@@ -115,6 +116,19 @@ export function renderVectorDocument(
       lastGround = drawn;
   }
   if (data.contours?.length) drawContours();
+  // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
+  const placed = document.environment?.placedLandmarks;
+  for (const instance of Object.values(placed?.instances ?? {})) {
+    const p = document.placements[instance.placementId],
+      asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
+    if (!p || !asset || !data.surfaces.some(s => s.id === p.id)) continue;
+    const art = renderNormalizedLandmarkSvg(asset.renderSvg),
+      c = Math.cos(instance.rotation) * instance.scale,
+      s = Math.sin(instance.rotation) * instance.scale;
+    art.setAttribute("transform", `matrix(${c} ${-s} ${-s} ${-c} ${p.position[0]} ${-p.position[1]})`);
+    art.setAttribute("data-vector-landmark-art", p.id);
+    svg.append(art);
+  }
   for (const path of data.paths)
     svg.append(
       element("path", {
