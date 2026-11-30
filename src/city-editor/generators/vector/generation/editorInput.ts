@@ -28,7 +28,7 @@ import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
-import { villageHalfExtentMeters } from "./villagePlan";
+import { layVillageStreet, villageHalfExtentMeters, villageReachMeters } from "./villagePlan";
 import { isVectorWallShape, vectorBastionCount, vectorWallAreaShare, vectorWallChoice } from "./wallShape";
 
 export interface VectorEditorGenerationInput {
@@ -42,6 +42,9 @@ export interface VectorEditorGenerationInput {
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
+
+/** An FMG road's width as the generator lays it (`DEFAULT_VECTOR_GENERATION.roadWidthMeters`). */
+const FMG_ROAD_WIDTH_METERS = 5;
 
 /** Housing land lost per square metre of civic precinct, counting its setbacks and fronting streets. */
 const CIVIC_LAND_FACTOR = 1.5;
@@ -167,6 +170,32 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR
       : 0;
   let descriptor = native ? undefined : structuredClone(settings.descriptor ?? synthesize(frame));
+  // An FMG roadside village is laid along its roads too (plan §5.1), but its map was the population window of a
+  // round town (about 400 m): its tofts stopped short of half their need. Its map is widened as a standalone
+  // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
+  if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && settings.population) {
+    const roadReach = Math.max(
+      descriptor.frame.extentMeters / 2,
+      ...descriptor.roads
+        .filter(r => r.group !== "searoutes")
+        .flatMap(r => [r.path, ...(r.sharedBranches ?? []).map(b => b.path)])
+        .flatMap(path => path.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
+    );
+    descriptor.frame.extentMeters = Math.max(
+      descriptor.frame.extentMeters,
+      Math.ceil(
+        2 * Math.min(roadReach, villageHalfExtentMeters(getUrbanDwellings(settings.population.targetPopulation)))
+      )
+    );
+    // Its site is its centre, as a standalone village's (below), and a road's width more: on an FMG site the civic
+    // centre moves off the roads through its centre (`vectorCivicOffset`). FMG's town radius may hold neither.
+    descriptor.frame.cityRadiusMeters = Math.max(
+      descriptor.frame.cityRadiusMeters,
+      vectorCivicLayout(settings.population.targetPopulation, civicOptions).radiusMeters +
+        MESHLESS_SITE_RIM_METERS +
+        FMG_ROAD_WIDTH_METERS
+    );
+  }
   // A synthesized coast or river takes land from the round site the population was planned on. The site is
   // synthesized again on a larger frame until its dry land holds the CE perimeter lots it needs (P5a).
   if (descriptor && !settings.descriptor && settings.population && input.lotOccupancy !== undefined) {
@@ -253,11 +282,17 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     if ("failure" in fortified) throw new Error(fortified.failure);
     return fortified.document;
   };
+  /** An FMG village reached only by sea takes a street along its shore to lay its tofts on (`layVillageStreet`). */
+  const withVillageStreet = (doc: VectorCityDocument) => {
+    if (settings.plotFabric === "burgage-village" && settings.population)
+      layVillageStreet(doc, villageReachMeters(getUrbanDwellings(settings.population.targetPopulation)));
+    return doc;
+  };
   const build = (radius: number, civic = true) => {
     let doc = descriptor
       ? // A synthesized site's roads run over its rivers; an FMG city's bring their certified crossings (P5a).
         settings.descriptor
-        ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor))
+        ? fortifiedIfAsked(withVillageStreet(vectorInputFromDescriptor(descriptor)))
         : // A bastioned town's routes cross the rivers where the fortress planner squared them (P9h-4).
           settings.townFortification && !village
           ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
@@ -306,7 +341,15 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // the land the native sizing gives the same population, until its dry land matches it (U3): a site larger than its
   // houses leaves lots unbuilt inside the wall, which CE never should. An open FMG town's site is its built-up land
   // and is resized the same way (P9e).
-  if (descriptor && settings.descriptor && input.lotOccupancy !== undefined && settings.population) {
+  // A roadside village's site is its centre alone (as a standalone village's, below): its houses stand on tofts along
+  // its roads, not on a round site sized for them.
+  if (
+    descriptor &&
+    settings.descriptor &&
+    input.lotOccupancy !== undefined &&
+    settings.population &&
+    settings.plotFabric !== "burgage-village"
+  ) {
     const dwellings = getUrbanDwellings(settings.population.targetPopulation),
       // The abbey of a walled town stands outside the walls.
       houses = facilityMonasteryKinds(

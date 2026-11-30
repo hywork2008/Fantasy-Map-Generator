@@ -181,6 +181,14 @@ npm run ce:perf:query -- out.jsonl meshless --top 10
 
 入力・骨格・市街化・検証の時間分布、`stages` を工程ごとに合計した表（合計の大きい順）、遅い都市を出す。
 
+### 14. harbors — 港町に港が置けたか（meshless）
+
+```sh
+npm run ce:perf:query -- out.jsonl harbors
+```
+
+FMGで港（port）の都市のうち、CEが港を置けた数と、置けなかった都市を理由（`quality.harborFailure`：`harbor-no-shore`、`harbor-road-access` など、港の計画を断った段階）別に出す。集村（`burgage-village`）の数も並べる。`harborFailure` を記録する前の計測は「理由未記録」になる。
+
 ## 共通オプション
 
 | オプション | 内容 |

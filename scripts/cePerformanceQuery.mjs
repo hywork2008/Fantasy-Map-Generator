@@ -19,6 +19,7 @@ const COMMANDS = {
   fabric: "区画構築（buildBlockFabric）の呼び出し回数と呼び出し元",
   failures: "生成の成否: 失敗の原因別件数と都市ID（--burg に渡せる形）、burg種別・区画様式別の成功率と時間",
   meshless: "meshless（既定のエンジン）の工程別時間: 骨格・市街化・検証と、市街化の内訳",
+  harbors: "港（port）の都市で港が置けたか、置けない理由（harborFailure）別の一覧",
 };
 
 const usage = `Usage: npm run ce:perf:query -- <report.jsonl> <command> [arg] [options]
@@ -622,6 +623,20 @@ commands.meshless = async function () {
     table(["工程", "都市", "中央値 ms", "p95 ms", "最大 ms", "合計 s"], rows.map((p) => [p.key, p.n, ms(p.median), ms(p.p95), ms(p.max), f(p.sum / 1000, 1)])) +
     "\n\n### 遅い都市\n\n" +
     table(["burg", "種別", "人口", "区画", "市壁", "生成 ms"], slow.map((r) => [cityLabel(r), r.group, r.population, r.plotFabric, r.wall, ms(gen(r))])));
+};
+
+// 港を置けなかった理由（harborFailure, ce:perf の記録）別に港町をまとめる。理由の無い旧記録は「理由未記録」。
+commands.harbors = async function () {
+  const records = applyFilters(await load(file)).filter((r) => r.port && r.generated);
+  const reason = (r) => (r.quality?.diagnostics?.["warning:harbor-unplaced"] ? r.quality?.harborFailure ?? "理由未記録" : "");
+  const groups = new Map();
+  for (const r of records.filter(reason)) groups.set(reason(r), [...(groups.get(reason(r)) ?? []), r]);
+  const causes = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
+    .map(([cause, rs]) => ({ cause, count: rs.length, burgIds: rs.map((r) => r.burgId), villages: rs.filter((r) => r.plotFabric === "burgage-village").length }));
+  const placed = records.length - causes.reduce((n, c) => n + c.count, 0);
+  emit("harbors", { ports: records.length, placed, causes },
+    `港町 ${records.length} 都市中 ${placed} 都市に港（${pc(placed / Math.max(1, records.length))}）\n\n` +
+    (causes.length ? table(["件数", "うち集村", "理由", "burg"], causes.map((c) => [c.count, c.villages, c.cause, c.burgIds.slice(0, flags.top).join(",") + (c.burgIds.length > flags.top ? ",…" : "")])) : "港の無い港町なし"));
 };
 
 await commands[command]();

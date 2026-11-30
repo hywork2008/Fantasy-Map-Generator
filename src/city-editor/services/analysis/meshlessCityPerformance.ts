@@ -81,7 +81,9 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
     unplacedFacilities: report?.unplacedFacilities.length ?? null,
     unplacedFacilityReasons,
     urbanReasons: report?.reasons ?? [],
-    diagnostics: byCode
+    diagnostics: byCode,
+    // Why a port has no harbour (the stage that refused it), so the query can group them.
+    harborFailure: diagnostics.find(d => d.code === "harbor-unplaced")?.entityId ?? null
   };
 }
 

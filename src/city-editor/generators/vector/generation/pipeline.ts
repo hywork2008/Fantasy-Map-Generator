@@ -1676,31 +1676,42 @@ function skeleton(
   if (settings.port) {
     // The land blocks are cut round the harbour next. Where the polygon kernel cannot cut them round it, or a block's
     // outline would touch itself, the shores at the fault are left out and the harbour is raised again.
-    const avoid: Point[] = [];
-    let outcome = "harbor-geometry";
+    let outcome = "";
     // A port whose water lies beyond its land takes a port quarter on the shore, reached by a harbour road (P9g-1).
+    // Where no harbour can be raised with it, the town's own shore is tried without it.
     const landward = doc,
-      port = raiseVectorPortLand(doc);
-    doc = port.document;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const harbor = raiseVectorHarbor(doc, settings, avoid, port.reachMeters);
-      if (!("document" in harbor)) {
-        outcome = attempt ? "harbor-geometry" : harbor.failure;
-        break;
+      port = raiseVectorPortLand(doc),
+      tries = port.document === landward ? [port] : [port, { document: landward, reachMeters: undefined }];
+    for (const tried of tries) {
+      const avoid: Point[] = [];
+      let failure = "harbor-geometry";
+      doc = tried.document;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const harbor = raiseVectorHarbor(doc, settings, avoid, tried.reachMeters);
+        if (!("document" in harbor)) {
+          failure = attempt ? "harbor-geometry" : harbor.failure;
+          break;
+        }
+        let faults: Point[];
+        try {
+          faults = deriveVectorBlocks(harbor.document).flatMap(b => [b.outer, ...b.holes].flatMap(contourFaults));
+        } catch (error) {
+          faults = [...String(error).matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+)\]/g)].map(m => [Number(m[1]), Number(m[2])]);
+          if (!faults.length) break;
+        }
+        if (!faults.length) {
+          doc = harbor.document;
+          failure = "";
+          break;
+        }
+        avoid.push(...faults);
       }
-      let faults: Point[];
-      try {
-        faults = deriveVectorBlocks(harbor.document).flatMap(b => [b.outer, ...b.holes].flatMap(contourFaults));
-      } catch (error) {
-        faults = [...String(error).matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+)\]/g)].map(m => [Number(m[1]), Number(m[2])]);
-        if (!faults.length) break;
-      }
-      if (!faults.length) {
-        doc = harbor.document;
+      if (!failure) {
         outcome = "";
         break;
       }
-      avoid.push(...faults);
+      // The first try's failure is the one reported: the port quarter is the harbour's own ground.
+      outcome ||= failure;
     }
     if (outcome) {
       // No harbour: the port quarter laid for it goes too.
