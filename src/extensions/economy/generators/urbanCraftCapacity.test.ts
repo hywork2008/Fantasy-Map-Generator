@@ -9,6 +9,7 @@ import {
 } from "../economyContext";
 import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 import { Goods } from "./goods-generator";
+import { plainWoolTextileGoods } from "./textileTestGoods";
 import {
   getUrbanCraftCapacityRecords,
   getUrbanTextileHandworkReference,
@@ -24,7 +25,7 @@ describe("observed urban work budgets", () => {
     worldContext.populationRate = 1000;
     worldContext.urbanization = 5;
     worldContext.pack = { burgs: [{ i: 0 }, { i: 1, market: 1 }, { i: 2, market: 1 }] } as unknown as PackedGraph;
-    setGoods(["Wool", "Wool Cloth", "Wool Garments", "Wool Blankets"].map(name => Goods.getDefaultGood(name)!));
+    setGoods(plainWoolTextileGoods(["Wool", "Wool Cloth", "Wool Garments", "Wool Blankets"]));
   });
   afterEach(() => {
     clearEconomyContext();

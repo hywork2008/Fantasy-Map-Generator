@@ -27,7 +27,8 @@ import {
   settleTextileHouseholdDemand
 } from "./textileDemand";
 import { getLinenWardrobeShare, getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
-import { TEXTILE_RECIPES } from "./textileRecipeContracts";
+import { CLOTH_LOTS_PER_GARMENT, DYE_BAGS_PER_WOOL_CLOTH, WOOL_LOTS_PER_CLOTH } from "./textileRecipeContracts";
+import { plainWoolTextileGoods, PLAIN_WOOL_TEXTILE_RECIPES as TEXTILE_RECIPES } from "./textileTestGoods";
 
 const byName = (name: string) => getGoods().find(good => good.name === name)!;
 
@@ -50,7 +51,7 @@ describe("rural household wool processing", () => {
         femaleAdults: Float32Array.from([20])
       }
     } as unknown as PackedGraph;
-    setGoods(["Wool", "Wool Cloth", "Wool Garments", "Wool Blankets"].map(name => Goods.getDefaultGood(name)!));
+    setGoods(plainWoolTextileGoods(["Wool", "Wool Cloth", "Wool Garments", "Wool Blankets"]));
     Goods.sync();
     setMarketCellColumn(Uint16Array.from([1]));
     setBurgMarketLedgers([]);
@@ -81,7 +82,7 @@ describe("rural household wool processing", () => {
 
   const addPlantRoutes = () => {
     setGoods(
-      [
+      plainWoolTextileGoods([
         "Wool",
         "Wool Cloth",
         "Wool Garments",
@@ -93,7 +94,7 @@ describe("rural household wool processing", () => {
         "Cotton",
         "Cloth",
         "Garments"
-      ].map(name => Goods.getDefaultGood(name)!)
+      ])
     );
     Goods.sync();
     const market = getMarkets()[0];
@@ -196,6 +197,61 @@ describe("rural household wool processing", () => {
     const woolPerGarment = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Garments"][0]["Wool Cloth"];
     const woolPerBlanket = TEXTILE_RECIPES["Wool Cloth"][0].Wool * TEXTILE_RECIPES["Wool Blankets"][0]["Wool Cloth"];
     expect(home.woolShortLots).toBeCloseTo((1 - getLinenWardrobeShare()) * woolPerGarment + woolPerBlanket, 8);
+  });
+
+  describe("dyed and undyed wool (docs/plan/dyes-lead-pewter-1300.md §2.2-§2.3)", () => {
+    const dyedRoutes = () => {
+      setGoods(
+        [
+          "Wool",
+          "Woad",
+          "Madder",
+          "Wool Cloth",
+          "Undyed Wool Cloth",
+          "Wool Garments",
+          "Undyed Wool Garments",
+          "Wool Blankets"
+        ].map(name => Goods.getDefaultGood(name)!)
+      );
+      Goods.sync();
+      const market = getMarkets()[0];
+      market.goods = Object.fromEntries(getGoods().map(good => [good.i, { stock: 0, price: good.value }]));
+      market.goods[byName("Wool").i] = { stock: 1000, price: 1 };
+      return market;
+    };
+
+    it("dyes the home cloth with bought woad for the dyed part, and weaves the undyed part plain", () => {
+      const market = dyedRoutes();
+      market.goods[byName("Woad").i] = { stock: 1000, price: 4 };
+      const home = settleRuralTextileProduction(market, 1, 0, 100_000, 0);
+      expect(home.garments).toBeCloseTo(1, 2);
+      // The undyed part is the poorer households' share of the wool part; the dyed clothes take the rest.
+      const undyed = DEFAULT_MARKET_SETTINGS.undyedWoolWardrobeShare * (1 - getLinenWardrobeShare());
+      expect(home.undyedGarments).toBeCloseTo(undyed, 2);
+      const woadPerGarment = DYE_BAGS_PER_WOOL_CLOTH * CLOTH_LOTS_PER_GARMENT;
+      const dyed = home.garments - home.undyedGarments!;
+      expect(1000 - market.goods[byName("Woad").i].stock).toBeCloseTo(dyed * woadPerGarment, 6);
+      const woadDraws = flows.filter(flow => flow.goodId === byName("Woad").i && flow.category === "recipeInput");
+      expect(woadDraws.reduce((sum, flow) => sum + flow.units, 0)).toBeCloseTo(dyed * woadPerGarment, 6);
+      const woolPerGarment = WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT;
+      expect(home.garmentSpending).toBeCloseTo(home.garments * woolPerGarment + dyed * woadPerGarment * 4, 1);
+    });
+
+    it("weaves the whole wool part plain when the market has no dye", () => {
+      const market = dyedRoutes();
+      const home = settleRuralTextileProduction(market, 1, 0, 100_000, 0);
+      // Whole hundredths of payment leave a sliver.
+      expect(home.garments).toBeCloseTo(1, 2);
+      expect(home.undyedGarments).toBeCloseTo(home.garments, 9);
+    });
+
+    it("weaves the blankets of undyed cloth, with no dye", () => {
+      const market = dyedRoutes();
+      market.goods[byName("Woad").i] = { stock: 1000, price: 4 };
+      const home = settleRuralTextileProduction(market, 0, 1, 0, 100_000);
+      expect(home.blankets).toBeCloseTo(1, 1);
+      expect(market.goods[byName("Woad").i].stock).toBe(1000);
+    });
   });
 
   it("spins the families' own clip first, unpaid and outside the market stock, and buys only the rest", () => {

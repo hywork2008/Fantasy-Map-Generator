@@ -760,6 +760,41 @@ describe("MarketsModule", () => {
       expect(priceAfterTwoYears(1200)).toBeCloseTo(0.5, 1);
     });
 
+    it("records the wax its market drew as its demand, so the farms' wax below its value is still bought", () => {
+      // Beeswax has no distribution and no recipe: before, its demand record read 0 and a market whose
+      // wax was below its value bought none of the farms' wax (docs/analytics/trade-direction-20261130.md §3.1).
+      const wax = { ...getGoods()[0], name: "Beeswax", tags: ["ritual"], value: 9.7 };
+      delete wax.distribution;
+      setGoods([wax]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 0, price: 9.7 } },
+        rawProcessingUse: { 0: 7 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBe(7);
+    });
+
+    it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
+      const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 1 };
+      delete olives.distribution;
+      delete olives.recipes;
+      setGoods([olives]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 0, price: 0.5 } },
+        rawProcessingUse: { 0: 4 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(4);
+    });
+
     it("reprices empty source-cell fruit quotes toward the farmgate reference", () => {
       const fruit = { ...getGoods()[0], name: "Apples", tags: ["food", "freshFood"], value: 0.7 };
       delete fruit.distribution;

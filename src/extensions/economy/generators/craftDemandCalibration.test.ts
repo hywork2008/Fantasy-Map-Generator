@@ -119,6 +119,17 @@ describe("craftDemandCalibration", () => {
     expect(on[0]?.[2]).toBe(0.08);
   });
 
+  it("sets the towns' Pewter floor from townPewterKgPerPerson, a lot of 100 kg", () => {
+    const pewter = getGoodDemandCalibration("Pewter")!;
+    expect(pewter.householdPurchase).toBe(true);
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townPewterKgPerPerson: 0.05 });
+      expect(getAnnualLotsPerTownPerson(pewter)).toBeCloseTo(0.0005, 10);
+    } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
+  });
+
   it("sets the towns' Tools floor and its forging charcoal from townToolsKgPerPerson", () => {
     const tools = getGoodDemandCalibration("Tools")!;
     const charcoal = getGoodDemandCalibration("Charcoal")!;

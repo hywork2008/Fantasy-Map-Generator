@@ -66,13 +66,26 @@ function runTextileCommissions(
     .map(row => (estimate ? { ...row } : row));
   const laborMarket = getStrategicLaborMarkets().find(row => row.marketId === market.i);
   const chains = getRuralTextileChains(getGoods().filter(isGoodEnabled));
+  // A dyed cloth also costs its dye (docs/plan/dyes-lead-pewter-1300.md §2.2).
+  const materialCost = (chain: (typeof chains)[number]) =>
+    chain.clothPerProduct *
+    (chain.inputPerCloth * (market.goods[chain.input.i]?.price ?? Infinity) +
+      (chain.dye ? chain.dyePerCloth * (market.goods[chain.dye.i]?.price ?? Infinity) : 0));
   chains.sort(
     (a, b) =>
       Number(b.product.name !== "Wool Blankets") - Number(a.product.name !== "Wool Blankets") ||
-      a.clothPerProduct * a.inputPerCloth * (market.goods[a.input.i]?.price ?? Infinity) -
-        b.clothPerProduct * b.inputPerCloth * (market.goods[b.input.i]?.price ?? Infinity)
+      materialCost(a) - materialCost(b)
   );
   const previewStocks = new Map<number, { stock: number; price: number }>();
+  const stockRow = (goodId: number) => {
+    const row = market.goods[goodId];
+    if (estimate && row && !previewStocks.has(goodId))
+      previewStocks.set(goodId, {
+        price: row.price,
+        stock: Math.max(0, row.stock - (home.inputOrders?.[goodId] ?? 0))
+      });
+    return estimate ? previewStocks.get(goodId) : row;
+  };
   let cash = Math.max(
     0,
     getRuralHouseholdWealth(market) - (estimate ? home.garmentSpending + home.blanketSpending : 0)
@@ -80,14 +93,10 @@ function runTextileCommissions(
   for (const chain of chains) {
     const garment = HOUSEHOLD_GARMENT_NAMES.has(chain.product.name);
     for (const worker of workers) {
-      const row = market.goods[chain.input.i];
-      if (estimate && row && !previewStocks.has(chain.input.i))
-        previewStocks.set(chain.input.i, {
-          price: row.price,
-          stock: Math.max(0, row.stock - (home.inputOrders?.[chain.input.i] ?? 0))
-        });
-      const stock = estimate ? previewStocks.get(chain.input.i) : row;
+      const stock = stockRow(chain.input.i);
       if (!stock || !(stock.price > 0) || !Number.isFinite(stock.price)) continue;
+      const dyeStock = chain.dye ? stockRow(chain.dye.i) : undefined;
+      if (chain.dye && (!dyeStock || !(dyeStock.price > 0) || !Number.isFinite(dyeStock.price))) continue;
       const wage = getManufactureWageRate(laborMarket, chain.product, getSubsistenceWage(market));
       if (!(wage > 0) || !Number.isFinite(wage)) continue;
       const weavingWage = chain.weavesCloth
@@ -100,7 +109,8 @@ function runTextileCommissions(
         : 0;
       const workPerLot = tailoringWork + weavingWork;
       const inputPerLot = chain.clothPerProduct * chain.inputPerCloth;
-      const materialPerLot = stock.price * inputPerLot;
+      const dyePerLot = chain.dye ? chain.clothPerProduct * chain.dyePerCloth : 0;
+      const materialPerLot = stock.price * inputPerLot + (dyeStock ? dyeStock.price * dyePerLot : 0);
       const servicePerLot = tailoringWork * wage + weavingWork * weavingWage;
       const remainingBudget = Math.max(
         0,
@@ -131,6 +141,7 @@ function runTextileCommissions(
       const units = Math.min(
         need,
         Math.max(0, stock.stock) / inputPerLot,
+        dyeStock && dyePerLot > 0 ? Math.max(0, dyeStock.stock) / dyePerLot : Infinity,
         worker.unusedPoints / workPerLot,
         budget / (materialPerLot + servicePerLot)
       );
@@ -155,6 +166,8 @@ function runTextileCommissions(
       const inputUnits = made * inputPerLot;
       const work = made * workPerLot;
       stock.stock = Math.max(0, stock.stock - inputUnits);
+      const dyeUnits = made * dyePerLot;
+      if (dyeStock && dyeUnits > 0) dyeStock.stock = Math.max(0, dyeStock.stock - dyeUnits);
       worker.chargedPoints += work;
       worker.unusedPoints = Math.max(0, worker.unusedPoints - work);
       worker.textilePoints += work;
@@ -182,6 +195,7 @@ function runTextileCommissions(
         tailoringLaborPoints: made * tailoringWork,
         clothGoodId: chain.cloth.i,
         clothUnits: made * chain.clothPerProduct,
+        ...(chain.dye && dyeUnits > 0 ? { dyeGoodId: chain.dye.i, dyeUnits } : {}),
         status: "delivered"
       });
       if (!estimate) {
@@ -194,6 +208,16 @@ function runTextileCommissions(
           burgId: worker.burgId,
           relatedGoodId: chain.weavesCloth ? chain.cloth.i : chain.product.i
         });
+        if (chain.dye && dyeUnits > 0)
+          recordGoodFlow({
+            direction: "sink",
+            category: "recipeInput",
+            goodId: chain.dye.i,
+            units: dyeUnits,
+            marketId: market.i,
+            burgId: worker.burgId,
+            relatedGoodId: chain.cloth.i
+          });
         if (chain.weavesCloth) {
           recordGoodFlow({
             direction: "source",

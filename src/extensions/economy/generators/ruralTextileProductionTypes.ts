@@ -52,6 +52,8 @@ export interface RuralTextileProduction {
   garments: number;
   /** Of `garments`, the linen wardrobes: they count to the linen part (docs/plan/wardrobe-fibre-mix.md §12). */
   linenGarments?: number;
+  /** Of `garments`, the undyed wool wardrobes: they count to the undyed part (docs/plan/dyes-lead-pewter-1300.md §2.3). */
+  undyedGarments?: number;
   blankets: number;
   garmentSpending: number;
   blanketSpending: number;

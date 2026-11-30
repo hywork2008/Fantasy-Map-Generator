@@ -413,6 +413,8 @@ interface GlobalTradeContext {
 const MERCHANT_ORDER_GOODS: ReadonlySet<string> = new Set([
   "Wool Cloth",
   "Wool Garments",
+  "Undyed Wool Cloth",
+  "Undyed Wool Garments",
   "Garments",
   "Linen Garments",
   "Wool Blankets"
@@ -2074,7 +2076,13 @@ export class MarketsModule {
           // A slaughter by-product keeps months of use in stock before it spoils or ships, so its price
           // compares the stock with that many months (docs/plan/tallow-supply-and-farm-uses.md §7).
           const months = SLAUGHTER_BYPRODUCTS.has(good.name) ? getMarketSettings().byproductPriceStockMonths : 1;
-          const demand = (townTargets.get(market.i)?.get(good.i) ?? 0) * months;
+          const monthly = townTargets.get(market.i)?.get(good.i) ?? 0;
+          const demand = monthly * months;
+          // The farms' wax is bought up to the months of this demand (buyRuralGood): without it the record
+          // read 0, and a market whose wax was below its value bought none of it (trade-direction-20261130.md §3.1).
+          const monthlyDemand = Math.max(monthly, processingUse?.[good.i] ?? 0);
+          market.rawGoodDemand[good.i] = rn(monthlyDemand, 4);
+          recordAnnualDemand(market, good.i, monthlyDemand);
           market.ruralPriceTerms[good.i] = [0, baseValue, demand];
           const targetPrice = getRawGoodTargetPrice(good, baseValue, demand, marketGood.stock);
           const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
@@ -2089,7 +2097,30 @@ export class MarketsModule {
         // Wool is shorn from the standing flock, with no cell distribution or recipe, so no pass priced
         // it and only sales pressure moved it, to 0.3 of its value (docs/plan/raw-good-processing-demand.md).
         const shornGood = processingUse !== undefined && good.name === "Wool";
-        if (!good.distribution && !mineOrFurnaceGood && !farmgateReferenceGood && !shornGood) continue;
+        if (!good.distribution && !mineOrFurnaceGood && !farmgateReferenceGood && !shornGood) {
+          // A raw good the farms grow with no cell distribution (olives, dates, chestnuts) is priced
+          // elsewhere, but the market still buys the farms' crop up to the months of its demand
+          // (buyRuralGood). Without a record a market whose olives were below their value bought none, and
+          // its oil presses went without (docs/analytics/trade-direction-20261130.md §3.1).
+          if (!good.recipes?.length && isFarmgatePaidRuralGood(good)) {
+            const demand = Math.max(
+              this.calculateGoodDemand(
+                good,
+                population,
+                textilePopulationByMarket[market.i] || population,
+                consumerDemandFactors[good.i] || 0,
+                industrialDemandFactors[good.i] || 0,
+                market.goods[good.i]?.price,
+                market.i,
+                textileOrders
+              ),
+              processingUse?.[good.i] ?? 0
+            );
+            market.rawGoodDemand[good.i] = rn(demand, 4);
+            recordAnnualDemand(market, good.i, demand);
+          }
+          continue;
+        }
         const marketGood = this.getMarketGood(market, good);
         if (farmgateReferenceGood) {
           // Source-cell fruit and milk never form a normal raw Market stock. Empty pooled stock is not

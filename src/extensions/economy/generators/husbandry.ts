@@ -62,9 +62,9 @@ import {
   FALLOW_GRAZING_DM_KG_PER_HA,
   GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE,
   getHorseDraughtShare,
+  getSheepPerRuralPerson,
   PASTORAL_HEADS_PER_RURAL_PERSON,
-  PASTURE_FEED_UTILIZATION,
-  SHEEP_PER_RURAL_PERSON
+  PASTURE_FEED_UTILIZATION
 } from "./livestockHerdTargetPolicy";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
@@ -304,7 +304,7 @@ export function getLivestockHerdTargets(world: Readonly<WorldContext>, cellId: n
   if (kept("Cattle"))
     targets.Cattle = draught * (1 - horseShare) * (1 + CATTLE_FOLLOWERS_PER_DRAUGHT_OX) + pastoralHeads("Cattle");
   if (kept("Horses")) targets.Horses = draught * horseShare + pastoralHeads("Horses");
-  const smallStock = people * SHEEP_PER_RURAL_PERSON;
+  const smallStock = people * getSheepPerRuralPerson();
   if (kept("Sheep")) targets.Sheep = smallStock * (1 - goatShare) + pastoralHeads("Sheep");
   if (goatShare > 0) targets.Goats = smallStock * goatShare;
   if (suited("Camels")) targets.Camels = people * CAMELS_PER_RURAL_PERSON;

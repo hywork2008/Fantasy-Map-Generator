@@ -24,6 +24,7 @@ import {
   getBlanketsPerHousehold,
   getClothingClimateMultiplier,
   getLinenWardrobeShare,
+  getUndyedWoolWardrobeShare,
   getWardrobesPerPersonYear,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
   PEOPLE_PER_TEXTILE_MARKET_LOT
@@ -34,6 +35,7 @@ import {
   HEMP_LOTS_PER_CLOTH,
   HOUSEHOLD_GARMENT_NAMES,
   LINEN_BALES_PER_GARMENT,
+  UNDYED_WOOL_GARMENTS,
   WOOL_LOTS_PER_CLOTH
 } from "./textileRecipeContracts";
 
@@ -76,8 +78,18 @@ function marketLinenShare(): number {
 }
 
 function commissionLinen(jobs: readonly { productGoodId: number; productUnits: number }[]): number {
-  const linen = getGoods().find(good => good.name === LINEN_GARMENTS);
-  return linen ? jobs.reduce((sum, job) => sum + (job.productGoodId === linen.i ? job.productUnits : 0), 0) : 0;
+  return commissionOf(jobs, LINEN_GARMENTS);
+}
+
+function commissionOf(jobs: readonly { productGoodId: number; productUnits: number }[], name: string): number {
+  const good = getGoods().find(entry => entry.name === name);
+  return good ? jobs.reduce((sum, job) => sum + (job.productGoodId === good.i ? job.productUnits : 0), 0) : 0;
+}
+
+/** The undyed part of the wool wardrobes, or none where the catalogue cannot make both kinds. */
+function marketUndyedShare(): number {
+  const enabled = (name: string) => getGoods().some(good => good.name === name && isGoodEnabled(good));
+  return enabled(UNDYED_WOOL_GARMENTS) && enabled("Wool Garments") ? getUndyedWoolWardrobeShare() : 0;
 }
 
 export type TextileDemandProfile = {
@@ -289,7 +301,7 @@ function settleHouseholdTextiles(
   commissionProduction = 0,
   commissionSpending = 0,
   /** Wardrobes only: the linen part, and the linen wardrobes among the home and commission ones. */
-  fibre?: { linenShare: number; madeLinen: number }
+  fibre?: { linenShare: number; madeLinen: number; undyedShare?: number; madeUndyed?: number }
 ): TextileLedger {
   const consumptionByBuyer = new Map<TextileBuyer, number>();
   const paidByBuyer = new Map<TextileBuyer, number>();
@@ -322,26 +334,44 @@ function settleHouseholdTextiles(
   // Linen wardrobes bought or made, by buyer; the rest of each buyer's wardrobes are the wool part.
   const linenByBuyer = new Map<TextileBuyer, number>();
   if (rural && fibre) linenByBuyer.set(rural, fibre.madeLinen);
-  const partLeft = (buyer: TextileBuyer, linen: boolean) => {
+  // Undyed wool wardrobes bought or made, by buyer: they count to the poorer households' undyed part
+  // of the wool wardrobes (docs/plan/dyes-lead-pewter-1300.md §2.3).
+  const undyedByBuyer = new Map<TextileBuyer, number>();
+  if (rural && fibre?.madeUndyed) undyedByBuyer.set(rural, fibre.madeUndyed);
+  const partLeft = (buyer: TextileBuyer, part: "linen" | "wool" | "undyed" | "dyed") => {
     const consumed = consumptionByBuyer.get(buyer) ?? 0;
     const linenPart = needOf(buyer) * fibre!.linenShare;
     // Linen beyond its own part stands in for wool.
     const linenCounted = Math.min(consumed, linenByBuyer.get(buyer) ?? 0, linenPart);
-    return linen
-      ? Math.max(0, linenPart - linenCounted)
-      : Math.max(0, needOf(buyer) - linenPart - (consumed - linenCounted));
+    if (part === "linen") return Math.max(0, linenPart - linenCounted);
+    const woolPart = needOf(buyer) - linenPart;
+    const woolConsumed = consumed - linenCounted;
+    if (part === "wool") return Math.max(0, woolPart - woolConsumed);
+    const undyedPart = woolPart * (fibre!.undyedShare ?? 0);
+    const undyedCounted = Math.min(woolConsumed, undyedByBuyer.get(buyer) ?? 0, undyedPart);
+    return part === "undyed"
+      ? Math.max(0, undyedPart - undyedCounted)
+      : Math.max(0, woolPart - undyedPart - (woolConsumed - undyedCounted));
   };
   const toBuy = (buyer: TextileBuyer, good: { name: string }, substitute: boolean) => {
     if (!fibre) return Math.max(0, needOf(buyer) - (consumptionByBuyer.get(buyer) ?? 0));
-    // Each part from its own fibre first; then linen may stand in for the wool part (§12).
-    return partLeft(buyer, !substitute && good.name === LINEN_GARMENTS);
+    // Each part from its own fibre first; then linen may stand in for the wool part (§12), and dyed and
+    // undyed wool for each other.
+    if (substitute) return partLeft(buyer, "wool");
+    if (good.name === LINEN_GARMENTS) return partLeft(buyer, "linen");
+    if (!(fibre.undyedShare ?? 0)) return partLeft(buyer, "wool");
+    return partLeft(buyer, good.name === UNDYED_WOOL_GARMENTS ? "undyed" : "dyed");
   };
   const passes: { good: (typeof available)[number]; substitute: boolean }[] = available.map(good => ({
     good,
     substitute: false
   }));
-  if (fibre)
+  if (fibre) {
     for (const good of available.filter(good => good.name === LINEN_GARMENTS)) passes.push({ good, substitute: true });
+    if (fibre.undyedShare)
+      for (const good of available.filter(good => good.name !== LINEN_GARMENTS))
+        passes.push({ good, substitute: true });
+  }
   // Divide each available lot by outstanding paid orders so the first town cannot take all stock.
   for (const { good, substitute } of passes) {
     const row = market.goods[good.i];
@@ -362,6 +392,8 @@ function settleHouseholdTextiles(
       consumptionByBuyer.set(buyer, (consumptionByBuyer.get(buyer) ?? 0) + units);
       if (fibre && !substitute && good.name === LINEN_GARMENTS)
         linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
+      if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
+        undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
       row.stock = Math.max(0, row.stock - units);
       market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
       const treasury = market.marketTreasury;
@@ -519,7 +551,11 @@ function computeTextileMarketOrders(market: Market): TextileMarketOrders {
     blanketSpending: home.blanketSpending + commission.blanketSpending
   };
   const inputs = { ...home.inputOrders };
-  for (const job of commission.jobs) inputs[job.inputGoodId] = (inputs[job.inputGoodId] ?? 0) + job.inputUnits;
+  for (const job of commission.jobs) {
+    inputs[job.inputGoodId] = (inputs[job.inputGoodId] ?? 0) + job.inputUnits;
+    if (job.dyeGoodId !== undefined && job.dyeUnits)
+      inputs[job.dyeGoodId] = (inputs[job.dyeGoodId] ?? 0) + job.dyeUnits;
+  }
   return {
     wardrobes: affordableFinishedDemand(market, false, delivered),
     blankets: affordableFinishedDemand(market, true, delivered),
@@ -582,7 +618,12 @@ export function settleTextileHouseholdDemand(onCommissionLabor?: (burgId: number
       home.garmentSpending,
       commission.garments,
       commission.garmentSpending,
-      { linenShare: marketLinenShare(), madeLinen: (home.linenGarments ?? 0) + commissionLinen(commission.jobs) }
+      {
+        linenShare: marketLinenShare(),
+        madeLinen: (home.linenGarments ?? 0) + commissionLinen(commission.jobs),
+        undyedShare: marketUndyedShare(),
+        madeUndyed: (home.undyedGarments ?? 0) + commissionOf(commission.jobs, UNDYED_WOOL_GARMENTS)
+      }
     );
     // Hold money back only for wardrobes the market still has on its shelf this month: cash held for
     // wardrobes that cannot be bought would never reach bedding (docs/plan/textile-basket-scale.md §3.4).
@@ -675,8 +716,10 @@ export function getTextileGuildWorkPlan(burg: Burg): TextileGuildWorkPlan {
   const linenOrders = Math.max(0, market.goods[linen.i]?.stock ?? 0) / LINEN_BALES_PER_GARMENT;
   const woolCloth = getGoods().find(good => good.name === "Wool Cloth");
   const woolGarments = getGoods().find(good => good.name === "Wool Garments");
+  const undyedCloth = getGoods().find(good => good.name === "Undyed Wool Cloth");
   const woolClothOrders =
-    woolCloth && woolGarments ? Math.max(0, market.goods[woolCloth.i]?.stock ?? 0) / CLOTH_LOTS_PER_GARMENT : 0;
+    (woolCloth && woolGarments ? Math.max(0, market.goods[woolCloth.i]?.stock ?? 0) / CLOTH_LOTS_PER_GARMENT : 0) +
+    (undyedCloth ? Math.max(0, market.goods[undyedCloth.i]?.stock ?? 0) / CLOTH_LOTS_PER_GARMENT : 0);
   // Raw wool is already included once above; alternative recipes must not duplicate that stock.
   const availableInputOrders = woolOrders + hempOrders + cottonOrders + clothOrders + linenOrders + woolClothOrders;
   const expectedOrders = Math.min(

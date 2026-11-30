@@ -174,6 +174,31 @@ describe("textile household demand", () => {
     expect(getGarmentProductionHeadroom(market, 0.25)).toBeCloseTo(demand - 0.75, 10);
   });
 
+  it("buys the undyed part of the wool wardrobes undyed and the rest dyed, then each for the other", () => {
+    const garments = getGoods()[5];
+    // Only the two wool wardrobes: the plain Garments and the fibres stay off the shelf.
+    setGoods([
+      ...getGoods(),
+      { ...garments, i: 8, name: "Wool Garments" },
+      { ...garments, i: 10, name: "Undyed Wool Garments" }
+    ]);
+    const market = getMarkets()[0];
+    market.goods[5] = { stock: 0, price: 20 };
+    market.goods[8] = { stock: 100, price: 10 };
+    market.goods[10] = { stock: 100, price: 9 };
+    const demand = getMarketTextileDemandProfile(1).monthlyDemand;
+    const undyedPart = demand * DEFAULT_MARKET_SETTINGS.undyedWoolWardrobeShare;
+    settleTextileHouseholdDemand();
+    // The cheaper undyed clothes make only the poorer households' part while dyed ones are on the shelf.
+    expect(100 - market.goods[10].stock).toBeCloseTo(undyedPart, 2);
+    expect(100 - market.goods[8].stock).toBeCloseTo(demand - undyedPart, 2);
+    // Without dyed clothes, the undyed stand in for the whole wool part.
+    market.goods[8].stock = 0;
+    market.goods[10].stock = 100;
+    settleTextileHouseholdDemand();
+    expect(100 - market.goods[10].stock).toBeCloseTo(demand, 2);
+  });
+
   it("uses independent bedding ownership and cold-climate additions", () => {
     expect(getMarketBlanketDemandProfile(1).annualDemand).toBe(100);
     worldContext.grid.cells.temp[0] = 5;

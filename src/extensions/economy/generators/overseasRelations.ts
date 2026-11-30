@@ -117,7 +117,7 @@ const DISTANT_REALM_SEEDS: readonly Omit<DistantRealm, "i">[] = [
     powerScore: 25,
     wealthLevel: 700,
     defenseScore: 20,
-    specialtyGoodNames: ["Coffee", "Sugarcane", "Dyes"]
+    specialtyGoodNames: ["Coffee", "Sugarcane", "Madder"]
   },
   {
     name: "Tepal Highlands",

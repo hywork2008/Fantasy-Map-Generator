@@ -44,6 +44,14 @@ export function getLinenWardrobeShare(): number {
   return total > 0 ? linen / total : 0;
 }
 
+/**
+ * The part of the wool wardrobes the poorer households wear undyed (docs/plan/dyes-lead-pewter-1300.md §2.3).
+ * Undyed garments first meet only this part, dyed ones only the rest; each then stands in for the other.
+ */
+export function getUndyedWoolWardrobeShare(): number {
+  return Math.max(0, Math.min(1, getMarketSettings().undyedWoolWardrobeShare ?? 0));
+}
+
 export function getBlanketsPerHousehold(temperatureC: number): number {
   return 2 + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
 }

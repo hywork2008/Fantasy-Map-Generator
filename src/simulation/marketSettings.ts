@@ -332,6 +332,10 @@ export type MarketSettings = {
   ruralImputedRent: number;
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
   townToolsKgPerPerson: number;
+  /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
+  townLeadKgPerPerson: number;
+  /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
+  townPewterKgPerPerson: number;
   saltImports: SaltImportMode;
   /** Months of their need the markets keep in salt: the summer's pans must carry them from October to June. */
   saltReserveMonths: number;
@@ -571,6 +575,24 @@ export type MarketSettings = {
   clothingWoolKgPerPersonYear: number;
   /** Linen clothes a person wears out in a year, kg (same plan §3.2). */
   clothingLinenKgPerPersonYear: number;
+  /**
+   * The part of the wool clothes the poorer households wear undyed (docs/plan/dyes-lead-pewter-1300.md
+   * §2.3): 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363
+   * statute held such people to blanket and russet. Russet was cheaply dyed, so this is an upper bound.
+   */
+  undyedWoolWardrobeShare: number;
+  /**
+   * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
+   * (docs/plan/sheep-target-setting.md). 1.3 carries the home clip only (about 0.84 kg of wool a
+   * person); England c.1300 kept 3.4-4.8 a head with the export flocks (Broadberry et al. 2010
+   * Table 4, Allen 2005 Table 2).
+   */
+  sheepPerRuralPerson: number;
+  /**
+   * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
+   * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
+   */
+  woadHectaresPerThousandPeople: number;
   staplePriceCeiling: number;
   staplePriceFloor: number;
   stapleSurplusElasticity: number;
@@ -672,6 +694,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralTownPaymentShare: 0.3,
   ruralImputedRent: 0.1,
   townToolsKgPerPerson: 0.8,
+  townLeadKgPerPerson: 0.1,
+  townPewterKgPerPerson: 0.02,
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
@@ -771,6 +795,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   gardenFibreKgPerSquareMetre: 0.04,
   clothingWoolKgPerPersonYear: 0.45,
   clothingLinenKgPerPersonYear: 0.15,
+  undyedWoolWardrobeShare: 0.45,
+  sheepPerRuralPerson: 1.3,
+  woadHectaresPerThousandPeople: 0.1,
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
   stapleSurplusElasticity: -0.5,
@@ -832,6 +859,8 @@ export const MARKET_SETTING_LIMITS = {
   ruralTownPaymentShare: { min: 0, max: 1, step: 0.05 },
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
+  townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
+  townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
@@ -908,6 +937,9 @@ export const MARKET_SETTING_LIMITS = {
   gardenFibreKgPerSquareMetre: { min: 0.01, max: 0.1, step: 0.005 },
   clothingWoolKgPerPersonYear: { min: 0.1, max: 1.5, step: 0.05 },
   clothingLinenKgPerPersonYear: { min: 0, max: 0.6, step: 0.05 },
+  undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
+  sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
+  woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
   stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
@@ -1267,6 +1299,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", parsed.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
+    townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
+    townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
@@ -1369,6 +1403,9 @@ function readMarketSettings(stored: string | null): MarketSettings {
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", parsed.gardenFibreKgPerSquareMetre),
     clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", parsed.clothingWoolKgPerPersonYear),
     clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
+    undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
+    sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
+    woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
@@ -1444,6 +1481,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", next.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
+    townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
+    townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
@@ -1543,6 +1582,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", next.gardenFibreKgPerSquareMetre),
     clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", next.clothingWoolKgPerPersonYear),
     clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
+    undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
+    sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
+    woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
     stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),

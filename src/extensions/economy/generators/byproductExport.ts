@@ -29,8 +29,10 @@ export const EXPORTED_WAX = "Beeswax";
 /**
  * What the staple ships brought back from the Low Countries and Gascony: Flemish cloth, wine, bay
  * salt, and the spices and silk of Bruges (docs/plan/byproduct-export.md §3.2). Dyes, furs and iron
- * came back too (docs/plan/wool-closed-market.md §7); a good the map makes itself is never a shortage, so
- * these enter only where the map lacks them.
+ * came back too (docs/plan/wool-closed-market.md §7): the woad of Picardy, the madder of the Low
+ * Countries, the kermes of Portugal and Andalusia, and Cornish tin for the pewterers
+ * (docs/plan/dyes-lead-pewter-1300.md). A good the map makes itself is never a shortage, so these enter
+ * only where the map lacks them.
  */
 export const STAPLE_RETURN_GOODS = [
   "Fine Wool Cloth",
@@ -38,9 +40,12 @@ export const STAPLE_RETURN_GOODS = [
   "Salt",
   "Spices",
   "Silk",
-  "Dyes",
+  "Woad",
+  "Madder",
+  "Kermes",
   "Furs",
-  "Iron Ingot"
+  "Iron Ingot",
+  "Tin Ingot"
 ] as const;
 
 /** Weight of the latest month in a market's running monthly use of a good. */

@@ -9,6 +9,7 @@
  * 1300-1850", Tables 2-3; Broadberry et al. (2010), Warwick WP 35.2010, Tables 1 and 4. They describe
  * one wool-exporting kingdom and are applied as model policy elsewhere.
  */
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "../../../types/historicalPeriod";
 
 /**
@@ -52,9 +53,16 @@ export const CATTLE_FOLLOWERS_PER_DRAUGHT_OX = 2;
 /**
  * Sheep for domestic wool, mutton and manure per rural inhabitant. England's 3.4-4.8 sheep per head
  * (Broadberry Table 4, Allen Table 2) carried the wool export; its home clip of about 0.84 kg a
- * person at 0.67 kg a fleece needs about 1.3. Export demand is left to the market.
+ * person at 0.67 kg a fleece needs about 1.3. Export demand is left to the market. The default of
+ * the `sheepPerRuralPerson` setting (docs/plan/sheep-target-setting.md).
  */
 export const SHEEP_PER_RURAL_PERSON = 1.3;
+
+/** Sheep (goats included where they browse) kept per rural inhabitant, from Simulation settings. */
+export function getSheepPerRuralPerson(): number {
+  const value = getMarketSettings().sheepPerRuralPerson;
+  return Number.isFinite(value) && value >= 0 ? value : SHEEP_PER_RURAL_PERSON;
+}
 /** Where goats are suited, this share of the sheep allowance is kept as goats instead. */
 export const GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE = 0.3;
 /** Pack and riding camels per rural inhabitant where camels are suited. */

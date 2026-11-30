@@ -156,7 +156,9 @@ export const CATALOG_TRADE_HEADINGS = {
   Hemp: "textiles",
   Pearls: "precious",
   Gemstones: "precious",
-  Dyes: "chemicals",
+  Woad: "chemicals",
+  Madder: "chemicals",
+  Kermes: "chemicals",
   Incense: "crude",
   Silk: "textiles",
   Spices: "food",
@@ -210,6 +212,7 @@ export const CATALOG_TRADE_HEADINGS = {
   Horseshoes: "machinery",
   Nails: "machinery",
   Cauldrons: "machinery",
+  Pewter: "machinery",
   Arms: "arms",
   Arrows: "arms",
   Gunpowder: "chemicals",
@@ -322,6 +325,9 @@ export const CATALOG_TRADE_HEADINGS = {
   "Linen Garments": "clothing",
   "Wool Cloth": "textiles",
   "Wool Garments": "clothing",
+  "Undyed Wool Cloth": "textiles",
+  "Undyed Wool Garments": "clothing",
+  "Scarlet Cloth": "textiles",
   "Wool Blankets": "textiles"
 } as const satisfies Record<string, TradeHeadingId>;
 

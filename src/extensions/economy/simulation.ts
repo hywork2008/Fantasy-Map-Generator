@@ -130,6 +130,8 @@ import {
   migrateCastileSoapGood,
   migrateChemMedGoods,
   migrateColdLandShoreDeposits,
+  migrateDyeCropGoods,
+  migrateDyedWoolClothGoods,
   migrateElectricalGoods,
   migrateElectrolyticIndustryGoods,
   migrateFoodProcessingLotContracts,
@@ -160,6 +162,7 @@ import {
   migratePeatFuelValue,
   migratePerennialFruitGoods,
   migratePetroleumChainGoods,
+  migratePewterGood,
   migratePhosphateGoods,
   migratePomaceDistillationGoods,
   migrateRaisinsGood,
@@ -415,7 +418,13 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
   migrateSoap1300,
   // docs/plan/iron-uses-1300.md §7.5: horseshoes a utility good, essential in war, not military.
-  migrateHorseshoeCategory
+  migrateHorseshoeCategory,
+  // docs/plan/dyes-lead-pewter-1300.md §2.1: Dyes into the field crops Woad and Madder, and Kermes.
+  migrateDyeCropGoods,
+  // Same plan §2.2-§2.3: dyed wool cloth, the undyed cloth and clothes, and scarlet.
+  migrateDyedWoolClothGoods,
+  // Same plan §3.2: the town households' pewter, of tin and lead.
+  migratePewterGood
 ];
 
 /**

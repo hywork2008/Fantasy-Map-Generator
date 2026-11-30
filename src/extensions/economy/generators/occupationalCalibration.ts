@@ -87,14 +87,23 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "tailoring",
     peoplePerThousandUrban: { min: 20, max: 40, inlandTypicalPerThousand: 30 },
-    goodNames: ["Garments", "Wool Garments", "Linen Garments", "Fine Wool Garments"],
+    goodNames: ["Garments", "Wool Garments", "Undyed Wool Garments", "Linen Garments", "Fine Wool Garments"],
     guildDomain: "textiles",
     sources: ["E1 tailors, hatters, hosiers 6.6% of urban employed"]
   },
   {
     pool: "weaving",
     peoplePerThousandUrban: { min: 5, max: 38, inlandTypicalPerThousand: 10 },
-    goodNames: ["Cloth", "Wool Cloth", "Fine Wool Cloth", "Linen", "Wool Blankets", "Sails"],
+    goodNames: [
+      "Cloth",
+      "Wool Cloth",
+      "Undyed Wool Cloth",
+      "Fine Wool Cloth",
+      "Scarlet Cloth",
+      "Linen",
+      "Wool Blankets",
+      "Sails"
+    ],
     guildDomain: "textiles",
     sources: ["F1 weavers 0.67 × shoemakers; E1 cloth manufacture 8.5% (38/1000) is a cloth-exporting town"]
   },
@@ -150,7 +159,7 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "metalwares",
     peoplePerThousandUrban: { min: 2, max: 20, inlandTypicalPerThousand: 4 },
-    goodNames: ["Bronze", "Bullets", "Nails", "Cauldrons"],
+    goodNames: ["Bronze", "Bullets", "Nails", "Cauldrons", "Pewter"],
     guildDomain: "metallurgy",
     sources: ["provisional: pewter, brass, nails, locks, pins; E2 metal 0.5 × leather includes export work"]
   },

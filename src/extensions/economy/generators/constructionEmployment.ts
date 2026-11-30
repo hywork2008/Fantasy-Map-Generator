@@ -1,3 +1,4 @@
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getBurgDemographics, optionsStore } from "../../hostCore";
 import type { CultureType } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
@@ -499,6 +500,8 @@ export class ConstructionOperationsModule {
     const woodGood = goodsByName.get("wood");
     const brickGood = goodsByName.get("brick");
     const concreteGood = goodsByName.get("roman concrete");
+    const leadGood = goodsByName.get("lead ingot");
+    const leadKgPerPerson = getMarketSettings().townLeadKgPerPerson ?? 0;
     const burgs = getWorldContext().pack.burgs;
     const populationRate = getPopulationRate();
     const brickAvailable = isBrickGoodAvailable();
@@ -620,6 +623,13 @@ export class ConstructionOperationsModule {
           woodGood,
           (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL
         );
+      }
+
+      // The roofs, gutters, pipes and window leads of the town and its churches, kept up whether or not
+      // the town grows (docs/plan/dyes-lead-pewter-1300.md §3.1). A Lead Ingot is a tonne.
+      if (leadKgPerPerson > 0) {
+        const residents = getUrbanPeople(burg.population ?? 0, populationRate);
+        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000);
       }
 
       const laborFactor = masonShare * masonFactor + (1 - masonShare) * carpenterFactor;

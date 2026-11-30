@@ -42,7 +42,17 @@ export const LORD_SPENDING_SHARES: Readonly<Record<LordSpendingCategory, number>
 
 /** Goods the other categories buy, by catalogue name. */
 const CATEGORY_GOODS: Readonly<Record<"clothing" | "horses" | "lighting", readonly string[]>> = {
-  clothing: ["Fine Wool Cloth", "Fine Wool Garments", "Cloth", "Garments", "Linen", "Linen Garments", "Furs", "Boots"],
+  clothing: [
+    "Fine Wool Cloth",
+    "Scarlet Cloth",
+    "Fine Wool Garments",
+    "Cloth",
+    "Garments",
+    "Linen",
+    "Linen Garments",
+    "Furs",
+    "Boots"
+  ],
   horses: ["Horses", "Oats", "Fodder", "Harnesses"],
   lighting: ["Candles", "Beeswax"]
 };

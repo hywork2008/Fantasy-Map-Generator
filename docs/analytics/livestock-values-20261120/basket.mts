@@ -34,8 +34,10 @@ import { getGoodsAnnualBalance } from "../../../src/extensions/economy/generator
 import { getStapleFoodGood, FARMGATE_PRICE_SHARE } from "../../../src/extensions/economy/generators/foodProduction";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import { getStateFiscalReportState } from "../../../src/extensions/economy/state/stateFiscalReportStore";
-import { getMineOperations, getMineralDeposits } from "../../../src/extensions/economy/context/industry";
-import { getOrCreateFaunaStockTable } from "../../../src/extensions/economy/context/cellTables";
+import { getMineOperations, getMineralDeposits, getSmelterOperations } from "../../../src/extensions/economy/context/industry";
+import { getOrCreateFaunaStockTable, getOrCreateLivestockFeedTable } from "../../../src/extensions/economy/context/cellTables";
+import { getHusbandryRequiredWorkers, getHusbandryWorkers } from "../../../src/extensions/economy/context/agriculture";
+import * as husbandryModel from "../../../src/extensions/economy/generators/husbandry";
 import { LIVESTOCK_1300_VALUE_CHANGES } from "../../../src/extensions/economy/generators/goods-generator";
 import { getRuralImputedRent, getServiceIncome, type PurseFlowRow } from "../../../src/extensions/economy/generators/gdpAccounts";
 import { getUrbanCraftCapacityRecords } from "../../../src/extensions/economy/generators/urbanCraftCapacity";
@@ -74,6 +76,8 @@ const priceOf = (goodId: number, marketId?: number) => {
 let produced = 0, used = 0;
 let craft: Record<string, number> = run.state?.craft ?? {};
 let byGood: Record<string, number> = {};
+// Dye units by flow (docs/plan/dyes-lead-pewter-1300.md §9): byGood drops values of 100 or less a month.
+let dyeUnits: Record<string, number> = {};
 let used2: Record<string, [number, number]> = {};
 let ruralIn: Record<string, [number, number]> = {};
 let stapleImports: Record<string, [number, number]> = {};
@@ -130,6 +134,13 @@ setGoodFlowObserver(flow => {
     const row = (stapleImports[name] ??= [0, 0]);
     row[0] += flow.units;
     row[1] += flow.units * priceOf(flow.goodId, flow.marketId);
+  }
+  {
+    const g = goodById.get(flow.goodId);
+    if (g && ["Woad", "Madder", "Kermes"].includes(g.name)) {
+      const key = `${flow.direction}:${flow.category}:${g.name}`;
+      dyeUnits[key] = (dyeUnits[key] ?? 0) + flow.units;
+    }
   }
   if (flow.direction === "source" && SOURCES.has(flow.category)) {
     const value = flow.units * priceOf(flow.goodId, flow.marketId);
@@ -248,7 +259,7 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; stapleExports = {}; supplyUnits = {}; transferUnits = {};
+  produced = 0; used = 0; byGood = {}; dyeUnits = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; stapleExports = {}; supplyUnits = {}; transferUnits = {};
   cauldronBalance = {}; cauldronStartStock = cauldronStock();
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
@@ -395,6 +406,13 @@ for (let month = run.nextMonth; month <= months; month++) {
     }];
   }));
   snap.stapleImports = Object.fromEntries(Object.entries(stapleImports).filter(([, v]) => v[1] > 10).map(([k, v]) => [k, [Math.round(v[0]), Math.round(v[1])]]));
+  snap.dyeUnits = Object.fromEntries(Object.entries(dyeUnits).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+  snap.dyeStocks = Object.fromEntries(["Woad", "Madder", "Kermes"].map(name => {
+    const g = getGoods().find(x => x.name === name);
+    let total = 0;
+    if (g) for (const m of marketById.values()) total += Math.max(0, m.goods?.[g.i]?.stock ?? 0);
+    return [name, Math.round(total * 10) / 10];
+  }));
   snap.byGood = Object.fromEntries(Object.entries(byGood).filter(([, v]) => Math.abs(v) > 100).map(([k, v]) => [k, Math.round(v)]));
   {
     const wool = getGoods().find(g => g.name === "Wool");
@@ -454,6 +472,54 @@ for (let month = run.nextMonth; month <= months; month++) {
           }
         ])
     );
+    // Where the goods whose trade runs against the sources sit, market by market (docs/analytics/trade-direction-20261130.md).
+    const watched = [
+      "Beeswax",
+      "Candles",
+      "Honey",
+      "Dyes",
+      "Woad",
+      "Madder",
+      "Kermes",
+      "Wool Cloth",
+      "Undyed Wool Cloth",
+      "Wool Garments",
+      "Undyed Wool Garments",
+      "Scarlet Cloth",
+      "Pewter",
+      "Tin Ingot",
+      "Lead Ingot",
+      "Lead Ore",
+      "Tallow Candles"
+    ];
+    const ids = new Map(getGoods().filter(g => watched.includes(g.name)).map(g => [g.i, g.name]));
+    const ports = new Set<number>();
+    const townPeople = new Map<number, number>();
+    for (const b of pack.burgs ?? []) {
+      if (!b?.i || b.removed || !b.market) continue;
+      if (b.port) ports.add(b.market);
+      townPeople.set(b.market, (townPeople.get(b.market) ?? 0) + (b.population ?? 0) * (world.populationRate ?? 1000));
+    }
+    snap.watchedMarkets = [...marketById.values()].map(m => ({
+      i: m.i,
+      port: ports.has(m.i),
+      town: Math.round(townPeople.get(m.i) ?? 0),
+      goods: Object.fromEntries(
+        [...ids].map(([id, name]) => [
+          name,
+          {
+            stock: r2(m.goods?.[id]?.stock ?? 0),
+            price: r2(m.goods?.[id]?.price ?? 0),
+            demand: r2((m as any).rawGoodDemand?.[id] ?? 0),
+            unsold: r2((m as any).unsoldRuralGoods?.[id] ?? 0),
+            use: r2((m as any).byproductUse?.[id]?.use ?? 0)
+          }
+        ])
+      )
+    }));
+    snap.heldIngots = Object.fromEntries(
+      [...ids].map(([id, name]) => [name, r2(getSmelterOperations().reduce((sum, s) => sum + (s.heldIngots?.[id] ?? 0), 0))])
+    );
     const cheese = getGoods().find(g => g.name === "Cheese");
     snap.dairyMarkets = [...marketById.values()].map(m => ({ i: m.i, tradition: m.dairyTraditionLitersPerHead, cheesePrice: cheese ? m.goods?.[cheese.i]?.price : undefined, cheeseStock: cheese ? m.goods?.[cheese.i]?.stock : undefined }));
   }
@@ -465,6 +531,38 @@ for (let month = run.nextMonth; month <= months; month++) {
       herds[name] = (herds[name] ?? 0) + (c.young + c.breeding + c.old);
     }
     snap.herds = herds;
+    // Herders, pasture and the last twelve months' feed (docs/plan/sheep-target-setting.md §4).
+    {
+      const world = getWorldContext();
+      const cells = world.pack.cells;
+      const herders = getHusbandryWorkers();
+      const required = getHusbandryRequiredWorkers();
+      const feed = getOrCreateLivestockFeedTable() ?? {};
+      const h = { herdersAssigned: 0, herdersRequired: 0, ruralAdults: 0, pastureKeptHa: 0, pastureCeilingHa: 0, sheepTarget: 0, feedRequiredKg: 0, feedFedKg: 0, feedPurchasedKg: 0, hayStockKg: 0, shortCells: 0, cells: 0 };
+      const rate = world.populationRate || 1;
+      for (const cell of cells.i) {
+        if (cells.h[cell] < 20 || !(cells.pop[cell] > 0)) continue;
+        h.cells++;
+        h.herdersAssigned += herders[cell] ?? 0;
+        h.herdersRequired += required[cell] ?? 0;
+        h.ruralAdults += (Math.max(0, cells.maleAdults?.[cell] ?? 0) + Math.max(0, cells.femaleAdults?.[cell] ?? 0)) * rate;
+        h.pastureKeptHa += husbandryModel.getPastureAreaUsedHectares(cell);
+        h.pastureCeilingHa += husbandryModel.calculatePastureCeilingAreaHectares(world, cell);
+        h.sheepTarget += husbandryModel.getLivestockHerdTargets(world, cell).Sheep ?? 0;
+        const row = (feed as Record<number, any>)[cell];
+        if (!row) continue;
+        h.hayStockKg += row.hayKg ?? 0;
+        const period = Math.max(0, ...(row.samples ?? []).map((s: any) => s.period));
+        let req = 0, fed = 0;
+        for (const s of row.samples ?? []) {
+          if (s.period <= period - 12) continue;
+          req += s.requiredKg ?? 0; fed += s.fedKg ?? 0; h.feedPurchasedKg += s.purchasedKg ?? 0;
+        }
+        h.feedRequiredKg += req; h.feedFedKg += fed;
+        if (req > 0 && fed < req * 0.99) h.shortCells++;
+      }
+      snap.husbandry = h;
+    }
     const ratios: Record<string, { p10: number; p50: number; p90: number; atFloor: number; n: number }> = {};
     for (const g of getGoods()) {
       if (!g.tags?.includes("liveAnimal") || !(g.value > 0)) continue;

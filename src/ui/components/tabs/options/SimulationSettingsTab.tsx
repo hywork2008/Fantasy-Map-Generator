@@ -1388,6 +1388,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.townLeadKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townLeadKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townLeadKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townLeadKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townLeadKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townLeadKgPerPerson.step}
+                value={marketSettings.townLeadKgPerPerson}
+                onChange={v => updateMarketSetting("townLeadKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townPewterKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townPewterKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townPewterKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townPewterKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townPewterKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townPewterKgPerPerson.step}
+                value={marketSettings.townPewterKgPerPerson}
+                onChange={v => updateMarketSetting("townPewterKgPerPerson", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.saltImportsTip")}>
             <td />
             <td>
@@ -3171,6 +3199,48 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.step}
                 value={marketSettings.clothingLinenKgPerPersonYear}
                 onChange={v => updateMarketSetting("clothingLinenKgPerPersonYear", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.undyedWoolWardrobeShareTip")}>
+            <td />
+            <td>{t("simulation.undyedWoolWardrobeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="undyedWoolWardrobeShare"
+                min={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.min}
+                max={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.max}
+                step={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.step}
+                value={marketSettings.undyedWoolWardrobeShare}
+                onChange={v => updateMarketSetting("undyedWoolWardrobeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepPerRuralPersonTip")}>
+            <td />
+            <td>{t("simulation.sheepPerRuralPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepPerRuralPerson"
+                min={MARKET_SETTING_LIMITS.sheepPerRuralPerson.min}
+                max={MARKET_SETTING_LIMITS.sheepPerRuralPerson.max}
+                step={MARKET_SETTING_LIMITS.sheepPerRuralPerson.step}
+                value={marketSettings.sheepPerRuralPerson}
+                onChange={v => updateMarketSetting("sheepPerRuralPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woadHectaresPerThousandPeopleTip")}>
+            <td />
+            <td>{t("simulation.woadHectaresPerThousandPeople")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woadHectaresPerThousandPeople"
+                min={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.min}
+                max={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.max}
+                step={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.step}
+                value={marketSettings.woadHectaresPerThousandPeople}
+                onChange={v => updateMarketSetting("woadHectaresPerThousandPeople", v)}
               />
             </td>
           </tr>

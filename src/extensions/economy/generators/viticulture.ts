@@ -11,6 +11,7 @@ import {
   PERENNIAL_CROP_PROFILES,
   type PerennialCropProfile
 } from "../../../data/perennialCrops";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { WorldContext } from "../../hostCore";
 import {
   getCultivatedArea,
@@ -108,7 +109,10 @@ function getPerennialCandidates(world: Readonly<WorldContext>, cellId: number): 
     const suitability = getPerennialCropSuitability(profile, temperature, precipitation, soil, irrigationSupplement);
     if (suitability <= 0.1) continue;
     const ceiling = unclaimedArea * terrainShare * profile.maximumLandShare * suitability;
-    const desired = Math.min(ceiling, realPopulation * profile.areaHectaresPerPerson);
+    // Woad's area follows the dyers' use, from Simulation settings (docs/plan/dyes-lead-pewter-1300.md §9).
+    const areaPerPerson =
+      good.name === "Woad" ? getMarketSettings().woadHectaresPerThousandPeople / 1000 : profile.areaHectaresPerPerson;
+    const desired = Math.min(ceiling, realPopulation * areaPerPerson);
     if (desired > 0) {
       const effectivePrecipitation = precipitation + Math.max(0, irrigationSupplement);
       candidates.push({
@@ -160,21 +164,37 @@ function selectBetterPerennialCandidate(
   return stablePerennialNoise(cellId, candidate.good.i) > stablePerennialNoise(cellId, best.good.i) ? candidate : best;
 }
 
+function selectDominant(candidates: PerennialCropMixEntry[], cellId: number): PerennialCropMixEntry[] {
+  if (!candidates.length) return [];
+  return [
+    candidates
+      .slice(1)
+      .reduce<PerennialCropMixEntry>(
+        (best, candidate) => selectBetterPerennialCandidate(candidate, best, cellId),
+        candidates[0]
+      )
+  ];
+}
+
 /**
  * One dominant perennial crop represents a cell's managed orchard/vineyard.
  * This avoids overlapping every climate-compatible orchard on the same land;
- * a stable tiny tie-break keeps neighbouring viable regions varied.
+ * a stable tiny tie-break keeps neighbouring viable regions varied. The dye plants (woad, madder) are
+ * chosen apart, one a cell, on a small share of the same land (docs/plan/dyes-lead-pewter-1300.md §2.1).
  */
 export function getPerennialCropMix(world: Readonly<WorldContext>, cellId: number): readonly PerennialCropMixEntry[] {
   const candidates = getPerennialCandidates(world, cellId);
   if (!candidates.length) return [];
-  const selected = candidates
-    .slice(1)
-    .reduce<PerennialCropMixEntry>(
-      (best, candidate) => selectBetterPerennialCandidate(candidate, best, cellId),
-      candidates[0]
-    );
-  return [selected];
+  return [
+    ...selectDominant(
+      candidates.filter(entry => entry.profile.kind !== "dye"),
+      cellId
+    ),
+    ...selectDominant(
+      candidates.filter(entry => entry.profile.kind === "dye"),
+      cellId
+    )
+  ];
 }
 
 function stablePerennialNoise(cellId: number, goodId: number): number {
