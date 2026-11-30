@@ -160,7 +160,7 @@
 2. **屠畜モデルの体重連動**: `slaughter.ts` の `LIVE_KG_PER_HEAD`・`MEAT_KG_PER_HEAD`（および `herdDiet.ts`・`winterSlaughter.ts`）が 18 世紀固定値ではなく、統合ポリシー（`livestockBodyPolicy.ts`）から生体重・枝肉・可食肉・脂肪率を読むように直す。
 3. **時代別プリセット／畜産・肥育研究の定義（設計済み）**:
    - Tier 0（1300 年基準: 牛 177 kg・羊 20 kg・獣脂率 0.029・靴 1 足・蝋燭 1 kg）〜 Tier 3（近代）の 4 段階を定義し、`england_1600` プリセットと `livestockEraScaling` / `livestockEraFloor` を追加する。
-   - `fourCourseRotation`（Era 1、Tier 0→1）・新設 `selectiveLivestockBreeding`（Era 4、Tier 1→2）・化学肥料（Era 6、Tier 2→3）が「生体重」「脂肪率」「牧草収量・四輪作冬飼料」を整合的に引き上げる（詳細: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md)）。
+   - `fourCourseRotation`（Era 1、Tier 0→1）・新設 `selectiveLivestockBreeding`（Era 4、Tier 1→2）を世代交代レート上限で平滑化し、Tier 2→3 は市場の実施肥ストック（`fertilizerStock` / `nitrogenFertilizerStock`）で駆動して「生体重」「脂肪率」「牧草収量・四輪作冬飼料」を整合的に引き上げる（詳細: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md)）。
 4. **検証**: `s2201-k2.8-opt2` / `s2203-k2.8-opt2` で 25 か月計測し、獣脂の供給・腐敗・価格比（現状 0.27〜0.30 → 目標 0.6〜1.0 帯）と肉供給・町の食べ物充足率・`england_1600` での頭数安定性を確認する。
 
 ### Phase 2: 皮革・獣脂の下流ボトルネック解消と史料用途の追加
