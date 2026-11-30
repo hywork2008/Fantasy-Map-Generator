@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { planSettlementLandUse } from "../../../generators/settlementClearance";
-import { DEFAULT_MARKET_SETTINGS } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
 import { States, worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -1100,6 +1100,62 @@ describe("MarketsModule", () => {
       marketsModule.initializeMarketPrices();
 
       expect(market.goods[grain.i].price).toBe(1.23);
+    });
+
+    it("prices port wool from pre-export stock plus unsold without double-counting shipped lots or exceeding export ceiling", () => {
+      const wool: Good = {
+        i: 1,
+        name: "Wool",
+        value: 40,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      const salt: Good = {
+        i: 2,
+        name: "Salt",
+        value: 10,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      setGoods([wool, salt]);
+      worldContext.pack = {
+        ...worldContext.pack,
+        cells: { i: [] },
+        goods: [wool, salt],
+        burgs: [{ i: 0 } as unknown as Burg, { i: 1, population: 100, market: 1, state: 1, port: 1 } as unknown as Burg]
+      } as unknown as PackedGraph;
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 30, price: 20 }, 2: { stock: 0, price: 10 } },
+        rawGoodDemand: { 1: 2 },
+        woolExportShipped: 26,
+        byproductUse: { 2: { intake: 0, stock: 0, shipped: 0, use: 100, inflow: 0 } }
+      };
+      setMarkets([market]);
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1, byproductReturnMonths: 3 });
+      try {
+        // Export demand lifts port wool well above its domestic-only floor (no double-counting of shipped lots
+        // on top of pre-export stock), while foreign buyers cap the target at exportCeiling (40).
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        const exportPrice = market.goods[1].price;
+        expect(exportPrice).toBeGreaterThan(26);
+        expect(exportPrice).toBeLessThanOrEqual(40);
+        setMarketSettings({ woolExport: "off" });
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        expect(market.goods[1].price).toBeLessThan(exportPrice * 0.5);
+      } finally {
+        setMarketSettings(DEFAULT_MARKET_SETTINGS);
+      }
     });
 
     it("runGlobalTrade() should skip low-value trades beyond their value-density day limit", () => {

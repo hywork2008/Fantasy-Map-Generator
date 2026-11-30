@@ -2,7 +2,7 @@
 
 ## 状態
 
-- 2026-11-30、ユーザーの決定で作った。設定は実装した。計測は §4。羊が目標まで増えない理由は §7（牧草地の上限）、羊毛が動かない理由は §8、地図の土地は §9、地方完結で史料へ寄せた直しと計測は §18、イングランド・1300 年プリセットは §19、物々交換（案B）による売れ残り解消は §20、輸出需要の値付け反映は §21。
+- 2026-11-30、ユーザーの決定で作った。設定は実装した。計測は §4。羊が目標まで増えない理由は §7（牧草地の上限）、羊毛が動かない理由は §8、地図の土地は §9、地方完結で史料へ寄せた直しと計測は §18、イングランド・1300 年プリセットは §19、物々交換（案B）による売れ残り解消は §20、輸出需要の値付け反映は §21、返礼品枠超過分の銀決済（`barterAndCoin`）と値付け二重計上の修正は §22。
 
 ## 1. 考え
 
@@ -639,6 +639,71 @@
 ### 21.3 次に進めるべき作業
 
 1. この純粋 `barter` 均衡（基準値比 0.52–0.54 倍・輸出 3.25–3.32 万袋・貨幣非増加）を物々交換の完成点として残件（§16.3 の村の生成りの毛の布の確認など）へ進むか、案A（銀決済＋銀の消費先）または生産調整へ進むかを決める。
+
+## 22. 返礼品枠超過分の銀決済（`woolExport: "barterAndCoin"`）と値付け修正（2026-11-30）
+
+- ユーザーの決定（2026-11-30）:
+  1. 既存の `barter` 均衡を維持したまま、オプションとして `woolExport: "barterAndCoin"`（まず返礼品で交換し、返礼品枠を超える余剰羊毛だけを銀で決済）を追加する。
+  2. プリセット（`england_1300` など）は変更せず `barter` のまま据え置く。後続で純粋な `coin` モードも実装し、`coin` と `barterAndCoin` を比較してから方針を決める。
+
+### 22.1 史料確認: 1300 年頃の羊毛交易における銀貨 vs 銀地金（インゴット）
+
+1300 年頃のイングランド羊毛輸出（フランドル・ブラバント・イタリア商人との決済）では、**外国銀貨の持ち込み→王立造幣局での改鋳**と、**大口決済での銀地金・銀板（ingots / bars / plate）** の双方が併存していた。
+
+- **外国銀貨の流入と改鋳（Stepney 法・1299–1300 年大改鋳）**:
+  - Martin Allen (*Mints and Money in Medieval England*, CUP 2012) および Mavis Mate の研究によれば、1290 年代にフランドル・ブラバント等の大陸領邦がイングランド・スターリング銀貨を模した劣位銀貨（**pollards / crockards**）を大量鋳造し、羊毛代金として数十万ポンド規模でイングランドへ流入した。
+  - エドワード1世は **1299 年 5 月のステップニー法（*Statute of Stepney / Statutum de falsa moneta*）** で外国貨の国内流通を禁止し、持ち込まれた外国銀貨・銀食器・銀地金をロンドンやカンタベリーの王立両替所・造幣局へ納めて鋳潰し、自国のスターリング銀貨へ改鋳することを義務づけた（1299–1300 年の大改鋳）。
+- **大口国際決済での銀地金・銀板（bars / ingots / plate）**:
+  - Peter Spufford (*Money and its Use in Medieval Europe*, CUP 1988, Ch. 9 "Ingots of Silver") および Pegolotti の商業手引書（*La Pratica della Mercatura*）によれば、中世の銀貨はペニー単位の少額貨が中心だったため、大口国際交易（特にイングランド–フランドル–イタリア間）では大量の小貨を運ぶ代わりに**未鋳造の銀棒・銀板（*in piatte* / bars / plate）**も決済に広く用いられ、ロンドンでは銀地金が直接売買され、純度保証の極印（例: 1278–79 年ロンドンの long-cross 刻印銀棒）を打って流通させた。
+- **FMG 実装上の位置づけ**:
+  - 国ごとの独自通貨・為替は未実装（商品価格校正の後に導入予定）であるため、`fmg-money-supply` オン時は外国から入った銀を現行の造幣入力である `Silver Ingot` として港市場へ入れ、既存の王立造幣ステップ（[minting.ts](../../src/extensions/economy/generators/minting.ts) `mintMoneySupply`）が自動的に鋳造＋造幣益（シニョリッジ）を徴収して自国貨幣へ変換する経路を採用する。歴史的な「外国銀貨／銀地金→王立造幣局で改鋳→自国銀貨」と同じ経済構造になる。
+
+### 22.2 入れたもの
+
+- [marketSettings.ts](../../src/simulation/marketSettings.ts): `WOOL_EXPORT_MODES` に `"barterAndCoin"` を追加（`["barter", "barterAndCoin", "off"]`）。プリセット（[economyPresets.ts](../../src/simulation/economyPresets.ts)）は変更しない。
+- [marketTypes.ts](../../src/extensions/economy/generators/marketTypes.ts): `Market.woolExportCoinShipped` を追加。
+- [woolExport.ts](../../src/extensions/economy/generators/woolExport.ts): `isWoolCoinSettlementEnabled()` を追加し、`getWoolExportPortIds()` で `"barterAndCoin"` を有効港として扱う。
+- [byproductExport.ts](../../src/extensions/economy/generators/byproductExport.ts):
+  - `shipWoolBarter()` に **Pass 3（`barterAndCoin` のみ）** を追加。Pass 1（自港返礼品）・Pass 2（他港の余剰返礼品枠）で捌き切れなかった余剰羊毛だけを、`fmg-money-supply` オン時は `Silver Ingot` 在庫（`stapleImport`、造幣局が改鋳）として、オフ時は直接 `marketTreasury.balance` へ決済する。
+  - `getWoolBarterPortRoom()`: `barterAndCoin` かつ `!dearAtHome` の港では買い取り上限を開放（`Infinity`）し、農家の余剰羊毛が 2 ヶ月周期の売れ残りへ陥るのを防ぐ。
+  - `allocateWoolBarterPortTakes()`: `barterAndCoin` の輸出需要を `Math.max(barterTake, woolExportShipped + unsold)` として Pass 1〜3 合計の実績を値付けへ反映。
+- [markets-generator.ts](../../src/extensions/economy/generators/markets-generator.ts) `initializeMarketPrices`:
+  - **§21 の値付け二重計上を修正**: 月次順は `collectRuralProduction()` → `initializeMarketPrices()` → `settleByproductExport()` であり、値付け時点の `marketGood.stock` には今月の輸出待機羊毛がすでに含まれている。従来の `marketGood.stock + woolExportShipped + unsold` は輸出分を二重計上し価格を半分（`0.52〜0.54`）へ押し下げていたため、`marketGood.stock + unsold` に改めた。
+  - **輸出上限価格による屈折需要（kinked demand）**: 外国商人の買い取りは上限価格（`woolExportPriceShare × baseValue`）以下に限られるため、国内需給のみで上限を超えていない限り、輸出需要による目標価格の引き上げは上限価格で頭打ちとする（収穫の月次変動による `dearAtHome` 振動を防止）。
+- [ja.json](../../src/i18n/locales/ja.json) / [en.json](../../src/i18n/locales/en.json): `woolExport_barterAndCoin` とツールチップを追記。
+- 試験: [woolExport.test.ts](../../src/extensions/economy/generators/woolExport.test.ts)（15 件）・[markets-generator.test.ts](../../src/extensions/economy/generators/markets-generator.test.ts)（75 件）・[economyPresets.test.ts](../../src/simulation/economyPresets.test.ts)（4 件）の計 94 件すべて通過。
+
+### 22.3 計測結果（地図 2201 / 2203、`k=2.8`、25 か月、同条件比較）
+
+- 計測: [run-barterAndCoin.sh](../analytics/raw/sheep-birth-20261130/run-barterAndCoin.sh)、`basket-*-barterV2.json`（修正後 `barter`）と `basket-*-barterAndCoinV2.json`（`barterAndCoin`）。
+
+| 2 年目（m14–m25、2201 / 2203） | §21 `barter`（修正前） | §22 `barter`（V2） | §22 `barterAndCoin`（V2） |
+| --- | --- | --- | --- |
+| 羊毛の輸出（ロット / 袋換算） | 3,572 / 3,656<br>（3.24 / 3.32 万袋） | 3,597 / 3,420<br>（3.27 / 3.11 万袋） | **4,426 / 4,468**<br>（**4.02 / 4.06 万袋**） |
+| 1 人あたり輸出量（kg/人・年） | 0.71 / 0.72 | 0.72 / 0.67 | **0.88 / 0.87**（史料 1.05–1.40） |
+| 港の売れ残り（ロット、内陸除く） | 714 / 688 | 769 / 985 | **0.0 / 0.0**（内陸 0 / 72） |
+| 羊毛の輸出額（2 年目） | 78,962 / 74,949 | 91,546 / 79,923 | **114,708 / 113,046** |
+| 農家の羊毛収入（2 年目） | 98,553 / 89,979 | 107,741 / 95,009 | **130,829 / 126,723** |
+| 羊毛の中央価格比（Y2 中央 / 値 39） | 0.567 / 0.535<br>（22.1 / 20.9） | 0.648 / 0.624<br>（25.3 / 24.3） | **0.644 / 0.671**<br>（**25.1 / 26.2**） |
+| 小麦換算の値段（史料 21–24 倍比） | 6.85 / 6.47 倍<br>（0.29–0.33 / 0.27–0.31 倍） | 7.84 / 7.55 倍<br>（0.33–0.37 / 0.31–0.36 倍） | **7.79 / 8.12 倍**<br>（**0.32–0.37 / 0.34–0.39 倍**） |
+| 返礼品輸入額（2 年目） | 102,892 / 84,633 | 114,057 / 84,311 | 127,393 / 93,139 |
+| 銀地金輸入（`Silver Ingot` 本 / 造幣価） | 0 / 0 | 0 / 0 | **1,396 本（6,980） / 5,656 本（28,280）** |
+| 皮革輸出（ロット、2 年目） | 97,073 / 78,314 | 92,973 / 41,696 | 87,460 / **72,700**（回復） |
+| 村の亜麻布生産値（国内産業） | 65,033 / 65,854 | 60,677 / 63,464 | 62,319 / 62,282（維持） |
+| 貨幣総量変化（m1→m25 / 2 年目） | −0.96% / +0.57%<br>（+0.07% / +0.75%） | −0.82% / +0.50%<br>（+0.36% / +0.71%） | **+1.02% / +3.72%**<br>（**+1.11% / +3.42%**） |
+| 市場買掛金 `marketPayable`（m25） | 314,714 / 336,362 | 314,064 / 336,568 | **303,079 / 315,939**（減少） |
+| 穀物中央価格（`stapleMedianPrice`） | 1.000 / 1.000 | 1.000 / 1.000 | **1.000 / 1.000**（物価安定） |
+
+- **確認できたこと**:
+  1. **輸出量・売れ残り**: `barterAndCoin` では港の売れ残りが両 seed とも **0.0** になり、年間輸出量は **4.02 万袋 / 4.06 万袋（0.87–0.88 kg/人）** と 1300 年イングランドの史料帯（3〜4 万袋/年）へ到達した。副次効果として、seed 2203 で羊毛の滞留に押し出されていた皮革輸出も `41.7k → 72.7k` へ回復した。
+  2. **銀流入の抑制**: 羊毛輸出の大半（2201 で約 94%、2203 で約 75%）は引き続き返礼品 11 品の物々交換で消化され、銀地金流入は真の超過分のみ（年 6,980 / 28,280 相当）に留まった。2 年目の貨幣総量増は **+1.1% / +3.4%/年** と穏やかで、穀物中央価格も `1.000` を維持し、`marketPayable`（農家への未払買掛金）も減少した。
+  3. **羊毛価格と残る押し下げ要因**: 二重計上の解消で羊毛中央価格比は `0.53–0.57 → 0.64–0.67`（小麦換算 `7.8–8.1 倍`）へ上昇し、m14〜m25 を通じて `0.61–0.70` で振動なく安定した。なお `0.85–0.95` まで届かない理由は、[tradeOpportunityEstimator.ts](../../src/extensions/economy/generators/tradeOpportunityEstimator.ts) `getLocalTradePriceMultiplier` が輸出前の港在庫を人口比の国内備蓄枠だけで評価し毎月 `×0.82`（−18%）の局所バイアスを掛けているためである（全品共通の仕組みのため今回は未変更）。
+
+### 22.4 次に進めるべき作業
+
+1. **純粋な銀決済モード（`woolExport: "coin"`）の実装と比較計測**: 返礼品を経由せず全余剰羊毛を銀（`Silver Ingot` → 造幣／オフ時は硬貨）で決済する `coin` モードを追加し、同じイギリス地形マップ（seed 2201 / 2203、25 か月）で `barter` / `barterAndCoin` / `coin` の 3 者を比較したうえで、プリセット（`england_1300` 等）への採用方式を決める。
+2. **§16.3 の残件**: 村の生成りの毛の布の減少理由（地方配分＋案2 で `71.7k → 50.3k`）を確認する。
+
 
 
 

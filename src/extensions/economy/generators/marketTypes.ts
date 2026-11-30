@@ -31,6 +31,8 @@ export interface Market {
   unsoldRuralGoods?: Record<number, number>;
   /** Wool lots shipped off the map from this port last cycle (docs/plan/sheep-target-setting.md §21). */
   woolExportShipped?: number;
+  /** Wool lots settled in coin/silver above the barter return room last cycle (sheep-target-setting.md §22). */
+  woolExportCoinShipped?: number;
   /**
    * Lots merchants ordered this month from the market's towns for short markets elsewhere, by Good,
    * made on top of the towns' own caps next cycle (docs/plan/merchant-production-orders.md).

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { simulationContext } from "../../../context/simulationContext";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -9,6 +10,7 @@ import {
   settleByproductExport,
   settleWoolBarter
 } from "./byproductExport";
+import { MONEY_SUPPLY_SETTING } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 
@@ -45,6 +47,7 @@ function setupWorld(ports: number[]): void {
 
 describe("wool barter export", () => {
   afterEach(() => {
+    simulationContext.worldSettings = undefined;
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
     clearEconomyContext();
   });
@@ -255,5 +258,61 @@ describe("wool barter export", () => {
     expect(getWoolBarterPortRoom().get(1)).toBeCloseTo(14, 4);
     settleWoolBarter();
     expect(port.woolExportShipped).toBeCloseTo(2, 4);
+  });
+
+  describe("barterAndCoin mode", () => {
+    it("fills return goods first and settles only the excess surplus wool in coin when money supply is off", () => {
+      setupWorld([1]);
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      // Salt room = 2 * 3 * 10 = 60 -> 2 lots at market wool price 30; 5 lots surplus -> 3 excess lots in coin (90).
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      const value = settleWoolBarter();
+      expect(port.goods[1].stock).toBeCloseTo(keep, 4);
+      expect(port.goods[4].stock).toBeCloseTo(6, 4);
+      expect(port.marketTreasury!.balance).toBeCloseTo(90, 2);
+      expect(value).toBeCloseTo(150, 2);
+      expect(port.woolExportShipped).toBeCloseTo(5, 4);
+      expect(port.woolExportCoinShipped).toBeCloseTo(3, 4);
+      // Next month's export demand reflects full realized export (5 lots > projected barter room 20/30),
+      // and open port intake room is uncapped while price stays at or below the export ceiling.
+      expect(getWoolBarterExportDemand().get(1)).toBeCloseTo(5, 4);
+      expect(getWoolBarterPortRoom().get(1)).toBe(Number.POSITIVE_INFINITY);
+    });
+
+    it("delivers Silver Ingots to the port for the mint instead of direct coin when money supply is on", () => {
+      const SILVER = 9;
+      setupWorld([1]);
+      setGoods([
+        ...goodsWithReturns(),
+        { i: SILVER, name: "Silver Ingot", tags: [], unit: "ingot", value: 5, icon: "", color: "" } as unknown as Good
+      ]);
+      simulationContext.worldSettings = { [MONEY_SUPPLY_SETTING]: "on" };
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      settleWoolBarter();
+      expect(port.goods[1].stock).toBeCloseTo(keep, 4);
+      expect(port.goods[4].stock).toBeCloseTo(6, 4);
+      // 3 excess lots x 30 = 90 value -> 18 Silver Ingots (value 5 each); treasury cash stays 0 until the mint coins them.
+      expect(port.goods[SILVER]?.stock).toBeCloseTo(18, 4);
+      expect(port.marketTreasury!.balance).toBe(0);
+    });
+
+    it("does not ship for coin while local wool is dearer than the export ceiling", () => {
+      setupWorld([1]);
+      const keep = 3 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+      const port = marketWithSaltNeed(1, keep + 5, 3, 2);
+      port.goods[1].price = 50;
+      setMarkets([port]);
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportDomesticMonths: 0, byproductReturnMonths: 3 });
+      expect(settleWoolBarter()).toBe(0);
+      expect(port.goods[1].stock).toBeCloseTo(keep + 5, 4);
+      expect(port.marketTreasury!.balance).toBe(0);
+      expect(getWoolBarterExportDemand().get(1)).toBe(0);
+      expect(getWoolBarterPortRoom().get(1)).toBe(0);
+    });
   });
 });

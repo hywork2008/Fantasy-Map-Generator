@@ -12,10 +12,16 @@ import type { Market } from "./marketTypes";
 
 export const EXPORTED_WOOL = "Wool";
 
+/** True when wool export settles surplus above the barter return room in coin/silver. */
+export function isWoolCoinSettlementEnabled(): boolean {
+  return getMarketSettings().woolExport === "barterAndCoin";
+}
+
 /** Markets with a port town; empty when wool export is off. */
 export function getWoolExportPortIds(): Set<number> {
   const ids = new Set<number>();
-  if (getMarketSettings().woolExport !== "barter") return ids;
+  const mode = getMarketSettings().woolExport;
+  if (mode !== "barter" && mode !== "barterAndCoin") return ids;
   for (const burg of getWorldContext().pack.burgs ?? []) {
     if (burg?.i && !burg.removed && burg.port && burg.market) ids.add(burg.market);
   }

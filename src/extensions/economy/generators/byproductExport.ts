@@ -13,13 +13,20 @@ import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getOrCreateMarketGoodProductionTotals, getWorldContext } from "../economyContext";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
+import { isMoneySupplyEnabled } from "./currencySufficiency";
 import { getMonthlyHouseholdDemand } from "./foodProcessingLedger";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_STOCK_CYCLES, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
 import type { Market } from "./marketTypes";
-import { EXPORTED_WOOL, getInlandWoolKeep, getWoolExportPortIds, getWoolExportPrice } from "./woolExport";
+import {
+  EXPORTED_WOOL,
+  getInlandWoolKeep,
+  getWoolExportPortIds,
+  getWoolExportPrice,
+  isWoolCoinSettlementEnabled
+} from "./woolExport";
 
 export const EXPORTED_BYPRODUCTS = ["Leather", "Tallow"] as const;
 /** By-products that spoil beyond the months kept; wax keeps for years (docs/plan/wax-export.md). */
@@ -299,8 +306,25 @@ function allocateWoolBarterPortTakes(plan: NonNullable<ReturnType<typeof planWoo
       allocated.set(entry.id, (allocated.get(entry.id) ?? 0) + (entry.need / totalNeed) * transfer);
     }
   }
+  const withCoin = isWoolCoinSettlementEnabled();
   for (const port of plan.ports) {
-    takes.set(port.market.i, port.dearAtHome ? 0 : rn((allocated.get(port.market.i) ?? 0) / port.price, 4));
+    if (port.dearAtHome) {
+      takes.set(port.market.i, 0);
+      continue;
+    }
+    const barterTake = rn((allocated.get(port.market.i) ?? 0) / port.price, 4);
+    if (!withCoin) {
+      takes.set(port.market.i, barterTake);
+      continue;
+    }
+    // Under barterAndCoin, foreign buyers absorb all surplus wool up to the export ceiling (return goods
+    // first, then silver/coin), so pricing demand reflects the full realized export flow (Pass 1-3)
+    // rather than only the port's own barter room (docs/plan/sheep-target-setting.md §22).
+    const realizedTake = rn(
+      Math.max(0, port.market.woolExportShipped ?? 0) + Math.max(0, port.market.unsoldRuralGoods?.[plan.wool.i] ?? 0),
+      4
+    );
+    takes.set(port.market.i, Math.max(barterTake, realizedTake));
   }
   return takes;
 }
@@ -320,15 +344,22 @@ export function getWoolBarterExportDemand(): Map<number, number> {
  * (projecting this month's consumption of return goods so ports do not under-buy after last month's export
  * filled return stocks, and lending spare return-good room from ports without unsold wool to ports that had
  * unsold wool last month) and the inland markets' keep. Total allocated return value never exceeds the ports'
- * combined projected return room (docs/plan/wool-closed-market.md §2.2 の3, docs/plan/sheep-target-setting.md §20).
+ * combined projected return room in pure barter mode (docs/plan/wool-closed-market.md §2.2 の3,
+ * docs/plan/sheep-target-setting.md §20). Under barterAndCoin, open ports below the export ceiling accept
+ * all farm wool offered so Pass 3 can settle any excess above return goods in silver/coin (§22).
  */
 export function getWoolBarterPortRoom(): Map<number, number> {
   const room = new Map<number, number>();
   const plan = planWoolBarter(true);
   if (!plan) return room;
   const takes = allocateWoolBarterPortTakes(plan);
+  const withCoin = isWoolCoinSettlementEnabled();
   for (const port of plan.ports) {
-    room.set(port.market.i, rn((takes.get(port.market.i) ?? 0) + (plan.inlandKeep.get(port.market.i) ?? 0), 4));
+    if (withCoin && !port.dearAtHome) {
+      room.set(port.market.i, Number.POSITIVE_INFINITY);
+    } else {
+      room.set(port.market.i, rn((takes.get(port.market.i) ?? 0) + (plan.inlandKeep.get(port.market.i) ?? 0), 4));
+    }
   }
   return room;
 }
@@ -371,6 +402,8 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
       port,
       row,
       shippedUnits: localUnits,
+      coinShipped: 0,
+      coinValue: 0,
       woolLeft: Math.max(0, surplus - localUnits),
       returnUsed: localValue,
       returnLeft: Math.max(0, port.returnValue - localValue)
@@ -403,10 +436,28 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
     }
   }
 
+  // Pass 3 (barterAndCoin only): settle surplus wool left after exhausting return goods in silver/coin.
+  const withCoin = isWoolCoinSettlementEnabled();
+  const useBullion = withCoin && isMoneySupplyEnabled();
+  const silverGood = useBullion ? findGoods(["Silver Ingot"])[0] : undefined;
+  if (withCoin) {
+    for (const s of states) {
+      if (s.port.dearAtHome || !(s.woolLeft > 1e-6)) continue;
+      const coinUnits = rn(s.woolLeft, 4);
+      const coinVal = rn(coinUnits * s.port.price, 4);
+      if (!(coinUnits > 0) || !(coinVal > 0)) continue;
+      s.shippedUnits = rn(s.shippedUnits + coinUnits, 4);
+      s.coinShipped = coinUnits;
+      s.coinValue = coinVal;
+      s.woolLeft = 0;
+    }
+  }
+
   let total = 0;
   let overflowWaitingValue = 0;
   for (const s of states) {
     s.port.market.woolExportShipped = s.shippedUnits;
+    s.port.market.woolExportCoinShipped = s.coinShipped;
     if (s.row && s.shippedUnits > 0) {
       s.row.stock = rn(s.row.stock - s.shippedUnits, 4);
       recordGoodFlow({
@@ -420,6 +471,28 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
     if (s.returnUsed > 0) {
       takeForeignGoods(s.port.market, s.port.shortages, s.returnUsed);
       total += s.returnUsed;
+    }
+    if (s.coinValue > 0) {
+      if (silverGood && silverGood.value > 0) {
+        const silverUnits = rn(s.coinValue / silverGood.value, 4);
+        if (silverUnits > 0) {
+          const sRow = s.port.market.goods[silverGood.i] ?? { stock: 0, price: silverGood.value };
+          sRow.stock = rn(sRow.stock + silverUnits, 4);
+          s.port.market.goods[silverGood.i] = sRow;
+          recordGoodFlow({
+            direction: "source",
+            category: "stapleImport",
+            goodId: silverGood.i,
+            units: silverUnits,
+            marketId: s.port.market.i
+          });
+        }
+      } else {
+        const treasury = s.port.market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+        treasury.balance = rn(treasury.balance + s.coinValue, 2);
+        s.port.market.marketTreasury = treasury;
+      }
+      total += s.coinValue;
     }
     if (s.port.dearAtHome) continue;
     const unsold = Math.max(0, s.port.market.unsoldRuralGoods?.[wool.i] ?? 0);

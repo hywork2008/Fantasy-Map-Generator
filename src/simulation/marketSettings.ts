@@ -98,7 +98,7 @@ export type HouseholdGoodValueMode = (typeof HOUSEHOLD_GOOD_VALUE_MODES)[number]
 /** Hides and tallow off the map: `staple` the port markets sell their surplus; `off` none, as before. */
 export const BYPRODUCT_EXPORT_MODES = ["staple", "off"] as const;
 /** Wool off the map: `barter` the port markets sell their surplus for return goods; `off` none (docs/plan/wool-closed-market.md §6). */
-export const WOOL_EXPORT_MODES = ["barter", "off"] as const;
+export const WOOL_EXPORT_MODES = ["barter", "barterAndCoin", "off"] as const;
 export type WoolExportMode = (typeof WOOL_EXPORT_MODES)[number];
 /** How buyers split a heat need between Wood and Peat (docs/plan/fuel-price-share.md). */
 export const FUEL_CHOICE_MODES = ["priceShare", "cheapest"] as const;
