@@ -59,6 +59,14 @@
   - FMGの記述子を扱う旧CEの画面のテスト（`CityEditorPage.generate`・`CityEditorPage.buildingPattern`・`CityEditorPage.skeleton`・`populationControls`）：8件が失敗した。P9j-2で確かめた変更前からの失敗（7件）と、建物パターンの選択肢の数を数えるテスト（選択肢が3つに増えていて、今回の変更とは関係しない）である。
 - `tsc`はエラーなし、`npm run lint`は違反なし。
 
-## 6. 次
+## 6. Burg Editorのプレビュー
+
+- Burg EditorのPreviewタブに出す都市も、メッシュなしで生成するようにした（`src/ui/components/BurgCityPreview.tsx`）。
+- CEがFMGの都市を開く時と同じ枠・設定（3節の表）・burgのseedで、Generate cityと同じ依頼を作る。依頼はパネルと共通の`generators/vector/generation/editorCity.ts`（`vectorCityRequest`）で作り、パネルの値を使わない時は`defaultVectorCityChoices`で既定の選択（占有率100%、皮なめし場の並びは連続）にする。
+- 生成はメッシュなしの生成ワーカー、画像はSVG書き出し（`serializeVectorSvg`）を使う。進み具合はワーカーの段階（骨格・小路・施設・住宅・検証）で示す。
+- 旧CEの結果と比べる`BurgCityPreview.tulacen.test.tsx`（手元の保存データが無い時は飛ばされていた）は、メッシュの都市を確かめるものなので外した。
+- ブラウザーで、首都（3,856人、市壁あり）がcompact, medium blocksと円い市壁で、村（1,507人、市壁なし）がroadsideで描かれることを確かめた。
+
+## 7. 次
 
 P9k-2（市の範囲、船の配置）。

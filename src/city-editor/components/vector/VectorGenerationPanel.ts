@@ -9,16 +9,13 @@ import {
 } from "../../generators/compactBlocks";
 import { randomSeed } from "../../generators/generation/settings";
 import { fortHousehold } from "../../generators/vector/generation/castleChoice";
-import {
-  type VectorEditorGenerationInput,
-  vectorInputFromEditor
-} from "../../generators/vector/generation/editorInput";
+import { vectorCityRequest, vectorPlotSettings } from "../../generators/vector/generation/editorCity";
+import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { siteDisk, syntheticVectorInput, vectorInputFromDescriptor } from "../../generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, type VectorGenerationResult } from "../../generators/vector/generation/pipeline";
 import { meshlessSettingGaps } from "../../generators/vector/generation/settingSupport";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "../../generators/vector/generation/urban";
 import { vectorWallShares } from "../../generators/vector/generation/urbanCapacity";
-import { VILLAGE_MAX_POPULATION } from "../../generators/vector/generation/villagePlan";
 import { VECTOR_WALL_SHAPES, vectorWallChoice } from "../../generators/vector/generation/wallShape";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../../generators/vector/validation/document";
 import { vectorUrbanStages } from "../../generators/vector/validation/urban";
@@ -427,15 +424,7 @@ export function createVectorGenerationPanel(
   showVillage();
   scope.listen(plotFabric, "change", showVillage);
   /** The plot pattern with its block edge multiplier, which only medium-block compact patterns keep. */
-  const plotSettings = (): { plotFabric: PlotFabric; compactBlockScale?: number } => {
-    const fabric = plotFabric.value as PlotFabric;
-    return usesCompactBlockScale(fabric)
-      ? {
-          plotFabric: fabric,
-          compactBlockScale: compactBlockScale({ plotFabric: fabric, compactBlockScale: Number(blockScale.value) })
-        }
-      : { plotFabric: fabric };
-  };
+  const plotSettings = () => vectorPlotSettings(plotFabric.value as PlotFabric, Number(blockScale.value));
   const population = number(
       "population",
       editorInput?.settings.population?.targetPopulation ?? (read().context.targetPopulation || 1000)
@@ -568,77 +557,26 @@ export function createVectorGenerationPanel(
     if (!seedTyped) seed.value = randomSeed();
     seedTyped = false;
     try {
-      const target = Number(population.value);
-      // A roadside village is a village; a larger settlement is a town (plan §14.3).
-      if (plotFabric.value === "burgage-village" && target > VILLAGE_MAX_POPULATION)
-        throw new Error("urban-village-population");
-      const // The building generation chosen in this panel, not the one the editor opened with: it sizes the site for the
-        // facilities' land and lays them out.
-        urbanMode = mode.value as "medieval" | "medieval-facilities",
-        facilityLayout = urbanMode === "medieval-facilities" ? ("population" as const) : undefined;
-      // The site is planned for the population in this panel, not the one the editor opened with.
-      const editorSettings = editorInput && {
-        ...editorInput.settings,
-        facilityLayout,
-        plotFabric: plotFabric.value as PlotFabric,
-        population: {
-          ...(editorInput.settings.population ?? {
-            version: 1 as const,
-            source: "ce-override" as const,
-            housingDisplay: "auto" as const,
-            frameMode: "auto" as const,
-            profileId: "medieval-v1",
-            profileVersion: 1
-          }),
-          targetPopulation: target
-        }
-      };
-      const source =
-        editorInput && editorSettings
-          ? vectorInputFromEditor({
-              ...editorInput,
-              seed: seed.value,
-              lotOccupancy: lotOccupancy(),
-              settings: editorSettings
-            })
-          : linked
-            ? vectorInputFromDescriptor(linked)
-            : syntheticVectorInput(seed.value, Number(radius.value), river.checked, true);
-      source.context.targetPopulation = target;
-      // The editor's wall settings decide the wall, resolved on this seed (P4a).
-      // A roadside village is unwalled, whatever wall was picked (ce-meshless-roadside-burgage-village.md §4.3).
-      const villagePlots = plotFabric.value === "burgage-village";
-      const editorWall =
-        editorInput && (!wallPicked || villagePlots)
-          ? // With the panel's population: a small castle town is a fort (castle overhaul §6.1).
-            vectorWallChoice(
-              editorSettings ?? { ...editorInput.settings, plotFabric: plotFabric.value as PlotFabric },
-              seed.value,
-              source.context.historicalPeriod,
-              editorInput.frame.extentMeters
-            )
-          : undefined;
-      if (editorWall) wall.value = editorWall.wall;
-      run(
+      const { source, task, editorWall } = vectorCityRequest(
+        editorInput,
         {
-          kind: "city",
-          settings: {
-            ...DEFAULT_VECTOR_GENERATION,
-            seed: seed.value,
-            ...(editorWall ?? { wall: villagePlots ? "none" : (wall.value as VectorGenerationSettings["wall"]) })
-          },
-          urban: {
-            ...DEFAULT_VECTOR_URBAN,
-            mode: urbanMode,
-            population: editorWall?.settlement === "fort" ? fortHousehold(target) : target,
-            lotOccupancy: lotOccupancy(),
-            tanneryBends: tanneryBends.value as TanneryBends,
-            ...plotSettings()
-          }
+          seed: seed.value,
+          targetPopulation: Number(population.value),
+          mode: mode.value as "medieval" | "medieval-facilities",
+          plotFabric: plotFabric.value as PlotFabric,
+          compactBlockScale: Number(blockScale.value),
+          lotOccupancy: lotOccupancy(),
+          tanneryBends: tanneryBends.value as TanneryBends,
+          wall: wall.value as VectorGenerationSettings["wall"],
+          wallPicked
         },
-        "develop",
-        source
+        () =>
+          linked
+            ? vectorInputFromDescriptor(linked)
+            : syntheticVectorInput(seed.value, Number(radius.value), river.checked, true)
       );
+      if (editorWall) wall.value = editorWall;
+      run(task, "develop", source);
     } catch (error) {
       fail(error);
     }

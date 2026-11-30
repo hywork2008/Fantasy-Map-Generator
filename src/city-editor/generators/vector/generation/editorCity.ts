@@ -1,0 +1,130 @@
+import type { PlotFabric } from "../../../types/contracts/burgage";
+import type { VectorCityDocument } from "../../../types/vector/document";
+import type { VectorGenerationSettings } from "../../../types/vector/generation";
+import type { TanneryBends, VectorUrbanSettings } from "../../../types/vector/urban";
+import { compactBlockScale, usesCompactBlockScale } from "../../compactBlocks";
+import { fortHousehold } from "./castleChoice";
+import { type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
+import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
+import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
+import { VILLAGE_MAX_POPULATION } from "./villagePlan";
+import { vectorWallChoice } from "./wallShape";
+
+/** The choices of Generate city: the generation panel's fields, or their defaults for a city generated unseen. */
+export interface VectorCityChoices {
+  seed: string;
+  targetPopulation: number;
+  mode: VectorUrbanSettings["mode"];
+  plotFabric: PlotFabric;
+  /** Block edge multiplier as entered; kept only by medium-block compact patterns. */
+  compactBlockScale?: number;
+  lotOccupancy: number;
+  tanneryBends: TanneryBends;
+  /** The wall picked in the panel, used when the editor's wall settings do not decide it. */
+  wall: VectorGenerationSettings["wall"];
+  /** Whether the wall was picked in the panel, so it wins over the editor's wall settings. */
+  wallPicked: boolean;
+}
+
+export type VectorCityRequest = {
+  source: VectorCityDocument;
+  task: { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings };
+  /** The wall the editor's settings resolved, which the panel shows. */
+  editorWall?: VectorGenerationSettings["wall"];
+};
+
+/** The plot pattern with its block edge multiplier, which only medium-block compact patterns keep. */
+export function vectorPlotSettings(
+  plotFabric: PlotFabric,
+  scale?: number
+): { plotFabric: PlotFabric; compactBlockScale?: number } {
+  return usesCompactBlockScale(plotFabric)
+    ? { plotFabric, compactBlockScale: compactBlockScale({ plotFabric, compactBlockScale: scale }) }
+    : { plotFabric };
+}
+
+/** The panel's choices for a city generated from the editor's settings without the panel (the FMG preview). */
+export function defaultVectorCityChoices(editorInput: VectorEditorGenerationInput): VectorCityChoices {
+  return {
+    seed: editorInput.seed,
+    targetPopulation: editorInput.settings.population?.targetPopulation ?? 1000,
+    mode: vectorUrbanMode(editorInput.settings),
+    plotFabric: editorInput.settings.plotFabric ?? "compact",
+    lotOccupancy: 1,
+    tanneryBends: "continuous",
+    wall: "none",
+    wallPicked: false
+  };
+}
+
+/**
+ * The source and task of Generate city. With the editor's settings the site is planned for the chosen population
+ * and the wall resolved from the editor's wall settings; otherwise `fallback` supplies the source.
+ */
+export function vectorCityRequest(
+  editorInput: VectorEditorGenerationInput | undefined,
+  choices: VectorCityChoices,
+  fallback: () => VectorCityDocument
+): VectorCityRequest {
+  const target = choices.targetPopulation,
+    villagePlots = choices.plotFabric === "burgage-village";
+  // A roadside village is a village; a larger settlement is a town (plan §14.3).
+  if (villagePlots && target > VILLAGE_MAX_POPULATION) throw new Error("urban-village-population");
+  // The building generation chosen, not the one the editor opened with: it sizes the site for the facilities' land
+  // and lays them out.
+  const facilityLayout = choices.mode === "medieval-facilities" ? ("population" as const) : undefined;
+  // The site is planned for the chosen population, not the one the editor opened with.
+  const editorSettings = editorInput && {
+    ...editorInput.settings,
+    facilityLayout,
+    plotFabric: choices.plotFabric,
+    population: {
+      ...(editorInput.settings.population ?? {
+        version: 1 as const,
+        source: "ce-override" as const,
+        housingDisplay: "auto" as const,
+        frameMode: "auto" as const,
+        profileId: "medieval-v1",
+        profileVersion: 1
+      }),
+      targetPopulation: target
+    }
+  };
+  const source =
+    editorInput && editorSettings
+      ? vectorInputFromEditor({
+          ...editorInput,
+          seed: choices.seed,
+          lotOccupancy: choices.lotOccupancy,
+          settings: editorSettings
+        })
+      : fallback();
+  source.context.targetPopulation = target;
+  // The editor's wall settings decide the wall, resolved on this seed (P4a).
+  // A roadside village is unwalled, whatever wall was picked (ce-meshless-roadside-burgage-village.md §4.3).
+  const editorWall =
+    editorInput && editorSettings && (!choices.wallPicked || villagePlots)
+      ? // With the chosen population: a small castle town is a fort (castle overhaul §6.1).
+        vectorWallChoice(editorSettings, choices.seed, source.context.historicalPeriod, editorInput.frame.extentMeters)
+      : undefined;
+  return {
+    source,
+    task: {
+      kind: "city",
+      settings: {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: choices.seed,
+        ...(editorWall ?? { wall: villagePlots ? "none" : choices.wall })
+      },
+      urban: {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: choices.mode,
+        population: editorWall?.settlement === "fort" ? fortHousehold(target) : target,
+        lotOccupancy: choices.lotOccupancy,
+        tanneryBends: choices.tanneryBends,
+        ...vectorPlotSettings(choices.plotFabric, choices.compactBlockScale)
+      }
+    },
+    editorWall: editorWall?.wall
+  };
+}
