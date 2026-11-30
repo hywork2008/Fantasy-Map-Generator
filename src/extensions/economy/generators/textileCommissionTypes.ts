@@ -12,6 +12,9 @@ export interface TextileCommissionJob {
   tailoringLaborPoints?: number;
   clothGoodId?: number;
   clothUnits?: number;
+  /** The dye a dyed cloth took (docs/plan/dyes-lead-pewter-1300.md §2.2). */
+  dyeGoodId?: number;
+  dyeUnits?: number;
   status: "delivered";
 }
 export interface TextileCommissionLedger {

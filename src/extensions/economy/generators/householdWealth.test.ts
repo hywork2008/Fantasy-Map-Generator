@@ -11,8 +11,10 @@ import {
   drawStateUrbanHouseholdWealth,
   getRuralHouseholdWealth,
   moveRuralPursesWithFarms,
+  openRuralTownBudget,
   payOutMarketSurplus,
   RURAL_TOWN_SPEND_DUES_SHARE,
+  recordRuralTownGoodsPaid,
   resetRuralHouseholdWealthCycleTracking,
   spendRuralHouseholdsInTowns,
   stateHasBurgs,
@@ -108,6 +110,27 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(big.treasury).toBeCloseTo(spent * 0.75 * RURAL_TOWN_SPEND_DUES_SHARE, 1);
       expect(getHouseholdWealth(1) - before[0]).toBeCloseTo(spent * 0.75 * (1 - RURAL_TOWN_SPEND_DUES_SHARE), 1);
       expect(small.treasury! + getHouseholdWealth(2) - before[1]).toBeCloseTo(spent * 0.25, 1);
+    });
+
+    it("keeps the towns' share of the farm budget when goods from stock would take all of it", () => {
+      const market = setUpSplitMarket();
+      market.foodLedger = {
+        ruralFoodStressQuarters: 0,
+        urbanFoodStressQuarters: 0,
+        ruralHouseholdWealth: 1000
+      } as never;
+      worldContext.pack.burgs = [
+        { i: 0 } as unknown as Burg,
+        { i: 1, market: 1, population: 1, treasury: 0 } as unknown as Burg
+      ];
+      const share = getMarketSettings().ruralTownPaymentShare;
+      const goods = openRuralTownBudget(market);
+      const budget = market.foodLedger!.ruralTownBudget!;
+      expect(goods).toBeCloseTo(budget * (1 - share), 6);
+      // The goods take every coin they may (docs/plan/rural-town-payment-share.md).
+      recordRuralTownGoodsPaid(market, debitRuralHouseholdWealth(market, goods));
+      expect(openRuralTownBudget(market)).toBeCloseTo(0, 1);
+      expect(spendRuralHouseholdsInTowns()).toBeCloseTo(budget * share, 1);
     });
 
     it("keeps the cash owed for salt bought on credit out of the market surplus payout", () => {

@@ -78,6 +78,8 @@ export async function cleanupData(): Promise<void> {
 }
 
 async function clearCache(): Promise<void> {
+  // Cache Storage exists only in a secure context (https or localhost); a LAN http address has none.
+  if (typeof caches === "undefined") return;
   const cacheNames = await caches.keys();
   await Promise.all(cacheNames.map(cacheName => caches.delete(cacheName)));
 }

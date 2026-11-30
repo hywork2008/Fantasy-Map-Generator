@@ -2,7 +2,7 @@ import Alea from "alea";
 import { color, shuffler } from "d3";
 import { resolveBiomeOutputRate } from "../../../data/biomeEconomy";
 import { getCoastalHabitatKey, getNearshoreHabitatKey } from "../../../data/coastalHabitatCatalog";
-import { PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
+import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
 import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
 import { getTechnologyProgressEntries } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast, type TechnologyStage } from "../../../generators/technologyTypes";
@@ -47,7 +47,17 @@ import {
   type ReturnableDrink,
   withDrinkContainers
 } from "./returnableContainers";
-import { TEXTILE_RECIPES } from "./textileRecipeContracts";
+import {
+  CLOTH_LOTS_PER_GARMENT,
+  DYE_BAGS_PER_FINE_WOOL_CLOTH,
+  DYE_BAGS_PER_WOOL_CLOTH,
+  KERMES_BAGS_PER_SCARLET_CLOTH,
+  LEGACY_WOOL_LOTS_PER_CLOTH,
+  TEXTILE_RECIPES,
+  UNDYED_WOOL_GARMENTS,
+  WOOL_CLOTH_LOTS_PER_BLANKET_LOT,
+  WOOL_LOTS_PER_CLOTH
+} from "./textileRecipeContracts";
 import { getDefaultGoodCargoProfile } from "./tradeCargo";
 import { catalogTradeHeading } from "./tradeHeadings";
 import {
@@ -299,6 +309,25 @@ const HONEY_BARREL_VALUE = 1.5;
  * costs 2.5 at its value (docs/plan/mead.md §2, §3).
  */
 const MEAD_TUN_VALUE = 4.5;
+/**
+ * Undyed cloth and clothes: the dyed ones' values (215 and 315) less the woad at 90% of value, and
+ * scarlet with its kermes at about 36% (docs/plan/dyes-lead-pewter-1300.md §2.2).
+ */
+export const UNDYED_WOOL_CLOTH_VALUE = 185;
+export const UNDYED_WOOL_GARMENTS_VALUE = 282;
+export const SCARLET_CLOTH_VALUE = 30;
+/** Pewter: a 100 kg lot of 80 kg of tin and 20 kg of lead (ingots are tonnes); model value. */
+export const PEWTER_TIN_PER_LOT = 0.08;
+export const PEWTER_LEAD_PER_LOT = 0.02;
+export const PEWTER_LOT_VALUE = 3.7;
+/** The climate-free distribution of the Dyes good that Woad, Madder and Kermes replace. */
+export const LEGACY_DYES_DISTRIBUTION = "shore(-1) || minHabitability(1)";
+/** 60 kg bags, model values (docs/plan/dyes-lead-pewter-1300.md §2.1). */
+export const WOAD_BAG_VALUE = 4;
+export const MADDER_BAG_VALUE = 7;
+export const KERMES_BAG_VALUE = 60;
+/** The kermes oak of the warm Mediterranean scrub and garrigue. */
+const KERMES_DISTRIBUTION = 'biomeTag("scrub") && minTemp(13)';
 const HONEY_DISTRIBUTION = 'biomeTag("forest") || biomeTag("grassland") || biomeTag("scrub") || biomeTag("arable")';
 /** Clay and White sand of catalogues saved before docs/plan/cold-land-clay.md: only on warm shores and rivers. */
 const LEGACY_SHORE_DEPOSIT_DISTRIBUTION = "minTemp(8) && (shore(1) || river())";
@@ -346,11 +375,27 @@ export const BARILLA_BARRELS_PER_SOAP = 0.38;
  */
 export const SODA_ASH_BARRELS_PER_CASTILE_SOAP = 0.12;
 /**
+ * A 120 kg barrel of soft soap at c.1300 English prices: under 1d the pound in nine entries of 1282-97,
+ * mostly Kent (Rogers, *History of Agriculture and Prices* i, p.467), about 8 kg of wheat a kilogram at
+ * 0.265 d/kg, so 120 x 8 / 465 = 2.06 (docs/plan/soap-value-1300.md §2).
+ */
+const SOFT_SOAP_VALUE = 2;
+/**
+ * Tallow and lye in a barrel of soft soap. The soft soap of potash holds much water, so about 45% of
+ * it is fat: 54 kg, half a 108 kg barrel of tallow (a model value). The lye is in the same ratio to the
+ * fat as before, 0.3 barrel of potash or 0.15 of caustic soda to a barrel of tallow, the caustic
+ * soda trimmed to the alkali the fat takes (docs/plan/soap-value-1300.md §3).
+ */
+export const TALLOW_BARRELS_PER_SOFT_SOAP = 0.5;
+export const POTASH_BARRELS_PER_SOFT_SOAP = 0.15;
+export const CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP = 0.06;
+/**
  * The white hard soap of olive oil and soda is worth twice the black soft soap of potash: a livre of
  * white soap 2.5 sols and of black soap 1.25 sols in Saintonge about 1778 (docs/plan/castile-soap.md
- * §2). It falls in the fine luxury tier, which buys it apart from Soap.
+ * §2), twice SOFT_SOAP_VALUE (docs/plan/soap-value-1300.md §3). It falls in the fine luxury tier,
+ * which buys it apart from Soap.
  */
-const CASTILE_SOAP_VALUE = 12;
+const CASTILE_SOAP_VALUE = 4;
 /** Pressed grape pomace in one 200 L cask of pomace wine: 120 kg, a tenth of a lot, with water (§29). */
 const POMACE_LOTS_PER_POMACE_WINE_CASK = 0.12;
 const shipClassById = new Map(SHIP_CLASS_DEFINITIONS.map(shipClass => [shipClass.id, shipClass]));
@@ -824,7 +869,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "draft", "liveAnimal"],
     icon: "good-cattle",
     color: "#56b000",
-    value: 5,
+    // A beast at about 10.5s, oxen and cows on the Berkeley estates in 1281-1307, some 475 kg of wheat at
+    // 0.265 d/kg (docs/plan/livestock-values-1300.md §3); was 5.
+    value: 1,
     chance: 4,
     distribution:
       '(biomeTag("grassland") || biomeTag("nomadic")) && !elevation() || (biomeTag("forest") && random(70))',
@@ -996,7 +1043,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["supply", "military", "draft", "liveAnimal"],
     icon: "good-horses",
     color: "#ba7447",
-    value: 10,
+    // A market head is 25 horses, each a carthorse at about 16s 10d (Langdon, after Farmer's 1276-1300
+    // averages), some 762 kg of wheat (docs/plan/livestock-values-1300.md §3); was 10.
+    value: 41,
     chance: 4,
     distribution: 'biomeTag("nomadic") || biomeTag("grassland") || (biome(2) && nth(4))',
     unit: "head",
@@ -1108,16 +1157,43 @@ export const GOODS_DATA: GoodData[] = [
     multipliers: { cultureType: { Highland: 1.4 } }
   },
   {
-    name: "Dyes",
-    warEconomyType: "luxury",
-    tags: ["luxury"],
+    // The blue dye of the wool cloth and the ground of scarlet, grown in the fields; replaces the
+    // climate-free Dyes (docs/plan/dyes-lead-pewter-1300.md §2.1). 60 kg bag, model value.
+    name: "Woad",
+    warEconomyType: "strategic",
+    tags: ["dye", "perennialCrop"],
     icon: "good-dyes",
-    color: "#fecdea",
-    value: 8,
-    chance: 1,
-    distribution: "shore(-1) || minHabitability(1)",
+    color: "#3f5f9a",
+    value: WOAD_BAG_VALUE,
+    chance: 0,
     unit: "bag",
-    multipliers: { cultureType: { Generic: 1.2 } }
+    perennialCrop: DYE_CROP_PROFILES.Woad
+  },
+  {
+    // The red dye of the wool cloth, grown in the fields of the warmer lands (model value, about 1.7
+    // times woad a kilogram as at Lincoln in 1664).
+    name: "Madder",
+    warEconomyType: "strategic",
+    tags: ["dye", "perennialCrop"],
+    icon: "good-dyes",
+    color: "#a8322d",
+    value: MADDER_BAG_VALUE,
+    chance: 0,
+    unit: "bag",
+    perennialCrop: DYE_CROP_PROFILES.Madder
+  },
+  {
+    // The scarlet grain, gathered from the kermes oak of the Mediterranean scrub (model value: about
+    // 36% of the price of the scarlet cloth, Munro).
+    name: "Kermes",
+    warEconomyType: "luxury",
+    tags: ["dye", "luxury"],
+    icon: "good-dyes",
+    color: "#c8102e",
+    value: KERMES_BAG_VALUE,
+    chance: 2,
+    distribution: KERMES_DISTRIBUTION,
+    unit: "bag"
   },
   {
     name: "Incense",
@@ -1233,7 +1309,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "clothing", "liveAnimal"],
     icon: "good-sheep",
     color: "#53b574",
-    value: 1,
+    // A fat sheep at 1s 6d to 2s on the Berkeley estates in 1281-1307, some 79 kg of wheat
+    // (docs/plan/livestock-values-1300.md §3); was 1.
+    value: 0.17,
     chance: 3,
     distribution: '(biomeTag("grassland") && !elevation()) || (biomeTag("forest") && random(70)) || biomeTag("scrub")',
     unit: "head",
@@ -1551,7 +1629,8 @@ export const GOODS_DATA: GoodData[] = [
     icon: "good-garments",
     color: "#bd21ec",
     // 4 t at 15 times the grain price per kilogram (goods-physical-units.md §21): the 4/3 premium over Cloth it had.
-    value: 130,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 130.
+    value: 180,
     chance: 0,
     // 4 t finished ordinary wardrobes from 4.444 t of cloth, with modeled 10% cutting loss.
     // Lighter linen wardrobes are a separate product, sharing household replacement demand.
@@ -1612,7 +1691,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-stone",
     color: "#8c8577",
-    value: 6,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 6.
+    value: 14,
     chance: 0,
     // docs/plan/urban-construction-industry.md §3.4, §7.1 decision 3: a direct Stone/Wood
     // substitute for masons (constructionEmployment.ts), not a separate technology-adoption
@@ -1672,7 +1752,7 @@ export const GOODS_DATA: GoodData[] = [
     value: 3.4,
     chance: 0,
     // Soot ink: a tenth of a barrel of oil burned for lampblack, or a tenth of a 60 kg bag of pigment.
-    recipes: [{ Oil: 0.1 }, { Dyes: 0.1 }],
+    recipes: [{ Oil: 0.1 }, { Woad: 0.1 }],
     unit: "barrel",
     demandCoverage: {}
   },
@@ -1699,7 +1779,8 @@ export const GOODS_DATA: GoodData[] = [
     color: "#ffffff",
     // Cloth is a 1,000-person wardrobe-fibre lot (value 98), so the ordinary-cloth leg takes a
     // fifteenth of a lot to keep the recipe cost it had at Cloth 15 (goods-physical-units.md §21).
-    value: 18,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 18.
+    value: 50,
     chance: 0,
     recipes: [{ Cloth: 0.15 }, { Linen: 1 }],
     unit: "set",
@@ -1763,7 +1844,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["military"],
     icon: "good-harnesses",
     color: "#a0522d",
-    value: 10,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 10.
+    value: 15,
     chance: 0,
     recipes: [
       { Leather: 20, "Iron Ingot": 0.25 },
@@ -1819,6 +1901,65 @@ export const GOODS_DATA: GoodData[] = [
       { Bronze: 0.5, Charcoal: 1 }
     ],
     unit: "set",
+    demandCoverage: { utilities: 1 }
+  },
+  {
+    // Shoes for the working horses: 0.8 kg a breeding or old horse a year (docs/plan/iron-uses-1300.md §7.1, a model value).
+    // The state buys them for the farm and cart horses from its farm budget, not the army's orders: a utility good
+    // like the cauldrons, and essential in war (horses still need shoes), not military. The transport sink is the
+    // smiths' catalogue's (smithingProductProgram.ts); the demand categories have no transport.
+    name: "Horseshoes",
+    warEconomyType: "essential",
+    tags: ["utilities"],
+    icon: "good-tools",
+    color: "#7d7d7d",
+    value: 3,
+    chance: 0,
+    recipes: [{ "Iron Ingot": 0.1, Charcoal: 0.2 }],
+    unit: "set",
+    demandCoverage: { utilities: 1 }
+  },
+  {
+    // Rivets, hinges and fastenings: 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1, a model value).
+    name: "Nails",
+    warEconomyType: "strategic",
+    tags: ["construction"],
+    icon: "good-tools",
+    color: "#8a8a8a",
+    value: 3,
+    chance: 0,
+    recipes: [{ "Iron Ingot": 0.1, Charcoal: 0.2 }],
+    unit: "keg",
+    demandCoverage: { construction: 1 }
+  },
+  {
+    // Pewter dishes, cups and flagons of the town households and the churches: tin with a fifth of lead,
+    // the lay metal, cast in moulds (docs/plan/dyes-lead-pewter-1300.md §3.2). A 100 kg lot; model value.
+    name: "Pewter",
+    warEconomyType: "essential",
+    tags: ["utilities"],
+    icon: "good-tools",
+    color: "#8f9499",
+    value: PEWTER_LOT_VALUE,
+    chance: 0,
+    recipes: [{ "Tin Ingot": PEWTER_TIN_PER_LOT, "Lead Ingot": PEWTER_LEAD_PER_LOT }],
+    unit: "lot",
+    demandCoverage: {}
+  },
+  {
+    // Cauldrons and hearth iron: 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1, a model value).
+    name: "Cauldrons",
+    warEconomyType: "strategic",
+    tags: ["utilities"],
+    icon: "good-tools",
+    color: "#b07d4f",
+    value: 4,
+    chance: 0,
+    recipes: [
+      { Bronze: 0.1, Charcoal: 0.2 },
+      { "Iron Ingot": 0.1, Charcoal: 0.2 }
+    ],
+    unit: "pot",
     demandCoverage: { utilities: 1 }
   },
   {
@@ -1895,7 +2036,8 @@ export const GOODS_DATA: GoodData[] = [
     icon: "good-lead",
     color: "#5c5c5c",
     // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 9,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 9.
+    value: 17,
     chance: 0,
     recipes: [{ "Lead Ingot": 1 }],
     unit: "pouch",
@@ -1906,6 +2048,8 @@ export const GOODS_DATA: GoodData[] = [
   {
     name: "Muskets",
     ...WOOD_RECIPE_CONTRACTS.Muskets,
+    // Wrought-iron barrel, forge-welded: the iron route needs the high-temperature furnace (docs/plan/iron-uses-1300.md §7.4).
+    recipeTechnologies: ["highTempFurnace"],
     // Gunpowder-era good (see GUNPOWDER_ERA_GOODS above): the personal firearm itself, distinct
     // from Gunpowder (propellant) and Bullets (shot) above and from Artillery (the crew-served
     // heavy gun) below. Firearm units draw this per head instead of the generic Arms set —
@@ -1947,6 +2091,9 @@ export const GOODS_DATA: GoodData[] = [
       { "Iron Ingot": 2, Charcoal: 1 },
       { Bronze: 1, Charcoal: 1 }
     ],
+    // The iron route casts iron guns, so it needs the high-temperature furnace (docs/plan/iron-uses-1300.md §7.3).
+    // Bronze founding, the 1300 route, stays open.
+    recipeTechnologies: ["highTempFurnace", undefined],
     unit: "cannon",
     // As with Muskets, market production represents an aggregate of foundry output.
     retailLotSize: 0.01,
@@ -2286,16 +2433,16 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["luxury", "ritual"],
     icon: "good-soap",
     color: "#e0e4cc",
-    value: 6,
+    value: SOFT_SOAP_VALUE,
     chance: 0,
-    // The cheap soft (black) soap of animal fat and wood-ash lye. Olive oil soap is the dearer white
-    // hard soap, Castile Soap (docs/plan/soap-by-period.md §3.2). Third recipe: hard/curd soap once
-    // industrial Caustic Soda is available (see its own comment above) — NaOH is a stronger
-    // saponifying alkali than wood-ash Potash, hence the lower ratio.
+    // The cheap soft (black) soap of tallow and wood-ash lye. Olive oil soap is the dearer white
+    // hard soap, Castile Soap (docs/plan/soap-by-period.md §3.2). Second recipe: once industrial
+    // Caustic Soda is available (see its own comment above) — NaOH is a stronger saponifying
+    // alkali than wood-ash Potash, hence the lower ratio. The fat comes rendered as Tallow
+    // (slaughter.ts), not as a live cow (docs/plan/soap-value-1300.md §3).
     recipes: [
-      { Cattle: 1, Potash: 0.3 },
-      { Tallow: 1, Potash: 0.3 },
-      { Tallow: 1, "Caustic Soda": 0.15 }
+      { Tallow: TALLOW_BARRELS_PER_SOFT_SOAP, Potash: POTASH_BARRELS_PER_SOFT_SOAP },
+      { Tallow: TALLOW_BARRELS_PER_SOFT_SOAP, "Caustic Soda": CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP }
     ],
     unit: "barrel",
     demandCoverage: { utilities: 0.4, luxury: 0.6 }
@@ -2402,7 +2549,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "clothing", "supply", "liveAnimal"],
     icon: "good-goats",
     color: "#a98f75",
-    value: 3,
+    // Model value: no c.1300 English goat price was found, so a goat is priced as a sheep
+    // (docs/plan/livestock-values-1300.md §3); was 3.
+    value: 0.17,
     chance: 3,
     distribution: 'biomeTag("scrub") || biomeTag("mountain") || biomeTag("dry") && random(50)',
     unit: "head",
@@ -2415,7 +2564,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "liveAnimal"],
     icon: "good-pig",
     color: "#e8a0a0",
-    value: 2,
+    // A bacon pig at 5s on the Berkeley estates in 1281-1307, some 226 kg of wheat
+    // (docs/plan/livestock-values-1300.md §3); was 2.
+    value: 0.5,
     chance: 3,
     // Forest pannage (mast/acorns) and village scrap-feeding, not open grassland droving — pigs
     // historically don't herd well over long distances or arid/nomadic terrain (unlike sheep/goats).
@@ -2461,8 +2612,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-wool",
     color: "#f2e9d8",
-    // 1,000 fleeces = 1.5 t at 4 times the grain price per kilogram (goods-physical-units.md §21).
-    value: 13,
+    // 1,000 fleeces = 1.5 t at 12 times the grain price per kilogram: the wool of c.1300 cheap cloth
+    // (docs/plan/wool-chain-prices-1300.md §3); was 13.
+    value: 39,
     chance: 0,
     unit: "fleece"
   },
@@ -2693,8 +2845,10 @@ export const GOODS_DATA: GoodData[] = [
     value: 32,
     chance: 0,
     recipes: [
-      { Dyes: 1, Paper: 1, Ink: INK_BARRELS_PER_BOOK },
-      { Dyes: 1, Cloth: 0.15 }
+      { Woad: 1, Paper: 1, Ink: INK_BARRELS_PER_BOOK },
+      { Woad: 1, Cloth: 0.15 },
+      { Madder: 1, Paper: 1, Ink: INK_BARRELS_PER_BOOK },
+      { Madder: 1, Cloth: 0.15 }
     ],
     unit: "piece",
     demandCoverage: { luxury: 1 }
@@ -2724,8 +2878,10 @@ export const GOODS_DATA: GoodData[] = [
     value: 45,
     chance: 0,
     recipes: [
-      { Cloth: 0.3, Dyes: 1 },
-      { Silk: 1, Dyes: 1 }
+      { Cloth: 0.3, Woad: 1 },
+      { Silk: 1, Woad: 1 },
+      { Cloth: 0.3, Madder: 1 },
+      { Silk: 1, Madder: 1 }
     ],
     unit: "hanging",
     demandCoverage: { luxury: 1 }
@@ -3067,7 +3223,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "tools"],
     icon: "good-glass",
     color: "#9ec9d4",
-    value: 14,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 14.
+    value: 27,
     chance: 0,
     recipes: [
       { Glass: 1, Pumice: 0.2, Tools: 0.1 },
@@ -3539,10 +3696,25 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b5a2bd",
-    value: 7,
+    // Wool plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 7.
+    value: 16,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Cloth"],
     unit: "bale"
+  },
+  {
+    // Fine cloth grained in kermes over its woad: the scarlet of the great and the church
+    // (docs/plan/dyes-lead-pewter-1300.md §2.2). Model value: the kermes at about 36% of it.
+    name: "Scarlet Cloth",
+    warEconomyType: "luxury",
+    tags: ["clothing", "luxury"],
+    icon: "good-cloth",
+    color: "#b3122e",
+    value: SCARLET_CLOTH_VALUE,
+    chance: 0,
+    recipes: TEXTILE_RECIPES["Scarlet Cloth"],
+    unit: "bale",
+    demandCoverage: { luxury: 1 }
   },
   {
     // 50 upper-market outfits, 180 kg after 10% cutting loss. Budgeted luxury purchases only.
@@ -3551,7 +3723,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing", "luxury"],
     icon: "good-garments",
     color: "#754b8e",
-    value: 12,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 12.
+    value: 21,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Garments"],
     unit: "wardrobe lot",
@@ -3563,7 +3736,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#e5d9bd",
-    value: 130,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 130.
+    value: 165,
     chance: 0,
     // 1,000 lighter wardrobes, 2.16 t after 10% cutting loss from twelve 200 kg bales.
     recipes: TEXTILE_RECIPES["Linen Garments"],
@@ -3576,7 +3750,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b9afa0",
-    value: 98,
+    // Wool plus labour at the 1300 wage (multiple 5) at 90% of value
+    // (docs/plan/wool-chain-prices-1300.md §3); was 98.
+    value: 215,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Cloth"],
     unit: "wardrobe bolt",
@@ -3588,9 +3764,37 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#a28b73",
-    value: 130,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 180.
+    value: 315,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Garments"],
+    unit: "wardrobe lot",
+    demandCoverage: { clothing: 1 }
+  },
+  {
+    // The blanket cloth: wool woven and fulled without dye, for the poorer households' clothes and for
+    // bedding (docs/plan/dyes-lead-pewter-1300.md §2.3). The dyed cloth's value less its dye.
+    name: "Undyed Wool Cloth",
+    warEconomyType: "strategic",
+    tags: ["clothing"],
+    icon: "good-cloth",
+    color: "#cfc6b3",
+    value: UNDYED_WOOL_CLOTH_VALUE,
+    chance: 0,
+    recipes: TEXTILE_RECIPES["Undyed Wool Cloth"],
+    unit: "wardrobe bolt",
+    demandCoverage: {}
+  },
+  {
+    // The poorer households' wool clothes, of undyed cloth: the dyed wardrobes' value less the dye.
+    name: UNDYED_WOOL_GARMENTS,
+    warEconomyType: "essential",
+    tags: ["clothing"],
+    icon: "good-garments",
+    color: "#b8aa94",
+    value: UNDYED_WOOL_GARMENTS_VALUE,
+    chance: 0,
+    recipes: TEXTILE_RECIPES[UNDYED_WOOL_GARMENTS],
     unit: "wardrobe lot",
     demandCoverage: { clothing: 1 }
   },
@@ -3600,7 +3804,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#a69b89",
-    value: 8,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 10.
+    value: 18,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Blankets"],
     unit: "blanket lot",
@@ -3705,7 +3910,9 @@ const GOOD_TRADE_PROFILES: Record<string, GoodTradeProfile> = {
   Hemp: tradeProfile(3, 4, 2, 0, 0, 3, 2),
   Pearls: tradeProfile(1, 1, 5, 3, 0, 5, 2),
   Gemstones: tradeProfile(1, 1, 5, 3, 0, 5, 2),
-  Dyes: tradeProfile(2, 2, 4, 3, 0, 3, 2),
+  Woad: tradeProfile(3, 3, 2, 1, 0, 3, 2),
+  Madder: tradeProfile(3, 3, 2, 1, 0, 3, 2),
+  Kermes: tradeProfile(1, 2, 4, 3, 0, 3, 2),
   Incense: tradeProfile(1, 2, 4, 3, 0, 4, 2),
   Silk: tradeProfile(1, 2, 5, 3, 0, 3, 2),
   Spices: tradeProfile(1, 2, 5, 3, 0, 4, 2),
@@ -3724,6 +3931,10 @@ const GOOD_TRADE_PROFILES: Record<string, GoodTradeProfile> = {
   Saltpeter: tradeProfile(3, 3, 4, 2, 0, 4, 2),
   Coal: tradeProfile(5, 4, 2, 0, 0, 5, 2),
   Coke: tradeProfile(5, 4, 3, 1, 0, 5, 2),
+  Horseshoes: tradeProfile(3, 3, 3, 1, 0, 4, 2),
+  Nails: tradeProfile(2, 2, 3, 1, 0, 4, 2),
+  Cauldrons: tradeProfile(4, 4, 3, 2, 0, 4, 2),
+  Pewter: tradeProfile(4, 3, 3, 2, 0, 5, 1),
   Steel: tradeProfile(4, 3, 4, 1, 0, 5, 2),
   "Machine Parts": tradeProfile(3, 2, 4, 2, 0, 4, 2),
   "Copper Wire": tradeProfile(4, 3, 4, 1, 0, 5, 2),
@@ -5393,6 +5604,158 @@ export function migrateLiveAnimalTags(): boolean {
   return changed;
 }
 
+/**
+ * Gives Horseshoes the class of a utility good, essential in war, in catalogues saved while it was a military
+ * good (docs/plan/iron-uses-1300.md §7.5): the state shoes the farm and cart horses, not the army.
+ * Ids and stock are kept, so a measurement map keeps its start.
+ */
+export function migrateHorseshoeCategory(): boolean {
+  const good = getGoods().find(candidate => candidate.name === "Horseshoes");
+  if (good?.warEconomyType !== "military") return false;
+  good.warEconomyType = "essential";
+  good.tags = [
+    ...good.tags.filter(tag => tag !== "military"),
+    ...(good.tags.includes("utilities") ? [] : ["utilities"])
+  ];
+  return true;
+}
+
+/**
+ * Splits a saved catalogue's climate-free Dyes into the field crops Woad and Madder and the gathered Kermes
+ * (docs/plan/dyes-lead-pewter-1300.md §2.1). Dyes becomes Woad on the same id, so its stock and the Ink,
+ * Artworks and Tapestries recipes stay; its cells are cleared, since woad grows in the fields. Madder is
+ * added with an alternative to every woad recipe of the art goods, and Kermes is added without cells: the
+ * Goods editor's placement regeneration lays them out.
+ */
+export function migrateDyeCropGoods(): boolean {
+  const goods = getGoods();
+  let changed = false;
+  const nextId = () => goods.reduce((maxId, good) => Math.max(maxId, good.i), 0) + 1;
+  let woad = goods.find(good => good.name === "Woad");
+  const dyes = goods.find(good => good.name === "Dyes");
+  if (!woad && dyes) {
+    const shipped = Goods.getDefaultGood("Woad");
+    if (!shipped) throw new Error("Woad must be present in the shipped goods catalogue");
+    const { i, recipes } = dyes;
+    for (const key of Object.keys(dyes)) delete (dyes as unknown as Record<string, unknown>)[key];
+    Object.assign(dyes, shipped, { i, ...(recipes ? { recipes } : {}) });
+    const goodColumn = getGoodCellColumn();
+    for (const cellId of getWorldContext().pack.cells.i) {
+      if (goodColumn[cellId] === i) goodColumn[cellId] = 0;
+    }
+    woad = dyes;
+    changed = true;
+  }
+  if (woad && !goods.some(good => good.name === "Madder")) {
+    const madder = Goods.getDefaultGood("Madder");
+    if (!madder) throw new Error("Madder must be present in the shipped goods catalogue");
+    madder.i = nextId();
+    goods.push(madder);
+    for (const name of ["Artworks", "Tapestries"]) {
+      const good = goods.find(entry => entry.name === name);
+      if (!good?.recipes?.length) continue;
+      const withMadder = good.recipes
+        .filter(recipe => woad!.i in recipe)
+        .map(recipe => {
+          const { [woad!.i]: amount, ...rest } = recipe;
+          return { ...rest, [madder.i]: amount };
+        });
+      good.recipes = [...good.recipes, ...withMadder];
+    }
+    changed = true;
+  }
+  if (woad && !goods.some(good => good.name === "Kermes")) {
+    const kermes = Goods.getDefaultGood("Kermes");
+    if (!kermes) throw new Error("Kermes must be present in the shipped goods catalogue");
+    kermes.i = nextId();
+    goods.push(kermes);
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Dyes a saved catalogue's wool cloth (docs/plan/dyes-lead-pewter-1300.md §2.2-§2.3): adds Undyed Wool
+ * Cloth, Undyed Wool Garments and Scarlet Cloth; gives the ordinary and fine wool cloth a woad and a
+ * madder recipe in place of the wool alone, keeping the saved wool amount; and weaves the blankets of the
+ * undyed cloth. Recipes edited to anything else are kept. Stocks stay where they are. Runs after
+ * migrateDyeCropGoods; no-op without Wool, Woad, Madder and Kermes.
+ */
+export function migrateDyedWoolClothGoods(): boolean {
+  const goods = getGoods();
+  const find = (name: string) => goods.find(good => good.name === name);
+  const wool = find("Wool");
+  const woad = find("Woad");
+  const madder = find("Madder");
+  const kermes = find("Kermes");
+  if (!wool || !woad || !madder || !kermes) return false;
+  let changed = false;
+  let nextId = goods.reduce((maxId, good) => Math.max(maxId, good.i), 0) + 1;
+  const add = (name: string, recipes: Record<number, number>[]): Good => {
+    const good = Goods.getDefaultGood(name);
+    if (!good) throw new Error(`${name} must be present in the shipped goods catalogue`);
+    good.i = nextId++;
+    good.recipes = recipes;
+    goods.push(good);
+    changed = true;
+    return good;
+  };
+  // A cloth made of wool alone, by its saved recipes (none counts: an inert cloth gets the defaults).
+  const woolOnly = (good: Good | undefined): number | null => {
+    if (!good) return null;
+    if (!good.recipes?.length) return null;
+    const amounts = good.recipes.map(recipe => {
+      const entries = Object.entries(recipe);
+      return entries.length === 1 && +entries[0][0] === wool.i ? entries[0][1] : NaN;
+    });
+    return amounts.every(Number.isFinite) && new Set(amounts).size === 1 ? amounts[0] : null;
+  };
+  const dye = (good: Good | undefined, woolDefault: number, bags: number) => {
+    if (!good) return;
+    const amount = good.recipes?.length ? woolOnly(good) : woolDefault;
+    if (amount === null) return;
+    good.recipes = [
+      { [wool.i]: amount, [woad.i]: bags },
+      { [wool.i]: amount, [madder.i]: bags }
+    ];
+    changed = true;
+  };
+  const woolCloth = find("Wool Cloth");
+  const savedWool = woolOnly(woolCloth) ?? WOOL_LOTS_PER_CLOTH;
+  const undyedCloth = find("Undyed Wool Cloth") ?? add("Undyed Wool Cloth", [{ [wool.i]: savedWool }]);
+  if (!find(UNDYED_WOOL_GARMENTS)) add(UNDYED_WOOL_GARMENTS, [{ [undyedCloth.i]: CLOTH_LOTS_PER_GARMENT }]);
+  dye(woolCloth, WOOL_LOTS_PER_CLOTH, DYE_BAGS_PER_WOOL_CLOTH);
+  const fine = find("Fine Wool Cloth");
+  dye(fine, 0.3, DYE_BAGS_PER_FINE_WOOL_CLOTH);
+  if (fine && !find("Scarlet Cloth"))
+    add("Scarlet Cloth", [{ [fine.i]: 1, [kermes.i]: KERMES_BAGS_PER_SCARLET_CLOTH }]);
+  const blankets = find("Wool Blankets");
+  const blanketRecipe = blankets?.recipes?.length === 1 ? Object.entries(blankets.recipes[0]) : [];
+  if (woolCloth && blanketRecipe.length === 1 && +blanketRecipe[0][0] === woolCloth.i) {
+    blankets!.recipes = [{ [undyedCloth.i]: blanketRecipe[0][1] }];
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Adds Pewter to catalogues saved before it, its recipe on this save's Tin Ingot and Lead Ingot ids
+ * (docs/plan/dyes-lead-pewter-1300.md §3.2). No-op when Pewter is present or an ingot is missing.
+ */
+export function migratePewterGood(): boolean {
+  const goods = getGoods();
+  if (goods.some(good => good.name === "Pewter")) return false;
+  const tin = goods.find(good => good.name === "Tin Ingot");
+  const lead = goods.find(good => good.name === "Lead Ingot");
+  if (!tin || !lead) return false;
+  const pewter = Goods.getDefaultGood("Pewter");
+  if (!pewter) throw new Error("Pewter must be present in the shipped goods catalogue");
+  pewter.i = goods.reduce((maxId, good) => Math.max(maxId, good.i), 0) + 1;
+  pewter.recipes = [{ [tin.i]: PEWTER_TIN_PER_LOT, [lead.i]: PEWTER_LEAD_PER_LOT }];
+  goods.push(pewter);
+  return true;
+}
+
 /** Adds the common no-cold-chain tag to pre-tag saved catalogues without changing their ids or stock. */
 export function migrateFreshFoodTags(): boolean {
   let changed = false;
@@ -5602,6 +5965,137 @@ export function migrateLinenGarmentGoods(): boolean {
   return changed;
 }
 
+/**
+ * Cloth and Wool Cloth take 4 lots of wool instead of 6 (1.5 kg a kilogram of cloth,
+ * docs/analytics/wool-sources-20261117.md). Only recipes still at the old default amount change.
+ */
+export function migrateWoolClothYield(): boolean {
+  const goods = getGoods();
+  const wool = goods.find(good => good.name === "Wool");
+  if (!wool) return false;
+  let changed = false;
+  for (const good of goods) {
+    if (good.name !== "Cloth" && good.name !== "Wool Cloth") continue;
+    for (const recipe of good.recipes ?? []) {
+      if (recipe[wool.i] !== LEGACY_WOOL_LOTS_PER_CLOTH) continue;
+      recipe[wool.i] = WOOL_LOTS_PER_CLOTH;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/**
+ * Values raised so materials and labour at the 1300 wage fit under them (docs/plan/wage-multiple-1300.md
+ * §4). Only a good still at its former value is changed; a value the user edited is kept.
+ */
+export const WAGE_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Sails: [18, 50],
+  "Roman Concrete": [6, 14],
+  "Lab Glassware": [14, 27],
+  Bullets: [9, 17],
+  Harnesses: [10, 15],
+  Garments: [130, 180],
+  "Wool Garments": [130, 180],
+  "Linen Garments": [130, 165],
+  "Wool Blankets": [8, 10]
+};
+
+export function migrateWage1300Values(): boolean {
+  return applyValueChanges(WAGE_1300_VALUE_CHANGES);
+}
+
+/**
+ * Wool at the price of the wool in c.1300 cheap cloth, and the wool goods at materials and labour
+ * under it (docs/plan/wool-chain-prices-1300.md §3). Only a good still at its former value changes.
+ */
+export const WOOL_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Wool: [13, 39],
+  "Wool Cloth": [98, 215],
+  "Wool Garments": [180, 315],
+  "Wool Blankets": [10, 18],
+  "Fine Wool Cloth": [7, 16],
+  "Fine Wool Garments": [12, 21]
+};
+
+export function migrateWool1300Values(): boolean {
+  return applyValueChanges(WOOL_1300_VALUE_CHANGES);
+}
+
+/**
+ * Livestock at c.1300 English prices (docs/plan/livestock-values-1300.md §3). Only a good still at its
+ * former value changes.
+ */
+export const LIVESTOCK_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Cattle: [5, 1],
+  Sheep: [1, 0.17],
+  Pig: [2, 0.5],
+  Goats: [3, 0.17],
+  Horses: [10, 41]
+};
+
+export function migrateLivestock1300Values(): boolean {
+  return applyValueChanges(LIVESTOCK_1300_VALUE_CHANGES);
+}
+
+/**
+ * Soft soap at c.1300 English prices and the white soap at twice it (docs/plan/soap-value-1300.md §3).
+ * Only a good still at its former value changes.
+ */
+export const SOAP_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Soap: [6, SOFT_SOAP_VALUE],
+  "Castile Soap": [12, CASTILE_SOAP_VALUE]
+};
+
+const LEGACY_TALLOW_BARRELS_PER_SOFT_SOAP = 1;
+const LEGACY_SOFT_SOAP_ALKALI: Readonly<Record<string, readonly [number, number]>> = {
+  Potash: [0.3, POTASH_BARRELS_PER_SOFT_SOAP],
+  "Caustic Soda": [0.15, CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP]
+};
+
+/**
+ * Soft soap of half a barrel of tallow, without the live-cow recipe (docs/plan/soap-value-1300.md §3):
+ * drops Soap's Cattle recipes, sets a barrel of tallow with its former lye to the new amounts, and
+ * moves the soaps' values when they are still the former ones. A recipe the user edited is kept.
+ */
+export function migrateSoap1300(): boolean {
+  const goods = getGoods();
+  const soap = goods.find(good => good.name === "Soap");
+  let changed = applyValueChanges(SOAP_1300_VALUE_CHANGES);
+  if (!soap?.recipes) return changed;
+  const cattle = goods.find(good => good.name === "Cattle");
+  const tallow = goods.find(good => good.name === "Tallow");
+  if (cattle && soap.recipes.some(recipe => cattle.i in recipe)) {
+    soap.recipes = soap.recipes.filter(recipe => !(cattle.i in recipe));
+    changed = true;
+  }
+  if (!tallow) return changed;
+  for (const [name, [before, after]] of Object.entries(LEGACY_SOFT_SOAP_ALKALI)) {
+    const alkali = goods.find(good => good.name === name);
+    if (!alkali) continue;
+    for (const recipe of soap.recipes) {
+      const keys = Object.keys(recipe);
+      if (keys.length !== 2 || recipe[tallow.i] !== LEGACY_TALLOW_BARRELS_PER_SOFT_SOAP) continue;
+      if (recipe[alkali.i] !== before) continue;
+      recipe[tallow.i] = TALLOW_BARRELS_PER_SOFT_SOAP;
+      recipe[alkali.i] = after;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function applyValueChanges(changes: Readonly<Record<string, readonly [number, number]>>): boolean {
+  let changed = false;
+  for (const good of getGoods()) {
+    const change = changes[good.name];
+    if (!change || good.value !== change[0]) continue;
+    good.value = change[1];
+    changed = true;
+  }
+  return changed;
+}
+
 /** Appends ordinary wool goods using saved ids; existing recipes, prices and stocks are preserved. */
 export function migrateOrdinaryWoolGoods(): boolean {
   const goods = getGoods();
@@ -5681,7 +6175,8 @@ export function migrateWoolBlanketGoods(): boolean {
   const good = Goods.getDefaultGood("Wool Blankets")!;
   good.i = Math.max(0, ...goods.map(entry => entry.i)) + 1;
   const cloth = goods.find(entry => entry.name === "Wool Cloth");
-  good.recipes = cloth ? [{ [cloth.i]: TEXTILE_RECIPES[good.name][0]["Wool Cloth"] }] : [];
+  // Blankets were first woven of the ordinary cloth; migrateDyedWoolClothGoods moves them to the undyed.
+  good.recipes = cloth ? [{ [cloth.i]: WOOL_CLOTH_LOTS_PER_BLANKET_LOT }] : [];
   goods.push(good);
   return true;
 }

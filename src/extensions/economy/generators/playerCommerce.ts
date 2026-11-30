@@ -300,6 +300,9 @@ export function executePlayerMarketTrade(args: {
     if (ledgerBackedStapleCrop) {
       const drawn = drawTradeableStapleCrop(market.foodLedger!, good.i, units);
       if (drawn + 1e-7 < units) return { ok: false, message: "Local stock changed; request a new quote." };
+      // Grain a player carries away counts against the market's harvest supply, as a merchant's
+      // shipment does (docs/plan/grain-price-integration.md §9.4).
+      market.foodLedger!.tradedGrainNet = rn((market.foodLedger!.tradedGrainNet ?? 0) - drawn, 2);
       syncStapleFoodSummary(market);
     } else if (!removeBurgTradeableGoodStock(quote.burgId, market.i, good.i, units)) {
       return { ok: false, message: "Local stock changed; request a new quote." };
@@ -341,6 +344,7 @@ export function executePlayerMarketTrade(args: {
     treasury.balance = rn(treasury.balance - quote.goodsValue, 2);
     if (ledgerBackedStapleCrop) {
       returnTradeableStapleCrop(market.foodLedger!, good.i, units, quote.unitPrice);
+      market.foodLedger!.tradedGrainNet = rn((market.foodLedger!.tradedGrainNet ?? 0) + units, 2);
       syncStapleFoodSummary(market);
     } else {
       addWholesaleGoodStock(quote.burgId, market.i, good.i, units);

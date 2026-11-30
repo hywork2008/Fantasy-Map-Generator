@@ -13,7 +13,9 @@ import {
 import { formatPrice } from "../../../hostUtils";
 
 import {
+  assignMineOwner,
   assignSaltworksOwner,
+  assignTownRightOwner,
   automateActiveSaltPolicy,
   cancelTransportAssetOrder,
   createPlayerTransportOrder,
@@ -208,6 +210,8 @@ export const MarketOverviewDialog: React.FC = () => {
   const owner = useMarketOverviewState(state => state.owner);
   const rows = useMarketOverviewState(state => state.rows);
   const saltworksRows = useMarketOverviewState(state => state.saltworksRows);
+  const mineRows = useMarketOverviewState(state => state.mineRows);
+  const townRightRows = useMarketOverviewState(state => state.townRightRows);
   const saltPolicyRows = useMarketOverviewState(state => state.saltPolicyRows);
   const burgMerchantRows = useMarketOverviewState(state => state.burgMerchantRows);
   const transportAssetRows = useMarketOverviewState(state => state.transportAssetRows);
@@ -228,9 +232,9 @@ export const MarketOverviewDialog: React.FC = () => {
   const merchantOrganizationName = useMarketOverviewState(state => state.merchantOrganizationName);
   const foodLedger = useMarketOverviewState(state => state.foodLedger);
   const headerRef = React.useRef<HTMLTableSectionElement | null>(null);
-  const [activeTab, setActiveTab] = React.useState<"goods" | "burgMerchants" | "transportAssets" | "saltworks">(
-    "goods"
-  );
+  const [activeTab, setActiveTab] = React.useState<
+    "goods" | "burgMerchants" | "transportAssets" | "saltworks" | "mines"
+  >("goods");
   const [transportBlueprintId, setTransportBlueprintId] = React.useState<TransportAssetOrder["blueprintId"]>("cart");
   const [transportQuantity, setTransportQuantity] = React.useState("1");
   const [transportBudgetLimit, setTransportBudgetLimit] = React.useState("");
@@ -411,7 +415,112 @@ export const MarketOverviewDialog: React.FC = () => {
           >
             {t("extensions.marketOverview.tabSaltworks")}
           </button>
+          <button
+            type="button"
+            className={`options ${activeTab === "mines" ? "active" : ""}`}
+            onClick={() => setActiveTab("mines")}
+          >
+            {t("extensions.marketOverview.tabMines")}
+          </button>
         </div>
+
+        {activeTab === "mines" && (
+          <div className="table">
+            <p>{t("extensions.marketOverview.mineOwnershipTip")}</p>
+            <table className="fmg-table">
+              <thead>
+                <tr>
+                  <th>{t("extensions.marketOverview.mine")}</th>
+                  <th>{t("extensions.marketOverview.mineOwner")}</th>
+                  <th>{t("extensions.marketOverview.mineOwnerCash")}</th>
+                  <th>{t("extensions.marketOverview.mineOutput")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mineRows.map(row => {
+                  const ownerKey = row.owner ? `${row.owner.kind}:${row.owner.id}` : "";
+                  const available = row.options.some(option => `${option.owner.kind}:${option.owner.id}` === ownerKey);
+                  return (
+                    <tr key={row.id}>
+                      <td>#{row.id}</td>
+                      <td>
+                        <select
+                          aria-label={`${t("extensions.marketOverview.mineOwner")} #${row.id}`}
+                          value={ownerKey}
+                          onChange={event => {
+                            assignMineOwner(row.id, event.target.value);
+                          }}
+                        >
+                          {!available && (
+                            <option value={ownerKey} disabled>
+                              {t("extensions.marketOverview.mineOwnerUnavailable")}
+                            </option>
+                          )}
+                          {row.options.map(option => (
+                            <option
+                              key={`${option.owner.kind}:${option.owner.id}`}
+                              value={`${option.owner.kind}:${option.owner.id}`}
+                            >
+                              {t(`extensions.marketOverview.mineOwner_${option.owner.kind}`)}: {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>{row.cash === null ? "—" : formatPrice(row.cash)}</td>
+                      <td>{row.annualOutputTons.toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p>{t("extensions.marketOverview.townRightsTip")}</p>
+            <table className="fmg-table">
+              <thead>
+                <tr>
+                  <th>{t("extensions.marketOverview.townRight")}</th>
+                  <th>{t("extensions.marketOverview.mineOwner")}</th>
+                  <th>{t("extensions.marketOverview.mineOwnerCash")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {townRightRows.map(row => {
+                  const ownerKey = row.owner ? `${row.owner.kind}:${row.owner.id}` : "";
+                  const available = row.options.some(option => `${option.owner.kind}:${option.owner.id}` === ownerKey);
+                  const label = `${t(`extensions.marketOverview.townRight_${row.kind}`)}: ${row.burgName}`;
+                  return (
+                    <tr key={`${row.kind}:${row.burgId}`}>
+                      <td>{label}</td>
+                      <td>
+                        <select
+                          aria-label={`${t("extensions.marketOverview.mineOwner")} ${label}`}
+                          value={ownerKey}
+                          onChange={event => {
+                            assignTownRightOwner(row.kind, row.burgId, event.target.value);
+                          }}
+                        >
+                          {!available && (
+                            <option value={ownerKey} disabled>
+                              {t("extensions.marketOverview.mineOwnerUnavailable")}
+                            </option>
+                          )}
+                          {row.options.map(option => (
+                            <option
+                              key={`${option.owner.kind}:${option.owner.id}`}
+                              value={`${option.owner.kind}:${option.owner.id}`}
+                            >
+                              {t(`extensions.marketOverview.mineOwner_${option.owner.kind}`)}: {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>{row.cash === null ? "—" : formatPrice(row.cash)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {activeTab === "saltworks" && (
           <div className="table">

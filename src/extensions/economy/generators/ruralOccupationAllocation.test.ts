@@ -223,6 +223,10 @@ describe("ruralOccupationAllocation", () => {
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const fullFields = run();
     expect(fullFields.householdTextileWorkers[0]).toBeGreaterThan(0);
+    // A full harvest month no longer shrinks the whole year's spinning (docs/plan/seasonal-home-textile-labour.md).
+    days.fill(0);
+    days[7] = 2 * 60 * WORKABLE_DAYS_PER_ADULT_PER_MONTH;
+    expect(run().householdTextileWorkers[0]).toBeCloseTo(withTextiles.householdTextileWorkers[0], 4);
     days.fill(0);
     const offField = run();
     expect(offField.householdTextileWorkers[0]).toBeCloseTo(withTextiles.householdTextileWorkers[0], 4);

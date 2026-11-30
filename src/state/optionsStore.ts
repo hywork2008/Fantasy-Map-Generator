@@ -237,6 +237,8 @@ export interface OptionsState {
   economyStartMode: EconomyStartMode;
   /** Money scale base applied when generating a new map (docs/plan/money-scale-calibration.md). */
   moneyScaleBase: number;
+  /** Multiple of the coin every holder gets on a new map (docs/plan/start-money-scale.md). */
+  startMoneyScale: number;
   /** Minimum iron-bearing mineral deposits per active state, applied when generating a new map. */
   ironDepositsPerState: number;
   demographicBirthRate: number;
@@ -523,6 +525,7 @@ export const GENERATION_OPTION_KEYS = [
   "maxWarDisparityRatioEnabled",
   "economyStartMode",
   "moneyScaleBase",
+  "startMoneyScale",
   "ironDepositsPerState",
   "ruralEcosystemDetail",
   "winterLivestockSlaughter",
@@ -617,6 +620,7 @@ export const optionsStore = createStore<OptionsState>(set => ({
   winterLivestockSlaughter: "off",
   economyStartMode: "balanced",
   moneyScaleBase: DEFAULT_MONEY_SCALE_BASE,
+  startMoneyScale: 1,
   ironDepositsPerState: 0.4,
   demographicBirthRate: 0.25,
   demographicChildMortalityRate: 0.2,

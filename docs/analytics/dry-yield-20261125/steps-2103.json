@@ -1,0 +1,94 @@
+{
+ "hasFlag": true,
+ "flaggedLandShare": 0.464,
+ "250mm": {
+  "cells": 117,
+  "people": 268711,
+  "yieldKg": 237,
+  "fieldAdultsOfAdults": 0.79
+ },
+ "300mm": {
+  "cells": 165,
+  "people": 346150,
+  "yieldKg": 388,
+  "fieldAdultsOfAdults": 0.57
+ },
+ "350mm": {
+  "cells": 153,
+  "people": 294889,
+  "yieldKg": 349,
+  "fieldAdultsOfAdults": 0.6
+ },
+ "400mm": {
+  "cells": 152,
+  "people": 288771,
+  "yieldKg": 410,
+  "fieldAdultsOfAdults": 0.54
+ },
+ "450mm": {
+  "cells": 139,
+  "people": 297502,
+  "yieldKg": 431,
+  "fieldAdultsOfAdults": 0.6
+ },
+ "500mm": {
+  "cells": 131,
+  "people": 312197,
+  "yieldKg": 448,
+  "fieldAdultsOfAdults": 0.53
+ },
+ "550mm": {
+  "cells": 157,
+  "people": 364950,
+  "yieldKg": 453,
+  "fieldAdultsOfAdults": 0.54
+ },
+ "600mm": {
+  "cells": 113,
+  "people": 356322,
+  "yieldKg": 460,
+  "fieldAdultsOfAdults": 0.5
+ },
+ "650mm": {
+  "cells": 139,
+  "people": 449133,
+  "yieldKg": 465,
+  "fieldAdultsOfAdults": 0.52
+ },
+ "700mm": {
+  "cells": 104,
+  "people": 332194,
+  "yieldKg": 450,
+  "fieldAdultsOfAdults": 0.55
+ },
+ "750mm": {
+  "cells": 91,
+  "people": 258730,
+  "yieldKg": 491,
+  "fieldAdultsOfAdults": 0.51
+ },
+ "800mm": {
+  "cells": 100,
+  "people": 325537,
+  "yieldKg": 460,
+  "fieldAdultsOfAdults": 0.54
+ },
+ "850mm": {
+  "cells": 85,
+  "people": 225534,
+  "yieldKg": 452,
+  "fieldAdultsOfAdults": 0.63
+ },
+ "900mm": {
+  "cells": 74,
+  "people": 271997,
+  "yieldKg": 504,
+  "fieldAdultsOfAdults": 0.59
+ },
+ "950mm": {
+  "cells": 69,
+  "people": 247669,
+  "yieldKg": 491,
+  "fieldAdultsOfAdults": 0.63
+ }
+}

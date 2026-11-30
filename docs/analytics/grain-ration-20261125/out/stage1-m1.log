@@ -1,0 +1,51 @@
+(node:52588) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+ "advanceMonths": 1,
+ "townShare": 0.75,
+ "ruralBaseKg": 313.31862745098044,
+ "townBaseKg": 241.70294117647057,
+ "ruralPeople": 8976981,
+ "townPeople": 1358125,
+ "ruralGrainShare": 0.722099441093759,
+ "kgPerHead": {
+  "legacy": 151.72361061949124,
+  "new": 220.3377466995199,
+  "harvest": 160.947956108746,
+  "ruralNew": 226.24720576661667,
+  "townNew": 181.27720588235292
+ },
+ "needTonnes": {
+  "legacy": 1568080,
+  "new": 2277214,
+  "harvestNow": 1663414
+ },
+ "fieldsHa": {
+  "ceiling": 280611636,
+  "now": 12989440,
+  "newWanted": 18977114,
+  "newWithinLand": 18917821,
+  "nowShareOfCeiling": 0.046289740454381015,
+  "newShareOfCeiling": 0.06741638284080169
+ },
+ "landShort": {
+  "cells": 4,
+  "peopleInThoseCells": 28923,
+  "tonnes": 6784,
+  "shareOfNewNeed": 0.0029792005923983166
+ },
+ "labour": {
+  "adults": 3988599,
+  "fieldAdultsNow": 3216100,
+  "fieldAdultsNew": 4498880,
+  "nowShare": 0.8063232635863101,
+  "newShare": 1.1279349292250274,
+  "overCells": 1483,
+  "peopleInOverCells": 5604744
+ },
+ "markets": {
+  "count": 28,
+  "shortOfLand": 0,
+  "shortTonnes": 0
+ }
+}

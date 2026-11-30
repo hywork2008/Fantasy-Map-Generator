@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { planSettlementLandUse } from "../../../generators/settlementClearance";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
 import { States, worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -24,7 +25,10 @@ import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import {
   getCommercialRecipeByproducts,
+  getWoolDealerRoom,
+  HOME_WOOL_KEEP_MONTHS,
   isWartimeImportDemandGood,
+  keepHomeWool,
   MarketsModule,
   wartimeTradeReserveMultiplier
 } from "./markets-generator";
@@ -32,6 +36,7 @@ import type { Market } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
 
 vi.mock("./goods-generator", async importOriginal => {
   const actual = await importOriginal<typeof import("./goods-generator")>();
@@ -727,6 +732,69 @@ describe("MarketsModule", () => {
       expect(market2.goods[0].price).toBeGreaterThan(0);
     });
 
+    it("prices Wood from the woodcutters' draw against six months of it in stock", () => {
+      setGoods([{ ...getGoods()[0], name: "Wood", value: 1 }]);
+      const priceAfterTwoYears = (stock: number) => {
+        const market = {
+          i: 1,
+          centerBurgId: 1,
+          color: "#fff",
+          goods: { 0: { stock, price: 1 } },
+          woodSupply: {
+            monthKey: 0,
+            ruralFuelDemand: 0,
+            ruralFuelWood: 0,
+            marketWood: 0,
+            clearanceBurned: 0,
+            stockAfterSupply: 0,
+            smoothedDraw: 100
+          }
+        } as Market;
+        setMarkets([market]);
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        expect(market.rawGoodDemand?.[0]).toBe(100);
+        return market.goods[0].price;
+      };
+      // Six months of a 100-unit draw prices Wood at its value; twelve months at about half.
+      expect(priceAfterTwoYears(600)).toBeCloseTo(1, 1);
+      expect(priceAfterTwoYears(1200)).toBeCloseTo(0.5, 1);
+    });
+
+    it("records the wax its market drew as its demand, so the farms' wax below its value is still bought", () => {
+      // Beeswax has no distribution and no recipe: before, its demand record read 0 and a market whose
+      // wax was below its value bought none of the farms' wax (docs/analytics/trade-direction-20261130.md §3.1).
+      const wax = { ...getGoods()[0], name: "Beeswax", tags: ["ritual"], value: 9.7 };
+      delete wax.distribution;
+      setGoods([wax]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 0, price: 9.7 } },
+        rawProcessingUse: { 0: 7 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBe(7);
+    });
+
+    it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
+      const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 1 };
+      delete olives.distribution;
+      delete olives.recipes;
+      setGoods([olives]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 0, price: 0.5 } },
+        rawProcessingUse: { 0: 4 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(4);
+    });
+
     it("reprices empty source-cell fruit quotes toward the farmgate reference", () => {
       const fruit = { ...getGoods()[0], name: "Apples", tags: ["food", "freshFood"], value: 0.7 };
       delete fruit.distribution;
@@ -1032,6 +1100,62 @@ describe("MarketsModule", () => {
       marketsModule.initializeMarketPrices();
 
       expect(market.goods[grain.i].price).toBe(1.23);
+    });
+
+    it("prices port wool from pre-export stock plus unsold without double-counting shipped lots or exceeding export ceiling", () => {
+      const wool: Good = {
+        i: 1,
+        name: "Wool",
+        value: 40,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      const salt: Good = {
+        i: 2,
+        name: "Salt",
+        value: 10,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      setGoods([wool, salt]);
+      worldContext.pack = {
+        ...worldContext.pack,
+        cells: { i: [] },
+        goods: [wool, salt],
+        burgs: [{ i: 0 } as unknown as Burg, { i: 1, population: 100, market: 1, state: 1, port: 1 } as unknown as Burg]
+      } as unknown as PackedGraph;
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 30, price: 20 }, 2: { stock: 0, price: 10 } },
+        rawGoodDemand: { 1: 2 },
+        woolExportShipped: 26,
+        byproductUse: { 2: { intake: 0, stock: 0, shipped: 0, use: 100, inflow: 0 } }
+      };
+      setMarkets([market]);
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1, byproductReturnMonths: 3 });
+      try {
+        // Export demand lifts port wool well above its domestic-only floor (no double-counting of shipped lots
+        // on top of pre-export stock), while foreign buyers cap the target at exportCeiling (40).
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        const exportPrice = market.goods[1].price;
+        expect(exportPrice).toBeGreaterThan(26);
+        expect(exportPrice).toBeLessThanOrEqual(40);
+        setMarketSettings({ woolExport: "off" });
+        for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
+        expect(market.goods[1].price).toBeLessThan(exportPrice * 0.5);
+      } finally {
+        setMarketSettings(DEFAULT_MARKET_SETTINGS);
+      }
     });
 
     it("runGlobalTrade() should skip low-value trades beyond their value-density day limit", () => {
@@ -1894,6 +2018,65 @@ describe("MarketsModule craft calibration demand", () => {
   });
 });
 
+describe("wool dealers", () => {
+  afterEach(() => clearEconomyContext());
+  it("buy the sheep country's unsold wool for the other markets' families, shared by what each left", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const wool = { i: 1, name: "Wool", tags: [], unit: "fleece", value: 10, icon: "", color: "", demandCoverage: {} };
+    setGoods([wool as Good]);
+    const market = (i: number, unsold: number, short: number) =>
+      ({
+        i,
+        unsoldRuralGoods: unsold ? { 1: unsold } : {},
+        ruralTextileProduction: { woolShortLots: short }
+      }) as unknown as Market;
+    // 30 lots short in all; market 1 left 30 unsold and market 2 left 10, market 3 is short itself.
+    const room = getWoolDealerRoom([market(1, 30, 0), market(2, 10, 10), market(3, 0, 20)]);
+    expect(room.get(1)).toBeCloseTo((30 * 30) / 40, 8);
+    // A market's own shortfall is already in its demand; the dealers buy only for the others.
+    expect(room.get(2)).toBeCloseTo(Math.min(10, (20 * 10) / 40), 8);
+    expect(room.has(3)).toBe(false);
+    expect(getWoolDealerRoom([market(1, 30, 0), market(2, 0, 0)]).size).toBe(0);
+  });
+});
+
+describe("home wool", () => {
+  it("keeps up to a year of the homes' wool need from the clip before offering the rest", () => {
+    const market = {
+      i: 1,
+      goods: {},
+      ruralTextileProduction: { woolNeedLots: 2 },
+      homeWoolStock: 20
+    } as unknown as Market;
+    expect(keepHomeWool(market, 10)).toBeCloseTo(10 - (2 * HOME_WOOL_KEEP_MONTHS - 20), 8);
+    expect(market.homeWoolStock).toBeCloseTo(2 * HOME_WOOL_KEEP_MONTHS, 8);
+    expect(keepHomeWool(market, 10)).toBe(10);
+  });
+});
+
+describe("uneaten live animals", () => {
+  afterEach(() => clearEconomyContext());
+  it("takes horses up to the months of demand, leaving the rest unbred and sending a larger stock back", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const horses = { i: 1, name: "Horses", tags: ["draft", "liveAnimal"], unit: "head", value: 40 } as unknown as Good;
+    setGoods([horses]);
+    const market = { i: 1, goods: { 1: { stock: 1, price: 10 } }, rawGoodDemand: { 1: 2 } } as unknown as Market;
+    const take = (offered: number) =>
+      // biome-ignore lint/complexity/useLiteralKeys: private intake
+      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+    const room = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - 1;
+    expect(take(50)).toBeCloseTo(room, 8);
+    expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(50 - room, 4);
+    // A stock above the keep goes back to the farms.
+    market.goods[1].stock = 10;
+    expect(take(50)).toBe(0);
+    expect(market.goods[1].stock).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths, 8);
+    // Even at its value the market keeps to the months of demand, so no stock is filled to send back.
+    market.goods[1].price = 40;
+    expect(take(50)).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - market.goods[1].stock, 8);
+  });
+});
+
 describe("shared clothing trade demand", () => {
   beforeEach(() => initEconomyContext({ worldContext } as unknown as ExtensionAPI));
   afterEach(() => clearEconomyContext());
@@ -1937,7 +2120,7 @@ describe("shared clothing trade demand", () => {
     setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1000 }]);
     expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBeCloseTo(((10_000 / 5) * 2) / 8 / 100 / 12, 10);
     expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBeCloseTo(
-      10 / 4 / 12,
+      (10 * getWardrobesPerPersonYear().total) / 12,
       10
     );
   });

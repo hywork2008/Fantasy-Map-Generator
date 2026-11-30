@@ -8,7 +8,8 @@ function fixture(flow: number): WorldContext {
     distanceScale: 1,
     populationRate: 1,
     biomesData: { habitability: [100, 0], tags: [["arable"], []] },
-    grid: { cells: { temp: new Int8Array([14, 14, 14]), prec: new Uint8Array([8, 8, 8]) } },
+    // 600 mm: below the irrigation target, so a small river cannot meet both fields (dry-side-crop-yield.md §4.3).
+    grid: { cells: { temp: new Int8Array([14, 14, 14]), prec: new Uint8Array([6, 6, 6]) } },
     pack: {
       burgs: [],
       rivers: [],

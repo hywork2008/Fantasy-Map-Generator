@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getMarketSettings, setMarketSettings } from "../../../simulation/marketSettings";
 import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
 import type { Character } from "../../characters/characterTypes";
 import { worldContext } from "../../hostCore";
@@ -8,8 +9,8 @@ import { clearEconomyContext, initEconomyContext } from "../economyContext";
 import {
   ANARCHY_PLUNDER_SHARE,
   applyFormRevenueMix,
-  getWartimeIncomeMultiplier,
-  MONARCHY_WARTIME_INCOME_MULTIPLIER,
+  getWarSubsidyDemand,
+  isWarSubsidyLevied,
   THEOCRACY_TITHE_SHARE
 } from "./revenueMix";
 
@@ -49,18 +50,42 @@ describe("revenueMix (PR-6)", () => {
     initNobilityContext(api);
   });
 
-  describe("getWartimeIncomeMultiplier()", () => {
-    it("boosts Monarchy only when diplomacy has Enemy", () => {
-      expect(getWartimeIncomeMultiplier({ form: "Monarchy", diplomacy: ["Enemy"] })).toBe(
-        MONARCHY_WARTIME_INCOME_MULTIPLIER
-      );
-      expect(getWartimeIncomeMultiplier({ form: "Monarchy", diplomacy: ["Ally"] })).toBe(1);
-      expect(getWartimeIncomeMultiplier({ form: "Republic", diplomacy: ["Enemy"] })).toBe(1);
+  describe("war subsidy", () => {
+    it("is levied by a Monarchy with an Enemy only, and not when its council refuses it", () => {
+      expect(isWarSubsidyLevied({ form: "Monarchy", diplomacy: ["Enemy"] })).toBe(true);
+      expect(isWarSubsidyLevied({ form: "Monarchy", diplomacy: ["Ally"] })).toBe(false);
+      expect(isWarSubsidyLevied({ form: "Republic", diplomacy: ["Enemy"] })).toBe(false);
+      expect(
+        isWarSubsidyLevied({
+          form: "Monarchy",
+          diplomacy: ["Enemy"],
+          councilApprovals: { extraordinaryTax: false }
+        } as unknown as State)
+      ).toBe(false);
+    });
+
+    it("asks a twelfth of the year's share of town and rural household cash each month", () => {
+      const before = getMarketSettings();
+      try {
+        setMarketSettings({ ...before, warSubsidyUrbanShare: 0.12, warSubsidyRuralShare: 0.06 });
+        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: ["Enemy"] }, 1000, 2000)).toEqual({
+          urban: 10,
+          rural: 10
+        });
+        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: [] }, 1000, 2000)).toEqual({ urban: 0, rural: 0 });
+        setMarketSettings({ ...before, warSubsidyUrbanShare: 0, warSubsidyRuralShare: 0 });
+        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: ["Enemy"] }, 1000, 2000)).toEqual({
+          urban: 0,
+          rural: 0
+        });
+      } finally {
+        setMarketSettings(before);
+      }
     });
   });
 
   describe("applyFormRevenueMix()", () => {
-    it("credits wartime Monarchy subsidy onto L2 and raises adjusted income", () => {
+    it("credits what the wartime Monarchy levy raised onto L2 and raises adjusted income", () => {
       const state = {
         i: 1,
         form: "Monarchy",
@@ -68,7 +93,7 @@ describe("revenueMix (PR-6)", () => {
         treasury: 100
       } as unknown as State;
 
-      const result = applyFormRevenueMix(state, 100);
+      const result = applyFormRevenueMix(state, 100, () => 15);
 
       expect(result.wartimeSubsidy).toBe(15);
       expect(result.adjustedDomesticIncome).toBe(115);

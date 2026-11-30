@@ -103,7 +103,9 @@ export const STAPLE_CROP_PROFILES = {
     kind: "cereal",
     yieldMultiplier: 1.24,
     temperature: { min: 2, idealMin: 8, idealMax: 18, max: 24 },
-    precipitation: { min: 3, idealMin: 7.5, idealMax: 9, max: 16 },
+    // ECOCROP's 300 mm floor is lowered to 250 mm: Syria's stability zone 2 (250-350 mm) sows as much
+    // wheat as barley (docs/plan/dry-side-crop-yield.md §4.2).
+    precipitation: { min: 2.5, idealMin: 7.5, idealMax: 9, max: 16 },
     soils: ["loam", "alluvial", "clay"],
     calendar: COOL_CEREAL_CALENDAR
   },
@@ -253,6 +255,20 @@ export const STAPLE_CROP_LIST = Object.values(STAPLE_CROP_PROFILES);
  */
 export const WET_TOLERANCE_AT_MAX = 0.6;
 
+/**
+ * Share of ECOCROP's dry ramp (min to idealMin) after which a low-input field reaches full yield.
+ * ECOCROP's optimum is where water stops limiting a well-fertilised modern crop; a pre-modern field
+ * ran out of nitrogen first, so it reached its own full yield on less rain. One third matches the
+ * dry-farmed sources: wheat full at ~417 mm (Attica ~400 mm, Castile 350-430 mm) and barley at
+ * 300 mm (northern Mesopotamia and Syria 200-350 mm) (docs/plan/dry-side-crop-yield.md §3, §4.1).
+ */
+export const LOW_INPUT_DRY_FULL_YIELD_SHARE = 1 / 3;
+
+/** Annual rain (100 mm proxy) at which a crop's low-input yield stops rising on the dry side. */
+export function getDryFullYieldPrecipitation(range: ClimateRange): number {
+  return range.min + (range.idealMin - range.min) * LOW_INPUT_DRY_FULL_YIELD_SHARE;
+}
+
 /** Returns climate-and-soil suitability on a 0–1 scale. */
 export function getStapleCropSuitability(
   profile: StapleCropProfile,
@@ -267,7 +283,7 @@ export function getStapleCropSuitability(
     typeof irrigationSupplement === "number"
       ? precipitation + Math.max(0, irrigationSupplement)
       : irrigationSupplement
-        ? Math.max(precipitation, profile.precipitation.idealMin * 0.8)
+        ? Math.max(precipitation, getDryFullYieldPrecipitation(profile.precipitation))
         : precipitation;
   const soilFactor = profile.soils.includes(soil) ? 1 : 0.55;
   return (
@@ -294,7 +310,8 @@ export function getWetPrecipitationSuitability(value: number, range: ClimateRang
 
 function precipitationSuitability(value: number, range: ClimateRange): number {
   if (value <= range.min) return 0;
-  if (value < range.idealMin) return (value - range.min) / (range.idealMin - range.min);
+  const dryFullYield = getDryFullYieldPrecipitation(range);
+  if (value < dryFullYield) return (value - range.min) / (dryFullYield - range.min);
   if (value <= range.idealMax) return 1;
   if (value < range.max)
     return 1 - ((1 - WET_TOLERANCE_AT_MAX) * (value - range.idealMax)) / (range.max - range.idealMax);

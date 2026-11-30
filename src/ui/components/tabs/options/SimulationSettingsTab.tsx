@@ -19,11 +19,19 @@ import {
   setCraftEmploymentShare
 } from "../../../../simulation/craftSettings";
 import {
+  applyEconomyPreset,
+  detectEconomyPreset,
+  ECONOMY_PRESET_IDS,
+  type EconomyPresetId
+} from "../../../../simulation/economyPresets";
+import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
 } from "../../../../simulation/householdHoneySettings";
 import {
+  BEDDING_CASH_RESERVE_MODES,
+  type BeddingCashReserveMode,
   BOOTS_LABOR_MODES,
   type BootsLaborMode,
   BYPRODUCT_EXPORT_MODES,
@@ -34,10 +42,18 @@ import {
   type ByproductPricingMode,
   CANDLE_DEMAND_MODES,
   type CandleDemandMode,
+  CELL_CHEESE_SALE_MODES,
+  type CellCheeseSaleMode,
   CHARACTER_RESERVE_MODES,
+  CHEESE_REFERENCE_PRICE_MODES,
   type CharacterReserveMode,
+  type CheeseReferencePriceMode,
   CRAFT_SALE_PAYMENT_MODES,
   type CraftSalePaymentMode,
+  DAIRY_DEMAND_MODES,
+  DAIRY_TRADITION_SOURCE_MODES,
+  type DairyDemandMode,
+  type DairyTraditionSourceMode,
   FEED_CRISIS_BUDGET_MODES,
   FEED_SHORTFALL_RESPONSE_MODES,
   FEED_SHORTFALL_TIMING_MODES,
@@ -50,10 +66,30 @@ import {
   type FootwearDemandMode,
   FUEL_CHOICE_MODES,
   type FuelChoiceMode,
+  GRAIN_ARBITRAGE_MODES,
+  GRAIN_CHURCH_ALMS_MODES,
+  GRAIN_DEARTH_EMBARGO_MODES,
+  GRAIN_DEBT_REPAYMENT_MODES,
   GRAIN_FEED_MODES,
+  GRAIN_MERCHANT_CREDIT_BASES,
+  GRAIN_PRICE_DEMAND_MODES,
+  GRAIN_PURCHASE_CAP_MODES,
   GRAIN_REPAYMENT_MODES,
+  GRAIN_TOWN_RELIEF_MODES,
+  GRAIN_TRADE_FINANCE_MODES,
+  GRAIN_VILLAGE_LIMIT_MODES,
+  type GrainArbitrageMode,
+  type GrainChurchAlmsMode,
+  type GrainDearthEmbargoMode,
+  type GrainDebtRepaymentMode,
   type GrainFeedMode,
+  type GrainMerchantCreditBasis,
+  type GrainPriceDemandMode,
+  type GrainPurchaseCapMode,
   type GrainRepaymentMode,
+  type GrainTownReliefMode,
+  type GrainTradeFinanceMode,
+  type GrainVillageLimitMode,
   GUILD_MASTER_INCOME_MODES,
   GUILD_MASTER_SEAT_MODES,
   GUILD_SURPLUS_USE_MODES,
@@ -62,10 +98,14 @@ import {
   type GuildSurplusUseMode,
   getMarketGenerationSpacing,
   getMarketSettings,
+  HARVEST_TITHE_MODES,
+  HARVEST_TITHE_PAYMENT_MODES,
   HAY_CATCH_UP_MODES,
   HAY_PAYMENT_MODES,
   HAY_PLAN_HERD_MODES,
   HAY_TRADE_MODES,
+  type HarvestTitheMode,
+  type HarvestTithePaymentMode,
   type HayCatchUpMode,
   type HayPaymentMode,
   type HayPlanHerdMode,
@@ -86,25 +126,43 @@ import {
   type LeanDeathMode,
   MARKET_DISSOLVE_CARGO_MODES,
   MARKET_SETTING_LIMITS,
+  MARKET_TOLL_OWNER_MODES,
   type MarketDissolveCargoMode,
   type MarketSettings,
+  type MarketTollOwnerMode,
+  MERCHANT_PRODUCTION_ORDER_MODES,
   MERCHANT_PROFIT_USES,
+  type MerchantProductionOrderMode,
   type MerchantProfitUse,
+  MINE_ROYALTY_OWNER_MODES,
+  type MineRoyaltyOwnerMode,
   PEAT_CUT_PLAN_MODES,
   type PeatCutPlanMode,
+  RAW_GOOD_DEMAND_MODES,
+  type RawGoodDemandMode,
+  RURAL_DAIRY_USE_MODES,
   RURAL_REST_DAYS_MODES,
   RURAL_TOWN_SPENDING_MODES,
   RURAL_WORK_YEAR_MODES,
+  type RuralDairyUseMode,
   type RuralRestDaysMode,
   type RuralTownSpendingMode,
   type RuralWorkYearMode,
+  SALT_IMPORT_MODES,
+  type SaltImportMode,
+  SHEEP_TARGET_RANGE_MODES,
+  type SheepTargetRangeMode,
   STATE_BUDGET_INCOME_MODES,
+  STATE_RESERVE_FLOOR_MODES,
   type StateBudgetIncomeMode,
+  type StateReserveFloorMode,
   setMarketSettings,
   URBAN_HARVEST_HELP_MODES,
   type UrbanHarvestHelpMode,
   WAX_SURPLUS_MODES,
-  type WaxSurplusMode
+  type WaxSurplusMode,
+  WOOL_EXPORT_MODES,
+  type WoolExportMode
 } from "../../../../simulation/marketSettings";
 import {
   getRaisinStorageLoss,
@@ -152,6 +210,7 @@ export const SimulationSettingsTab: React.FC = () => {
   };
 
   const [marketSettings, setMarketSettingsState] = useState(getMarketSettings);
+  const activeEconomyPreset = detectEconomyPreset(marketSettings);
   const updateMarketSetting = (key: keyof MarketSettings, value: string) => {
     const number = Number(value);
     if (Number.isFinite(number)) setMarketSettingsState(setMarketSettings({ [key]: number }));
@@ -181,6 +240,31 @@ export const SimulationSettingsTab: React.FC = () => {
       <p data-tip={t("simulation.headingTip")}>{t("simulation.heading")}</p>
       <table>
         <tbody>
+          <tr data-tip={t("simulation.economyPresetTip")}>
+            <td />
+            <td>
+              <label htmlFor="economyPreset">{t("simulation.economyPreset")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="economyPreset"
+                value={activeEconomyPreset}
+                onChange={e => {
+                  const id = e.target.value;
+                  if (id !== "custom") setMarketSettingsState(applyEconomyPreset(id as EconomyPresetId));
+                }}
+              >
+                {ECONOMY_PRESET_IDS.map(id => (
+                  <option key={id} value={id}>
+                    {t(`simulation.economyPreset_${id}`)}
+                  </option>
+                ))}
+                {activeEconomyPreset === "custom" && (
+                  <option value="custom">{t("simulation.economyPreset_custom")}</option>
+                )}
+              </select>
+            </td>
+          </tr>
           <tr data-tip={t("simulation.baseBirthRateTip")}>
             <td>
               <LockIconButton id="demographicBirthRate" />
@@ -262,40 +346,6 @@ export const SimulationSettingsTab: React.FC = () => {
                 step="0.1"
                 value={options.warFrequency}
                 onChange={v => updateOptionAndLock("warFrequency", Number(v))}
-              />
-            </td>
-          </tr>
-
-          <tr data-tip={t("simulation.maxWarDisparityRatioEnabledTip")}>
-            <td>
-              <LockIconButton id="maxWarDisparityRatioEnabled" />
-            </td>
-            <td>
-              <label htmlFor="maxWarDisparityRatioEnabled">{t("simulation.maxWarDisparityRatioEnabled")}</label>
-            </td>
-            <td colSpan={2}>
-              <input
-                id="maxWarDisparityRatioEnabled"
-                type="checkbox"
-                checked={options.maxWarDisparityRatioEnabled}
-                onChange={e => updateOptionAndLock("maxWarDisparityRatioEnabled", e.target.checked)}
-              />
-            </td>
-          </tr>
-
-          <tr data-tip={t("simulation.maxWarDisparityRatioTip")}>
-            <td>
-              <LockIconButton id="maxWarDisparityRatio" />
-            </td>
-            <td>{t("simulation.maxWarDisparityRatio")}</td>
-            <td colSpan={2}>
-              <SliderInput
-                min="1"
-                max="20"
-                step="0.5"
-                value={options.maxWarDisparityRatio}
-                disabled={!options.maxWarDisparityRatioEnabled}
-                onChange={v => updateOptionAndLock("maxWarDisparityRatio", Number(v))}
               />
             </td>
           </tr>
@@ -443,7 +493,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.dissolveCargo}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ dissolveCargo: e.target.value as MarketDissolveCargoMode })
+                    setMarketSettings({
+                      dissolveCargo: e.target.value as MarketDissolveCargoMode
+                    })
                   )
                 }
               >
@@ -522,7 +574,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="merchantProfitUse"
                 value={marketSettings.merchantProfitUse}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ merchantProfitUse: e.target.value as MerchantProfitUse }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      merchantProfitUse: e.target.value as MerchantProfitUse
+                    })
+                  )
                 }
               >
                 {MERCHANT_PROFIT_USES.map(use => (
@@ -544,7 +600,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.characterReserve}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ characterReserve: e.target.value as CharacterReserveMode })
+                    setMarketSettings({
+                      characterReserve: e.target.value as CharacterReserveMode
+                    })
                   )
                 }
               >
@@ -636,7 +694,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="heirlessEstate"
                 value={marketSettings.heirlessEstate}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ heirlessEstate: e.target.value as HeirlessEstateMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      heirlessEstate: e.target.value as HeirlessEstateMode
+                    })
+                  )
                 }
               >
                 {HEIRLESS_ESTATE_MODES.map(mode => (
@@ -672,7 +734,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.stateBudgetIncome}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ stateBudgetIncome: e.target.value as StateBudgetIncomeMode })
+                    setMarketSettings({
+                      stateBudgetIncome: e.target.value as StateBudgetIncomeMode
+                    })
                   )
                 }
               >
@@ -694,7 +758,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="guildMasterSeat"
                 value={marketSettings.guildMasterSeat}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ guildMasterSeat: e.target.value as GuildMasterSeatMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      guildMasterSeat: e.target.value as GuildMasterSeatMode
+                    })
+                  )
                 }
               >
                 {GUILD_MASTER_SEAT_MODES.map(mode => (
@@ -716,7 +784,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.guildMasterIncome}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ guildMasterIncome: e.target.value as GuildMasterIncomeMode })
+                    setMarketSettings({
+                      guildMasterIncome: e.target.value as GuildMasterIncomeMode
+                    })
                   )
                 }
               >
@@ -765,7 +835,13 @@ export const SimulationSettingsTab: React.FC = () => {
               <select
                 id="hayTrade"
                 value={marketSettings.hayTrade}
-                onChange={e => setMarketSettingsState(setMarketSettings({ hayTrade: e.target.value as HayTradeMode }))}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      hayTrade: e.target.value as HayTradeMode
+                    })
+                  )
+                }
               >
                 {HAY_TRADE_MODES.map(mode => (
                   <option key={mode} value={mode}>
@@ -785,7 +861,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="hayPayment"
                 value={marketSettings.hayPayment}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ hayPayment: e.target.value as HayPaymentMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      hayPayment: e.target.value as HayPaymentMode
+                    })
+                  )
                 }
               >
                 {HAY_PAYMENT_MODES.map(mode => (
@@ -844,6 +924,340 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainPurchaseCapTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainPurchaseCap">{t("simulation.grainPurchaseCap")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainPurchaseCap"
+                value={marketSettings.grainPurchaseCap}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainPurchaseCap: e.target.value as GrainPurchaseCapMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_PURCHASE_CAP_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainPurchaseCap_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainArbitrageTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainArbitrage">{t("simulation.grainArbitrage")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainArbitrage"
+                value={marketSettings.grainArbitrage}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainArbitrage: e.target.value as GrainArbitrageMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_ARBITRAGE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainArbitrage_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainDearthEmbargoTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainDearthEmbargo">{t("simulation.grainDearthEmbargo")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainDearthEmbargo"
+                value={marketSettings.grainDearthEmbargo}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainDearthEmbargo: e.target.value as GrainDearthEmbargoMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_DEARTH_EMBARGO_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainDearthEmbargo_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainVillageLimitTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainVillageLimit">{t("simulation.grainVillageLimit")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainVillageLimit"
+                value={marketSettings.grainVillageLimit}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainVillageLimit: e.target.value as GrainVillageLimitMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_VILLAGE_LIMIT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainVillageLimit_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTradeFinanceTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainTradeFinance">{t("simulation.grainTradeFinance")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainTradeFinance"
+                value={marketSettings.grainTradeFinance}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainTradeFinance: e.target.value as GrainTradeFinanceMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_TRADE_FINANCE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainTradeFinance_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainPriceDemandTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainPriceDemand">{t("simulation.grainPriceDemand")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainPriceDemand"
+                value={marketSettings.grainPriceDemand}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainPriceDemand: e.target.value as GrainPriceDemandMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_PRICE_DEMAND_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainPriceDemand_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainUnpaidDemandMonthsTip")}>
+            <td />
+            <td>{t("simulation.grainUnpaidDemandMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainUnpaidDemandMonths"
+                min={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.min}
+                max={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.max}
+                step={MARKET_SETTING_LIMITS.grainUnpaidDemandMonths.step}
+                value={marketSettings.grainUnpaidDemandMonths}
+                onChange={v => updateMarketSetting("grainUnpaidDemandMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantUnpaidLimitTip")}>
+            <td />
+            <td>{t("simulation.grainMerchantUnpaidLimit")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainMerchantUnpaidLimit"
+                min={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.min}
+                max={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.max}
+                step={MARKET_SETTING_LIMITS.grainMerchantUnpaidLimit.step}
+                value={marketSettings.grainMerchantUnpaidLimit}
+                onChange={v => updateMarketSetting("grainMerchantUnpaidLimit", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainDebtRepaymentTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainDebtRepayment">{t("simulation.grainDebtRepayment")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainDebtRepayment"
+                value={marketSettings.grainDebtRepayment}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainDebtRepayment: e.target.value as GrainDebtRepaymentMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_DEBT_REPAYMENT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainDebtRepayment_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainChurchAlmsTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainChurchAlms">{t("simulation.grainChurchAlms")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainChurchAlms"
+                value={marketSettings.grainChurchAlms}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainChurchAlms: e.target.value as GrainChurchAlmsMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_CHURCH_ALMS_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainChurchAlms_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.churchAlmsShareTip")}>
+            <td />
+            <td>{t("simulation.churchAlmsShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="churchAlmsShare"
+                min={MARKET_SETTING_LIMITS.churchAlmsShare.min}
+                max={MARKET_SETTING_LIMITS.churchAlmsShare.max}
+                step={MARKET_SETTING_LIMITS.churchAlmsShare.step}
+                value={marketSettings.churchAlmsShare}
+                onChange={v => updateMarketSetting("churchAlmsShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTownReliefTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainTownRelief">{t("simulation.grainTownRelief")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainTownRelief"
+                value={marketSettings.grainTownRelief}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainTownRelief: e.target.value as GrainTownReliefMode
+                    })
+                  )
+                }
+              >
+                {GRAIN_TOWN_RELIEF_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainTownRelief_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainReliefPriceMultipleTip")}>
+            <td />
+            <td>{t("simulation.grainReliefPriceMultiple")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainReliefPriceMultiple"
+                min={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.min}
+                max={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.max}
+                step={MARKET_SETTING_LIMITS.grainReliefPriceMultiple.step}
+                value={marketSettings.grainReliefPriceMultiple}
+                onChange={v => updateMarketSetting("grainReliefPriceMultiple", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantCreditBasisTip")}>
+            <td />
+            <td>
+              <label htmlFor="grainMerchantCreditBasis">{t("simulation.grainMerchantCreditBasis")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="grainMerchantCreditBasis"
+                value={marketSettings.grainMerchantCreditBasis}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainMerchantCreditBasis: e.target.value as GrainMerchantCreditBasis
+                    })
+                  )
+                }
+              >
+                {GRAIN_MERCHANT_CREDIT_BASES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.grainMerchantCreditBasis_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainMerchantCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.grainMerchantCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainMerchantCreditMonths"
+                min={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.grainMerchantCreditMonths.step}
+                value={marketSettings.grainMerchantCreditMonths}
+                onChange={v => updateMarketSetting("grainMerchantCreditMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grainTransitLossPerYearTip")}>
+            <td />
+            <td>{t("simulation.grainTransitLossPerYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grainTransitLossPerYear"
+                min={MARKET_SETTING_LIMITS.grainTransitLossPerYear.min}
+                max={MARKET_SETTING_LIMITS.grainTransitLossPerYear.max}
+                step={MARKET_SETTING_LIMITS.grainTransitLossPerYear.step}
+                value={marketSettings.grainTransitLossPerYear}
+                onChange={v => updateMarketSetting("grainTransitLossPerYear", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.householdGoodsPaymentTip")}>
@@ -910,6 +1324,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.urbanHouseholdReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.urbanHouseholdReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="urbanHouseholdReserveMonths"
+                min={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.urbanHouseholdReserveMonths.step}
+                value={marketSettings.urbanHouseholdReserveMonths}
+                onChange={v => updateMarketSetting("urbanHouseholdReserveMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.ruralSpendElasticityAboveTip")}>
             <td />
             <td>{t("simulation.ruralSpendElasticityAbove")}</td>
@@ -949,6 +1377,129 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.ruralTownServices.step}
                 value={marketSettings.ruralTownServices}
                 onChange={v => updateMarketSetting("ruralTownServices", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralTownPaymentShareTip")}>
+            <td />
+            <td>{t("simulation.ruralTownPaymentShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralTownPaymentShare"
+                min={MARKET_SETTING_LIMITS.ruralTownPaymentShare.min}
+                max={MARKET_SETTING_LIMITS.ruralTownPaymentShare.max}
+                step={MARKET_SETTING_LIMITS.ruralTownPaymentShare.step}
+                value={marketSettings.ruralTownPaymentShare}
+                onChange={v => updateMarketSetting("ruralTownPaymentShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralImputedRentTip")}>
+            <td />
+            <td>{t("simulation.ruralImputedRent")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralImputedRent"
+                min={MARKET_SETTING_LIMITS.ruralImputedRent.min}
+                max={MARKET_SETTING_LIMITS.ruralImputedRent.max}
+                step={MARKET_SETTING_LIMITS.ruralImputedRent.step}
+                value={marketSettings.ruralImputedRent}
+                onChange={v => updateMarketSetting("ruralImputedRent", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townToolsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townToolsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townToolsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townToolsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townToolsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townToolsKgPerPerson.step}
+                value={marketSettings.townToolsKgPerPerson}
+                onChange={v => updateMarketSetting("townToolsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townLeadKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townLeadKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townLeadKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townLeadKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townLeadKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townLeadKgPerPerson.step}
+                value={marketSettings.townLeadKgPerPerson}
+                onChange={v => updateMarketSetting("townLeadKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townPewterKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townPewterKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townPewterKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townPewterKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townPewterKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townPewterKgPerPerson.step}
+                value={marketSettings.townPewterKgPerPerson}
+                onChange={v => updateMarketSetting("townPewterKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltImportsTip")}>
+            <td />
+            <td>
+              <label htmlFor="saltImports">{t("simulation.saltImports")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="saltImports"
+                value={marketSettings.saltImports}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      saltImports: e.target.value as SaltImportMode
+                    })
+                  )
+                }
+              >
+                {SALT_IMPORT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.saltImports_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.saltReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltReserveMonths"
+                min={MARKET_SETTING_LIMITS.saltReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.saltReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.saltReserveMonths.step}
+                value={marketSettings.saltReserveMonths}
+                onChange={v => updateMarketSetting("saltReserveMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.saltCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltCreditMonths"
+                min={MARKET_SETTING_LIMITS.saltCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.saltCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.saltCreditMonths.step}
+                value={marketSettings.saltCreditMonths}
+                onChange={v => updateMarketSetting("saltCreditMonths", v)}
               />
             </td>
           </tr>
@@ -1016,7 +1567,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.urbanHarvestHelp}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ urbanHarvestHelp: e.target.value as UrbanHarvestHelpMode })
+                    setMarketSettings({
+                      urbanHarvestHelp: e.target.value as UrbanHarvestHelpMode
+                    })
                   )
                 }
               >
@@ -1051,7 +1604,11 @@ export const SimulationSettingsTab: React.FC = () => {
               <select
                 id="hayCatchUp"
                 value={marketSettings.hayCatchUp}
-                onChange={e => setMarketSettings({ hayCatchUp: e.target.value as HayCatchUpMode })}
+                onChange={e =>
+                  setMarketSettings({
+                    hayCatchUp: e.target.value as HayCatchUpMode
+                  })
+                }
               >
                 {HAY_CATCH_UP_MODES.map(mode => (
                   <option key={mode} value={mode}>
@@ -1084,7 +1641,11 @@ export const SimulationSettingsTab: React.FC = () => {
               <select
                 id="ruralWorkYear"
                 value={marketSettings.ruralWorkYear}
-                onChange={e => setMarketSettings({ ruralWorkYear: e.target.value as RuralWorkYearMode })}
+                onChange={e =>
+                  setMarketSettings({
+                    ruralWorkYear: e.target.value as RuralWorkYearMode
+                  })
+                }
               >
                 {RURAL_WORK_YEAR_MODES.map(mode => (
                   <option key={mode} value={mode}>
@@ -1131,7 +1692,11 @@ export const SimulationSettingsTab: React.FC = () => {
               <select
                 id="ruralRestDays"
                 value={marketSettings.ruralRestDays}
-                onChange={e => setMarketSettings({ ruralRestDays: e.target.value as RuralRestDaysMode })}
+                onChange={e =>
+                  setMarketSettings({
+                    ruralRestDays: e.target.value as RuralRestDaysMode
+                  })
+                }
               >
                 {RURAL_REST_DAYS_MODES.map(mode => (
                   <option key={mode} value={mode}>
@@ -1165,7 +1730,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="grainFeed"
                 value={marketSettings.grainFeed}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ grainFeed: e.target.value as GrainFeedMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      grainFeed: e.target.value as GrainFeedMode
+                    })
+                  )
                 }
               >
                 {GRAIN_FEED_MODES.map(mode => (
@@ -1187,7 +1756,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.feedShortfallResponse}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ feedShortfallResponse: e.target.value as FeedShortfallResponseMode })
+                    setMarketSettings({
+                      feedShortfallResponse: e.target.value as FeedShortfallResponseMode
+                    })
                   )
                 }
               >
@@ -1210,7 +1781,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.feedShortfallTiming}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ feedShortfallTiming: e.target.value as FeedShortfallTimingMode })
+                    setMarketSettings({
+                      feedShortfallTiming: e.target.value as FeedShortfallTimingMode
+                    })
                   )
                 }
               >
@@ -1246,7 +1819,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="leanCondition"
                 value={marketSettings.leanCondition}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ leanCondition: e.target.value as LeanConditionMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      leanCondition: e.target.value as LeanConditionMode
+                    })
+                  )
                 }
               >
                 {LEAN_CONDITION_MODES.map(mode => (
@@ -1322,7 +1899,13 @@ export const SimulationSettingsTab: React.FC = () => {
               <select
                 id="leanCull"
                 value={marketSettings.leanCull}
-                onChange={e => setMarketSettingsState(setMarketSettings({ leanCull: e.target.value as LeanCullMode }))}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      leanCull: e.target.value as LeanCullMode
+                    })
+                  )
+                }
               >
                 {LEAN_CULL_MODES.map(mode => (
                   <option key={mode} value={mode}>
@@ -1356,7 +1939,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="leanDeaths"
                 value={marketSettings.leanDeaths}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ leanDeaths: e.target.value as LeanDeathMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      leanDeaths: e.target.value as LeanDeathMode
+                    })
+                  )
                 }
               >
                 {LEAN_DEATH_MODES.map(mode => (
@@ -1377,7 +1964,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="fodderValue"
                 value={marketSettings.fodderValue}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ fodderValue: e.target.value as FodderValueMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      fodderValue: e.target.value as FodderValueMode
+                    })
+                  )
                 }
               >
                 {FODDER_VALUE_MODES.map(mode => (
@@ -1399,7 +1990,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.feedCrisisBudget}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ feedCrisisBudget: e.target.value as FeedCrisisBudgetMode })
+                    setMarketSettings({
+                      feedCrisisBudget: e.target.value as FeedCrisisBudgetMode
+                    })
                   )
                 }
               >
@@ -1435,7 +2028,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="hayPlanHerd"
                 value={marketSettings.hayPlanHerd}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ hayPlanHerd: e.target.value as HayPlanHerdMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      hayPlanHerd: e.target.value as HayPlanHerdMode
+                    })
+                  )
                 }
               >
                 {HAY_PLAN_HERD_MODES.map(mode => (
@@ -1457,7 +2054,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.herdOfftakeSpread}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ herdOfftakeSpread: e.target.value as HerdOfftakeSpreadMode })
+                    setMarketSettings({
+                      herdOfftakeSpread: e.target.value as HerdOfftakeSpreadMode
+                    })
                   )
                 }
               >
@@ -1480,7 +2079,9 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.byproductFarmgate}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ byproductFarmgate: e.target.value as ByproductFarmgateMode })
+                    setMarketSettings({
+                      byproductFarmgate: e.target.value as ByproductFarmgateMode
+                    })
                   )
                 }
               >
@@ -1516,7 +2117,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="bootsLabor"
                 value={marketSettings.bootsLabor}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ bootsLabor: e.target.value as BootsLaborMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      bootsLabor: e.target.value as BootsLaborMode
+                    })
+                  )
                 }
               >
                 {BOOTS_LABOR_MODES.map(mode => (
@@ -1538,13 +2143,40 @@ export const SimulationSettingsTab: React.FC = () => {
                 value={marketSettings.byproductPricing}
                 onChange={e =>
                   setMarketSettingsState(
-                    setMarketSettings({ byproductPricing: e.target.value as ByproductPricingMode })
+                    setMarketSettings({
+                      byproductPricing: e.target.value as ByproductPricingMode
+                    })
                   )
                 }
               >
                 {BYPRODUCT_PRICING_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.byproductPricing_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.rawGoodDemandTip")}>
+            <td />
+            <td>
+              <label htmlFor="rawGoodDemand">{t("simulation.rawGoodDemand")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="rawGoodDemand"
+                value={marketSettings.rawGoodDemand}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      rawGoodDemand: e.target.value as RawGoodDemandMode
+                    })
+                  )
+                }
+              >
+                {RAW_GOOD_DEMAND_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.rawGoodDemand_${mode}`)}
                   </option>
                 ))}
               </select>
@@ -1560,7 +2192,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="beeswaxPricing"
                 value={marketSettings.beeswaxPricing}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ beeswaxPricing: e.target.value as ByproductPricingMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      beeswaxPricing: e.target.value as ByproductPricingMode
+                    })
+                  )
                 }
               >
                 {BYPRODUCT_PRICING_MODES.map(mode => (
@@ -1581,7 +2217,11 @@ export const SimulationSettingsTab: React.FC = () => {
                 id="waxSurplus"
                 value={marketSettings.waxSurplus}
                 onChange={e =>
-                  setMarketSettingsState(setMarketSettings({ waxSurplus: e.target.value as WaxSurplusMode }))
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      waxSurplus: e.target.value as WaxSurplusMode
+                    })
+                  )
                 }
               >
                 {WAX_SURPLUS_MODES.map(mode => (
@@ -1670,6 +2310,62 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.curryingTallowKgPerHide.step}
                 value={marketSettings.curryingTallowKgPerHide}
                 onChange={v => updateMarketSetting("curryingTallowKgPerHide", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.tallowLiveWeightShareTip")}>
+            <td />
+            <td>{t("simulation.tallowLiveWeightShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tallowLiveWeightShare"
+                min={MARKET_SETTING_LIMITS.tallowLiveWeightShare.min}
+                max={MARKET_SETTING_LIMITS.tallowLiveWeightShare.max}
+                step={MARKET_SETTING_LIMITS.tallowLiveWeightShare.step}
+                value={marketSettings.tallowLiveWeightShare}
+                onChange={v => updateMarketSetting("tallowLiveWeightShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepSalveTallowKgTip")}>
+            <td />
+            <td>{t("simulation.sheepSalveTallowKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepSalveTallowKg"
+                min={MARKET_SETTING_LIMITS.sheepSalveTallowKg.min}
+                max={MARKET_SETTING_LIMITS.sheepSalveTallowKg.max}
+                step={MARKET_SETTING_LIMITS.sheepSalveTallowKg.step}
+                value={marketSettings.sheepSalveTallowKg}
+                onChange={v => updateMarketSetting("sheepSalveTallowKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cartGreaseTallowKgTip")}>
+            <td />
+            <td>{t("simulation.cartGreaseTallowKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cartGreaseTallowKg"
+                min={MARKET_SETTING_LIMITS.cartGreaseTallowKg.min}
+                max={MARKET_SETTING_LIMITS.cartGreaseTallowKg.max}
+                step={MARKET_SETTING_LIMITS.cartGreaseTallowKg.step}
+                value={marketSettings.cartGreaseTallowKg}
+                onChange={v => updateMarketSetting("cartGreaseTallowKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.byproductPriceStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.byproductPriceStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="byproductPriceStockMonths"
+                min={MARKET_SETTING_LIMITS.byproductPriceStockMonths.min}
+                max={MARKET_SETTING_LIMITS.byproductPriceStockMonths.max}
+                step={MARKET_SETTING_LIMITS.byproductPriceStockMonths.step}
+                value={marketSettings.byproductPriceStockMonths}
+                onChange={v => updateMarketSetting("byproductPriceStockMonths", v)}
               />
             </td>
           </tr>
@@ -1793,6 +2489,399 @@ export const SimulationSettingsTab: React.FC = () => {
               </select>
             </td>
           </tr>
+          <tr data-tip={t("simulation.woolExportTip")}>
+            <td />
+            <td>
+              <label htmlFor="woolExport">{t("simulation.woolExport")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="woolExport"
+                value={marketSettings.woolExport}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      woolExport: e.target.value as WoolExportMode
+                    })
+                  )
+                }
+              >
+                {WOOL_EXPORT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.woolExport_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolExportPriceShareTip")}>
+            <td />
+            <td>{t("simulation.woolExportPriceShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolExportPriceShare"
+                min={MARKET_SETTING_LIMITS.woolExportPriceShare.min}
+                max={MARKET_SETTING_LIMITS.woolExportPriceShare.max}
+                step={MARKET_SETTING_LIMITS.woolExportPriceShare.step}
+                value={marketSettings.woolExportPriceShare}
+                onChange={v => updateMarketSetting("woolExportPriceShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolExportDomesticMonthsTip")}>
+            <td />
+            <td>{t("simulation.woolExportDomesticMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolExportDomesticMonths"
+                min={MARKET_SETTING_LIMITS.woolExportDomesticMonths.min}
+                max={MARKET_SETTING_LIMITS.woolExportDomesticMonths.max}
+                step={MARKET_SETTING_LIMITS.woolExportDomesticMonths.step}
+                value={marketSettings.woolExportDomesticMonths}
+                onChange={v => updateMarketSetting("woolExportDomesticMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.domesticTradeTollTip")}>
+            <td />
+            <td>{t("simulation.domesticTradeToll")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="domesticTradeToll"
+                min={MARKET_SETTING_LIMITS.domesticTradeToll.min}
+                max={MARKET_SETTING_LIMITS.domesticTradeToll.max}
+                step={MARKET_SETTING_LIMITS.domesticTradeToll.step}
+                value={marketSettings.domesticTradeToll}
+                onChange={v => updateMarketSetting("domesticTradeToll", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.tradeBuyerCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.tradeBuyerCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tradeBuyerCreditMonths"
+                min={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.tradeBuyerCreditMonths.step}
+                value={marketSettings.tradeBuyerCreditMonths}
+                onChange={v => updateMarketSetting("tradeBuyerCreditMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.craftSaleTollTip")}>
+            <td />
+            <td>{t("simulation.craftSaleToll")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="craftSaleToll"
+                min={MARKET_SETTING_LIMITS.craftSaleToll.min}
+                max={MARKET_SETTING_LIMITS.craftSaleToll.max}
+                step={MARKET_SETTING_LIMITS.craftSaleToll.step}
+                value={marketSettings.craftSaleToll}
+                onChange={v => updateMarketSetting("craftSaleToll", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.marketTollOwnerTip")}>
+            <td />
+            <td>
+              <label htmlFor="marketTollOwner">{t("simulation.marketTollOwner")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="marketTollOwner"
+                value={marketSettings.marketTollOwner}
+                onChange={e =>
+                  setMarketSettingsState(setMarketSettings({ marketTollOwner: e.target.value as MarketTollOwnerMode }))
+                }
+              >
+                {MARKET_TOLL_OWNER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.marketTollOwner_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millMultureShareTip")}>
+            <td />
+            <td>{t("simulation.millMultureShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millMultureShare"
+                min={MARKET_SETTING_LIMITS.millMultureShare.min}
+                max={MARKET_SETTING_LIMITS.millMultureShare.max}
+                step={MARKET_SETTING_LIMITS.millMultureShare.step}
+                value={marketSettings.millMultureShare}
+                onChange={v => updateMarketSetting("millMultureShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.lordPurseMonthlySpendTip")}>
+            <td />
+            <td>{t("simulation.lordPurseMonthlySpend")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="lordPurseMonthlySpend"
+                min={MARKET_SETTING_LIMITS.lordPurseMonthlySpend.min}
+                max={MARKET_SETTING_LIMITS.lordPurseMonthlySpend.max}
+                step={MARKET_SETTING_LIMITS.lordPurseMonthlySpend.step}
+                value={marketSettings.lordPurseMonthlySpend}
+                onChange={v => updateMarketSetting("lordPurseMonthlySpend", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.lordsRentIncomeShareTip")}>
+            <td />
+            <td>{t("simulation.lordsRentIncomeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="lordsRentIncomeShare"
+                min={MARKET_SETTING_LIMITS.lordsRentIncomeShare.min}
+                max={MARKET_SETTING_LIMITS.lordsRentIncomeShare.max}
+                step={MARKET_SETTING_LIMITS.lordsRentIncomeShare.step}
+                value={marketSettings.lordsRentIncomeShare}
+                onChange={v => updateMarketSetting("lordsRentIncomeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harvestTitheTip")}>
+            <td />
+            <td>
+              <label htmlFor="harvestTithe">{t("simulation.harvestTithe")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="harvestTithe"
+                value={marketSettings.harvestTithe}
+                onChange={e =>
+                  setMarketSettingsState(setMarketSettings({ harvestTithe: e.target.value as HarvestTitheMode }))
+                }
+              >
+                {HARVEST_TITHE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.harvestTithe_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harvestTithePaymentTip")}>
+            <td />
+            <td>
+              <label htmlFor="harvestTithePayment">{t("simulation.harvestTithePayment")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="harvestTithePayment"
+                value={marketSettings.harvestTithePayment}
+                disabled={marketSettings.harvestTithe !== "on"}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ harvestTithePayment: e.target.value as HarvestTithePaymentMode })
+                  )
+                }
+              >
+                {HARVEST_TITHE_PAYMENT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.harvestTithePayment_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.localHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.localHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="localHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.localHouseMaxTradeDays.step}
+                value={marketSettings.localHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("localHouseMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.regionalHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.regionalHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="regionalHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.regionalHouseMaxTradeDays.step}
+                value={marketSettings.regionalHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("regionalHouseMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.majorHouseMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.majorHouseMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="majorHouseMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.majorHouseMaxTradeDays.step}
+                value={marketSettings.majorHouseMaxTradeDays}
+                onChange={v => updateMarketSetting("majorHouseMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolClothMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.woolClothMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolClothMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.woolClothMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.woolClothMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.woolClothMaxTradeDays.step}
+                value={marketSettings.woolClothMaxTradeDays}
+                onChange={v => updateMarketSetting("woolClothMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantProductionOrdersTip")}>
+            <td />
+            <td>
+              <label htmlFor="merchantProductionOrders">{t("simulation.merchantProductionOrders")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="merchantProductionOrders"
+                value={marketSettings.merchantProductionOrders}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      merchantProductionOrders: e.target.value as MerchantProductionOrderMode
+                    })
+                  )
+                }
+              >
+                {MERCHANT_PRODUCTION_ORDER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.merchantProductionOrders_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineRoyaltyOwnerTip")}>
+            <td />
+            <td>
+              <label htmlFor="mineRoyaltyOwner">{t("simulation.mineRoyaltyOwner")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="mineRoyaltyOwner"
+                value={marketSettings.mineRoyaltyOwner}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      mineRoyaltyOwner: e.target.value as MineRoyaltyOwnerMode
+                    })
+                  )
+                }
+              >
+                {MINE_ROYALTY_OWNER_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.mineRoyaltyOwner_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderShareTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderShare"
+                min={MARKET_SETTING_LIMITS.merchantOrderShare.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderShare.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderShare.step}
+                value={marketSettings.merchantOrderShare}
+                onChange={v => updateMarketSetting("merchantOrderShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderLaborShareTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderLaborShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderLaborShare"
+                min={MARKET_SETTING_LIMITS.merchantOrderLaborShare.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderLaborShare.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderLaborShare.step}
+                value={marketSettings.merchantOrderLaborShare}
+                onChange={v => updateMarketSetting("merchantOrderLaborShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.merchantOrderMinMarginTip")}>
+            <td />
+            <td>{t("simulation.merchantOrderMinMargin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="merchantOrderMinMargin"
+                min={MARKET_SETTING_LIMITS.merchantOrderMinMargin.min}
+                max={MARKET_SETTING_LIMITS.merchantOrderMinMargin.max}
+                step={MARKET_SETTING_LIMITS.merchantOrderMinMargin.step}
+                value={marketSettings.merchantOrderMinMargin}
+                onChange={v => updateMarketSetting("merchantOrderMinMargin", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warSubsidyUrbanShareTip")}>
+            <td />
+            <td>{t("simulation.warSubsidyUrbanShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warSubsidyUrbanShare"
+                min={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.min}
+                max={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.max}
+                step={MARKET_SETTING_LIMITS.warSubsidyUrbanShare.step}
+                value={marketSettings.warSubsidyUrbanShare}
+                onChange={v => updateMarketSetting("warSubsidyUrbanShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warSubsidyRuralShareTip")}>
+            <td />
+            <td>{t("simulation.warSubsidyRuralShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warSubsidyRuralShare"
+                min={MARKET_SETTING_LIMITS.warSubsidyRuralShare.min}
+                max={MARKET_SETTING_LIMITS.warSubsidyRuralShare.max}
+                step={MARKET_SETTING_LIMITS.warSubsidyRuralShare.step}
+                value={marketSettings.warSubsidyRuralShare}
+                onChange={v => updateMarketSetting("warSubsidyRuralShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townWorkshopProfitShareTip")}>
+            <td />
+            <td>{t("simulation.townWorkshopProfitShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townWorkshopProfitShare"
+                min={MARKET_SETTING_LIMITS.townWorkshopProfitShare.min}
+                max={MARKET_SETTING_LIMITS.townWorkshopProfitShare.max}
+                step={MARKET_SETTING_LIMITS.townWorkshopProfitShare.step}
+                value={marketSettings.townWorkshopProfitShare}
+                onChange={v => updateMarketSetting("townWorkshopProfitShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.fuelChoiceTip")}>
             <td />
             <td>
@@ -1855,6 +2944,612 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cellCheeseSaleTip")}>
+            <td />
+            <td>
+              <label htmlFor="cellCheeseSale">{t("simulation.cellCheeseSale")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="cellCheeseSale"
+                value={marketSettings.cellCheeseSale}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      cellCheeseSale: e.target.value as CellCheeseSaleMode
+                    })
+                  )
+                }
+              >
+                {CELL_CHEESE_SALE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.cellCheeseSale_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralDairyUseTip")}>
+            <td />
+            <td>
+              <label htmlFor="ruralDairyUse">{t("simulation.ruralDairyUse")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="ruralDairyUse"
+                value={marketSettings.ruralDairyUse}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      ruralDairyUse: e.target.value as RuralDairyUseMode
+                    })
+                  )
+                }
+              >
+                {RURAL_DAIRY_USE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.ruralDairyUse_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cheeseMakingDaysPerMilkLotTip")}>
+            <td />
+            <td>{t("simulation.cheeseMakingDaysPerMilkLot")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cheeseMakingDaysPerMilkLot"
+                min={MARKET_SETTING_LIMITS.cheeseMakingDaysPerMilkLot.min}
+                max={MARKET_SETTING_LIMITS.cheeseMakingDaysPerMilkLot.max}
+                step={MARKET_SETTING_LIMITS.cheeseMakingDaysPerMilkLot.step}
+                value={marketSettings.cheeseMakingDaysPerMilkLot}
+                onChange={v => updateMarketSetting("cheeseMakingDaysPerMilkLot", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralCheeseEatShareTip")}>
+            <td />
+            <td>{t("simulation.ruralCheeseEatShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralCheeseEatShare"
+                min={MARKET_SETTING_LIMITS.ruralCheeseEatShare.min}
+                max={MARKET_SETTING_LIMITS.ruralCheeseEatShare.max}
+                step={MARKET_SETTING_LIMITS.ruralCheeseEatShare.step}
+                value={marketSettings.ruralCheeseEatShare}
+                onChange={v => updateMarketSetting("ruralCheeseEatShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.dairyDemandTip")}>
+            <td />
+            <td>
+              <label htmlFor="dairyDemand">{t("simulation.dairyDemand")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="dairyDemand"
+                value={marketSettings.dairyDemand}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      dairyDemand: e.target.value as DairyDemandMode
+                    })
+                  )
+                }
+              >
+                {DAIRY_DEMAND_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.dairyDemand_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cheeseReferencePriceTip")}>
+            <td />
+            <td>
+              <label htmlFor="cheeseReferencePrice">{t("simulation.cheeseReferencePrice")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="cheeseReferencePrice"
+                value={marketSettings.cheeseReferencePrice}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      cheeseReferencePrice: e.target.value as CheeseReferencePriceMode
+                    })
+                  )
+                }
+              >
+                {CHEESE_REFERENCE_PRICE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.cheeseReferencePrice_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.beddingCashReserveTip")}>
+            <td />
+            <td>
+              <label htmlFor="beddingCashReserve">{t("simulation.beddingCashReserve")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="beddingCashReserve"
+                value={marketSettings.beddingCashReserve}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      beddingCashReserve: e.target.value as BeddingCashReserveMode
+                    })
+                  )
+                }
+              >
+                {BEDDING_CASH_RESERVE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.beddingCashReserve_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stateReserveFloorTip")}>
+            <td />
+            <td>
+              <label htmlFor="stateReserveFloor">{t("simulation.stateReserveFloor")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="stateReserveFloor"
+                value={marketSettings.stateReserveFloor}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      stateReserveFloor: e.target.value as StateReserveFloorMode
+                    })
+                  )
+                }
+              >
+                {STATE_RESERVE_FLOOR_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.stateReserveFloor_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stateReserveYearsTip")}>
+            <td />
+            <td>{t("simulation.stateReserveYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="stateReserveYears"
+                min={MARKET_SETTING_LIMITS.stateReserveYears.min}
+                max={MARKET_SETTING_LIMITS.stateReserveYears.max}
+                step={MARKET_SETTING_LIMITS.stateReserveYears.step}
+                value={marketSettings.stateReserveYears}
+                onChange={v => updateMarketSetting("stateReserveYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townGrainDietShareTip")}>
+            <td />
+            <td>{t("simulation.townGrainDietShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townGrainDietShare"
+                min={MARKET_SETTING_LIMITS.townGrainDietShare.min}
+                max={MARKET_SETTING_LIMITS.townGrainDietShare.max}
+                step={MARKET_SETTING_LIMITS.townGrainDietShare.step}
+                value={marketSettings.townGrainDietShare}
+                onChange={v => updateMarketSetting("townGrainDietShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stapleCarryoverMonthsTip")}>
+            <td />
+            <td>{t("simulation.stapleCarryoverMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="stapleCarryoverMonths"
+                min={MARKET_SETTING_LIMITS.stapleCarryoverMonths.min}
+                max={MARKET_SETTING_LIMITS.stapleCarryoverMonths.max}
+                step={MARKET_SETTING_LIMITS.stapleCarryoverMonths.step}
+                value={marketSettings.stapleCarryoverMonths}
+                onChange={v => updateMarketSetting("stapleCarryoverMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralGoodsStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.ruralGoodsStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralGoodsStockMonths"
+                min={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.min}
+                max={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.max}
+                step={MARKET_SETTING_LIMITS.ruralGoodsStockMonths.step}
+                value={marketSettings.ruralGoodsStockMonths}
+                onChange={v => updateMarketSetting("ruralGoodsStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.gardenFibreSquareMetresPerPersonTip")}>
+            <td />
+            <td>{t("simulation.gardenFibreSquareMetresPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="gardenFibreSquareMetresPerPerson"
+                min={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.min}
+                max={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.max}
+                step={MARKET_SETTING_LIMITS.gardenFibreSquareMetresPerPerson.step}
+                value={marketSettings.gardenFibreSquareMetresPerPerson}
+                onChange={v => updateMarketSetting("gardenFibreSquareMetresPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.gardenFibreKgPerSquareMetreTip")}>
+            <td />
+            <td>{t("simulation.gardenFibreKgPerSquareMetre")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="gardenFibreKgPerSquareMetre"
+                min={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.min}
+                max={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.max}
+                step={MARKET_SETTING_LIMITS.gardenFibreKgPerSquareMetre.step}
+                value={marketSettings.gardenFibreKgPerSquareMetre}
+                onChange={v => updateMarketSetting("gardenFibreKgPerSquareMetre", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.clothingWoolKgPerPersonYearTip")}>
+            <td />
+            <td>{t("simulation.clothingWoolKgPerPersonYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="clothingWoolKgPerPersonYear"
+                min={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.min}
+                max={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.max}
+                step={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.step}
+                value={marketSettings.clothingWoolKgPerPersonYear}
+                onChange={v => updateMarketSetting("clothingWoolKgPerPersonYear", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.clothingLinenKgPerPersonYearTip")}>
+            <td />
+            <td>{t("simulation.clothingLinenKgPerPersonYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="clothingLinenKgPerPersonYear"
+                min={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.min}
+                max={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.max}
+                step={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.step}
+                value={marketSettings.clothingLinenKgPerPersonYear}
+                onChange={v => updateMarketSetting("clothingLinenKgPerPersonYear", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.undyedWoolWardrobeShareTip")}>
+            <td />
+            <td>{t("simulation.undyedWoolWardrobeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="undyedWoolWardrobeShare"
+                min={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.min}
+                max={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.max}
+                step={MARKET_SETTING_LIMITS.undyedWoolWardrobeShare.step}
+                value={marketSettings.undyedWoolWardrobeShare}
+                onChange={v => updateMarketSetting("undyedWoolWardrobeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepPerRuralPersonTip")}>
+            <td />
+            <td>{t("simulation.sheepPerRuralPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepPerRuralPerson"
+                min={MARKET_SETTING_LIMITS.sheepPerRuralPerson.min}
+                max={MARKET_SETTING_LIMITS.sheepPerRuralPerson.max}
+                step={MARKET_SETTING_LIMITS.sheepPerRuralPerson.step}
+                value={marketSettings.sheepPerRuralPerson}
+                onChange={v => updateMarketSetting("sheepPerRuralPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepTargetRangeTip")}>
+            <td />
+            <td>
+              <label htmlFor="sheepTargetRange">{t("simulation.sheepTargetRange")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="sheepTargetRange"
+                value={marketSettings.sheepTargetRange}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      sheepTargetRange: e.target.value as SheepTargetRangeMode
+                    })
+                  )
+                }
+              >
+                {SHEEP_TARGET_RANGE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.sheepTargetRange_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woadHectaresPerThousandPeopleTip")}>
+            <td />
+            <td>{t("simulation.woadHectaresPerThousandPeople")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woadHectaresPerThousandPeople"
+                min={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.min}
+                max={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.max}
+                step={MARKET_SETTING_LIMITS.woadHectaresPerThousandPeople.step}
+                value={marketSettings.woadHectaresPerThousandPeople}
+                onChange={v => updateMarketSetting("woadHectaresPerThousandPeople", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.grazingDryMatterIntakeShareTip")}>
+            <td />
+            <td>{t("simulation.grazingDryMatterIntakeShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="grazingDryMatterIntakeShare"
+                min={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.min}
+                max={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.max}
+                step={MARKET_SETTING_LIMITS.grazingDryMatterIntakeShare.step}
+                value={marketSettings.grazingDryMatterIntakeShare}
+                onChange={v => updateMarketSetting("grazingDryMatterIntakeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.sheepLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.sheepLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="sheepLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.sheepLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.sheepLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.sheepLiveWeightKg.step}
+                value={marketSettings.sheepLiveWeightKg}
+                onChange={v => updateMarketSetting("sheepLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.goatLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.goatLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="goatLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.goatLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.goatLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.goatLiveWeightKg.step}
+                value={marketSettings.goatLiveWeightKg}
+                onChange={v => updateMarketSetting("goatLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cattleLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.cattleLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cattleLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.cattleLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.cattleLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.cattleLiveWeightKg.step}
+                value={marketSettings.cattleLiveWeightKg}
+                onChange={v => updateMarketSetting("cattleLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.horseLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.horseLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="horseLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.horseLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.horseLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.horseLiveWeightKg.step}
+                value={marketSettings.horseLiveWeightKg}
+                onChange={v => updateMarketSetting("horseLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.horsePastureFeedShareTip")}>
+            <td />
+            <td>{t("simulation.horsePastureFeedShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="horsePastureFeedShare"
+                min={MARKET_SETTING_LIMITS.horsePastureFeedShare.min}
+                max={MARKET_SETTING_LIMITS.horsePastureFeedShare.max}
+                step={MARKET_SETTING_LIMITS.horsePastureFeedShare.step}
+                value={marketSettings.horsePastureFeedShare}
+                onChange={v => updateMarketSetting("horsePastureFeedShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.camelLiveWeightKgTip")}>
+            <td />
+            <td>{t("simulation.camelLiveWeightKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="camelLiveWeightKg"
+                min={MARKET_SETTING_LIMITS.camelLiveWeightKg.min}
+                max={MARKET_SETTING_LIMITS.camelLiveWeightKg.max}
+                step={MARKET_SETTING_LIMITS.camelLiveWeightKg.step}
+                value={marketSettings.camelLiveWeightKg}
+                onChange={v => updateMarketSetting("camelLiveWeightKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stapleSeasonalRisePerMonthTip")}>
+            <td />
+            <td>{t("simulation.stapleSeasonalRisePerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="stapleSeasonalRisePerMonth"
+                min={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.min}
+                max={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.max}
+                step={MARKET_SETTING_LIMITS.stapleSeasonalRisePerMonth.step}
+                value={marketSettings.stapleSeasonalRisePerMonth}
+                onChange={v => updateMarketSetting("stapleSeasonalRisePerMonth", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.staplePriceCeilingTip")}>
+            <td />
+            <td>{t("simulation.staplePriceCeiling")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="staplePriceCeiling"
+                min={MARKET_SETTING_LIMITS.staplePriceCeiling.min}
+                max={MARKET_SETTING_LIMITS.staplePriceCeiling.max}
+                step={MARKET_SETTING_LIMITS.staplePriceCeiling.step}
+                value={marketSettings.staplePriceCeiling}
+                onChange={v => updateMarketSetting("staplePriceCeiling", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.staplePriceFloorTip")}>
+            <td />
+            <td>{t("simulation.staplePriceFloor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="staplePriceFloor"
+                min={MARKET_SETTING_LIMITS.staplePriceFloor.min}
+                max={MARKET_SETTING_LIMITS.staplePriceFloor.max}
+                step={MARKET_SETTING_LIMITS.staplePriceFloor.step}
+                value={marketSettings.staplePriceFloor}
+                onChange={v => updateMarketSetting("staplePriceFloor", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.stapleSurplusElasticityTip")}>
+            <td />
+            <td>{t("simulation.stapleSurplusElasticity")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="stapleSurplusElasticity"
+                min={MARKET_SETTING_LIMITS.stapleSurplusElasticity.min}
+                max={MARKET_SETTING_LIMITS.stapleSurplusElasticity.max}
+                step={MARKET_SETTING_LIMITS.stapleSurplusElasticity.step}
+                value={marketSettings.stapleSurplusElasticity}
+                onChange={v => updateMarketSetting("stapleSurplusElasticity", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harvestVariabilityTip")}>
+            <td />
+            <td>{t("simulation.harvestVariability")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="harvestVariability"
+                min={MARKET_SETTING_LIMITS.harvestVariability.min}
+                max={MARKET_SETTING_LIMITS.harvestVariability.max}
+                step={MARKET_SETTING_LIMITS.harvestVariability.step}
+                value={marketSettings.harvestVariability}
+                onChange={v => updateMarketSetting("harvestVariability", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.dairyTraditionSourceTip")}>
+            <td />
+            <td>
+              <label htmlFor="dairyTraditionSource">{t("simulation.dairyTraditionSource")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="dairyTraditionSource"
+                value={marketSettings.dairyTraditionSource}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      dairyTraditionSource: e.target.value as DairyTraditionSourceMode
+                    })
+                  )
+                }
+              >
+                {DAIRY_TRADITION_SOURCE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.dairyTraditionSource_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.dairyTraditionHalfLifeYearsTip")}>
+            <td />
+            <td>{t("simulation.dairyTraditionHalfLifeYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="dairyTraditionHalfLifeYears"
+                min={MARKET_SETTING_LIMITS.dairyTraditionHalfLifeYears.min}
+                max={MARKET_SETTING_LIMITS.dairyTraditionHalfLifeYears.max}
+                step={MARKET_SETTING_LIMITS.dairyTraditionHalfLifeYears.step}
+                value={marketSettings.dairyTraditionHalfLifeYears}
+                onChange={v => updateMarketSetting("dairyTraditionHalfLifeYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.animalProteinCapGramsPerDayTip")}>
+            <td />
+            <td>{t("simulation.animalProteinCapGramsPerDay")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="animalProteinCapGramsPerDay"
+                min={MARKET_SETTING_LIMITS.animalProteinCapGramsPerDay.min}
+                max={MARKET_SETTING_LIMITS.animalProteinCapGramsPerDay.max}
+                step={MARKET_SETTING_LIMITS.animalProteinCapGramsPerDay.step}
+                value={marketSettings.animalProteinCapGramsPerDay}
+                onChange={v => updateMarketSetting("animalProteinCapGramsPerDay", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cheeseStorageLossPerMonthTip")}>
+            <td />
+            <td>{t("simulation.cheeseStorageLossPerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cheeseStorageLossPerMonth"
+                min={MARKET_SETTING_LIMITS.cheeseStorageLossPerMonth.min}
+                max={MARKET_SETTING_LIMITS.cheeseStorageLossPerMonth.max}
+                step={MARKET_SETTING_LIMITS.cheeseStorageLossPerMonth.step}
+                value={marketSettings.cheeseStorageLossPerMonth}
+                onChange={v => updateMarketSetting("cheeseStorageLossPerMonth", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.cheesePriceElasticityTip")}>
+            <td />
+            <td>{t("simulation.cheesePriceElasticity")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="cheesePriceElasticity"
+                min={MARKET_SETTING_LIMITS.cheesePriceElasticity.min}
+                max={MARKET_SETTING_LIMITS.cheesePriceElasticity.max}
+                step={MARKET_SETTING_LIMITS.cheesePriceElasticity.step}
+                value={marketSettings.cheesePriceElasticity}
+                onChange={v => updateMarketSetting("cheesePriceElasticity", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.guildSurplusUseTip")}>
@@ -1974,6 +3669,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.ruralChandlersPerThousand.step}
                 value={marketSettings.ruralChandlersPerThousand}
                 onChange={v => updateMarketSetting("ruralChandlersPerThousand", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.wageSubsistenceMultipleTip")}>
+            <td />
+            <td>{t("simulation.wageSubsistenceMultiple")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="wageSubsistenceMultiple"
+                min={MARKET_SETTING_LIMITS.wageSubsistenceMultiple.min}
+                max={MARKET_SETTING_LIMITS.wageSubsistenceMultiple.max}
+                step={MARKET_SETTING_LIMITS.wageSubsistenceMultiple.step}
+                value={marketSettings.wageSubsistenceMultiple}
+                onChange={v => updateMarketSetting("wageSubsistenceMultiple", v)}
               />
             </td>
           </tr>

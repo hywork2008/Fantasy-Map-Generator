@@ -45,7 +45,7 @@ import {
   ConstructionOperations,
   getConstructionProductivityMultiplier
 } from "./constructionEmployment";
-import { drawCraftCredit, recordCraftSpend } from "./craftCredit";
+import { drawCraftCredit, recordCraftIncome, recordCraftSpend } from "./craftCredit";
 import {
   calibratedReserveFactor,
   domainShare,
@@ -74,6 +74,7 @@ import {
   refreshAleHouseholdDemand,
   settleFoodProcessingHouseholds
 } from "./foodProcessingLedger";
+
 import {
   getMarketBuyerFactor,
   getRuralChandlerPeople,
@@ -100,9 +101,13 @@ import {
 } from "./guildKnowledgeTypes";
 import { GUILD_PROFIT_SHARE, GuildTreasury } from "./guildTreasury";
 import { debitRuralHouseholdWealth, openRuralTownBudget, recordRuralTownGoodsPaid } from "./householdWealth";
+import { settleIronwareBuyers } from "./ironwareBuyers";
+import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
 import { livestockFeedMonth, withLivestockFeedPeriod } from "./livestockFeedState";
+import { spendLordPurses } from "./lordHouseholds";
+import { settleLordsDues } from "./lordsDues";
 import { isLuxuryValueDemandEnabled, luxuryTierWeights } from "./luxuryDemand";
 import { type LuxuryTier, luxuryTierOf } from "./luxuryTiers";
 import { beginFlowCycleCapture, recordFlowCycleEnd } from "./marketFlowDiagnostics";
@@ -188,7 +193,8 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   settleTextileHouseholdDemand,
-  withTextileDemandCycleCache
+  withTextileDemandCycleCache,
+  withTextileOrdersCache
 } from "./textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "./textileRecipeContracts";
 import { buyTownLuxuries } from "./townLuxuryPurchases";
@@ -379,6 +385,14 @@ export class ProductionModule {
     return this.worldContext.pack.states?.[stateId]?.salesTax ?? 0;
   }
 
+  /**
+   * What a town workshop pays when it sells to its own market: a market toll in place of the
+   * State sales tax, never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
+   */
+  private getCraftSaleToll(burg: { state?: number }): number {
+    return Math.min(getMarketSettings().craftSaleToll, this.getSalesTax(burg));
+  }
+
   produce(feedPeriod?: number): void {
     withLivestockFeedPeriod(feedPeriod, () => withTextileDemandCycleCache(() => this.produceCycle()));
   }
@@ -523,6 +537,10 @@ export class ProductionModule {
     // Flour has to exist before the burg loop bakes Bread. The draw is the tradeable
     // surplus only, so this month's household grain reserve is still in the ledger.
     measureTickStep("production:milling", () => settleMilling());
+    // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
+    // Rent and tithe reach the lords and the church before the lords' households spend (lords-share.md §2.2).
+    measureTickStep("production:lordsDues", () => settleLordsDues());
+    measureTickStep("production:lordHouseholds", () => spendLordPurses());
 
     return {
       index,
@@ -613,6 +631,7 @@ export class ProductionModule {
 
     const phaseRevenue = this.sellInventoryToMarket(state, cycle.saleBudgetByBurg);
     burg.treasury = rn((burg.treasury || 0) + phaseRevenue, 2);
+    recordCraftIncome(burg.i, phaseRevenue);
     burg.product = rn(Math.max(0, phaseRevenue - state.ingredientCosts), 2);
     // Gives a treasury=0 Burg with no local resource a recovery chance even without new product
     // this cycle, drawing only from its own domain guilds' accumulated capital (docs/plan/
@@ -621,7 +640,7 @@ export class ProductionModule {
     // The fraternities spend what they hold beyond their working capital in the town (docs/plan/guild-spending.md).
     GuildTreasury.spendGuildSurplus(burg);
     // The guild master lives on their own workshop's earnings (docs/plan/guild-master-workshop.md).
-    GuildTreasury.settleWorkshopEarnings(burg);
+    recordCraftIncome(burg.i, -GuildTreasury.settleWorkshopEarnings(burg));
 
     setBurgProductionRecords(burg, state.records);
   }
@@ -725,6 +744,10 @@ export class ProductionModule {
         )
       );
       settleFoodProcessingHouseholds();
+      // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
+      settleIronwareHouseholds();
+      // The town and the state buy the nails and horseshoes their works wear out (docs/plan/iron-uses-1300.md §7.5).
+      settleIronwareBuyers();
       this.recordCarcassAndBreadWork(cycle, slaughter);
 
       // A0: record market×good demand / production estimate / trade / end stock for the year rollup.
@@ -1077,7 +1100,12 @@ export class ProductionModule {
         }
         lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
       }
+      // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
+      // (docs/plan/merchant-production-orders.md §2.3).
+      const merchantOrder =
+        marketLaborPeople > 0 ? ((market?.merchantOrderLots?.[good.i] ?? 0) * laborPeopleBurg) / marketLaborPeople : 0;
       const ordered =
+        merchantOrder +
         (transportMaterialDemand.get(good.i) ?? 0) +
         (row.provenances.includes("militaryLedger") ? militaryOrder(good.i) : 0) +
         (row.provenances.includes("strategicOrder") ? procurementOrder(good.i) : 0);
@@ -1191,6 +1219,8 @@ export class ProductionModule {
     // case of fresh cargo already in a Burg's market, but is intentionally capped: food safety is a
     // bounded reserve target, not permission to move the entire urban workforce away from valuable
     // construction, military, or luxury work. Cell-local fresh harvests use cellFoodRescue instead.
+    rankingPhase = "priority";
+    rankingPhaseStartStep = step;
     if (index.priorityGoods.length) {
       state.activeGoalGoodId = null;
       const priorityWorkCap = state.workforce * CELL_FOOD_PRESERVATION_LABOR_SHARE;
@@ -1246,6 +1276,8 @@ export class ProductionModule {
     // own monthly need, each craft up to LOCAL_STAGE_CRAFT_CAP times its urban-table headcount.
     // Ranked by profit alone, a town's shoemakers and coopers lost every step to whatever paid best
     // (§2.2). A good whose materials or margin fail is left, its reason in the planning diagnostics.
+    rankingPhase = "local";
+    rankingPhaseStartStep = step;
     if (applyCalibration) {
       let expectedArgs: ReturnType<typeof this.getExpectedWorkerArgs> | null = null;
       const craftLaborLeft = new Map<OccupationalPool, number>();
@@ -1352,6 +1384,8 @@ export class ProductionModule {
     // across 3 simulated months. getStrategicDemandMultiplier()'s own boost caps at 4.5x, which
     // cannot close an 18x margin gap either — the fix has to stop pitting these goods against each
     // other for the same production slot, not just nudge the ranking further.
+    rankingPhase = "strategic";
+    rankingPhaseStartStep = step;
     if (state.strategicDemandByGood.size) {
       const strategicGoods = index.productiveGoods.filter(good => state.strategicDemandByGood.has(good.i));
       const totalStrategicWeight = strategicGoods.reduce((total, good) => {
@@ -1433,6 +1467,8 @@ export class ProductionModule {
     // Phase 2: the normal profit-ranked loop over every productive Good, for whatever labour
     // phases 1/1b didn't use. Fresh sticky/active-goal state so the earlier phases' picks don't
     // bias phase 2's full-candidate ranking.
+    rankingPhase = "profit";
+    rankingPhaseStartStep = step;
     state.activeGoalGoodId = null;
     // Full good-ranking is O(productiveGoods); re-rank every few worker-units instead of
     // every unit. Output stays close when a burg's best craft is stable across a stretch.
@@ -1953,7 +1989,7 @@ export class ProductionModule {
 
   private sellInventoryToMarket(state: BurgProductionState, saleBudgetByBurg: ReadonlyMap<number, number>): number {
     let phaseRevenue = 0;
-    const taxRate = this.getSalesTax(state.burg);
+    const taxRate = this.getCraftSaleToll(state.burg);
     let remainingBudget = saleBudgetByBurg.get(state.burg.i!) ?? 0;
     // What the market's cash cannot buy it holds on consignment instead of the town losing it
     // (docs/plan/market-goods-settlement.md §2.2).
@@ -2366,7 +2402,7 @@ export class ProductionModule {
         ? 1
         : modifier * (smithingProgram?.outputMultiplier ?? 1));
     const ingredientCost = marketCostTotal / actualUnits;
-    const salesTaxRate = this.getSalesTax(state.burg);
+    const salesTaxRate = this.getCraftSaleToll(state.burg);
     const postTaxSellValue = sellValue * (1 - salesTaxRate);
     if (!hasViableFoodProcessingMargin(recipe.good.name, sellValue, ingredientCost, salesTaxRate)) {
       constraints?.add("profitability");
@@ -2581,6 +2617,7 @@ export class ProductionModule {
     return bestPlan;
   }
 
+  /** Plans one decision; the market does not change while it is planned, so its textile orders are reckoned once. */
   private makeProductionDecision(
     index: ProductionIndex,
     state: BurgProductionState,
@@ -2591,12 +2628,39 @@ export class ProductionModule {
     fraction: number,
     candidateGoods: Good[] = index.productiveGoods
   ): ProductionDecision | null {
+    return withTextileOrdersCache(() =>
+      this.planProductionDecision(
+        index,
+        state,
+        demandTargets,
+        demandCoverage,
+        activeGoalGoodId,
+        workersLeft,
+        fraction,
+        candidateGoods
+      )
+    );
+  }
+
+  private planProductionDecision(
+    index: ProductionIndex,
+    state: BurgProductionState,
+    demandTargets: number[],
+    demandCoverage: number[],
+    activeGoalGoodId: number | null,
+    workersLeft: number,
+    fraction: number,
+    candidateGoods: Good[]
+  ): ProductionDecision | null {
     // Candidate list is only attached to production records when debug.production is on.
     const collectCandidates = Boolean(DEBUG.production);
     const candidates: ProductionCandidate[] = [];
     const demandFocus = this.getDemandFocus(demandTargets, demandCoverage);
     const luxuryWeights = isLuxuryValueDemandEnabled() ? luxuryTierWeights(state.burg) : null;
 
+    // A merchant's order is made beyond the market's own demand (merchant-production-orders.md §2.3).
+    const merchantOrderLots = (good: Good) =>
+      state.market.merchantOrderLots?.[good.i] ? (state.orderedCalibratedLots.get(good.i) ?? 0) : 0;
     const planGoal = (
       good: Good,
       effect: DemandEffect,
@@ -2614,11 +2678,15 @@ export class ProductionModule {
         if (HOUSEHOLD_GARMENT_NAMES.has(good.name))
           units = Math.min(
             units,
-            getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory))
+            getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory)) +
+              merchantOrderLots(good)
           );
       }
       if (good.name === "Wool Blankets")
-        units = Math.min(units, getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0));
+        units = Math.min(
+          units,
+          getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0) + merchantOrderLots(good)
+        );
       if (units <= 0 && (HOUSEHOLD_GARMENT_NAMES.has(good.name) || good.name === "Wool Blankets")) {
         const blankets = good.name === "Wool Blankets";
         const demand = blankets
@@ -2641,6 +2709,7 @@ export class ProductionModule {
     let chosenGoal: GoalActionPlan | null = null;
     let activeGoal: GoalActionPlan | null = null;
     const feasibleGoodIds: number[] = [];
+    const observed: RankedGoal[] | null = rankingObserver ? [] : null;
     for (const good of candidateGoods) {
       if (!isGoodManufacturableInState(good, state.burg.state || 0)) {
         recordProductionDiagnostic(state.productionDiagnostics, "planning", good.i, ["technology"]);
@@ -2669,6 +2738,7 @@ export class ProductionModule {
         continue;
       }
       feasibleGoodIds.push(good.i);
+      observed?.push(rankedGoal(good.i, goalPlan));
       if (collectCandidates) candidates.push(goalPlan.candidate);
       if (good.i === activeGoalGoodId) activeGoal = goalPlan;
       if (!chosenGoal || goalPlan.normalizedGain > chosenGoal.normalizedGain + 0.001) chosenGoal = goalPlan;
@@ -2695,6 +2765,15 @@ export class ProductionModule {
     }
 
     if (activeGoal && chosenGoal && activeGoal.normalizedGain >= chosenGoal.normalizedGain) chosenGoal = activeGoal;
+    if (observed && rankingObserver)
+      rankingObserver({
+        burgId: state.burg.i ?? 0,
+        phase: rankingPhase,
+        phaseStartStep: rankingPhaseStartStep,
+        workersLeft,
+        goals: observed,
+        chosen: chosenGoal?.goalGoodId ?? null
+      });
     for (const goodId of feasibleGoodIds)
       recordProductionDiagnostic(
         state.productionDiagnostics,
@@ -2932,5 +3011,45 @@ type GoalActionPlan = {
   action: PlannedAction;
   candidate: ProductionCandidate;
 };
+
+/** One feasible goal of a ranking step, as the ranking saw it (measurement only). */
+export interface RankedGoal {
+  goodId: number;
+  /** Projected gain of the step less its market cost. */
+  projectedGain: number;
+  /** The ranking key: gain per output lot for physical textiles, per worker point otherwise. */
+  normalizedGain: number;
+  workersNeeded: number;
+  marketCost: number;
+}
+export type ProductionRankingObserver = (step: {
+  burgId: number;
+  phase: RankingPhase;
+  /** The Burg's steps already spent when this phase began. */
+  phaseStartStep: number;
+  workersLeft: number;
+  goals: RankedGoal[];
+  chosen: number | null;
+}) => void;
+let rankingObserver: ProductionRankingObserver | null = null;
+/** The worker-loop phase now ranking, for the observer only. */
+let rankingPhase: RankingPhase = "profit";
+let rankingPhaseStartStep = 0;
+export type RankingPhase = "priority" | "local" | "strategic" | "profit";
+
+/** Read-only measurement seam for audits; never set by the simulation itself. */
+export function setProductionRankingObserver(observer: ProductionRankingObserver | null): void {
+  rankingObserver = observer;
+}
+
+function rankedGoal(goodId: number, plan: GoalActionPlan): RankedGoal {
+  return {
+    goodId,
+    projectedGain: rn(plan.projectedGain, 4),
+    normalizedGain: rn(plan.normalizedGain, 4),
+    workersNeeded: rn(plan.workersNeeded, 4),
+    marketCost: rn(plan.marketCost, 4)
+  };
+}
 
 export const Production = new ProductionModule();

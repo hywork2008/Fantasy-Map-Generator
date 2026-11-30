@@ -146,7 +146,11 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
   const target = into.marketTreasury;
   target.balance = rn(target.balance + from.balance, 2);
   target.ruralGrainPayable = rn(target.ruralGrainPayable + from.ruralGrainPayable, 2);
+  if (from.titheGrainPayable)
+    target.titheGrainPayable = rn((target.titheGrainPayable ?? 0) + from.titheGrainPayable, 2);
   if (from.ruralHayPayable) target.ruralHayPayable = rn((target.ruralHayPayable ?? 0) + from.ruralHayPayable, 2);
+  if (from.ruralGoodsPayable)
+    target.ruralGoodsPayable = rn((target.ruralGoodsPayable ?? 0) + from.ruralGoodsPayable, 2);
   if (from.ruralHayConsignedLots)
     target.ruralHayConsignedLots = (target.ruralHayConsignedLots ?? 0) + from.ruralHayConsignedLots;
   // The absorbing market holds the dissolved one's consigned town goods and owes what it owed.
@@ -212,6 +216,8 @@ const STOCK_FIELDS = [
  */
 export function absorbMarketHoldings(from: Market, into: Market): void {
   if (from.marketTreasury) mergeTreasury(from.marketTreasury, into);
+  if (from.gardenFlaxStock) into.gardenFlaxStock = (into.gardenFlaxStock ?? 0) + from.gardenFlaxStock;
+  if (from.homeWoolStock) into.homeWoolStock = (into.homeWoolStock ?? 0) + from.homeWoolStock;
   // What `into` and `from` owed each other is now owed to itself.
   delete into.marketTreasury?.tradePayables?.[String(from.i)];
   delete into.marketTreasury?.tradePayables?.[String(into.i)];

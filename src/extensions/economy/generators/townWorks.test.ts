@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getGrainRation } from "../../../generators/grainRation";
 import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getTownNeedLots } from "./foodConstants";
 import { payTownWorks, TOWN_WORKS_RESERVE_MONTHS, TOWN_WORKS_TARGET_MONTHS } from "./townWorks";
 
 describe("payTownWorks (docs/plan/farm-labour-calibration.md §12)", () => {
   // One population point at populationRate 1 and urbanization 1, grain price 1.
-  const monthlyFoodBill = GROSS_FOOD_NEED / 12;
+  const monthlyFoodBill = getTownNeedLots(getGrainRation()) / 12;
 
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);

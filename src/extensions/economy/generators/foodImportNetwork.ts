@@ -1,3 +1,4 @@
+import { getGrainRation } from "../../../generators/grainRation";
 import {
   buildLandRouteGraph,
   buildSeaRouteGraph,
@@ -8,16 +9,21 @@ import {
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { drawFoodForExport, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
-import { FOOD_SPOILAGE_HALF_LIFE_DAYS, GROSS_FOOD_NEED } from "./foodConstants";
+import {
+  drawFoodForExport,
+  foodDeliveredShare,
+  receiveFoodImport,
+  recordGranaryShipmentArrival,
+  syncStapleFoodMarketStock
+} from "./foodCoLoad";
+import { getTownGrainLots } from "./foodConstants";
+import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { applyHeatingCapacityBonus } from "./heating";
 import { customerBuyPrice } from "./marketPricing";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getTransportableStapleCropUnits } from "./stapleCropInventory";
 import { calculateRouteDurationFromDistances } from "./tradeRouteDuration";
 import { TradeSecurity } from "./tradeSecurity";
-
-export { FOOD_SPOILAGE_HALF_LIFE_DAYS } from "./foodConstants";
 
 const QUARTERS_PER_YEAR = 4;
 
@@ -158,7 +164,7 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
       attempt.goodId = exportedCrop;
 
       const securityRisk = getSecurityRisk(importer, route.travelDays);
-      const spoilageDecay = Math.exp(-route.travelDays / FOOD_SPOILAGE_HALF_LIFE_DAYS);
+      const spoilageDecay = foodDeliveredShare(route.travelDays);
       const deliveredShare = spoilageDecay * (1 - securityRisk);
       if (deliveredShare <= 0) continue;
 
@@ -184,6 +190,16 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
       const delivered = Math.min(remainingNeed, volume * deliveredShare);
       attempt.loaded = volume;
       attempt.delivered = delivered;
+      if (volume > 0) {
+        recordAnnualGranaryFlow(
+          supplier,
+          granaryGoodId(supplierLedger, exportedCrop),
+          "sink",
+          "exportDeparture",
+          volume
+        );
+        recordGranaryShipmentArrival(importer, exportedCrop, volume, Math.max(0, delivered));
+      }
       const loadLimit = Math.min(wanted, affordable, availableCrop ?? Infinity);
       attempt.outcome =
         affordable <= 0
@@ -256,7 +272,7 @@ function getMaxDrawUnitCost(ledger: FoodLedger, goodId: number): number {
 }
 
 /** Chooses the largest actual staple-crop lot available for export. */
-function getExportCropGoodId(market: Market): number | null {
+export function getExportCropGoodId(market: Market): number | null {
   const candidates = getGoods()
     .filter(good => good.tags.includes("stapleCrop"))
     .map(good => ({
@@ -344,7 +360,7 @@ function createFoodRouteResolver(
   };
 }
 
-function getSecurityRisk(importer: Market, travelDays: number): number {
+export function getSecurityRisk(importer: Market, travelDays: number): number {
   const warIntensity = getBurgMarketLedger(importer.centerBurgId)?.warIntensity ?? 0;
   const perDayRisk = TradeSecurity.getBanditRiskPerDay(importer.centerBurgId, warIntensity);
   return Math.max(0, Math.min(1, 1 - Math.exp(-Math.max(0, perDayRisk) * travelDays)));
@@ -355,9 +371,9 @@ function applyImportCapacity(market: Market, satisfiedImport: number, worldConte
   if (!ledger || satisfiedImport <= 0) return;
 
   // Food ledgers operate in actual people per quarter, while burg capacity is an annual
-  // population-point limit. Annualize the delivered staple ration before converting units.
+  // population-point limit. Annualize the delivered staple ration (bread and ale) before converting units.
   const peoplePerPoint = Math.max(1, (worldContext.populationRate ?? 1) * (worldContext.urbanization ?? 1));
-  const capacityBonus = (satisfiedImport * QUARTERS_PER_YEAR) / GROSS_FOOD_NEED / peoplePerPoint;
+  const capacityBonus = (satisfiedImport * QUARTERS_PER_YEAR) / getTownGrainLots(getGrainRation()) / peoplePerPoint;
   ledger.importCapacityBonus = rn(capacityBonus, 3);
 
   const marketBurgs = worldContext.pack.burgs.filter(

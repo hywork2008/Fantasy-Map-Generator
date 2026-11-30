@@ -4,7 +4,9 @@ import { getRaisinStorageLoss } from "../../../simulation/raisinStorageSettings"
 import { getTreelessTownAleWoodland } from "../../../simulation/townAleSettings";
 import { getTownMeadLiters } from "../../../simulation/townMeadSettings";
 import { getSeasonalTemperatureOffset } from "../../../utils/seasonUtils";
+import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { registerContextFallbackReset } from "../context/economyApi";
 import {
   getGoods,
   getMarkets,
@@ -13,6 +15,7 @@ import {
   getWorldContext,
   recordCumulativeCellFoodProcessing
 } from "../economyContext";
+import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import {
   getAleDemandMultiplier,
   getAleSanitationFallbackRisk,
@@ -21,9 +24,10 @@ import {
 } from "./aleDemand";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
 import { releaseConsignedUnpaid } from "./craftConsignment";
+import { getMarketPriceLevel } from "./currencySufficiency";
+import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
 import {
   ALE_TARGETS,
-  DAIRY_TARGETS,
   GRAPE_TARGETS,
   isOrchardDrink,
   isReturnedCaskDrink,
@@ -66,6 +70,7 @@ import {
   returnDrunkContainers,
   rollContainerFillRate
 } from "./returnableContainers";
+import { getSubsistenceWage } from "./subsistenceWage";
 import { getMonthlyTownSoapDemand, isTownSoapGood, SOFT_SOAP, WHITE_SOAP } from "./townSoap";
 
 const TRACKED_GOODS = new Set([
@@ -95,6 +100,8 @@ export type AleDemandSnapshot = {
 };
 
 const aleDemandByMarket = new Map<number, AleDemandSnapshot>();
+// A world's ale demand must not reach the next world loaded in the same process.
+registerContextFallbackReset(() => aleDemandByMarket.clear());
 
 /** Cheese can hold for a year, unlike the same-month Milk/Grapes retail pools. */
 export const CHEESE_RESERVE_MONTHS = 12;
@@ -408,16 +415,8 @@ function getRaisinSeasonWeight(market: Market): number {
   return isRaisinSeasonMonth(getSimulationMonth(), latitude) ? winter : 2 - winter;
 }
 
-/**
- * Stored raisins lose a share each month, more in warm damp months; stock above a year of the towns'
- * raisins is old fruit past the next vintage and spoils (docs/plan/raisin-trade.md §3.2).
- */
-function spoilStoredRaisins(market: Market): void {
-  const good = getGoods().find(candidate => candidate.name === "Raisins");
-  const ledger = getGoodLedger(market, "Raisins");
-  if (!good || !ledger) return;
-  const stock = Math.max(0, market.goods[good.i]?.stock ?? 0);
-  if (stock <= 0) return;
+/** This month's store climate factor for a market (getStorageClimateLossMultiplier). */
+function getMarketStoreClimateFactor(market: Market): number {
   const climate = getMarketClimate(market);
   const world = getWorldContext();
   const temperature = climate
@@ -435,10 +434,38 @@ function spoilStoredRaisins(market: Market): void {
         world.options?.axialTilt
       )
     : Number.NaN;
-  const rate = Math.min(
-    1,
-    getRaisinStorageLoss() * getStorageClimateLossMultiplier(temperature, climate?.precipitation ?? Number.NaN)
-  );
+  return getStorageClimateLossMultiplier(temperature, climate?.precipitation ?? Number.NaN);
+}
+
+/**
+ * Stored cheese loses a share each month to drying, mites, mould and rats, more in warm damp
+ * months (docs/plan/dairy-demand.md §3.5). A hard cheese keeps past a year, so there is no age cap.
+ */
+function spoilStoredCheese(market: Market): void {
+  const good = getGoods().find(candidate => candidate.name === "Cheese");
+  const ledger = getGoodLedger(market, "Cheese");
+  if (!good || !ledger) return;
+  const stock = Math.max(0, market.goods[good.i]?.stock ?? 0);
+  if (stock <= 0) return;
+  const rate = Math.min(1, getMarketSettings().cheeseStorageLossPerMonth * getMarketStoreClimateFactor(market));
+  const lost = stock * rate;
+  if (!(lost > 0)) return;
+  market.goods[good.i].stock = stock - lost;
+  ledger.spoilage += lost;
+  recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: lost, marketId: market.i });
+}
+
+/**
+ * Stored raisins lose a share each month, more in warm damp months; stock above a year of the towns'
+ * raisins is old fruit past the next vintage and spoils (docs/plan/raisin-trade.md §3.2).
+ */
+function spoilStoredRaisins(market: Market): void {
+  const good = getGoods().find(candidate => candidate.name === "Raisins");
+  const ledger = getGoodLedger(market, "Raisins");
+  if (!good || !ledger) return;
+  const stock = Math.max(0, market.goods[good.i]?.stock ?? 0);
+  if (stock <= 0) return;
+  const rate = Math.min(1, getRaisinStorageLoss() * getMarketStoreClimateFactor(market));
   const kept = stock * (1 - rate);
   const cap = getMeanMonthlyRaisinDemand(market) * GRAPE_TARGETS.raisinsReserveMonths;
   const lost = stock - Math.min(kept, cap);
@@ -446,6 +473,46 @@ function spoilStoredRaisins(market: Market): void {
   market.goods[good.i].stock = stock - lost;
   ledger.spoilage += lost;
   recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: lost, marketId: market.i });
+}
+
+const CHEESE_SALT_BAGS_PER_LOT = 0.25;
+/** A labor point is 1,000 person-months (`laborPointsForLots`). */
+const PERSON_MONTHS_PER_LABOR_POINT = 1_000;
+
+/**
+ * What a cheese lot costs to make in this market: its milk at the local price, the salt, and the
+ * cheese-makers' wages (docs/plan/dairy-demand.md §3.2). Falls back to the good's value.
+ */
+export function getCheeseReferencePrice(market: Market, cheeseValue: number): number {
+  if (getMarketSettings().cheeseReferencePrice !== "productionCost") return cheeseValue;
+  const goods = getGoods();
+  const priceOf = (name: string): number => {
+    const good = goods.find(candidate => candidate.name === name);
+    if (!good) return 0;
+    const price = market.goods[good.i]?.price;
+    return typeof price === "number" && price > 0 ? price : good.value;
+  };
+  // Milk is not carted to town, so its market price only shows the towns' unmet fresh-milk wish
+  // and sits at the ceiling. The dairy values it at the good's value in this market's money.
+  const milk = goods.find(candidate => candidate.name === "Milk");
+  const milkFarmValue = milk ? milk.value * getMarketPriceLevel(market) : 0;
+  const workDays = getMarketSettings().cheeseMakingDaysPerMilkLot * MILK_LOTS_PER_CHEESE_LOT;
+  const wages =
+    (workDays / WORKABLE_DAYS_PER_ADULT_PER_MONTH) * (getSubsistenceWage(market) / PERSON_MONTHS_PER_LABOR_POINT);
+  const cost = milkFarmValue * MILK_LOTS_PER_CHEESE_LOT + priceOf("Salt") * CHEESE_SALT_BAGS_PER_LOT + wages;
+  return cost > 0 ? cost : cheeseValue;
+}
+
+/** Milk and cheese a person wants in this market (docs/plan/dairy-demand.md). */
+export function getMarketDairyDemandPerHead(market: Market, people = getMarketPeople(market)): DairyDemandPerHead {
+  const cheese = getGoods().find(candidate => candidate.name === "Cheese");
+  return getDairyDemandPerHead(
+    market,
+    people,
+    getWorldContext().pack.cells?.i ?? [],
+    cheese ? market.goods[cheese.i]?.price : undefined,
+    cheese ? getCheeseReferencePrice(market, cheese.value) : 0
+  );
 }
 
 export function getMonthlyHouseholdDemand(market: Market, goodName: string): number {
@@ -465,9 +532,9 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
         LITERS_PER_ORCHARD_DRINK_LOT
       );
     case "Milk":
-      return (people * DAIRY_TARGETS.freshMilkLitersPerPersonYear) / 12 / LITERS_PER_MILK_LOT;
+      return (people * getMarketDairyDemandPerHead(market, people).milkLiters) / 12 / LITERS_PER_MILK_LOT;
     case "Cheese":
-      return (people * DAIRY_TARGETS.cheeseKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_CHEESE_LOT;
+      return (people * getMarketDairyDemandPerHead(market, people).cheeseKilograms) / 12 / KILOGRAMS_PER_CHEESE_LOT;
     case "Grapes": {
       // Fresh grapes do not travel or keep: the wine country's towns eat theirs in the vintage, and
       // the country people theirs in the vineyard cells (docs/plan/grape-season-and-wine-country.md).
@@ -675,25 +742,32 @@ export function getFoodProcessingProductionHeadroom(
  * its purse it spends in town each month. Bread comes first; these never eat into it
  * (docs/plan/market-goods-settlement.md §2.1).
  */
-type HouseholdGoodsPurses = {
+export type HouseholdGoodsPurses = {
   towns: { id: number; people: number; spendable: number }[];
   rural: number;
   ruralPeople: number;
 };
 
-function getHouseholdGoodsPurses(market: Market): HouseholdGoodsPurses {
+/**
+ * `known` passes the market's towns and farm people when the caller has counted them for all the markets at
+ * once (ironwareHouseholds.ts), instead of walking every town and cell for each market.
+ */
+export function getHouseholdGoodsPurses(
+  market: Market,
+  known?: { towns: readonly Burg[]; ruralPeople: number }
+): HouseholdGoodsPurses {
   const world = getWorldContext();
-  const towns = world.pack.burgs
-    .filter(burg => burg.i && !burg.removed && burg.market === market.i)
-    .map(burg => ({
-      id: burg.i!,
-      people: getBurgPeople(burg.population),
-      spendable: getUrbanHouseholdSpendable(burg)
-    }));
+  const towns = (
+    known?.towns ?? world.pack.burgs.filter(burg => burg.i && !burg.removed && burg.market === market.i)
+  ).map(burg => ({
+    id: burg.i!,
+    people: getBurgPeople(burg.population),
+    spendable: getUrbanHouseholdSpendable(burg)
+  }));
   return {
     towns,
     rural: openRuralTownBudget(market),
-    ruralPeople: getMarketRuralPopulation(world, market.i)
+    ruralPeople: known ? known.ruralPeople : getMarketRuralPopulation(world, market.i)
   };
 }
 
@@ -703,7 +777,7 @@ function getHouseholdGoodsPurses(market: Market): HouseholdGoodsPurses {
  * its purse for these goods holds. The cash goes into the market treasury; returns the units they
  * paid for.
  */
-function payForHouseholdGoods(
+export function payForHouseholdGoods(
   market: Market,
   purses: HouseholdGoodsPurses,
   units: number,
@@ -854,6 +928,7 @@ export function settleFoodProcessingHouseholds(): void {
     }
 
     spoilStoredRaisins(market);
+    spoilStoredCheese(market);
 
     // Raw fish/meat/shellfish shares the no-cold-chain lifecycle even though these goods do not
     // have the specialised Milk/Grapes household ledger. Preserve this tag-driven path so future
@@ -866,6 +941,7 @@ export function settleFoodProcessingHouseholds(): void {
       recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: remaining, marketId: market.i });
     }
 
+    updateDairyTradition(market, getMarketPeople(market), getWorldContext().pack.cells?.i ?? []);
     // This field coordinates the source-cell phase with this cycle's Market demand draw. The
     // cumulative householdConsumption field is intentionally retained for diagnostics, but must
     // never suppress household demand in later cycles.

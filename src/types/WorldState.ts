@@ -214,6 +214,8 @@ export interface WorldOptions {
    * constants are multiplied by base × populationRate / 1000. Missing on legacy maps = scale 1.
    */
   moneyScaleBase?: number;
+  /** Multiple of the start money applied at generation (docs/plan/start-money-scale.md). Missing = 1. */
+  startMoneyScale?: number;
   /**
    * Minimum iron-bearing deposits per active state, selected in Generation Settings.
    * Undefined preserves the standard 0.40-deposits-per-state generation baseline.

@@ -16,6 +16,7 @@ import type { Market } from "./marketTypes";
 import {
   clearStrategicProcurementExpenses,
   clearVoyageIncome,
+  recordReserveIncome,
   registerStrategicProcurementExpense,
   registerVoyageIncome,
   TaxesModule
@@ -39,6 +40,7 @@ describe("TaxesModule", () => {
   let taxesModule: TaxesModule;
 
   afterEach(() => {
+    setMarketSettings({ stateReserveFloor: "incomeOnly" });
     clearEconomyContext();
   });
 
@@ -79,7 +81,19 @@ describe("TaxesModule", () => {
       expect(state.treasury).toBe(0);
     });
 
-    it("seeds a population-scaled public reserve for a new balanced State", () => {
+    it("starts a new balanced State near its income-only reserve", () => {
+      worldContext.options = { economyStartMode: "balanced" } as typeof worldContext.options;
+      const state: State = { i: 1, name: "Kingdom", rural: 1_000, urban: 200 } as unknown as State;
+      worldContext.pack.states = [{ i: 0 } as unknown as State, state];
+
+      taxesModule.defineTaxRates();
+
+      // population 1,200 * 2.5 per reserve year * 0.75 years (economyStartMode.ts)
+      expect(state.treasury).toBe(2250);
+    });
+
+    it("seeds a population-scaled public reserve under the per-head floor", () => {
+      setMarketSettings({ stateReserveFloor: "perHead" });
       worldContext.options = { economyStartMode: "balanced" } as typeof worldContext.options;
       const state: State = { i: 1, name: "Kingdom", rural: 1_000, urban: 200 } as unknown as State;
       worldContext.pack.states = [{ i: 0 } as unknown as State, state];
@@ -600,5 +614,17 @@ describe("TaxesModule", () => {
         expect(state1.treasury).toBeDefined();
       });
     });
+  });
+});
+
+describe("recordReserveIncome", () => {
+  it("keeps the reserve on the mean of the last twelve months, so a lean season does not lower it at once", () => {
+    const state: { reserveIncomeMonths?: number[] } = {};
+    for (let month = 0; month < 3; month++) recordReserveIncome(state, 30);
+    // A thin month barely moves the yearly income: (30 + 30 + 30 + 6) / 4 × 12.
+    expect(recordReserveIncome(state, 6)).toBeCloseTo(288);
+    for (let month = 0; month < 12; month++) recordReserveIncome(state, 10);
+    expect(state.reserveIncomeMonths).toHaveLength(12);
+    expect(recordReserveIncome(state, 10)).toBeCloseTo(120);
   });
 });

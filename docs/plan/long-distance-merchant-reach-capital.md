@@ -379,7 +379,7 @@ p を 0.05〜0.95 に収める
 | 高額品 | 品物の tag が `luxury`・`art`・`gift`・`ritual` のどれか、または高額品の需要を持つ `fine`・`precious` の品 | `luxuryTiers.ts isHighValueTradeGood` |
 | 所要日数の上限(§4.2) | `major` の商会は、高額品なら 90 日、その他は 50 日 | `merchantOrganizations.ts getOrganizationMaxTradeDaysFor`、`HIGH_VALUE_MAX_TRADE_DAYS` |
 | 本拠の範囲(§4.1) | 両方の市場に、その商会の支店があれば満たす | `isInHomeGround`(`housesPresentIn` を使う) |
-| 小さな村(§4.1 を改めた) | 高額品は、両方の市場に、その商会の支店があれば、小さな村の制限を受けない。嵩物などその他の品は従来どおり 12 日まで | `organizationTradeRefusal` |
+| 小さな村(§4.1 を改めた) | 高額品は、両方の市場に、その商会の支店があれば、小さな村の制限を受けない。生の羊毛は金属と同じく制限を受けない(2026-11-19、[wardrobe-fibre-mix.md](wardrobe-fibre-mix.md) §10)。嵩物などその他の品は従来どおり 12 日まで | `organizationTradeRefusal` |
 | 外地の商館(§4.3 の 1) | 各商会に、本拠国の外の首都の市場のうち、本拠地から 90 日以内で近いものから 2 つ、支店を置く。本拠国と戦争中(`Enemy`)の国は除く。商会ごとに 1 回(`factoriesPlaced`)。新しい地図でも、既存の地図を読み込んだ後の最初の交易の照合でも置く | `merchantIntelligence.ts seedForeignFactories` |
 | 相場の噂(§4.3 の 2) | 高額品で、今の相場で利益の出る価格差がある組が、支店がない(`noHouse`)、または支店があれば外れる関門(`outsideHomeGround`・`smallVillage`)で止まったとき、一方の端に支店を持つ商会のうち、本拠地がもう一方の端に最も近い(90 日以内)商会が噂を聞く。180 日、途切れず(45 日以内の間隔で)聞き続けたら、その市場に支店を開く | `hearPriceGapRumour`、`forgetLapsedRumours`(保存は `merchantBranchRumours`) |
 | 観測 | `trade().branches`(商会ごとの支店の数、噂の数)、`markets()` に中心都市の人口・国・首都かを足した | `scripts/lib/observeViews.mts` |

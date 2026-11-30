@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getGrainRation } from "../../../generators/grainRation";
 import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { getOrCreateFaunaStockTable, setMarketCellColumn } from "../context/cellTables";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getTownNeedLots } from "./foodConstants";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -53,10 +55,12 @@ describe("settleSlaughter", () => {
     setMarkets([stall]);
 
     const result = settleSlaughter();
-    // A cow renders 12.8 kg and a sheep 1.4 kg of a 108 kg barrel; pig fat stays with the meat.
+    // At 0.029 of the live weight a cow renders 7.4 kg and a sheep 0.8 kg of a 108 kg barrel; pig fat
+    // stays with the meat.
     expect(result).toEqual({
       heads: 4,
-      tallow: 0.13,
+      tallow: 0.08,
+      tallowKept: 0,
       leather: 1,
       rennet: 0,
       meat: 0,
@@ -69,8 +73,27 @@ describe("settleSlaughter", () => {
     expect(stall.goods[3].stock).toBe(0);
     expect(stall.goods[4].stock).toBe(6);
     expect(stall.goods[5].stock).toBe(3);
-    expect(stall.goods[6].stock).toBe(0.13);
+    expect(stall.goods[6].stock).toBe(0.08);
     expect(stall.goods[7].stock).toBe(1);
+  });
+  it("keeps the farms' sheep salve and cart grease from their slaughter before the market's share", () => {
+    setGoods([
+      { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 1 },
+      { i: 2, name: "Tallow", tags: ["fuel"], value: 2 }
+    ] as Good[]);
+    setMarketCellColumn(Uint16Array.from([1, 1]));
+    const fauna = getOrCreateFaunaStockTable()!;
+    fauna["0:Sheep"] = { young: 600, breeding: 1200, old: 0 } as never;
+    fauna["1:Horses"] = { young: 10, breeding: 100, old: 8 } as never;
+    const stall = market({ 1: { stock: 100, price: 1 } });
+    setMarkets([stall]);
+
+    const result = settleSlaughter();
+    // 100 cows at 0.029 of 256 kg: 741 kg, 6.86 barrels. A month of 1,800 sheep at 0.03 kg and 108
+    // grown horses at 1 kg is 13.5 kg, 0.125 barrel; the unweaned horses draw no cart.
+    expect(result.tallowKept).toBe(0.13);
+    expect(result.tallow).toBe(6.86);
+    expect(stall.goods[2].stock).toBe(6.73);
   });
   it("recovers rennet only from explicitly eligible calves, without consuming extra cattle or rounding it away", () => {
     const cattle = { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 5 } as Good;
@@ -84,6 +107,7 @@ describe("settleSlaughter", () => {
       heads: 2,
       leather: 2,
       tallow: 0,
+      tallowKept: 0,
       rennet: 1 / 240,
       meat: 0,
       meatSold: 0,
@@ -160,7 +184,7 @@ describe("settleSlaughter", () => {
 
     it("lets a poor town buy only from what is left after its staple bill, and the rest is eaten at home", () => {
       const stall = setUp(50);
-      const budget = (50 - (people * GROSS_FOOD_NEED) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;
+      const budget = (50 - (people * getTownNeedLots(getGrainRation())) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;
       const result = settleSlaughter();
       expect(result.meatSold).toBeCloseTo(budget / 2.5, 2);
       expect(result.meatSold).toBeLessThan(result.meat);

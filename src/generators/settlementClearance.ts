@@ -4,11 +4,12 @@ import {
   type LandUseProfile,
   type LandUseSnapshot
 } from "../types/landUse";
+import { getGrainRation } from "./grainRation";
 import { addActivities, clearanceLabor, placeLandUses, recoveryYears, supplyCatchments } from "./landUseActivities";
-import type { ClearanceCellInput } from "./settlementClearance.types";
+import type { ClearanceCellInput, GrainRation } from "./settlementClearance.types";
 
+/** Defines the wain lot (200 kg ÷ GROSS_FOOD_NEED); no longer a person's grain need (see grainRation.ts). */
 export const STAPLE_NEED_KG_PER_PERSON_YEAR = 200;
-export const EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK = 0.65;
 export const ANNUAL_SOWN_SHARE = 0.67;
 export const BASE_NET_YIELD_KG_PER_SOWN_HECTARE = 450;
 /** Explicit calibration in real people, independent of population-point settings. */
@@ -47,12 +48,13 @@ export function getFieldLabourFeasibility(
     labourDaysPerHectare?: number;
     processingShare?: number;
     adultShare?: number;
+    ration?: GrainRation;
   } = {}
 ): number {
   if (!(yieldKgPerSownHa > 0)) return 0;
   const sownShare = options.sownShare ?? ANNUAL_SOWN_SHARE;
-  const hectaresPerPerson =
-    STAPLE_NEED_KG_PER_PERSON_YEAR / (yieldKgPerSownHa * sownShare * EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK);
+  const ration = options.ration ?? getGrainRation();
+  const hectaresPerPerson = ration.ruralNeedKg / (yieldKgPerSownHa * sownShare);
   const daysPerPerson =
     hectaresPerPerson *
     (options.labourDaysPerHectare ?? FIELD_LABOUR_DAYS_PER_HECTARE) *
@@ -61,13 +63,16 @@ export function getFieldLabourFeasibility(
   return daysPerPerson > 0 ? Math.min(1, available / daysPerPerson) : 1;
 }
 const positive = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
-export function requiredFieldAreaHectares(people: number, yieldKgPerHa: number, sownShare = ANNUAL_SOWN_SHARE): number {
+/** Fields for `people` country grain eaters at a grain diet share of 1 (town eaters scaled to them). */
+export function requiredFieldAreaHectares(
+  people: number,
+  yieldKgPerHa: number,
+  sownShare = ANNUAL_SOWN_SHARE,
+  ration: GrainRation = getGrainRation()
+): number {
   if (people <= 0) return 0;
   if (yieldKgPerHa <= 0 || sownShare <= 0) return Infinity;
-  return (
-    (positive(people) * STAPLE_NEED_KG_PER_PERSON_YEAR) /
-    (EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK * yieldKgPerHa * sownShare)
-  );
+  return (positive(people) * ration.ruralNeedKg) / (yieldKgPerHa * sownShare);
 }
 export function calculateBuiltAreaHa(people: number, profile: LandUseProfile = "mixed_farming"): number {
   return positive(people) / (profile === "embedded" ? 200 : BUILT_DENSITY_PEOPLE_PER_HECTARE);
@@ -94,6 +99,8 @@ export function planSettlementLandUse(
     provenance?: LandUseSnapshot["provenance"];
     previous?: LandUseSnapshot;
     annual?: boolean;
+    /** Ration the fields are sized for; urban and market people are already scaled to it. */
+    ration?: GrainRation;
   }
 ): LandUseSnapshot {
   const ordered = [...inputs].sort((a, b) => a.id - b.id);
@@ -128,7 +135,8 @@ export function planSettlementLandUse(
     const required = requiredFieldAreaHectares(
       localPeople * (input.localStapleShare ?? 1),
       unresolvedEmbedded ? 0 : referenceYield,
-      referenceSown
+      referenceSown,
+      options.ration
     );
     // An unavailable crop keeps demand visible without non-finite archive values.
     const impossible = !Number.isFinite(required);

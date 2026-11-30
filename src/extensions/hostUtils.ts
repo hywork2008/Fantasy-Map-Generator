@@ -28,6 +28,7 @@ export {
   getMonthlyMeanTemperaturesC
 } from "../utils/earthlikeClimate";
 export { getPackPolygon } from "../utils/graphUtils";
+export { getAnnualPrecipitationProxy } from "../utils/precipitationUnits";
 export { P, ra, rand } from "../utils/probabilityUtils";
 export {
   getCurrentDirection,

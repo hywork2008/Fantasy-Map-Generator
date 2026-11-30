@@ -1,3 +1,4 @@
+import { getGrainRation } from "../../../generators/grainRation";
 import { isInitialLandUsePending, resolveStaticLandUseInputs } from "../../../generators/landUse";
 import { type ClearanceCellInput, requiredFieldAreaHectares } from "../../../generators/settlementClearance";
 import { markRepairAtVersion } from "../../../simulation/loadRepairs";
@@ -16,7 +17,6 @@ import {
   ANNUAL_GATE,
   clearAnnualGateYear,
   getAnnualGateYear,
-  getClimateFoodStress,
   getCultivableArea,
   getCultivatedArea,
   getFarmLaborRequired,
@@ -48,7 +48,6 @@ import {
   getWorldContext,
   getYieldPerArea,
   setAnnualGateYear,
-  setClimateFoodStress,
   setCropLaborCoverage,
   setCultivableArea,
   setCultivatedArea,
@@ -59,6 +58,7 @@ import {
   setFloodProtection,
   setFloweringForageArea,
   setFoodPotential,
+  setHarvestWeatherFactor,
   setHayCatchUpDays,
   setHouseholdTextileWorkers,
   setHuntingWorkers,
@@ -372,7 +372,7 @@ export class DevelopmentPotentialModule {
     setRiverResidualFlow(new Float32Array());
     setFieldDrainage(new Float32Array());
     setFloodProtection(new Float32Array());
-    setClimateFoodStress(new Float32Array());
+    setHarvestWeatherFactor(new Float32Array());
     setHuntingWorkers(new Float32Array());
     setFishingWorkers(new Float32Array());
     setFishingRequiredWorkers(new Float32Array());
@@ -539,7 +539,6 @@ export class DevelopmentPotentialModule {
     }
     if (getFieldDrainage().length !== cellCount) setFieldDrainage(new Float32Array(cellCount));
     if (getFloodProtection().length !== cellCount) setFloodProtection(new Float32Array(cellCount));
-    if (getClimateFoodStress().length !== cellCount) setClimateFoodStress(new Float32Array(cellCount));
     const goods = getGoods().filter(isGoodEnabled);
     const landUseByCell: Record<number, Partial<ClearanceCellInput>> = {};
     const occupationDays = [
@@ -549,6 +548,7 @@ export class DevelopmentPotentialModule {
       getHusbandryWorkers(),
       getHouseholdTextileWorkers()
     ];
+    const ration = getGrainRation();
     for (const input of resolveStaticLandUseInputs(world)) {
       const settings =
         world.pack.burgs?.[world.pack.cells.burg?.[input.id] ?? 0]?.landUseSettings ??
@@ -567,7 +567,7 @@ export class DevelopmentPotentialModule {
         previous?.allocatedAreaHa ?? 0,
         Math.min(
           input.cultivableAreaHa,
-          requiredFieldAreaHectares(staplePeople, input.yieldKgPerSownHa, input.annualSownShare) *
+          requiredFieldAreaHectares(staplePeople, input.yieldKgPerSownHa, input.annualSownShare, ration) *
             (input.subsistenceReserve ?? 1.1)
         )
       );
@@ -629,7 +629,6 @@ export class DevelopmentPotentialModule {
       fieldDrainageByCell: getFieldDrainage(),
       marketCenterCellByCell: resolveMarketCenterCellByCell(world, cellCount),
       floodProtectionByCell: getFloodProtection(),
-      climateFoodStressByCell: getClimateFoodStress(),
       fertilizerStockByCell: resolveFertilizerStockByCell(cellCount),
       nitrogenFertilizerStockByCell: resolveNitrogenFertilizerStockByCell(cellCount),
       potashFertilizerStockByCell: resolvePotashFertilizerStockByCell(cellCount)

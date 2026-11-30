@@ -6,7 +6,7 @@ import type { ClimateRange, StapleSoilType } from "./stapleCrops";
  * intentionally separate from `StapleCropProfile`: orchards and vineyards are
  * not part of the cereal/legume rotation or the staple-food ledger.
  */
-export type PerennialCropKind = "orchard" | "vine";
+export type PerennialCropKind = "orchard" | "vine" | "dye";
 
 export interface PerennialCropProfile {
   readonly kind: PerennialCropKind;
@@ -89,6 +89,70 @@ const TROPICAL_ORCHARD_CALENDAR = {
   canProduceContinuously: false,
   maximumCropsPerYear: 1
 } as const satisfies CropCalendarProfile;
+
+/**
+ * Woad was sown in spring and its leaves picked several times from midsummer into autumn, then milled
+ * and couched (docs/plan/dyes-lead-pewter-1300.md §2.1). Model calendar.
+ */
+const WOAD_CALENDAR = {
+  annualCycleDays: 365,
+  turnaroundDays: 0,
+  isPerennial: true,
+  minimumSeasonDays: 150,
+  minimumGrowingDegreeDays: 800,
+  minimumGrowingTemperatureC: 5,
+  harvestWindows: [{ startAfterPlantingDays: 120, durationDays: 100 }],
+  labourByStage: { establishment: 0.25, maintenance: 0.3, harvestAndProcessing: 0.45 },
+  canProduceContinuously: false,
+  maximumCropsPerYear: 1
+} as const satisfies CropCalendarProfile;
+
+/** Madder roots were lifted in autumn after two or three summers and dried (model calendar). */
+const MADDER_CALENDAR = {
+  annualCycleDays: 365,
+  turnaroundDays: 0,
+  isPerennial: true,
+  minimumSeasonDays: 170,
+  minimumGrowingDegreeDays: 1000,
+  minimumGrowingTemperatureC: 6,
+  harvestWindows: [{ startAfterPlantingDays: 210, durationDays: 45 }],
+  labourByStage: { establishment: 0.3, maintenance: 0.3, harvestAndProcessing: 0.4 },
+  canProduceContinuously: false,
+  maximumCropsPerYear: 1
+} as const satisfies CropCalendarProfile;
+
+/**
+ * Dye plants grown in the fields (docs/plan/dyes-lead-pewter-1300.md §2.1). A cell grows at most one of
+ * them, besides its orchard or vineyard. Climate ranges are of the growing-season mean, like the
+ * orchards'; area, labour and yield are model values.
+ */
+export const DYE_CROP_PROFILES = {
+  Woad: {
+    kind: "dye",
+    temperature: { min: 8, idealMin: 12, idealMax: 22, max: 30 },
+    precipitation: { min: 4, idealMin: 6, idealMax: 10, max: 16 },
+    soils: ["loam", "alluvial", "clay", "humus"],
+    maximumLandShare: 0.05,
+    // The woadHectaresPerThousandPeople setting (default 0.1 ha) sets the area; this is its default.
+    areaHectaresPerPerson: 0.0001,
+    laborDaysPerHectare: 80,
+    // About 0.6 t of couched woad a hectare a year: 10 bags of 60 kg.
+    yieldLotsPerHectarePerMonth: 10 / 12,
+    calendar: WOAD_CALENDAR
+  },
+  Madder: {
+    kind: "dye",
+    temperature: { min: 10, idealMin: 15, idealMax: 26, max: 32 },
+    precipitation: { min: 3, idealMin: 5, idealMax: 9, max: 14 },
+    soils: ["loam", "sandy", "alluvial"],
+    maximumLandShare: 0.04,
+    areaHectaresPerPerson: 0.0004,
+    laborDaysPerHectare: 60,
+    // About 0.45 t of dried root a hectare a year over the two or three years: 7.5 bags.
+    yieldLotsPerHectarePerMonth: 7.5 / 12,
+    calendar: MADDER_CALENDAR
+  }
+} as const satisfies Record<string, PerennialCropProfile>;
 
 /**
  * `grid.cells.prec` stores annual precipitation in a 100 mm proxy scale.

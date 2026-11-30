@@ -624,6 +624,8 @@ async function stageLegacyMapData(data: string[], _mapVersion: string): Promise<
     worldContext.grid.vertices = vertices;
     worldContext.grid.cells.h = Uint8Array.from(data[7].split(","), Number);
     worldContext.grid.cells.prec = Uint8Array.from(data[8].split(","), Number);
+    // [61] Half-unit precipitation flags; maps saved before them keep the 100 mm steps.
+    worldContext.grid.cells.precHalf = data[61] ? Uint8Array.from(data[61].split(","), Number) : undefined;
     worldContext.grid.cells.f = Uint16Array.from(data[9].split(","), Number);
     worldContext.grid.cells.t = Int8Array.from(data[10].split(","), Number);
     worldContext.grid.cells.temp = Int8Array.from(data[11].split(","), Number);

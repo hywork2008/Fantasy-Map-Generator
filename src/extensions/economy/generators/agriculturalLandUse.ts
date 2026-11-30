@@ -1,8 +1,10 @@
 import {
+  getDryFullYieldPrecipitation,
   getStapleCropSuitability,
   getWetPrecipitationSuitability,
   isStapleCropAvailable
 } from "../../../data/stapleCrops";
+import { type GrainRation, getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
 import { commitLandUsePlan, resolveStaticLandUseInputs, usesFantasyForestDefaults } from "../../../generators/landUse";
 import {
   ANNUAL_SOWN_SHARE,
@@ -10,18 +12,17 @@ import {
   CLEARANCE_LABOUR_DAYS_PER_HECTARE,
   type ClearanceCellInput,
   calculateBuiltAreaHa,
-  EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK,
   FIELD_LABOUR_DAYS_PER_HECTARE,
   FIELD_WORK_DAYS_PER_ADULT,
   getFieldLabourFeasibility,
   getYieldScaledLabourMultiplier,
   planSettlementLandUse,
   resolveLandUseProfile,
-  STAPLE_NEED_KG_PER_PERSON_YEAR,
   requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
 } from "../../../generators/settlementClearance";
 import { pow } from "../../../simulation/deterministicMath";
 import type { LandUseSnapshot } from "../../../types/landUse";
+import { getAnnualPrecipitationProxy } from "../../../utils/precipitationUnits";
 import {
   allocateRiverWater,
   CHILD_COHORT_YEARS,
@@ -34,7 +35,7 @@ import { type CultureType, DEFAULT_CULTURE_TYPE } from "../../hostTypes";
 import { getRuralFoodCapacity } from "../context/agriculture";
 import { getCropClimateBand, getRegionalCropShares } from "./cropAcreageShares";
 import { computeNaturalFloodRisk } from "./floodHazard";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getRuralNeedLots } from "./foodConstants";
 import type { Good, SoilType } from "./goods-generator";
 import { getRuralGrainDietShare, getWetPastoralDietShare } from "./ruralDiet";
 import {
@@ -48,7 +49,6 @@ import {
 export {
   ANNUAL_SOWN_SHARE,
   BASE_NET_YIELD_KG_PER_SOWN_HECTARE,
-  EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK,
   getYieldScaledLabourMultiplier,
   STAPLE_NEED_KG_PER_PERSON_YEAR
 } from "../../../generators/settlementClearance";
@@ -197,17 +197,6 @@ export const RIVER_ENVIRONMENTAL_FLOW_RESERVE = 0.55;
  * floodProtectionByCell and shrink this drag toward 0. See docs/plan/river-levee-and-flood-damage.md §3.4.
  */
 export const FLOOD_YIELD_DAMAGE_SEVERITY = 0.35;
-/**
- * calibration TBD — slightly above FLOOD_YIELD_DAMAGE_SEVERITY(0.35): drought/heatwave is rated
- * the same "非常に大" impact as flood in disaster-mode.md, but irrigation (see
- * DROUGHT_IRRIGATION_YIELD_MITIGATION below) is a more direct, more effective countermeasure than
- * flood protection is against flood, so the unmitigated ceiling is set a bit higher. Applied only
- * while ClimateDisasters.settleAnnual() has an active/severe drought this year — 0 the rest of the
- * time. See docs/plan/climate-disaster-drought.md §3.5.
- */
-export const DROUGHT_YIELD_DAMAGE_SEVERITY = 0.45;
-/** 0..1 share of a cell's own irrigationDevelopment that discounts its drought exposure. */
-export const DROUGHT_IRRIGATION_YIELD_MITIGATION = 0.8;
 const MIN_SOIL_FERTILITY = 0.55;
 const MAX_SOIL_FERTILITY = 1.1;
 
@@ -247,12 +236,6 @@ export interface AgriculturalConditions {
    * docs/plan/river-levee-and-flood-damage.md.
    */
   readonly floodProtectionByCell?: Float32Array;
-  /**
-   * 0..1 this-year drought/heatwave stress broadcast per-State by ClimateDisasters.settleAnnual(),
-   * discounted in calculateClimateYield() by the cell's own irrigationDevelopmentByCell. See §3.5 of
-   * docs/plan/climate-disaster-drought.md.
-   */
-  readonly climateFoodStressByCell?: Float32Array;
   /**
    * Market-purchased Phosphate Fertilizer adoption coverage, resolved to cells by
    * DevelopmentPotential from Market.fertilizerStock — same shape as fourCourseRotationByCell.
@@ -369,6 +352,7 @@ export function calculateAgriculturalLandProfile(
     ...conditions,
     climateByCell: conditions.climateByCell ?? createAgriculturalClimateReader(world, demandOptions.year)
   };
+  const ration = getGrainRation();
   const cells = world.pack.cells;
   const count = cells?.i?.length ?? 0;
   const cultivableArea = new Float32Array(count);
@@ -443,9 +427,9 @@ export function calculateAgriculturalLandProfile(
     );
     yieldPerArea[cellId] = yieldKgPerHa;
 
-    const supported = supportedPeople(area, yieldKgPerHa, effectiveSownShare);
+    const supported = supportedPeople(area, yieldKgPerHa, effectiveSownShare, ration);
     ruralFoodCapacity[cellId] = supported / populationRate;
-    foodPotential[cellId] = supported * GROSS_FOOD_NEED;
+    foodPotential[cellId] = supported * getRuralNeedLots(ration);
 
     const effectiveLaborDaysPerHectare = LABOUR_DAYS_PER_HECTARE * (1 - AGTECH_LABOR_SAVINGS_MAX * effectiveAgTech);
 
@@ -453,7 +437,7 @@ export function calculateAgriculturalLandProfile(
       ? getCropMix(world, cellId, conditions.cropGoods, { ...conditions, irrigation })
       : undefined;
     if (cropMix?.length) {
-      const precipitation = world.grid?.cells.prec?.[cells.g?.[cellId] ?? cellId] ?? 0;
+      const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, cells.g?.[cellId] ?? cellId) ?? 0;
       wetPastoralDietShare[cellId] = getWetPastoralDietShare(
         cropMix.reduce(
           (sum, entry) =>
@@ -467,6 +451,7 @@ export function calculateAgriculturalLandProfile(
       cellId,
       populationRate,
       demandOptions.includeUrbanFoodDemand !== false,
+      getTownRationRatio(ration),
       getRuralGrainDietShare(
         {
           subsistenceNonAgriculturalCapacity: cells.subsistenceNonAgriculturalCapacity,
@@ -477,7 +462,7 @@ export function calculateAgriculturalLandProfile(
         ruralFoodCapacity
       )
     );
-    const requiredArea = requiredFieldAreaHectares(currentPeople, yieldKgPerHa, effectiveSownShare);
+    const requiredArea = requiredFieldAreaHectares(currentPeople, yieldKgPerHa, effectiveSownShare, ration);
     const ruralAdults = Math.max(0, cells.maleAdults?.[cellId] ?? 0) + Math.max(0, cells.femaleAdults?.[cellId] ?? 0);
     const reservedLaborExportPoints = getReservedLaborExportPoints(cells, cellId);
     const fourCourseLaborMultiplier = 1 - FOUR_COURSE_LABOR_SAVINGS_MAX * fourCourseRotation;
@@ -505,6 +490,7 @@ export function calculateAgriculturalLandProfile(
     labourLimitedFoodCapacity[cellId] =
       ruralFoodCapacity[cellId] *
       getFieldLabourFeasibility(yieldKgPerHa, {
+        ration,
         sownShare: effectiveSownShare,
         labourDaysPerHectare: effectiveLaborDaysPerHectare * fourCourseLaborMultiplier * Math.max(1, cycles),
         processingShare
@@ -575,10 +561,11 @@ export function calculateAgriculturalLandProfile(
 export function requiredFieldAreaHectares(
   people: number,
   yieldKgPerHa: number,
-  sownShare: number = ANNUAL_SOWN_SHARE
+  sownShare: number = ANNUAL_SOWN_SHARE,
+  ration: GrainRation = getGrainRation()
 ): number {
   // Compatibility: unavailable production is diagnosed in the shared planner.
-  const area = sharedRequiredFieldAreaHectares(people, yieldKgPerHa, sownShare);
+  const area = sharedRequiredFieldAreaHectares(people, yieldKgPerHa, sownShare, ration);
   return Number.isFinite(area) ? area : 0;
 }
 
@@ -637,6 +624,7 @@ export function reconcileForestClearanceForAgriculture(
     ...conditions,
     climateByCell: conditions.climateByCell ?? createAgriculturalClimateReader(world, demandOptions.year)
   };
+  const ration = getGrainRation();
   const cells = world.pack.cells;
   const previous = world.pack.landUse;
   const year = demandOptions.year ?? previous?.year ?? 0;
@@ -697,10 +685,14 @@ export function reconcileForestClearanceForAgriculture(
     // grain part of their diet only (ruralDiet.ts). Embedded profiles keep their own unset share.
     const fedPeople = ruralPeople + (demandOptions.includeUrbanFoodDemand === false ? 0 : urbanPeople);
     const grainShare = getRuralGrainDietShare(cells, cellId, getRuralFoodCapacity());
+    // Town eaters count at their ration against the country one (grain-ration-1300.md §3.1).
+    const townRatio = getTownRationRatio(ration);
     const localStapleShare =
-      profile !== "embedded" && fedPeople > 0 && grainShare < 1
+      profile !== "embedded" && fedPeople > 0 && (grainShare < 1 || townRatio !== 1)
         ? ((overrides?.localStapleShare ?? staticInput?.localStapleShare ?? 1) *
-            (ruralPeople * grainShare + fedPeople - ruralPeople)) /
+            (townRatio === 1
+              ? ruralPeople * grainShare + fedPeople - ruralPeople
+              : ruralPeople * grainShare + (fedPeople - ruralPeople) * townRatio)) /
           fedPeople
         : (overrides?.localStapleShare ?? staticInput?.localStapleShare);
     inputs.push({
@@ -745,8 +737,9 @@ export function reconcileForestClearanceForAgriculture(
   }
   // The world's past is not bound by one year's clearance; later years grow from these fields.
   const clearanceBase = demandOptions.worldBirth ? undefined : previous;
-  routeUnreachableStapleDemandToMarkets(inputs, conditions.marketCenterCellByCell, clearanceBase);
+  routeUnreachableStapleDemandToMarkets(inputs, conditions.marketCenterCellByCell, clearanceBase, ration);
   const plan = planSettlementLandUse(inputs, {
+    ration,
     seed: world.seed ?? "legacy",
     year,
     provenance: "authoritative",
@@ -771,7 +764,8 @@ export function reconcileForestClearanceForAgriculture(
 function routeUnreachableStapleDemandToMarkets(
   inputs: ClearanceCellInput[],
   marketCenterCellByCell: ArrayLike<number> | undefined,
-  previous: Readonly<LandUseSnapshot> | undefined
+  previous: Readonly<LandUseSnapshot> | undefined,
+  ration: GrainRation
 ): void {
   if (!marketCenterCellByCell) return;
   const byId = new Map(inputs.map(input => [input.id, input]));
@@ -784,11 +778,8 @@ function routeUnreachableStapleDemandToMarkets(
   };
   const supportedPeople = (input: ClearanceCellInput) =>
     input.yieldKgPerSownHa > 0
-      ? (reachableFieldHa(input) *
-          (input.annualSownShare ?? ANNUAL_SOWN_SHARE) *
-          input.yieldKgPerSownHa *
-          EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK) /
-        STAPLE_NEED_KG_PER_PERSON_YEAR /
+      ? (reachableFieldHa(input) * (input.annualSownShare ?? ANNUAL_SOWN_SHARE) * input.yieldKgPerSownHa) /
+        ration.ruralNeedKg /
         (input.subsistenceReserve ?? SUBSISTENCE_FIELD_RESERVE)
       : 0;
   for (const input of inputs) {
@@ -838,6 +829,7 @@ function getCellFoodDemandPeople(
   cellId: number,
   populationRate: number,
   includeUrbanFoodDemand: boolean,
+  townRationRatio: number,
   ruralGrainDietShare = 1
 ): number {
   const cells = world.pack.cells;
@@ -848,18 +840,17 @@ function getCellFoodDemandPeople(
   const burg = burgId ? world.pack.burgs?.[burgId] : undefined;
   const urbanization = Math.max(0, world.urbanization ?? 1);
   const urbanPeople = burg && !burg.removed ? Math.max(0, burg.population ?? 0) * populationRate * urbanization : 0;
-  return ruralPeople + urbanPeople;
+  return ruralPeople + urbanPeople * townRationRatio;
 }
 
+/** Country grain eaters (at a grain diet share of 1) the fields feed. */
 function supportedPeople(
   cultivableHectares: number,
   yieldKgPerHa: number,
-  sownShare: number = ANNUAL_SOWN_SHARE
+  sownShare: number,
+  ration: GrainRation
 ): number {
-  return (
-    (cultivableHectares * sownShare * yieldKgPerHa * EDIBLE_SHARE_AFTER_SEED_LOSS_STOCK) /
-    STAPLE_NEED_KG_PER_PERSON_YEAR
-  );
+  return (cultivableHectares * sownShare * yieldKgPerHa) / ration.ruralNeedKg;
 }
 
 /**
@@ -1024,7 +1015,7 @@ function calculateEffectiveSownShare(conditions: AgriculturalConditions, cellId:
 function getCloverSuitability(world: Readonly<WorldContext>, cellId: number): number {
   const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
   const temperature = world.grid?.cells.temp?.[gridCellId] ?? 12;
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   return (
     rangeSuitability(temperature, { min: 0, idealMin: 10, idealMax: 22, max: 30 }) *
     rangeSuitability(precipitation, { min: 15, idealMin: 30, idealMax: 70, max: 90 })
@@ -1113,7 +1104,7 @@ export function getCropMix(
   const band = getCropClimateBand(
     Math.min(...temperatures),
     Math.max(...temperatures),
-    world.grid?.cells.prec?.[world.pack.cells.g?.[cellId] ?? cellId] ?? 45
+    getAnnualPrecipitationProxy(world.grid?.cells ?? {}, world.pack.cells.g?.[cellId] ?? cellId) ?? 45
   );
   const shares = getRegionalCropShares(
     band,
@@ -1245,7 +1236,7 @@ export function getCropSuitability(
     : undefined;
   if (plan && !plan.calendar.cropCycles) return 0;
   const temperature = plan?.growingMeanTemperatureC ?? climate.monthlyMeanTemperatureC[0];
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   const soil = getCellSoilType(world, cellId);
   const irrigationSupplement = water?.supplement ?? conditions.irrigation?.irrigationSupplement[cellId] ?? 0;
   return (
@@ -1285,7 +1276,7 @@ export function calculateRiverIrrigationResults(
     if (development <= 0 || area <= 0 || !intake) continue;
 
     const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
-    const rainfall = world.grid.cells.prec?.[gridCellId] ?? 45;
+    const rainfall = getAnnualPrecipitationProxy(world.grid.cells ?? {}, gridCellId) ?? 45;
     const target = getCropWaterTarget(world, cellId, cropGoods, rainfall, climateByCell);
     const deficit = Math.max(0, target - rainfall);
     const commandArea = area * development;
@@ -1376,12 +1367,12 @@ function getCropWaterTarget(
         getStapleCropSuitability(
           crop,
           plan?.growingMeanTemperatureC ?? climate.monthlyMeanTemperatureC[0],
-          crop.precipitation.idealMin,
+          getDryFullYieldPrecipitation(crop.precipitation),
           soil
         ) > 0.1
       );
     })
-    .map(crop => crop.precipitation.idealMin)
+    .map(crop => getDryFullYieldPrecipitation(crop.precipitation))
     .filter(target => target > rainfall);
   return candidates.length ? Math.min(...candidates) : rainfall;
 }
@@ -1432,7 +1423,7 @@ export function advanceAgriculturalSoils(
     );
 
     const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
-    const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+    const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
     const irrigationSupplement = conditions.irrigation?.irrigationSupplement[cellId] ?? 0;
     const irrigationShare = Math.min(
       1,
@@ -1463,7 +1454,7 @@ function calculateClimateYield(
 ): number {
   const gridCellId = world.pack.cells.g?.[cellId] ?? cellId;
   const temperature = world.grid?.cells.temp?.[gridCellId] ?? 12;
-  const precipitation = world.grid?.cells.prec?.[gridCellId] ?? 45;
+  const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, gridCellId) ?? 45;
   const temperatureFactor =
     temperature <= -5
       ? 0
@@ -1520,11 +1511,9 @@ function calculateClimateYield(
   });
   const floodProtection = conditions.floodProtectionByCell?.[cellId] ?? 0;
   const floodFactor = 1 - floodHazard * (1 - floodProtection) * FLOOD_YIELD_DAMAGE_SEVERITY;
-  const droughtStress = conditions.climateFoodStressByCell?.[cellId] ?? 0;
-  const cellIrrigation = conditions.irrigationDevelopmentByCell?.[cellId] ?? 0;
-  const droughtFactor =
-    1 - droughtStress * (1 - cellIrrigation * DROUGHT_IRRIGATION_YIELD_MITIGATION) * DROUGHT_YIELD_DAMAGE_SEVERITY;
-  return Math.max(0, cropFactor * soilFertilityFactor * salinityFactor * floodFactor * droughtFactor);
+  // The year's weather is not part of the normal yield: it scales only the year's harvest
+  // (docs/plan/harvest-weather-variability.md §4.1).
+  return Math.max(0, cropFactor * soilFertilityFactor * salinityFactor * floodFactor);
 }
 
 /**

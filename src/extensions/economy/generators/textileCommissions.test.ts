@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 
 vi.mock("./subsistenceWage", () => ({ getSubsistenceWage: () => 1 }));
 
@@ -27,6 +28,8 @@ import {
   type TextileCommissionRequest
 } from "./textileCommissions";
 import { getTextileMarketOrders, settleTextileHouseholdDemand } from "./textileDemand";
+import { WOOL_LOTS_PER_CLOTH } from "./textileRecipeContracts";
+import { plainWoolTextileGoods } from "./textileTestGoods";
 import { getUrbanCraftCapacityRecords, recordUrbanCraftCapacity } from "./urbanCraftCapacity";
 
 const home: RuralTextileProduction = {
@@ -63,7 +66,7 @@ describe("same-market paid textile commissions", () => {
       states: [],
       cells: { i: [0], h: [30], pop: [1], g: [0], maleAdults: [0], femaleAdults: [0] }
     } as unknown as PackedGraph;
-    setGoods(["Wool Cloth", "Wool Garments", "Wool Blankets"].map(name => Goods.getDefaultGood(name)!));
+    setGoods(plainWoolTextileGoods(["Wool Cloth", "Wool Garments", "Wool Blankets"]));
     setMarketCellColumn(Uint16Array.from([1]));
     setMarkets([
       {
@@ -158,10 +161,10 @@ describe("same-market paid textile commissions", () => {
     expect(result.jobs).toHaveLength(1);
     const job = result.jobs[0];
     expect(job.inputGoodId).toBe(wool.i);
-    expect(job.inputUnits).toBeCloseTo((job.productUnits * 6) / 0.9, 8);
+    expect(job.inputUnits).toBeCloseTo((job.productUnits * WOOL_LOTS_PER_CLOTH) / 0.9, 8);
     expect(job.clothUnits).toBeCloseTo(job.productUnits / 0.9, 8);
     expect(job.weavingLaborPoints).toBeCloseTo(job.clothUnits! * 0.259, 8);
-    expect(job.tailoringLaborPoints).toBeCloseTo(job.productUnits * 0.972, 8);
+    expect(job.tailoringLaborPoints).toBeCloseTo(job.productUnits * TAILORING_POINTS_PER_WARDROBE_LOT, 8);
     expect(job.laborPoints).toBeCloseTo(job.weavingLaborPoints! + job.tailoringLaborPoints!, 8);
     expect(job.laborPoints).toBeLessThanOrEqual(1);
     expect(job.servicePayment).toBeCloseTo(Math.ceil(job.laborPoints * 100 - 1e-9) / 100, 8);
@@ -174,6 +177,33 @@ describe("same-market paid textile commissions", () => {
       ["sink", "recipeInput"]
     ]);
     expect(clothFlows.every(flow => Math.abs(flow.units - job.clothUnits!) < 1e-8)).toBe(true);
+  });
+
+  it("draws and charges the dye of a dyed cloth, and weaves none without it (dyes-lead-pewter-1300.md §2.2)", () => {
+    const wool = Goods.getDefaultGood("Wool")!;
+    const woad = Goods.getDefaultGood("Woad")!;
+    setGoods([Goods.getDefaultGood("Wool Cloth")!, good("Wool Garments"), wool, woad]);
+    const market = getMarkets()[0];
+    market.goods[wool.i] = { stock: 100, price: 1 };
+    market.goods[woad.i] = { stock: 0, price: 2 };
+    market.goods[good("Wool Cloth").i] = { stock: 0, price: 10 };
+    const noDye = estimateTextileCommissions(market, home, { ...request, blanketNeed: 0 });
+    expect(noDye.jobs).toHaveLength(0);
+
+    market.goods[woad.i].stock = 100;
+    const quote = estimateTextileCommissions(market, home, { ...request, blanketNeed: 0 });
+    const result = settleTextileCommissions(market, home, { ...request, blanketNeed: 0 });
+    expect(result.jobs).toEqual(quote.jobs);
+    expect(result.jobs).toHaveLength(1);
+    const job = result.jobs[0];
+    const dyePerCloth = Goods.getDefaultGood("Wool Cloth")!.recipes![0][woad.i];
+    expect(job.dyeGoodId).toBe(woad.i);
+    expect(job.dyeUnits).toBeCloseTo(job.clothUnits! * dyePerCloth, 8);
+    expect(job.materialPayment).toBeCloseTo(job.inputUnits * 1 + job.dyeUnits! * 2, 1);
+    expect(market.goods[woad.i].stock).toBeCloseTo(100 - job.dyeUnits!, 8);
+    const dyeFlows = flows.filter(flow => flow.goodId === woad.i);
+    expect(dyeFlows.map(flow => [flow.direction, flow.category])).toEqual([["sink", "recipeInput"]]);
+    expect(dyeFlows[0].units).toBeCloseTo(job.dyeUnits!, 8);
   });
 
   it("reserves home raw inputs in quotes and shares remaining wool across garments and bedding", () => {

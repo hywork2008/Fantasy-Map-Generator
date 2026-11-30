@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   calculateLivestockHayPlan,
   calculateWinterFeedShare,
+  getAnnualFeedDmKgPerHead,
+  getPastureGrowth,
   HAY_DRY_MATTER_RETENTION,
-  HAY_STORAGE_LOSS_PER_MONTH
+  HAY_STORAGE_LOSS_PER_MONTH,
+  PASTURE_ANNUAL_DM_KG_PER_HECTARE
 } from "./livestockFeedPolicy";
 
 describe("seasonal livestock hay planning", () => {
@@ -84,5 +88,42 @@ describe("seasonal livestock hay planning", () => {
     expect(plan.seasonalGapKg).toBeCloseTo((12000 * share * 8) / 12, 3);
     const larger = calculateLivestockHayPlan(12000 * (share + 0.02), 12000, longWinter);
     expect(larger.rawHarvestKg * HAY_DRY_MATTER_RETENTION).toBeLessThan(larger.seasonalGapKg);
+  });
+});
+
+describe("yearly feed per head", () => {
+  afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
+
+  it("feeds the c.1300 live weights at the daily grazing share, and follows the settings", () => {
+    const feed = getAnnualFeedDmKgPerHead();
+    // A 20 kg sheep and a 177 kg bull from bones of 1220-1300, eating 2.5% of their weight a day;
+    // horses draw 60% from pasture/hay and the rest from fodder grain.
+    expect(feed.Sheep).toBeCloseTo(20 * 0.025 * 365, 8);
+    expect(feed.Cattle).toBeCloseTo(177 * 0.025 * 365, 8);
+    expect(feed.Horses).toBeCloseTo(300 * 0.025 * 365 * 0.6, 8);
+    expect(feed.Camels).toBeCloseTo(6000, -1);
+    setMarketSettings({ sheepLiveWeightKg: 40, grazingDryMatterIntakeShare: 0.02, horsePastureFeedShare: 0.8 });
+    expect(getAnnualFeedDmKgPerHead().Sheep).toBeCloseTo(40 * 0.02 * 365, 8);
+    expect(getAnnualFeedDmKgPerHead().Cattle).toBeCloseTo(177 * 0.02 * 365, 8);
+    expect(getAnnualFeedDmKgPerHead().Horses).toBeCloseTo(300 * 0.02 * 365 * 0.8, 8);
+  });
+
+  it("reaches full annual pasture growth in cool maritime temperate climates (~9.5 C mean)", () => {
+    const coolMaritime = {
+      grid: { cells: { temp: new Int8Array([10]) } },
+      pack: { cells: { g: new Uint16Array([0]) } }
+    };
+    // Constant 9.5 C (7.5 C above 2 C x 12 = 90 degree-months) reaches full yield; 7 C (60 degree-months) reaches 2/3.
+    const full = getPastureGrowth(
+      { grid: { cells: { temp: new Float32Array([9.5]) } }, pack: { cells: { g: new Uint16Array([0]) } } } as never,
+      0
+    );
+    const cooler = getPastureGrowth(
+      { grid: { cells: { temp: new Float32Array([7]) } }, pack: { cells: { g: new Uint16Array([0]) } } } as never,
+      0
+    );
+    expect(full.annualKgPerHa).toBeCloseTo(PASTURE_ANNUAL_DM_KG_PER_HECTARE, 8);
+    expect(cooler.annualKgPerHa).toBeCloseTo((PASTURE_ANNUAL_DM_KG_PER_HECTARE * 60) / 90, 8);
+    expect(getPastureGrowth(coolMaritime as never, 0).annualKgPerHa).toBeCloseTo(PASTURE_ANNUAL_DM_KG_PER_HECTARE, 8);
   });
 });

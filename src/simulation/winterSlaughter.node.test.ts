@@ -16,12 +16,14 @@ import { readAgriculturalClimate } from "../extensions/economy/generators/season
 import { isWinterPreparationSeason } from "../extensions/economy/generators/winterSlaughter";
 import { settleWinterSlaughter } from "../extensions/economy/generators/winterSlaughterSettlement";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
+import { getMarketSettings, setMarketSettings } from "./marketSettings";
 
 it("keeps private processing, source debits and payments exactly once across real archive reloads", async () => {
   const bytes = new Uint8Array(
     readFileSync(resolve(__dirname, "../../docs/analytics/inputs/salt-s0-aligned-20261023/province-101.fmg"))
   );
   const host = createNodeSimulationHost();
+  const previousSettings = getMarketSettings();
   try {
     await loadWorld(host, bytes);
     const candidate = Array.from(host.world.pack.cells.i).flatMap(cell => {
@@ -37,6 +39,9 @@ it("keeps private processing, source debits and payments exactly once across rea
     // Fixture quantities do not establish historical coefficients or natural-run production volume.
     host.world.options.winterLivestockSlaughter = "experimental-temperate";
     host.world.pack.cells.pop[cell] = 100 / host.world.populationRate;
+    // Keep the fixture cell's sheep target to its own 100 people: shared over the state, the land of a
+    // cell emptied to 100 people would draw a large flock and its care would take the test's labour.
+    setMarketSettings({ sheepTargetRange: "cell" });
     const workers = getHusbandryWorkers().slice();
     workers[cell] = 10;
     setHusbandryWorkers(workers);
@@ -86,6 +91,7 @@ it("keeps private processing, source debits and payments exactly once across rea
     withLivestockFeedPeriod(period + 1, () => settleWinterSlaughter());
     expect(getWinterSlaughterState()).toEqual(finished);
   } finally {
+    setMarketSettings(previousSettings);
     host.dispose();
   }
 }, 300_000);

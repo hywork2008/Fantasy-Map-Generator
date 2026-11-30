@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
@@ -24,12 +25,21 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   getTextileGuildWorkPlan,
-  settleTextileHouseholdDemand,
-  WARDROBE_REPLACEMENT_YEARS
+  getWardrobesPerPersonYear,
+  settleTextileHouseholdDemand
 } from "./textileDemand";
+import { getLinenWardrobeShare } from "./textileHouseholdPolicy";
 
 describe("textile household demand", () => {
+  // The settlement cases count in one 4 kg wool wardrobe a person every four years; the clothing
+  // kilograms have their own case below.
+  const FOUR_YEAR_WARDROBES = {
+    ...DEFAULT_MARKET_SETTINGS,
+    clothingWoolKgPerPersonYear: 1,
+    clothingLinenKgPerPersonYear: 0
+  };
   beforeEach(() => {
+    setMarketSettings(FOUR_YEAR_WARDROBES);
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
     worldContext.populationRate = 1_000;
     worldContext.urbanization = 1;
@@ -81,15 +91,22 @@ describe("textile household demand", () => {
     ]);
   });
 
-  afterEach(() => clearEconomyContext());
+  afterEach(() => {
+    clearEconomyContext();
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+  });
 
-  it("derives four-year replacement demand from real urban and rural residents with a cold-climate multiplier", () => {
+  it("derives wardrobe demand from the clothing kilograms of real urban and rural residents with a cold-climate multiplier", () => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const profile = getMarketTextileDemandProfile(1);
     // 2 urban population points + 98 rural points, each worth 1,000 people = 100 market lots.
     expect(profile.populationLots).toBe(100);
     expect(profile.climateMultiplier).toBe(1.4);
-    expect(profile.annualDemand).toBeCloseTo((100 / WARDROBE_REPLACEMENT_YEARS) * 1.4, 6);
-    expect(profile.monthlyDemand).toBeCloseTo(((100 / WARDROBE_REPLACEMENT_YEARS) * 1.4) / 12, 6);
+    // 0.45 kg of wool clothes in 4 kg wardrobes and 0.15 kg of linen in 2.16 kg ones, a person a year.
+    const wardrobes = 0.45 / 4 + 0.15 / 2.16;
+    expect(getWardrobesPerPersonYear().total).toBeCloseTo(wardrobes, 8);
+    expect(profile.annualDemand).toBeCloseTo(100 * wardrobes * 1.4, 6);
+    expect(profile.monthlyDemand).toBeCloseTo((100 * wardrobes * 1.4) / 12, 6);
   });
 
   it("records household consumption separately from wholesale intake and retains unmet demand", () => {
@@ -126,7 +143,8 @@ describe("textile household demand", () => {
     );
   });
 
-  it("shares replacement demand across wool, linen and ordinary garments, without consuming fine apparel", () => {
+  it("buys the wool and linen parts of the wardrobes from their own fibre, then linen for wool, never fine apparel", () => {
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const garments = getGoods()[5];
     setGoods([
       ...getGoods(),
@@ -140,14 +158,45 @@ describe("textile household demand", () => {
     market.goods[7] = { stock: 9, price: 30 };
     expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
     const demand = getMarketTextileDemandProfile(1).monthlyDemand;
+    const linenPart = demand * getLinenWardrobeShare();
     settleTextileHouseholdDemand();
-    expect(market.goods[6].stock).toBe(0);
+    // The cheaper linen does not make the wool part while wool and cloth garments are on the shelf.
+    expect(market.goods[6].stock).toBeCloseTo(2 - linenPart, 2);
     expect(market.goods[8].stock).toBe(0);
-    expect(4 - market.goods[5].stock + 2 - market.goods[6].stock + 0.5).toBeCloseTo(demand, 2);
+    expect(4 - market.goods[5].stock + 0.5).toBeCloseTo(demand - linenPart, 2);
     expect(market.goods[7].stock).toBe(9);
+    // Without wool on the shelf, linen stands in for the wool part.
     market.goods[5].stock = 0;
+    const linenLeft = market.goods[6].stock;
+    settleTextileHouseholdDemand();
+    expect(linenLeft - market.goods[6].stock).toBeCloseTo(Math.min(linenLeft, demand), 2);
     market.goods[6].stock = 0.5;
     expect(getGarmentProductionHeadroom(market, 0.25)).toBeCloseTo(demand - 0.75, 10);
+  });
+
+  it("buys the undyed part of the wool wardrobes undyed and the rest dyed, then each for the other", () => {
+    const garments = getGoods()[5];
+    // Only the two wool wardrobes: the plain Garments and the fibres stay off the shelf.
+    setGoods([
+      ...getGoods(),
+      { ...garments, i: 8, name: "Wool Garments" },
+      { ...garments, i: 10, name: "Undyed Wool Garments" }
+    ]);
+    const market = getMarkets()[0];
+    market.goods[5] = { stock: 0, price: 20 };
+    market.goods[8] = { stock: 100, price: 10 };
+    market.goods[10] = { stock: 100, price: 9 };
+    const demand = getMarketTextileDemandProfile(1).monthlyDemand;
+    const undyedPart = demand * DEFAULT_MARKET_SETTINGS.undyedWoolWardrobeShare;
+    settleTextileHouseholdDemand();
+    // The cheaper undyed clothes make only the poorer households' part while dyed ones are on the shelf.
+    expect(100 - market.goods[10].stock).toBeCloseTo(undyedPart, 2);
+    expect(100 - market.goods[8].stock).toBeCloseTo(demand - undyedPart, 2);
+    // Without dyed clothes, the undyed stand in for the whole wool part.
+    market.goods[8].stock = 0;
+    market.goods[10].stock = 100;
+    settleTextileHouseholdDemand();
+    expect(100 - market.goods[10].stock).toBeCloseTo(demand, 2);
   });
 
   it("uses independent bedding ownership and cold-climate additions", () => {
@@ -207,6 +256,8 @@ describe("textile household demand", () => {
   });
 
   it("shares one monthly cash allocation between clothing and bedding and preserves missing-goods reserves", () => {
+    // The old rule: cash is held for the whole unmet wardrobe need, even with no wardrobes on the shelf.
+    setMarketSettings({ ...FOUR_YEAR_WARDROBES, beddingCashReserve: "wardrobeNeed" });
     addBlankets();
     const market = getMarkets()[0];
     worldContext.pack.burgs[1]!.population = 0;
@@ -228,6 +279,18 @@ describe("textile household demand", () => {
     settleTextileHouseholdDemand();
     expect(getRuralHouseholdWealth(market)).toBe(95);
     expect(market.goods[9].stock).toBe(before);
+  });
+
+  it("lets money held for wardrobes that are not on the shelf buy bedding", () => {
+    addBlankets();
+    const market = getMarkets()[0];
+    worldContext.pack.burgs[1]!.population = 0;
+    market.foodLedger!.ruralHouseholdWealth = 100;
+    market.goods[5].stock = 0;
+    const before = market.goods[9].stock;
+    settleTextileHouseholdDemand();
+    expect(market.goods[9].stock).toBeLessThan(before);
+    expect(market.blanketLedger!.settlementDiagnostics!.buyers[0].priorityGap).toBe(0);
   });
 
   it("allocates scarce bedding to both populations and preserves old cumulative ledgers", () => {

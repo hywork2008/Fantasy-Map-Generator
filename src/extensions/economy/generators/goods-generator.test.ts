@@ -20,11 +20,14 @@ import {
   getCellFreshFoodHouseholdDemand,
   getFreshFoodProfile,
   isGoodEnabled,
+  LEGACY_DYES_DISTRIBUTION,
   migrateAlloySteelGoods,
   migrateBarillaGood,
   migrateBeeswaxByproduct,
   migrateCastileSoapGood,
   migrateColdLandShoreDeposits,
+  migrateDyeCropGoods,
+  migrateDyedWoolClothGoods,
   migrateElectricalGoods,
   migrateElectrolyticIndustryGoods,
   migrateFoodProcessingLotContracts,
@@ -32,6 +35,7 @@ import {
   migrateGrapesGood,
   migrateHearthAshGoods,
   migrateHoneyForageLands,
+  migrateHorseshoeCategory,
   migrateInkBarrel,
   migrateLeatherByproduct,
   migrateLegacyOreIngotGoods,
@@ -48,20 +52,25 @@ import {
   migrateOrdinaryWoolGoods,
   migratePerennialFruitGoods,
   migratePetroleumChainGoods,
+  migratePewterGood,
   migratePomaceDistillationGoods,
   migrateRaisinsGood,
   migrateRennetBarrel,
   migrateRennetCalfContract,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
+  migrateSoap1300,
   migrateStapleCropGoods,
   migrateSyntheticAmmoniaGoods,
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
+  migrateWage1300Values,
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
+  migrateWool1300Values,
   migrateWoolBlanketGoods,
+  migrateWoolClothYield,
   SMELTED_METAL_REPRICING,
   WEIGHT_REPRICING
 } from "./goods-generator";
@@ -70,7 +79,11 @@ import {
   CLOTH_LOTS_PER_FUR_GARMENT,
   CLOTH_LOTS_PER_GARMENT,
   COTTON_LOTS_PER_CLOTH,
-  HEMP_LOTS_PER_CLOTH
+  DYE_BAGS_PER_FINE_WOOL_CLOTH,
+  DYE_BAGS_PER_WOOL_CLOTH,
+  HEMP_LOTS_PER_CLOTH,
+  KERMES_BAGS_PER_SCARLET_CLOTH,
+  WOOL_LOTS_PER_CLOTH
 } from "./textileRecipeContracts";
 import {
   ASH_LOTS_PER_WOOD_LOT,
@@ -325,7 +338,11 @@ describe("GoodsModule", () => {
 
         // The physical resin route costs more than Tar at baseline prices; it is a fallback
         // for locally cheap resin, rather than a reason to create 45 kg of material for free.
-        if (good.name === "Tar" && Object.keys(recipe).some(id => goodsById.get(+id)?.name === "Resin")) {
+        // Cloth from wool is the same: Wool Cloth is the wool route, and Cloth takes wool only where
+        // it sells well under its value (docs/plan/wool-chain-prices-1300.md §4).
+        const fallback = (name: string, input: string) =>
+          good.name === name && Object.keys(recipe).some(id => goodsById.get(+id)?.name === input);
+        if (fallback("Tar", "Resin") || fallback("Cloth", "Wool")) {
           expect(hasViableFoodProcessingMargin(good.name, good.value, ingredientCost * 0.5, 0)).toBe(true);
           continue;
         }
@@ -349,17 +366,17 @@ describe("GoodsModule", () => {
 
     expect(cloth).toMatchObject({ value: 98, unit: "wardrobe bolt", recipes: expect.any(Array) });
     expect(cloth.recipes).toEqual([
-      { [byName.get("Wool")!.i]: 6 },
+      { [byName.get("Wool")!.i]: WOOL_LOTS_PER_CLOTH },
       { [byName.get("Hemp")!.i]: HEMP_LOTS_PER_CLOTH },
       { [byName.get("Cotton")!.i]: COTTON_LOTS_PER_CLOTH },
-      { [byName.get("Wool")!.i]: 6, [byName.get("Synthetic Dye")!.i]: 0.1 }
+      { [byName.get("Wool")!.i]: WOOL_LOTS_PER_CLOTH, [byName.get("Synthetic Dye")!.i]: 0.1 }
     ]);
     expect(garments.recipes).toEqual([
       { [cloth.i]: CLOTH_LOTS_PER_GARMENT },
       { [cloth.i]: CLOTH_LOTS_PER_FUR_GARMENT, [furs.i]: 1 },
       { [cloth.i]: CLOTH_LOTS_PER_GARMENT, [byName.get("Synthetic Dye")!.i]: 0.15 }
     ]);
-    expect(garments).toMatchObject({ value: 130, unit: "wardrobe lot", demandCoverage: { clothing: 1 } });
+    expect(garments).toMatchObject({ value: 180, unit: "wardrobe lot", demandCoverage: { clothing: 1 } });
     expect(cloth.recipes?.some(recipe => Object.hasOwn(recipe, silk.i))).toBe(false);
   });
 
@@ -413,7 +430,12 @@ describe("GoodsModule", () => {
     expect(migrateTextileQualityGoods()).toBe(true);
     expect(cloth.recipes[1][byName.get("Hemp")!.i]).toBeCloseTo(HEMP_LOTS_PER_CLOTH);
     const fine = saved.find(good => good.name === "Fine Wool Cloth")!;
-    expect(fine.recipes).toEqual([{ [byName.get("Wool")!.i]: 0.3 }]);
+    expect(fine.recipes).toEqual(
+      ["Woad", "Madder"].map(dye => ({
+        [byName.get("Wool")!.i]: 0.3,
+        [byName.get(dye)!.i]: DYE_BAGS_PER_FINE_WOOL_CLOTH
+      }))
+    );
     expect(saved.find(good => good.name === "Fine Wool Garments")!.recipes).toEqual([{ [fine.i]: 1 }]);
     expect(cloth.value).toBe(101);
     expect(getMarkets()[0].goods[cloth.i]).toEqual({ stock: 7, price: 103 });
@@ -421,6 +443,47 @@ describe("GoodsModule", () => {
     cloth.recipes = [{ [byName.get("Hemp")!.i]: 2 }];
     expect(migrateTextileQualityGoods()).toBe(false);
     expect(cloth.recipes).toEqual([{ [byName.get("Hemp")!.i]: 2 }]);
+  });
+
+  it("moves only default wool cloth recipes to four lots of wool", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const wool = goods.find(good => good.name === "Wool")!;
+    const cloth = goods.find(good => good.name === "Cloth")!;
+    const woolCloth = goods.find(good => good.name === "Wool Cloth")!;
+    cloth.recipes = [{ [wool.i]: 6 }, { [wool.i]: 5 }];
+    woolCloth.recipes = [{ [wool.i]: 6 }];
+    expect(migrateWoolClothYield()).toBe(true);
+    expect(cloth.recipes).toEqual([{ [wool.i]: WOOL_LOTS_PER_CLOTH }, { [wool.i]: 5 }]);
+    expect(woolCloth.recipes).toEqual([{ [wool.i]: WOOL_LOTS_PER_CLOTH }]);
+    expect(migrateWoolClothYield()).toBe(false);
+  });
+
+  it("raises only the values still at their pre-1300-wage default", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const sails = goods.find(good => good.name === "Sails")!;
+    const garments = goods.find(good => good.name === "Garments")!;
+    sails.value = 18;
+    garments.value = 140;
+    expect(migrateWage1300Values()).toBe(true);
+    expect(sails.value).toBe(50);
+    expect(garments.value).toBe(140);
+    expect(migrateWage1300Values()).toBe(false);
+  });
+
+  it("carries a pre-1300-wage wool garment value on to the c.1300 wool price, keeping edited values", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const garments = goods.find(good => good.name === "Wool Garments")!;
+    const wool = goods.find(good => good.name === "Wool")!;
+    garments.value = 130;
+    wool.value = 20;
+    migrateWage1300Values();
+    expect(migrateWool1300Values()).toBe(true);
+    expect(garments.value).toBe(315);
+    expect(wool.value).toBe(20);
+    expect(migrateWool1300Values()).toBe(false);
   });
 
   it("appends ordinary wool goods by saved ids without rewriting existing stocks or custom goods", () => {
@@ -433,7 +496,12 @@ describe("GoodsModule", () => {
     expect(migrateOrdinaryWoolGoods()).toBe(true);
     const cloth = saved.find(good => good.name === "Wool Cloth")!;
     const garments = saved.find(good => good.name === "Wool Garments")!;
-    expect(cloth.recipes).toEqual([{ 3000: 6 }]);
+    expect(cloth.recipes).toEqual(
+      ["Woad", "Madder"].map(dye => ({
+        3000: WOOL_LOTS_PER_CLOTH,
+        [saved.find(good => good.name === dye)!.i]: DYE_BAGS_PER_WOOL_CLOTH
+      }))
+    );
     expect(garments.recipes).toEqual([{ [cloth.i]: CLOTH_LOTS_PER_GARMENT }]);
     expect(cloth.i).toBeGreaterThan(3000);
     expect(garments.i).toBeGreaterThan(cloth.i);
@@ -917,12 +985,118 @@ describe("GoodsModule", () => {
 
     expect(migrateStapleCropGoods()).toBe(true);
     expect(getGoods().find(good => good.name === "Wheat")?.crop?.precipitation).toEqual({
-      min: 3,
+      min: 2.5,
       idealMin: 7.5,
       idealMax: 9,
       max: 16
     });
     expect(migrateStapleCropGoods()).toBe(false);
+  });
+
+  it("splits a saved Dyes into the field crop Woad on its id, and adds Madder and Kermes", () => {
+    setGoods([
+      {
+        i: 2,
+        name: "Dyes",
+        tags: ["luxury"],
+        value: 8,
+        unit: "bag",
+        icon: "good-dyes",
+        color: "#fecdea",
+        chance: 1,
+        distribution: LEGACY_DYES_DISTRIBUTION
+      },
+      {
+        i: 5,
+        name: "Tapestries",
+        tags: ["luxury"],
+        value: 45,
+        unit: "hanging",
+        icon: "good-tapestries",
+        color: "#6b3fa0",
+        chance: 0,
+        recipes: [{ 9: 0.3, 2: 1 }]
+      }
+    ]);
+    setGoodCellColumn(Uint16Array.from([2, 0, 2, 0]));
+
+    expect(migrateDyeCropGoods()).toBe(true);
+    const byName = (name: string) => getGoods().find(good => good.name === name);
+    const woad = byName("Woad")!;
+    expect(woad.i).toBe(2);
+    expect(woad.perennialCrop?.kind).toBe("dye");
+    expect(woad.distribution).toBeUndefined();
+    expect(woad.chance).toBe(0);
+    expect(Array.from(getGoodCellColumn())).toEqual([0, 0, 0, 0]);
+    const madder = byName("Madder")!;
+    expect(madder.perennialCrop?.kind).toBe("dye");
+    expect(byName("Tapestries")?.recipes).toEqual([
+      { 9: 0.3, 2: 1 },
+      { 9: 0.3, [madder.i]: 1 }
+    ]);
+    expect(byName("Kermes")?.distribution).toBeTruthy();
+    expect(byName("Dyes")).toBeUndefined();
+    expect(migrateDyeCropGoods()).toBe(false);
+  });
+
+  it("dyes a saved wool cloth on its saved wool, and weaves the blankets of the added undyed cloth", () => {
+    const shipped = (name: string, i: number, recipes?: Record<number, number>[]) => ({
+      ...goodsModule.getDefaultGood(name)!,
+      i,
+      ...(recipes ? { recipes } : {})
+    });
+    setGoods([
+      shipped("Wool", 1),
+      shipped("Woad", 2),
+      shipped("Madder", 3),
+      shipped("Kermes", 4),
+      shipped("Wool Cloth", 5, [{ 1: 6 }]),
+      shipped("Fine Wool Cloth", 6, [{ 1: 0.3 }]),
+      shipped("Wool Blankets", 7, [{ 5: 0.07 }]),
+      shipped("Wool Garments", 8, [{ 5: 1.1 }])
+    ]);
+
+    expect(migrateDyedWoolClothGoods()).toBe(true);
+    const byName = (name: string) => getGoods().find(good => good.name === name)!;
+    expect(byName("Wool Cloth").recipes).toEqual([
+      { 1: 6, 2: DYE_BAGS_PER_WOOL_CLOTH },
+      { 1: 6, 3: DYE_BAGS_PER_WOOL_CLOTH }
+    ]);
+    expect(byName("Fine Wool Cloth").recipes).toEqual([
+      { 1: 0.3, 2: DYE_BAGS_PER_FINE_WOOL_CLOTH },
+      { 1: 0.3, 3: DYE_BAGS_PER_FINE_WOOL_CLOTH }
+    ]);
+    const undyed = byName("Undyed Wool Cloth");
+    expect(undyed.recipes).toEqual([{ 1: 6 }]);
+    expect(byName("Undyed Wool Garments").recipes).toEqual([{ [undyed.i]: CLOTH_LOTS_PER_GARMENT }]);
+    expect(byName("Wool Blankets").recipes).toEqual([{ [undyed.i]: 0.07 }]);
+    expect(byName("Scarlet Cloth").recipes).toEqual([{ 6: 1, 4: KERMES_BAGS_PER_SCARLET_CLOTH }]);
+    expect(byName("Wool Garments").recipes).toEqual([{ 5: 1.1 }]);
+    expect(migrateDyedWoolClothGoods()).toBe(false);
+  });
+
+  it("keeps a wool cloth recipe edited to anything but wool alone", () => {
+    setGoods([
+      { ...goodsModule.getDefaultGood("Wool")!, i: 1 },
+      { ...goodsModule.getDefaultGood("Woad")!, i: 2 },
+      { ...goodsModule.getDefaultGood("Madder")!, i: 3 },
+      { ...goodsModule.getDefaultGood("Kermes")!, i: 4 },
+      { ...goodsModule.getDefaultGood("Wool Cloth")!, i: 5, recipes: [{ 1: 4, 9: 1 }] }
+    ]);
+    migrateDyedWoolClothGoods();
+    expect(getGoods().find(good => good.name === "Wool Cloth")!.recipes).toEqual([{ 1: 4, 9: 1 }]);
+  });
+
+  it("adds Pewter on the saved tin and lead ingot ids", () => {
+    setGoods([
+      { ...goodsModule.getDefaultGood("Tin Ingot")!, i: 4 },
+      { ...goodsModule.getDefaultGood("Lead Ingot")!, i: 9 }
+    ]);
+    expect(migratePewterGood()).toBe(true);
+    const pewter = getGoods().find(good => good.name === "Pewter")!;
+    expect(pewter.i).toBe(10);
+    expect(pewter.recipes).toEqual([{ 4: 0.08, 9: 0.02 }]);
+    expect(migratePewterGood()).toBe(false);
   });
 
   it("migrates orchard goods and replaces legacy olive biome production", () => {
@@ -1206,7 +1380,7 @@ describe("GoodsModule", () => {
     for (const [name, [before]] of Object.entries(WEIGHT_REPRICING)) byName(name).value = before;
     byName("Wool").value = 3; // set by the player in the Goods editor
     byName("Sails").recipes = [{ [byName("Cloth").i]: 1 }, { [byName("Linen").i]: 1 }];
-    byName("Tapestries").recipes = [{ [byName("Cloth").i]: 2, [byName("Dyes").i]: 1 }];
+    byName("Tapestries").recipes = [{ [byName("Cloth").i]: 2, [byName("Woad").i]: 1 }];
     byName("Flour").recipes = [{ [byName("Grain").i]: 1 }];
     byName("Flour").demandCoverage = { food: 0.3 };
     byName("Bread").recipes = [{ [byName("Flour").i]: 1 }];
@@ -1217,7 +1391,7 @@ describe("GoodsModule", () => {
     expect(byName("Cloth").value).toBe(98);
     expect(byName("Salt").value).toBe(0.04);
     expect(byName("Sails").recipes).toEqual([{ [byName("Cloth").i]: 0.15 }, { [byName("Linen").i]: 1 }]);
-    expect(byName("Tapestries").recipes).toEqual([{ [byName("Cloth").i]: 0.3, [byName("Dyes").i]: 1 }]);
+    expect(byName("Tapestries").recipes).toEqual([{ [byName("Cloth").i]: 0.3, [byName("Woad").i]: 1 }]);
     expect(byName("Flour")).toMatchObject({ recipes: [{ [byName("Grain").i]: 0.134 }], demandCoverage: { food: 0.1 } });
     expect(byName("Bread")).toMatchObject({ recipes: [{ [byName("Flour").i]: 0.3 }], demandCoverage: { food: 0.03 } });
     expect(migrateWeightRepricing()).toBe(false);
@@ -1423,7 +1597,7 @@ describe("GoodsModule", () => {
     // A save of docs/plan/barilla-soap.md made the hard soap a fifth Soap recipe.
     soap.recipes = [...soap.recipes!, { [oil.i]: 0.65, 901: 0.38 }];
     expect(migrateCastileSoapGood()).toBe(true);
-    expect(soap.recipes).toHaveLength(3);
+    expect(soap.recipes).toHaveLength(2);
     expect(soap.recipes!.some(recipe => 901 in recipe)).toBe(false);
     const castile = getGoods().find(good => good.name === "Castile Soap")!;
     expect(castile.i).toBe(902);
@@ -1444,8 +1618,33 @@ describe("GoodsModule", () => {
 
     expect(migrateOliveSoapRecipe()).toBe(true);
     expect(soap.recipes!.some(recipe => olives.i in recipe)).toBe(false);
-    expect(soap.recipes).toHaveLength(3);
+    expect(soap.recipes).toHaveLength(2);
     expect(migrateOliveSoapRecipe()).toBe(false);
+  });
+
+  it("takes the live-cow recipe from Soap and halves the tallow of a saved catalogue", () => {
+    goodsModule.restoreDefaults();
+    const byName = new Map(getGoods().map(good => [good.name, good]));
+    const soap = byName.get("Soap")!;
+    const [cattle, tallow, potash, caustic] = ["Cattle", "Tallow", "Potash", "Caustic Soda"].map(
+      name => byName.get(name)!.i
+    );
+    soap.value = 6;
+    byName.get("Castile Soap")!.value = 12;
+    soap.recipes = [
+      { [cattle]: 1, [potash]: 0.3 },
+      { [tallow]: 1, [potash]: 0.3 },
+      { [tallow]: 1, [caustic]: 0.15 }
+    ];
+
+    expect(migrateSoap1300()).toBe(true);
+    expect(soap.value).toBe(2);
+    expect(byName.get("Castile Soap")!.value).toBe(4);
+    expect(soap.recipes).toEqual([
+      { [tallow]: 0.5, [potash]: 0.15 },
+      { [tallow]: 0.5, [caustic]: 0.06 }
+    ]);
+    expect(migrateSoap1300()).toBe(false);
   });
 
   it("adds Mead to a saved catalogue on that save's own Honey and Barrels ids", () => {
@@ -1628,6 +1827,26 @@ describe("GoodsModule", () => {
     expect(getGoods()[1].tags).toContain("freshFood");
     expect(getGoods()[2].tags).not.toContain("freshFood");
     expect(migrateFreshFoodTags()).toBe(false);
+  });
+
+  it("moves Horseshoes saved as a military good to an essential utility good, once", () => {
+    setGoods([
+      {
+        i: 1,
+        name: "Horseshoes",
+        warEconomyType: "military",
+        tags: ["military"],
+        value: 3,
+        unit: "set",
+        icon: "good-tools",
+        color: "#7d7d7d"
+      }
+    ]);
+
+    expect(migrateHorseshoeCategory()).toBe(true);
+    expect(getGoods()[0].warEconomyType).toBe("essential");
+    expect(getGoods()[0].tags).toEqual(["utilities"]);
+    expect(migrateHorseshoeCategory()).toBe(false);
   });
 
   it("exposes coastal and nearshore habitat predicates to Goods distributions", () => {

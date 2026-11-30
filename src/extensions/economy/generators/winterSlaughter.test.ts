@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setMarketSettings } from "../../../simulation/marketSettings";
+import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
 import {
   createWinterSlaughterState,
   forecastWinterFeedGap,
@@ -30,6 +32,10 @@ const input = (): WinterSlaughterInput => ({
 });
 
 describe("winter slaughter and private preservation", () => {
+  beforeEach(() => {
+    setMarketSettings(ROUND_FEED_TEST_SETTINGS);
+  });
+
   it("audits physical balances and distinguishes old missing diagnostics from observed zeroes", () => {
     const state = createWinterSlaughterState();
     const sample = settleWinterSlaughterCell(state, input())!;

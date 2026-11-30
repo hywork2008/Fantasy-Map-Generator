@@ -11,7 +11,7 @@ import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getGoods } from "../src/extensions/economy/context/trade";
 import { calculateGrazingLandAllocation, getForageAreaHectares } from "../src/extensions/economy/generators/husbandry";
 import {
-  ANNUAL_FEED_DM_KG_PER_HEAD,
+  getAnnualFeedDmKgPerHead,
   calculateWinterFeedShare,
   getPastureGrowth
 } from "../src/extensions/economy/generators/livestockFeedPolicy";
@@ -57,7 +57,7 @@ function cellFactors(cellId: number, good: { name: string }): CellFactors | null
   const planned = targets.find(row => row.goodName === good.name)?.capacityHeads ?? 0;
   if (!(planned > 0)) return null;
   const annualNeedKg = targets.reduce(
-    (sum, row) => sum + row.capacityHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[row.goodName] ?? 0),
+    (sum, row) => sum + row.capacityHeads * (getAnnualFeedDmKgPerHead()[row.goodName] ?? 0),
     0
   );
   const growth = getPastureGrowth(world, cellId);

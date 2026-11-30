@@ -16,6 +16,8 @@ export type TradeStage =
   | "unprofitable"
   | "candidate"
   | "speculative"
+  /** A merchant order placed with a making market for a short importer (merchant-production-orders.md). */
+  | "merchantOrder"
   | "routeNotViable"
   | "belowFlowBudget"
   | "quoteUnprofitable"
@@ -48,6 +50,14 @@ export interface TradeStageEvent {
    * when the departure port is laid up for the winter or iced in.
    */
   readonly transportLimit?: "land" | "sea" | "ownLand" | "season";
+  /** `unprofitable`: the unit prices and costs the house reckoned with (wardrobe-fibre-mix.md §11). */
+  readonly unitCosts?: {
+    exporterPrice: number;
+    importerPrice: number;
+    transport: number;
+    portStorage: number;
+    taxAndDuty: number;
+  };
 }
 
 /**

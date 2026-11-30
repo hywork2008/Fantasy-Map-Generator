@@ -11,6 +11,7 @@ vi.mock("./seasonalCropClimate", async original => ({
   })
 }));
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { setMarketSettings } from "../../../simulation/marketSettings";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
@@ -33,6 +34,7 @@ import {
 } from "../economyContext";
 import { getMilkOutput } from "./dairy";
 import { getDomesticatedCarryingCapacity } from "./faunaPopulation";
+import { getRuralNeedLots } from "./foodConstants";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -45,7 +47,11 @@ import {
   harvestLivestockForage,
   settleLivestockFeed
 } from "./livestockFeed";
-import { FODDER_DM_KG_PER_LOT } from "./livestockFeedPolicy";
+import {
+  FODDER_DM_KG_PER_LOT,
+  PASTURE_ANNUAL_DM_KG_PER_HECTARE,
+  PASTURE_FULL_GROWTH_DEGREE_MONTHS
+} from "./livestockFeedPolicy";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
 import {
   getAnnualLivestockFeedFactor,
@@ -55,6 +61,8 @@ import {
   livestockFeedPeriod,
   withLivestockFeedPeriod
 } from "./livestockFeedState";
+import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
+import { FALLOW_GRAZING_DM_KG_PER_HA } from "./livestockHerdTargetPolicy";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
 import { MilitaryResources } from "./militaryResources";
@@ -69,6 +77,7 @@ describe("physical livestock feed budget", () => {
   beforeEach(() => {
     // These cases pin the present-herd hay plan and the twelfth-a-month herd sales (docs/plan/hay-plan-herd.md, herd-offtake-spread.md).
     setMarketSettings({
+      ...ROUND_FEED_TEST_SETTINGS,
       hayPlanHerd: "current",
       herdOfftakeSpread: "legacy",
       feedCrisisBudget: "worth",
@@ -152,7 +161,9 @@ describe("physical livestock feed budget", () => {
         const row = rows()[0];
         // 100 ha of pasture plus 33 ha of grazed fallow, which in this short season grows as much as pasture.
         const forageHa = 133;
-        const expectedGrowth = (period === 12001 ? 125 : period === 12002 ? 250 : 0) * forageHa;
+        const perDegreeMonth = PASTURE_ANNUAL_DM_KG_PER_HECTARE / PASTURE_FULL_GROWTH_DEGREE_MONTHS;
+        const expectedGrowth =
+          (period === 12001 ? 10 * perDegreeMonth : period === 12002 ? 20 * perDegreeMonth : 0) * forageHa;
         expect(row.pastureGrownKg).toBeCloseTo(expectedGrowth);
         const settled = structuredClone(row);
         harvestLivestockForage();
@@ -468,20 +479,21 @@ describe("physical livestock feed budget", () => {
   it("feeds the farms' own grain above a year's food to stock short of hay, and none when grain feed is off", () => {
     climate.temperatures = Array(12).fill(0);
     setMarketSettings({ feedCrisisBudget: "off" });
-    // A year's food for 100 people is 43 units; 10 more lie spare.
-    setRuralHouseholdFoodStock(Float32Array.from([53, 0]));
+    // A year's food for 100 people, and 10 more units spare.
+    const year = 100 * getRuralNeedLots(getGrainRation());
+    setRuralHouseholdFoodStock(Float32Array.from([year + 10, 0]));
     harvestLivestockForage();
     settleLivestockFeed();
-    const fed = (53 - getRuralHouseholdFoodStock()[0]) * WAIN_KG * 0.87 * GRAIN_FEED_HAY_EQUIVALENT;
-    expect(getRuralHouseholdFoodStock()[0]).toBeGreaterThanOrEqual(43 - 1e-4);
+    const fed = (year + 10 - getRuralHouseholdFoodStock()[0]) * WAIN_KG * 0.87 * GRAIN_FEED_HAY_EQUIVALENT;
+    expect(getRuralHouseholdFoodStock()[0]).toBeGreaterThanOrEqual(year - 1e-4);
     expect(fed).toBeGreaterThan(0);
     expect(rows()[0].ownGrainFeedKg).toBeCloseTo(fed, 2);
     expect(rows()[1].grainFeedKg ?? 0).toBe(0);
 
     setMarketSettings({ grainFeed: "off" });
-    setRuralHouseholdFoodStock(Float32Array.from([53, 0]));
+    setRuralHouseholdFoodStock(Float32Array.from([year + 10, 0]));
     settleLivestockFeed();
-    expect(getRuralHouseholdFoodStock()[0]).toBe(53);
+    expect(getRuralHouseholdFoodStock()[0]).toBe(Math.fround(year + 10));
   });
 
   it("prices unfed feed by the carcass it takes off and the milk and wool it withholds", () => {
@@ -534,7 +546,10 @@ describe("physical livestock feed budget", () => {
       storageLoss += row.storageLossKg;
       hayConsumed += row.hayConsumedKg;
     }
-    expect(grown).toBeCloseTo(1500 * (100 + (33 * 400) / 1500), 8);
+    expect(grown).toBeCloseTo(
+      PASTURE_ANNUAL_DM_KG_PER_HECTARE * (100 + (33 * FALLOW_GRAZING_DM_KG_PER_HA) / PASTURE_ANNUAL_DM_KG_PER_HECTARE),
+      8
+    );
     expect(rows()[0].hayKg + hayConsumed + storageLoss + loss).toBeCloseTo(harvested, 7);
     expect(pasture + harvested).toBeLessThanOrEqual(grown + 1e-8);
     expect(rows()[0].samples).toHaveLength(12);

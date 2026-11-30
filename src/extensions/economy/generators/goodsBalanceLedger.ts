@@ -12,6 +12,7 @@ import { getGoods, getMarkets } from "../economyContext";
 import { recordGlassDraw } from "./forestGlasshouses";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualGoodFlow } from "./goodsAnnualBalance";
 import { recordAshUse } from "./hearthAsh";
 import { recordLivestockLotFlow } from "./livestockLots";
 import {
@@ -74,6 +75,7 @@ export interface GoodBalanceInterval {
   readonly navyImport: number;
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
+  readonly lordHousehold: number;
   /** Positive means a stock mutation was not recorded by the accounting ledger. */
   readonly accountingGap: number;
 }
@@ -175,6 +177,7 @@ const GLASS_DRAW_CATEGORIES: ReadonlySet<GoodFlowCategory> = new Set([
   "burgDemand",
   "luxuryPurchase",
   "characterLuxury",
+  "lordHousehold",
   "construction"
 ]);
 
@@ -189,6 +192,21 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
   ) {
     const market = findById(getMarkets(), flow.marketId);
     if (market) market.saltProcessingInputBags = (market.saltProcessingInputBags ?? 0) + flow.units;
+  }
+  // Raw goods' recipe draws price them in the next pass (docs/plan/raw-good-processing-demand.md).
+  if (
+    flow.direction === "sink" &&
+    flow.category === "recipeInput" &&
+    flow.marketId !== undefined &&
+    // Wool is shorn from the standing flock and has no cell distribution, but it is priced the same way.
+    (good?.distribution || good?.name === "Wool")
+  ) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) {
+      market.rawProcessingUse ??= {};
+      const use = market.rawProcessingUse;
+      use[good.i] = (use[good.i] ?? 0) + flow.units;
+    }
   }
   // The market keeps as much town hearth ash as its recipes and towns draw.
   if (
@@ -230,6 +248,7 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
     if (market) recordLivestockLotFlow(flow, live.name, market.goods[live.i]?.stock ?? 0);
   }
   flowObserver?.(flow);
+  recordAnnualGoodFlow(flow);
   if (!activeInterval) return;
   const key = flowKey(flow);
   const previous = activeInterval.flows.get(key);
@@ -304,11 +323,13 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         navyImport: categoryTotal(flows, "navyImport", good.i),
         luxuryPurchase: categoryTotal(flows, "luxuryPurchase", good.i),
         characterLuxury: categoryTotal(flows, "characterLuxury", good.i),
+        lordHousehold: categoryTotal(flows, "lordHousehold", good.i),
         vesselSalvage: categoryTotal(flows, "vesselSalvage", good.i),
         containerReturn: categoryTotal(flows, "containerReturn", good.i),
         hearthAsh: categoryTotal(flows, "hearthAsh", good.i),
         forestGlass: categoryTotal(flows, "forestGlass", good.i),
         theft: categoryTotal(flows, "theft", good.i),
+        farmReturn: categoryTotal(flows, "farmReturn", good.i),
         accountingGap: opening + sources - sinks - closing
       };
     });

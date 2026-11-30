@@ -88,6 +88,8 @@ class Resampler {
     grid.cells.h = new Uint8Array(grid.points.length);
     grid.cells.temp = new Int8Array(grid.points.length);
     grid.cells.prec = new Uint8Array(grid.points.length);
+    const parentPrecHalf = parentMap.grid.cells.precHalf;
+    grid.cells.precHalf = parentPrecHalf ? new Uint8Array(grid.points.length) : undefined;
 
     const parentPackQ = quadtree(parentMap.pack.cells.p.map(([x, y], i) => [x, y, i]));
     grid.points.forEach(([x, y]: [number, number], newGridCell: number) => {
@@ -99,6 +101,7 @@ class Resampler {
       grid.cells.h[newGridCell] = parentMap.grid.cells.h[parentGridCell];
       grid.cells.temp[newGridCell] = parentMap.grid.cells.temp[parentGridCell];
       grid.cells.prec[newGridCell] = parentMap.grid.cells.prec[parentGridCell];
+      if (grid.cells.precHalf && parentPrecHalf) grid.cells.precHalf[newGridCell] = parentPrecHalf[parentGridCell];
     });
 
     if (scale >= 2) this.smoothHeightmap();

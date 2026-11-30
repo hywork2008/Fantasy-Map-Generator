@@ -130,6 +130,8 @@ import {
   migrateCastileSoapGood,
   migrateChemMedGoods,
   migrateColdLandShoreDeposits,
+  migrateDyeCropGoods,
+  migrateDyedWoolClothGoods,
   migrateElectricalGoods,
   migrateElectrolyticIndustryGoods,
   migrateFoodProcessingLotContracts,
@@ -137,6 +139,7 @@ import {
   migrateGrapesGood,
   migrateHearthAshGoods,
   migrateHoneyForageLands,
+  migrateHorseshoeCategory,
   migrateIndustrialSteamGoods,
   migrateInkBarrel,
   migrateLeatherByproduct,
@@ -147,6 +150,7 @@ import {
   migrateLiveAnimalTags,
   migrateLiveCatsGood,
   migrateLiveDogsGood,
+  migrateLivestock1300Values,
   migrateLivestockFeedDemand,
   migrateMeadGood,
   migrateMeasuredCargoSlots,
@@ -158,6 +162,7 @@ import {
   migratePeatFuelValue,
   migratePerennialFruitGoods,
   migratePetroleumChainGoods,
+  migratePewterGood,
   migratePhosphateGoods,
   migratePomaceDistillationGoods,
   migrateRaisinsGood,
@@ -165,16 +170,20 @@ import {
   migrateRennetCalfContract,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
+  migrateSoap1300,
   migrateStapleCropGoods,
   migrateSyntheticAmmoniaGoods,
   migrateTallowByproduct,
   migrateTallowCandleGoods,
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
+  migrateWage1300Values,
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
-  migrateWoolBlanketGoods
+  migrateWool1300Values,
+  migrateWoolBlanketGoods,
+  migrateWoolClothYield
 } from "./generators/goods-generator";
 import { GreatLibrary } from "./generators/greatLibrary";
 import { GuildChapters } from "./generators/guildChapters";
@@ -250,6 +259,7 @@ import { migrateSaltworksOwnership } from "./generators/saltOwnership";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
 import { clearPrepaidStapleBills, recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
+import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
@@ -396,7 +406,25 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   migrateOliveSoapRecipe,
   migrateLeatherGoods,
   // docs/plan/candle-split.md: the homes' tallow candles apart from the wax Candles.
-  migrateTallowCandleGoods
+  migrateTallowCandleGoods,
+  // docs/analytics/wool-sources-20261117.md: 4 lots of wool a lot of cloth, not 6.
+  migrateWoolClothYield,
+  // docs/plan/wage-multiple-1300.md §4: values that fit materials and labour at the 1300 wage.
+  migrateWage1300Values,
+  // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
+  migrateWool1300Values,
+  // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
+  migrateLivestock1300Values,
+  // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
+  migrateSoap1300,
+  // docs/plan/iron-uses-1300.md §7.5: horseshoes a utility good, essential in war, not military.
+  migrateHorseshoeCategory,
+  // docs/plan/dyes-lead-pewter-1300.md §2.1: Dyes into the field crops Woad and Madder, and Kermes.
+  migrateDyeCropGoods,
+  // Same plan §2.2-§2.3: dyed wool cloth, the undyed cloth and clothes, and scarlet.
+  migrateDyedWoolClothGoods,
+  // Same plan §3.2: the town households' pewter, of tin and lead.
+  migratePewterGood
 ];
 
 /**
@@ -1835,6 +1863,8 @@ function register(api: SimulationExtensionAPI): () => void {
           rebuildCullJobPostings({ clearAll: true });
           // Escort (護衛) job board — all culture sets.
           rebuildEscortJobPostings({ clearAll: true });
+          // Last of the generation money: guild capital, chapters and the first production are seeded above.
+          settleStartMoney();
           // Balance History's first row and the redraw happen in the view (ECONOMY_INITIALIZED_EVENT).
           api.events.dispatchEvent(new CustomEvent(ECONOMY_INITIALIZED_EVENT));
         } finally {
@@ -2231,7 +2261,7 @@ function register(api: SimulationExtensionAPI): () => void {
     }
   });
 
-  registerEconomyTickSystem("economy.annualAgTech", (context, writer) => {
+  registerEconomyTickSystem("economy.annualAgTech", (_context, writer) => {
     // Must run before updateAnnualAgriculture() so this year's Tools investment feeds
     // this year's yieldPerArea/farmLaborRequired recompute, not next year's
     // (docs/plan/rural-agtech-investment.md §3.5). Industrial tech runs right after so
@@ -2261,12 +2291,10 @@ function register(api: SimulationExtensionAPI): () => void {
     // (docs/plan/electric-power-and-telegraph.md §3.10, docs/plan/natural-gas-lng-power-
     // generation.md §3.10).
     PowerGridInvestment.settleAnnual();
-    // Rolls this year's per-State drought/heatwave severity and writes climateFoodStress —
-    // must run before updateAnnualAgriculture() so this year's dryness feeds this year's
-    // harvest, not next year's (unlike Dam/Levee's floodProtectionByCell, which the comment on
-    // Dams.settleAnnual() below explains is allowed to lag a year).
-    // docs/plan/climate-disaster-drought.md §3.1.
-    ClimateDisasters.settleAnnual(context.rng);
+    // Draws this year's harvest weather per climate zone and writes each cell's harvest factor —
+    // must run before the year's harvests so this year's weather feeds this year's harvest
+    // (docs/plan/harvest-weather-variability.md §4.3).
+    ClimateDisasters.settleAnnual();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation
@@ -2630,6 +2658,9 @@ function register(api: SimulationExtensionAPI): () => void {
           getCadencePhase("livestockFeedNextPeriod") + settledMonths
         )
       );
+      // Merchants carry grain on the price gap after the month's harvest and shortfall imports
+      // (docs/plan/grain-price-integration.md §9.3).
+      measureTickStep("food:grainArbitrage", () => Markets.settleGrainArbitrage());
       settledMonths++;
       foodSettlementsThisTick++;
       if (settlementMonth % 3 === 0) {

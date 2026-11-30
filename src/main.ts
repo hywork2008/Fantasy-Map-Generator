@@ -1179,6 +1179,7 @@ function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
   worldContext.options.winterLivestockSlaughter = useOptionsState.getState().winterLivestockSlaughter;
   worldContext.options.economyStartMode = useOptionsState.getState().economyStartMode;
   worldContext.options.moneyScaleBase = useOptionsState.getState().moneyScaleBase;
+  worldContext.options.startMoneyScale = useOptionsState.getState().startMoneyScale;
   worldContext.options.ironDepositsPerState = useOptionsState.getState().ironDepositsPerState;
 
   if (
@@ -1823,6 +1824,7 @@ export function generatePrecipitation() {
     randomInteger: rand
   });
   gridCells.prec = model.precipitation;
+  gridCells.precHalf = model.precipitationHalf;
   drawPrecipitationWindDirections(worldContext, viewContext, model.windDirections);
 
   TIME && console.timeEnd("generatePrecipitation");

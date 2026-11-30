@@ -133,9 +133,13 @@ describe("land-use detail contract", () => {
     site.cells[0].annualPrecipitationMm = 0;
     generateFarmland(doc, site, p => p);
     const crops = doc.landUse!.patches.filter(p => p.kind === "cultivation");
-    expect(crops.reduce((s, p) => s + p.areaHa, 0)).toBeCloseTo(site.cells[0].landUse!.allocatedAreaHa, 6);
+    // A remainder too small for a field and too large to widen the others stays unplaced (MIN_FIELD_HA).
+    expect(crops.reduce((s, p) => s + p.areaHa, 0) + doc.landUse!.unplacedAreaHa).toBeCloseTo(
+      site.cells[0].landUse!.allocatedAreaHa,
+      6
+    );
     for (const p of crops) expect((polygonArea(p.polygon) * 100 ** 2) / 10000).toBeCloseTo(p.areaHa, 6);
-    expect(doc.landUse!.unplacedAreaHa).toBeCloseTo(0, 6);
+    expect(doc.landUse!.unplacedAreaHa).toBeLessThan(12);
   });
   it("does not intersect thin crossing rivers, tiny internal lakes or built land", () => {
     const { doc, site } = fixture();

@@ -1,0 +1,51 @@
+/**
+ * The coin people hold when the map is made, scaled by the generation option `startMoneyScale`
+ * (docs/plan/start-money-scale.md). England held about 2.2–8 months of its output in coin around 1300
+ * (docs/analytics/money-1300-20261121.md); the default gives about 2.1. Applied once, at the end of a new
+ * map's economy generation; loaded maps keep the money they were saved with.
+ */
+import { normalizeStartMoneyScale } from "../../../utils/moneyScale";
+import { getWorldContext } from "../context/economyApi";
+import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge";
+import { getBurgMarketLedgers, getMarkets } from "../context/trade";
+
+/**
+ * Multiplies every holder's coin by `scale`: state treasuries, purses and departments, town treasuries
+ * and households, guilds, market treasuries (balance, escrow and merchants' uncommitted capital) and
+ * rural households. Debts are not coin and stay. Characters' personal cash, about 2% of the money, is
+ * left as it is: its pools are cumulative sums by ordinal.
+ */
+export function scaleHeldMoney(scale: number): void {
+  if (!(scale > 0) || scale === 1) return;
+  const world = getWorldContext();
+  for (const state of world.pack.states ?? []) {
+    if (!state?.i || state.removed) continue;
+    if (state.treasury) state.treasury *= scale;
+    if (state.householdPurse) state.householdPurse *= scale;
+    const departments = state.departmentBalances as Record<string, number> | undefined;
+    for (const key of Object.keys(departments ?? {})) departments![key] *= scale;
+  }
+  for (const burg of world.pack.burgs ?? []) if (burg?.i && !burg.removed && burg.treasury) burg.treasury *= scale;
+  for (const ledger of getBurgMarketLedgers()) if (ledger.householdWealth) ledger.householdWealth *= scale;
+  for (const stock of getGuildKnowledgeStocks()) if (stock.treasury) stock.treasury *= scale;
+  // Chapters carry a treasury only where a guild hall keeps its own funds.
+  for (const chapter of getGuildChapters() as { treasury?: number }[]) if (chapter.treasury) chapter.treasury *= scale;
+  for (const market of getMarkets()) {
+    const treasury = market.marketTreasury;
+    if (treasury) {
+      treasury.balance *= scale;
+      if (treasury.tradeEscrow) treasury.tradeEscrow *= scale;
+      if (treasury.tradeWorkingCapital) {
+        // The locked part is already promised to cargo in flight.
+        const locked = treasury.tradeCapitalPaid ? 0 : Math.max(0, treasury.tradeCapitalLocked ?? 0);
+        treasury.tradeWorkingCapital = locked + (treasury.tradeWorkingCapital - locked) * scale;
+      }
+    }
+    if (market.foodLedger?.ruralHouseholdWealth) market.foodLedger.ruralHouseholdWealth *= scale;
+  }
+}
+
+/** At the end of a new map's economy generation: scales the start money by the world's option. */
+export function settleStartMoney(): void {
+  scaleHeldMoney(normalizeStartMoneyScale(getWorldContext().options?.startMoneyScale));
+}

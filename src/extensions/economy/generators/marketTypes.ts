@@ -11,12 +11,63 @@ export interface Market {
    * last month's snapshot and its net staple shipment out (byproductExport.ts).
    */
   byproductUse?: Record<number, { intake: number; stock: number; shipped: number; use?: number; inflow?: number }>;
+  /**
+   * Raw goods drawn by recipes (town workshops, rural weaving) since the last price pass, by good
+   * id; the pass prices from it and starts it again (docs/plan/raw-good-processing-demand.md).
+   */
+  rawProcessingUse?: Record<number, number>;
+  /**
+   * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
+   * (docs/plan/rural-goods-farmgate-payment.md §3.3).
+   */
+  rawGoodDemand?: Record<number, number>;
+  /**
+   * Last pricing's terms by Good for the rural goods bought from the farms: [fixed cost, markup, monthly
+   * demand]. The farms are paid the price these give with the bought lots in stock, the new crop's price
+   * (docs/plan/rural-goods-farmgate-payment.md §3.1).
+   */
+  ruralPriceTerms?: Record<number, [number, number, number]>;
+  /** Rural goods left with the farms this cycle over the purchase cap, by Good (same plan §3.3). */
+  unsoldRuralGoods?: Record<number, number>;
+  /** Wool lots shipped off the map from this port last cycle (docs/plan/sheep-target-setting.md §21). */
+  woolExportShipped?: number;
+  /** Wool lots settled in coin/silver above the barter return room last cycle (sheep-target-setting.md §22). */
+  woolExportCoinShipped?: number;
+  /**
+   * Lots merchants ordered this month from the market's towns for short markets elsewhere, by Good,
+   * made on top of the towns' own caps next cycle (docs/plan/merchant-production-orders.md).
+   */
+  merchantOrderLots?: Record<number, number>;
+  /**
+   * Garden flax the farm families hold, bundles: pulled in summer, spun and woven when the work is
+   * free, up to a year's garden crop (docs/plan/garden-flax-hemp.md §3.1). Never market stock.
+   */
+  gardenFlaxStock?: number;
+  /**
+   * Wool the farm families keep from their own clip for their homes' clothes and blankets, lots: up
+   * to a year's need, never sold to the market nor bought back (docs/plan/wool-export.md §6).
+   */
+  homeWoolStock?: number;
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */
   saltProcessingInputBags?: number;
   /** Latest cash-funded Salt wholesale unit cost including freight. */
   saltLandedUnitCost?: number;
   /** Prior interval's actual processing inputs, used only as a replenishment forecast. */
   saltProcessingForecastBags?: number;
+  /**
+   * Diagnostics of the month's Salt wholesale order, counted once per market however many works it
+   * tries: the bags ordered (need and reserve), made for it, left unmade for want of the buyer's cash
+   * and credit while capacity remained, and the cash and credit it had when it first ordered. `needBags`
+   * is the month's priced need (people, herds, processing) the Salt price is set from.
+   */
+  saltOrderLimit?: {
+    needBags: number;
+    orderedBags: number;
+    filledBags: number;
+    buyerCashBags: number;
+    cash: number;
+    credit: number;
+  };
   /** Town hearth ash bought for the market and its monthly Ash use (hearthAsh.ts). */
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */
@@ -129,6 +180,17 @@ export interface Market {
   meatSales?: { year: number; producedKg: number; soldKg: number; lastSoldShare?: number };
   /** Physical intake, household use, processing and spoilage for dairy, vine, and ale goods. */
   foodProcessingLedger?: FoodProcessingLedger;
+  /**
+   * The milk the market's people are used to, litres a person a year: a slow average of the milk its
+   * own herds give (docs/plan/dairy-demand.md §3.1). Undefined until first set, on older saves too.
+   */
+  dairyTraditionLitersPerHead?: number;
+  /** Meat eaten this month, kg; folded into `meatKilogramsPerHeadYear` with the dairy tradition. */
+  meatKilogramsThisCycle?: number;
+  /** Milk and cheese eaten here since the start, as litres of milk, at the last tradition update. */
+  dairyEatenLitersMark?: number;
+  /** A slow yearly average of the meat a person here eats, kg, for the animal-food cap (docs/plan/dairy-demand.md §3.3). */
+  meatKilogramsPerHeadYear?: number;
   /** Returnable containers remain in circulation; recipe inputs only cover loss and repair. */
   returnableContainerLedger?: ReturnableContainerLedger;
   /**
@@ -334,10 +396,17 @@ export interface MarketTreasury {
   balance: number;
   /** Aggregate unpaid farmgate debt owed to rural Grain producers when balance was insufficient. */
   ruralGrainPayable: number;
+  /** The parishes' tithe grain within `ruralGrainPayable`, repaid to the parish purse (lordsDues.ts). */
+  titheGrainPayable?: number;
   /** Farmgate cost of the harvest bought in each calendar month, last seen (index 0 = January; harvestCashReserve.ts). */
   farmgateCostByMonth?: number[];
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
   ruralHayPayable?: number;
+  /**
+   * Rural goods (wool, honey, fibres, ...) bought from the farms on credit when the cash ran short,
+   * repaid after the grain (docs/plan/rural-goods-farmgate-payment.md §3.1).
+   */
+  ruralGoodsPayable?: number;
   /** Lots of the Fodder stock that are the farms' hay, sold for them on credit: its proceeds go to them. */
   ruralHayConsignedLots?: number;
   /**
@@ -362,6 +431,11 @@ export interface MarketTreasury {
   tradeCapitalPaid?: boolean;
   /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (§5.1). */
   tradePayables?: Record<string, number>;
+  /**
+   * The part of `tradePayables` owed for merchant grain shipments (grainArbitrage.ts), by creditor
+   * market id; repaid from the grain sales (docs/plan/grain-price-integration.md §10.6).
+   */
+  grainTradePayables?: Record<string, number>;
   /** Salt bought on credit from saltworks, by saltworks id (docs/plan/salt-supply-calibration.md §3.2). */
   saltPayables?: Record<string, number>;
   /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
@@ -406,6 +480,11 @@ export interface TradeCapitalAccount {
 export type TradePaymentTerms = "escrow" | "openAccount";
 
 export interface FoodLedger {
+  /**
+   * Since the last dues settlement: [rural cash income, grain harvest value] (lordsDues.ts). Kept only
+   * while rent or the harvest tithe is on.
+   */
+  lordsDuesAccrual?: [number, number];
   /** Latest actual settlement in food-ledger units; diagnostic only, never an input to allocation. */
   monthlyConsumption?: {
     month: number;
@@ -419,6 +498,10 @@ export interface FoodLedger {
     urbanPaid: number;
     urbanBudgetGap: number;
     urbanStockGap: number;
+    /** What the towns' treasuries paid to sell grain cheap in a dearth (docs/plan/grain-price-integration.md §10.7). */
+    townRelief?: number;
+    /** What the parish clergy paid from their alms for townspeople who could not buy their grain (§10.9). */
+    churchAlms?: number;
     lodgerNeed: number;
     lodgerSupplied: number;
     lodgerPaid: number;
@@ -465,6 +548,69 @@ export interface FoodLedger {
    * eaters' stock nor grain to sell to another market (docs/plan/urban-craft-staffing.md §10.9).
    */
   brewingReserve?: number;
+  /**
+   * Yearly grain the market's brewers draw from the granary, set at the last quarterly purchase. The
+   * staple price counts it with the eaters; grain sent to other markets is not counted, or an
+   * exporting market priced its own glut at the ceiling (docs/plan/staple-price-harvest-coverage.md §7).
+   */
+  brewingGrainDemand?: number;
+  /**
+   * Field harvest of the market's cells in each calendar month over the last year (index 0 = January),
+   * with the year's weather, and the same at normal weather. Their ratio is the harvest the staple
+   * price weighs against a normal one (docs/plan/staple-price-harvest-coverage.md §10).
+   */
+  harvestByMonth?: number[];
+  normalHarvestByMonth?: number[];
+  /**
+   * Grain traders and players brought in less what they took out since the harvest; it counts in the
+   * staple price's harvest coverage and fades as the next harvest comes in
+   * (docs/plan/grain-price-integration.md §9.1).
+   */
+  tradedGrainNet?: number;
+  /**
+   * What the market's townspeople, lodgers and farm families paid for its grain in each calendar month
+   * of the last year; -1 for months not yet seen (docs/plan/grain-price-integration.md §10.8).
+   */
+  grainSalesByMonth?: number[];
+  /**
+   * The parish's alms kept from its tithe (docs/plan/grain-price-integration.md §10.9), by the month
+   * they were set aside (12 slots): still in the parish purse, spent only on townspeople's grain, and
+   * free for the purse's ordinary spending after twelve months.
+   */
+  parishAlms?: number[];
+  /**
+   * Grain in this market's granary still owned by other markets' merchants, by their market id
+   * (`grainTradeFinance` "consign", docs/plan/grain-price-integration.md §10.10): units, paid to that
+   * market's treasury as this market's people buy grain.
+   */
+  consignedGrain?: Record<string, number>;
+  /** What the consigning merchants were paid from this month's grain sales (§10.10). */
+  consignedGrainPaid?: number;
+  /** Alms set aside since the last monthly settlement, added to the month's slot then. */
+  parishAlmsPending?: number;
+  /** The settlement month whose slot `parishAlms` last opened. */
+  parishAlmsMonth?: number;
+  /**
+   * Share of the market's priced grain need (towns, lodgers, farm buy-back, brewers) its towns could
+   * not pay for, averaged over `grainUnpaidDemandMonths` (docs/plan/grain-price-integration.md §10.12).
+   */
+  unpaidGrainShare?: number;
+  /**
+   * Share of the towns' own grain need they could not pay for, averaged the same way; grain
+   * merchants send nothing to a market at `grainMerchantUnpaidLimit` or above (§10.12).
+   */
+  urbanUnpaidGrainShare?: number;
+  /** The terms the month's staple price was set on, for forecasts after a shipment (§9.2). */
+  staplePriceTerms?: {
+    /** Share of the need the buyers pay for, that the supply was weighed against (§10.12). */
+    paidDemand?: number;
+    stockCoverage: number;
+    yearSupplyNeed: number;
+    seasonal: number;
+    base: number;
+    /** Harvest coverage taken when none is recorded: 1 once a year of sales is known, else none. */
+    harvestDefault: number | null;
+  };
   /** Grain farmers offered this market in each calendar month (index 0 = January) over the last year. */
   offeredIntakeByMonth?: number[];
   /**
@@ -479,6 +625,13 @@ export interface FoodLedger {
   storageOverflow: number;
   /** Rural surplus the market did not buy this period because it could neither hold nor sell it. */
   unsoldHarvest?: number;
+  /**
+   * The parish's tithe grain the market did not buy, kept in its barn and offered again with the next
+   * harvest, by crop good id (0 without a crop catalogue; lords-share.md §2.2).
+   */
+  parishGrainStore?: Record<number, number>;
+  /** The parish's new tithe grain of each calendar month, last seen; a year of it caps the barn. */
+  parishTitheByMonth?: number[];
   /** Physical, non-mixed crop lots. Aggregate fields above are a compatibility summary only. */
   stapleCropInventories?: Record<number, StapleCropInventory>;
   /** Consecutive quarters the rural population's food need went unmet by >=5%. Reset below 5%. */
@@ -489,6 +642,12 @@ export interface FoodLedger {
   ruralSevereDeficitQuarters: number;
   /** Consecutive quarters the urban population's food need went unmet by >=10%. Reset below 10%. */
   urbanSevereDeficitQuarters: number;
+  /**
+   * The same streak for each of the market's towns, by Burg id, from that town's own need and what
+   * it got (docs/plan/grain-price-integration.md §10.11); towns with no streak are left out.
+   * `burg.foodSecurity` is set from it, so a town with money is not starved by its neighbours' want.
+   */
+  urbanSevereDeficitQuartersByBurg?: Record<string, number>;
   /**
    * The rural population's own pooled cash under this Market's catchment (docs/plan/
    * economy-coupling-audit.md L2 Phase 2). Credited by farmgate payments in foodProduction.ts

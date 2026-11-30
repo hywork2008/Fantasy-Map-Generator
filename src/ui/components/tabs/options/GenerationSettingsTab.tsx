@@ -23,6 +23,7 @@ import {
   PROVINCE_SCOPE_MAX_CELLS,
   PROVINCE_SCOPE_MIN_CELLS
 } from "../../../../utils/mapScope";
+import { normalizeStartMoneyScale, START_MONEY_SCALE_LIMITS } from "../../../../utils/moneyScale";
 import { openDialog } from "../../../dialogs/dialogService";
 import { IconButton } from "../../IconButton";
 import { LockIconButton } from "../../LockIconButton";
@@ -318,6 +319,21 @@ export const GenerationSettingsTab: React.FC = () => {
                 <option value="balanced">{t("generation.economyStartBalanced")}</option>
                 <option value="subsistence">{t("generation.economyStartSubsistence")}</option>
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("generation.startMoneyScaleTip")}>
+            <td>
+              <LockIconButton id="startMoneyScale" />
+            </td>
+            <th>{t("generation.startMoneyScale")}</th>
+            <td colSpan={2}>
+              <SliderInput
+                min={String(START_MONEY_SCALE_LIMITS.min)}
+                max={String(START_MONEY_SCALE_LIMITS.max)}
+                step={String(START_MONEY_SCALE_LIMITS.step)}
+                value={options.startMoneyScale}
+                onChange={v => updateOptionAndLock("startMoneyScale", normalizeStartMoneyScale(Number(v)))}
+              />
             </td>
           </tr>
           <tr data-tip={t("generation.biomeRegionTip")}>
@@ -936,6 +952,40 @@ export const GenerationSettingsTab: React.FC = () => {
                 max="10"
                 value={options.diplomacyHistoryAttempts}
                 onChange={v => updateOptionAndLock("diplomacyHistoryAttempts", Number(v))}
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("generation.maxWarDisparityRatioEnabledTip")}>
+            <td>
+              <LockIconButton id="maxWarDisparityRatioEnabled" />
+            </td>
+            <th>
+              <label htmlFor="maxWarDisparityRatioEnabled">{t("generation.maxWarDisparityRatioEnabled")}</label>
+            </th>
+            <td colSpan={2}>
+              <input
+                id="maxWarDisparityRatioEnabled"
+                type="checkbox"
+                checked={options.maxWarDisparityRatioEnabled}
+                onChange={e => updateOptionAndLock("maxWarDisparityRatioEnabled", e.target.checked)}
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("generation.maxWarDisparityRatioTip")}>
+            <td>
+              <LockIconButton id="maxWarDisparityRatio" />
+            </td>
+            <th>{t("generation.maxWarDisparityRatio")}</th>
+            <td colSpan={2}>
+              <SliderInput
+                min="1"
+                max="20"
+                step="0.5"
+                value={options.maxWarDisparityRatio}
+                disabled={!options.maxWarDisparityRatioEnabled}
+                onChange={v => updateOptionAndLock("maxWarDisparityRatio", Number(v))}
               />
             </td>
           </tr>

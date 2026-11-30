@@ -9,6 +9,7 @@
  * 1300-1850", Tables 2-3; Broadberry et al. (2010), Warwick WP 35.2010, Tables 1 and 4. They describe
  * one wool-exporting kingdom and are applied as model policy elsewhere.
  */
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "../../../types/historicalPeriod";
 
 /**
@@ -52,9 +53,16 @@ export const CATTLE_FOLLOWERS_PER_DRAUGHT_OX = 2;
 /**
  * Sheep for domestic wool, mutton and manure per rural inhabitant. England's 3.4-4.8 sheep per head
  * (Broadberry Table 4, Allen Table 2) carried the wool export; its home clip of about 0.84 kg a
- * person at 0.67 kg a fleece needs about 1.3. Export demand is left to the market.
+ * person at 0.67 kg a fleece needs about 1.3. Export demand is left to the market. The default of
+ * the `sheepPerRuralPerson` setting (docs/plan/sheep-target-setting.md).
  */
 export const SHEEP_PER_RURAL_PERSON = 1.3;
+
+/** Sheep (goats included where they browse) kept per rural inhabitant, from Simulation settings. */
+export function getSheepPerRuralPerson(): number {
+  const value = getMarketSettings().sheepPerRuralPerson;
+  return Number.isFinite(value) && value >= 0 ? value : SHEEP_PER_RURAL_PERSON;
+}
 /** Where goats are suited, this share of the sheep allowance is kept as goats instead. */
 export const GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE = 0.3;
 /** Pack and riding camels per rural inhabitant where camels are suited. */
@@ -68,8 +76,12 @@ export const PASTORAL_HEADS_PER_RURAL_PERSON: Readonly<Record<string, number>> =
 
 /** Share of annual pasture growth an extensive system can turn into feed (trampling, hay losses). */
 export const PASTURE_FEED_UTILIZATION = 0.8;
-/** Weedy fallow grazing, dry matter per hectare per year; a fraction of permanent pasture. */
-export const FALLOW_GRAZING_DM_KG_PER_HA = 400;
+/**
+ * Grazed fallow dry matter per hectare per year (docs/plan/sheep-target-setting.md §10, §18).
+ * Grosseteste's Rules (c.1240, Oschinsky 1971 p.397) place at least 2 sheep per fallow acre
+ * (~4.94 sheep/ha x 182.5 kg DM/head ≈ 902 kg DM/ha); Slicher van Bath (1963 p.22) gives 2 sheep per 0.5 ha.
+ */
+export const FALLOW_GRAZING_DM_KG_PER_HA = 900;
 /**
  * Grazing a settled, long-cleared landscape keeps per hectare of cropland, whatever the natural
  * biome: meadow, permanent pasture, commons and wood-pasture. England and Wales c.1300 had 1.0M

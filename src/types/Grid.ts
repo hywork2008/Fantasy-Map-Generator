@@ -13,6 +13,12 @@ export type GridCells = Cells & {
   seasonalTemp?: Int8Array;
   prec: TypedArray | number[];
   /**
+   * 1 where the cell's annual rain is half a proxy unit (50 mm) above `prec`. Missing on maps saved
+   * before it existed (read as 0). Read through getAnnualPrecipitationProxy; `prec` alone stays the
+   * integer field rivers, lakes, biomes and routes are calibrated on (docs/plan/dry-side-crop-yield.md §4.5).
+   */
+  precHalf?: Uint8Array;
+  /**
    * Ocean current direction in degrees (0-359, standard math convention: 0 = +X axis,
    * increasing clockwise in screen space). Populated by `OceanCurrents.generate()`; 0 for
    * land and lake cells (see `docs/simulation/ocean-currents.md`).

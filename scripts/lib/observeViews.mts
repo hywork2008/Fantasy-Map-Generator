@@ -28,6 +28,7 @@ import {
   getTradeCorridors
 } from "../../src/extensions/economy/context/trade";
 import { getGuildChapters, getGuildKnowledgeStocks } from "../../src/extensions/economy/context/knowledge";
+import { getLordPurses } from "../../src/extensions/economy/generators/rightsOwnership";
 import { getMintLedgers } from "../../src/extensions/economy/context/fiscal";
 import { getSaltShipments, getSaltworks, getStateSaltLedgers } from "../../src/extensions/economy/context/industry";
 import { auditSaltPopulationCoverage, SALT_KILOGRAMS_PER_BAG } from "../../src/extensions/economy/generators/saltLogistics";
@@ -476,7 +477,8 @@ export function createObserveViews(getWorld: () => WorldContext, clock: () => Ob
         marketPayable: r3(sum(markets.map(m => m.payable))),
         tradeCapital: r3(sum(markets.map(m => m.tradeCapital))),
         ruralHouseholds: r3(sum(markets.map(m => m.ruralHouseholds))),
-        characters: r3(sum(Object.values(characters).map(c => c.total)))
+        characters: r3(sum(Object.values(characters).map(c => c.total))),
+        lordPurses: r3(economy() ? sum(Object.values(getLordPurses())) : 0)
       },
       personalCash,
       characters,
@@ -1028,7 +1030,9 @@ export const MONEY_HOLDERS = [
   "marketBalance",
   "marketPayable",
   "tradeCapital",
-  "characters"
+  "characters",
+  // The lords', provinces' and parishes' purses the dues are paid into (docs/plan/lords-share.md §2.3).
+  "lordPurses"
 ] as const;
 export type MoneyHolder = (typeof MONEY_HOLDERS)[number];
 type MoneyTotals = Record<MoneyHolder, number>;
@@ -1052,6 +1056,7 @@ function moneyTotals(world: WorldContext): MoneyTotals {
       totals.tradeCapital += getTradeCapitalMoney(m.marketTreasury);
       totals.ruralHouseholds += m.foodLedger?.ruralHouseholdWealth ?? 0;
     }
+    for (const value of Object.values(getLordPurses())) if (Number.isFinite(value)) totals.lordPurses += value;
   }
   if (readPersonalCash()) totals.characters = personalCashTotal();
   else for (const ch of getCharacters()) totals.characters += ch.wealth ?? 0;

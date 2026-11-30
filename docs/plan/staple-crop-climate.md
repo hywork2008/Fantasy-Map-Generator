@@ -10,11 +10,17 @@ unit equals `100 mm`. All `StapleCropProfile.precipitation` boundaries are the
 source annual-rainfall values divided by 100. This is the same physical contract
 used by Cell Info, Crop climate guide, perennial crops, and irrigation.
 
+2026-11-25 update ([dry-side-crop-yield.md](dry-side-crop-yield.md) §4.5): the generator
+also stores `grid.cells.precHalf` (1 where the floored value dropped half a unit or more).
+Crops, the initial food estimate, monthly climate normals and climate displays read
+`getAnnualPrecipitationProxy()` (`prec + 0.5 × precHalf`, 50 mm steps). Rivers, lakes,
+biomes and routes keep the integer `prec`. Maps saved before the field keep 100 mm steps.
+
 ## Annual precipitation sources
 
 | Crop | Absolute / optimal annual precipitation |
 | --- | --- |
-| Wheat | [FAO ECOCROP: *Triticum aestivum*](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2114): 300–1600 / 750–900 mm |
+| Wheat | [FAO ECOCROP: *Triticum aestivum*](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2114): 300–1600 / 750–900 mm. The model floor is 250 mm: Syria's stability zone 2 (250–350 mm) sows as much wheat as barley ([FAO](https://www.fao.org/4/Y4732E/y4732e06.htm); [dry-side-crop-yield.md](dry-side-crop-yield.md) §4.2) |
 | Rye | [FAO ECOCROP: *Secale cereale*](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1929): 400–2000 / 600–1000 mm |
 | Barley | [FAO ECOCROP: *Hordeum vulgare*](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1232): 200–2000 / 500–1000 mm |
 | Oats | [FAO ECOCROP: *Avena sativa*](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=481): 250–1500 / 600–1000 mm |
@@ -32,6 +38,13 @@ used by Cell Info, Crop climate guide, perennial crops, and irrigation.
 The profiles are annual screening bands. They do not model growing-season rainfall,
 waterlogging duration, cultivar differences, or soil water retention; those belong
 to a future seasonal water-balance model.
+
+**Dry-side rule (2026-11-25)**: ECOCROP's optimum is where water stops limiting a
+well-fertilised modern crop. A low-input field reached its own full yield on less rain,
+so suitability rises linearly from `min` to `min + (idealMin − min) / 3`
+(`getDryFullYieldPrecipitation`) and is 1 from there to `idealMax`. Irrigation and the
+Crop climate guide's full-yield band use the same point. Sources and the map estimate:
+[dry-side-crop-yield.md](dry-side-crop-yield.md).
 
 **v1 wet-side rule (2026-08-15)**: rainfall *below* `min` is still a hard fail (too dry).
 Rainfall *above* `max` is not. `population-food-supply.md` §3.5 already refuses a

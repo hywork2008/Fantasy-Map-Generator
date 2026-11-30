@@ -1,5 +1,6 @@
 /** One physical pasture/hay budget per cell; farmers and the army share real Fodder market stock. */
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "../context/agriculture";
@@ -17,10 +18,11 @@ import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
-import { GROSS_FOOD_NEED } from "./foodConstants";
-import { RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
+import { getRuralNeedLots } from "./foodConstants";
+import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
 import {
@@ -32,9 +34,9 @@ import {
 import { calculateHusbandryDemand, getForageAreaHectares, getGrazedCarryingCapacity } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import {
-  ANNUAL_FEED_DM_KG_PER_HEAD,
   FODDER_DM_KG_PER_LOT,
   FODDER_STOCK_YEARS,
+  getAnnualFeedDmKgPerHead,
   getLivestockHayPlan,
   getPastureGrowth,
   HAY_DRY_MATTER_RETENTION,
@@ -52,7 +54,7 @@ import { getWoolOutput } from "./woolProduction";
 
 export function getLivestockMonthlyFeedNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
-  return Object.entries(ANNUAL_FEED_DM_KG_PER_HEAD).reduce((sum, [name, kg]) => {
+  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     return sum + (heads * kg) / 12;
@@ -89,7 +91,7 @@ function emptyLedger(): LivestockFeedLedger {
 function getWinteredHerdAnnualNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   const goods = getGoods();
-  return Object.entries(ANNUAL_FEED_DM_KG_PER_HEAD).reduce((sum, [name, kg]) => {
+  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     const good = goods.find(row => row.name === name);
@@ -477,13 +479,15 @@ function feedOwnGrain(
   const cells = getWorldContext().pack.cells;
   const rate = Math.max(1, getWorldContext().populationRate || 1);
   let changed = false;
+  const ruralNeedLots = getRuralNeedLots(getGrainRation());
   for (const entry of short) {
     if (!(entry.kg > 0) || entry.cell >= stock.length) continue;
     const reserve =
-      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * GROSS_FOOD_NEED * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
+      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * ruralNeedLots * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
     const units = Math.min(Math.max(0, stock[entry.cell] - reserve), entry.kg / hayKgPerUnit);
     if (!(units > 0)) continue;
     stock[entry.cell] -= units;
+    recordAnnualCellStoreFlow(entry.cell, getStapleFoodGood()?.i, "sink", "livestockFeed", units);
     changed = true;
     const row = table[entry.cell];
     row.grainFeedKg = (row.grainFeedKg ?? 0) + units * hayKgPerUnit;
@@ -532,7 +536,7 @@ export function settleLeanCondition(row: LivestockFeedLedger, monthlyNeedKg: num
 function removeStarvedStock(cell: number, share: number): void {
   const table = getOrCreateFaunaStockTable();
   if (!table || !(share > 0)) return;
-  for (const name of Object.keys(ANNUAL_FEED_DM_KG_PER_HEAD)) {
+  for (const name of Object.keys(getAnnualFeedDmKgPerHead())) {
     const herd = table[`${cell}:${name}`];
     if (!herd) continue;
     herd.young *= 1 - share;

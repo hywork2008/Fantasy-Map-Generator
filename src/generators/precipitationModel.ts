@@ -36,6 +36,11 @@ export interface PrecipitationWindSource {
 export interface PrecipitationModelResult {
   /** Annual precipitation proxy, saturated rather than wrapped into the 0–255 persistence range. */
   readonly precipitation: Uint8Array;
+  /**
+   * 1 where the floored proxy dropped half a unit or more (the cell's rain is 50 mm above
+   * `precipitation`); read through getAnnualPrecipitationProxy (docs/plan/dry-side-crop-yield.md §4.5).
+   */
+  readonly precipitationHalf: Uint8Array;
   readonly windDirections: PrecipitationWindDirections;
 }
 
@@ -116,12 +121,16 @@ export function generateAnnualPrecipitation(input: PrecipitationModelInput): Pre
   }
 
   const saturatedPrecipitation = new Uint8Array(cellCount);
+  const precipitationHalf = new Uint8Array(cellCount);
   for (let cellId = 0; cellId < cellCount; cellId++) {
-    saturatedPrecipitation[cellId] = saturatePrecipitation(precipitation[cellId]);
+    const value = precipitation[cellId];
+    saturatedPrecipitation[cellId] = saturatePrecipitation(value);
+    precipitationHalf[cellId] = value >= 0 && value < MAX_PRECIPITATION_PROXY && value % 1 >= 0.5 ? 1 : 0;
   }
 
   return {
     precipitation: saturatedPrecipitation,
+    precipitationHalf,
     windDirections: { westerly, easterly, northerly: northerlyCount > 0, southerly: southerlyCount > 0 }
   };
 

@@ -1,4 +1,5 @@
 import { Routes } from "../../../generators/routes-generator";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import {
   getGoods,
@@ -16,8 +17,9 @@ import type { Good } from "./goodsGeneratorTypes";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
 import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
-import { getSubsistenceWage } from "./subsistenceWage";
+import { getReferenceSubsistenceWage } from "./subsistenceWage";
 
 const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const PROSPECTING_ACCESSIBILITY = 0.35;
@@ -63,6 +65,13 @@ const GROUNDWATER_DRAINAGE_PENALTY_BY_DEPTH: Record<MineralDeposit["depth"], num
  * `produceMonth()` (as `workerFactor`'s denominator) and by the annual Burg-anchored
  * employment reconciliation in `basicEmployment.ts` (docs/plan/urban-employment-demand.md §3.2).
  */
+/** The mine owner's royalty account under `mineRoyaltyOwner: "mineOwner"`, else undefined (the state-form rule). */
+function mineRoyaltyAccount(operation: MineOperation) {
+  if (getMarketSettings().mineRoyaltyOwner !== "mineOwner") return undefined;
+  const owner = getMineOwner(operation);
+  return owner ? getRightOwnerAccount(owner, getMineStateId(operation)) : undefined;
+}
+
 export function getMineRequiredWorkers(deposit: Pick<MineralDeposit, "richness">): number {
   return REQUIRED_WORKERS_BASE + deposit.richness * REQUIRED_WORKERS_PER_RICHNESS;
 }
@@ -118,9 +127,12 @@ export function getMineEmploymentPeople(
   return Math.max(MINE_MIN_CREW_PEOPLE, getExtractionCrewPeople(annualValue) + preciousMetalPeople);
 }
 
-/** People a year's output of `annualValue` employs at `EXTRACTION_OUTPUT_PER_WORKER_IN_WAGE_YEARS`. */
+/**
+ * People a year's output of `annualValue` employs at `EXTRACTION_OUTPUT_PER_WORKER_IN_WAGE_YEARS`.
+ * Measured in reference wage years, so the crew stays physical when the wage setting changes.
+ */
 export function getExtractionCrewPeople(annualValue: number): number {
-  const wageYearPerPerson = (getSubsistenceWage(undefined) * 12) / DEFAULT_PEOPLE_PER_POPULATION_POINT;
+  const wageYearPerPerson = (getReferenceSubsistenceWage(undefined) * 12) / DEFAULT_PEOPLE_PER_POPULATION_POINT;
   return Math.max(0, annualValue) / (EXTRACTION_OUTPUT_PER_WORKER_IN_WAGE_YEARS * wageYearPerPerson);
 }
 
@@ -549,7 +561,8 @@ export class MineOperationsModule {
         people:
           getMineEmploymentPeople(deposit, operation) *
           Math.min(1, operation.workers / getMineRequiredWorkers(deposit)),
-        outputValue
+        outputValue,
+        royaltyAccount: mineRoyaltyAccount(operation)
       });
       deposit.exhausted = deposit.yields.every(
         yieldInfo => yieldInfo.reserveTons <= 0 && !(yieldInfo.annualRechargeTons && yieldInfo.annualRechargeTons > 0)

@@ -1,5 +1,6 @@
 /** Church ids identify the existing state ecclesiastica account, not a cleric's personal purse. */
-export type SaltworksOwner = { kind: "state" | "burg" | "church" | "private"; id: number };
+/** `holding` and `province` are lords (rightsOwnership.ts, docs/plan/lords-domain.md §4). */
+export type SaltworksOwner = { kind: "state" | "burg" | "church" | "private" | "holding" | "province"; id: number };
 
 /**
  * Owned source of Salt. Capacity and output use the Salt Good's `bag` unit.
@@ -30,7 +31,22 @@ export interface Saltworks {
   monthlyFuelPaid?: number;
   monthlyWholesaleReceived?: number;
   monthlyFreightPaid?: number;
+  /**
+   * Diagnostics: bags this month's orders asked of the works, and the bags each limit held back, in
+   * the order applied (capacity, the buyers' cash and credit, the owner's cash, labour, fuel). An
+   * order passed on to the next works counts again there.
+   */
+  monthlyLimitBags?: SaltworksLimitBags;
   active: boolean;
+}
+
+export interface SaltworksLimitBags {
+  ordered: number;
+  capacity: number;
+  buyerCash: number;
+  ownerCash: number;
+  labour: number;
+  fuel: number;
 }
 
 /** A wholesale shipment from a state saltworks to a city market. */

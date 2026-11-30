@@ -1,6 +1,7 @@
 import { simulationContext } from "../context/simulationContext";
 import type { WorldContext } from "../context/worldContext";
 import { pow } from "../simulation/deterministicMath";
+import { getAnnualPrecipitationProxy } from "../utils/precipitationUnits";
 import { createCellClimateNormalsReader } from "./cellClimateNormals";
 import { type EstimatedFoodSoil, estimateFoodClimateYield, estimateFoodWaterTarget } from "./foodClimateEstimate";
 import { allocateRiverWater, compileRiverWaterNetwork, type RiverWithdrawal } from "./riverWaterAllocation";
@@ -75,7 +76,7 @@ export function estimateCellFoodProduction(world: Readonly<WorldContext>, potent
     amplitudes[id] = monthly ? (Math.max(...monthly) - Math.min(...monthly)) / 2 : 0;
     anomalies[id] = normals ? normals.climateAnomalyC.reduce((sum, v) => sum + v, 0) / 12 : 0;
     const temp = world.grid.cells.temp?.[grid] ?? 12;
-    const rain = world.grid.cells.prec?.[grid] ?? 0;
+    const rain = getAnnualPrecipitationProxy(world.grid.cells, grid) ?? 0;
     const deficit = Math.max(
       0,
       estimateFoodWaterTarget(temp, rain, getEstimatedFoodSoil(world, id), amplitudes[id]) - rain
@@ -105,7 +106,7 @@ export function estimateCellFoodProduction(world: Readonly<WorldContext>, potent
       area > 0 && deficit > 0 ? Math.min(IRRIGATION_COMMAND_SHARE, deliveredWater[id] / deficit / area) : 0;
     yieldKgPerHa[id] = estimateFoodClimateYield(
       (world.grid.cells.temp?.[grid] ?? 12) + anomalies[id],
-      world.grid.cells.prec?.[grid] ?? 0,
+      getAnnualPrecipitationProxy(world.grid.cells, grid) ?? 0,
       getEstimatedFoodSoil(world, id),
       irrigatedShare > 0 ? deficit : 0,
       irrigatedShare,

@@ -17,7 +17,7 @@ import {
   getLivestockHerdTargets,
   getPastureHectaresPerHead
 } from "../src/extensions/economy/generators/husbandry";
-import { ANNUAL_FEED_DM_KG_PER_HEAD, calculateWinterFeedShare, getPastureGrowth } from "../src/extensions/economy/generators/livestockFeedPolicy";
+import { getAnnualFeedDmKgPerHead, calculateWinterFeedShare, getPastureGrowth } from "../src/extensions/economy/generators/livestockFeedPolicy";
 import { getAnnualLivestockFeedFactor, getRecentlyFedHerdShare } from "../src/extensions/economy/generators/livestockFeedState";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
 
@@ -80,7 +80,7 @@ try {
     const area = getForageAreaHectares(cell);
     const allocation = calculateGrazingLandAllocation(world, cell, area);
     const growth = getPastureGrowth(world, cell);
-    const annualNeedKg = allocation.reduce((s, r) => s + r.capacityHeads * (ANNUAL_FEED_DM_KG_PER_HEAD[r.goodName] ?? 0), 0);
+    const annualNeedKg = allocation.reduce((s, r) => s + r.capacityHeads * (getAnnualFeedDmKgPerHead()[r.goodName] ?? 0), 0);
     const feedFactor = getAnnualLivestockFeedFactor(cell, area, allocation);
     const landShare = Math.min(feedFactor, calculateWinterFeedShare(annualNeedKg, area * growth.annualKgPerHa, growth.weights));
     const fedShare = getRecentlyFedHerdShare(cell);

@@ -3,7 +3,7 @@
  *
  * Cattle, sheep, pigs and goats reach the market as live heads. This pass runs after
  * craft and before household demand, and turns whatever heads remain into their
- * carcass byproducts: rendered tallow by weight (TALLOW_KG_PER_HEAD) and a hide per
+ * carcass byproducts: rendered tallow by weight (tallowKgPerHead) and a hide per
  * cow. One carcass gives both. Horses, camels and
  * other draft animals are not food-tagged and stay in the market. Chickens stay
  * too: their catalog product is eggs, not a hide or tallow.
@@ -12,9 +12,11 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
+import { getGrainRation } from "../../../generators/grainRation";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { getMarketCellColumn, getOrCreateFaunaStockTable } from "../context/cellTables";
 import { getSimulationYear } from "../context/economyApi";
 import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
 import {
@@ -28,7 +30,7 @@ import {
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
-import { GROSS_FOOD_NEED } from "./foodConstants";
+import { getTownNeedLots } from "./foodConstants";
 import { getMarketClimate, recordFoodMarketIntake } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
@@ -50,22 +52,61 @@ import { EXPERIMENTAL_CARCASS_PROFILES } from "./winterSlaughterPolicy";
 const LEATHER_HEADS_PER_ROLL: Readonly<Record<string, number>> = { Cattle: 1 };
 
 /**
- * Rendered tallow a slaughtered head gives: the loose suet and caul fat, about 5% of the live weight.
- * An animal's fat is about a tenth of its weight (Lowengard, after Arthur Young 1788); the other half
- * is the carcass fat sold with the meat. Live weight is the carcass over a dressing share of 0.55
- * for cattle and 0.5 for small stock. A pig gives none: its fat is lard and is sold with the meat
- * (MEAT_KG_PER_HEAD counts it). Model values, not a catalogue recipe.
+ * Live weight of a slaughtered head, kg: the carcass over a dressing share of 0.55 for cattle and 0.5
+ * for small stock. A pig gives no tallow: its fat is lard and is sold with the meat (MEAT_KG_PER_HEAD
+ * counts it).
  */
-const TALLOW_KG_PER_HEAD: Readonly<Record<string, number>> = {
-  Cattle: (EXPERIMENTAL_CARCASS_PROFILES.Cattle.carcassKgPerHead / 0.55) * 0.05,
-  Sheep: (EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5) * 0.05,
-  Goats: (EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5) * 0.05,
+const LIVE_KG_PER_HEAD: Readonly<Record<string, number>> = {
+  Cattle: EXPERIMENTAL_CARCASS_PROFILES.Cattle.carcassKgPerHead / 0.55,
+  Sheep: EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5,
+  Goats: EXPERIMENTAL_CARCASS_PROFILES.Sheep.carcassKgPerHead / 0.5,
   Pig: 0
 };
+
+/**
+ * Rendered tallow a slaughtered head gives: the live weight times `tallowLiveWeightShare`, the loose
+ * internal fat less the share eaten and the rendering loss (docs/plan/tallow-supply-and-farm-uses.md §3).
+ * Undefined for an animal that gives none.
+ */
+function tallowKgPerHead(animal: string): number | undefined {
+  const live = LIVE_KG_PER_HEAD[animal];
+  return live === undefined ? undefined : live * Math.max(0, getMarketSettings().tallowLiveWeightShare);
+}
+
+/**
+ * Tallow units a month each market's farms keep from their own slaughter before the rest goes to the
+ * market: the scab salve of their sheep and the grease of the carts their horses draw
+ * (docs/plan/tallow-supply-and-farm-uses.md §3). The farms rendered and used it themselves.
+ */
+function getFarmTallowNeed(): Map<number, number> {
+  const need = new Map<number, number>();
+  const { sheepSalveTallowKg, cartGreaseTallowKg } = getMarketSettings();
+  if (!(sheepSalveTallowKg > 0) && !(cartGreaseTallowKg > 0)) return need;
+  const table = getOrCreateFaunaStockTable();
+  if (!table) return need;
+  const column = getMarketCellColumn();
+  for (const [key, cohorts] of Object.entries(table)) {
+    const split = key.indexOf(":");
+    const species = key.slice(split + 1);
+    const kgPerHead = species === "Sheep" ? sheepSalveTallowKg : species === "Horses" ? cartGreaseTallowKg : 0;
+    if (!(kgPerHead > 0) || !cohorts) continue;
+    // Salve every sheep and lamb; only grown horses draw a cart.
+    const heads =
+      species === "Sheep"
+        ? (cohorts.young ?? 0) + (cohorts.breeding ?? 0) + (cohorts.old ?? 0)
+        : (cohorts.breeding ?? 0) + (cohorts.old ?? 0);
+    const marketId = column[Number(key.slice(0, split))];
+    if (!marketId || !(heads > 0)) continue;
+    need.set(marketId, (need.get(marketId) ?? 0) + (heads * kgPerHead) / 12 / GOOD_MEASURES.Tallow.kg);
+  }
+  return need;
+}
 
 export interface SlaughterResult {
   heads: number;
   tallow: number;
+  /** Tallow units the farms kept for their sheep salve and cart grease (not credited to the markets). */
+  tallowKept: number;
   leather: number;
   rennet: number;
   /** Wains of Meat the carcasses gave, and the part the towns bought. */
@@ -181,6 +222,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const result: SlaughterResult = {
     heads: 0,
     tallow: 0,
+    tallowKept: 0,
     leather: 0,
     rennet: 0,
     meat: 0,
@@ -197,11 +239,13 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const townsByMarket = meat ? getTownsByMarket() : undefined;
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
+  const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
   for (const market of getMarkets()) {
     let meatKg = 0;
+    let marketTallow = 0;
     const carcass = leanFactors.get(market.i) ?? 1;
     for (const animal of animals) {
-      const tallowKg = tallow ? TALLOW_KG_PER_HEAD[animal.name] : undefined;
+      const tallowKg = tallow ? tallowKgPerHead(animal.name) : undefined;
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])
         : undefined;
@@ -226,7 +270,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
         rennet && animal.name === "Cattle" && Number.isFinite(eligibleCalves)
           ? rennetBarrelsFromCalfAbomasa(Math.min(heads, eligibleCalves))
           : 0;
-      if (tallow) credit(market, tallow, tallowUnits);
+      marketTallow += tallowUnits;
       if (leather) credit(market, leather, leatherUnits);
       if (rennet) credit(market, rennet, rennetUnits);
       result.heads = rn(result.heads + heads, 2);
@@ -237,7 +281,13 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       result.rennet += rennetUnits;
       meatKg += heads * (MEAT_KG_PER_HEAD[animal.name] ?? 0) * carcass;
     }
+    if (tallow && marketTallow > 0) {
+      const kept = rn(Math.min(marketTallow, farmTallowNeed.get(market.i) ?? 0), 2);
+      result.tallowKept = rn(result.tallowKept + kept, 2);
+      credit(market, tallow, rn(marketTallow - kept, 2));
+    }
     if (meat && meatKg > 0) {
+      market.meatKilogramsThisCycle = (market.meatKilogramsThisCycle ?? 0) + meatKg;
       const units = meatKg / WAIN_KG;
       result.meat += units;
       result.meatSold += sellMeat(
@@ -302,8 +352,9 @@ function sellMeat(
   const offered = totalWanted > 0 ? Math.min(1, units / totalWanted) : 0;
   let sold = 0;
   let revenue = 0;
+  const townNeedLots = getTownNeedLots(getGrainRation());
   towns.forEach((burg, index) => {
-    const stapleBill = (people[index] * GROSS_FOOD_NEED * staplePrice) / 12;
+    const stapleBill = (people[index] * townNeedLots * staplePrice) / 12;
     const budget = Math.max(0, getHouseholdWealth(burg.i) - stapleBill) * MEAT_HOUSEHOLD_CASH_SHARE;
     const buy = Math.min(wanted[index] * offered, budget / price);
     const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2)) : 0;

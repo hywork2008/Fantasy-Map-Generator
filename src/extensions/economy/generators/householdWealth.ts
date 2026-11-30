@@ -28,7 +28,10 @@ import {
 } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { getHarvestCashReserve } from "./harvestCashReserve";
+import { getBurgAverageMonthlyFuelCost } from "./heating";
+import { repayRuralGrainPayable } from "./lordsDues";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import {
@@ -202,6 +205,12 @@ export function creditRuralHouseholdWealth(market: Market | undefined, amount: n
   const current = ensureRuralHouseholdWealthSeeded(market);
   market.foodLedger.ruralHouseholdWealth = rn(current + amount, 2);
   ruralFlowObserver?.(market.i, amount);
+  // The base of the lords' rent (lordsDues.ts, docs/plan/lords-share.md §2.2).
+  if (getMarketSettings().lordsRentIncomeShare > 0) {
+    const accrual = market.foodLedger.lordsDuesAccrual ?? [0, 0];
+    accrual[0] = rn(accrual[0] + amount, 2);
+    market.foodLedger.lordsDuesAccrual = accrual;
+  }
 }
 
 /** Debits up to `amount` from a Market's rural household wallet. Returns the amount actually debited. */
@@ -245,6 +254,14 @@ export function drawStateUrbanHouseholdWealth(stateId: number, amount: number): 
   let collected = 0;
   for (const { burg, wealth } of entries) collected += debitHouseholdWealth(burg.i, rn(wealth * scale, 2));
   return rn(collected, 2);
+}
+
+/** Total cash in the household purses of State `stateId`'s towns. */
+export function getStateUrbanHouseholdWealth(stateId: number): number {
+  return rn(
+    getStateBurgs(stateId).reduce((sum, burg) => sum + Math.max(0, getHouseholdWealth(burg.i)), 0),
+    2
+  );
 }
 
 /** Rural population points of State `stateId` inside one Market's catchment. */
@@ -307,6 +324,16 @@ const ruralCollectedThisCycleByMarket = new Map<number, number>();
  */
 export function resetRuralHouseholdWealthCycleTracking(): void {
   ruralCollectedThisCycleByMarket.clear();
+}
+
+/** Total cash in the rural household purses of State `stateId`, by its share of each Market's countryside. */
+export function getStateRuralHouseholdWealth(stateId: number): number {
+  let total = 0;
+  for (const market of getMarkets()) {
+    const share = getStateRuralPopulationShare(stateId, market);
+    if (share > 0) total += Math.max(0, getRuralHouseholdWealth(market)) * share;
+  }
+  return rn(total, 2);
 }
 
 /**
@@ -389,18 +416,20 @@ export function spendInBurg(burgId: number | undefined, amount: number): boolean
   return true;
 }
 
-/** Months of the start profile's household cash a town keeps before spending on trades and services. */
-export const URBAN_HOUSEHOLD_BUFFER_MONTHS = 12;
 /** Share of the cash above that buffer spent each month in the town. */
 export const URBAN_HOUSEHOLD_SPEND_SHARE = 0.2;
 
 /**
- * A town's household cash above the buffer it keeps for food and rent: what it can spend on trades,
- * services and the market's drinks and foods (docs/plan/market-goods-settlement.md §2.1).
+ * A town's household cash above the reserve it keeps for food and fuel: what it can spend on trades,
+ * services and the market's drinks and foods (docs/plan/market-goods-settlement.md §2.1). The reserve
+ * is `urbanHouseholdReserveMonths` of its essentials at today's prices (docs/plan/town-household-reserve.md):
+ * the old fixed coin buffer (the start profile's cash) was about 10 months of food at the start prices
+ * and 5 once grain had doubled, so it shrank as prices rose.
  */
-export function getUrbanHouseholdSpendable(burg: Pick<Burg, "i" | "population">): number {
-  const profile = getEconomyStartProfile(getWorldContext().options ?? {});
-  const buffer = (burg.population ?? 0) * profile.householdWealthPerPopulation * (URBAN_HOUSEHOLD_BUFFER_MONTHS / 12);
+export function getUrbanHouseholdSpendable(burg: Burg): number {
+  const market = burg.market ? getMarkets().find(candidate => candidate?.i === burg.market) : undefined;
+  const monthly = market ? getBurgMonthlyFoodBill(burg, market) + getBurgAverageMonthlyFuelCost(burg, market) : 0;
+  const buffer = monthly * getMarketSettings().urbanHouseholdReserveMonths;
   return Math.max(0, getHouseholdWealth(burg.i) - buffer);
 }
 
@@ -475,16 +504,21 @@ export function getRuralTownSpend(market: Market): number {
 
 /**
  * Opens this month's town budget for the goods farm families buy from the market's stock (the
- * household goods of foodProcessingLedger.ts, footwear), once a month; returns what is left of it.
+ * household goods of foodProcessingLedger.ts, footwear), once a month; returns what is left of the
+ * goods' part. The goods take at most `1 − ruralTownPaymentShare` of the budget: bought first from
+ * the whole of it, they left nothing for the towns where the purse was thin, and the payments to the
+ * towns are most of the town households' income (docs/plan/rural-town-payment-share.md).
  */
 export function openRuralTownBudget(market: Market): number {
   const ledger = market.foodLedger;
+  const goodsShare = 1 - getMarketSettings().ruralTownPaymentShare;
   if (ledger?.ruralTownBudget !== undefined)
-    return Math.max(0, ledger.ruralTownBudget - (ledger.ruralTownGoodsPaid ?? 0));
+    return Math.max(0, ledger.ruralTownBudget * goodsShare - (ledger.ruralTownGoodsPaid ?? 0));
   const budget = getRuralTownSpend(market);
   if (ledger && getMarketSettings().ruralTownSpending === "need") {
     ledger.ruralTownBudget = budget;
     ledger.ruralTownGoodsPaid = 0;
+    return budget * goodsShare;
   }
   return budget;
 }
@@ -569,6 +603,18 @@ export function repayRuralHay(market: Market, amount: number): number {
   return repay;
 }
 
+/** Pays the farms up to `amount` of the rural goods the market owes them; returns what it paid. */
+export function repayRuralGoods(market: Market, amount: number): number {
+  const treasury = market.marketTreasury;
+  if (!treasury?.ruralGoodsPayable) return 0;
+  const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralGoodsPayable), 2);
+  if (!(repay > 0)) return 0;
+  treasury.ruralGoodsPayable = rn(treasury.ruralGoodsPayable - repay, 2);
+  treasury.balance = rn(treasury.balance - repay, 2);
+  creditRuralHouseholdWealth(market, repay);
+  return repay;
+}
+
 /** Share of a market's cash above its reserve paid out each month. */
 export const MARKET_SURPLUS_PAYOUT_SHARE = 0.2;
 
@@ -617,13 +663,14 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
       ? rn(Math.min(Math.max(0, treasury.balance), Math.max(0, treasury.ruralGrainPayable)), 2)
       : 0;
     if (repay > 0) {
-      treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
       treasury.balance = rn(treasury.balance - repay, 2);
-      creditRuralHouseholdWealth(market, repay);
+      repayRuralGrainPayable(market, repay);
       paid = rn(paid + repay, 2);
     }
     // And for the hay it bought on credit, from cash the Fodder sales alone did not repay (army orders).
     paid = rn(paid + repayRuralHay(market, Number.POSITIVE_INFINITY), 2);
+    // Then for the wool, honey and fibres it bought on credit (rural-goods-farmgate-payment.md §3.1).
+    paid = rn(paid + repayRuralGoods(market, Number.POSITIVE_INFINITY), 2);
     // Then the houses whose cargo it bought on credit (long-distance-merchant-reach-capital.md §5.1).
     MerchantTradeCapital.repayPayables(market);
     const excess = treasury.balance - reserve;

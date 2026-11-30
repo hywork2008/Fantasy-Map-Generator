@@ -65,8 +65,29 @@ export function readAgriculturalClimate(world: Readonly<WorldContext>, cellId: n
   )(cellId);
 }
 
-/** Yield lost per °C of growing-season cooling where the season is cool (docs/plan/wind-aspect-climate-variability.md §4.4). */
-export const COLD_ANOMALY_YIELD_LOSS_PER_C = 0.1;
+/**
+ * Yield lost per °C of growing-season cooling, by the crop's growing-season mean temperature
+ * (docs/plan/harvest-weather-variability.md §3.4, §7.6): none from 20 °C, 4.5% at 12.5 °C (southern
+ * England, Kelly & Ó Gráda: wheat 3.5–5% per °C of summer cooling, 1211–1450), 15% at 9 °C and below
+ * (Iceland, Bergthorsson: hay 15% per °C). Linear between the anchors. Pre-breeding values; modern
+ * cold-tolerant rice in Tohoku (~13% per °C) is a lower bound for medieval margins.
+ */
+export const COLD_ANOMALY_YIELD_LOSS_ANCHORS: readonly (readonly [temperatureC: number, lossPerC: number])[] = [
+  [9, 0.15],
+  [12.5, 0.045],
+  [20, 0]
+];
+
+export function getColdAnomalyYieldLossPerC(growingMeanTemperatureC: number): number {
+  const anchors = COLD_ANOMALY_YIELD_LOSS_ANCHORS;
+  if (!(growingMeanTemperatureC > anchors[0][0])) return anchors[0][1];
+  for (let k = 1; k < anchors.length; k++) {
+    const [t0, l0] = anchors[k - 1];
+    const [t1, l1] = anchors[k];
+    if (growingMeanTemperatureC <= t1) return l0 + ((growingMeanTemperatureC - t0) / (t1 - t0)) * (l1 - l0);
+  }
+  return anchors[anchors.length - 1][1];
+}
 
 /**
  * Continuous harvest loss from a cold anomaly during the growing months. The crop plan alone
@@ -87,8 +108,7 @@ export function getColdAnomalyYieldFactor(climate: AgriculturalClimate, plan: Se
   }
   if (!days) return 1;
   const cooling = sum / days;
-  const coolness = Math.min(1, Math.max(0, (20 - plan.growingMeanTemperatureC) / 10));
-  return Math.max(0, 1 + COLD_ANOMALY_YIELD_LOSS_PER_C * cooling * coolness);
+  return Math.max(0, 1 + getColdAnomalyYieldLossPerC(plan.growingMeanTemperatureC) * cooling);
 }
 
 export interface SeasonalCropPlan {

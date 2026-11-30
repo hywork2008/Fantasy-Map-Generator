@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { getDryFullYieldPrecipitation } from "../../../data/stapleCrops";
 import type { WorldContext } from "../../hostCore";
 import { calculateAgriculturalLandProfile, getCropMix, getCropSuitability } from "./agriculturalLandUse";
 import { GOODS_DATA, type Good } from "./goods-generator";
@@ -10,7 +11,8 @@ import type { AgriculturalClimateReader } from "./seasonalCropClimate";
 
 const temperatures = Array.from({ length: 46 }, (_, index) => index - 5);
 const amplitudes = [0, 1, 2, 4, 5, 6, 8, 10, 12, 16, 18, 22, 26];
-const rainfall = [0, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 15, 16, 17, 20, 23, 30, 35, 40, 60, 120, 255];
+// 2.5 is wheat's dry floor (docs/plan/dry-side-crop-yield.md §4.2); cells now read 50 mm steps.
+const rainfall = [0, 2, 2.5, 3, 4, 5, 6, 8, 10, 11, 12, 13, 15, 16, 17, 20, 23, 30, 35, 40, 60, 120, 255];
 const water = [0, 1, 2, 4, 8, 16];
 function monthlyClimate(temperature: number, amplitude: number) {
   return {
@@ -123,13 +125,14 @@ it.skipIf(process.env.FOOD_CLIMATE_CALIBRATE !== "1")(
             const id = soil * cultures.length * samplesPerCulture;
             const eligible = crops
               .filter(g => {
-                world.grid.cells.prec[id] = g.crop!.precipitation.idealMin;
+                const target = getDryFullYieldPrecipitation(g.crop!.precipitation);
+                world.grid.cells.prec[id] = target;
                 irrigation.irrigationSupplement[id] = 0;
                 const viable = getCropSuitability(world, id, g, { irrigation, climateByCell }) > 0.1;
                 world.grid.cells.prec[id] = rain;
-                return viable && g.crop!.precipitation.idealMin > rain;
+                return viable && target > rain;
               })
-              .map(g => g.crop!.precipitation.idealMin);
+              .map(g => getDryFullYieldPrecipitation(g.crop!.precipitation));
             targets.push(eligible.length ? Math.min(...eligible) : rain);
           }
           for (const extra of water) {

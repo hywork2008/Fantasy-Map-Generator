@@ -3,7 +3,13 @@ import { findMaster } from "./guildSuccession";
 import { getIndividualSkill } from "./individualSkillMastery";
 import type { BlacksmithingTechnique, CharacterDomainSkill } from "./individualSkillTypes";
 
-export type SmithingDemandSink = "agriculture" | "extractiveIndustry" | "construction" | "transport" | "military";
+export type SmithingDemandSink =
+  | "agriculture"
+  | "extractiveIndustry"
+  | "construction"
+  | "transport"
+  | "military"
+  | "household";
 
 /**
  * Catalogue for the first blacksmithing economy vertical slice. A single market Good may serve
@@ -22,6 +28,24 @@ export const SMITHING_PRODUCT_CATALOG = [
     demandSinks: ["transport"] as const
   },
   {
+    // Shoes for the working horses (docs/plan/iron-uses-1300.md §7.1).
+    id: "horseshoes",
+    goodNames: ["Horseshoes"] as const,
+    demandSinks: ["transport"] as const
+  },
+  {
+    // Rivets, hinges and fastenings for the buildings and carts (docs/plan/iron-uses-1300.md §7.1).
+    id: "buildingNails",
+    goodNames: ["Nails"] as const,
+    demandSinks: ["construction"] as const
+  },
+  {
+    // Cauldrons and hearth iron (docs/plan/iron-uses-1300.md §7.1).
+    id: "householdIronware",
+    goodNames: ["Cauldrons"] as const,
+    demandSinks: ["household"] as const
+  },
+  {
     id: "armsAndArmor",
     goodNames: ["Arms"] as const,
     demandSinks: ["military"] as const
@@ -33,7 +57,15 @@ export const SMITHING_PRODUCT_CATALOG = [
   }
 ] as const;
 
-export const SMITHING_PRODUCT_GOOD_NAMES = ["Tools", "Harnesses", "Arms", "Bullets"] as const;
+export const SMITHING_PRODUCT_GOOD_NAMES = [
+  "Tools",
+  "Harnesses",
+  "Horseshoes",
+  "Nails",
+  "Cauldrons",
+  "Arms",
+  "Bullets"
+] as const;
 export type SmithingProductGoodName = (typeof SMITHING_PRODUCT_GOOD_NAMES)[number];
 const MASTER_SUPERVISED_SMITHING_PRODUCT_GOOD_NAMES = ["Tools", "Harnesses", "Arms"] as const;
 type MasterSupervisedSmithingProductGoodName = (typeof MASTER_SUPERVISED_SMITHING_PRODUCT_GOOD_NAMES)[number];

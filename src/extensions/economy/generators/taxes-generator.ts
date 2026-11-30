@@ -15,6 +15,8 @@ import { applyFiscalEvents } from "./fiscalEvents";
 import {
   drawStateRuralHouseholdWealth,
   drawStateUrbanHouseholdWealth,
+  getStateRuralHouseholdWealth,
+  getStateUrbanHouseholdWealth,
   payStateHouseholds,
   resetRuralHouseholdWealthCycleTracking,
   stateHasBurgs,
@@ -26,7 +28,8 @@ import type { Deal } from "./marketTypes";
 import { getStateMilitaryUpkeep } from "./militaryLogistics";
 import { nominal } from "./moneyScale";
 import { settleRosterCash } from "./personalCash";
-import { applyFormRevenueMix } from "./revenueMix";
+import { applyFormRevenueMix, getWarSubsidyDemand } from "./revenueMix";
+import { getTownRightAccount, getTownRightOwner } from "./rightsOwnership";
 import { recordStateFiscalReport } from "./stateFiscalReport";
 import { getStateMoneyStocks } from "./stateMoneySupply";
 import { applyTradeSanctionToIncome, refreshTradeSanctions } from "./tradeSanctions";
@@ -86,7 +89,8 @@ const STEWARDSHIP_TAX_EFFICIENCY_PENALTY_MAX = 0.15;
 /**
  * A State keeps about this many years of its domestic income as a reserve; above it, a share of
  * the excess is spent each cycle as public payroll in its towns (docs/plan/initial-wealth-calibration.md
- * §5.2). Without this the treasury only grew and the households it taxed only shrank.
+ * §5.2). Without this the treasury only grew and the households it taxed only shrank. Used by the
+ * legacy `perHead` reserve floor; `incomeOnly` takes the years from Simulation settings.
  */
 const STATE_RESERVE_YEARS = 2;
 const STATE_SURPLUS_SPEND_SHARE = 0.25;
@@ -96,6 +100,18 @@ const STATE_SURPLUS_SPEND_SHARE = 0.25;
  * quarters of all coin and spent none of it (docs/plan/money-supply-mint.md §4.4).
  */
 export const STATE_RESERVE_MONEY_SHARE_CAP = 0.3;
+
+/**
+ * Records this cycle's income and returns the State's yearly income: the mean of its last twelve
+ * cycles (fewer on a new map) times twelve (docs/plan/state-reserve-annual-income.md).
+ */
+export function recordReserveIncome(state: { reserveIncomeMonths?: number[] }, cycleIncome: number): number {
+  const months = state.reserveIncomeMonths ?? [];
+  months.push(rn(Math.max(0, cycleIncome), 2));
+  if (months.length > CYCLES_PER_YEAR) months.splice(0, months.length - CYCLES_PER_YEAR);
+  state.reserveIncomeMonths = months;
+  return (months.reduce((sum, value) => sum + value, 0) / months.length) * CYCLES_PER_YEAR;
+}
 
 const _voyageIncomeByState = new Map<number, number>();
 // Procurement spends between fold-ins must be buffered here and folded into the next
@@ -185,6 +201,15 @@ export class TaxesModule {
     }
 
     for (const deal of deals) {
+      // A town workshop's sale to its own market (the only burg-to-market deals) pays the market
+      // toll, which goes to the owner of the town's market right when that is not the ruler
+      // (docs/plan/lords-domain.md §4.4).
+      const tollAccount =
+        deal.tax && deal.sellerType === "burg" && deal.buyerType === "market" ? marketTollAccount(deal.seller) : null;
+      if (tollAccount) {
+        tollAccount.change(deal.tax);
+        continue;
+      }
       const sellerStateId = deal.tax ? this.getSellerStateId(deal, burgs) : undefined;
       const sellerState = sellerStateId ? states[sellerStateId] : undefined;
       if (deal.tax && sellerStateId && sellerState) {
@@ -312,20 +337,20 @@ export class TaxesModule {
         applyCivilAdministrationUpkeep(state, administrativeUpkeepTotal, burgs)
       );
       // PR-6 form revenue mix: wartime Monarchy subsidy, Theocracy tithe, Anarchy plunder share.
-      // Wartime aid is an extra levy on the same household purses as the poll tax, split like it
-      // (docs/plan/money-scale-calibration.md §8.3); it used to be credited from nowhere.
-      const levyWartimeAid = (amount: number) => {
-        const pollDemand = urbanPollTaxDemand + ruralPollTaxDemand;
-        if (!(pollDemand > 0)) return 0;
-        const urbanShare = amount * (urbanPollTaxDemand / pollDemand);
-        const urban = stateHasBurgs(state.i) ? drawStateUrbanHouseholdWealth(state.i, urbanShare) : urbanShare;
-        const rural = stateOwnsRuralLand(state.i)
-          ? drawStateRuralHouseholdWealth(state.i, amount - urbanShare)
-          : amount - urbanShare;
-        return urban + rural;
+      // The wartime subsidy is the tax on movables: a year's tenth of the towns' household cash and
+      // fifteenth of the countryside's, one twelfth a month (docs/plan/workshop-toll-war-subsidy.md §2.2).
+      const levyWarSubsidy = () => {
+        const demand = getWarSubsidyDemand(
+          state,
+          stateHasBurgs(state.i) ? getStateUrbanHouseholdWealth(state.i) : 0,
+          stateOwnsRuralLand(state.i) ? getStateRuralHouseholdWealth(state.i) : 0
+        );
+        return (
+          drawStateUrbanHouseholdWealth(state.i, demand.urban) + drawStateRuralHouseholdWealth(state.i, demand.rural)
+        );
       };
       const mix = measureTickStep("taxes:formRevenueMix", () =>
-        applyFormRevenueMix(state, rawDomesticIncome, levyWartimeAid)
+        applyFormRevenueMix(state, rawDomesticIncome, levyWarSubsidy)
       );
       // PR-7: council failure / tax farm / public debt — may scale income and move L2 cash.
       const events = measureTickStep("taxes:fiscalEvents", () => applyFiscalEvents(state, mix.adjustedDomesticIncome));
@@ -367,12 +392,16 @@ export class TaxesModule {
       // Above its reserve a State spends: public works, court and garrison payroll in its towns.
       const cycleIncome =
         rawDomesticIncome + (salesTaxByState.get(state.i) ?? 0) + (importDutyByState.get(state.i) ?? 0);
+      const annualIncome = recordReserveIncome(state, cycleIncome);
       const stateMoney = moneyStocks.get(state.i)?.money;
+      const reserveSettings = getMarketSettings();
       const reserveTarget = Math.min(
-        Math.max(
-          cycleIncome * CYCLES_PER_YEAR * STATE_RESERVE_YEARS,
-          ((state.urban || 0) + (state.rural || 0)) * profile.stateTreasuryPerPopulation
-        ),
+        reserveSettings.stateReserveFloor === "incomeOnly"
+          ? annualIncome * reserveSettings.stateReserveYears
+          : Math.max(
+              annualIncome * STATE_RESERVE_YEARS,
+              ((state.urban || 0) + (state.rural || 0)) * profile.stateTreasuryPerPopulation
+            ),
         stateMoney === undefined ? Infinity : stateMoney * STATE_RESERVE_MONEY_SHARE_CAP
       );
       const surplus = Math.max(0, (state.treasury || 0) - reserveTarget);
@@ -508,3 +537,11 @@ export class TaxesModule {
 }
 
 export const Taxes = new TaxesModule();
+
+/** The market right's account for a town's toll, or null when the ruler holds it (the state path). */
+function marketTollAccount(burgId: number) {
+  if (getMarketSettings().marketTollOwner !== "marketOwner") return null;
+  const owner = getTownRightOwner("market", burgId);
+  if (!owner || owner.kind === "state") return null;
+  return getTownRightAccount("market", burgId);
+}

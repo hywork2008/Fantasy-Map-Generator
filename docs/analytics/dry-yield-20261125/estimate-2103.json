@@ -1,0 +1,196 @@
+{
+ "Grassland": {
+  "cells": 148,
+  "people": 396961,
+  "precMm": 329,
+  "yieldKg": 164,
+  "newYieldKg": 403,
+  "fieldAdultsOfAdults": 1.3,
+  "newFieldAdultsOfAdults": 0.71
+ },
+ "Flooded forest & riparian woodland": {
+  "cells": 96,
+  "people": 388218,
+  "precMm": 3077,
+  "yieldKg": 192,
+  "newYieldKg": 192,
+  "fieldAdultsOfAdults": 0.96,
+  "newFieldAdultsOfAdults": 0.96
+ },
+ "Temperate rainforest": {
+  "cells": 57,
+  "people": 327369,
+  "precMm": 2545,
+  "yieldKg": 203,
+  "newYieldKg": 211,
+  "fieldAdultsOfAdults": 1.26,
+  "newFieldAdultsOfAdults": 1.25
+ },
+ "Xeric shrubland": {
+  "cells": 218,
+  "people": 178551,
+  "precMm": 344,
+  "yieldKg": 161,
+  "newYieldKg": 394,
+  "fieldAdultsOfAdults": 1.1,
+  "newFieldAdultsOfAdults": 0.6
+ },
+ "Temperate deciduous forest": {
+  "cells": 17,
+  "people": 149073,
+  "precMm": 351,
+  "yieldKg": 184,
+  "newYieldKg": 387,
+  "fieldAdultsOfAdults": 1.01,
+  "newFieldAdultsOfAdults": 0.59
+ },
+ "Volcanic soil": {
+  "cells": 21,
+  "people": 96407,
+  "precMm": 337,
+  "yieldKg": 168,
+  "newYieldKg": 393,
+  "fieldAdultsOfAdults": 1.3,
+  "newFieldAdultsOfAdults": 0.73
+ },
+ "Central European great forest": {
+  "cells": 31,
+  "people": 90795,
+  "precMm": 2649,
+  "yieldKg": 193,
+  "newYieldKg": 201,
+  "fieldAdultsOfAdults": 1.11,
+  "newFieldAdultsOfAdults": 1.1
+ },
+ "Cold steppe & forest-steppe": {
+  "cells": 60,
+  "people": 82099,
+  "precMm": 432,
+  "yieldKg": 199,
+  "newYieldKg": 361,
+  "fieldAdultsOfAdults": 0.89,
+  "newFieldAdultsOfAdults": 0.58
+ },
+ "Mediterranean woodland & scrub": {
+  "cells": 29,
+  "people": 78712,
+  "precMm": 317,
+  "yieldKg": 164,
+  "newYieldKg": 440,
+  "fieldAdultsOfAdults": 1.11,
+  "newFieldAdultsOfAdults": 0.58
+ },
+ "Temperate coniferous forest": {
+  "cells": 39,
+  "people": 76114,
+  "precMm": 2734,
+  "yieldKg": 200,
+  "newYieldKg": 200,
+  "fieldAdultsOfAdults": 1.14,
+  "newFieldAdultsOfAdults": 1.14
+ },
+ "Wetland": {
+  "cells": 77,
+  "people": 67456,
+  "precMm": 3689,
+  "yieldKg": 163,
+  "newYieldKg": 163,
+  "fieldAdultsOfAdults": 1.75,
+  "newFieldAdultsOfAdults": 1.75
+ },
+ "Heath & moorland": {
+  "cells": 22,
+  "people": 15333,
+  "precMm": 4170,
+  "yieldKg": 127,
+  "newYieldKg": 127,
+  "fieldAdultsOfAdults": 1.42,
+  "newFieldAdultsOfAdults": 1.42
+ },
+ "Montane forest": {
+  "cells": 3,
+  "people": 4071,
+  "precMm": 328,
+  "yieldKg": 159,
+  "newYieldKg": 393,
+  "fieldAdultsOfAdults": 1.16,
+  "newFieldAdultsOfAdults": 0.63
+ },
+ "byRain": {
+  "0300mm": {
+   "people": 636461,
+   "yieldKg": 140,
+   "newYieldKg": 421
+  },
+  "0400mm": {
+   "people": 584811,
+   "yieldKg": 245,
+   "newYieldKg": 394
+  },
+  "0500mm": {
+   "people": 676442,
+   "yieldKg": 365,
+   "newYieldKg": 412
+  },
+  "0600mm": {
+   "people": 803958,
+   "yieldKg": 401,
+   "newYieldKg": 447
+  },
+  "0700mm": {
+   "people": 590356,
+   "yieldKg": 450,
+   "newYieldKg": 474
+  },
+  "0800mm": {
+   "people": 551054,
+   "yieldKg": 467,
+   "newYieldKg": 467
+  },
+  "0900mm": {
+   "people": 519661,
+   "yieldKg": 511,
+   "newYieldKg": 511
+  },
+  "1000mm+": {
+   "people": 1590868,
+   "yieldKg": 447,
+   "newYieldKg": 448
+  },
+  "1500mm+": {
+   "people": 1324559,
+   "yieldKg": 357,
+   "newYieldKg": 357
+  },
+  "2000mm+": {
+   "people": 538649,
+   "yieldKg": 301,
+   "newYieldKg": 301
+  },
+  "2500mm+": {
+   "people": 438522,
+   "yieldKg": 259,
+   "newYieldKg": 259
+  },
+  "3000mm+": {
+   "people": 402507,
+   "yieldKg": 201,
+   "newYieldKg": 201
+  }
+ },
+ "cropShare": {
+  "Barley": 0.385,
+  "Wheat": 0.21,
+  "Broad Beans": 0.108,
+  "Oats": 0.101,
+  "Peas": 0.086,
+  "Rye": 0.041,
+  "Rice": 0.028,
+  "Millet": 0.021,
+  "Lentils": 0.009,
+  "Chickpeas": 0.007,
+  "Spelt": 0.003,
+  "Buckwheat": 0.002,
+  "Turnips": 0
+ }
+}

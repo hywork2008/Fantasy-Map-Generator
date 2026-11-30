@@ -18,7 +18,7 @@ import {
   PRECIPITATION_MODEL_VERSION,
   type PrecipitationSeasonalitySource
 } from "../utils/precipitationSeasonality";
-import { precipitationProxyToMillimeters } from "../utils/precipitationUnits";
+import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "../utils/precipitationUnits";
 import { getDaysInMonth } from "../utils/seasonUtils";
 import { type CellPrecipitationClimate, ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
 import { computeWorldTerrainAspect } from "./terrainAspect";
@@ -79,7 +79,7 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
   const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
   const variability = normalizeClimateVariability(world.options.climateVariability);
   const globalAnomaly = getGlobalClimateAnomaly(variability, world.seed ?? "", year);
-  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${year}`;
+  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${year}`;
   if (previous?.key === key) return previous;
   const geography =
     previous?.geography.key === geoKey ? previous.geography : (ensureClimateGeography(world, geoKey) as Geography);
@@ -175,14 +175,11 @@ function readCellClimateNormals(
   if (!Number.isInteger(gridCellId) || gridCellId < 0 || gridCellId >= world.grid.cells.i.length) return null;
   const coordinates = getEarthCoordinatesAtMapPoint(world, world.grid.points[gridCellId]);
   const latitude = coordinates?.latitude ?? fallbackLatitude(world, gridCellId);
-  const precipitation = precipitationProxyToMillimeters(world.grid.cells.prec?.[gridCellId] ?? 0);
+  const proxy = getAnnualPrecipitationProxy(world.grid.cells, gridCellId);
+  const precipitation = precipitationProxyToMillimeters(proxy ?? 0);
   const annualPrecipitationMm = Number.isFinite(precipitation) ? Math.max(0, precipitation) : 0;
   const seasonal = distributeSeasonalPrecipitation(
-    world.grid.cells.prec?.[gridCellId] === undefined ||
-      !Number.isFinite(world.grid.cells.prec[gridCellId]) ||
-      world.grid.cells.prec[gridCellId] < 0
-      ? NaN
-      : precipitation,
+    proxy === undefined || !Number.isFinite(proxy) || proxy < 0 ? NaN : precipitation,
     year,
     state.precipitation.dailyScores.subarray(gridCellId * 12, gridCellId * 12 + 12),
     state.precipitation.confidence[gridCellId],

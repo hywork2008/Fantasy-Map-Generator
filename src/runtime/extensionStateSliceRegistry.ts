@@ -1,5 +1,6 @@
 import type { SimulationContext } from "../context/simulationContext";
 import type { WorldContext } from "../context/worldContext";
+import { sha256Hex } from "../utils/sha256";
 import {
   CORE_ENTITY_KINDS,
   type CoreEntityKind,
@@ -147,8 +148,7 @@ export function decodeExtensionSlicePayload(spec: ExtensionStateSliceSpec, bytes
 }
 
 export async function checksumBytes(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer);
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(bytes);
 }
 
 export function getRegisteredStateSlice(extensionId: string): ExtensionStateSliceSpec | undefined {

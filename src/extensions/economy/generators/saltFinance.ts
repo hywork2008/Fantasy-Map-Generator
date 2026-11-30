@@ -1,3 +1,4 @@
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
@@ -24,10 +25,16 @@ export function saltMarketCash(market: Market, committed: ReadonlyMap<number, nu
   );
 }
 /**
- * Months of a market's Salt provision its saltworks sell it on credit (docs/plan/salt-supply-calibration.md
- * §3.2). Cash-only, the autumn grain purchase emptied the treasuries and stopped the works until summer.
+ * Months of a market's Salt provision its saltworks sell it on credit: Simulation settings
+ * `saltCreditMonths` (docs/plan/salt-supply-calibration.md §3.2, docs/plan/salt-credit-reserve.md). Cash-only,
+ * the autumn grain purchase emptied the treasuries and stopped the works until summer; at three months the
+ * summer orders could not lay in the reserve the salt pans' idle months need.
  */
-export const SALT_CREDIT_MONTHS = 3;
+export function saltCreditMonths(): number {
+  return getMarketSettings().saltCreditMonths;
+}
+/** Months of their Salt need a market lets the herds take on account, repaid from the month's allowance. */
+export const SALT_LIVESTOCK_CREDIT_MONTHS = 3;
 export function saltPayable(market: Market): number {
   return Object.values(market.marketTreasury?.saltPayables ?? {}).reduce((sum, value) => sum + Math.max(0, value), 0);
 }
@@ -37,7 +44,7 @@ export function saltPayable(market: Market): number {
  * shrank by the whole market's debt (docs/plan/salt-supply-calibration.md §3.13).
  */
 export function saltCreditRoom(market: Market, monthlyProvisionCost: number, share = 1): number {
-  return Math.max(0, monthlyProvisionCost * SALT_CREDIT_MONTHS - saltPayable(market) * share);
+  return Math.max(0, monthlyProvisionCost * saltCreditMonths() - saltPayable(market) * share);
 }
 /** Repay Salt credit from free cash, oldest saltworks id first; a vanished works' credit lapses. */
 export function repaySaltPayables(market: Market, operations: readonly Saltworks[], cash: number): number {

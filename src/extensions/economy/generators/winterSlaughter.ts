@@ -1,7 +1,7 @@
 import { pow } from "../../../simulation/deterministicMath";
 import { CROP_RESIDUE_POLICY, type CropResidueForecast } from "./cropResidues";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
-import { ANNUAL_FEED_DM_KG_PER_HEAD, HAY_STORAGE_LOSS_PER_MONTH } from "./livestockFeedPolicy";
+import { getAnnualFeedDmKgPerHead, HAY_STORAGE_LOSS_PER_MONTH } from "./livestockFeedPolicy";
 import { commitSlaughter, type SlaughterTransactionState } from "./slaughterTransactions";
 import {
   EXPERIMENTAL_CARCASS_PROFILES,
@@ -174,7 +174,7 @@ export function forecastWinterFeedGap(
 function feedNeed(herds: Record<string, FaunaCohorts>): number {
   return Object.entries(herds).reduce(
     (sum, [name, herd]) =>
-      sum + ((herd.young + herd.breeding + herd.old) * (ANNUAL_FEED_DM_KG_PER_HEAD[name] ?? 0)) / 12,
+      sum + ((herd.young + herd.breeding + herd.old) * (getAnnualFeedDmKgPerHead()[name] ?? 0)) / 12,
     0
   );
 }
@@ -362,7 +362,7 @@ export function settleWinterSlaughterCell(
         const adult = EXPERIMENTAL_CARCASS_PROFILES[species];
         if (!herd || !adult || !input.allowedSpecies.includes(species)) continue;
         const gap = forecastWinterFeedGap(monthlyNeed, input.forageKg, input.hayKg, input.cropResidues);
-        const perHeadFeed = (ANNUAL_FEED_DM_KG_PER_HEAD[species] ?? 0) / 12;
+        const perHeadFeed = (getAnnualFeedDmKgPerHead()[species] ?? 0) / 12;
         // Pig season is an authored mast-finish scenario, NOT a saving of the grazing ledger.
         if (species !== "Pig" && !(gap > 0)) continue;
         const factor = cohort === "young" ? p.youngYieldFactor : 1;

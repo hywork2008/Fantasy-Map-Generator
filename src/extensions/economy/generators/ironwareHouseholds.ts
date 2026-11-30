@@ -1,0 +1,79 @@
+/**
+ * Households buy the iron goods they wear out each month from the market (docs/plan/iron-uses-1300.md §7.5).
+ * Cauldrons are the first: every household, town or country, replaces its cauldron and hearth iron over its
+ * years. The month's need counts the market's towns and countryside (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS), and each
+ * pays its share by its people, as the household foods do: the town households from their cash above their
+ * buffer, the farm families from their month's town budget (foodProcessingLedger.ts payForHouseholdGoods). The
+ * goods leave the market stock as a household sink; the money goes to the market treasury, so none is made or lost.
+ */
+import type { Burg } from "../../hostTypes";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
+import { laborPeople } from "./craftScale";
+import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingLedger";
+import { isGoodEnabled } from "./goods-generator";
+import { recordGoodFlow } from "./goodsBalanceLedger";
+import { getRuralPopulationByMarket } from "./householdWealth";
+
+/** Iron goods the households buy from the market each month (the others are bought by the towns and states). */
+export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons"] as const;
+
+/** The towns' population of each market, by market id, from one walk over the towns. */
+export function getTownPopulationByMarket(): Map<number, number> {
+  const population = new Map<number, number>();
+  for (const burg of getWorldContext().pack.burgs ?? []) {
+    if (!burg?.i || burg.removed || !burg.market) continue;
+    population.set(burg.market, (population.get(burg.market) ?? 0) + (burg.population ?? 0));
+  }
+  return population;
+}
+
+/** Each market's households, town and country, buy the month's replacement of each household iron good. */
+export function settleIronwareHouseholds(): void {
+  const world = getWorldContext();
+  const rate = Math.max(1, world.populationRate ?? 1000);
+  let townPopulation: Map<number, number> | undefined;
+  // The towns and farm people of every market, counted once for the month's purses.
+  let townsByMarket: Map<number, Burg[]> | undefined;
+  let ruralPoints: Map<number, number> | undefined;
+  for (const name of HOUSEHOLD_IRONWARE_GOODS) {
+    const good = getGoods().find(candidate => candidate.name === name);
+    const row = getGoodDemandCalibration(name);
+    if (!good || !row || !isGoodEnabled(good)) continue;
+    townPopulation ??= getTownPopulationByMarket();
+    ruralPoints ??= getRuralPopulationByMarket(getMarketCellColumn());
+    if (!townsByMarket) {
+      townsByMarket = new Map();
+      for (const burg of world.pack.burgs ?? []) {
+        if (!burg?.i || burg.removed || !burg.market) continue;
+        const list = townsByMarket.get(burg.market);
+        if (list) list.push(burg);
+        else townsByMarket.set(burg.market, [burg]);
+      }
+    }
+    for (const market of getMarkets()) {
+      if (!market) continue;
+      const marketGood = market.goods[good.i];
+      // The annual lots a town person stands for include the market's farm families (getMarketBuyerFactor).
+      const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
+      const requested = (laborPeople(townPopulation.get(market.i) ?? 0, rate) * annual) / 12;
+      const units = Math.min(requested, Math.max(0, marketGood?.stock ?? 0));
+      if (!marketGood || !(units > 0) || !(marketGood.price > 0)) continue;
+      // The households pay the market's price, as for their foods, each purse as far as it holds.
+      const purses = getHouseholdGoodsPurses(market, {
+        towns: townsByMarket.get(market.i) ?? [],
+        ruralPeople: (ruralPoints.get(market.i) ?? 0) * (world.populationRate ?? 1000)
+      });
+      const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
+      if (!(bought > 0)) continue;
+      marketGood.stock = Math.max(0, marketGood.stock - bought);
+      recordGoodFlow({
+        direction: "sink",
+        category: "householdFood",
+        goodId: good.i,
+        units: bought,
+        marketId: market.i
+      });
+    }
+  }
+}

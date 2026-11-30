@@ -1,5 +1,25 @@
 import { create } from "zustand";
+import type { RightOwner } from "../generators/rightsOwnershipTypes";
 import type { SaltworksOwner } from "../generators/saltLogisticsTypes";
+
+/** A mine of the market and its right (docs/plan/lords-domain.md §4.3). */
+/** A town's mill or market right (docs/plan/lords-domain.md §4.4). */
+export interface MarketTownRightRow {
+  kind: "mill" | "market";
+  burgId: number;
+  burgName: string;
+  owner: RightOwner | null;
+  cash: number | null;
+  options: { owner: RightOwner; name: string }[];
+}
+
+export interface MarketMineRow {
+  id: number;
+  owner: RightOwner | null;
+  cash: number | null;
+  annualOutputTons: number;
+  options: { owner: RightOwner; name: string }[];
+}
 
 export interface MarketSaltworksRow {
   id: number;
@@ -99,6 +119,8 @@ interface MarketOverviewState {
   owner: MarketOverviewOwner | null;
   rows: MarketOverviewRow[];
   saltworksRows: MarketSaltworksRow[];
+  mineRows: MarketMineRow[];
+  townRightRows: MarketTownRightRow[];
   saltPolicyRows: MarketSaltPolicyRow[];
   burgMerchantRows: MarketOverviewBurgMerchantRow[];
   transportAssetRows: MarketOverviewTransportAssetRow[];
@@ -131,6 +153,8 @@ export const useMarketOverviewState = create<MarketOverviewState>(() => ({
   owner: null,
   rows: [],
   saltworksRows: [],
+  mineRows: [],
+  townRightRows: [],
   saltPolicyRows: [],
   burgMerchantRows: [],
   transportAssetRows: [],

@@ -1,5 +1,6 @@
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import { getSaltworks, getWorldContext } from "../economyContext";
+import { getRightOwnerAccount, getRightOwnerOptions } from "./rightsOwnership";
 import type { Saltworks, SaltworksOwner } from "./saltLogisticsTypes";
 
 /** Existing simulation people only, including reference-backed people; never materialize a new owner to fund works. */
@@ -61,6 +62,7 @@ export function getSaltOwnerAccount(
         }
       };
   }
+  if (owner.kind === "holding" || owner.kind === "province") return getRightOwnerAccount(owner, operation.stateId);
   if (owner.kind === "private") {
     const person = privateOwners().find(c => c.i === owner.id && !c.dead && c.state === operation.stateId);
     if (person)
@@ -76,7 +78,7 @@ export function getSaltOwnerAccount(
 
 /** An editor assignment of rights, not a subsidized sale or a transfer of the former owner's cash. */
 export function setSaltworksOwner(operationId: number, owner: SaltworksOwner): boolean {
-  if (!owner || !["state", "burg", "church", "private"].includes(owner.kind)) return false;
+  if (!owner || !["state", "burg", "church", "private", "holding", "province"].includes(owner.kind)) return false;
   const operation = getSaltworks().find(o => o.i === operationId);
   if (!operation || !getSaltOwnerAccount({ ...operation, owner }, false)) return false;
   if (!operation.settlementOwner && operation.monthlyOutputBags > 0)
@@ -100,5 +102,7 @@ export function getSaltworksOwnerOptions(operation: Saltworks): { owner: Saltwor
     if (!person.dead && person.state === state.i)
       options.push({ owner: { kind: "private", id: person.i }, name: person.name || `#${person.i}` });
   }
+  for (const option of getRightOwnerOptions(state.i))
+    if (option.owner.kind === "holding" || option.owner.kind === "province") options.push(option);
   return options;
 }

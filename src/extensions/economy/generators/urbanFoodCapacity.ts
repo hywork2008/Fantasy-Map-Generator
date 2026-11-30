@@ -1,3 +1,4 @@
+import { getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
 import type { Burg } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import {
@@ -22,8 +23,9 @@ const LAND_HEIGHT = 20;
 
 /**
  * Rural-equivalent food surplus of one market's hinterland, converted to urban population
- * points. `ruralFoodCapacity` is already in rural points; urban points are smaller by
- * `urbanization` because one burg point represents more people.
+ * points. `ruralFoodCapacity` is already in rural points (country eaters at a grain diet share
+ * of 1); urban points are smaller by `urbanization` because one burg point represents more
+ * people, and a town person takes `townRationRatio` of a country person's grain.
  */
 export function hinterlandSurplusUrbanPoints(
   marketId: number,
@@ -36,7 +38,8 @@ export function hinterlandSurplusUrbanPoints(
   marketCellColumn: ArrayLike<number>,
   ruralFoodCapacity: ArrayLike<number>,
   urbanization: number,
-  dietFieldCapacity: ArrayLike<number> = ruralFoodCapacity
+  dietFieldCapacity: ArrayLike<number> = ruralFoodCapacity,
+  townRationRatio = 1
 ): number {
   let foodPoints = 0;
   let ruralPop = 0;
@@ -51,7 +54,7 @@ export function hinterlandSurplusUrbanPoints(
     ruralPop += Math.max(0, cells.pop?.[cellId] ?? 0) * getRuralGrainDietShare(cells, cellId, dietFieldCapacity);
   }
   const surplusRuralPoints = Math.max(0, foodPoints - ruralPop);
-  return surplusRuralPoints / Math.max(1e-6, urbanization);
+  return surplusRuralPoints / Math.max(1e-6, urbanization) / Math.max(1e-6, townRationRatio);
 }
 
 /**
@@ -105,6 +108,7 @@ export function reconcileUrbanCapacityFromFood(): boolean {
   const marketCellColumn = getMarketCellColumn();
   const urbanization = Math.max(1e-6, world.urbanization ?? 1);
   const workedFoodCapacity = getWorkedFoodCapacity(ruralFoodCapacity);
+  const townRationRatio = getTownRationRatio(getGrainRation());
   let changed = false;
 
   for (const market of getMarkets()) {
@@ -129,7 +133,8 @@ export function reconcileUrbanCapacityFromFood(): boolean {
       marketCellColumn,
       workedFoodCapacity,
       urbanization,
-      ruralFoodCapacity
+      ruralFoodCapacity,
+      townRationRatio
     );
     const importPoints = Math.max(0, market.foodLedger?.importCapacityBonus ?? 0);
     const foodPoints = hinterland + importPoints;

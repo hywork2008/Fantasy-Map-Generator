@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
+import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
 import { simulationContext, worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
@@ -144,6 +144,25 @@ describe("viticulture", () => {
       setGoods([OLIVES_GOOD, HIGH_VALUE_FIGS_GOOD] as never);
 
       expect(getPerennialCropMix(worldContext, 0)[0]?.good.name).toBe("Olives");
+    });
+
+    it("grows one dye plant beside the orchard, not instead of it", () => {
+      scrubCellWorld(1000);
+      worldContext.grid = { cells: { temp: new Int8Array([20]), prec: new Uint8Array([7]) } } as never;
+      const woad = {
+        ...DATES_GOOD,
+        i: 5,
+        name: "Woad",
+        value: 4,
+        tags: ["dye"],
+        perennialCrop: DYE_CROP_PROFILES.Woad
+      };
+      const madder = { ...woad, i: 6, name: "Madder", value: 7, perennialCrop: DYE_CROP_PROFILES.Madder };
+      setGoods([OLIVES_GOOD, woad, madder] as never);
+
+      const mix = getPerennialCropMix(worldContext, 0);
+      expect(mix.map(entry => entry.profile.kind)).toEqual(["orchard", "dye"]);
+      expect(mix[1].areaHectares).toBeCloseTo(1000 * mix[1].profile.areaHectaresPerPerson, 6);
     });
 
     it("uses climate rather than the legacy vineyard biome tag", () => {

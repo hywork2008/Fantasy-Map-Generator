@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   calibratedReserveFactor,
   consumerCoverageForCategory,
   domainShare,
   GOOD_DEMAND_CALIBRATION,
+  getAnnualLotsPerTownPerson,
   getCalibratedMonthlyLots,
   getGoodDemandCalibration,
   laborPointsForLots,
@@ -13,11 +15,11 @@ import { laborPeople } from "./craftScale";
 import { OCCUPATIONAL_CALIBRATION, referenceFixtureExpectedPeople } from "./occupationalCalibration";
 
 describe("craftDemandCalibration", () => {
-  it("authors barrel labor at 0.00106 pt/lot (share 0.50 applied)", () => {
-    expect(getGoodDemandCalibration("Barrels")?.laborPointsPerLotAtDefaultRate).toBeCloseTo(0.00106, 5);
+  it("authors barrel labor at one cooper-day a barrel", () => {
+    expect(getGoodDemandCalibration("Barrels")?.laborPointsPerLotAtDefaultRate).toBeCloseTo(12 / 250 / 1000, 8);
     const lots = getCalibratedMonthlyLots({ goodName: "Barrels", laborPeopleBurg: 9000, port: false });
     expect(lots).toBeCloseTo(58.5, 2);
-    expect(laborPointsForLots("Barrels", 58.5, 1000)).toBeCloseTo(0.062, 3);
+    expect(laborPointsForLots("Barrels", 58.5, 1000)).toBeCloseTo((58.5 * 12) / 250 / 1000, 6);
     expect(laborPointsForLots("Barrels", 58.5, 1000)).not.toBeCloseTo(58.5, 1);
   });
 
@@ -52,8 +54,9 @@ describe("craftDemandCalibration", () => {
         getCalibratedMonthlyLots({ goodName: "Barrels", laborPeopleBurg: 9000, port: false }),
         1000
       ) * 1000;
-    // Cooperage typical 45 people at the fixture; the town ale casks' labor is about 1.4 times it.
-    expect(barrelLaborPeople / expectedPeople).toBeCloseTo(1.38, 1);
+    // Cooperage typical 45 people at the fixture; at a cooper-day a barrel the town ale casks need
+    // about a sixteenth of it (docs/plan/wage-multiple-1300.md).
+    expect(barrelLaborPeople / expectedPeople).toBeCloseTo(0.0625, 2);
   });
 
   it("stops a per-head floor once the market holds three months of it", () => {
@@ -114,5 +117,31 @@ describe("craftDemandCalibration", () => {
     const on = recipesForIndustrialDemand(beer, true, recipe => Object.values(recipe).reduce((sum, n) => sum + n, 0));
     expect(on).toHaveLength(1);
     expect(on[0]?.[2]).toBe(0.08);
+  });
+
+  it("sets the towns' Pewter floor from townPewterKgPerPerson, a lot of 100 kg", () => {
+    const pewter = getGoodDemandCalibration("Pewter")!;
+    expect(pewter.householdPurchase).toBe(true);
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townPewterKgPerPerson: 0.05 });
+      expect(getAnnualLotsPerTownPerson(pewter)).toBeCloseTo(0.0005, 10);
+    } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
+  });
+
+  it("sets the towns' Tools floor and its forging charcoal from townToolsKgPerPerson", () => {
+    const tools = getGoodDemandCalibration("Tools")!;
+    const charcoal = getGoodDemandCalibration("Charcoal")!;
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townToolsKgPerPerson: 10 });
+      expect(getAnnualLotsPerTownPerson(tools)).toBeCloseTo(0.02);
+      expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.0232);
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townToolsKgPerPerson: 1.4 });
+      expect(getAnnualLotsPerTownPerson(tools)).toBeCloseTo(0.0028);
+      expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.006);
+    } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
   });
 });

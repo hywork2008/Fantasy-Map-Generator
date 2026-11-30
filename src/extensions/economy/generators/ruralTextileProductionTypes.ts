@@ -31,7 +31,7 @@ export interface RuralBeddingDiagnostic {
 
 export interface HomeTextileRouteDiagnostic extends BeddingRouteDiagnostic {
   productGoodId: number;
-  pass: "initial" | "releasedLabor";
+  pass: "initial" | "releasedLabor" | "garden";
   primary: string | null;
   constraints: string[];
 }
@@ -50,6 +50,10 @@ export interface RuralTextileProduction {
   beddingDiagnostic?: RuralBeddingDiagnostic;
   homeDiagnostic?: HomeTextileDiagnostic;
   garments: number;
+  /** Of `garments`, the linen wardrobes: they count to the linen part (docs/plan/wardrobe-fibre-mix.md §12). */
+  linenGarments?: number;
+  /** Of `garments`, the undyed wool wardrobes: they count to the undyed part (docs/plan/dyes-lead-pewter-1300.md §2.3). */
+  undyedGarments?: number;
   blankets: number;
   garmentSpending: number;
   blanketSpending: number;
@@ -59,4 +63,10 @@ export interface RuralTextileProduction {
   purchasedClothSpending?: number;
   laborUsed: number;
   laborCapacity: number;
+  /** Raw wool lots the families' wool clothes and blankets went without this month. */
+  woolShortLots?: number;
+  /** Raw wool lots the families' wool clothes and blankets need in a month, made or not (docs/plan/wool-export.md §6). */
+  woolNeedLots?: number;
+  /** Estimates only: the families' own wool left after this plan, so a second plan does not spin it again. */
+  homeWoolLeft?: number;
 }

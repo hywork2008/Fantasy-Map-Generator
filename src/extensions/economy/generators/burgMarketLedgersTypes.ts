@@ -28,6 +28,13 @@ export interface CraftCreditLedger {
   /** Running monthly spending of the purse on its crafts' materials and wages. */
   monthlySpend: number;
   spendThisMonth: number;
+  /** What the purse took in this month for its crafts' goods (consignments and sales, after tolls). */
+  incomeThisMonth?: number;
+  /**
+   * Workshop profit not yet paid to the town's households: each month's income less its craft
+   * spending, losses carried against later gains (docs/plan/town-workshop-profit.md).
+   */
+  profitCarry?: number;
 }
 
 export interface BurgMarketMerchantEntry {

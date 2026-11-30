@@ -13,6 +13,16 @@ import type { WorldOptions } from "../types/WorldState";
  */
 export const DEFAULT_MONEY_SCALE_BASE = 16;
 
+/** Generation option `startMoneyScale`: multiple of the coin every holder gets on a new map (docs/plan/start-money-scale.md). */
+export const START_MONEY_SCALE_LIMITS = { min: 1, max: 3, step: 0.5 } as const;
+
+/** Clamps to the limits and rounds to the step. */
+export function normalizeStartMoneyScale(value: number | undefined): number {
+  const { min, max, step } = START_MONEY_SCALE_LIMITS;
+  if (value === undefined || !Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.round(value / step) * step));
+}
+
 /** Population rate the per-point money constants were tuned against. */
 const REFERENCE_POPULATION_RATE = 1000;
 

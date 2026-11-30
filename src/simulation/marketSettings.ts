@@ -81,6 +81,14 @@ export const FOOTWEAR_DEMAND_MODES = ["everyone", "townsOnly"] as const;
 export type FootwearDemandMode = (typeof FOOTWEAR_DEMAND_MODES)[number];
 
 /**
+ * Where a state's markets buy the salt its own saltworks cannot make (docs/plan/salt-season-trade.md):
+ * `shortfall` from the works of states that have already met their own needs this month;
+ * `withoutWorks` only states with no saltworks of their own buy abroad, as before.
+ */
+export const SALT_IMPORT_MODES = ["shortfall", "withoutWorks"] as const;
+export type SaltImportMode = (typeof SALT_IMPORT_MODES)[number];
+
+/**
  * Base values of Boots, Leather Goods and Candles: `historical` against grain and the medieval
  * prices; `legacy` the authored values (docs/plan/household-goods-values.md §5).
  */
@@ -89,6 +97,9 @@ export type HouseholdGoodValueMode = (typeof HOUSEHOLD_GOOD_VALUE_MODES)[number]
 
 /** Hides and tallow off the map: `staple` the port markets sell their surplus; `off` none, as before. */
 export const BYPRODUCT_EXPORT_MODES = ["staple", "off"] as const;
+/** Wool off the map: `barter` for return goods, `barterAndCoin` for return goods + silver for excess, `coin` for silver only, `off` none (docs/plan/wool-closed-market.md §6, sheep-target-setting.md §22–§23). */
+export const WOOL_EXPORT_MODES = ["barter", "barterAndCoin", "coin", "off"] as const;
+export type WoolExportMode = (typeof WOOL_EXPORT_MODES)[number];
 /** How buyers split a heat need between Wood and Peat (docs/plan/fuel-price-share.md). */
 export const FUEL_CHOICE_MODES = ["priceShare", "cheapest"] as const;
 export type FuelChoiceMode = (typeof FUEL_CHOICE_MODES)[number];
@@ -98,6 +109,27 @@ export type PeatCutPlanMode = (typeof PEAT_CUT_PLAN_MODES)[number];
 /** What guilds do with their treasury beyond their working capital (docs/plan/guild-spending.md). */
 export const GUILD_SURPLUS_USE_MODES = ["spend", "keep"] as const;
 export type GuildSurplusUseMode = (typeof GUILD_SURPLUS_USE_MODES)[number];
+/** How much cheese a dairy cell makes for its market (docs/plan/dairy-supply-use.md §3.1). */
+export const CELL_CHEESE_SALE_MODES = ["demandGap", "allMilk", "fixedShare"] as const;
+export type CellCheeseSaleMode = (typeof CELL_CHEESE_SALE_MODES)[number];
+/** Whether farm families eat their own milk as cheese every month (docs/plan/dairy-supply-use.md §3.2). */
+export const RURAL_DAIRY_USE_MODES = ["eat", "reserveOnly"] as const;
+export type RuralDairyUseMode = (typeof RURAL_DAIRY_USE_MODES)[number];
+/** Dairy demand from a slow tradition and the cheese price, or the old fixed targets (docs/plan/dairy-demand.md). */
+export const DAIRY_DEMAND_MODES = ["tradition", "fixedTargets"] as const;
+export type DairyDemandMode = (typeof DAIRY_DEMAND_MODES)[number];
+/** The cheese price the elasticity is measured against: the cost of making it here, or the good's value. */
+/** What the dairy tradition follows: the milk of the market's own herds, or also the dairy its people bought in. */
+export const DAIRY_TRADITION_SOURCE_MODES = ["herdsAndPurchases", "herdsOnly"] as const;
+export type DairyTraditionSourceMode = (typeof DAIRY_TRADITION_SOURCE_MODES)[number];
+/** Cash held back from bedding: for wardrobes still on the shelf this month, or for the whole unmet wardrobe need. */
+export const BEDDING_CASH_RESERVE_MODES = ["buyableWardrobes", "wardrobeNeed"] as const;
+export type BeddingCashReserveMode = (typeof BEDDING_CASH_RESERVE_MODES)[number];
+/** What sets the treasury level above which a State spends (docs/plan/state-reserve-scale.md). */
+export const STATE_RESERVE_FLOOR_MODES = ["incomeOnly", "perHead"] as const;
+export type StateReserveFloorMode = (typeof STATE_RESERVE_FLOOR_MODES)[number];
+export const CHEESE_REFERENCE_PRICE_MODES = ["productionCost", "goodValue"] as const;
+export type CheeseReferencePriceMode = (typeof CHEESE_REFERENCE_PRICE_MODES)[number];
 export type ByproductExportMode = (typeof BYPRODUCT_EXPORT_MODES)[number];
 
 /**
@@ -121,6 +153,23 @@ export type BootsLaborMode = (typeof BOOTS_LABOR_MODES)[number];
  */
 export const BYPRODUCT_PRICING_MODES = ["stockAndDemand", "legacy"] as const;
 export type ByproductPricingMode = (typeof BYPRODUCT_PRICING_MODES)[number];
+/** What demand a raw good's price is reckoned from (docs/plan/raw-good-processing-demand.md). */
+export const RAW_GOOD_DEMAND_MODES = ["withProcessingUse", "modelOnly"] as const;
+export const MERCHANT_PRODUCTION_ORDER_MODES = ["on", "off"] as const;
+/** Who is paid a mine's royalty (docs/plan/lords-domain.md §4.3). */
+export const MINE_ROYALTY_OWNER_MODES = ["mineOwner", "stateForm"] as const;
+export type MineRoyaltyOwnerMode = (typeof MINE_ROYALTY_OWNER_MODES)[number];
+/** Who is paid the town workshops' market toll (docs/plan/lords-domain.md §4.4). */
+export const MARKET_TOLL_OWNER_MODES = ["marketOwner", "state"] as const;
+/** Whether the farm families pay a tenth of the grain harvest to the church (docs/plan/lords-share.md §2.2). */
+export const HARVEST_TITHE_MODES = ["on", "off"] as const;
+export type HarvestTitheMode = (typeof HARVEST_TITHE_MODES)[number];
+/** How the farm families pay the harvest tithe: grain from the harvest, or its value in money (lords-share.md §2.2). */
+export const HARVEST_TITHE_PAYMENT_MODES = ["kind", "cash"] as const;
+export type HarvestTithePaymentMode = (typeof HARVEST_TITHE_PAYMENT_MODES)[number];
+export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
+export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
+export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
 export type CharacterReserveMode = (typeof CHARACTER_RESERVE_MODES)[number];
 export const HEIRLESS_ESTATE_MODES = ["town", "keep"] as const;
@@ -153,6 +202,9 @@ export const HAY_PLAN_HERD_MODES = ["wintered", "current"] as const;
 export type HayPlanHerdMode = (typeof HAY_PLAN_HERD_MODES)[number];
 export const HERD_OFFTAKE_SPREAD_MODES = ["toRenewal", "legacy"] as const;
 export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
+/** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
+export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
+export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
 export const BYPRODUCT_FARMGATE_MODES = ["pay", "free"] as const;
 export type ByproductFarmgateMode = (typeof BYPRODUCT_FARMGATE_MODES)[number];
 export type HeirlessEstateMode = (typeof HEIRLESS_ESTATE_MODES)[number];
@@ -167,6 +219,54 @@ export type WaxSurplusMode = (typeof WAX_SURPLUS_MODES)[number];
 
 export const GRAIN_REPAYMENT_MODES = ["quarterDays", "monthly"] as const;
 export type GrainRepaymentMode = (typeof GRAIN_REPAYMENT_MODES)[number];
+/** How much grain a market buys at a quarter (docs/plan/staple-price-harvest-coverage.md §7). */
+export const GRAIN_PURCHASE_CAP_MODES = ["harvestBridge", "twelveMonths"] as const;
+export type GrainPurchaseCapMode = (typeof GRAIN_PURCHASE_CAP_MODES)[number];
+/**
+ * Whether town merchants carry grain on the price gap between markets (merchants), or only the
+ * granary shortfall imports move it and price gaps are left to players (off)
+ * (docs/plan/grain-price-integration.md §7, §9.3).
+ */
+export const GRAIN_ARBITRAGE_MODES = ["merchants", "off"] as const;
+export type GrainArbitrageMode = (typeof GRAIN_ARBITRAGE_MODES)[number];
+/** Whether a State in an active or severe harvest failure lets no grain go abroad (§9.3). */
+export const GRAIN_DEARTH_EMBARGO_MODES = ["on", "off"] as const;
+export type GrainDearthEmbargoMode = (typeof GRAIN_DEARTH_EMBARGO_MODES)[number];
+/** Whether great houses carry staple grain to and from markets centred on tiny villages (grain-price-integration.md §10). */
+/**
+ * Who finances merchant grain shipments: `consign` — the exporting market's merchants keep the grain
+ * they carry as their own in the buying market's granary and are paid only as its people buy it
+ * (grain-price-integration.md §10.10); `merchants` — the buying market's treasury pays on arrival, the
+ * exporting merchants lending what it cannot (§10.4); `buyer` — only the buyer's room for inter-market
+ * cargo, as for other goods.
+ */
+export const GRAIN_TRADE_FINANCE_MODES = ["consign", "merchants", "buyer"] as const;
+/**
+ * What the staple price weighs the supply against (grain-price-integration.md §10.12): `purse` — the
+ * need the buyers can pay for, so grain left unsold for want of money lowers the price; `need` —
+ * King's law on the need alone, whether or not it is paid for.
+ */
+export const GRAIN_PRICE_DEMAND_MODES = ["purse", "need"] as const;
+export type GrainPriceDemandMode = (typeof GRAIN_PRICE_DEMAND_MODES)[number];
+export type GrainTradeFinanceMode = (typeof GRAIN_TRADE_FINANCE_MODES)[number];
+/**
+ * How a market repays merchant grain shipments (grain-price-integration.md §10.6): `shared` — its grain
+ * sales repay them and the farms' grain debt in proportion to each; `last` — the earlier rule, from
+ * the cash left after every farm debt in the monthly payout.
+ */
+export const GRAIN_DEBT_REPAYMENT_MODES = ["shared", "last"] as const;
+export type GrainDebtRepaymentMode = (typeof GRAIN_DEBT_REPAYMENT_MODES)[number];
+/** What bounds the grain merchants' credit (grain-price-integration.md §10.8): the buyer's grain `sales`, or its grain `need` at its price (the earlier rule). */
+export const GRAIN_MERCHANT_CREDIT_BASES = ["sales", "need"] as const;
+export type GrainMerchantCreditBasis = (typeof GRAIN_MERCHANT_CREDIT_BASES)[number];
+/** `parish`: the parish clergy keep a share of the tithe as alms for townspeople who cannot buy their grain (grain-price-integration.md §10.9); `off`: none. */
+export const GRAIN_CHURCH_ALMS_MODES = ["parish", "off"] as const;
+export type GrainChurchAlmsMode = (typeof GRAIN_CHURCH_ALMS_MODES)[number];
+/** `councils`: towns sell grain cheap from their treasuries in a dearth (grain-price-integration.md §10.7), a later and Flemish practice; `off`: none (England 1290-1320). */
+export const GRAIN_TOWN_RELIEF_MODES = ["councils", "off"] as const;
+export type GrainTownReliefMode = (typeof GRAIN_TOWN_RELIEF_MODES)[number];
+export const GRAIN_VILLAGE_LIMIT_MODES = ["exempt", "held"] as const;
+export type GrainVillageLimitMode = (typeof GRAIN_VILLAGE_LIMIT_MODES)[number];
 
 /** Calendar months of the English quarter days: Lady Day (25 Mar), Midsummer, Michaelmas, Christmas. */
 export const QUARTER_DAY_MONTHS: readonly number[] = [3, 6, 9, 12];
@@ -184,6 +284,42 @@ export type MarketSettings = {
   craftSalePayment: CraftSalePaymentMode;
   householdGoodsPayment: HouseholdGoodsPaymentMode;
   grainRepayment: GrainRepaymentMode;
+  grainPurchaseCap: GrainPurchaseCapMode;
+  grainArbitrage: GrainArbitrageMode;
+  grainDearthEmbargo: GrainDearthEmbargoMode;
+  /**
+   * `exempt`: staple grain is not held to the great houses' village limit, like wool and metal.
+   * `held`: the earlier rule (docs/plan/grain-price-integration.md §10).
+   */
+  grainVillageLimit: GrainVillageLimitMode;
+  grainTradeFinance: GrainTradeFinanceMode;
+  grainPriceDemand: GrainPriceDemandMode;
+  /** Months over which the share of the grain need left unpaid for want of money is averaged (§10.12). */
+  grainUnpaidDemandMonths: number;
+  /**
+   * Grain merchants send no grain to a market whose averaged unpaid share of the need is at least
+   * this: its people cannot pay for the grain it already has (§10.12). 1 never stops them.
+   */
+  grainMerchantUnpaidLimit: number;
+  grainDebtRepayment: GrainDebtRepaymentMode;
+  grainTownRelief: GrainTownReliefMode;
+  grainChurchAlms: GrainChurchAlmsMode;
+  /** With `grainChurchAlms` "parish": the share of the parish's tithe kept as alms, spent within twelve months. */
+  churchAlmsShare: number;
+  grainMerchantCreditBasis: GrainMerchantCreditBasis;
+  /** With `grainTownRelief` "councils": the relief price as a multiple of the market's base grain price. */
+  grainReliefPriceMultiple: number;
+  /**
+   * With `grainTradeFinance` "merchants": months of the buying market's grain need, at its price,
+   * the grain merchants will let it owe (grain-price-integration.md §10.4).
+   */
+  grainMerchantCreditMonths: number;
+  /**
+   * Yearly loss of staple grain, spread over the days it travels between markets (granary shortfall
+   * imports, merchant grain and food co-loads). Claridge and Langdon (2011): stored grain lost up to
+   * 10% a year (docs/plan/grain-price-integration.md §10.5).
+   */
+  grainTransitLossPerYear: number;
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
@@ -193,6 +329,21 @@ export type MarketSettings = {
   ruralSpendElasticityBelow: number;
   /** Multiplier on the per-head need fixed at a market's first month from the `purseShare` amount. */
   ruralTownServices: number;
+  /** Share of farm families' town budget kept for their payments to the towns; goods from stock take at most the rest. */
+  ruralTownPaymentShare: number;
+  /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
+  ruralImputedRent: number;
+  /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
+  townToolsKgPerPerson: number;
+  /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
+  townLeadKgPerPerson: number;
+  /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
+  townPewterKgPerPerson: number;
+  saltImports: SaltImportMode;
+  /** Months of their need the markets keep in salt: the summer's pans must carry them from October to June. */
+  saltReserveMonths: number;
+  /** Months of their salt need the saltworks sell a market on credit, so summer orders can lay in the reserve. */
+  saltCreditMonths: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -250,6 +401,7 @@ export type MarketSettings = {
   urbanHarvestHelpShare: number;
   bootsLabor: BootsLaborMode;
   byproductPricing: ByproductPricingMode;
+  rawGoodDemand: RawGoodDemandMode;
   /** Beeswax priced from its stock against the towns' candle targets, or by the legacy rule (docs/plan/wax-pricing.md). */
   beeswaxPricing: ByproductPricingMode;
   /** Wax beyond `waxKeepMonths` of a market's use paid to the church as wax rent, or kept (docs/plan/wax-tithe.md). */
@@ -267,6 +419,19 @@ export type MarketSettings = {
   householdGoodValues: HouseholdGoodValueMode;
   /** Kilograms of tallow the curriers stuff into a hide of shoe, leather-goods and harness leather; 0 none. */
   curryingTallowKgPerHide: number;
+  /** Rendered tallow a slaughtered cow, sheep or goat gives, as a share of its live weight. */
+  tallowLiveWeightShare: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter to salve a sheep; 0 none. */
+  sheepSalveTallowKg: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter to grease the carts of a horse; 0 none. */
+  cartGreaseTallowKg: number;
+  /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
+  byproductPriceStockMonths: number;
+  /**
+   * Months of a town's essentials (its food at the local retail price and an average month's fuel)
+   * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).
+   */
+  urbanHouseholdReserveMonths: number;
   byproductExport: ByproductExportMode;
   /** Months of its own use of hides and tallow a port market keeps before selling the rest off the map. */
   byproductExportReserveMonths: number;
@@ -274,6 +439,111 @@ export type MarketSettings = {
   byproductExportShare: number;
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: ByproductExportMode;
+  /**
+   * `barter` (default): foreign buyers take the port markets' wool beyond their keep and its domestic keep, and
+   * pay in return goods (STAPLE_RETURN_GOODS) of the same value, not in coin, so no money comes in from off the
+   * map. They take only as much as the return goods' `byproductReturnMonths` target can hold (docs/plan/wool-closed-market.md §6).
+   * `off`: no wool leaves the map.
+   */
+  woolExport: WoolExportMode;
+  /** Price the foreign buyers pay for wool at a port market, a share of its value. */
+  woolExportPriceShare: number;
+  /**
+   * Months of the inland markets' wool use the ports hold back from the foreign buyers, so the
+   * once-a-year clip can reach inland weavers all year (docs/plan/wool-domestic-trade.md).
+   */
+  woolExportDomesticMonths: number;
+  /**
+   * Tolls a cargo pays on a trade between two markets of one state, as a share of its price, in place
+   * of the state's sales tax (docs/plan/wool-domestic-trade.md).
+   */
+  domesticTradeToll: number;
+  /**
+   * Months of its average farmgate buying a market's merchants may owe for cargo from other markets on
+   * top of its cash: the buyer's purchase room (docs/plan/trade-buyer-credit.md).
+   */
+  tradeBuyerCreditMonths: number;
+  /**
+   * Share of the sale a town workshop pays when it sells to its own market, in place of the State
+   * sales tax and never above it (docs/plan/workshop-toll-war-subsidy.md §2.1).
+   */
+  craftSaleToll: number;
+  /**
+   * `marketOwner`: the market toll goes to the owner of the town's market right, by default the lord
+   * of the town's land (docs/plan/lords-domain.md §4.4). `state`: the earlier rule, the state treasury.
+   */
+  marketTollOwner: MarketTollOwnerMode;
+  /**
+   * Share of the grain ground that a town's mills take as multure, paid by the market to the owner of
+   * the mill right (docs/plan/lords-domain.md §4.4). 1/16 is Langdon's working national average;
+   * tolls ran from 1/32 in the south to 1/13 for northern villeins (Holt 1988). 0 is the earlier rule.
+   */
+  millMultureShare: number;
+  /**
+   * Share of an undetailed lord's purse its household spends each month at its seat town, split as the
+   * Earl of Lancaster's household account of 1313-14 (docs/plan/lords-share.md §2.3). No source fixes
+   * the pace; 0.25 keeps about four months of income in hand. 0 is the earlier rule: purses only fill.
+   */
+  lordPurseMonthlySpend: number;
+  /**
+   * Share of the rural households' cash income paid each month as rent and banalities to the lords
+   * of their land (docs/plan/lords-share.md §2.2). 0.16: of the lords' third of rural income (Campbell
+   * 2005), what is left after the demesne's profit and the tithe. 0 is the earlier rule: no rent.
+   */
+  lordsRentIncomeShare: number;
+  /**
+   * `on`: the farm families pay a tenth of the grain harvest to their market's parish, and the wax
+   * tithe stops (it is part of the tithe). `off`: the earlier rule, the wax tithe only.
+   */
+  harvestTithe: HarvestTitheMode;
+  /**
+   * `kind`: a tenth of each harvest is set aside as grain before the families store or sell it; the
+   * parish sells it to the market and its purse takes the price. `cash`: the families pay a tenth of
+   * the harvest's value from their purse.
+   */
+  harvestTithePayment: HarvestTithePaymentMode;
+  /**
+   * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
+   * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
+   */
+  woolClothMaxTradeDays: number;
+  /**
+   * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
+   * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
+   */
+  localHouseMaxTradeDays: number;
+  regionalHouseMaxTradeDays: number;
+  majorHouseMaxTradeDays: number;
+  /**
+   * `on`: merchants order cloth, garments and blankets for short markets from towns with spare hands
+   * where making and carrying them pays, on top of the towns' own caps (docs/plan/merchant-production-orders.md).
+   * `off`: towns make only for their own market.
+   */
+  merchantProductionOrders: MerchantProductionOrderMode;
+  /**
+   * `mineOwner`: each mine's royalty goes to its owner, set per mine, by default the ruler, or the
+   * lord of the land where the capital is smaller than the mine's town (docs/plan/lords-domain.md §4.3).
+   * `stateForm`: the earlier rule, the state treasury (the town in a republic or union).
+   */
+  mineRoyaltyOwner: MineRoyaltyOwnerMode;
+  /** Share of a buying market's shortfall the merchants order each month. */
+  merchantOrderShare: number;
+  /** Share of a making market's spare town hands the orders may take. */
+  merchantOrderLaborShare: number;
+  /** Margin an order needs: the landed cost must stay below the buyer's price times one less this. */
+  merchantOrderMinMargin: number;
+  /**
+   * Share of its towns' household cash a Monarchy at war takes in a year as the movables subsidy,
+   * one twelfth a month (the urban tenth; docs/plan/workshop-toll-war-subsidy.md §2.2). 0 takes none.
+   */
+  warSubsidyUrbanShare: number;
+  /** Share of its countryside's household cash taken the same way (the rural fifteenth). */
+  warSubsidyRuralShare: number;
+  /**
+   * Share of a town's carried workshop profit paid each month to its households, out of what its
+   * purse holds beyond two months of its craft spending (docs/plan/town-workshop-profit.md). 0 keeps it in the purse.
+   */
+  townWorkshopProfitShare: number;
   /** Months of its own use of a return good below which a port market takes it for its hides and tallow. */
   byproductReturnMonths: number;
   /** Months of its own use of hides and tallow a market keeps before the rest starts to spoil. */
@@ -288,6 +558,72 @@ export type MarketSettings = {
   peatCutPlan: PeatCutPlanMode;
   /** `spend`: guilds spend part of their treasury above the working reserve on their town's households each month; `keep`: they keep it. */
   guildSurplusUse: GuildSurplusUseMode;
+  cellCheeseSale: CellCheeseSaleMode;
+  ruralDairyUse: RuralDairyUseMode;
+  dairyDemand: DairyDemandMode;
+  cheeseReferencePrice: CheeseReferencePriceMode;
+  beddingCashReserve: BeddingCashReserveMode;
+  stateReserveFloor: StateReserveFloorMode;
+  stateReserveYears: number;
+  stapleCarryoverMonths: number;
+  /** Share of a town person's food taken as grain, ale not included (docs/plan/grain-ration-1300.md §3.1). */
+  townGrainDietShare: number;
+  stapleSeasonalRisePerMonth: number;
+  ruralGoodsStockMonths: number;
+  /** Garden ground a country person gives to flax for the family's linen (docs/plan/garden-flax-hemp.md §3.3). */
+  gardenFibreSquareMetresPerPerson: number;
+  /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
+  gardenFibreKgPerSquareMetre: number;
+  /** Wool clothes a person wears out in a year, kg (docs/plan/wardrobe-fibre-mix.md §3.2). */
+  clothingWoolKgPerPersonYear: number;
+  /** Linen clothes a person wears out in a year, kg (same plan §3.2). */
+  clothingLinenKgPerPersonYear: number;
+  /**
+   * The part of the wool clothes the poorer households wear undyed (docs/plan/dyes-lead-pewter-1300.md
+   * §2.3): 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363
+   * statute held such people to blanket and russet. Russet was cheaply dyed, so this is an upper bound.
+   */
+  undyedWoolWardrobeShare: number;
+  /**
+   * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
+   * (docs/plan/sheep-target-setting.md). 1.3 carries the home clip only (about 0.84 kg of wool a
+   * person); England c.1300 kept 3.4-4.8 a head with the export flocks (Broadberry et al. 2010
+   * Table 4, Allen 2005 Table 2).
+   */
+  sheepPerRuralPerson: number;
+  /**
+   * Range over which the sheep target is summed (docs/plan/sheep-target-setting.md §15-18). "province"
+   * (the default) and "state" share the range's sheep target (farm and pastoral flocks) over its cells
+   * by the grazing land the other herds leave, so flocks sit where the land is, as the large flocks of
+   * c.1300 did on thinly peopled uplands and marshes; herds, pasture and herders stay in their cells.
+   * "cell" keeps each cell's target in its own cell.
+   */
+  sheepTargetRange: SheepTargetRangeMode;
+  /**
+   * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
+   * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
+   */
+  woadHectaresPerThousandPeople: number;
+  /** Dry matter a grazing animal eats a day, as a share of its live weight (docs/plan/sheep-target-setting.md §11). 2-3% is the usual range; 2% keeps a mature animal, 2.5% is the planning figure for grazing (University of Maryland Extension). */
+  grazingDryMatterIntakeShare: number;
+  /** Live weight of a sheep, kg. About 20 kg (44 lb) from sheep bones of 1220-1300 (La Poutre 2017, after Thomas et al.); sheep c.1600 were 60% heavier (Broadberry et al.). */
+  sheepLiveWeightKg: number;
+  /** Live weight of a goat, kg. 25 kg: about a sheep's size (model policy, no source found). */
+  goatLiveWeightKg: number;
+  /** Live weight of a head of cattle, kg. About 177 kg (390 lb), a bull from bones of 1220-1300, nine times a sheep (La Poutre 2017). */
+  cattleLiveWeightKg: number;
+  /** Live weight of a horse, kg. 300 kg: a pony of about 14 hands, the usual height of English horses of 1200-1350 by bones (Exeter Warhorse Project 2022); the weight is model policy. */
+  horseLiveWeightKg: number;
+  /** Share of a horse's dry-matter feed drawn from pasture and hay rather than fodder grain such as oats (docs/plan/sheep-target-setting.md §18). 0.6 gives ~1,643 kg DM/year at 300 kg, near cattle (1,615 kg) and Campbell (2000) livestock units (horse 1.0 vs mature cattle 1.2). */
+  horsePastureFeedShare: number;
+  /** Live weight of a camel, kg. 657 kg keeps the earlier 6,000 kg of feed a year at 2.5% (model policy). */
+  camelLiveWeightKg: number;
+  staplePriceCeiling: number;
+  staplePriceFloor: number;
+  stapleSurplusElasticity: number;
+  /** Multiplier on the year-to-year harvest standard deviation; 0 makes every year normal (docs/plan/harvest-weather-variability.md §4.6). */
+  harvestVariability: number;
+  dairyTraditionSource: DairyTraditionSourceMode;
   /** Share of a guild's treasury above its working reserve spent in its town a month, with `guildSurplusUse` spend. */
   guildSpendRate: number;
   /** Months of a Guild Master's stipend a guild keeps before it spends the rest. */
@@ -299,6 +635,20 @@ export type MarketSettings = {
   waxCandleKgPerPerson: number;
   /** Village people dipping candles for each 1,000 farm people, counted in their market's towns. */
   ruralChandlersPerThousand: number;
+  /** Craft wage as a multiple of the worker's own staple food bill (docs/plan/per-capita-income-scale.md). */
+  wageSubsistenceMultiple: number;
+  /** Adult work days to make cheese of one 1,000 L milk lot in its cell (docs/plan/dairy-supply-use.md §7). */
+  cheeseMakingDaysPerMilkLot: number;
+  /** Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. */
+  ruralCheeseEatShare: number;
+  /** Half-life of the dairy tradition, years. */
+  dairyTraditionHalfLifeYears: number;
+  /** Most animal protein (meat, cheese, milk) a person eats a day, g; dairy demand above it is dropped. */
+  animalProteinCapGramsPerDay: number;
+  /** Share of a market's stored cheese lost a month in a temperate store, raised by warmth and damp. */
+  cheeseStorageLossPerMonth: number;
+  /** Own-price elasticity of cheese demand. */
+  cheesePriceElasticity: number;
   surplusRuralWeight: number;
   /** Cash a market keeps before paying out its surplus, per member-town population point, as times the town working cash. */
   surplusReserveFactor: number;
@@ -345,11 +695,35 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   craftSalePayment: "consignment",
   householdGoodsPayment: "free",
   grainRepayment: "quarterDays",
+  grainPurchaseCap: "harvestBridge",
+  grainArbitrage: "merchants",
+  grainDearthEmbargo: "on",
+  grainVillageLimit: "exempt",
+  grainTradeFinance: "consign",
+  grainPriceDemand: "purse",
+  grainUnpaidDemandMonths: 3,
+  grainMerchantUnpaidLimit: 0.02,
+  grainDebtRepayment: "shared",
+  grainTownRelief: "off",
+  grainChurchAlms: "parish",
+  churchAlmsShare: 0.05,
+  grainMerchantCreditBasis: "sales",
+  grainReliefPriceMultiple: 1.5,
+  grainMerchantCreditMonths: 3,
+  grainTransitLossPerYear: 0.1,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
+  ruralTownPaymentShare: 0.3,
+  ruralImputedRent: 0.1,
+  townToolsKgPerPerson: 0.8,
+  townLeadKgPerPerson: 0.1,
+  townPewterKgPerPerson: 0.02,
+  saltImports: "shortfall",
+  saltReserveMonths: 9,
+  saltCreditMonths: 7,
   footwearDemand: "everyone",
   footwearPairsPerPerson: 1,
   leatherGoodsShare: 0.5,
@@ -383,6 +757,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   urbanHarvestHelpShare: 0.5,
   bootsLabor: "perDay",
   byproductPricing: "stockAndDemand",
+  rawGoodDemand: "withProcessingUse",
   beeswaxPricing: "stockAndDemand",
   waxSurplus: "tithe",
   waxKeepMonths: 12,
@@ -390,10 +765,39 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralShoemakersPerThousand: 2,
   householdGoodValues: "historical",
   curryingTallowKgPerHide: 2,
+  tallowLiveWeightShare: 0.029,
+  sheepSalveTallowKg: 0.03,
+  cartGreaseTallowKg: 1,
+  byproductPriceStockMonths: 6,
+  urbanHouseholdReserveMonths: 6,
   byproductExport: "staple",
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
+  woolExport: "barterAndCoin",
+  woolExportPriceShare: 1,
+  woolExportDomesticMonths: 12,
+  domesticTradeToll: 0.02,
+  tradeBuyerCreditMonths: 1,
+  craftSaleToll: 0.01,
+  marketTollOwner: "marketOwner",
+  millMultureShare: 0.0625,
+  lordPurseMonthlySpend: 0.25,
+  lordsRentIncomeShare: 0.16,
+  harvestTithe: "on",
+  harvestTithePayment: "kind",
+  woolClothMaxTradeDays: 90,
+  localHouseMaxTradeDays: 12,
+  regionalHouseMaxTradeDays: 25,
+  majorHouseMaxTradeDays: 50,
+  merchantProductionOrders: "on",
+  mineRoyaltyOwner: "mineOwner",
+  merchantOrderShare: 1,
+  merchantOrderLaborShare: 0.5,
+  merchantOrderMinMargin: 0.1,
+  warSubsidyUrbanShare: 0.1,
+  warSubsidyRuralShare: 0.067,
+  townWorkshopProfitShare: 1,
   byproductReturnMonths: 3,
   byproductKeepMonths: 12,
   byproductExcessSpoil: 0.1,
@@ -401,12 +805,50 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fuelPriceElasticity: 4,
   peatCutPlan: "yearlyAverage",
   guildSurplusUse: "spend",
+  cellCheeseSale: "allMilk",
+  ruralDairyUse: "eat",
+  dairyDemand: "tradition",
+  cheeseReferencePrice: "productionCost",
+  beddingCashReserve: "buyableWardrobes",
+  stateReserveFloor: "incomeOnly",
+  stateReserveYears: 0.75,
+  stapleCarryoverMonths: 1,
+  townGrainDietShare: 0.75,
+  stapleSeasonalRisePerMonth: 0.025,
+  ruralGoodsStockMonths: 2,
+  gardenFibreSquareMetresPerPerson: 15,
+  gardenFibreKgPerSquareMetre: 0.04,
+  clothingWoolKgPerPersonYear: 0.45,
+  clothingLinenKgPerPersonYear: 0.15,
+  undyedWoolWardrobeShare: 0.45,
+  sheepPerRuralPerson: 1.3,
+  sheepTargetRange: "province",
+  woadHectaresPerThousandPeople: 0.1,
+  grazingDryMatterIntakeShare: 0.025,
+  sheepLiveWeightKg: 20,
+  goatLiveWeightKg: 25,
+  cattleLiveWeightKg: 177,
+  horseLiveWeightKg: 300,
+  horsePastureFeedShare: 0.6,
+  camelLiveWeightKg: 657,
+  staplePriceCeiling: 3,
+  staplePriceFloor: 0.5,
+  stapleSurplusElasticity: -0.5,
+  harvestVariability: 1,
+  dairyTraditionSource: "herdsAndPurchases",
   guildSpendRate: 0.08,
   guildReserveMonths: 1,
   candleDemand: "everyone",
   candleKgPerPerson: 1,
   waxCandleKgPerPerson: 0.05,
   ruralChandlersPerThousand: 0.5,
+  wageSubsistenceMultiple: 5,
+  cheeseMakingDaysPerMilkLot: 10,
+  ruralCheeseEatShare: 0.5,
+  dairyTraditionHalfLifeYears: 10,
+  animalProteinCapGramsPerDay: 30,
+  cheeseStorageLossPerMonth: 0.02,
+  cheesePriceElasticity: -0.8,
   surplusRuralWeight: 1,
   surplusReserveFactor: 0.25,
   harvestReserveMonths: 4,
@@ -447,6 +889,13 @@ export const MARKET_SETTING_LIMITS = {
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
+  ruralTownPaymentShare: { min: 0, max: 1, step: 0.05 },
+  ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
+  townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
+  townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
+  townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  saltReserveMonths: { min: 1, max: 12, step: 0.5 },
+  saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -468,15 +917,74 @@ export const MARKET_SETTING_LIMITS = {
   waxKeepMonths: { min: 0, max: 60, step: 1 },
   waxTitheRate: { min: 0, max: 0.5, step: 0.01 },
   curryingTallowKgPerHide: { min: 0, max: 6, step: 0.25 },
+  tallowLiveWeightShare: { min: 0, max: 0.06, step: 0.001 },
+  sheepSalveTallowKg: { min: 0, max: 0.2, step: 0.01 },
+  cartGreaseTallowKg: { min: 0, max: 5, step: 0.1 },
+  byproductPriceStockMonths: { min: 1, max: 24, step: 1 },
+  urbanHouseholdReserveMonths: { min: 0, max: 12, step: 0.5 },
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
   byproductExportShare: { min: 0, max: 1, step: 0.05 },
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
+  woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
+  woolExportDomesticMonths: { min: 0, max: 24, step: 1 },
+  domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
+  tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
+  craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
+  millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
+  lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
+  lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
+  woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
+  grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
+  grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
+  grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
+  grainReliefPriceMultiple: { min: 1, max: 3, step: 0.05 },
+  churchAlmsShare: { min: 0, max: 0.33, step: 0.01 },
+  grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
+  localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
+  regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
+  majorHouseMaxTradeDays: { min: 20, max: 150, step: 5 },
+  merchantOrderShare: { min: 0, max: 2, step: 0.05 },
+  merchantOrderLaborShare: { min: 0, max: 1, step: 0.05 },
+  merchantOrderMinMargin: { min: 0, max: 0.5, step: 0.01 },
+  warSubsidyUrbanShare: { min: 0, max: 0.5, step: 0.001 },
+  warSubsidyRuralShare: { min: 0, max: 0.5, step: 0.001 },
+  townWorkshopProfitShare: { min: 0, max: 1, step: 0.05 },
   byproductKeepMonths: { min: 0, max: 60, step: 1 },
   byproductExcessSpoil: { min: 0, max: 0.5, step: 0.01 },
   fuelPriceElasticity: { min: 1, max: 20, step: 1 },
   guildSpendRate: { min: 0, max: 0.5, step: 0.01 },
   guildReserveMonths: { min: 0, max: 24, step: 1 },
-  ruralChandlersPerThousand: { min: 0, max: 5, step: 0.1 }
+  ruralChandlersPerThousand: { min: 0, max: 5, step: 0.1 },
+  wageSubsistenceMultiple: { min: 1.5, max: 16, step: 0.5 },
+  cheeseMakingDaysPerMilkLot: { min: 1, max: 60, step: 1 },
+  ruralCheeseEatShare: { min: 0, max: 1, step: 0.05 },
+  dairyTraditionHalfLifeYears: { min: 1, max: 50, step: 1 },
+  animalProteinCapGramsPerDay: { min: 5, max: 80, step: 1 },
+  cheeseStorageLossPerMonth: { min: 0, max: 0.1, step: 0.005 },
+  stateReserveYears: { min: 0.25, max: 3, step: 0.25 },
+  stapleCarryoverMonths: { min: 0, max: 6, step: 0.5 },
+  townGrainDietShare: { min: 0.6, max: 0.8, step: 0.05 },
+  stapleSeasonalRisePerMonth: { min: 0, max: 0.06, step: 0.005 },
+  ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
+  gardenFibreSquareMetresPerPerson: { min: 0, max: 60, step: 1 },
+  gardenFibreKgPerSquareMetre: { min: 0.01, max: 0.1, step: 0.005 },
+  clothingWoolKgPerPersonYear: { min: 0.1, max: 1.5, step: 0.05 },
+  clothingLinenKgPerPersonYear: { min: 0, max: 0.6, step: 0.05 },
+  undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
+  sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
+  woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
+  grazingDryMatterIntakeShare: { min: 0.015, max: 0.04, step: 0.001 },
+  sheepLiveWeightKg: { min: 10, max: 80, step: 1 },
+  goatLiveWeightKg: { min: 10, max: 80, step: 1 },
+  cattleLiveWeightKg: { min: 80, max: 700, step: 1 },
+  horseLiveWeightKg: { min: 150, max: 800, step: 10 },
+  horsePastureFeedShare: { min: 0.2, max: 1, step: 0.05 },
+  camelLiveWeightKg: { min: 300, max: 900, step: 1 },
+  staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
+  staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
+  stapleSurplusElasticity: { min: -2, max: -0.1, step: 0.05 },
+  harvestVariability: { min: 0, max: 2, step: 0.1 },
+  cheesePriceElasticity: { min: -2, max: 0, step: 0.1 }
 } as const;
 
 type NumericMarketSetting = keyof typeof MARKET_SETTING_LIMITS;
@@ -507,6 +1015,49 @@ const householdGoodsPaymentMode = (value: unknown): HouseholdGoodsPaymentMode =>
     ? (value as HouseholdGoodsPaymentMode)
     : DEFAULT_MARKET_SETTINGS.householdGoodsPayment;
 
+const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
+  GRAIN_ARBITRAGE_MODES.includes(value as GrainArbitrageMode)
+    ? (value as GrainArbitrageMode)
+    : DEFAULT_MARKET_SETTINGS.grainArbitrage;
+
+const grainMerchantCreditBasis = (value: unknown): GrainMerchantCreditBasis =>
+  GRAIN_MERCHANT_CREDIT_BASES.includes(value as GrainMerchantCreditBasis)
+    ? (value as GrainMerchantCreditBasis)
+    : DEFAULT_MARKET_SETTINGS.grainMerchantCreditBasis;
+const grainChurchAlmsMode = (value: unknown): GrainChurchAlmsMode =>
+  GRAIN_CHURCH_ALMS_MODES.includes(value as GrainChurchAlmsMode)
+    ? (value as GrainChurchAlmsMode)
+    : DEFAULT_MARKET_SETTINGS.grainChurchAlms;
+const grainTownReliefMode = (value: unknown): GrainTownReliefMode =>
+  GRAIN_TOWN_RELIEF_MODES.includes(value as GrainTownReliefMode)
+    ? (value as GrainTownReliefMode)
+    : DEFAULT_MARKET_SETTINGS.grainTownRelief;
+const grainDebtRepaymentMode = (value: unknown): GrainDebtRepaymentMode =>
+  GRAIN_DEBT_REPAYMENT_MODES.includes(value as GrainDebtRepaymentMode)
+    ? (value as GrainDebtRepaymentMode)
+    : DEFAULT_MARKET_SETTINGS.grainDebtRepayment;
+const grainTradeFinanceMode = (value: unknown): GrainTradeFinanceMode =>
+  GRAIN_TRADE_FINANCE_MODES.includes(value as GrainTradeFinanceMode)
+    ? (value as GrainTradeFinanceMode)
+    : DEFAULT_MARKET_SETTINGS.grainTradeFinance;
+const grainPriceDemandMode = (value: unknown): GrainPriceDemandMode =>
+  GRAIN_PRICE_DEMAND_MODES.includes(value as GrainPriceDemandMode)
+    ? (value as GrainPriceDemandMode)
+    : DEFAULT_MARKET_SETTINGS.grainPriceDemand;
+const grainVillageLimitMode = (value: unknown): GrainVillageLimitMode =>
+  GRAIN_VILLAGE_LIMIT_MODES.includes(value as GrainVillageLimitMode)
+    ? (value as GrainVillageLimitMode)
+    : DEFAULT_MARKET_SETTINGS.grainVillageLimit;
+const grainDearthEmbargoMode = (value: unknown): GrainDearthEmbargoMode =>
+  GRAIN_DEARTH_EMBARGO_MODES.includes(value as GrainDearthEmbargoMode)
+    ? (value as GrainDearthEmbargoMode)
+    : DEFAULT_MARKET_SETTINGS.grainDearthEmbargo;
+
+const grainPurchaseCapMode = (value: unknown): GrainPurchaseCapMode =>
+  GRAIN_PURCHASE_CAP_MODES.includes(value as GrainPurchaseCapMode)
+    ? (value as GrainPurchaseCapMode)
+    : DEFAULT_MARKET_SETTINGS.grainPurchaseCap;
+
 const grainRepaymentMode = (value: unknown): GrainRepaymentMode =>
   GRAIN_REPAYMENT_MODES.includes(value as GrainRepaymentMode)
     ? (value as GrainRepaymentMode)
@@ -516,6 +1067,9 @@ const ruralTownSpendingMode = (value: unknown): RuralTownSpendingMode =>
   RURAL_TOWN_SPENDING_MODES.includes(value as RuralTownSpendingMode)
     ? (value as RuralTownSpendingMode)
     : DEFAULT_MARKET_SETTINGS.ruralTownSpending;
+
+const saltImportMode = (value: unknown): SaltImportMode =>
+  SALT_IMPORT_MODES.includes(value as SaltImportMode) ? (value as SaltImportMode) : DEFAULT_MARKET_SETTINGS.saltImports;
 
 const footwearDemandMode = (value: unknown): FootwearDemandMode =>
   FOOTWEAR_DEMAND_MODES.includes(value as FootwearDemandMode)
@@ -535,6 +1089,14 @@ const byproductExportMode = (
     ? (value as ByproductExportMode)
     : DEFAULT_MARKET_SETTINGS[key];
 
+/** A saved `staple` (the coin wool export, now removed) is read as `barter`: the same sale, paid in return goods. */
+const woolExportMode = (value: unknown): WoolExportMode => {
+  if (value === "staple") return "barter";
+  return WOOL_EXPORT_MODES.includes(value as WoolExportMode)
+    ? (value as WoolExportMode)
+    : DEFAULT_MARKET_SETTINGS.woolExport;
+};
+
 const fuelChoiceMode = (value: unknown): FuelChoiceMode =>
   FUEL_CHOICE_MODES.includes(value as FuelChoiceMode) ? (value as FuelChoiceMode) : DEFAULT_MARKET_SETTINGS.fuelChoice;
 
@@ -543,6 +1105,34 @@ const peatCutPlanMode = (value: unknown): PeatCutPlanMode =>
     ? (value as PeatCutPlanMode)
     : DEFAULT_MARKET_SETTINGS.peatCutPlan;
 
+const cellCheeseSaleMode = (value: unknown): CellCheeseSaleMode =>
+  CELL_CHEESE_SALE_MODES.includes(value as CellCheeseSaleMode)
+    ? (value as CellCheeseSaleMode)
+    : DEFAULT_MARKET_SETTINGS.cellCheeseSale;
+const dairyTraditionSourceMode = (value: unknown): DairyTraditionSourceMode =>
+  DAIRY_TRADITION_SOURCE_MODES.includes(value as DairyTraditionSourceMode)
+    ? (value as DairyTraditionSourceMode)
+    : DEFAULT_MARKET_SETTINGS.dairyTraditionSource;
+const stateReserveFloorMode = (value: unknown): StateReserveFloorMode =>
+  STATE_RESERVE_FLOOR_MODES.includes(value as StateReserveFloorMode)
+    ? (value as StateReserveFloorMode)
+    : DEFAULT_MARKET_SETTINGS.stateReserveFloor;
+const beddingCashReserveMode = (value: unknown): BeddingCashReserveMode =>
+  BEDDING_CASH_RESERVE_MODES.includes(value as BeddingCashReserveMode)
+    ? (value as BeddingCashReserveMode)
+    : DEFAULT_MARKET_SETTINGS.beddingCashReserve;
+const cheeseReferencePriceMode = (value: unknown): CheeseReferencePriceMode =>
+  CHEESE_REFERENCE_PRICE_MODES.includes(value as CheeseReferencePriceMode)
+    ? (value as CheeseReferencePriceMode)
+    : DEFAULT_MARKET_SETTINGS.cheeseReferencePrice;
+const dairyDemandMode = (value: unknown): DairyDemandMode =>
+  DAIRY_DEMAND_MODES.includes(value as DairyDemandMode)
+    ? (value as DairyDemandMode)
+    : DEFAULT_MARKET_SETTINGS.dairyDemand;
+const ruralDairyUseMode = (value: unknown): RuralDairyUseMode =>
+  RURAL_DAIRY_USE_MODES.includes(value as RuralDairyUseMode)
+    ? (value as RuralDairyUseMode)
+    : DEFAULT_MARKET_SETTINGS.ruralDairyUse;
 const guildSurplusUseMode = (value: unknown): GuildSurplusUseMode =>
   GUILD_SURPLUS_USE_MODES.includes(value as GuildSurplusUseMode)
     ? (value as GuildSurplusUseMode)
@@ -563,6 +1153,36 @@ const byproductPricingMode = (
   BYPRODUCT_PRICING_MODES.includes(value as ByproductPricingMode)
     ? (value as ByproductPricingMode)
     : DEFAULT_MARKET_SETTINGS[key];
+
+const marketTollOwnerMode = (value: unknown): MarketTollOwnerMode =>
+  MARKET_TOLL_OWNER_MODES.includes(value as MarketTollOwnerMode)
+    ? (value as MarketTollOwnerMode)
+    : DEFAULT_MARKET_SETTINGS.marketTollOwner;
+
+const harvestTitheMode = (value: unknown): HarvestTitheMode =>
+  HARVEST_TITHE_MODES.includes(value as HarvestTitheMode)
+    ? (value as HarvestTitheMode)
+    : DEFAULT_MARKET_SETTINGS.harvestTithe;
+
+const harvestTithePaymentMode = (value: unknown): HarvestTithePaymentMode =>
+  HARVEST_TITHE_PAYMENT_MODES.includes(value as HarvestTithePaymentMode)
+    ? (value as HarvestTithePaymentMode)
+    : DEFAULT_MARKET_SETTINGS.harvestTithePayment;
+
+const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
+  MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
+    ? (value as MineRoyaltyOwnerMode)
+    : DEFAULT_MARKET_SETTINGS.mineRoyaltyOwner;
+
+const merchantProductionOrderMode = (value: unknown): MerchantProductionOrderMode =>
+  MERCHANT_PRODUCTION_ORDER_MODES.includes(value as MerchantProductionOrderMode)
+    ? (value as MerchantProductionOrderMode)
+    : DEFAULT_MARKET_SETTINGS.merchantProductionOrders;
+
+const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
+  RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
+    ? (value as RawGoodDemandMode)
+    : DEFAULT_MARKET_SETTINGS.rawGoodDemand;
 
 const characterReserveMode = (value: unknown): CharacterReserveMode =>
   CHARACTER_RESERVE_MODES.includes(value as CharacterReserveMode)
@@ -615,6 +1235,11 @@ const hayPlanHerdMode = (value: unknown): HayPlanHerdMode =>
     ? (value as HayPlanHerdMode)
     : DEFAULT_MARKET_SETTINGS.hayPlanHerd;
 
+const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
+  SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
+    ? (value as SheepTargetRangeMode)
+    : DEFAULT_MARKET_SETTINGS.sheepTargetRange;
+
 const herdOfftakeSpreadMode = (value: unknown): HerdOfftakeSpreadMode =>
   HERD_OFFTAKE_SPREAD_MODES.includes(value as HerdOfftakeSpreadMode)
     ? (value as HerdOfftakeSpreadMode)
@@ -655,13 +1280,35 @@ const clamp = (key: NumericMarketSetting, value: unknown): number => {
   return step === 1 ? Math.round(clamped) : clamped;
 };
 
+/** The stored text the cached settings were read from, and the settings. */
+let cachedSource: string | null | undefined;
+let cachedSettings: Readonly<MarketSettings> | undefined;
+
+/**
+ * The world's market settings. Read again only when the stored text changes: the read (JSON and
+ * about 150 clamps) ran millions of times a month from the production loops and took about 70% of
+ * a simulated month on map 2103 (docs/analytics/normal-weather-20261128.md §9). The result is frozen
+ * because every caller shares it.
+ */
 export function getMarketSettings(): MarketSettings {
+  let stored: string | null = null;
+  try {
+    stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
+  } catch {
+    // Blocked storage: the code defaults apply.
+  }
+  if (cachedSettings && stored === cachedSource) return cachedSettings;
+  cachedSettings = Object.freeze(readMarketSettings(stored));
+  cachedSource = stored;
+  return cachedSettings;
+}
+
+function readMarketSettings(stored: string | null): MarketSettings {
   let parsed: Partial<MarketSettings> = {};
   try {
-    const stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
     if (stored) parsed = JSON.parse(stored) as Partial<MarketSettings>;
   } catch {
-    // Blocked storage or a damaged value: the code defaults apply.
+    // A damaged value: the code defaults apply.
   }
   return {
     foundingSpacingFactor: clamp("foundingSpacingFactor", parsed.foundingSpacingFactor),
@@ -673,11 +1320,35 @@ export function getMarketSettings(): MarketSettings {
     craftSalePayment: craftSalePaymentMode(parsed.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(parsed.householdGoodsPayment),
     grainRepayment: grainRepaymentMode(parsed.grainRepayment),
+    grainPurchaseCap: grainPurchaseCapMode(parsed.grainPurchaseCap),
+    grainArbitrage: grainArbitrageMode(parsed.grainArbitrage),
+    grainDearthEmbargo: grainDearthEmbargoMode(parsed.grainDearthEmbargo),
+    grainVillageLimit: grainVillageLimitMode(parsed.grainVillageLimit),
+    grainTradeFinance: grainTradeFinanceMode(parsed.grainTradeFinance),
+    grainPriceDemand: grainPriceDemandMode(parsed.grainPriceDemand),
+    grainUnpaidDemandMonths: clamp("grainUnpaidDemandMonths", parsed.grainUnpaidDemandMonths),
+    grainMerchantUnpaidLimit: clamp("grainMerchantUnpaidLimit", parsed.grainMerchantUnpaidLimit),
+    grainDebtRepayment: grainDebtRepaymentMode(parsed.grainDebtRepayment),
+    grainTownRelief: grainTownReliefMode(parsed.grainTownRelief),
+    grainChurchAlms: grainChurchAlmsMode(parsed.grainChurchAlms),
+    churchAlmsShare: clamp("churchAlmsShare", parsed.churchAlmsShare),
+    grainMerchantCreditBasis: grainMerchantCreditBasis(parsed.grainMerchantCreditBasis),
+    grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", parsed.grainReliefPriceMultiple),
+    grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", parsed.grainMerchantCreditMonths),
+    grainTransitLossPerYear: clamp("grainTransitLossPerYear", parsed.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
+    ruralTownPaymentShare: clamp("ruralTownPaymentShare", parsed.ruralTownPaymentShare),
+    ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
+    townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
+    townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
+    townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
+    saltImports: saltImportMode(parsed.saltImports),
+    saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
+    saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -711,6 +1382,7 @@ export function getMarketSettings(): MarketSettings {
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", parsed.urbanHarvestHelpShare),
     bootsLabor: bootsLaborMode(parsed.bootsLabor),
     byproductPricing: byproductPricingMode(parsed.byproductPricing),
+    rawGoodDemand: rawGoodDemandMode(parsed.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(parsed.beeswaxPricing, "beeswaxPricing"),
     waxSurplus: waxSurplusMode(parsed.waxSurplus),
     waxKeepMonths: clamp("waxKeepMonths", parsed.waxKeepMonths),
@@ -718,8 +1390,37 @@ export function getMarketSettings(): MarketSettings {
     ruralShoemakersPerThousand: clamp("ruralShoemakersPerThousand", parsed.ruralShoemakersPerThousand),
     householdGoodValues: householdGoodValueMode(parsed.householdGoodValues),
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", parsed.curryingTallowKgPerHide),
+    tallowLiveWeightShare: clamp("tallowLiveWeightShare", parsed.tallowLiveWeightShare),
+    sheepSalveTallowKg: clamp("sheepSalveTallowKg", parsed.sheepSalveTallowKg),
+    cartGreaseTallowKg: clamp("cartGreaseTallowKg", parsed.cartGreaseTallowKg),
+    byproductPriceStockMonths: clamp("byproductPriceStockMonths", parsed.byproductPriceStockMonths),
+    urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", parsed.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
     beeswaxExport: byproductExportMode(parsed.beeswaxExport, "beeswaxExport"),
+    woolExport: woolExportMode(parsed.woolExport),
+    woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
+    woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
+    domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
+    tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
+    craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
+    marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
+    millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
+    lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
+    lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
+    harvestTithe: harvestTitheMode(parsed.harvestTithe),
+    harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
+    woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
+    localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
+    regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
+    majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
+    merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
+    mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
+    merchantOrderShare: clamp("merchantOrderShare", parsed.merchantOrderShare),
+    merchantOrderLaborShare: clamp("merchantOrderLaborShare", parsed.merchantOrderLaborShare),
+    merchantOrderMinMargin: clamp("merchantOrderMinMargin", parsed.merchantOrderMinMargin),
+    warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", parsed.warSubsidyUrbanShare),
+    warSubsidyRuralShare: clamp("warSubsidyRuralShare", parsed.warSubsidyRuralShare),
+    townWorkshopProfitShare: clamp("townWorkshopProfitShare", parsed.townWorkshopProfitShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", parsed.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", parsed.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", parsed.byproductReturnMonths),
@@ -729,12 +1430,53 @@ export function getMarketSettings(): MarketSettings {
     fuelPriceElasticity: clamp("fuelPriceElasticity", parsed.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(parsed.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(parsed.guildSurplusUse),
+    cellCheeseSale: cellCheeseSaleMode(parsed.cellCheeseSale),
+    ruralDairyUse: ruralDairyUseMode(parsed.ruralDairyUse),
+    dairyDemand: dairyDemandMode(parsed.dairyDemand),
+    cheeseReferencePrice: cheeseReferencePriceMode(parsed.cheeseReferencePrice),
+    beddingCashReserve: beddingCashReserveMode(parsed.beddingCashReserve),
+    stateReserveFloor: stateReserveFloorMode(parsed.stateReserveFloor),
+    stateReserveYears: clamp("stateReserveYears", parsed.stateReserveYears),
+    stapleCarryoverMonths: clamp("stapleCarryoverMonths", parsed.stapleCarryoverMonths),
+    townGrainDietShare: clamp("townGrainDietShare", parsed.townGrainDietShare),
+    stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", parsed.stapleSeasonalRisePerMonth),
+    ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", parsed.ruralGoodsStockMonths),
+    gardenFibreSquareMetresPerPerson: clamp(
+      "gardenFibreSquareMetresPerPerson",
+      parsed.gardenFibreSquareMetresPerPerson
+    ),
+    gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", parsed.gardenFibreKgPerSquareMetre),
+    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", parsed.clothingWoolKgPerPersonYear),
+    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
+    undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
+    sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
+    sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
+    woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
+    grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", parsed.grazingDryMatterIntakeShare),
+    sheepLiveWeightKg: clamp("sheepLiveWeightKg", parsed.sheepLiveWeightKg),
+    goatLiveWeightKg: clamp("goatLiveWeightKg", parsed.goatLiveWeightKg),
+    cattleLiveWeightKg: clamp("cattleLiveWeightKg", parsed.cattleLiveWeightKg),
+    horseLiveWeightKg: clamp("horseLiveWeightKg", parsed.horseLiveWeightKg),
+    horsePastureFeedShare: clamp("horsePastureFeedShare", parsed.horsePastureFeedShare),
+    camelLiveWeightKg: clamp("camelLiveWeightKg", parsed.camelLiveWeightKg),
+    staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
+    staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
+    stapleSurplusElasticity: clamp("stapleSurplusElasticity", parsed.stapleSurplusElasticity),
+    harvestVariability: clamp("harvestVariability", parsed.harvestVariability),
+    dairyTraditionSource: dairyTraditionSourceMode(parsed.dairyTraditionSource),
     guildSpendRate: clamp("guildSpendRate", parsed.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", parsed.guildReserveMonths),
     candleDemand: candleDemandMode(parsed.candleDemand),
     candleKgPerPerson: clamp("candleKgPerPerson", parsed.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", parsed.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", parsed.ruralChandlersPerThousand),
+    wageSubsistenceMultiple: clamp("wageSubsistenceMultiple", parsed.wageSubsistenceMultiple),
+    cheeseMakingDaysPerMilkLot: clamp("cheeseMakingDaysPerMilkLot", parsed.cheeseMakingDaysPerMilkLot),
+    ruralCheeseEatShare: clamp("ruralCheeseEatShare", parsed.ruralCheeseEatShare),
+    dairyTraditionHalfLifeYears: clamp("dairyTraditionHalfLifeYears", parsed.dairyTraditionHalfLifeYears),
+    animalProteinCapGramsPerDay: clamp("animalProteinCapGramsPerDay", parsed.animalProteinCapGramsPerDay),
+    cheeseStorageLossPerMonth: clamp("cheeseStorageLossPerMonth", parsed.cheeseStorageLossPerMonth),
+    cheesePriceElasticity: clamp("cheesePriceElasticity", parsed.cheesePriceElasticity),
     surplusRuralWeight: clamp("surplusRuralWeight", parsed.surplusRuralWeight),
     surplusReserveFactor: clamp("surplusReserveFactor", parsed.surplusReserveFactor),
     harvestReserveMonths: clamp("harvestReserveMonths", parsed.harvestReserveMonths),
@@ -768,11 +1510,35 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     craftSalePayment: craftSalePaymentMode(next.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(next.householdGoodsPayment),
     grainRepayment: grainRepaymentMode(next.grainRepayment),
+    grainPurchaseCap: grainPurchaseCapMode(next.grainPurchaseCap),
+    grainArbitrage: grainArbitrageMode(next.grainArbitrage),
+    grainDearthEmbargo: grainDearthEmbargoMode(next.grainDearthEmbargo),
+    grainVillageLimit: grainVillageLimitMode(next.grainVillageLimit),
+    grainTradeFinance: grainTradeFinanceMode(next.grainTradeFinance),
+    grainPriceDemand: grainPriceDemandMode(next.grainPriceDemand),
+    grainUnpaidDemandMonths: clamp("grainUnpaidDemandMonths", next.grainUnpaidDemandMonths),
+    grainMerchantUnpaidLimit: clamp("grainMerchantUnpaidLimit", next.grainMerchantUnpaidLimit),
+    grainDebtRepayment: grainDebtRepaymentMode(next.grainDebtRepayment),
+    grainTownRelief: grainTownReliefMode(next.grainTownRelief),
+    grainChurchAlms: grainChurchAlmsMode(next.grainChurchAlms),
+    churchAlmsShare: clamp("churchAlmsShare", next.churchAlmsShare),
+    grainMerchantCreditBasis: grainMerchantCreditBasis(next.grainMerchantCreditBasis),
+    grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", next.grainReliefPriceMultiple),
+    grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", next.grainMerchantCreditMonths),
+    grainTransitLossPerYear: clamp("grainTransitLossPerYear", next.grainTransitLossPerYear),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
+    ruralTownPaymentShare: clamp("ruralTownPaymentShare", next.ruralTownPaymentShare),
+    ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
+    townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
+    townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
+    townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
+    saltImports: saltImportMode(next.saltImports),
+    saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
+    saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),
@@ -806,6 +1572,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", next.urbanHarvestHelpShare),
     bootsLabor: bootsLaborMode(next.bootsLabor),
     byproductPricing: byproductPricingMode(next.byproductPricing),
+    rawGoodDemand: rawGoodDemandMode(next.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(next.beeswaxPricing, "beeswaxPricing"),
     waxSurplus: waxSurplusMode(next.waxSurplus),
     waxKeepMonths: clamp("waxKeepMonths", next.waxKeepMonths),
@@ -813,8 +1580,37 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralShoemakersPerThousand: clamp("ruralShoemakersPerThousand", next.ruralShoemakersPerThousand),
     householdGoodValues: householdGoodValueMode(next.householdGoodValues),
     curryingTallowKgPerHide: clamp("curryingTallowKgPerHide", next.curryingTallowKgPerHide),
+    tallowLiveWeightShare: clamp("tallowLiveWeightShare", next.tallowLiveWeightShare),
+    sheepSalveTallowKg: clamp("sheepSalveTallowKg", next.sheepSalveTallowKg),
+    cartGreaseTallowKg: clamp("cartGreaseTallowKg", next.cartGreaseTallowKg),
+    byproductPriceStockMonths: clamp("byproductPriceStockMonths", next.byproductPriceStockMonths),
+    urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", next.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(next.byproductExport),
     beeswaxExport: byproductExportMode(next.beeswaxExport, "beeswaxExport"),
+    woolExport: woolExportMode(next.woolExport),
+    woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
+    woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
+    domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
+    tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
+    craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
+    marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
+    millMultureShare: clamp("millMultureShare", next.millMultureShare),
+    lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
+    lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
+    harvestTithe: harvestTitheMode(next.harvestTithe),
+    harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
+    woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
+    localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
+    regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
+    majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),
+    merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
+    mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),
+    merchantOrderShare: clamp("merchantOrderShare", next.merchantOrderShare),
+    merchantOrderLaborShare: clamp("merchantOrderLaborShare", next.merchantOrderLaborShare),
+    merchantOrderMinMargin: clamp("merchantOrderMinMargin", next.merchantOrderMinMargin),
+    warSubsidyUrbanShare: clamp("warSubsidyUrbanShare", next.warSubsidyUrbanShare),
+    warSubsidyRuralShare: clamp("warSubsidyRuralShare", next.warSubsidyRuralShare),
+    townWorkshopProfitShare: clamp("townWorkshopProfitShare", next.townWorkshopProfitShare),
     byproductExportReserveMonths: clamp("byproductExportReserveMonths", next.byproductExportReserveMonths),
     byproductExportShare: clamp("byproductExportShare", next.byproductExportShare),
     byproductReturnMonths: clamp("byproductReturnMonths", next.byproductReturnMonths),
@@ -824,12 +1620,50 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     fuelPriceElasticity: clamp("fuelPriceElasticity", next.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(next.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(next.guildSurplusUse),
+    cellCheeseSale: cellCheeseSaleMode(next.cellCheeseSale),
+    ruralDairyUse: ruralDairyUseMode(next.ruralDairyUse),
+    dairyDemand: dairyDemandMode(next.dairyDemand),
+    cheeseReferencePrice: cheeseReferencePriceMode(next.cheeseReferencePrice),
+    beddingCashReserve: beddingCashReserveMode(next.beddingCashReserve),
+    stateReserveFloor: stateReserveFloorMode(next.stateReserveFloor),
+    stateReserveYears: clamp("stateReserveYears", next.stateReserveYears),
+    stapleCarryoverMonths: clamp("stapleCarryoverMonths", next.stapleCarryoverMonths),
+    townGrainDietShare: clamp("townGrainDietShare", next.townGrainDietShare),
+    stapleSeasonalRisePerMonth: clamp("stapleSeasonalRisePerMonth", next.stapleSeasonalRisePerMonth),
+    ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
+    gardenFibreSquareMetresPerPerson: clamp("gardenFibreSquareMetresPerPerson", next.gardenFibreSquareMetresPerPerson),
+    gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", next.gardenFibreKgPerSquareMetre),
+    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", next.clothingWoolKgPerPersonYear),
+    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
+    undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
+    sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
+    sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
+    woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
+    grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", next.grazingDryMatterIntakeShare),
+    sheepLiveWeightKg: clamp("sheepLiveWeightKg", next.sheepLiveWeightKg),
+    goatLiveWeightKg: clamp("goatLiveWeightKg", next.goatLiveWeightKg),
+    cattleLiveWeightKg: clamp("cattleLiveWeightKg", next.cattleLiveWeightKg),
+    horseLiveWeightKg: clamp("horseLiveWeightKg", next.horseLiveWeightKg),
+    horsePastureFeedShare: clamp("horsePastureFeedShare", next.horsePastureFeedShare),
+    camelLiveWeightKg: clamp("camelLiveWeightKg", next.camelLiveWeightKg),
+    staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
+    staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
+    stapleSurplusElasticity: clamp("stapleSurplusElasticity", next.stapleSurplusElasticity),
+    harvestVariability: clamp("harvestVariability", next.harvestVariability),
+    dairyTraditionSource: dairyTraditionSourceMode(next.dairyTraditionSource),
     guildSpendRate: clamp("guildSpendRate", next.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", next.guildReserveMonths),
     candleDemand: candleDemandMode(next.candleDemand),
     candleKgPerPerson: clamp("candleKgPerPerson", next.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", next.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", next.ruralChandlersPerThousand),
+    wageSubsistenceMultiple: clamp("wageSubsistenceMultiple", next.wageSubsistenceMultiple),
+    cheeseMakingDaysPerMilkLot: clamp("cheeseMakingDaysPerMilkLot", next.cheeseMakingDaysPerMilkLot),
+    ruralCheeseEatShare: clamp("ruralCheeseEatShare", next.ruralCheeseEatShare),
+    dairyTraditionHalfLifeYears: clamp("dairyTraditionHalfLifeYears", next.dairyTraditionHalfLifeYears),
+    animalProteinCapGramsPerDay: clamp("animalProteinCapGramsPerDay", next.animalProteinCapGramsPerDay),
+    cheeseStorageLossPerMonth: clamp("cheeseStorageLossPerMonth", next.cheeseStorageLossPerMonth),
+    cheesePriceElasticity: clamp("cheesePriceElasticity", next.cheesePriceElasticity),
     surplusRuralWeight: clamp("surplusRuralWeight", next.surplusRuralWeight),
     surplusReserveFactor: clamp("surplusReserveFactor", next.surplusReserveFactor),
     harvestReserveMonths: clamp("harvestReserveMonths", next.harvestReserveMonths),
