@@ -169,7 +169,8 @@ function getReturnShortages(
   returns: readonly Good[],
   needs: ReturnGoodNeeds,
   settings: ReturnType<typeof getMarketSettings>,
-  shortInMap: ReadonlySet<number>
+  shortInMap: ReadonlySet<number>,
+  includeMonthUse = false
 ): ReturnShortage[] {
   return returns
     .filter(good => shortInMap.has(good.i))
@@ -183,8 +184,10 @@ function getReturnShortages(
       const row = market.goods[good.i];
       const price = row?.price ?? good.value;
       const stock = Math.max(0, row?.stock ?? 0);
-      const room = Math.max(0, use * settings.byproductReturnMonths - stock);
-      return { good, price, room, months: stock / use };
+      // At month start, return stocks were just filled by last month's export; project this month's consumption.
+      const projectedStock = includeMonthUse ? Math.max(0, stock - use) : stock;
+      const room = Math.max(0, use * settings.byproductReturnMonths - projectedStock);
+      return { good, price, room, months: projectedStock / use };
     })
     .filter(entry => entry.room > 1e-6 && entry.price > 0)
     .sort((a, b) => a.months - b.months)
@@ -199,7 +202,8 @@ function getReturnShortages(
 function getReturnGoodsShortInMap(
   returns: readonly Good[],
   needs: ReturnGoodNeeds,
-  settings: ReturnType<typeof getMarketSettings>
+  settings: ReturnType<typeof getMarketSettings>,
+  includeMonthUse = false
 ): Set<number> {
   const short = new Set<number>();
   for (const good of returns) {
@@ -210,22 +214,32 @@ function getReturnGoodsShortInMap(
       stock += Math.max(0, market.goods[good.i]?.stock ?? 0);
       need += Math.max(market.byproductUse?.[good.i]?.use ?? 0, returnGoodNeed(needs, market, good));
     }
-    if (need > 0 && stock < need * settings.byproductReturnMonths) short.add(good.i);
+    const projectedStock = includeMonthUse ? Math.max(0, stock - need) : stock;
+    if (need > 0 && projectedStock < need * settings.byproductReturnMonths) short.add(good.i);
   }
   return short;
 }
 
-/** A port market's wool barter this month: the export price, the return goods it can take, and their value. */
+/** Share of a port with no unsold wool whose return room may be lent to ports with unsold wool next month. */
+const PORT_RETURN_ROOM_LEND_SHARE = 0.5;
+
+/** A port market's wool barter this month: the barter price, return goods it can take, and their value. */
 interface WoolBarterPort {
   market: Market;
+  /** Effective barter unit price: market price capped at the export ceiling price (docs/plan/sheep-target-setting.md §20). */
   price: number;
   shortages: ReturnShortage[];
-  /** Wool the foreign buyers take this month: the return goods' value over the export price; 0 when the port's wool is dearer than the export price. */
+  /** Total value of return goods this port can absorb this month (0 when local wool is dearer than the ceiling). */
+  returnValue: number;
+  dearAtHome: boolean;
+  /** Wool this port's own return goods can take this month; 0 when local wool is dearer than the export ceiling. */
   take: number;
 }
 
 /** Each port's wool barter for this month, with the wool and the inland keep the ports hold (docs/plan/wool-closed-market.md §2.2, §6). */
-function planWoolBarter(): { wool: Good; inlandKeep: Map<number, number>; ports: WoolBarterPort[] } | undefined {
+function planWoolBarter(
+  includeMonthUse = false
+): { wool: Good; inlandKeep: Map<number, number>; ports: WoolBarterPort[] } | undefined {
   const settings = getMarketSettings();
   const wool = findGoods([EXPORTED_WOOL])[0];
   if (!wool) return undefined;
@@ -234,33 +248,68 @@ function planWoolBarter(): { wool: Good; inlandKeep: Map<number, number>; ports:
   const returns = findGoods(STAPLE_RETURN_GOODS);
   const needs = getReturnGoodNeeds(returns);
   const inlandKeep = getInlandWoolKeep(wool, portIds);
-  const shortInMap = getReturnGoodsShortInMap(returns, needs, settings);
+  const shortInMap = getReturnGoodsShortInMap(returns, needs, settings, includeMonthUse);
   const ports: WoolBarterPort[] = [];
   for (const market of getMarkets()) {
     if (!market || !portIds.has(market.i)) continue;
-    const price = getWoolExportPrice(market, wool);
-    if (!(price > 0)) continue;
-    const shortages = getReturnShortages(market, returns, needs, settings, shortInMap);
-    const returnValue = shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
+    const ceilingPrice = getWoolExportPrice(market, wool);
+    if (!(ceilingPrice > 0)) continue;
+    const marketPrice = market.goods[wool.i]?.price ?? 0;
     // The port does not sell its wool abroad while it fetches more at home (§2.2 の2).
-    const dearAtHome = (market.goods[wool.i]?.price ?? 0) > price;
-    ports.push({ market, price, shortages, take: dearAtHome ? 0 : rn(returnValue / price, 4) });
+    const dearAtHome = marketPrice > ceilingPrice;
+    // Value wool at its market price (capped at the export ceiling), on the same footing as the return goods,
+    // so surplus-depressed wool clears more lots per unit of return value and self-corrects toward equilibrium.
+    const price = marketPrice > 0 ? Math.min(ceilingPrice, marketPrice) : ceilingPrice;
+    const shortages = getReturnShortages(market, returns, needs, settings, shortInMap, includeMonthUse);
+    const returnValue = dearAtHome ? 0 : shortages.reduce((sum, entry) => sum + entry.room * entry.price, 0);
+    ports.push({
+      market,
+      price,
+      shortages,
+      returnValue,
+      dearAtHome,
+      take: dearAtHome ? 0 : rn(returnValue / price, 4)
+    });
   }
   return { wool, inlandKeep, ports };
 }
 
 /**
  * The wool each port market holds beyond its own months of demand: what the foreign buyers take this month
- * and the inland markets' keep. The port buys the farms' wool up to its own target plus this, and no more,
- * so wool the barter cannot ship stays with the farms as unsold instead of piling up at the port
- * (docs/plan/wool-closed-market.md §2.2 の3).
+ * (projecting this month's consumption of return goods so ports do not under-buy after last month's export
+ * filled return stocks, and lending spare return-good room from ports without unsold wool to ports that had
+ * unsold wool last month) and the inland markets' keep. Total allocated return value never exceeds the ports'
+ * combined projected return room (docs/plan/wool-closed-market.md §2.2 の3, docs/plan/sheep-target-setting.md §20).
  */
 export function getWoolBarterPortRoom(): Map<number, number> {
   const room = new Map<number, number>();
-  const plan = planWoolBarter();
+  const plan = planWoolBarter(true);
   if (!plan) return room;
-  for (const { market, take } of plan.ports) {
-    room.set(market.i, rn(take + (plan.inlandKeep.get(market.i) ?? 0), 4));
+  const allocated = new Map<number, number>();
+  const lenders: { id: number; cap: number }[] = [];
+  const borrowers: { id: number; need: number }[] = [];
+  for (const port of plan.ports) {
+    allocated.set(port.market.i, port.returnValue);
+    if (port.dearAtHome) continue;
+    const prevUnsold = Math.max(0, port.market.unsoldRuralGoods?.[plan.wool.i] ?? 0);
+    if (prevUnsold > 1e-6) borrowers.push({ id: port.market.i, need: prevUnsold * port.price });
+    else if (port.returnValue > 1e-6)
+      lenders.push({ id: port.market.i, cap: port.returnValue * PORT_RETURN_ROOM_LEND_SHARE });
+  }
+  const totalCap = lenders.reduce((sum, entry) => sum + entry.cap, 0);
+  const totalNeed = borrowers.reduce((sum, entry) => sum + entry.need, 0);
+  const transfer = Math.min(totalCap, totalNeed);
+  if (transfer > 1e-6) {
+    for (const entry of lenders) {
+      allocated.set(entry.id, (allocated.get(entry.id) ?? 0) - (entry.cap / totalCap) * transfer);
+    }
+    for (const entry of borrowers) {
+      allocated.set(entry.id, (allocated.get(entry.id) ?? 0) + (entry.need / totalNeed) * transfer);
+    }
+  }
+  for (const port of plan.ports) {
+    const take = port.dearAtHome ? 0 : rn((allocated.get(port.market.i) ?? 0) / port.price, 4);
+    room.set(port.market.i, rn(take + (plan.inlandKeep.get(port.market.i) ?? 0), 4));
   }
   return room;
 }
@@ -268,7 +317,7 @@ export function getWoolBarterPortRoom(): Map<number, number> {
 /**
  * Ships the ports' wool surplus for the return goods, not coin (docs/plan/wool-closed-market.md §6). It
  * sells only as far as the return goods fill their `byproductReturnMonths` target, so the sink follows the
- * map's need for foreign goods, and not while the port's own price is above the export price (§2.2 の2).
+ * map's need for foreign goods, and not while the port's own price is above the export ceiling (§2.2 の2).
  * Returns the value exported.
  */
 export function settleWoolBarter(): number {
@@ -277,8 +326,10 @@ export function settleWoolBarter(): number {
 
 /**
  * The wool barter of settleWoolBarter, with the value of the wool still waiting for each port's return goods
- * after it: the port's surplus it could not ship, its farms' unsold wool, and a share of the inland farms' unsold
- * wool by the port's return room. Ports whose wool is dearer than the export price wait for none.
+ * after it. Pass 1 matches each port's surplus wool with its own return room; Pass 2 lets foreign buyers pair
+ * leftover wool at surplus ports with unused return room at other open ports (no coin moves). Remaining
+ * unshipped and unsold wool (inland and port) is shared onto ports with leftover return room so hides and
+ * tallow never take return room while wool is waiting elsewhere.
  */
 function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
   const settings = getMarketSettings();
@@ -286,46 +337,102 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
   const plan = planWoolBarter();
   if (!plan) return { value: 0, woolWaiting };
   const { wool, inlandKeep } = plan;
-  let total = 0;
-  for (const { market, price, shortages, take } of plan.ports) {
-    const row = market.goods[wool.i];
-    const demand = market.rawGoodDemand?.[wool.i];
-    if (!row || demand === undefined || !(take > 0)) continue;
-    const surplus = rn(
-      Math.max(0, row.stock - demand * settings.ruralGoodsStockMonths - (inlandKeep.get(market.i) ?? 0)),
-      4
-    );
-    const units = rn(Math.min(surplus, take), 4);
-    const unsold = Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
-    const waiting = surplus - units + unsold;
-    if (waiting > 1e-6) woolWaiting.set(market.i, waiting * price);
-    if (!(units > 0)) continue;
-    row.stock = rn(row.stock - units, 4);
-    recordGoodFlow({ direction: "sink", category: "stapleExport", goodId: wool.i, units, marketId: market.i });
-    const value = rn(units * price, 4);
-    takeForeignGoods(market, shortages, value);
-    total += value;
+
+  // Pass 1: each port matches its own surplus wool against its own return room.
+  const states = plan.ports.map(port => {
+    const row = port.market.goods[wool.i];
+    const demand = port.market.rawGoodDemand?.[wool.i];
+    const surplus =
+      row && demand !== undefined && !port.dearAtHome
+        ? rn(Math.max(0, row.stock - demand * settings.ruralGoodsStockMonths - (inlandKeep.get(port.market.i) ?? 0)), 4)
+        : 0;
+    const localUnits = rn(Math.min(surplus, port.take), 4);
+    const localValue = rn(localUnits * port.price, 4);
+    return {
+      port,
+      row,
+      shippedUnits: localUnits,
+      woolLeft: Math.max(0, surplus - localUnits),
+      returnUsed: localValue,
+      returnLeft: Math.max(0, port.returnValue - localValue)
+    };
+  });
+
+  // Pass 2: match leftover surplus wool at wool-heavy ports with unused return room at other open ports.
+  const totalWoolLeftValue = states.reduce((sum, s) => sum + s.woolLeft * s.port.price, 0);
+  const totalReturnLeft = states.reduce((sum, s) => sum + s.returnLeft, 0);
+  const crossMatched = Math.min(totalWoolLeftValue, totalReturnLeft);
+  if (crossMatched > 1e-6) {
+    let actualMatched = 0;
+    for (const s of states) {
+      const val = s.woolLeft * s.port.price;
+      if (!(val > 1e-6)) continue;
+      const takeValue = (val / totalWoolLeftValue) * crossMatched;
+      const extraUnits = rn(Math.min(s.woolLeft, takeValue / s.port.price), 4);
+      if (!(extraUnits > 0)) continue;
+      s.shippedUnits = rn(s.shippedUnits + extraUnits, 4);
+      s.woolLeft = Math.max(0, s.woolLeft - extraUnits);
+      actualMatched += extraUnits * s.port.price;
+    }
+    if (actualMatched > 1e-6) {
+      for (const s of states) {
+        if (!(s.returnLeft > 1e-6)) continue;
+        const giveValue = rn(Math.min(s.returnLeft, (s.returnLeft / totalReturnLeft) * actualMatched), 4);
+        s.returnUsed = rn(s.returnUsed + giveValue, 4);
+        s.returnLeft = Math.max(0, s.returnLeft - giveValue);
+      }
+    }
   }
-  shareInlandWoolWaiting(plan, woolWaiting);
+
+  let total = 0;
+  let overflowWaitingValue = 0;
+  for (const s of states) {
+    if (s.row && s.shippedUnits > 0) {
+      s.row.stock = rn(s.row.stock - s.shippedUnits, 4);
+      recordGoodFlow({
+        direction: "sink",
+        category: "stapleExport",
+        goodId: wool.i,
+        units: s.shippedUnits,
+        marketId: s.port.market.i
+      });
+    }
+    if (s.returnUsed > 0) {
+      takeForeignGoods(s.port.market, s.port.shortages, s.returnUsed);
+      total += s.returnUsed;
+    }
+    if (s.port.dearAtHome) continue;
+    const unsold = Math.max(0, s.port.market.unsoldRuralGoods?.[wool.i] ?? 0);
+    const waitingValue = (s.woolLeft + unsold) * s.port.price;
+    if (waitingValue > 1e-6) {
+      woolWaiting.set(s.port.market.i, waitingValue);
+      // Any waiting wool beyond this port's own remaining return room also claims spare room at other ports.
+      overflowWaitingValue += Math.max(0, waitingValue - s.returnLeft);
+    }
+  }
+  shareWaitingWoolAcrossPorts(plan, states, woolWaiting, overflowWaitingValue);
   return { value: rn(total, 4), woolWaiting };
 }
 
-/** The inland farms' unsold wool, at each port's export price, shared by the ports' return value. */
-function shareInlandWoolWaiting(
+/** Shares inland unsold wool and overflow port waiting wool onto open ports that still have spare return room. */
+function shareWaitingWoolAcrossPorts(
   plan: NonNullable<ReturnType<typeof planWoolBarter>>,
-  woolWaiting: Map<number, number>
+  states: readonly { port: WoolBarterPort; returnLeft: number }[],
+  woolWaiting: Map<number, number>,
+  overflowPortWaitingValue: number
 ): void {
   const portIds = new Set(plan.ports.map(port => port.market.i));
   let inlandUnsold = 0;
   for (const market of getMarkets()) {
     if (market && !portIds.has(market.i)) inlandUnsold += Math.max(0, market.unsoldRuralGoods?.[plan.wool.i] ?? 0);
   }
-  if (!(inlandUnsold > 0)) return;
-  const open = plan.ports.filter(port => port.take > 0);
-  const takes = open.reduce((sum, port) => sum + port.take, 0);
-  if (!(takes > 0)) return;
-  for (const { market, price, take } of open) {
-    woolWaiting.set(market.i, (woolWaiting.get(market.i) ?? 0) + ((inlandUnsold * take) / takes) * price);
+  const open = states.filter(s => !s.port.dearAtHome && s.returnLeft > 1e-6);
+  const spareTotal = open.reduce((sum, s) => sum + s.returnLeft, 0);
+  if (!(spareTotal > 1e-6)) return;
+  for (const s of open) {
+    const share = s.returnLeft / spareTotal;
+    const extra = share * (inlandUnsold * s.port.price + overflowPortWaitingValue);
+    if (extra > 1e-6) woolWaiting.set(s.port.market.i, (woolWaiting.get(s.port.market.i) ?? 0) + extra);
   }
 }
 
