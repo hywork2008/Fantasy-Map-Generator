@@ -774,7 +774,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   byproductExportReserveMonths: 6,
   byproductExportShare: 0.2,
   beeswaxExport: "staple",
-  woolExport: "barter",
+  woolExport: "barterAndCoin",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
   domesticTradeToll: 0.02,

@@ -8,14 +8,15 @@ describe("economyPresets", () => {
   });
 
   it("recognizes DEFAULT_MARKET_SETTINGS as the standard preset", () => {
+    expect(DEFAULT_MARKET_SETTINGS.woolExport).toBe("barterAndCoin");
     expect(detectEconomyPreset(DEFAULT_MARKET_SETTINGS)).toBe("standard");
   });
 
-  it("applies the England c.1300 preset with export flocks and barter export enabled", () => {
+  it("applies the England c.1300 preset with export flocks and barterAndCoin export enabled", () => {
     const applied = applyEconomyPreset("england_1300");
     expect(applied.sheepPerRuralPerson).toBe(2.8);
     expect(applied.sheepTargetRange).toBe("province");
-    expect(applied.woolExport).toBe("barter");
+    expect(applied.woolExport).toBe("barterAndCoin");
     expect(applied.byproductExport).toBe("staple");
     expect(applied.sheepLiveWeightKg).toBe(20);
     expect(applied.horsePastureFeedShare).toBe(0.6);

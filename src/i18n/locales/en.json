@@ -2522,7 +2522,7 @@
     "undyedWoolWardrobeShareTip": "The part of the wool clothes the poorer households wear in undyed cloth. Undyed garments meet this part first, dyed ones the rest. 0.45: 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363 statute held such people to blanket (undyed) and russet. Russet was cheaply dyed, so this is an upper bound.",
     "sheepPerRuralPerson": "Sheep target (head per rural person)",
     "economyPreset": "Economy & era preset",
-    "economyPresetTip": "Switches calibrated economy settings together for a region and era. Standard: domestic clip (1.3 sheep/person) with barter export. England (c.1300): export flocks (2.8 sheep/person, province range, wool & by-product barter export, c.1300 livestock weights and wardrobe shares). Closed market: off-map wool and by-product exports disabled (1.3 sheep/person).",
+    "economyPresetTip": "Switches calibrated economy settings together for a region and era. Standard: domestic clip (1.3 sheep/person) with barter + silver wool export. England (c.1300): export flocks (2.8 sheep/person, province range, barter + silver wool export and by-product export, c.1300 livestock weights and wardrobe shares). Closed market: off-map wool and by-product exports disabled (1.3 sheep/person).",
     "economyPreset_standard": "Standard (default)",
     "economyPreset_england_1300": "England (c.1300)",
     "economyPreset_closed_market": "Closed market (no export)",

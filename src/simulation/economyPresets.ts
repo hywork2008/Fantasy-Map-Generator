@@ -44,7 +44,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
     settings: {
       ...MEDIEVAL_1300_BASE,
       sheepPerRuralPerson: 1.3,
-      woolExport: "barter",
+      woolExport: "barterAndCoin",
       byproductExport: "staple"
     }
   },
@@ -54,7 +54,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
       ...MEDIEVAL_1300_BASE,
       // Broadberry et al. (2010): ~3.17 sheep per total inhabitant with export flocks (~3.06-3.09 at k=2.8 on Britain maps).
       sheepPerRuralPerson: 2.8,
-      woolExport: "barter",
+      woolExport: "barterAndCoin",
       byproductExport: "staple"
     }
   },
