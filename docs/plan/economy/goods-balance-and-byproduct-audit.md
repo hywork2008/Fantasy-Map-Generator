@@ -3,8 +3,9 @@
 ## 状態
 
 - 2026-11-30 作成（調査完了・作業指針化）。
+- 2026-12-01 更新: §4.2 の設計方式を **案3: ハイブリッド方式** で確定し、Phase 1 の詳細設計を [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) にまとめた。
 - 前提: [sheep-target-setting.md](../sheep-target-setting.md) で 1300 年イングランド基準の羊頭数・羊毛輸出（`woolExport: "barterAndCoin"` 既定採用）まで完了。
-- 次の判断ポイント: §4（家畜体重・脂肪歩留まりの時代別プリセット／畜産・肥育研究の設計方針）および §5（Phase 1〜3 の着手順）。
+- 次の作業: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) §9 に従い Phase 1（ハイブリッド方式の実装と 25 か月計測検証）を進め、その後 Phase 2 へ移行する。
 
 ---
 
@@ -155,12 +156,12 @@
 
 ### Phase 1: 家畜生体重・屠畜歩留まりの一本化と時代／研究設計（最優先）
 
-1. **方式決定**: §4.2 の案1（プリセット切替）・案2（研究進展）・案3（ハイブリッド）のいずれを採るか決める。
-2. **屠畜モデルの体重連動**: `slaughter.ts` の `LIVE_KG_PER_HEAD`（および必要なら `MEAT_KG_PER_HEAD`）が 18 世紀固定値ではなく、設定＋技術ポリシーから生体重・脂肪率を読むように直す。
-3. **時代別プリセット／畜産・肥育研究の定義**:
-   - 1300 年基準（`england_1300`: 牛 177 kg・羊 20 kg、低脂肪）と、1500〜1600 年代基準（例: `england_1500` / `early_modern`: 羊 +60% ≒ 32 kg・牛 255〜280 kg、`tallowLiveWeightShare` 引き上げ、`footwearPairsPerPerson: 2`、`candleKgPerPerson` 引き上げ等）を整理。
-   - 研究進展を入れる場合、`fourCourseRotation`（冬根菜・クローバー）および畜産肥育・品種改良ノードが「生体重」「脂肪率」「冬飼料供給」を整合的に引き上げる仕様を別設計書で定義する。
-4. **検証**: `s2201-k2.8-opt2` / `s2203-k2.8-opt2` で 25 か月計測し、獣脂の供給・腐敗・価格比（現状 0.27〜0.30 → 目標 0.6〜1.0 帯）と肉供給・町の食べ物充足率を確認する。
+1. **方式決定（完了・2026-12-01）**: §4.2 の **案3（ハイブリッド方式）** を採用し、詳細設計を [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) に確定した。
+2. **屠畜モデルの体重連動**: `slaughter.ts` の `LIVE_KG_PER_HEAD`・`MEAT_KG_PER_HEAD`（および `herdDiet.ts`・`winterSlaughter.ts`）が 18 世紀固定値ではなく、統合ポリシー（`livestockBodyPolicy.ts`）から生体重・枝肉・可食肉・脂肪率を読むように直す。
+3. **時代別プリセット／畜産・肥育研究の定義（設計済み）**:
+   - Tier 0（1300 年基準: 牛 177 kg・羊 20 kg・獣脂率 0.029・靴 1 足・蝋燭 1 kg）〜 Tier 3（近代）の 4 段階を定義し、`england_1600` プリセットと `livestockEraScaling` / `livestockEraFloor` を追加する。
+   - `fourCourseRotation`（Era 1、Tier 0→1）・新設 `selectiveLivestockBreeding`（Era 4、Tier 1→2）・化学肥料（Era 6、Tier 2→3）が「生体重」「脂肪率」「牧草収量・四輪作冬飼料」を整合的に引き上げる（詳細: [livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md)）。
+4. **検証**: `s2201-k2.8-opt2` / `s2203-k2.8-opt2` で 25 か月計測し、獣脂の供給・腐敗・価格比（現状 0.27〜0.30 → 目標 0.6〜1.0 帯）と肉供給・町の食べ物充足率・`england_1600` での頭数安定性を確認する。
 
 ### Phase 2: 皮革・獣脂の下流ボトルネック解消と史料用途の追加
 

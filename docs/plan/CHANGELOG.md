@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-01
+
+- docs/plan/economy/livestock-era-and-tech-hybrid.md - [goods-balance-and-byproduct-audit.md](economy/goods-balance-and-byproduct-audit.md) §4.2 のハイブリッド方式（開始時の `HistoricalPeriod` を下限とし、国家の農業・畜産技術習得で上位段階へ引き上がる）の詳細設計。Tier 0（中世 c.1300: 牛 177 kg・羊 20 kg・獣脂率 0.029）〜 Tier 3（近代）の連続進行度 `progress ∈ [0, 3]` を [bridgeSkewPolicy.ts](../../src/utils/bridgeSkewPolicy.ts) と同じ 4 層構成（新設 `src/utils/livestockHusbandryPolicy.ts` → `technologyProgress.ts` → `hostCore.ts` → 新設 `livestockBodyPolicy.ts`）へ一本化し、既存の Era 1 `fourCourseRotation`（Tier 0→1）・新設 Era 4 `selectiveLivestockBreeding`（選択的品種改良、Tier 1→2）・Era 6 化学肥料（Tier 2→3）で生体重・枝肉/可食肉・獣脂率・羊毛・履物/蝋燭需要を線形補間で引き上げる。あわせて体重増加による牧草地上限・冬飼料クラッシュを防ぐため、改良牧草地の乾物収量倍率（`1.00×→1.45×→2.10×→2.85×`）、四輪作クローバー・蕪コースの飼料台帳接続、冬ギャップ軽減、干草労働効率補正、および二重適用ゼロの `MarketSettings`（`livestockEraScaling` / `livestockEraFloor`）と `england_1600` プリセット、Phase 1 実装ステップ・検証計画を定義
+
 2026-11-30
 
 - docs/plan/economy/goods-balance-and-byproduct-audit.md - 羊毛校正と同一の地図2枚（`s2201-k2.8-opt2`・`s2203-k2.8-opt2`、`woolExport: "barterAndCoin"`、25か月）で全228商品の需給・在庫・腐敗・流通を監査した作業指針。皮革・獣脂が腐敗設定ありでも2年目に在庫急増・供給の17〜48%廃棄となっている原因（[slaughter.ts](../../src/extensions/economy/generators/slaughter.ts) の屠畜生体重が18世紀スコットランド基準固定で1300年体重と+43%乖離、および下流の靴・革の品・獣脂蝋燭が資金制約で充足率34〜60%に留まる点）と、史料上の未反映用途（造船グリージング・農家自家製ディップ蝋燭・毛織物縮絨石鹸・役牛/水車潤滑・農耕牛馬具・鞴・羊皮紙）、ならびに獣脂・体格の1300年代 vs 1500年代以降の時代差を「開始西暦プリセット」「畜産・肥育研究（四輪作・品種改良）」「ハイブリッド」の3方式で整理し、豆類（`Peas`/`Broad Beans`）・鶏初期在庫・石材・木炭・小麦粉・消費0加工品・農村売れ残り・粘土逆ボトルネックまでの Phase 1〜3 作業順を記録
