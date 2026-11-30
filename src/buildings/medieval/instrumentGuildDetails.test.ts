@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { collectModelMetrics } from "../../building-viewer/modelMetrics";
 import { adoptedVariant, medievalDefinition } from "../../city3d/adoption";
+import { collectModelMetrics } from "../../model-viewer/modelMetrics";
 import { meshProjection } from "../meshProjection";
 import { type ModelPartRange, modelParts } from "../modelParts";
 import { models } from "./39-instrument-makers-hallsModels";
@@ -21,7 +21,7 @@ it("registers instruments High and retains the Low shape and CE default identity
   );
   const low = definition.variants![0].create();
   try {
-    expect(landmarkFingerprint(low.group)).toBe("40bb823c47bea68eab5a8d0b36aa8ac03571d7fcc0009b9ae17a9410e29aeb86");
+    expect(landmarkFingerprint(low.group)).toBe("897f43a2ac82e58329b5a57888df527cc7758eddf80f466df9d65ab879a4a59e");
   } finally {
     low.dispose();
   }

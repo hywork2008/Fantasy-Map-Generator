@@ -278,7 +278,8 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
     ctx.showNotice(editorText("cityEditor.messages.standaloneSiteGeographyControlsUnlocked"));
   }
 
-  function applyShare(share: CityEditorShare, origin: IncomingOrigin): void {
+  /** `generate` false sets the share up without generating the mesh city (an FMG city opened in meshless, P9k-1). */
+  function applyShare(share: CityEditorShare, origin: IncomingOrigin, generate = true): void {
     ctx.generation.generateSeed = share.seed;
     ctx.failureDebugInput.checked = share.debugFailure === true;
     ctx.documents.gridSeed = share.gridSeed ?? share.seed;
@@ -366,6 +367,7 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
     ctx.clearGridEvo();
     ctx.syncGenerateControls();
     ctx.rebuildEditorIndexes();
+    if (!generate) return;
     const stage = share.stage && generationStages(ctx.generation.generateSettings).find(s => s.id === share.stage);
     if (stage) {
       ctx.syncStageUi(stage.step);

@@ -1,21 +1,44 @@
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
+import { type FortressFailureReason, fortressFailureMessage } from "../../generators/bastionedTown/validate";
 import {
-  type VectorEditorGenerationInput,
-  vectorInputFromEditor
-} from "../../generators/vector/generation/editorInput";
+  COMPACT_BLOCK_SCALE,
+  COMPACT_BLOCK_SCALE_MAX,
+  COMPACT_BLOCK_SCALE_MIN,
+  compactBlockScale,
+  usesCompactBlockScale
+} from "../../generators/compactBlocks";
+import { randomSeed } from "../../generators/generation/settings";
+import { fortHousehold } from "../../generators/vector/generation/castleChoice";
+import { vectorCityRequest, vectorPlotSettings } from "../../generators/vector/generation/editorCity";
+import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
 import { siteDisk, syntheticVectorInput, vectorInputFromDescriptor } from "../../generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, type VectorGenerationResult } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN } from "../../generators/vector/generation/urban";
+import { meshlessSettingGaps } from "../../generators/vector/generation/settingSupport";
+import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "../../generators/vector/generation/urban";
+import { vectorWallShares } from "../../generators/vector/generation/urbanCapacity";
+import { VECTOR_WALL_SHAPES, vectorWallChoice } from "../../generators/vector/generation/wallShape";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../../generators/vector/validation/document";
 import { vectorUrbanStages } from "../../generators/vector/validation/urban";
 import { renderVectorDocument } from "../../renderers/vector/documentSvg";
 import type { EditorLifetime } from "../../services/editorLifetime";
 import { parseIncomingPayload } from "../../services/io/incomingCity";
-import { startVectorGeneration, type VectorGenerationTask } from "../../services/vectorGenerationWorkerClient";
+import {
+  prepareVectorGenerationWorker,
+  startVectorGeneration,
+  type VectorGenerationTask,
+  type VectorGenerationTimings
+} from "../../services/vectorGenerationWorkerClient";
+import type { PlotFabric } from "../../types/contracts/burgage";
 import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
+import type { GenerationSettings } from "../../types/generation";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorGenerationSettings } from "../../types/vector/generation";
-import type { VectorStage } from "../../types/vector/urban";
+import type { TanneryBends, VectorStage } from "../../types/vector/urban";
+import {
+  formatGenerationTimingReport,
+  generationTimingReport,
+  logGenerationTimingReport
+} from "./generationTimingReport";
 
 const text = (key: string) => editorText(`cityEditor.vector.generation.${key}` as EditorMessageKey);
 export function createVectorGenerationPanel(
@@ -29,7 +52,9 @@ export function createVectorGenerationPanel(
   onRender?: (doc: VectorCityDocument, stage: VectorStage) => void,
   start = startVectorGeneration,
   readEntryKey?: () => object,
-  editorInput?: VectorEditorGenerationInput
+  editorInput?: VectorEditorGenerationInput,
+  /** Read-only current document for display; never mutated. Defaults to a copy. */
+  peek: () => Readonly<VectorCityDocument> = read
 ) {
   const details = document.createElement("details"),
     summary = document.createElement("summary"),
@@ -38,6 +63,8 @@ export function createVectorGenerationPanel(
   summary.textContent = text("title");
   details.append(summary, body);
   parent.append(details);
+  // The first generation's worker loads its code while the settings are chosen.
+  if (start === startVectorGeneration) prepareVectorGenerationWorker();
   status.className = "ce-vector-generation-status";
   status.setAttribute("aria-live", "polite");
   body.style.cssText = "display:flex;flex-direction:column;gap:6px;margin:10px 0";
@@ -49,6 +76,32 @@ export function createVectorGenerationPanel(
         const li = document.createElement("li"),
           key = `cityEditor.vector.generation.diagnostics.${d.code}` as EditorMessageKey;
         li.textContent = `${editorText(key)} (${d.entityId})`;
+        return li;
+      })
+    );
+  };
+  // Settings the city was requested with that meshless does not generate yet (feature parity P1).
+  const gapBox = document.createElement("div"),
+    gapTitle = document.createElement("p"),
+    gapList = document.createElement("ul");
+  gapBox.dataset.vectorSettingGaps = "";
+  gapTitle.textContent = text("settingGaps.title");
+  gapTitle.style.cssText = "margin:4px 0 0;font-weight:bold";
+  gapList.className = "ce-vector-generation-setting-gaps";
+  gapBox.append(gapTitle, gapList);
+  const showSettingGaps = (doc: Readonly<VectorCityDocument>) => {
+    const requested = doc.context.requestedSettings ?? editorInput?.settings,
+      gaps = requested ? meshlessSettingGaps(requested as GenerationSettings) : [];
+    gapBox.hidden = !gaps.length;
+    gapList.replaceChildren(
+      ...gaps.map(g => {
+        const li = document.createElement("li");
+        li.dataset.settingGap = g.id;
+        li.textContent = editorText("cityEditor.vector.generation.settingGaps.item" as EditorMessageKey, {
+          value0: g.id,
+          value1: text(`settingGaps.states.${g.state}`),
+          value2: g.stage
+        });
         return li;
       })
     );
@@ -111,13 +164,18 @@ export function createVectorGenerationPanel(
     pending = undefined;
     adopt.disabled = true;
     const message = error instanceof Error ? error.message : "invalid-input",
+      fortress = message.match(/^fortress-[a-z-]+$/)?.[0] as FortressFailureReason | undefined,
       match =
         message.match(
           /urban-[a-z-]+|edited-urban|invalid-urban-settings|site-[a-z-]+|fixed-[a-z-]+|urban-generated|edited-generation|unbridged-road|bridge-[a-z-]+|generation-timeout|generation-worker|gate-access|region-[a-z-]+|route-budget|coastal-coverage-missing|invalid-generation-settings/
         )?.[0] ?? "invalid-input",
       key = `cityEditor.vector.generation.errors.${match}` as EditorMessageKey,
       translated = editorText(key);
-    status.textContent = translated === key ? `${text("errors.invalid-input")} (${message.slice(0, 180)})` : translated;
+    status.textContent = fortress
+      ? fortressFailureMessage(fortress)
+      : translated === key
+        ? `${text("errors.invalid-input")} (${message.slice(0, 180)})`
+        : translated;
     restore();
   };
   const seed = input("seed", editorInput?.seed ?? read().recipe.seed),
@@ -125,21 +183,27 @@ export function createVectorGenerationPanel(
     cx = number("centerX", 0),
     cy = number("centerY", 0),
     river = document.createElement("input");
+  // A typed seed is reproduced once; otherwise every Generate city press draws a new one.
+  let seedTyped = false;
+  scope.listen(seed, "input", () => (seedTyped = true));
   river.type = "checkbox";
   river.checked = true;
   field("river", river);
   const width = number("roadWidth", 5),
     clearance = number("clearance", 0.5),
-    branches = number("branches", 8),
+    branches = number("branches", 0),
     wall = document.createElement("select");
   wall.dataset.generationField = "wall";
-  for (const value of ["none", "rectangle", "ellipse"]) {
+  for (const value of ["none", "rectangle", "ellipse", ...VECTOR_WALL_SHAPES]) {
     const option = document.createElement("option");
     option.value = value;
     option.textContent = text(value);
     wall.append(option);
   }
   field("wall", wall);
+  // A wall picked in the panel wins over the editor's wall settings until the next document change.
+  let wallPicked = false;
+  scope.listen(wall, "change", () => (wallPicked = true));
   const stage = document.createElement("select");
   stage.dataset.generationField = "stage";
   const updateStages = (doc: VectorCityDocument) => {
@@ -233,34 +297,47 @@ export function createVectorGenerationPanel(
     pending = undefined;
     adopt.disabled = true;
     status.textContent = text("running");
+    // The current city is copied and serialised only when it is needed: after a first city it is large, and a
+    // generation from the panel's own input does not read it.
     const token = epoch,
-      source = read(),
       entry = readEntryKey?.(),
-      snapshot = JSON.stringify(source);
+      snapshot = readEntryKey ? undefined : JSON.stringify(peek());
     const current = () =>
       scope.active &&
       token === epoch &&
-      (readEntryKey ? readEntryKey() === entry : JSON.stringify(read()) === snapshot);
-    job = start(sourceOverride ?? source, task, undefined, progress => {
-      if (!current()) return;
-      const count = progress.total === undefined ? "" : ` (${progress.completed ?? 0}/${progress.total})`;
-      status.textContent = `${text("running")} ${text(`progress.${progress.phase}`)}${count}`;
-    });
+      (readEntryKey ? readEntryKey() === entry : JSON.stringify(peek()) === snapshot);
+    let timings: VectorGenerationTimings | undefined;
+    const source = sourceOverride ?? read();
+    job = start(
+      source,
+      task,
+      undefined,
+      progress => {
+        if (!current()) return;
+        const count = progress.total === undefined ? "" : ` (${progress.completed ?? 0}/${progress.total})`;
+        status.textContent = `${text("running")} ${text(`progress.${progress.phase}`)}${count}`;
+      },
+      value => {
+        timings = value;
+      }
+    );
     void job.result
       .then(result => {
         if (!result || !current()) return;
         job = undefined;
+        const adopted = performance.now();
         if (task.kind === "city") {
           commit(result.document, text("city"));
           updateStages(result.document);
           showDiagnostics(result.document);
           showUrban(result.document);
-          return;
+        } else {
+          preview(result.document, key, result.stages);
+          if (key === "develop") showUrban(result.document);
+          else
+            status.textContent = `${text("result")} ${Object.keys(result.document.paths).length} / ${result.document.generation!.blocks.length} / ${result.document.generation!.diagnostics.length}`;
         }
-        preview(result.document, key, result.stages);
-        if (key === "develop") showUrban(result.document);
-        else
-          status.textContent = `${text("result")} ${Object.keys(result.document.paths).length} / ${result.document.generation!.blocks.length} / ${result.document.generation!.diagnostics.length}`;
+        if (timings) showTimings(task, result.document, timings, performance.now() - adopted);
       })
       .catch(error => {
         if (current()) {
@@ -288,8 +365,66 @@ export function createVectorGenerationPanel(
     option.textContent = value;
     mode.append(option);
   }
-  mode.value = "medieval";
+  // Without the editor's settings the panel opens on the mode under development, so Generate city shows it.
+  mode.value = editorInput ? vectorUrbanMode(editorInput.settings) : "medieval-facilities";
   field("mode", mode);
+  // How the tanners' row meets the river's bends: one continuous row (default) or a tanners' leat.
+  const tanneryBends = document.createElement("select");
+  tanneryBends.dataset.generationField = "tanneryBends";
+  for (const value of ["continuous", "leat"] as const) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text(`tanneryBendsOptions.${value}`);
+    tanneryBends.append(option);
+  }
+  tanneryBends.value = "continuous";
+  field("tanneryBends", tanneryBends);
+  // How street blocks are cut into plots (docs/plan/ce-burgage-plot-fabric.md). Burgage plots are the default while
+  // they are developed, so Generate city shows their state.
+  const plotFabric = document.createElement("select");
+  plotFabric.dataset.generationField = "plotFabric";
+  for (const value of [
+    "compact",
+    "compact-medium",
+    "compact-v2",
+    "compact-medium-v2",
+    "burgage",
+    "burgage-dense",
+    "burgage-village"
+  ] as const) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text(`plotFabricOptions.${value}`);
+    plotFabric.append(option);
+  }
+  plotFabric.value = editorInput ? (editorInput.settings.plotFabric ?? "compact") : "burgage-dense";
+  field("plotFabric", plotFabric);
+  // Block edge multiplier of medium-block compact patterns (`compactBlockScale`): 1 would be plain compact.
+  const blockScale = document.createElement("input");
+  blockScale.type = "number";
+  blockScale.min = String(COMPACT_BLOCK_SCALE_MIN);
+  blockScale.max = String(COMPACT_BLOCK_SCALE_MAX);
+  blockScale.step = "0.1";
+  blockScale.value = String(COMPACT_BLOCK_SCALE["compact-medium"]);
+  blockScale.dataset.generationField = "compactBlockScale";
+  field("compactBlockScale", blockScale);
+  const showBlockScale = () => {
+    blockScale.disabled = !usesCompactBlockScale(plotFabric.value as PlotFabric);
+  };
+  showBlockScale();
+  scope.listen(plotFabric, "change", showBlockScale);
+  // A roadside village is unwalled (plan §4.3): its wall choice is off, and the city settings learn the pattern, so
+  // they turn their wall settings off too.
+  const showVillage = () => {
+    const village = plotFabric.value === "burgage-village";
+    wall.disabled = village;
+    wall.title = village ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey) : "";
+    if (editorInput) editorInput.settings.plotFabric = plotFabric.value as PlotFabric;
+  };
+  showVillage();
+  scope.listen(plotFabric, "change", showVillage);
+  /** The plot pattern with its block edge multiplier, which only medium-block compact patterns keep. */
+  const plotSettings = () => vectorPlotSettings(plotFabric.value as PlotFabric, Number(blockScale.value));
   const population = number(
       "population",
       editorInput?.settings.population?.targetPopulation ?? (read().context.targetPopulation || 1000)
@@ -297,11 +432,39 @@ export function createVectorGenerationPanel(
     laneSpacing = number("laneSpacing", 36),
     laneWidth = number("laneWidth", 2.4),
     maxLanes = number("maxLanes", 32),
+    occupancy = number("lotOccupancy", 100),
     expansion = document.createElement("input");
   expansion.type = "checkbox";
   expansion.checked = true;
   expansion.dataset.generationField = "allowExpansion";
   field("allowExpansion", expansion);
+  // Stage timings of the last generation, always kept: shown here and logged to the developer console.
+  const timingBox = document.createElement("details"),
+    timingSummary = document.createElement("summary"),
+    timingOutput = document.createElement("pre");
+  timingBox.dataset.vectorGenerationTimings = "";
+  timingBox.hidden = true;
+  timingOutput.style.cssText = "margin:4px 0;font-size:11px;white-space:pre;overflow-x:auto";
+  timingBox.append(timingSummary, timingOutput);
+  const showTimings = (
+    task: VectorGenerationTask,
+    doc: VectorCityDocument,
+    timings: VectorGenerationTimings,
+    adoptMs: number
+  ) => {
+    const rivers = Object.values(doc.paths).filter(p => p.role === "river").length,
+      urban = task.kind === "city" ? task.urban : task.kind === "urban" ? task.settings : undefined,
+      settings = urban ? `${urban.mode} / ${urban.plotFabric ?? "compact"}` : "streets only",
+      seedText = task.kind === "urban" ? "" : ` / seed ${task.settings.seed}`,
+      report = generationTimingReport(`${task.kind}: ${settings} / rivers ${rivers}${seedText}`, timings, [
+        { stage: "page/adopt-and-draw", ms: adoptMs }
+      ]);
+    timingSummary.textContent = `${text("timings")}: ${report.totalMs.toFixed(0)} ms`;
+    timingOutput.textContent = formatGenerationTimingReport(report);
+    timingBox.dataset.totalMs = String(report.totalMs);
+    timingBox.hidden = false;
+    logGenerationTimingReport(report);
+  };
   const showUrban = (doc: VectorCityDocument) => {
     const u = doc.urban;
     if (!u) return;
@@ -309,8 +472,28 @@ export function createVectorGenerationPanel(
     const c = u.checkpoints.find(c => c.id === stage.value);
     const visibleFacilities = (c?.placementIds ?? Object.keys(doc.placements))
       .map(id => doc.placements[id])
-      .filter(p => p.building?.kind === "facility");
+      // A shop-house's rear works is counted with its house (docs/plan/ce-town-trade-rear-works.md R2).
+      .filter(p => p.building?.kind === "facility" && !p.building.annexOf);
     status.textContent = `${text("population")}: ${u.report.targetPopulation}; ${text("capacity")}: ${c?.capacityDwellings ?? u.report.capacityDwellings} / ${u.report.requiredDwellings}; ${text("unplaced")}: ${c?.unplacedPopulation ?? u.report.unplacedPopulation}; ${text("facilities")}: ${visibleFacilities.length} / ${u.report.requiredFacilities}; ${text("provisional")}: ${visibleFacilities.filter(p => p.building?.provenance === "provisional").length}${c ? `; ${text("stagePopulation")}: ${c.assignedPopulation}` : ""}`;
+    // A fort's garrison lives in its castle, outside the houses' count (castle overhaul §6.2).
+    const garrison =
+      doc.generation?.settings.settlement === "fort" ? doc.generation.settings.castle?.garrison : undefined;
+    if (garrison !== undefined) status.textContent += `; ${text("garrison")}: ${garrison}`;
+    // Inside against beyond the wall, for the finished town only: earlier stages hold fewer buildings.
+    const shares = !c || c.id === "housing" ? vectorWallShares(doc) : undefined;
+    if (shares) {
+      const { inside: a, outside: b } = shares,
+        total = a.population + b.population;
+      status.textContent += `; ${editorText("cityEditor.vector.generation.wallShare" as EditorMessageKey, {
+        value0: a.houses,
+        value1: b.houses,
+        value2: a.facilities,
+        value3: b.facilities,
+        value4: a.population,
+        value5: b.population,
+        value6: total ? Math.round((a.population / total) * 100) : 0
+      })}`;
+    }
     for (const reason of u.report.reasons) {
       const li = document.createElement("li");
       li.textContent = text(`urbanDiagnostics.${reason}`);
@@ -322,6 +505,8 @@ export function createVectorGenerationPanel(
       diagnosticList.append(li);
     }
   };
+  /** Percent in the panel, a share in the settings. */
+  const lotOccupancy = () => Math.min(1, Math.max(0.1, Number(occupancy.value) / 100 || 1));
   button("develop", () => {
     run(
       {
@@ -329,11 +514,18 @@ export function createVectorGenerationPanel(
         settings: {
           ...DEFAULT_VECTOR_URBAN,
           mode: mode.value as "medieval" | "medieval-facilities",
-          population: Number(population.value),
+          // A fort's garrison lives in its castle; the houses are for the rest (castle overhaul §6.2).
+          population:
+            read().generation?.settings.settlement === "fort"
+              ? fortHousehold(Number(population.value))
+              : Number(population.value),
           laneSpacingMeters: Number(laneSpacing.value),
           laneWidthMeters: Number(laneWidth.value),
           maxLanes: Number(maxLanes.value),
-          allowExpansion: expansion.checked
+          allowExpansion: expansion.checked,
+          lotOccupancy: lotOccupancy(),
+          tanneryBends: tanneryBends.value as TanneryBends,
+          ...plotSettings()
         }
       },
       "develop"
@@ -362,26 +554,29 @@ export function createVectorGenerationPanel(
     scope.invalidate("import");
     scope.invalidate("vector-generation-input");
     stop();
+    if (!seedTyped) seed.value = randomSeed();
+    seedTyped = false;
     try {
-      const source = editorInput
-        ? vectorInputFromEditor({ ...editorInput, seed: seed.value })
-        : linked
-          ? vectorInputFromDescriptor(linked)
-          : syntheticVectorInput(seed.value, Number(radius.value), river.checked);
-      source.context.targetPopulation = Number(population.value);
-      run(
+      const { source, task, editorWall } = vectorCityRequest(
+        editorInput,
         {
-          kind: "city",
-          settings: {
-            ...DEFAULT_VECTOR_GENERATION,
-            seed: seed.value,
-            wall: editorInput?.settings.config.features.walls ? "ellipse" : "none"
-          },
-          urban: { ...DEFAULT_VECTOR_URBAN, population: Number(population.value) }
+          seed: seed.value,
+          targetPopulation: Number(population.value),
+          mode: mode.value as "medieval" | "medieval-facilities",
+          plotFabric: plotFabric.value as PlotFabric,
+          compactBlockScale: Number(blockScale.value),
+          lotOccupancy: lotOccupancy(),
+          tanneryBends: tanneryBends.value as TanneryBends,
+          wall: wall.value as VectorGenerationSettings["wall"],
+          wallPicked
         },
-        "develop",
-        source
+        () =>
+          linked
+            ? vectorInputFromDescriptor(linked)
+            : syntheticVectorInput(seed.value, Number(radius.value), river.checked, true)
       );
+      if (editorWall) wall.value = editorWall;
+      run(task, "develop", source);
     } catch (error) {
       fail(error);
     }
@@ -391,7 +586,8 @@ export function createVectorGenerationPanel(
   status.style.cssText = "display:block;margin:8px 0";
   parent.insertBefore(generateCity, firstAction);
   parent.insertBefore(status, firstAction);
-  body.append(diagnosticList);
+  parent.insertBefore(timingBox, firstAction);
+  body.append(diagnosticList, gapBox);
   scope.listen(stage, "change", () => {
     const doc = pending?.stages.find(s => s.id === stage.value)?.document ?? pending?.document ?? read();
     draw(doc);
@@ -431,22 +627,39 @@ export function createVectorGenerationPanel(
     { capture: true }
   );
   return {
+    /** Generate the city on the panel's seed, as Generate city does with a typed seed (an FMG city handed over,
+     * P9k-1, keeps its burg's seed). */
+    generateCity() {
+      seedTyped = true;
+      generateCity.click();
+    },
     refresh() {
       stop();
       scope.invalidate("vector-generation-input");
       pending = undefined;
       adopt.disabled = true;
-      const doc = read();
+      const doc = peek();
       fmg.disabled = !linked && !doc.site?.descriptor;
       seed.value =
         doc.generation?.settings.seed ?? (doc.site ? doc.recipe.seed : (editorInput?.seed ?? doc.recipe.seed));
       width.value = String(doc.generation?.settings.roadWidthMeters ?? 5);
       clearance.value = String(doc.generation?.settings.clearanceMeters ?? 0.5);
-      branches.value = String(doc.generation?.settings.branches ?? 8);
-      wall.value = doc.generation?.settings.wall ?? "none";
+      branches.value = String(doc.generation?.settings.branches ?? 0);
+      // Before any generation, the wall follows the editor's settings, as Generate city used to.
+      wall.value =
+        doc.generation?.settings.wall ??
+        (editorInput
+          ? vectorWallChoice(
+              editorInput.settings,
+              seed.value,
+              doc.context.historicalPeriod,
+              editorInput.frame.extentMeters
+            ).wall
+          : "none");
       showDiagnostics(doc);
+      showSettingGaps(doc);
       updateStages(doc);
-      mode.value = doc.urban?.settings.mode ?? "medieval";
+      mode.value = doc.urban?.settings.mode ?? vectorUrbanMode(editorInput?.settings);
       population.value = String(
         doc.urban?.settings.population ??
           (doc.context.targetPopulation ||
@@ -458,6 +671,10 @@ export function createVectorGenerationPanel(
       laneWidth.value = String(doc.urban?.settings.laneWidthMeters ?? 2.4);
       maxLanes.value = String(doc.urban?.settings.maxLanes ?? 32);
       expansion.checked = doc.urban?.settings.allowExpansion ?? true;
+      occupancy.value = String(Math.round((doc.urban?.settings.lotOccupancy ?? 1) * 100));
+      tanneryBends.value = doc.urban?.settings.tanneryBends ?? "continuous";
+      if (usesCompactBlockScale(doc.urban?.settings.plotFabric))
+        blockScale.value = String(compactBlockScale(doc.urban!.settings));
       stage.disabled = !!doc.generation && doc.generation.inputRevision !== doc.revision;
       status.textContent = doc.generation
         ? doc.generation.inputRevision === doc.revision

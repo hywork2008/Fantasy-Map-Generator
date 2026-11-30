@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
 import type { Author } from "../authors";
+import type { ModelFacets } from "../modelFacets";
 import type { ModelPartFactory } from "../modelPartTypes";
 import type { ModelVariant } from "../modelVariants";
 
@@ -9,16 +10,33 @@ export interface MedievalModel {
   name: string;
   task: number;
   author?: Author;
+  /** Catalogue attributes for viewer filtering; required once every model is tagged. */
+  facets?: ModelFacets;
   /** Registry availability alone does not imply that CE can place this new assembly. */
   cePlacementStatus?: "preview-only";
   /** Explicit preview tier for factories with no BV variant selector; unspecified means low. */
   quality?: "low" | "high";
   biomes?: readonly string[];
+  /** Declared CE plot (width, depth) centred on the origin; replaces the measured mesh bounds as the footprint, so
+   * variants of different authors keep one placement envelope. */
+  placementEnvelope?: readonly [number, number];
   /** Conservative width, depth and height envelopes in meters. */
   size: readonly [number, number, number];
   note: string;
   /** Quality levels, possibly several per level by different authors; CE adopts one per level. */
   variants?: readonly (ModelVariant & { label: string })[];
+  /** Viewer controls of a parametric variant (the Opus workhome's culture, frontage, shutters); defaults are the
+   * registered model. Variants it does not `apply` to show their registered model only. */
+  presentation?: {
+    fields: readonly {
+      id: string;
+      label: string;
+      default: string;
+      options: readonly { id: string; label: string }[];
+    }[];
+    applies(variantId: string): boolean;
+    create(variantId: string, values: Readonly<Record<string, string>>): CityStructureMeshes;
+  };
   /** Seasonal looks BV can preview on a quality variant; the default is the static model. */
   seasons?: {
     default: string;
@@ -60,7 +78,20 @@ export type Surface =
   | "earth"
   | "leather"
   | "green"
-  | "white";
+  | "white"
+  | "copper"
+  | "brass"
+  | "pewter"
+  | "meat"
+  | "fat"
+  | "fish"
+  | "brick"
+  | "clay"
+  | "glass"
+  | "ruby"
+  | "amber"
+  | "azure"
+  | "ember";
 const COLORS: Record<Surface, number> = {
   oak: 0x795036,
   wood: 0xa37c4e,
@@ -76,7 +107,20 @@ const COLORS: Record<Surface, number> = {
   earth: 0x726148,
   leather: 0x8d6749,
   green: 0x6f8050,
-  white: 0xded8c2
+  white: 0xded8c2,
+  copper: 0xa4603a,
+  brass: 0xb6944a,
+  pewter: 0x9b9d99,
+  meat: 0x97392f,
+  fat: 0xe4d6bb,
+  fish: 0x8f9a9c,
+  brick: 0xa0553b,
+  clay: 0x9c7756,
+  glass: 0x8fb0a8,
+  ruby: 0x962a2a,
+  amber: 0xc6962e,
+  azure: 0x34558f,
+  ember: 0xc9582a
 };
 
 /** Meter-scale construction parts; factories own their resources and never share mutable meshes. */

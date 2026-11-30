@@ -6,13 +6,43 @@ import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
 import { validForestSettings } from "../../forestSettings";
 import { treeCrown, VECTOR_LANDSCAPE_TREE_LIMIT } from "../geometry/landscape";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { regionsExceed } from "../geometry/regions";
 import { ringInside } from "../geometry/routing";
 import { simpleContour } from "../geometry/surfaces";
+
+/** Recent results by content: generation validates the whole document after every edit (each gate, each road),
+ * while the landscape, checked tree by tree against its forest, stays the same. */
+const recent = new Map<string, string[]>();
+const RECENT_LIMIT = 16;
 
 export function validateVectorLandscape(doc: VectorCityDocument): string[] {
   const p = doc.environment?.landscape;
   if (p === undefined) return [];
+  // The result reads the landscape and the forest and farm regions it names, nothing else of the document.
+  let key: string | undefined;
+  try {
+    const f = (p as { forest?: { regionIds?: unknown; farmRegionIds?: unknown } }).forest,
+      ids = [f?.regionIds, f?.farmRegionIds].flatMap(list =>
+        Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []
+      );
+    key = JSON.stringify([p, ids.map(id => doc.regions?.[id] ?? null)]);
+  } catch {
+    key = undefined;
+  }
+  const known = key === undefined ? undefined : recent.get(key);
+  if (known) return [...known];
+  const errors = checkLandscape(doc, p);
+  if (key !== undefined) {
+    recent.set(key, errors);
+    if (recent.size > RECENT_LIMIT) recent.delete(recent.keys().next().value!);
+  }
+  return [...errors];
+}
+
+function checkLandscape(
+  doc: VectorCityDocument,
+  p: NonNullable<NonNullable<VectorCityDocument["environment"]>["landscape"]>
+): string[] {
   let stage = "header";
   try {
     const fail = () => {
@@ -203,11 +233,11 @@ export function validateVectorLandscape(doc: VectorCityDocument): string[] {
             (!Array.isArray(part.holes) || part.holes.length > 64 || !part.holes.every(ring))) ||
           !line(part.entrances, 0) ||
           typeof part.locked !== "boolean" ||
-          regionBoolean(
+          regionsExceed(
             [{ outer: part.footprint, holes: part.holes ?? [] }],
             [{ outer: cemetery.boundary, holes: [] }],
-            "difference"
-          ).some(r => regionArea(r) > 1e-5)
+            1e-5
+          )
         )
           fail();
       for (const access of cemetery.accesses)
@@ -239,11 +269,11 @@ export function validateVectorLandscape(doc: VectorCityDocument): string[] {
         fail();
       if (
         tree.ownerId === "landscape:forest" &&
-        regionBoolean(
+        regionsExceed(
           [treeCrown(tree)],
           f.regionIds.map(id => doc.regions[id]),
-          "difference"
-        ).some(r => regionArea(r) > 1e-5)
+          1e-5
+        )
       )
         fail();
     }

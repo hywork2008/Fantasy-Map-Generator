@@ -1,7 +1,9 @@
+import { fabricHouseInfo } from "../../generators/vector/fabric/houses";
 import { gateOpening } from "../../generators/vector/geometry/network";
 import { evaluatePresetPiece, presetPieces } from "../../generators/vector/geometry/presets";
 import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
 import type { VectorStage } from "../../types/vector/urban";
+import { renderNormalizedLandmarkSvg } from "../landmarkSvg";
 import { element, polygon } from "../svgPrimitives";
 import { vectorRenderData } from "./renderData";
 
@@ -36,7 +38,8 @@ export function renderVectorDocument(
   document: VectorCityDocument,
   selectedId?: string,
   selectedSegmentId?: string,
-  stage: VectorStage = document.urban ? "housing" : "regions"
+  stage: VectorStage = document.urban ? "housing" : "regions",
+  selectedHouseId?: string
 ): SVGSVGElement {
   const data = vectorRenderData(document, stage),
     extent = data.extentMeters,
@@ -56,16 +59,25 @@ export function renderVectorDocument(
       fill: "#ece6d9"
     })
   );
-  for (const contour of data.contours ?? [])
-    svg.append(
-      element("path", {
-        d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
-        fill: "none",
-        stroke: "#aaa18b",
-        "stroke-width": ".4",
-        "data-vector-contour": String(contour.elevation)
-      })
-    );
+  // Contours over the fields and woods, under the streets and houses (natural relief §7.3).
+  let lastGround: Element | undefined;
+  const drawContours = () => {
+    const group = element("g", { "pointer-events": "none", "data-vector-contours": "" });
+    for (const contour of data.contours ?? [])
+      group.append(
+        element("path", {
+          d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
+          fill: "none",
+          stroke: "#7d7262",
+          "stroke-opacity": ".55",
+          "stroke-width": ".6",
+          "pointer-events": "none",
+          "data-vector-contour": String(contour.elevation)
+        })
+      );
+    if (lastGround) lastGround.after(group);
+    else svg.insertBefore(group, svg.firstChild!.nextSibling);
+  };
   const attributes = {
     feature: "data-vector-feature",
     region: "data-vector-region",
@@ -86,7 +98,8 @@ export function renderVectorDocument(
         .join(" "),
       "fill-rule": "evenodd",
       fill: surface.color,
-      [attributes[surface.kind]]: surface.id
+      // A street block's generated houses share one path; the house is resolved from the click point.
+      [surface.houses ? "data-vector-fabric-cell" : attributes[surface.kind]]: surface.id
     };
     if (["road", "river", "wall"].includes(surface.kind)) attrs["data-vector-role"] = surface.kind;
     if (surface.kind === "river" && document.site?.water.some(w => w.id === surface.id))
@@ -97,15 +110,32 @@ export function renderVectorDocument(
       attrs["stroke-width"] = ".3";
       if (surface.provisional) attrs["stroke-dasharray"] = "1 1";
     }
-    svg.append(element("path", attrs));
+    const drawn = element("path", attrs);
+    svg.append(drawn);
+    if (surface.kind === "feature" && ["farm", "forest", "landscape"].includes(surface.featureKind ?? ""))
+      lastGround = drawn;
+  }
+  if (data.contours?.length) drawContours();
+  // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
+  const placed = document.environment?.placedLandmarks;
+  for (const instance of Object.values(placed?.instances ?? {})) {
+    const p = document.placements[instance.placementId],
+      asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
+    if (!p || !asset || !data.surfaces.some(s => s.id === p.id)) continue;
+    const art = renderNormalizedLandmarkSvg(asset.renderSvg),
+      c = Math.cos(instance.rotation) * instance.scale,
+      s = Math.sin(instance.rotation) * instance.scale;
+    art.setAttribute("transform", `matrix(${c} ${-s} ${-s} ${-c} ${p.position[0]} ${-p.position[1]})`);
+    art.setAttribute("data-vector-landmark-art", p.id);
+    svg.append(art);
   }
   for (const path of data.paths)
     svg.append(
       element("path", {
         d: vectorPathSvg(path),
         fill: "none",
-        stroke: path.id === selectedId ? "#db573b" : path.role === "wall" ? "transparent" : "#6a6257",
-        "stroke-width": path.id === selectedId ? "1.5" : ".5",
+        stroke: path.role === "wall" ? "transparent" : "#6a6257",
+        "stroke-width": ".5",
         "vector-effect": "non-scaling-stroke",
         "data-vector-path": path.id
       })
@@ -130,53 +160,8 @@ export function renderVectorDocument(
         "data-vector-node": node.id
       })
     );
-  const selected = selectedId ? document.paths[selectedId] : undefined;
-  if (selected?.source.kind === "curve" && selected.editPolicy === "editable") {
-    const radius = extent / 220;
-    const source = selected.source;
-    source.segments.forEach((segment, index) => {
-      const active = segment.id === (selectedSegmentId ?? source.segments[0].id);
-      if (segment.kind === "cubic" && active)
-        for (const key of ["control1", "control2"] as const) {
-          const p = segment[key],
-            end = key === "control1" ? segment.from : segment.to;
-          svg.append(
-            element("path", {
-              d: `M${end[0]} ${-end[1]} L${p[0]} ${-p[1]}`,
-              stroke: "#4584ad",
-              "stroke-width": "1",
-              "vector-effect": "non-scaling-stroke",
-              "pointer-events": "none"
-            })
-          );
-          svg.append(
-            element("circle", {
-              cx: String(p[0]),
-              cy: String(-p[1]),
-              r: String(radius * 0.7),
-              fill: "#70b8e0",
-              "data-handle": key,
-              "data-segment": String(index)
-            })
-          );
-        }
-      for (const key of ["from", "to"] as const) {
-        if (key === "to" && (index < source.segments.length - 1 || source.closed)) continue;
-        const p = segment[key];
-        svg.append(
-          element("circle", {
-            cx: String(p[0]),
-            cy: String(-p[1]),
-            r: String(radius * (active ? 1 : 0.25)),
-            fill: "#fff",
-            stroke: "#db573b",
-            "data-handle": key,
-            "data-segment": String(index)
-          })
-        );
-      }
-    });
-  }
+  svg.dataset.vectorExtent = String(extent);
+  svg.append(vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId));
   const frameClipId = `ce-vector-frame-${sceneId}`,
     defs = element("defs", {}),
     clip = element("clipPath", { id: frameClipId });
@@ -193,4 +178,103 @@ export function renderVectorDocument(
   for (const child of Array.from(svg.children)) if (child.tagName.toLowerCase() !== "defs") content.append(child);
   svg.append(defs, content);
   return svg;
+}
+
+/** Selection decorations live in their own layer, so changing the selection replaces only this layer:
+ * no render data, validation or full SVG rebuild. Reads the document without changing it. */
+export function vectorSelectionLayer(
+  document: Readonly<VectorCityDocument>,
+  extent: number,
+  selectedId?: string,
+  selectedSegmentId?: string,
+  selectedHouseId?: string
+): SVGGElement {
+  const layer = element("g", { "data-vector-selection": "true" }) as SVGGElement;
+  const house = selectedHouseId ? fabricHouseInfo(document.fabric, selectedHouseId) : undefined;
+  if (house)
+    layer.append(
+      element("path", {
+        d: polygon(house.ring),
+        fill: "none",
+        stroke: "#e48b32",
+        "stroke-width": "2",
+        "vector-effect": "non-scaling-stroke",
+        "pointer-events": "none",
+        "data-vector-selected-house": house.id
+      })
+    );
+  const selected = selectedId && Object.hasOwn(document.paths, selectedId) ? document.paths[selectedId] : undefined;
+  if (!selected) return layer;
+  layer.append(
+    element("path", {
+      d: vectorPathSvg(selected),
+      fill: "none",
+      stroke: "#db573b",
+      "stroke-width": "1.5",
+      "vector-effect": "non-scaling-stroke",
+      "pointer-events": "none",
+      "data-vector-selected-path": selected.id
+    })
+  );
+  if (selected.source.kind !== "curve" || selected.editPolicy !== "editable") return layer;
+  const radius = extent / 220;
+  const source = selected.source;
+  source.segments.forEach((segment, index) => {
+    const active = segment.id === (selectedSegmentId ?? source.segments[0].id);
+    if (segment.kind === "cubic" && active)
+      for (const key of ["control1", "control2"] as const) {
+        const p = segment[key],
+          end = key === "control1" ? segment.from : segment.to;
+        layer.append(
+          element("path", {
+            d: `M${end[0]} ${-end[1]} L${p[0]} ${-p[1]}`,
+            stroke: "#4584ad",
+            "stroke-width": "1",
+            "vector-effect": "non-scaling-stroke",
+            "pointer-events": "none"
+          })
+        );
+        layer.append(
+          element("circle", {
+            cx: String(p[0]),
+            cy: String(-p[1]),
+            r: String(radius * 0.7),
+            fill: "#70b8e0",
+            "data-handle": key,
+            "data-segment": String(index)
+          })
+        );
+      }
+    for (const key of ["from", "to"] as const) {
+      if (key === "to" && (index < source.segments.length - 1 || source.closed)) continue;
+      const p = segment[key];
+      layer.append(
+        element("circle", {
+          cx: String(p[0]),
+          cy: String(-p[1]),
+          r: String(radius * (active ? 1 : 0.25)),
+          fill: "#fff",
+          stroke: "#db573b",
+          "data-handle": key,
+          "data-segment": String(index)
+        })
+      );
+    }
+  });
+  return layer;
+}
+
+/** Replace the selection layer of an SVG drawn by `renderVectorDocument`. False if there is none. */
+export function updateVectorSelection(
+  svg: SVGSVGElement,
+  document: Readonly<VectorCityDocument>,
+  selectedId?: string,
+  selectedSegmentId?: string,
+  selectedHouseId?: string
+): boolean {
+  const old = svg.querySelector("[data-vector-selection]"),
+    extent = Number(svg.dataset.vectorExtent);
+  if (!old || !Number.isFinite(extent)) return false;
+  old.replaceWith(vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId));
+  return true;
 }

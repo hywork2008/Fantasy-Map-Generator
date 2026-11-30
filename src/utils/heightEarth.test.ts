@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { convertLegacyLatitudeToGeographic } from "../data/earthConfig";
 import {
+  ALPS_REGION,
   ANCIENT_ROME_REGION,
   ARABIA_REGION,
   ATLANTICS_REGION,
@@ -15,7 +16,7 @@ import {
   LEGACY_PRECREATED_CLIMATE,
   MEDITERRANEAN_SEA_REGION
 } from "../data/earthRegions";
-import { depthMetersToHeight, depthToMeters, heightToMeters, metersToHeight } from "./height";
+import { depthMetersToHeight, depthToMeters, heightToMeters, meshHeightFromIndex, metersToHeight } from "./height";
 
 describe("metersToHeight / heightToMeters", () => {
   it("keeps sea-level land at or above the land line", () => {
@@ -30,6 +31,16 @@ describe("metersToHeight / heightToMeters", () => {
       const h = metersToHeight(meters, 1);
       expect(heightToMeters(h, 1)).toBeCloseTo(meters, 0);
     }
+  });
+
+  it("gives a high ridge more 3D relief than the same raw span on a plain", () => {
+    const plain = meshHeightFromIndex(40, 1.8, 50) - meshHeightFromIndex(25, 1.8, 50);
+    const ridge = meshHeightFromIndex(90, 1.8, 50) - meshHeightFromIndex(75, 1.8, 50);
+    expect(ridge).toBeGreaterThan(plain * 2);
+    expect(meshHeightFromIndex(100, 1.8, 50)).toBeCloseTo(50, 5);
+    expect(meshHeightFromIndex(20, 1.8, 50)).toBeLessThan(1);
+    expect(meshHeightFromIndex(10, 1.8, 50)).toBe(0);
+    expect(meshHeightFromIndex(60, 1, 50)).toBeCloseTo(((60 - 18) / 82) * 50, 5);
   });
 
   it("maps water depths into 0–19", () => {
@@ -188,5 +199,17 @@ describe("ancient-rome climate conversion", () => {
     expect(coords.latN).toBeCloseTo(59.5, 5);
     expect(ANCIENT_ROME_REGION.climateAnchor.mapSize).toBeCloseTo(((56 - -11.5) / 360) * 100, 3);
     expect(ANCIENT_ROME_REGION.climateAnchor.latitude).toBeCloseTo((21.5 + 59.5) / 2, 5);
+  });
+});
+
+describe("alps climate conversion", () => {
+  it("anchors climate to the Alps bbox (Maritime Alps to the Vienna basin)", () => {
+    const coords = earthRegionMapCoordinates(ALPS_REGION);
+    expect(coords.lonW).toBeCloseTo(4.5, 1);
+    expect(coords.lonE).toBeCloseTo(17, 1);
+    expect(coords.latS).toBeCloseTo(43.5, 1);
+    expect(coords.latN).toBeCloseTo(48.6, 1);
+    expect(ALPS_REGION.climateAnchor.mapSize).toBeCloseTo(((17 - 4.5) / 360) * 100, 3);
+    expect(ALPS_REGION.climateAnchor.latitude).toBeCloseTo((43.5 + 48.6) / 2, 5);
   });
 });

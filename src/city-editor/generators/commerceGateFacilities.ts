@@ -11,7 +11,7 @@ import type { CommerceSeat } from "./commerceCulture";
 import { featureGroupVertices } from "./features";
 import type { GateInn } from "./gateInnPlacement";
 import { polygonArea } from "./geom";
-import type { GuildSiteView } from "./guildFacilityPlacement";
+import type { GuildSiteView, GuildWorksSite } from "./guildFacilityPlacement";
 import type { StorageYard } from "./storageYardPlacement";
 
 /**
@@ -197,7 +197,7 @@ function sample(points: Point[], distance: number): { point: Point; tangent: Poi
   return null;
 }
 
-function outsideFits(site: GuildSiteView, polygon: Point[]): boolean {
+function outsideFits(site: GuildWorksSite, polygon: Point[]): boolean {
   if (polygon.some(point => site.insideTown(point) || site.townDistance(point) < 4)) return false;
   if (!site.inFrame(polygon, 4)) return false;
   if (site.hitsWater(polygon, 1) || site.hitsRoutes(polygon, 0.8) || site.hitsBlocked(polygon)) return false;
@@ -205,7 +205,7 @@ function outsideFits(site: GuildSiteView, polygon: Point[]): boolean {
   return true;
 }
 
-function insideFits(site: GuildSiteView, polygon: Point[]): boolean {
+function insideFits(site: GuildWorksSite, polygon: Point[]): boolean {
   if (!polygon.every(point => site.insideTown(point))) return false;
   if (!site.inFrame(polygon, 2)) return false;
   if (site.hitsWater(polygon, 0.6) || site.hitsRoutes(polygon, 0.6) || site.hitsBlocked(polygon)) return false;
@@ -234,16 +234,12 @@ function yardOf(
 }
 
 function placeOutside(
-  site: GuildSiteView,
-  document: CityDocument,
-  roadIndex: number,
+  site: GuildWorksSite,
+  points: Point[] | null,
   halfAlong: number,
   halfAcross: number
 ): Point[] | null {
-  const exit = externalGateRoads(document).find(road => road.group.sourceRoad?.index === roadIndex);
-  if (!exit) return null;
-  const points = approachLine(document, exit.group);
-  if (points.length < 2) return null;
+  if (!points || points.length < 2) return null;
   for (let extra = 0; extra <= 180; extra += 12) {
     const at = sample(points, 18 + extra);
     if (!at) break;
@@ -258,33 +254,42 @@ function placeOutside(
 }
 
 function placeInside(
-  site: GuildSiteView,
+  site: GuildWorksSite,
   gate: Point,
   plaza: Point,
   alongMeters: number,
   halfAlong: number,
-  halfAcross: number
+  halfAcross: number,
+  search = false
 ): Point[] | null {
   const inward = unit(gate, plaza);
   if (!inward) return null;
-  for (const sign of [1, -1] as const) {
-    const across: Point = [-inward[1] * sign, inward[0] * sign];
-    const center: Point = [
-      gate[0] + inward[0] * alongMeters + across[0] * (halfAcross + 6),
-      gate[1] + inward[1] * alongMeters + across[1] * (halfAcross + 6)
-    ];
-    const polygon = rect(center, inward, across, halfAlong, halfAcross);
-    if (insideFits(site, polygon)) return polygon;
-  }
+  // A town without the mesh's open cell corners looks a little further in and off the street (`search`).
+  for (const along of search ? SEARCH_ALONG.map(d => alongMeters + d) : [alongMeters])
+    for (const off of search ? SEARCH_ACROSS.map(d => halfAcross + 6 + d) : [halfAcross + 6])
+      for (const sign of [1, -1] as const) {
+        const across: Point = [-inward[1] * sign, inward[0] * sign];
+        const center: Point = [
+          gate[0] + inward[0] * along + across[0] * off,
+          gate[1] + inward[1] * along + across[1] * off
+        ];
+        const polygon = rect(center, inward, across, halfAlong, halfAcross);
+        if (insideFits(site, polygon)) return polygon;
+      }
   return null;
 }
 
+/** Extra steps along and across a meshless town's streets for a gate work that does not fit at the mesh spot. */
+const SEARCH_ALONG = [0, 10, 20, 30, 45];
+const SEARCH_ACROSS = [0, 8, 16, 26];
+
 function placeCaravanserai(
-  site: GuildSiteView,
+  site: GuildWorksSite,
   role: CommerceFacilityRole,
   plaza: Point,
   year: number,
-  seat: CommerceSeat
+  seat: CommerceSeat,
+  search = false
 ): GateInn | null {
   const gate = role.point;
   const khan = seat === "islamic";
@@ -293,36 +298,49 @@ function placeCaravanserai(
     const centerLine: Point = [plaza[0] + (gate[0] - plaza[0]) * t, plaza[1] + (gate[1] - plaza[1]) * t];
     const inward = unit(centerLine, plaza) ?? unit(gate, plaza);
     if (!inward) continue;
-    for (const sign of [1, -1] as const) {
-      const across: Point = [-inward[1] * sign, inward[0] * sign];
-      const center: Point = [centerLine[0] + across[0] * 14, centerLine[1] + across[1] * 14];
-      const footprint = rect(center, inward, across, 10, 8);
-      if (!insideFits(site, footprint)) continue;
-      const court = rect(center, inward, across, 6, 4.5);
-      const index = role.roadIndex ?? "sea";
-      return {
-        id: `commerce-caravanserai-${index}`,
-        kind: "caravanserai",
-        name: khan ? "Khan" : "Caravanserai",
-        stableSpaces: 8,
-        count: 1,
-        year,
-        footprint,
-        court,
-        entrance: [midpoint(footprint[0], footprint[1]), midpoint(court[0], court[1])],
-        stalls: []
-      };
-    }
+    for (const off of search ? SEARCH_ACROSS.map(d => 14 + d) : [14])
+      for (const sign of [1, -1] as const) {
+        const across: Point = [-inward[1] * sign, inward[0] * sign];
+        const center: Point = [centerLine[0] + across[0] * off, centerLine[1] + across[1] * off];
+        const footprint = rect(center, inward, across, 10, 8);
+        if (!insideFits(site, footprint)) continue;
+        const court = rect(center, inward, across, 6, 4.5);
+        const index = role.roadIndex ?? "sea";
+        return {
+          id: `commerce-caravanserai-${index}`,
+          kind: "caravanserai",
+          name: khan ? "Khan" : "Caravanserai",
+          stableSpaces: 8,
+          count: 1,
+          year,
+          footprint,
+          court,
+          entrance: [midpoint(footprint[0], footprint[1]), midpoint(court[0], court[1])],
+          stalls: []
+        };
+      }
   }
   return null;
 }
 
-function placeRetail(site: GuildSiteView, plaza: Point, year: number): StorageYard | null {
+function placeRetail(site: GuildWorksSite, plaza: Point, year: number, search = false): StorageYard | null {
   const offsets: Point[] = [
     [14, 10],
     [-14, 10],
     [14, -10],
-    [-14, -10]
+    [-14, -10],
+    ...(search
+      ? ([24, 34, 46].flatMap(r => [
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r],
+          [r, r],
+          [-r, r],
+          [r, -r],
+          [-r, -r]
+        ]) as Point[])
+      : [])
   ];
   for (const offset of offsets) {
     const center: Point = [plaza[0] + offset[0], plaza[1] + offset[1]];
@@ -340,9 +358,36 @@ export function placeCommerceFacilities(
   year = 0,
   seat: CommerceSeat = "european"
 ): CommerceFacilityPlots {
+  const document = site.document;
+  return placeCommerceFacilitiesOn(
+    site,
+    roles,
+    plazaPoint(document),
+    roadIndex => {
+      const exit = externalGateRoads(document).find(road => road.group.sourceRoad?.index === roadIndex);
+      return exit ? approachLine(document, exit.group) : null;
+    },
+    year,
+    seat
+  );
+}
+
+/**
+ * The cargo gate works on any town (shared with meshless, P9f-2): `approach` gives a descriptor road's approach
+ * beyond the town, townward end first.
+ */
+export function placeCommerceFacilitiesOn(
+  site: GuildWorksSite,
+  roles: readonly CommerceFacilityRole[],
+  plaza: Point,
+  approach: (roadIndex: number) => Point[] | null,
+  year = 0,
+  seat: CommerceSeat = "european",
+  /** A meshless town widens the search round each mesh spot (P9f-2). */
+  search = false
+): CommerceFacilityPlots {
   const yards: StorageYard[] = [];
   const inns: GateInn[] = [];
-  const plaza = plazaPoint(site.document);
   const keep = (yard: StorageYard | null) => {
     if (!yard) return;
     yards.push(yard);
@@ -351,17 +396,17 @@ export function placeCommerceFacilities(
   for (const role of roles) {
     const index = role.roadIndex;
     if (role.kind === "livestockMarket" && index != null) {
-      const polygon = placeOutside(site, site.document, index, 9, 6);
+      const polygon = placeOutside(site, approach(index), 9, 6);
       if (polygon) keep(yardOf(`commerce-livestock-${index}`, "livestockPen", "Livestock Market", polygon, true, year));
     } else if (role.kind === "grainMarket" && index != null) {
-      const polygon = placeInside(site, role.point, plaza, 18, 8, 5);
+      const polygon = placeInside(site, role.point, plaza, 18, 8, 5, search);
       if (polygon) keep(yardOf(`commerce-grain-market-${index}`, "granary", "Grain Market", polygon, false, year));
     } else if (role.kind === "granary" && index != null) {
-      const polygon = placeInside(site, role.point, plaza, 36, 7, 5);
+      const polygon = placeInside(site, role.point, plaza, 36, 7, 5, search);
       if (polygon) keep(yardOf(`commerce-granary-${index}`, "granary", "Granary", polygon, false, year));
-    } else if (role.kind === "retailMarket") keep(placeRetail(site, role.point, year));
+    } else if (role.kind === "retailMarket") keep(placeRetail(site, role.point, year, search));
     else if (role.kind === "caravanserai") {
-      const inn = placeCaravanserai(site, role, plaza, year, seat);
+      const inn = placeCaravanserai(site, role, plaza, year, seat, search);
       if (!inn) continue;
       inns.push(inn);
       site.claim(inn.footprint);

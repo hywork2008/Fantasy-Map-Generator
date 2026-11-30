@@ -34,7 +34,7 @@ export interface RampartGeometry {
 }
 
 export interface TowerGeometry {
-  kind: "square_tower" | "drum_tower" | "star_bastion" | "yagura_corner" | "wood_watchtower";
+  kind: "square_tower" | "drum_tower" | "star_bastion" | "yagura_corner" | "wood_watchtower" | "gun_tower";
   point: Point;
   polygon?: Point[];
   radius?: number;
@@ -1122,38 +1122,12 @@ export function buildFortressPlan(
     ? (document.mesh.vertices[gate.vertexId]?.point ?? [center[0], center[1] - 20])
     : [center[0], center[1] - 20];
 
-  let plan: FortressPlan;
-  switch (profile.style) {
-    case "japanese-shiro":
-      plan = buildJapaneseShiro(ring, center, gatePoint, castle.parts);
-      break;
-    case "concentric":
-      plan = buildConcentric(ring, center, gatePoint, castle.parts);
-      break;
-    case "bastion-citadel":
-      plan = buildBastionCitadel(ring, center, gatePoint, castle.parts);
-      break;
-    case "motte-bailey":
-      plan = buildMotteBailey(ring, center, gatePoint, castle.parts);
-      break;
-    case "norman-keep":
-      plan = buildNormanKeep(ring, center, gatePoint, castle.parts);
-      break;
-    case "islamic-qalat":
-      plan = buildIslamicQalat(ring, center, gatePoint, castle.parts);
-      break;
-    case "ancient-castra":
-      plan = buildAncientCastra(ring, center, gatePoint, castle.parts);
-      break;
-    case "late-roman-walled-town":
-      plan = buildLateRomanWalledTown(ring, center, gatePoint, castle.parts);
-      break;
-    default:
-      plan = buildNormanKeep(ring, center, gatePoint, castle.parts);
-      break;
-  }
-  scaleToWallWidth(
-    applySavedBuildings(plan, castle.parts, profile),
+  const plan = styledFortress(
+    ring,
+    center,
+    gatePoint,
+    castle.parts,
+    profile,
     castleWallWidthMeters(document, castle),
     castleTowerRadiusMeters(document, castle)
   );
@@ -1180,4 +1154,102 @@ export function buildFortressPlan(
     );
   }
   return plan;
+}
+
+/** The style's works on a curtain ring, scaled to the wall: everything of `buildFortressPlan` that needs no cells. */
+function styledFortress(
+  ring: Point[],
+  center: Point,
+  gatePoint: Point,
+  parts: CastlePart[],
+  profile: CastleStyleProfile,
+  wallWidth: number,
+  towerRadius: number,
+  /** Keep the style's own buildings when there are no saved parts (meshless, whose castle has none). */
+  templateBuildings = false
+): FortressPlan {
+  let plan: FortressPlan;
+  switch (profile.style) {
+    case "japanese-shiro":
+      plan = buildJapaneseShiro(ring, center, gatePoint, parts);
+      break;
+    case "concentric":
+      plan = buildConcentric(ring, center, gatePoint, parts);
+      break;
+    case "bastion-citadel":
+      plan = buildBastionCitadel(ring, center, gatePoint, parts);
+      break;
+    case "motte-bailey":
+      plan = buildMotteBailey(ring, center, gatePoint, parts);
+      break;
+    case "norman-keep":
+      plan = buildNormanKeep(ring, center, gatePoint, parts);
+      break;
+    case "islamic-qalat":
+      plan = buildIslamicQalat(ring, center, gatePoint, parts);
+      break;
+    case "ancient-castra":
+      plan = buildAncientCastra(ring, center, gatePoint, parts);
+      break;
+    case "late-roman-walled-town":
+      plan = buildLateRomanWalledTown(ring, center, gatePoint, parts);
+      break;
+    default:
+      plan = buildNormanKeep(ring, center, gatePoint, parts);
+      break;
+  }
+  scaleToWallWidth(
+    templateBuildings && !parts.length ? plan : applySavedBuildings(plan, parts, profile),
+    wallWidth,
+    towerRadius
+  );
+  return plan;
+}
+
+/**
+ * A castle of `profile`'s style on a cell-free curtain ring with its gate (meshless P4e). The towers are fitted to
+ * the ring as in `buildFortressPlan`; the coastal bastion filter needs the mesh editor's sea cells and is not run.
+ */
+export function buildFortressPlanOnRing(
+  ring: Point[],
+  gatePoint: Point,
+  profile: CastleStyleProfile,
+  wallWidth = BASE_CASTLE_WALL_METERS
+): FortressPlan {
+  // A sampled curtain repeats each corner where one segment ends and the next begins; a repeated corner has a
+  // zero-length side and would arm no tower (`outwardCorner`). Collinear points arm none either.
+  ring = ring.filter((p, i) => {
+    const previous = ring[(i + ring.length - 1) % ring.length];
+    return Math.hypot(p[0] - previous[0], p[1] - previous[1]) > 1e-6;
+  });
+  const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05, true);
+  sizeBastions(plan, ring);
+  fitTowers(plan, ring);
+  return plan;
+}
+
+/**
+ * A bastion's face is 2/7 of the side it flanks, as in Vauban's first system (castle overhaul §5.2): a castle's
+ * bastions grow with its curtain instead of keeping one small arrowhead whatever the castle's size.
+ */
+const BASTION_FACE_SHARE = 2 / 7;
+/** The face of `createBastionPolygon(size)` runs from its tip (1.3, 0) to a shoulder (0.4, 0.9) of `size`. */
+const BASTION_FACE_PER_SIZE = Math.hypot(1.3 - 0.4, 0.9);
+const BASTION_MIN_SIZE = 4;
+function sizeBastions(plan: FortressPlan, ring: Point[]): void {
+  for (const tower of plan.towers) {
+    if (tower.kind !== "star_bastion" || !tower.polygon) continue;
+    const i = ring.findIndex(p => Math.hypot(p[0] - tower.point[0], p[1] - tower.point[1]) < 1e-6);
+    if (i < 0) continue;
+    const previous = ring[(i + ring.length - 1) % ring.length],
+      next = ring[(i + 1) % ring.length],
+      side =
+        (Math.hypot(tower.point[0] - previous[0], tower.point[1] - previous[1]) +
+          Math.hypot(next[0] - tower.point[0], next[1] - tower.point[1])) /
+        2,
+      tip = tower.polygon[0],
+      angle = Math.atan2(tip[1] - tower.point[1], tip[0] - tower.point[0]),
+      size = Math.max(BASTION_MIN_SIZE, (side * BASTION_FACE_SHARE) / BASTION_FACE_PER_SIZE);
+    tower.polygon = createBastionPolygon(tower.point, size, angle);
+  }
 }

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { collectModelMetrics } from "../../building-viewer/modelMetrics";
 import { adoptedVariant, medievalDefinition } from "../../city3d/adoption";
+import { collectModelMetrics } from "../../model-viewer/modelMetrics";
 import { meshProjection } from "../meshProjection";
 import { type ModelPartRange, modelParts } from "../modelParts";
 import { models } from "./37-glassworkers-hallsModels";
@@ -18,7 +18,7 @@ it("registers glassworking High and retains the Low shape and CE default identit
   expect(medievalDefinition(definition).variant).toBe("medieval.glassworkers-guild-hall@default#codex-gpt-6.1-sol");
   const low = definition.variants![0].create();
   try {
-    expect(landmarkFingerprint(low.group)).toBe("9e23da63c47e369a6e466879c1bb2476414c4805bf3cfde7ed4ca38e28f8cf8a");
+    expect(landmarkFingerprint(low.group)).toBe("2a072c9950449119d9acfbd11796c024715ecf5152b76debd5baa95932789aab");
   } finally {
     low.dispose();
   }

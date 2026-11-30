@@ -11,6 +11,27 @@ export interface BvDefinition {
   create(): CityStructureMeshes;
   /** Transfers an opaque, non-indexed position/normal/color geometry to the prototype cache. */
   createGeometry?(): THREE.BufferGeometry;
+  /** Bake the model mirrored across its local x axis, with its triangles' winding kept outward. */
+  mirrorX?: boolean;
+}
+
+/** Mirror a baked, non-indexed geometry across x: positions and normals flip, and each triangle's second and third
+ * vertices swap so its faces still wind outward. */
+function mirrorGeometry(geometry: THREE.BufferGeometry): void {
+  geometry.applyMatrix4(new THREE.Matrix4().makeScale(-1, 1, 1));
+  for (const attribute of Object.values(geometry.attributes) as THREE.BufferAttribute[]) {
+    const size = attribute.itemSize,
+      array = attribute.array;
+    for (let v = 0; v + 2 < attribute.count; v += 3)
+      for (let c = 0; c < size; c++) {
+        const a = (v + 1) * size + c,
+          b = (v + 2) * size + c,
+          t = array[a];
+        array[a] = array[b];
+        array[b] = t;
+      }
+    attribute.needsUpdate = true;
+  }
 }
 interface Prototype {
   geometry: THREE.BufferGeometry;
@@ -19,10 +40,13 @@ interface Prototype {
   references: number;
 }
 
-/** Bake opaque, solid-color BV parts once. Source factories retain ownership of their resources. */
-function bake(definition: BvDefinition): Prototype | undefined {
+/** Bake opaque, solid-color BV parts once. Source factories retain ownership of their resources; a `built` model
+ * (the definition's own, made earlier) is baked in place of a new one and disposed like it. */
+function bake(definition: BvDefinition, built?: CityStructureMeshes): Prototype | undefined {
+  if (built && definition.createGeometry) built.dispose();
   if (definition.createGeometry) {
     const geometry = definition.createGeometry();
+    if (definition.mirrorX) mirrorGeometry(geometry);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return {
@@ -32,7 +56,7 @@ function bake(definition: BvDefinition): Prototype | undefined {
       references: 0
     };
   }
-  const model = definition.create();
+  const model = built ?? definition.create();
   const parts: THREE.BufferGeometry[] = [];
   try {
     model.group.updateMatrixWorld(true);
@@ -70,6 +94,7 @@ function bake(definition: BvDefinition): Prototype | undefined {
     if (!supported || !parts.length) return;
     const geometry = mergeGeometries(parts);
     if (!geometry) return;
+    if (definition.mirrorX) mirrorGeometry(geometry);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return {
@@ -87,15 +112,29 @@ function bake(definition: BvDefinition): Prototype | undefined {
 /** Explicit view-scoped cache. A prototype lives until its last instance layer releases it. */
 export function createBvPrototypeCache() {
   const entries = new Map<BvDefinition | string, Prototype>();
+  const offers = new Map<BvDefinition | string, CityStructureMeshes>();
   return {
     get size() {
       return entries.size;
+    },
+    /** Hands over a model the caller built from `definition` (to measure it), so a bake of that definition uses it
+     * instead of building it again. The cache owns it from here; `dropOffers` disposes the ones never baked. */
+    offer(definition: BvDefinition, model: CityStructureMeshes) {
+      const key = definition.cacheKey ?? definition;
+      if (entries.has(key) || offers.has(key)) model.dispose();
+      else offers.set(key, model);
+    },
+    dropOffers() {
+      for (const model of offers.values()) model.dispose();
+      offers.clear();
     },
     acquire(definition: BvDefinition) {
       const key = definition.cacheKey ?? definition;
       let prototype = entries.get(key);
       if (!prototype) {
-        prototype = bake(definition);
+        const built = offers.get(key);
+        offers.delete(key);
+        prototype = bake(definition, built);
         if (!prototype) return;
         entries.set(key, prototype);
       }

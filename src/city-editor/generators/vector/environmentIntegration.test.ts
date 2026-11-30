@@ -9,6 +9,16 @@ import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./generation/
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./generation/urban";
 import { regionArea, regionBoolean } from "./geometry/regions";
 
+/** The whole map: an open town's land and the roadside strips beyond it (P9e). */
+const everywhere = {
+  outer: [
+    [-200, -200],
+    [200, -200],
+    [200, 200],
+    [-200, 200]
+  ] as [number, number][],
+  holes: []
+};
 const site = () => {
   const doc = createVectorDocument("m8-integration", 400);
   doc.paths.main = {
@@ -91,14 +101,26 @@ describe("M8 generation ownership", () => {
     const input = site(),
       urban = generateVectorUrban(input, { ...DEFAULT_VECTOR_URBAN, mode: "medieval", population: 40, maxLanes: 0 });
     expect(Object.keys(urban.placements).length).toBeGreaterThan(0);
-    const edit = setVectorRegion(urban, urban.site!.domain[0], { kind: "district", density: 0, maxHeightMeters: 30 });
+    const edit = setVectorRegion(urban, everywhere, { kind: "district", density: 0, maxHeightMeters: 30 });
     const result = reconcileVectorEdit(urban, edit).document;
     expect(Object.values(result.placements)).toHaveLength(0);
     expect(result.urban!.report.unplacedPopulation).toBe(40);
   });
   it("promotes a generated lane used by an authored site to persistent input", () => {
     const input = site(),
-      urban = generateVectorUrban(input, { ...DEFAULT_VECTOR_URBAN, mode: "medieval", population: 40, maxLanes: 4 });
+      // Medieval lanes are fabric records (detached as paths in S2.1e); the house-placement route adopts lane paths.
+      urban = generateVectorUrban(
+        input,
+        {
+          ...DEFAULT_VECTOR_URBAN,
+          mode: "medieval-facilities",
+          population: 40,
+          maxLanes: 4
+        },
+        undefined,
+        // Lane paths are the house-placement route's (a housing search budget keeps facility mode on it).
+        { housingAttempts: 40000 }
+      );
     const id = urban.urban!.ownedPaths[0],
       path = urban.paths[id];
     expect(path).toBeDefined();
@@ -131,7 +153,7 @@ describe("M8 generation ownership", () => {
   });
   it("honors a zero-density district and reports unmet housing instead of filling it anyway", () => {
     const doc = site();
-    const district = setVectorRegion(doc, doc.site!.domain[0], {
+    const district = setVectorRegion(doc, everywhere, {
       kind: "district",
       use: "residential",
       density: 0,

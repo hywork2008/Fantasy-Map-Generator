@@ -106,16 +106,16 @@ export function centerWideWaterfront(site: BurgSiteDescriptor): BurgSiteDescript
       features: site.regionalSurface.features.map(feature => ({ ...feature, ring: line(feature.ring) })),
       unknown: site.regionalSurface.unknown.map(line)
     };
-  // Resample the centred height lattice in the old frame; do not translate terrain independently of water.
+  // Resample the centred height lattice (row 0 north) in the old frame; do not translate terrain independently of water.
   const field = site.terrain.heightfield;
   const size = field.size;
   const half = ((size - 1) * field.spacingMeters) / 2;
   const spacing = next.frame.extentMeters / (size - 1);
   const samples = Array.from({ length: size * size }, (_, i) => {
     const x = ((i % size) - (size - 1) / 2) * spacing + cx;
-    const y = (Math.floor(i / size) - (size - 1) / 2) * spacing + cy;
+    const y = ((size - 1) / 2 - Math.floor(i / size)) * spacing + cy;
     const gx = Math.max(0, Math.min(size - 1, (x + half) / field.spacingMeters));
-    const gy = Math.max(0, Math.min(size - 1, (y + half) / field.spacingMeters));
+    const gy = Math.max(0, Math.min(size - 1, (half - y) / field.spacingMeters));
     const ix = Math.min(size - 2, Math.floor(gx)),
       iy = Math.min(size - 2, Math.floor(gy));
     const tx = gx - ix,

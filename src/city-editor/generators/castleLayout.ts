@@ -12,6 +12,28 @@ export function layoutCastle(document: CityDocument, castle: CastlePlan, minFram
   const ring = circuitRing(document, circuit);
   const at = document.mesh.vertices[gate.vertexId]?.point;
   if (!at || ring.length < 3) return null;
+  const layout = layoutCastleOnRing(ring, at, castle, minFrame);
+  if (!layout) return null;
+  return {
+    ...castle,
+    parts: layout.parts,
+    courtyards: [layout.court],
+    accesses: layout.accesses.map(points => ({ gateId: gate.id, points, widthMeters: 3.5 }))
+  };
+}
+
+/**
+ * The classic castle's buildings on a curtain ring with its gate, free of cells (meshless P9h-2): a keep (`keep-bailey`)
+ * or a range round the court (`courtyard`), the hall and the service wing set against the curtain, the largest clear
+ * court, and the ways from the gate to each door. `castle.parts` that are locked keep their footprints.
+ */
+export function layoutCastleOnRing(
+  ring: Point[],
+  at: Point,
+  castle: Pick<CastlePlan, "id" | "form" | "parts">,
+  minFrame = 13
+): { parts: CastlePart[]; court: Point[]; accesses: Point[][] } | null {
+  if (ring.length < 3) return null;
   const safe = insetConvexKernel(
     ring,
     ring.map(() => 4)
@@ -132,7 +154,7 @@ export function layoutCastle(document: CityDocument, castle: CastlePlan, minFram
   const clear = (points: Point[]) =>
     polylineInsideRing(points, ring) &&
     !parts.some(part => points.slice(1).some((p, i) => segmentInteriorInPolygon(points[i], p, part.footprint)));
-  const accesses: CastlePlan["accesses"] = [];
+  const accesses: Point[][] = [];
   for (const part of parts) {
     const entrance = part.entrances[0];
     const [u, v] = local(entrance);
@@ -150,10 +172,9 @@ export function layoutCastle(document: CityDocument, castle: CastlePlan, minFram
       }
     }
     if (!points) return null;
-    accesses.push({ gateId: gate.id, points, widthMeters: 3.5 });
+    accesses.push(points);
   }
-  const courts = [court];
-  return { ...castle, parts, courtyards: courts, accesses };
+  return { parts, court, accesses };
 }
 
 export function refreshCastleLayouts(document: CityDocument): boolean {

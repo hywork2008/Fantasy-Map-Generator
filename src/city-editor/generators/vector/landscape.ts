@@ -15,9 +15,10 @@ import { insetConvexKernel } from "../lotGeometry";
 import { prepareVectorEdit } from "./editing/dependencies";
 import { featureReservations } from "./environmentState";
 import { treeCrown, VECTOR_LANDSCAPE_TREE_LIMIT } from "./geometry/landscape";
-import { containsRegion, regionArea, regionBoolean } from "./geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
 import { pathSurface } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";
+import { vectorOccupiedSites } from "./occupancy";
 import { assertVectorDocument } from "./validation/document";
 
 const within = (polygon: VectorPolygon, domain: VectorPolygon[]) =>
@@ -61,7 +62,7 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
     ...Object.values(doc.paths)
       .filter(p => p.role === "road" || p.role === "wall")
       .map(pathSurface),
-    ...Object.values(doc.placements).flatMap(p => p.building?.reserved ?? [p.site]),
+    ...vectorOccupiedSites(doc, "reserved"),
     ...Object.values(doc.regions)
       .filter(r => r.kind !== "district")
       .map(r => ({ outer: r.outer, holes: r.holes })),
@@ -114,7 +115,7 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
       species
     };
     if (domain && !within(treeCrown(tree), domain)) return;
-    if (regionBoolean([treeCrown(tree)], water, "intersection").some(p => regionArea(p) > 1e-5)) return;
+    if (regionsOverlap([treeCrown(tree)], water, 1e-5)) return;
     landscape.trees.push(tree);
   };
   // Authored park/cemetery planting precedes automatic woodland and never loses its slot to it.

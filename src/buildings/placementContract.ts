@@ -23,7 +23,11 @@ export const BV_FRONT_AXES: Readonly<Record<string, BvFrontAxis>> = {
   earlyFieldCannon: "+x",
   "st-georges-chapel": "-x",
   "basilica-temple:high": "-x",
-  "basilica-temple:low": "-x"
+  "basilica-temple:low": "-x",
+  "village-chapel": "-x",
+  "town-church-parish": "-x",
+  "town-church-large": "-x",
+  "town-church-collegiate": "-x"
 };
 
 export function frontAxisOf(modelId: string): BvFrontAxis {
@@ -63,6 +67,16 @@ export interface FootprintBox {
   centerZ: number;
   /** Model-local Y of the base. The mesh is shifted so this sits on the plot level. */
   groundY: number;
+}
+
+/** A doorway of a BV model in its centred footprint frame (local XZ, y = 0), used by CE to tie plinths to stairs. */
+export interface ModelEntrance {
+  /** Threshold position [x, z] relative to the footprint centre. */
+  local: readonly [number, number];
+  /** Outward unit direction [nx, nz] in model local XZ. */
+  outward: readonly [number, number];
+  /** Stair / doorway width in metres. */
+  widthMeters: number;
 }
 
 export function footprintBox(box: AxisBox, marginMeters = 0): FootprintBox {

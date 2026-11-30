@@ -124,7 +124,7 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
           texture.repeat.x = 4;
         }
         sceneryMaterial.map = texture;
-        mountainOcclusion.texture.value = texture;
+        if (texture) mountainOcclusion.texture.value = texture;
         sceneryMaterial.needsUpdate = true;
         previousStyle = settings.style;
       }
@@ -176,6 +176,10 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
         const half = city.frame.extentMeters / 2;
         bounds.set(new THREE.Vector3(-half, -2, -half), new THREE.Vector3(half, 0, half));
       }
+      this.fitBounds(bounds);
+    },
+    /** Fit the panorama round a world box: its floor at the box's bottom (the meshless view's ground, P9j-2). */
+    fitBounds(bounds: THREE.Box3) {
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
       frame = {

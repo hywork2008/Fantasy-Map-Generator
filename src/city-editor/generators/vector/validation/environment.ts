@@ -3,13 +3,23 @@ import { historicalPeriodIndex } from "../../../../types/historicalPeriod";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { VECTOR_FEATURE_KINDS } from "../../../types/vector/environment";
 import { parseFreeformCity } from "../../freeform/freeformCity";
+import { validateVectorCommerce } from "../commerceWorks";
 import { validateVectorDefenses } from "../defense";
+import { validateVectorFerries } from "../ferry";
+import { validateVectorForest } from "../forest";
 import { evaluateAnchor } from "../geometry/curves";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { ringInside } from "../geometry/routing";
 import { simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { validateVectorGuilds } from "../guild";
 import { validateVectorHarbor } from "../harbor";
+import { validateVectorInns } from "../inn";
+import { validateVectorOpenLandmarks } from "../landmark";
+import { validateVectorLandUse } from "../landUse";
+import { validateVectorMonasteries } from "../monastery";
+import { validateVectorPlacedLandmarks } from "../placedLandmarks";
+import { validateVectorWatermills } from "../watermill";
 import { validateVectorLandscape } from "./landscape";
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -123,7 +133,27 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
   if (
     !record(e) ||
     Object.keys(e).some(
-      k => !["features", "defenses", "harbor", "landscape", "terrain", "hidden", "freeformSource"].includes(k)
+      k =>
+        ![
+          "features",
+          "defenses",
+          "harbor",
+          "ferries",
+          "monasteries",
+          "guilds",
+          "inns",
+          "commerce",
+          "watermills",
+          "landmarks",
+          "placedLandmarks",
+          "forest",
+          "landUse",
+          "landscape",
+          "terrain",
+          "relief",
+          "hidden",
+          "freeformSource"
+        ].includes(k)
     ) ||
     !record(e.features) ||
     Object.keys(e.features).length > 256 ||
@@ -135,6 +165,16 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     ...appearanceErrors,
     ...validateVectorDefenses(doc),
     ...validateVectorHarbor(doc),
+    ...validateVectorFerries(doc),
+    ...validateVectorMonasteries(doc),
+    ...validateVectorGuilds(doc),
+    ...validateVectorInns(doc),
+    ...validateVectorCommerce(doc),
+    ...validateVectorWatermills(doc),
+    ...validateVectorOpenLandmarks(doc),
+    ...validateVectorPlacedLandmarks(doc),
+    ...validateVectorForest(doc),
+    ...validateVectorLandUse(doc),
     ...validateVectorLandscape(doc)
   ];
   if (e.freeformSource && !parseFreeformCity(JSON.stringify(e.freeformSource)))
@@ -163,6 +203,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     )
       errors.push("environment-terrain");
   }
+  if (e.relief !== undefined && !validVectorRelief(e.relief)) errors.push("environment-relief");
   for (const [id, f] of Object.entries(e.features))
     try {
       if (
@@ -232,12 +273,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         if (doc.paths[f.waterAnchor.pathId]?.role !== "river") throw Error();
         evaluateAnchor(doc.paths[f.waterAnchor.pathId], f.waterAnchor);
       }
-      if (
-        f.placementIds.some(id =>
-          regionBoolean([doc.placements[id].site], [f.boundary], "difference").some(p => regionArea(p) > 1e-5)
-        )
-      )
-        throw Error();
+      if (f.placementIds.some(id => regionsExceed([doc.placements[id].site], [f.boundary], 1e-5))) throw Error();
       if (
         f.editPolicy === "fixed" &&
         (f.pathIds.some(id => doc.paths[id].editPolicy !== "fixed") ||
@@ -254,12 +290,10 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         ...doc,
         paths: Object.fromEntries(Object.entries(doc.paths).filter(([id]) => !f.pathIds.includes(id)))
       });
-      if (regionBoolean([f.boundary], foreignWater, "intersection").some(p => regionArea(p) > 1e-5)) throw Error();
+      if (regionsOverlap([f.boundary], foreignWater, 1e-5)) throw Error();
       if (
         f.kind === "harbor" &&
-        f.pieces
-          .filter(p => p.role === "ship")
-          .some(p => regionBoolean([p.polygon], foreignWater, "difference").some(p => regionArea(p) > 1e-5))
+        f.pieces.filter(p => p.role === "ship").some(p => regionsExceed([p.polygon], foreignWater, 1e-5))
       )
         throw Error();
       if (
@@ -280,11 +314,7 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         )
       )
         throw Error();
-      if (
-        f.kind !== "harbor" &&
-        f.pieces.some(p => regionBoolean([p.polygon], [f.boundary], "difference").some(r => regionArea(r) > 1e-5))
-      )
-        throw Error();
+      if (f.kind !== "harbor" && f.pieces.some(p => regionsExceed([p.polygon], [f.boundary], 1e-5))) throw Error();
       if (
         !containsRegion([f.boundary], f.entrance) &&
         !f.boundary.outer.some(p => Math.hypot(p[0] - f.entrance[0], p[1] - f.entrance[1]) < 0.005)
@@ -313,4 +343,95 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
       errors.push(`feature:${id}`);
     }
   return errors;
+}
+
+const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const reliefPoint = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(finite);
+/** Shape check of the natural relief: bounded part and earthwork lists of finite numbers. */
+function validVectorRelief(r: unknown): boolean {
+  if (!record(r)) return false;
+  const v = r as Record<string, unknown>;
+  if (v.version !== 1 || !["settings", "fmg"].includes(v.source as string) || !finite(v.seed)) return false;
+  if (!Array.isArray(v.parts) || v.parts.length > 64 || !Array.isArray(v.earthworks) || v.earthworks.length > 256)
+    return false;
+  const kinds = [
+    "offset",
+    "hill",
+    "dome",
+    "range",
+    "trough",
+    "pit",
+    "crag",
+    "spur",
+    "scarp",
+    "noise",
+    "preset",
+    "lattice"
+  ];
+  for (const part of v.parts as unknown[]) {
+    if (!record(part) || !kinds.includes((part as { kind: string }).kind)) return false;
+    const text = JSON.stringify(part);
+    if (text.length > 200000 || /null|NaN|Infinity/.test(text)) return false;
+    if ((part as { kind: string }).kind === "lattice") {
+      const l = part as { columns: unknown; rows: unknown; elevationsMeters: unknown; spacingMeters: unknown };
+      if (
+        !Number.isInteger(l.columns) ||
+        !Number.isInteger(l.rows) ||
+        (l.columns as number) < 2 ||
+        (l.rows as number) < 2 ||
+        !finite(l.spacingMeters) ||
+        (l.spacingMeters as number) <= 0 ||
+        !Array.isArray(l.elevationsMeters) ||
+        l.elevationsMeters.length !== (l.columns as number) * (l.rows as number) ||
+        !l.elevationsMeters.every(finite)
+      )
+        return false;
+    }
+  }
+  for (const e of v.earthworks as unknown[]) {
+    if (!record(e)) return false;
+    const w = e as Record<string, unknown>;
+    if (typeof w.id !== "string") return false;
+    if (w.kind === "mound") {
+      if (
+        !reliefPoint(w.center) ||
+        !finite(w.summitMeters) ||
+        !finite(w.summitRadiusMeters) ||
+        !finite(w.baseRadiusMeters) ||
+        !((w.baseRadiusMeters as number) > (w.summitRadiusMeters as number)) ||
+        (w.summitRadiusMeters as number) < 0
+      )
+        return false;
+    } else if (w.kind === "platform") {
+      if (
+        !Array.isArray(w.outline) ||
+        w.outline.length < 3 ||
+        w.outline.length > 1024 ||
+        !w.outline.every(reliefPoint) ||
+        !finite(w.levelMeters) ||
+        (w.edge !== "cliff" && w.edge !== "slope") ||
+        !finite(w.runMeters) ||
+        (w.runMeters as number) < 0 ||
+        (w.ramp !== undefined &&
+          (!Array.isArray(w.ramp) || w.ramp.length < 2 || w.ramp.length > 4096 || !w.ramp.every(reliefPoint))) ||
+        (w.rampRunMeters !== undefined && (!finite(w.rampRunMeters) || (w.rampRunMeters as number) < 0))
+      )
+        return false;
+    } else if (w.kind === "ditch") {
+      if (
+        !Array.isArray(w.line) ||
+        w.line.length < 2 ||
+        w.line.length > 4096 ||
+        !w.line.every(reliefPoint) ||
+        typeof w.closed !== "boolean" ||
+        !finite(w.widthMeters) ||
+        !finite(w.floorWidthMeters) ||
+        !finite(w.floorMeters) ||
+        !((w.widthMeters as number) > (w.floorWidthMeters as number)) ||
+        (w.floorWidthMeters as number) < 0
+      )
+        return false;
+    } else return false;
+  }
+  return true;
 }

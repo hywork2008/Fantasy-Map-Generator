@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
+import { vectorHandoffSettings } from "./handoffSettings";
+
+const burg = (group: string, population: number, walls: boolean) =>
+  ({ burg: { group, population, walls } }) as unknown as BurgSiteDescriptor;
+
+describe("the settings an FMG city opens the meshless editor with (P9k-1)", () => {
+  it("chooses the plot pattern by the burg's group, wall and size, and a round wall", () => {
+    for (const group of ["capital", "city", "town"])
+      expect(vectorHandoffSettings(burg(group, 12000, true))).toEqual({
+        plotFabric: "compact-medium",
+        wallShape: "round"
+      });
+    expect(vectorHandoffSettings(burg("village", 800, true)).plotFabric).toBe("burgage-village");
+    expect(vectorHandoffSettings(burg("village", 1500, true)).plotFabric).toBe("burgage");
+    expect(vectorHandoffSettings(burg("village", 1500, false)).plotFabric).toBe("burgage-village");
+    expect(vectorHandoffSettings(burg("hamlet", 60, false)).plotFabric).toBe("burgage-village");
+    for (const group of ["fort", "monastery", "caravanserai", "trading_post"]) {
+      expect(vectorHandoffSettings(burg(group, 400, true)).plotFabric).toBe("burgage");
+      expect(vectorHandoffSettings(burg(group, 400, false)).plotFabric).toBe("burgage-village");
+    }
+    // A roadside village too large for its plan opens as a town.
+    expect(vectorHandoffSettings(burg("village", 2500, false)).plotFabric).toBe("compact-medium");
+  });
+});

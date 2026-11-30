@@ -1,18 +1,33 @@
+import type { MarketPalette } from "../../../buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "../../../buildings/placementContract";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import {
+  setVectorPlacementAppearance,
   setVectorPlacementLevel,
   setVectorPlacementPolicy,
   transformVectorPlacement
 } from "../../generators/vector/editing/placements";
 import type { EditorLifetime } from "../../services/editorLifetime";
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorCityDocument, VectorPlacement } from "../../types/vector/document";
+import { syncPlacementPaletteControl } from "../placementPaletteControl";
+import { syncPlacementQualityControl } from "../placementQualityControl";
 
 const text = (key: string) => editorText(`cityEditor.vector.dependencies.${key}` as EditorMessageKey);
+const generatedHouse = (p: VectorPlacement) =>
+  p.origin === "automatic" && (p.building?.kind ?? p.display?.kind) === "housing";
+const option = (p: VectorPlacement) => {
+  const o = document.createElement("option");
+  o.value = p.id;
+  o.textContent = `${p.building?.label ?? p.modelId} · ${p.id}${p.editPolicy === "fixed" ? " 🔒" : ""}`;
+  return o;
+};
 export function createVectorPlacementPanel(
   scope: EditorLifetime,
   parent: HTMLElement,
   read: () => VectorCityDocument,
-  submit: (doc: VectorCityDocument, label: string) => void
+  submit: (doc: VectorCityDocument, label: string) => void,
+  /** Read-only current document for selection and display; never mutated. Defaults to a copy. */
+  peek: () => Readonly<VectorCityDocument> = read
 ) {
   const box = document.createElement("fieldset"),
     legend = document.createElement("legend"),
@@ -37,13 +52,27 @@ export function createVectorPlacementPanel(
     y = number("north"),
     facing = number("facing"),
     foundation = number("foundationLevel");
+  // The mesh editor's model quality and market palette of a placement (P9j-3).
+  const choice = (key: string) => {
+    const label = document.createElement("label"),
+      element = document.createElement("select");
+    element.dataset.placementField = key;
+    label.append(text(key), element);
+    box.append(label);
+    return element;
+  };
+  const quality = choice("quality"),
+    palette = choice("palette");
   const refreshFields = () => {
-    const p = read().placements[select.value];
+    const doc = peek(),
+      p = Object.hasOwn(doc.placements, select.value) ? doc.placements[select.value] : undefined;
     if (!p) return;
     x.value = String(p.position[0]);
     y.value = String(p.position[1]);
     facing.value = String(p.facingDegrees);
-    const terrain = read().environment?.terrain;
+    syncPlacementQualityControl(quality, p.modelId, p.appearance?.quality);
+    syncPlacementPaletteControl(palette, p.modelId, p.appearance?.palette);
+    const terrain = doc.environment?.terrain;
     foundation.disabled = !terrain;
     foundation.value = String(
       terrain?.plots.find(plot => plot.ownerId === p.id.replace(/^freeform:placement:/, ""))?.levelMeters ?? 0
@@ -82,31 +111,48 @@ export function createVectorPlacementPanel(
       text("lock")
     );
   });
+  const appearance = () => {
+    try {
+      submit(
+        setVectorPlacementAppearance(read(), select.value, {
+          quality: quality.value as PlacementQuality,
+          ...(palette.disabled ? {} : { palette: palette.value as MarketPalette })
+        }),
+        text("appearance")
+      );
+      status.textContent = "";
+    } catch (error) {
+      status.textContent = `${text("failed")} ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+  scope.listen(quality, "change", appearance);
+  scope.listen(palette, "change", appearance);
   button("setFoundation", () =>
     submit(setVectorPlacementLevel(read(), select.value, Number(foundation.value)), text("setFoundation"))
   );
   box.append(status);
   return {
     select(id: string) {
-      if (!read().placements[id]) return;
+      const doc = peek();
+      if (!Object.hasOwn(doc.placements, id)) return;
+      // Generated houses are chosen on the map, so they join the list only while selected.
+      if (![...select.options].some(o => o.value === id)) {
+        for (const o of [...select.options]) if (o.dataset.transient) o.remove();
+        const o = option(doc.placements[id]);
+        o.dataset.transient = "true";
+        select.append(o);
+      }
       select.value = id;
       refreshFields();
     },
     refresh() {
-      const doc = read(),
-        old = select.value;
-      box.hidden = !Object.values(doc.placements).some(p => p.building || p.display);
-      select.replaceChildren(
-        ...Object.values(doc.placements)
-          .filter(p => p.building || p.display)
-          .map(p => {
-            const o = document.createElement("option");
-            o.value = p.id;
-            o.textContent = `${p.building?.label ?? p.modelId} · ${p.id}${p.editPolicy === "fixed" ? " 🔒" : ""}`;
-            return o;
-          })
-      );
-      if (doc.placements[old]) select.value = old;
+      const doc = peek(),
+        old = select.value,
+        shown = Object.values(doc.placements).filter(p => p.building || p.display);
+      box.hidden = !shown.length;
+      // A list of every generated house would grow with the city; it lists facilities and authored items.
+      select.replaceChildren(...shown.filter(p => !generatedHouse(p) || p.id === old).map(option));
+      if (Object.hasOwn(doc.placements, old)) select.value = old;
       refreshFields();
     }
   };

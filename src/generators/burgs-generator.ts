@@ -14,6 +14,7 @@ import {
   isNomadicBiome,
   isSnowBiome
 } from "../data/biomeCatalog";
+import { CHRISTIAN_FAITHS } from "../data/civilizationTraditions";
 import { getRaceById } from "../data/races";
 import { activeLabOptions } from "../debug/riverPortLab/labOptions";
 import { selectLabSites } from "../debug/riverPortLab/selectLabSites";
@@ -41,6 +42,7 @@ import type { WorldState } from "../types/WorldState";
 import { each, findCell, gauss, minmax, normalize, P, rn } from "../utils";
 import type { FractalizedShape } from "../utils/coastlineFractal";
 import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
+import { getReligionFaith, worldTraditionPeriod } from "../utils/cultureTradition";
 import { ERROR, TIME, WARN } from "../utils/debug";
 import { normalizeFrontierStartMode } from "../utils/frontierStartMode";
 import { heightToMeters, normalizeHeightExponent } from "../utils/height";
@@ -1886,9 +1888,24 @@ class BurgModule {
     burg.shanty = Number(pop > 60 || (pop > 40 && P(0.75)) || (pop > 20 && burg.walls && P(0.4)));
     const religion = pack.cells.religion[burg.cell] as number;
     const theocracy = pack.states[burg.state as number].form === "Theocracy";
+    // A Christian town always has its church, however small (CE sizes it by the population). The rolls come first,
+    // so the random sequence of the other features is unchanged.
     burg.temple = Number(
-      (religion && theocracy && P(0.5)) || pop > 50 || (pop > 35 && P(0.75)) || (pop > 20 && P(0.5))
+      (religion && theocracy && P(0.5)) ||
+        pop > 50 ||
+        (pop > 35 && P(0.75)) ||
+        (pop > 20 && P(0.5)) ||
+        this.isChristianBurg(burg)
     );
+  }
+
+  /** The burg's faith (its religion, or its culture's church) is one of the Christian realms'. */
+  private isChristianBurg(burg: Burg) {
+    const { pack, options } = this.worldContext;
+    const culture = pack.cultures?.[burg.culture ?? pack.cells.culture?.[burg.cell] ?? 0];
+    if (!culture?.i) return false;
+    const religion = pack.religions?.[pack.cells.religion?.[burg.cell] ?? 0];
+    return CHRISTIAN_FAITHS.has(getReligionFaith(religion, pack.cultures, worldTraditionPeriod(options), culture));
   }
 
   getDefaultGroups() {

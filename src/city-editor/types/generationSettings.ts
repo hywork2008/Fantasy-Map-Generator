@@ -26,6 +26,9 @@ export type WallShapeChoice = "auto" | WallShape;
 export interface GenerationSettings {
   /** Opt-in population-based facilities; absent retains the existing buildings. */
   facilityLayout?: "population";
+  /** How street blocks are cut into plots (docs/plan/ce-burgage-plot-fabric.md). Absent is `compact`, the
+   * existing house-sized blocks. */
+  plotFabric?: import("./contracts/burgage").PlotFabric;
   forestSettings?: import("./contracts/forest").ForestSettings;
   buildingHeightLimit?: import("./contracts/buildingHeightLimits").BuildingHeightLimit;
 
@@ -89,6 +92,16 @@ export interface GenerationSettings {
    * settlement edge so its spoke roads can reach the gates. FMG imports without
    * bridgeable rivers retain the supplied town radius without the random inset. */
   walledAreaShare?: number;
+  /** Meshless: the facility counts set in the city settings, read on the next generation as the mesh editor reads a
+   * document's `facilityCounts`. Unset kinds keep the automatic count. */
+  facilityCounts?: Partial<Record<import("./facilities").FacilityKind, number>>;
+  /** Meshless: the housing climate and wall finish set in the city settings, as the mesh editor keeps them on the
+   * document (`buildingAppearanceClimate`, `buildingWallFinish`); absent is the site's own. Applied at once. */
+  buildingAppearanceClimate?: import("../../buildings/appearance/types").BuildingAppearanceClimate;
+  buildingWallFinish?: import("../../buildings/appearance/types").BuildingWallFinish;
+  /** Meshless: a standalone town's biome (a standard biome's key), as the mesh editor's biome control sets the
+   * document's `biome`; an FMG city keeps its own. Read on the next generation. */
+  biomeKey?: string;
   /** "double" adds an old-town wall inside the outer wall (`walledAreaShare` then sizes
    * the old town and the outer wall encloses the whole built-up area). Circulade and
    * Bram layouts stay single. Default "single". */

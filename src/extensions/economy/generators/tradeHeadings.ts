@@ -328,7 +328,26 @@ export const CATALOG_TRADE_HEADINGS = {
   "Undyed Wool Cloth": "textiles",
   "Undyed Wool Garments": "clothing",
   "Scarlet Cloth": "textiles",
-  "Wool Blankets": "textiles"
+  "Wool Blankets": "textiles",
+  "Peasant Sword": "arms",
+  Sword: "arms",
+  Longbow: "arms",
+  Crossbow: "arms",
+  Shield: "arms",
+  "Mail Hauberk": "arms",
+  "Iron Cap": "arms",
+  Bascinet: "arms",
+  "Pair of Plates": "arms",
+  "Leather Armor": "arms",
+  Gauntlets: "arms",
+  "Squire's Armor": "arms",
+  "Milanese Armor": "arms",
+  "Horse Bard": "arms",
+  Aketon: "arms",
+  Habergeon: "arms",
+  Jack: "arms",
+  Brigandine: "arms",
+  Poleaxe: "arms"
 } as const satisfies Record<string, TradeHeadingId>;
 
 export function isTradeHeadingId(value: string | undefined): value is TradeHeadingId {

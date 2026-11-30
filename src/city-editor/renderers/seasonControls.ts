@@ -9,6 +9,9 @@ export interface SeasonSettings {
   standaloneMonth: number;
 }
 
+/** The mesh editor's display default: the map's month, else July at 45°. */
+export const DEFAULT_SEASON_SETTINGS: SeasonSettings = { month: "descriptor", latitude: 45, standaloneMonth: 7 };
+
 const monthName = (month: number) =>
   new Intl.DateTimeFormat(i18n.language || "en", { month: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(2001, month - 1, 1))

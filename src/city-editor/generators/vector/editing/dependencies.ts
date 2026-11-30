@@ -7,11 +7,12 @@ import { waterDistance } from "../generation/urbanPacking";
 import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
 import { evaluateAnchor } from "../geometry/curves";
 import { bridgeGeometry, dryLandingExtent, gateOpening, junctionSurface, unit } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
 import { sampledClosedRing } from "../geometry/routing";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
 import { vectorTerrain } from "../terrain";
+import { townCircuits } from "../townWalls";
 import { assertVectorDocument } from "../validation/document";
 import { rebuildRoadGraph } from "./network";
 import { replaceVectorPath } from "./paths";
@@ -36,6 +37,8 @@ export function prepareVectorEdit(input: VectorCityDocument): VectorCityDocument
   const doc = structuredClone(input);
   if (!doc.urban) return doc;
   for (const id of doc.urban.ownedPlacements) if (ownedEditable(doc.placements[id])) delete doc.placements[id];
+  // Generated fabric belongs to the urban result; reconciliation rebuilds it with the same street-block layout.
+  delete doc.fabric;
   delete doc.urban;
   return doc;
 }
@@ -50,8 +53,35 @@ function stripLanes(doc: VectorCityDocument, ids: Set<string>): void {
       delete doc.connections.edges[e.id];
   rebuildRoadGraph(doc);
 }
-const overlap = (a: VectorPolygon[], b: VectorPolygon[]) =>
-  regionBoolean(a, b, "intersection").some(p => regionArea(p) > 1e-5);
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+const boxes = new WeakMap<VectorPolygon, Box>();
+const boxOf = (p: VectorPolygon): Box => {
+  let box = boxes.get(p);
+  if (!box) {
+    box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const [x, y] of p.outer) {
+      box.minX = Math.min(box.minX, x);
+      box.minY = Math.min(box.minY, y);
+      box.maxX = Math.max(box.maxX, x);
+      box.maxY = Math.max(box.maxY, y);
+    }
+    boxes.set(p, box);
+  }
+  return box;
+};
+/** Polygons of `b` whose bounding boxes meet the bounding box of `a`; holes lie inside their outer rings. */
+const near = (a: VectorPolygon[], b: VectorPolygon[]) => {
+  const boxA = a.map(boxOf);
+  return b.filter(q => {
+    const bq = boxOf(q);
+    return boxA.some(box => box.minX <= bq.maxX && bq.minX <= box.maxX && box.minY <= bq.maxY && bq.minY <= box.maxY);
+  });
+};
+/** Positive-area overlap. Only polygons whose bounding boxes meet can overlap, so the others are left out. */
+const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => {
+  const close = near(a, b);
+  return close.length > 0 && regionsOverlap(a, close, 1e-5);
+};
 const parts = (p: VectorPlacement) => p.building?.reserved ?? [p.site];
 function obstacles(doc: VectorCityDocument): VectorPolygon[] {
   return [
@@ -99,6 +129,7 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
   );
   let doc = structuredClone(candidate);
   delete doc.urban;
+  delete doc.fabric;
   for (const bridge of Object.values(source.connections.bridges)) {
     if (
       bridge.editPolicy === "fixed" &&
@@ -224,19 +255,21 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
     outer: bridgeGeometry(doc, b, vectorWaterSurfaces(doc)).deck,
     holes: []
   }));
-  for (const path of Object.values(doc.paths).filter(p => p.role === "road"))
+  for (const path of Object.values(doc.paths).filter(p => p.role === "road")) {
+    const surface = [pathSurface(path)];
+    // The clipped surface lies inside the road's own, so no water away from the road can meet it.
     if (
-      overlap(
-        regionBoolean(regionBoolean([pathSurface(path)], previous.domain, "intersection"), decks, "difference"),
-        water
-      )
+      near(surface, water).length &&
+      overlap(regionBoolean(regionBoolean(surface, previous.domain, "intersection"), decks, "difference"), water)
     )
       throw new Error(`dependency-unbridged-road:${path.id}`);
-  for (const path of Object.values(doc.paths).filter(p => p.role === "road"))
+  }
+  for (const path of Object.values(doc.paths).filter(p => p.role === "road")) {
+    const surface = [pathSurface(path)];
     if (
       overlap(
-        [pathSurface(path)],
-        nonRoad.filter(
+        surface,
+        near(surface, nonRoad).filter(
           p =>
             !water.includes(p) &&
             !Object.values(doc.environment?.features ?? {}).some(f => f.pathIds.includes(path.id) && p === f.boundary)
@@ -244,6 +277,7 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
       )
     )
       throw new Error(`dependency-road-obstacle:${path.id}`);
+  }
   const oldObstacles = obstacles(source);
   for (const p of Object.values(doc.placements).filter(p => !previous.ownedPlacements.includes(p.id)))
     if (
@@ -263,10 +297,10 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
     blocked = obstacles(doc),
     retainedPlacements: string[] = [],
     relocatedPlacements: string[] = [];
-  const walls = Object.values(doc.connections.circuits)
+  const walls = townCircuits(doc)
     .filter(c => !c.parentCircuitId)
     .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] }));
-  const oldWalls = Object.values(source.connections.circuits)
+  const oldWalls = townCircuits(source)
     .filter(c => !c.parentCircuitId)
     .map(c => ({ outer: sampledClosedRing(source, c.pathId), holes: [] }));
   for (const id of previous.ownedPlacements) {
@@ -313,6 +347,14 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
       retainedPlacements.push(id);
     }
   }
+  // A rear works moves with the shop-house it stands behind (docs/plan/ce-town-trade-rear-works.md R2).
+  for (const id of [...retainedPlacements]) {
+    const annexOf = doc.placements[id].building?.annexOf;
+    if (!annexOf || !relocatedPlacements.includes(annexOf)) continue;
+    retainedPlacements.splice(retainedPlacements.indexOf(id), 1);
+    relocatedPlacements.push(id);
+    delete doc.placements[id];
+  }
   // Reserve the edited topology as the new pre-urban baseline. Strip only M5-owned lanes.
   const featureAccessPaths = new Set(Object.values(doc.environment?.features ?? {}).map(f => f.access.pathId));
   const ownedPaths = previous.ownedPaths.filter(
@@ -344,7 +386,26 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
     domain: previous.domain,
     baseGeneration: generation,
     baseConnections: baseline.connections,
-    baseContext: doc.context
+    baseContext: doc.context,
+    ...(source.fabric
+      ? {
+          fabricDetachedLines: Object.fromEntries(
+            [...Object.values(source.fabric.districts), ...Object.values(source.fabric.cells)]
+              .filter(r => r.detachedLines?.length)
+              .map(r => [r.id, r.detachedLines!])
+          ),
+          fabricCleared: Object.fromEntries(
+            Object.values(source.fabric.cells)
+              .filter(c => c.cleared?.length)
+              .map(c => [c.id, c.cleared!])
+          ),
+          // The town's own vacancy: lots beyond it (shanty, roadside) are built whatever the demand, and their draws
+          // say nothing about the lots left empty inside (P9e).
+          fabricDraw: Object.values(source.fabric.cells)
+            .filter(c => c.inside !== false)
+            .reduce((n, c) => c.houses.draws.reduce((m, d) => Math.max(m, d), n), -Infinity)
+        }
+      : {})
   });
   const changedSurfaces = [
     ...changedPaths.flatMap(id => [source.paths[id], doc.paths[id]].filter(p => !!p).map(pathSurface)),

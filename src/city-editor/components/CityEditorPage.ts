@@ -72,6 +72,7 @@ import { DEFAULT_CASTLE_RISE_METERS } from "../generators/terrainEditing";
 import { convertCellsToField } from "../generators/terrainField/cellsToField";
 import { installNaturalTerrainField } from "../generators/terrainGeneration";
 import { createVectorDocument } from "../generators/vector/document";
+import { vectorHandoffSettings } from "../generators/vector/generation/handoffSettings";
 import { VectorDocumentHistory } from "../generators/vector/history";
 import { CASTLE_STYLE_PROFILES } from "../renderers/castlePatterns";
 import { type City3dMountOptions, mountCity3d } from "../renderers/cityView";
@@ -126,9 +127,10 @@ import {
 } from "./languagePanel";
 import { buildLedgerControls } from "./ledgerControls";
 import { mountModelAuthorsPanel } from "./modelAuthorsPanel";
+import { createModeSwitch, type EditorMode } from "./modeSwitch";
 import { buildObjectControls } from "./objectControls";
 import { mountOperationHelp } from "./operationHelp";
-import { mountPerformancePanel } from "./performancePanel";
+import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
 import { mountVectorCityEditor, type VectorEditorSession } from "./vector/VectorEditorPage";
 import { buildWayControls } from "./wayControls";
 
@@ -169,6 +171,8 @@ export interface CityEditorOptions {
   /** Complete current water/support/passage contract; retained only in this editor session. */
   fixedApproachProvider?: FixedApproachProvider;
   initialDocument?: EditorDocument;
+  /** Which editor a fresh open (no document, no retained session) shows; the page entry uses "meshless". */
+  startMode?: EditorMode;
 }
 
 interface CityEditorLanguageSession {
@@ -1578,6 +1582,10 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   generation.generateSettings = {
     ...defaultGenerationSettings(),
     buildingPattern: "medieval",
+    // The generation under development is the default, so Generate city shows its state at once: population
+    // facilities on burgage plots (docs/plan/ce-burgage-plot-fabric.md).
+    facilityLayout: "population",
+    plotFabric: "burgage-dense",
     townWallRings: "single"
   };
   // Shown in the Generate panel and encoded in a shareable `city-editor/#…`
@@ -1725,6 +1733,11 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   let wardLandmarksGroup: SVGGElement | null = null;
 
   const canvas = div("ce-canvas");
+  canvas.append(
+    createModeSwitch(scope, "mesh", () => {
+      openVectorDocument();
+    })
+  );
   const map = div("ce-map");
   const wardBrushPreview = div("ce-ward-brush-preview");
   wardBrushPreview.hidden = true;
@@ -1883,6 +1896,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   for (const [id, labelKey, icon] of TOOLS) {
     const button = makeIconButton(icon, editorText(labelKey), () => {
       interaction.tool = id;
+      if (id === "object") objectUi.sync();
       if (id !== "way") cancelWay(interaction);
       cancelLedger(interaction);
       if (id === "building") {
@@ -1943,7 +1957,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   bindPanelEvents(panelEventContext(), "shipSizeInput:input");
   shipSizeInput.type = "number";
   shipSizeInput.min = "6";
-  shipSizeInput.max = "80";
+  shipSizeInput.max = String(Math.max(...Object.values(SHIP_SPECS).map(spec => spec.maxSizeMeters)));
   shipSizeInput.step = "1";
   shipSizeInput.value = String(interaction.shipSizeMeters);
   shipSizeInput.title = editorText("cityEditor.messages.shipLengthInMetres");
@@ -1963,9 +1977,15 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     label(editorText("cityEditor.messages.angle"), shipAngle)
   );
   toolbar.content.appendChild(shipControls);
-  const objectControls = buildObjectControls(scope, interaction, () => {
-    if (interaction.tool === "object") updateShipPreview();
-  });
+  const objectUi = buildObjectControls(
+    scope,
+    interaction,
+    () => {
+      if (interaction.tool === "object") updateShipPreview();
+    },
+    () => documents.documentState.historicalPeriod ?? "ageOfExploration"
+  );
+  const objectControls = objectUi.controls;
   toolbar.content.appendChild(objectControls);
   const buildingUi = buildBuildingControls(scope, interaction, () => updateBuildingPreview());
   toolbar.content.appendChild(buildingUi.controls);
@@ -3385,7 +3405,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     host: canvas,
     map,
     scope,
-    getDocument: () => documents.documentState,
+    getCity: () => meshPerformanceCity(documents.documentState),
     get3d: () => city3d.getPerformance(),
     getSettings: () => ({
       forestView: readForestViewPreferences(),
@@ -3440,8 +3460,17 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     }
     const incoming = initialDocument ? null : readIncomingCity();
     if (initialDocument) applyImportedMap({ document: clone(initialDocument), source: "city-editor" });
-    else if (incoming) applyShare(incoming.share, incoming.origin);
-    else refresh();
+    // An FMG city opens in the meshless editor, which generates it there (P9k-1, the user's decision 2026-11-30):
+    // the mesh city is not generated first.
+    // A shared link keeps the editor it was made in.
+    const fmgSite =
+      incoming?.origin === "world" && !!incoming.share.descriptor && !incoming.share.input && !incoming.share.stage;
+    if (incoming) applyShare(incoming.share, incoming.origin, !fmgSite);
+    else if (!initialDocument) refresh();
+    if (fmgSite) {
+      refresh();
+      openVectorDocument(undefined, true);
+    } else if (!initialDocument && options.startMode === "meshless") openVectorDocument();
   } catch (error) {
     refresh();
     showNotice(error instanceof Error ? error.message : editorText("cityEditor.messages.couldNotLoadFMGRegionData"));
@@ -3469,17 +3498,24 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     };
   }
 
-  function openVectorDocument(document?: VectorCityDocument): void {
+  /** `handoff`: an FMG city just handed over, generated at once with its opening settings (P9k-1). */
+  function openVectorDocument(document?: VectorCityDocument, handoff = false): void {
     if (!scope.active || generation.generationJob) return;
     meshModeSessions.set(root, captureSession());
-    const session: VectorEditorSession = document
-      ? { history: new VectorDocumentHistory(document) }
-      : (vectorModeSessions.get(root) ?? { history: new VectorDocumentHistory(createVectorDocument()) });
+    const session: VectorEditorSession =
+      document || handoff
+        ? { history: new VectorDocumentHistory(document ?? createVectorDocument()) }
+        : (vectorModeSessions.get(root) ?? { history: new VectorDocumentHistory(createVectorDocument()) });
     session.generationInput = structuredClone({
       seed: generation.generateSeed,
       settings: generation.generateSettings,
       frame: documents.documentState.frame
     });
+    const descriptor = generation.generateSettings.descriptor;
+    if (handoff && descriptor) {
+      Object.assign(session.generationInput.settings, vectorHandoffSettings(descriptor));
+      session.generateOnOpen = true;
+    }
     session.sourceDescriptor ??= generation.generateSettings.descriptor;
     session.sourceDocument = clone(documents.documentState);
     mountVectorMode(root, options, session);
@@ -3857,8 +3893,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     getDocumentIOController().applyStandaloneSite();
   }
 
-  function applyShare(share: CityEditorShare, origin: IncomingOrigin): void {
-    getDocumentIOController().applyShare(share, origin);
+  function applyShare(share: CityEditorShare, origin: IncomingOrigin, generate = true): void {
+    getDocumentIOController().applyShare(share, origin, generate);
   }
 
   /** Roll a new random town, then re-show it at whatever stage is on screen. */

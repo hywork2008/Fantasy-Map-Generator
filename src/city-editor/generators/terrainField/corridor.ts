@@ -4,7 +4,7 @@ import type { CityDocument, EdgeFeatureGroup, Point } from "../../types/document
 import type { TerrainField, TerrainRiverCorridor } from "../../types/terrain";
 import { polygonArea } from "../geom";
 import { triangularInfillParts } from "../lotGeometry";
-import { PlotIndex, plotArea, corridor as segmentCorridor, subtractConvex } from "../parcelGeometry";
+import { plotArea, corridor as segmentCorridor, subtractConvex } from "../parcelGeometry";
 import { riverRibbonRing } from "../riverRibbonRing";
 import { terrainFieldForDocument } from "./build";
 import { sampleField } from "./sample";
@@ -141,32 +141,54 @@ export interface CorridorStation {
   at: Point;
 }
 
-const stationIndexes = new WeakMap<TerrainRiverCorridor, PlotIndex<number>>();
-function segmentIndex(corridor: TerrainRiverCorridor): PlotIndex<number> {
-  const hit = stationIndexes.get(corridor);
-  if (hit) return hit;
-  const index = new PlotIndex<number>(64);
-  const reach = Math.max(...corridor.widthsMeters) / 2 + bankReach(corridor) + 1;
-  for (let i = 1; i < corridor.centerline.length; i++) {
-    const a = corridor.centerline[i - 1],
-      b = corridor.centerline[i];
-    index.add(i, [
-      Math.min(a[0], b[0]) - reach,
-      Math.min(a[1], b[1]) - reach,
-      Math.max(a[0], b[0]) + reach,
-      Math.max(a[1], b[1]) + reach
-    ]);
+const CANDIDATE_CELL_METERS = 32;
+const candidateCells = new WeakMap<TerrainRiverCorridor, { reach: number; cells: Map<string, number[]> }>();
+/**
+ * Segments that may be nearest to some point of a grid cell: those within the nearest one's distance from the cell's
+ * centre plus the cell's diagonal. Computed per cell on first use, so a wide bank (a deep valley's sides run hundreds
+ * of metres) costs a short scan per query, not one over every segment.
+ */
+function cellCandidates(corridor: TerrainRiverCorridor, point: Point): { reach: number; segments: number[] } {
+  let entry = candidateCells.get(corridor);
+  if (!entry) {
+    entry = { reach: Math.max(...corridor.widthsMeters) / 2 + bankReach(corridor) + 1, cells: new Map() };
+    candidateCells.set(corridor, entry);
   }
-  stationIndexes.set(corridor, index);
-  return index;
+  const cx = Math.floor(point[0] / CANDIDATE_CELL_METERS),
+    cy = Math.floor(point[1] / CANDIDATE_CELL_METERS),
+    key = `${cx}:${cy}`;
+  let segments = entry.cells.get(key);
+  if (!segments) {
+    const line = corridor.centerline,
+      centre: Point = [(cx + 0.5) * CANDIDATE_CELL_METERS, (cy + 0.5) * CANDIDATE_CELL_METERS],
+      diagonal = CANDIDATE_CELL_METERS * Math.SQRT2,
+      distances: number[] = [];
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i],
+        dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        lengthSq = dx * dx + dy * dy,
+        t = lengthSq ? Math.max(0, Math.min(1, ((centre[0] - a[0]) * dx + (centre[1] - a[1]) * dy) / lengthSq)) : 0;
+      distances.push(Math.hypot(centre[0] - a[0] - dx * t, centre[1] - a[1] - dy * t));
+    }
+    const nearest = Math.min(...distances);
+    segments =
+      nearest - diagonal > entry.reach ? [] : distances.flatMap((d, k) => (d <= nearest + diagonal ? [k + 1] : []));
+    entry.cells.set(key, segments);
+  }
+  return { reach: entry.reach, segments };
 }
 
-/** Nearest centre-line station. Bed and width are interpolated along the segment and do not depend on the lateral offset. */
-export function corridorStation(corridor: TerrainRiverCorridor, point: Point): CorridorStation | null {
+/** Nearest centre-line station within `limit` metres (by default the corridor's whole reach), else null. Bed and width
+ * are interpolated along the segment and do not depend on the lateral offset. */
+export function corridorStation(corridor: TerrainRiverCorridor, point: Point, limit?: number): CorridorStation | null {
   const line = corridor.centerline;
   if (line.length < 2) return null;
+  const { reach, segments } = cellCandidates(corridor, point),
+    most = Math.min(reach, limit ?? reach);
   let best: CorridorStation | null = null;
-  for (const i of segmentIndex(corridor).query([point[0], point[1], point[0], point[1]])) {
+  for (const i of segments) {
     const a = line[i - 1];
     const b = line[i];
     const dx = b[0] - a[0];
@@ -184,8 +206,11 @@ export function corridorStation(corridor: TerrainRiverCorridor, point: Point): C
       : corridor.depthMeters;
     best = { distance, bed, depth, width, normal: [-dy / length, dx / length], at };
   }
-  return best;
+  return best && best.distance <= most ? best : null;
 }
+
+/** A levee's level crest beside the water (natural relief). */
+const LEVEE_CREST_METERS = 2;
 
 /** Ground height inside the corridor, or null outside its banks. Slope banks blend; a quay is vertical. */
 export function corridorGround(corridor: TerrainRiverCorridor, natural: number, point: Point): number | null {
@@ -195,15 +220,21 @@ export function corridorGround(corridor: TerrainRiverCorridor, natural: number, 
   const reach = corridor.bank.kind === "slope" ? corridor.bank.runMeters : 0;
   if (station.distance > half + reach) return null;
   if (station.distance <= half || reach <= 0) return station.bed;
-  const blend = (station.distance - half) / reach;
-  return station.bed + blend * (natural - station.bed);
+  const lip = corridor.bank.kind === "slope" ? corridor.bank.lipMeters : undefined,
+    edge = station.bed + (lip ?? 0),
+    out = station.distance - half;
+  // Where the land beside lies lower than the bank's edge (a river along a slope rather than down it), the bank is a
+  // levee: level for LEVEE_CREST_METERS, then down to the land at 1:2, so the water stays within its banks.
+  if (lip !== undefined && natural < edge)
+    return out <= LEVEE_CREST_METERS ? edge : Math.max(natural, edge - (out - LEVEE_CREST_METERS) / 2);
+  return edge + (out / reach) * (natural - edge);
 }
 
 /** Absolute water surface where the point is inside the water width. Constant across that width. */
 export function corridorWaterAt(corridors: readonly TerrainRiverCorridor[], point: Point): number | null {
   let level: number | null = null;
   for (const corridor of corridors) {
-    const station = corridorStation(corridor, point);
+    const station = corridorStation(corridor, point, Math.max(...corridor.widthsMeters) / 2 + 0.05);
     if (!station || station.distance > station.width / 2 + 0.05) continue;
     const surface = station.bed + station.depth;
     level = level === null ? surface : Math.min(level, surface);

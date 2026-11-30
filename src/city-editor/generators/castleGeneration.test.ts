@@ -154,7 +154,9 @@ describe("Castle generation", () => {
       }
     };
     expect(terrainHeight(terrain, [0, 0])).toBe(15);
-    expect(terrainHeight(terrain, [-50, -50])).toBe(0);
+    // Row 0 is the north edge, as the FMG exporter writes it.
+    expect(terrainHeight(terrain, [-50, 50])).toBe(0);
+    expect(terrainHeight(terrain, [-50, -50])).toBe(20);
     expect(terrainHeight(undefined, [0, 0])).toBeNull();
   });
 });

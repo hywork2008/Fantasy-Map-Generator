@@ -1,17 +1,167 @@
 import type { Point } from "../../types/primitives";
-import type { TerrainFeature } from "../../types/terrain";
+import type { TerrainFeature, TerrainRiverCorridor } from "../../types/terrain";
 import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorPolygon } from "../../types/vector/generation";
 import { landingPlatforms, steppedFlights } from "../freeform/wayTerrain";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../geom";
 import { gradeRoads } from "../roadGrading";
 import { fieldFromParts } from "../terrainField/conform";
-import { corridorWaterAt } from "../terrainField/corridor";
+import { corridorStation, corridorWaterAt } from "../terrainField/corridor";
 import { sampleField } from "../terrainField/sample";
 import { evaluateTerrainFeatures, resolveTerrainFeatures } from "../terrainModel";
+import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, type StandingWater, vectorCoast } from "./coast";
 import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
 import { bridgeGeometry } from "./geometry/network";
 import { sampledWidth, samplePath } from "./geometry/sampling";
 import { vectorWaterSurfaces } from "./geometry/water";
+import { reliefHeightFunction } from "./relief";
+
+/** Rise from the street into a house: one step (§5.1). */
+export const ENTRANCE_STEP_METERS = 0.15;
+/** How deep a building's uphill side may sink into the slope (§5.1). */
+/** Ground standing before a house's front over its floor, where its street is cut into the slope (§5.2.2). */
+export const FRONT_CUT_MAX_METERS = 1;
+export const EMBED_MAX_METERS = 1.8;
+/** A downhill plinth taller than this holds an undercroft storey (§5.1). */
+export const PLINTH_MAX_METERS = 1.2;
+/** Most a house may stand above its lowest ground, undercroft included (§5.1). */
+export const EXPOSURE_MAX_METERS = 3.5;
+/** A castle, church or religious house may stand this high on its downhill side (§5.1). */
+export const LANDMARK_EXPOSURE_MAX_METERS = 7;
+/** Ground steeper than this under a footprint is not built on (§5.1). */
+export const UNBUILDABLE_GROUND_SLOPE = 0.35;
+
+/** How far the bank's edge stands above the water on natural relief. */
+export const RIVER_BANK_FREEBOARD_METERS = 0.3;
+/** A town's sea and lakes on natural relief, with its harbour's quays as shore. */
+function standingWater(doc: VectorCityDocument, naturalAt: (p: Point) => number) {
+  const bodies: StandingWater[] = (doc.site?.water ?? [])
+    .filter(w => !w.riverPathId)
+    .map(w => ({
+      // The sea and a lake lie where their lowest shore within the map meets them: the land is not cut down to a
+      // fixed sea level, which would leave a steep shore through the town (P8i-2).
+      level: shoreLevel(doc, w.polygons, naturalAt) - SHORE_FREEBOARD_METERS,
+      polygons: w.polygons
+    }));
+  if (!bodies.length) return undefined;
+  const harbor = doc.environment?.harbor,
+    on = harbor
+      ? bodies.findIndex(b =>
+          harbor.navigation.depths.some(d =>
+            b.polygons.some(g => d.polygon.outer.some(v => pointInPolygon(v, g.outer)))
+          )
+        )
+      : -1,
+    pads = on >= 0 ? harborPads(doc) : [];
+  return {
+    // Quays and yards are ground; a pier is a deck on piles over the water.
+    coast: vectorCoast(
+      bodies,
+      pads.filter(p => p.ground).map(p => p.polygon)
+    ),
+    // The harbour's quays stand at its shore's level.
+    quays: pads.map(p => ({ ...p, level: bodies[on].level + SHORE_FREEBOARD_METERS }))
+  };
+}
+interface HarborPad {
+  polygon: VectorPolygon;
+  /** A quay or yard is level ground; a pier is a deck over the water. */
+  ground: boolean;
+}
+/** A harbour's quays, yards and piers, level at the water's edge (§5.6). */
+const harborPads = (doc: VectorCityDocument): HarborPad[] => {
+  const harbor = doc.environment?.harbor;
+  return harbor
+    ? [
+        ...harbor.spaces.map(s => ({ polygon: s.polygon, ground: true })),
+        ...harbor.piers.map(p => ({ polygon: p.polygon, ground: false }))
+      ]
+    : [];
+};
+/** A quay touching another (a yard behind it) is one level ground with it: pads within this of each other. */
+const QUAY_TOUCH_METERS = 1;
+/** Touching quays share a level while the river beside them falls no more than this. */
+const QUAY_GROUP_FALL_METERS = 1;
+/**
+ * A river harbour's quays on natural relief (§5.6): level, a shore's height over the highest of the river's water beside
+ * them. Quays that touch share one level, so a quay and the yard behind it are one floor, unless the river falls
+ * steeply past them.
+ */
+function riverQuays(pads: readonly HarborPad[], rivers: readonly TerrainRiverCorridor[]) {
+  const polygons = pads.map(p => p.polygon);
+  const levelNear = (p: Point) => {
+    let best: { distance: number; level: number } | undefined;
+    for (const corridor of rivers) {
+      const station = corridorStation(corridor, p);
+      if (station && (!best || station.distance < best.distance))
+        best = { distance: station.distance, level: station.bed + station.depth };
+    }
+    return best?.level;
+  };
+  // Each pad's water, lowest and highest along its outline.
+  const waters = polygons.map(g => {
+    const near = g.outer.map(levelNear).filter((l): l is number => l !== undefined);
+    return near.length ? { low: Math.min(...near), high: Math.max(...near) } : undefined;
+  });
+  const group = polygons.map((_, i) => i),
+    span = polygons.map((_, i) => waters[i]),
+    root = (i: number): number => {
+      while (group[i] !== i) i = group[i];
+      return i;
+    };
+  const near = (a: VectorPolygon, b: VectorPolygon) =>
+    a.outer.some(
+      p =>
+        pointInPolygon(p, b.outer) ||
+        b.outer.some((q, j) => segmentDistance(p, q, b.outer[(j + 1) % b.outer.length]) <= QUAY_TOUCH_METERS)
+    );
+  const touch = (a: VectorPolygon, b: VectorPolygon) => near(a, b) || near(b, a);
+  // Touching pads join while the water beside them all falls no more than QUAY_GROUP_FALL_METERS: on a steeper river
+  // each keeps its own level.
+  for (let i = 0; i < polygons.length; i++)
+    for (let j = i + 1; j < polygons.length; j++) {
+      const a = root(i),
+        b = root(j),
+        x = span[a],
+        y = span[b];
+      if (a === b || !x || !y || !touch(polygons[i], polygons[j])) continue;
+      const low = Math.min(x.low, y.low),
+        high = Math.max(x.high, y.high);
+      if (high - low > QUAY_GROUP_FALL_METERS) continue;
+      group[b] = a;
+      span[a] = { low, high };
+    }
+  return pads.flatMap((pad, i) => {
+    const water = span[root(i)];
+    return water && waters[i] ? [{ ...pad, level: water.high + SHORE_FREEBOARD_METERS }] : [];
+  });
+}
+const segmentDistance = (p: Point, a: Point, b: Point) => {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    lengthSq = dx * dx + dy * dy,
+    t = lengthSq ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq)) : 0;
+  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+};
+/** The lowest natural ground on a water's shore within the map, sampled every 8 m. */
+function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalAt: (p: Point) => number) {
+  const half = doc.frame.extentMeters / 2,
+    c = doc.site?.center ?? [0, 0],
+    inside = (p: Point) => Math.abs(p[0] - c[0]) <= half && Math.abs(p[1] - c[1]) <= half;
+  let low = Infinity;
+  for (const g of polygons)
+    for (const ring of [g.outer, ...g.holes])
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i],
+          b = ring[(i + 1) % ring.length],
+          n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8));
+        for (let k = 0; k < n; k++) {
+          const p: Point = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+          if (inside(p)) low = Math.min(low, naturalAt(p));
+        }
+      }
+  return Number.isFinite(low) ? low : SEA_LEVEL_METERS + SHORE_FREEBOARD_METERS;
+}
 
 const cache = new WeakMap<VectorCityDocument, ReturnType<typeof buildTerrain>>();
 export function vectorTerrain(doc: VectorCityDocument) {
@@ -22,8 +172,17 @@ export function vectorTerrain(doc: VectorCityDocument) {
   }
   return terrain;
 }
+/**
+ * The finished ground (natural relief and rivers' valleys) of a document still being built, not cached: its rivers and
+ * relief may change before `vectorTerrain` is asked.
+ */
+export function vectorGroundNow(doc: VectorCityDocument): (p: Point) => number {
+  return buildTerrain(doc).heightAt;
+}
 function buildTerrain(doc: VectorCityDocument) {
-  const source = doc.environment?.terrain;
+  const relief = doc.environment?.relief;
+  // The natural relief is the ground of a generated city; Freeform's ledger the ground of a hand-graded one.
+  const source = relief ? undefined : doc.environment?.terrain;
   const field = source
     ? fieldFromParts(
         source.frame.extentMeters,
@@ -53,44 +212,81 @@ function buildTerrain(doc: VectorCityDocument) {
           } else field.elevationsMeters[index] += (stroke.kind === "lower" ? -1 : 1) * stroke.meters * weight;
         }
     }
-  const baseAt = (p: Point) => (field ? sampleField(field, p) : 0);
-  const rivers = source
-    ? Object.values(doc.paths)
-        .filter(p => p.role === "river")
-        .map(path => {
-          const saved = source.rivers.find(r => `freeform:river:${r.id}` === path.id || r.sourceId === path.id),
-            samples = samplePath(path),
-            widths = sampledWidth(path, samples);
-          let prior = Infinity;
-          const bed = samples.map(sample => {
-            let level = baseAt(sample.point) - 2;
-            if (saved) {
-              const hit = nearestOnPolyline(sample.point, saved.centerline);
-              level =
-                saved.bedMeters[hit.segIndex] +
-                (saved.bedMeters[hit.segIndex + 1] - saved.bedMeters[hit.segIndex]) * hit.t;
+  const reliefAt = relief ? reliefHeightFunction(relief) : undefined;
+  const reliefBase = (p: Point) => (reliefAt ? reliefAt(p) : field ? sampleField(field, p) : 0);
+  // The sea and lakes lie level on natural relief, the land coming down to them (P8i-2).
+  const standing = reliefAt && !source ? standingWater(doc, reliefAt) : undefined,
+    coast = standing?.coast;
+  const baseAt = coast ? (p: Point) => coast.shape(p, reliefBase(p)) : reliefBase;
+  const rivers =
+    source || relief
+      ? Object.values(doc.paths)
+          .filter(p => p.role === "river")
+          .map(path => {
+            const saved = source?.rivers.find(r => `freeform:river:${r.id}` === path.id || r.sourceId === path.id),
+              samples = samplePath(path),
+              widths = sampledWidth(path, samples);
+            const natural = samples.map(sample => {
+              if (saved) {
+                const hit = nearestOnPolyline(sample.point, saved.centerline);
+                return (
+                  saved.bedMeters[hit.segIndex] +
+                  (saved.bedMeters[hit.segIndex + 1] - saved.bedMeters[hit.segIndex]) * hit.t
+                );
+              }
+              return baseAt(sample.point) - 2;
+            });
+            const descend = (levels: number[]) => {
+              let prior = Infinity;
+              return levels.map(level => (prior = Math.min(prior, level)));
+            };
+            // A generated relief's river runs whichever way cuts the less ground: down the land, not up it.
+            let bed = descend(natural);
+            if (relief && !saved) {
+              const reverse = descend(natural.slice().reverse()).reverse(),
+                cut = (levels: number[]) => levels.reduce((n, level, i) => n + natural[i] - level, 0);
+              if (cut(reverse) < cut(bed)) bed = reverse;
             }
-            prior = Math.min(prior, level);
-            return prior;
-          });
-          if (pathIsClosed(path)) {
-            const level = Math.min(...bed);
-            bed.fill(level);
-          }
-          return {
-            kind: "riverCorridor" as const,
-            id: `terrain:${path.id}`,
-            sourceId: path.id,
-            centerline: samples.map(s => s.point),
-            widthsMeters: widths.map(w => w.left + w.right),
-            bedMeters: bed,
-            depthMeters: saved?.depthMeters ?? 1,
-            bank: saved?.bank ?? { kind: "slope" as const, runMeters: 3 }
-          };
-        })
-    : [];
+            // Where the bed is cut deep, the valley sides lie back at 1:6, a broad valley rather than a gorge, however
+            // deep: a river through a high dome opens a wide valley across the town, not a canyon (P8f).
+            const deepest = Math.max(0, ...bed.map((level, i) => natural[i] - level));
+            if (pathIsClosed(path)) {
+              const level = Math.min(...bed);
+              bed.fill(level);
+            }
+            return {
+              kind: "riverCorridor" as const,
+              id: `terrain:${path.id}`,
+              sourceId: path.id,
+              centerline: samples.map(s => s.point),
+              widthsMeters: widths.map(w => w.left + w.right),
+              bedMeters: bed,
+              depthMeters: saved?.depthMeters ?? 1,
+              bank: saved?.bank ?? {
+                kind: "slope" as const,
+                runMeters: relief ? Math.min(doc.frame.extentMeters / 2, Math.max(3, deepest * 6)) : 3,
+                // On natural relief the bank starts a little above the water at its edge (P8i-1).
+                ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
+              }
+            };
+          })
+      : [];
+  // A river harbour's quays are level ground beside the water, as the sea's are on its shore (§5.6, P8i-3).
+  const quays = standing?.quays ?? (relief && !source && rivers.length ? riverQuays(harborPads(doc), rivers) : []);
   const features: TerrainFeature[] = [
     ...rivers,
+    ...(standing
+      ? []
+      : quays
+          .filter(q => q.ground)
+          .map((q, i) => ({
+            kind: "platform" as const,
+            id: `terrain:quay:${i}`,
+            role: "pad" as const,
+            summit: { kind: "polygon" as const, points: q.polygon.outer },
+            levelMeters: q.level,
+            edge: { kind: "wall" as const }
+          }))),
     ...landingPlatforms(source?.ways ?? [], baseAt),
     ...(source?.plots ?? []).map(p => ({
       kind: "platform" as const,
@@ -117,7 +313,7 @@ function buildTerrain(doc: VectorCityDocument) {
           maxGrade: 0.1
         }))
     : [];
-  const waterAt = (p: Point) => corridorWaterAt(rivers, p);
+  const waterAt = (p: Point) => corridorWaterAt(rivers, p) ?? coast?.waterAt(p) ?? null;
   const bridgeProfiles = Object.values(doc.connections.bridges).map(b => {
     const geometry = bridgeGeometry(doc, b, vectorWaterSurfaces(doc)),
       center = evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor),
@@ -164,7 +360,9 @@ function buildTerrain(doc: VectorCityDocument) {
     }
     return base;
   };
-  const heightAt = (p: Point) => (waterAt(p) !== null ? naturalAt(p) : approachAt(p, grading.apply(p, naturalAt(p))));
+  // The natural relief is not graded for roads: roads keep their own profile and sink into it (§5.2).
+  const heightAt = (p: Point) =>
+    waterAt(p) !== null ? naturalAt(p) : approachAt(p, relief ? naturalAt(p) : grading.apply(p, naturalAt(p)));
   const surfaceAt = (p: Point) => {
     for (const f of flights) {
       const hit = nearestOnPolyline(p, f.centerline);
@@ -184,6 +382,7 @@ function buildTerrain(doc: VectorCityDocument) {
     return deckAt(p) ?? heightAt(p);
   };
   const foundationAt = (id: string, ring: Point[]) => {
+    if (relief) return floorAt(ring).floor;
     const plot = source?.plots.find(p => p.ownerId === id.replace(/^freeform:placement:/, ""));
     if (plot) return plot.levelMeters;
     let height = heightAt(polygonCentroid(ring));
@@ -195,14 +394,86 @@ function buildTerrain(doc: VectorCityDocument) {
     }
     return Number.isFinite(height) ? height : 0;
   };
+  /** Lowest and highest ground under a footprint: its outline and a coarse lattice inside it. */
+  const groundRange = (ring: readonly Point[]) => {
+    let low = Infinity,
+      high = -Infinity;
+    const take = (p: Point) => {
+      const h = heightAt(p);
+      if (!Number.isFinite(h)) return;
+      low = Math.min(low, h);
+      high = Math.max(high, h);
+    };
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i],
+        b = ring[(i + 1) % ring.length];
+      for (let j = 0; j < 4; j++) take([a[0] + ((b[0] - a[0]) * j) / 4, a[1] + ((b[1] - a[1]) * j) / 4]);
+    }
+    const xs = ring.map(p => p[0]),
+      ys = ring.map(p => p[1]),
+      step = Math.max(2, Math.sqrt(((Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys))) / 36));
+    for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step)
+      for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
+        if (pointInPolygon([x, y], ring as Point[])) take([x, y]);
+    return Number.isFinite(low) ? { low, high } : { low: 0, high: 0 };
+  };
+  /**
+   * A building's level floor and the lowest ground beneath it (docs/plan/ce-meshless-natural-relief.md §5.1): the
+   * floor is a step above the street at its entrance; the downhill side stands on a plinth to the ground, the uphill
+   * side is sunk into it, never deeper than {@link EMBED_MAX_METERS}. Without a street the floor clears the ground.
+   */
+  const floorAt = (ring: readonly Point[], street?: Point, streetLevel?: number) => {
+    const { low, high } = groundRange(ring);
+    // The street's own surface where its profile is known (a road sunk into or built out from the slope).
+    const level = streetLevel ?? (street ? surfaceAt(street) : undefined);
+    let floor = level !== undefined ? level + ENTRANCE_STEP_METERS : high + ENTRANCE_STEP_METERS;
+    // A street cut into the slope leaves up to a metre of ground before the house's front wall, which holds it
+    // (§5.2.2). A street further below is out of reach: the house stands on its own ground.
+    floor =
+      floor >= low - FRONT_CUT_MAX_METERS
+        ? Math.max(floor, high - EMBED_MAX_METERS)
+        : Math.max(low + ENTRANCE_STEP_METERS, high - EMBED_MAX_METERS);
+    return { floor, low, high };
+  };
+  /**
+   * Whether a building may stand here (§5.1): its downhill side no more than `exposureMax` above its lowest ground,
+   * undercroft included, and the ground under it no steeper than 35%. Level ground always fits.
+   */
+  const buildable = (ring: readonly Point[], street?: Point, exposureMax = EXPOSURE_MAX_METERS) => {
+    if (!relief) return true;
+    const { floor, low, high } = floorAt(ring, street);
+    if (floor - low > exposureMax) return false;
+    const xs = ring.map(p => p[0]),
+      ys = ring.map(p => p[1]),
+      span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    return span <= 0 || (high - low) / span <= UNBUILDABLE_GROUND_SLOPE;
+  };
   return {
+    buildable,
+    floorAt,
+    groundRange,
     heightAt,
     surfaceAt,
     waterAt,
     foundationAt,
     bridgeElevation: (id: string) =>
       bridgeProfiles.find(b => b.id === id)?.top !== undefined ? bridgeProfiles.find(b => b.id === id)!.top - 0.3 : 0,
-    hasRelief: !!source,
+    /** Each bridge's two heads at its deck's level: the street junctions there keep it (natural relief §5.2.5). */
+    bridgeHeads: bridgeProfiles.flatMap(b => [
+      { point: b.from, level: b.top - 0.06, widthMeters: b.width * 2 },
+      { point: b.to, level: b.top - 0.06, widthMeters: b.width * 2 }
+    ]),
+    /** The level of the harbour quay, yard or pier at a point on natural relief, else null (§5.6). */
+    quayLevelAt: (p: Point) =>
+      quays.find(
+        q =>
+          pointInPolygon(p, q.polygon.outer) ||
+          q.polygon.outer.some((a, i) => segmentDistance(p, a, q.polygon.outer[(i + 1) % q.polygon.outer.length]) < 0.3)
+      )?.level ?? null,
+    /** The harbour's quays and yards (ground) and piers (decks), each at its level, on natural relief. */
+    quays,
+    hasRelief: !!source || !!relief,
+    relief,
     field,
     containsPad: (p: Point) => source?.plots.some(plot => pointInPolygon(p, plot.outline)) ?? false
   };

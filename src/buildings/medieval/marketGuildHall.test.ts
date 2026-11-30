@@ -39,7 +39,7 @@ it("uses version 2 ports and distinguishes physical tread width, clear width and
   for (const key of ["risers", "flightTreads", "flightRun", "treadDepth", "treadWidth", "clearWidth"] as const)
     expect(profile.stair[key]).toBeCloseTo(spec.stairs[key]);
   expect(models.map(model => model.id.split(".").at(-1))).toEqual(ENCLOSED_GUILD_TRADES.map(trade => trade.id));
-  expect(models.every(model => model.cePlacementStatus === "preview-only")).toBe(true);
+  expect(models.every(model => model.cePlacementStatus === undefined)).toBe(true);
 });
 
 it.each(models.flatMap(model => model.variants!.map(variant => ({ model, variant }))))(
@@ -114,7 +114,7 @@ it("excludes all pier pads from the conservative floor and provides exactly 36 s
 });
 
 it("preserves legacy geometry and materials when shared builders use their default High detail", () => {
-  const baseline = JSON.parse(readFileSync("docs/analytics/ce-market-guild-legacy-baseline-20261104.json", "utf8"));
+  const baseline = JSON.parse(readFileSync("docs/analytics/ce-market-guild-legacy-baseline-20261121.json", "utf8"));
   for (const variant of [...civic, ...cloth, ...guilds].flatMap(model => model.variants!)) {
     const output = variant.create(),
       hash = createHash("sha256");

@@ -4,6 +4,9 @@ import { pointInPolygon, polygonArea } from "../../geom";
 import { simpleContour } from "../geometry/surfaces";
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+import { vectorWallSettings } from "../generation/wallShape";
+
 const keys = (v: unknown, names: string, optional = "") =>
   object(v) &&
   names.split(",").every(k => Object.hasOwn(v, k)) &&
@@ -33,7 +36,7 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
     g = doc.generation;
   if (s) {
     if (
-      !keys(s, "kind,id,revision,transform,center,domain,water,fixedPaths,crossings", "descriptor") ||
+      !keys(s, "kind,id,revision,transform,center,domain,water,fixedPaths,crossings", "descriptor,edge") ||
       !["fmg", "synthetic"].includes(s.kind) ||
       !id(s.id) ||
       !Number.isSafeInteger(s.revision) ||
@@ -48,6 +51,11 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       !s.domain.length ||
       s.domain.length > 100 ||
       !s.domain.every(p => keys(p, "outer,holes") && polygon(p)) ||
+      (s.edge !== undefined &&
+        (!Array.isArray(s.edge) ||
+          !s.edge.length ||
+          s.edge.length > 100 ||
+          !s.edge.every(p => keys(p, "outer,holes") && polygon(p)))) ||
       !Array.isArray(s.water) ||
       s.water.length > 500 ||
       !s.water.every(
@@ -103,7 +111,11 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
             a => keys(a, "pathId,segmentId,t") && id(a.pathId) && id(a.segmentId) && finite(a.t) && a.t >= 0 && a.t <= 1
           )
       ) ||
-      !keys(g.settings, "seed,roadWidthMeters,clearanceMeters,branches,wall") ||
+      !keys(
+        g.settings,
+        "seed,roadWidthMeters,clearanceMeters,branches,wall",
+        "wallSides,wallMaterial,innerWall,wallShare,townMoat,layout,castle,port,wallCoast,settlement"
+      ) ||
       typeof g.settings.seed !== "string" ||
       g.settings.seed.length > 256 ||
       !finite(g.settings.roadWidthMeters) ||
@@ -113,7 +125,7 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       !Number.isInteger(g.settings.branches) ||
       g.settings.branches < 0 ||
       g.settings.branches > 24 ||
-      !["none", "rectangle", "ellipse"].includes(g.settings.wall) ||
+      !vectorWallSettings(g.settings) ||
       !object(g.pathRevisions) ||
       Object.entries(g.pathRevisions).some(([key, value]) => !id(key) || !Number.isSafeInteger(value)) ||
       typeof g.connectionFingerprint !== "string" ||

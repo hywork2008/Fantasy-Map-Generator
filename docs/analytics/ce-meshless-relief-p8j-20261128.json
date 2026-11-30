@@ -1,0 +1,2245 @@
+[
+ {
+  "case": "motte",
+  "seed": "c0-0",
+  "unplacedPopulation": 0,
+  "houses": 284,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 0,
+  "streets": {
+   "steps": 0,
+   "stepMax": 0,
+   "stepAt": [],
+   "faceArea": 0,
+   "faceMax": 0,
+   "faces": {
+    "highway": 0
+   },
+   "crossFall": [
+    4429,
+    0,
+    0,
+    0,
+    0
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 292,
+   "entranceMax": 0,
+   "stairs": 0
+  },
+  "buildings": {
+   "measured": 292,
+   "plinthOver03": 0,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.2,
+   "exposedAt": [],
+   "sinkMax": 0
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "motte-bailey",
+   "detached": false,
+   "riseOverTown": 0,
+   "earthworks": [
+    "motte",
+    "motte-ditch",
+    "bailey-ditch:0"
+   ],
+   "approachMeters": 33
+  },
+  "ms": 10605
+ },
+ {
+  "case": "motte",
+  "seed": "c0-1",
+  "unplacedPopulation": 0,
+  "houses": 396,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 0,
+  "streets": {
+   "steps": 0,
+   "stepMax": 0,
+   "stepAt": [],
+   "faceArea": 0,
+   "faceMax": 0,
+   "faces": {
+    "highway": 0
+   },
+   "crossFall": [
+    4796,
+    0,
+    0,
+    0,
+    0
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 404,
+   "entranceMax": 0,
+   "stairs": 0
+  },
+  "buildings": {
+   "measured": 404,
+   "plinthOver03": 0,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.2,
+   "exposedAt": [],
+   "sinkMax": 0
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "motte-bailey",
+   "detached": false,
+   "riseOverTown": 0,
+   "earthworks": [
+    "motte",
+    "motte-ditch",
+    "bailey-ditch:0"
+   ],
+   "approachMeters": 60
+  },
+  "ms": 13470
+ },
+ {
+  "case": "motte",
+  "seed": "c0-2",
+  "unplacedPopulation": 0,
+  "houses": 262,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 0,
+  "streets": {
+   "steps": 0,
+   "stepMax": 0,
+   "stepAt": [],
+   "faceArea": 0,
+   "faceMax": 0,
+   "faces": {
+    "highway": 0
+   },
+   "crossFall": [
+    4271,
+    0,
+    0,
+    0,
+    0
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 270,
+   "entranceMax": 0,
+   "stairs": 0
+  },
+  "buildings": {
+   "measured": 270,
+   "plinthOver03": 0,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.2,
+   "exposedAt": [],
+   "sinkMax": 0
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "motte-bailey",
+   "detached": false,
+   "riseOverTown": 0,
+   "earthworks": [
+    "motte",
+    "motte-ditch",
+    "bailey-ditch:0"
+   ],
+   "approachMeters": 44
+  },
+  "ms": 11038
+ },
+ {
+  "case": "motte",
+  "seed": "c0-3",
+  "unplacedPopulation": 0,
+  "houses": 266,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 0,
+  "streets": {
+   "steps": 0,
+   "stepMax": 0,
+   "stepAt": [],
+   "faceArea": 0,
+   "faceMax": 0,
+   "faces": {
+    "highway": 0
+   },
+   "crossFall": [
+    5277,
+    0,
+    0,
+    0,
+    0
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 274,
+   "entranceMax": 0,
+   "stairs": 0
+  },
+  "buildings": {
+   "measured": 274,
+   "plinthOver03": 0,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.2,
+   "exposedAt": [],
+   "sinkMax": 0
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "motte-bailey",
+   "detached": false,
+   "riseOverTown": 0,
+   "earthworks": [
+    "motte",
+    "motte-ditch",
+    "bailey-ditch:0"
+   ],
+   "approachMeters": 29
+  },
+  "ms": 11304
+ },
+ {
+  "case": "spur-castle",
+  "seed": "c0-0",
+  "unplacedPopulation": 0,
+  "houses": 837,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 32,
+  "streets": {
+   "steps": 41,
+   "stepMax": 11.36,
+   "stepAt": [
+    [
+     -483,
+     -68
+    ],
+    [
+     -483,
+     -68
+    ],
+    [
+     -380,
+     -62
+    ],
+    [
+     -376,
+     -63
+    ],
+    [
+     -376,
+     -63
+    ],
+    [
+     -378,
+     -62
+    ]
+   ],
+   "faceArea": 3665,
+   "faceMax": 16.7,
+   "faces": {
+    "retaining": 707,
+    "cut": 360,
+    "highway": 2597
+   },
+   "crossFall": [
+    10052,
+    120,
+    32,
+    22,
+    72
+   ],
+   "steepHighwayMeters": 72,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 847,
+   "entranceMax": 0.07,
+   "stairs": 23
+  },
+  "buildings": {
+   "measured": 847,
+   "plinthOver03": 45,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.4,
+   "exposedAt": [],
+   "sinkMax": 0.1
+  },
+  "roadsOverCliffs": {
+   "count": 148,
+   "at": [
+    [
+     "input-road:1",
+     -480,
+     -68
+    ],
+    [
+     "input-road:1",
+     -479,
+     -68
+    ],
+    [
+     "input-road:1",
+     -386,
+     -63
+    ],
+    [
+     "input-road:1",
+     -385,
+     -63
+    ],
+    [
+     "input-road:1",
+     -384,
+     -63
+    ],
+    [
+     "input-road:1",
+     -383,
+     -63
+    ]
+   ]
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 0.4,
+   "earthworks": [],
+   "approachMeters": 86
+  },
+  "ms": 20422
+ },
+ {
+  "case": "spur-castle",
+  "seed": "c0-1",
+  "unplacedPopulation": 0,
+  "houses": 886,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 31.7,
+  "streets": {
+   "steps": 39,
+   "stepMax": 1.18,
+   "stepAt": [
+    [
+     -11,
+     392
+    ],
+    [
+     12,
+     -2
+    ],
+    [
+     13,
+     -1
+    ],
+    [
+     16,
+     -2
+    ],
+    [
+     16,
+     -2
+    ],
+    [
+     20,
+     -3
+    ]
+   ],
+   "faceArea": 7408,
+   "faceMax": 30.3,
+   "faces": {
+    "retaining": 4857,
+    "cut": 1860,
+    "square": 151,
+    "highway": 539
+   },
+   "crossFall": [
+    7676,
+    741,
+    810,
+    282,
+    36
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 293,
+   "entrancesOff": 7,
+   "entrances": 896,
+   "entranceMax": 11.57,
+   "stairs": 61
+  },
+  "buildings": {
+   "measured": 896,
+   "plinthOver03": 228,
+   "undercroft": 61,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 2.9,
+   "exposedAt": [],
+   "sinkMax": 1.7
+  },
+  "roadsOverCliffs": {
+   "count": 6,
+   "at": [
+    [
+     "auto-road:4",
+     43,
+     36
+    ],
+    [
+     "auto-road:4",
+     40,
+     35
+    ],
+    [
+     "auto-road:4",
+     38,
+     35
+    ],
+    [
+     "auto-road:4",
+     33,
+     72
+    ],
+    [
+     "auto-road:4",
+     31,
+     71
+    ],
+    [
+     "auto-road:4",
+     28,
+     71
+    ]
+   ]
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 1,
+   "maxMeters": 0.5,
+   "near": {
+    "road": 1
+   },
+   "at": [
+    [
+     "road",
+     182,
+     0
+    ]
+   ]
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": false,
+   "riseOverTown": -29.4,
+   "earthworks": [],
+   "approachMeters": 25
+  },
+  "ms": 22368
+ },
+ {
+  "case": "spur-castle",
+  "seed": "c0-2",
+  "unplacedPopulation": 0,
+  "houses": 817,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 31.1,
+  "streets": {
+   "steps": 6,
+   "stepMax": 1.09,
+   "stepAt": [
+    [
+     -327,
+     -63
+    ],
+    [
+     -327,
+     -62
+    ],
+    [
+     -328,
+     -63
+    ],
+    [
+     -325,
+     -61
+    ],
+    [
+     -326,
+     -61
+    ],
+    [
+     -325,
+     -60
+    ]
+   ],
+   "faceArea": 319,
+   "faceMax": 1.7,
+   "faces": {
+    "retaining": 15,
+    "cut": 3,
+    "highway": 301
+   },
+   "crossFall": [
+    9426,
+    365,
+    40,
+    21,
+    4
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 827,
+   "entranceMax": 0.24,
+   "stairs": 3
+  },
+  "buildings": {
+   "measured": 827,
+   "plinthOver03": 69,
+   "undercroft": 0,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 0.9,
+   "exposedAt": [],
+   "sinkMax": 0.8
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 30.2,
+   "earthworks": [],
+   "approachMeters": 106
+  },
+  "ms": 22376
+ },
+ {
+  "case": "spur-castle",
+  "seed": "c0-3",
+  "unplacedPopulation": 0,
+  "houses": 752,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 31.9,
+  "streets": {
+   "steps": 73,
+   "stepMax": 20.14,
+   "stepAt": [
+    [
+     -314,
+     72
+    ],
+    [
+     -313,
+     71
+    ],
+    [
+     -294,
+     66
+    ],
+    [
+     -262,
+     62
+    ],
+    [
+     -259,
+     58
+    ],
+    [
+     -259,
+     59
+    ]
+   ],
+   "faceArea": 2530,
+   "faceMax": 22.5,
+   "faces": {
+    "retaining": 10,
+    "cut": 3,
+    "highway": 2518
+   },
+   "crossFall": [
+    9953,
+    198,
+    92,
+    151,
+    119
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 0,
+   "entrancesOff": 0,
+   "entrances": 762,
+   "entranceMax": 0.17,
+   "stairs": 28
+  },
+  "buildings": {
+   "measured": 762,
+   "plinthOver03": 52,
+   "undercroft": 1,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 1.4,
+   "exposedAt": [],
+   "sinkMax": 0.8
+  },
+  "roadsOverCliffs": {
+   "count": 6,
+   "at": [
+    [
+     "input-road:3",
+     -253,
+     -299
+    ],
+    [
+     "input-road:3",
+     -250,
+     -299
+    ],
+    [
+     "input-road:3",
+     -247,
+     -299
+    ],
+    [
+     "input-road:3",
+     -223,
+     -263
+    ],
+    [
+     "input-road:3",
+     -220,
+     -263
+    ],
+    [
+     "input-road:3",
+     -217,
+     -263
+    ]
+   ]
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 30.7,
+   "earthworks": [
+    "neck-ditch:0"
+   ],
+   "approachMeters": 89
+  },
+  "ms": 21319
+ },
+ {
+  "case": "slope-castle",
+  "seed": "c0-0",
+  "unplacedPopulation": 0,
+  "houses": 847,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 117.7,
+  "streets": {
+   "steps": 10,
+   "stepMax": 0.53,
+   "stepAt": [
+    [
+     -70,
+     159
+    ],
+    [
+     -70,
+     158
+    ],
+    [
+     310,
+     196
+    ],
+    [
+     310,
+     195
+    ],
+    [
+     310,
+     195
+    ],
+    [
+     310,
+     195
+    ]
+   ],
+   "faceArea": 2434,
+   "faceMax": 3.3,
+   "faces": {
+    "cut": 538,
+    "retaining": 839,
+    "footway": 3,
+    "square": 352,
+    "highway": 702
+   },
+   "crossFall": [
+    5074,
+    1791,
+    2216,
+    956,
+    27
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 364,
+   "entrancesOff": 21,
+   "entrances": 857,
+   "entranceMax": 3.21,
+   "stairs": 115
+  },
+  "buildings": {
+   "measured": 857,
+   "plinthOver03": 539,
+   "undercroft": 273,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 2.9,
+   "exposedAt": [],
+   "sinkMax": 2.3
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 56.5,
+   "earthworks": [
+    "neck-ditch:0"
+   ],
+   "approachMeters": 69
+  },
+  "ms": 21201
+ },
+ {
+  "case": "slope-castle",
+  "seed": "c0-1",
+  "unplacedPopulation": 0,
+  "houses": 996,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 117.1,
+  "streets": {
+   "steps": 14,
+   "stepMax": 0.59,
+   "stepAt": [
+    [
+     -40,
+     -158
+    ],
+    [
+     -40,
+     -157
+    ],
+    [
+     -12,
+     328
+    ],
+    [
+     -12,
+     328
+    ],
+    [
+     164,
+     -8
+    ],
+    [
+     164,
+     -7
+    ]
+   ],
+   "faceArea": 1816,
+   "faceMax": 2.8,
+   "faces": {
+    "retaining": 599,
+    "cut": 451,
+    "square": 328,
+    "highway": 439
+   },
+   "crossFall": [
+    5154,
+    2019,
+    2248,
+    1092,
+    43
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 388,
+   "entrancesOff": 26,
+   "entrances": 1006,
+   "entranceMax": 1.9,
+   "stairs": 146
+  },
+  "buildings": {
+   "measured": 1006,
+   "plinthOver03": 576,
+   "undercroft": 248,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3,
+   "exposedAt": [],
+   "sinkMax": 1.8
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 59.6,
+   "earthworks": [
+    "neck-ditch:0"
+   ],
+   "approachMeters": 259
+  },
+  "ms": 24334
+ },
+ {
+  "case": "slope-castle",
+  "seed": "c0-2",
+  "unplacedPopulation": 0,
+  "houses": 831,
+  "relief": true,
+  "diagnostics": [],
+  "reliefInTownMeters": 101.5,
+  "streets": {
+   "steps": 4,
+   "stepMax": 0.45,
+   "stepAt": [
+    [
+     -155,
+     -38
+    ],
+    [
+     -335,
+     -96
+    ],
+    [
+     -335,
+     -98
+    ],
+    [
+     -336,
+     -94
+    ]
+   ],
+   "faceArea": 1957,
+   "faceMax": 5.2,
+   "faces": {
+    "cut": 519,
+    "retaining": 594,
+    "square": 391,
+    "highway": 452
+   },
+   "crossFall": [
+    5339,
+    1766,
+    1973,
+    1122,
+    42
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 309,
+   "entrancesOff": 28,
+   "entrances": 841,
+   "entranceMax": 2.68,
+   "stairs": 131
+  },
+  "buildings": {
+   "measured": 841,
+   "plinthOver03": 509,
+   "undercroft": 250,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3,
+   "exposedAt": [],
+   "sinkMax": 2.1
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 0,
+   "maxMeters": 0,
+   "near": {},
+   "at": []
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 50.3,
+   "earthworks": [
+    "neck-ditch:0"
+   ],
+   "approachMeters": 108
+  },
+  "ms": 18294
+ },
+ {
+  "case": "slope-castle",
+  "seed": "c0-3",
+  "unplacedPopulation": 0,
+  "houses": 831,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 102.3,
+  "streets": {
+   "steps": 21,
+   "stepMax": 1.13,
+   "stepAt": [
+    [
+     -170,
+     -201
+    ],
+    [
+     -114,
+     -135
+    ],
+    [
+     -114,
+     -134
+    ],
+    [
+     -94,
+     -110
+    ],
+    [
+     -13,
+     0
+    ],
+    [
+     -13,
+     -1
+    ]
+   ],
+   "faceArea": 2518,
+   "faceMax": 3.6,
+   "faces": {
+    "cut": 560,
+    "retaining": 639,
+    "square": 450,
+    "highway": 869
+   },
+   "crossFall": [
+    5648,
+    1850,
+    2050,
+    972,
+    58
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 299,
+   "entrancesOff": 16,
+   "entrances": 841,
+   "entranceMax": 2.07,
+   "stairs": 130
+  },
+  "buildings": {
+   "measured": 841,
+   "plinthOver03": 506,
+   "undercroft": 281,
+   "exposedOver35": 1,
+   "sunkOver25": 0,
+   "exposureMax": 3.5,
+   "exposedAt": [
+    [
+     "civic:market-stall:2",
+     3.5,
+     1.3
+    ]
+   ],
+   "sinkMax": 2.2
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [],
+  "groundSteps": {
+   "count": 1,
+   "maxMeters": 0.64,
+   "near": {
+    "road": 1
+   },
+   "at": [
+    [
+     "road",
+     156,
+     -16
+    ]
+   ]
+  },
+  "castle": {
+   "style": "norman-keep",
+   "detached": true,
+   "riseOverTown": 53.1,
+   "earthworks": [
+    "neck-ditch:0"
+   ],
+   "approachMeters": 349
+  },
+  "ms": 23292
+ },
+ {
+  "case": "slope-town",
+  "seed": "c0-0",
+  "unplacedPopulation": 0,
+  "houses": 791,
+  "relief": true,
+  "diagnostics": [
+   "shanty-unplaced",
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 103.3,
+  "streets": {
+   "steps": 9,
+   "stepMax": 1.03,
+   "stepAt": [
+    [
+     -13,
+     109
+    ],
+    [
+     -14,
+     110
+    ],
+    [
+     -14,
+     110
+    ],
+    [
+     -7,
+     71
+    ],
+    [
+     30,
+     -11
+    ],
+    [
+     -14,
+     79
+    ]
+   ],
+   "faceArea": 1727,
+   "faceMax": 5,
+   "faces": {
+    "cut": 522,
+    "retaining": 487,
+    "square": 424,
+    "highway": 293
+   },
+   "crossFall": [
+    4036,
+    1513,
+    1462,
+    708,
+    44
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 303,
+   "entrancesOff": 14,
+   "entrances": 801,
+   "entranceMax": 2.41,
+   "stairs": 128
+  },
+  "buildings": {
+   "measured": 801,
+   "plinthOver03": 486,
+   "undercroft": 228,
+   "exposedOver35": 2,
+   "sunkOver25": 1,
+   "exposureMax": 5.5,
+   "exposedAt": [
+    [
+     "civic:church",
+     5.5,
+     7
+    ],
+    [
+     "civic:market-stall:6",
+     3.9,
+     1.8
+    ]
+   ],
+   "sinkMax": 2.6
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 29,
+   "maxMeters": 0.71,
+   "near": {
+    "road": 2,
+    "river": 27
+   },
+   "at": [
+    [
+     "road",
+     134,
+     -212
+    ],
+    [
+     "road",
+     134,
+     -210
+    ],
+    [
+     "river",
+     142,
+     -76
+    ],
+    [
+     "river",
+     142,
+     -74
+    ],
+    [
+     "river",
+     142,
+     -72
+    ],
+    [
+     "river",
+     144,
+     -62
+    ]
+   ]
+  },
+  "ms": 18954
+ },
+ {
+  "case": "slope-town",
+  "seed": "c0-1",
+  "unplacedPopulation": 0,
+  "houses": 899,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 105.9,
+  "streets": {
+   "steps": 16,
+   "stepMax": 0.92,
+   "stepAt": [
+    [
+     -88,
+     -23
+    ],
+    [
+     -92,
+     -24
+    ],
+    [
+     -59,
+     -13
+    ],
+    [
+     -62,
+     -14
+    ],
+    [
+     114,
+     -1
+    ],
+    [
+     114,
+     -1
+    ]
+   ],
+   "faceArea": 1533,
+   "faceMax": 3.7,
+   "faces": {
+    "retaining": 539,
+    "cut": 485,
+    "square": 347,
+    "highway": 161
+   },
+   "crossFall": [
+    3504,
+    1607,
+    1872,
+    926,
+    87
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 281,
+   "entrancesOff": 15,
+   "entrances": 909,
+   "entranceMax": 1.06,
+   "stairs": 114
+  },
+  "buildings": {
+   "measured": 909,
+   "plinthOver03": 561,
+   "undercroft": 291,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3.3,
+   "exposedAt": [],
+   "sinkMax": 2.1
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 179,
+   "maxMeters": 0.85,
+   "near": {
+    "river": 178,
+    "road": 1
+   },
+   "at": [
+    [
+     "river",
+     256,
+     -302
+    ],
+    [
+     "river",
+     254,
+     -300
+    ],
+    [
+     "river",
+     256,
+     -300
+    ],
+    [
+     "river",
+     258,
+     -300
+    ],
+    [
+     "road",
+     118,
+     -248
+    ]
+   ]
+  },
+  "ms": 18717
+ },
+ {
+  "case": "slope-town",
+  "seed": "c0-2",
+  "unplacedPopulation": 0,
+  "houses": 760,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 90.3,
+  "streets": {
+   "steps": 20,
+   "stepMax": 1.34,
+   "stepAt": [
+    [
+     -199,
+     -33
+    ],
+    [
+     71,
+     -14
+    ],
+    [
+     -276,
+     232
+    ],
+    [
+     -276,
+     233
+    ],
+    [
+     -199,
+     -34
+    ],
+    [
+     -277,
+     231
+    ]
+   ],
+   "faceArea": 2433,
+   "faceMax": 4.1,
+   "faces": {
+    "retaining": 788,
+    "cut": 555,
+    "square": 355,
+    "highway": 736
+   },
+   "crossFall": [
+    4935,
+    1466,
+    1556,
+    718,
+    41
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 450,
+   "entrancesOff": 26,
+   "entrances": 770,
+   "entranceMax": 1.4,
+   "stairs": 126
+  },
+  "buildings": {
+   "measured": 770,
+   "plinthOver03": 502,
+   "undercroft": 238,
+   "exposedOver35": 2,
+   "sunkOver25": 1,
+   "exposureMax": 6.9,
+   "exposedAt": [
+    [
+     "civic:church",
+     6.9,
+     8.4
+    ],
+    [
+     "civic:market-stall:4",
+     3.8,
+     2.1
+    ]
+   ],
+   "sinkMax": 2.7
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 258,
+   "maxMeters": 1.18,
+   "near": {
+    "river": 258
+   },
+   "at": [
+    [
+     "river",
+     -246,
+     -310
+    ],
+    [
+     "river",
+     -244,
+     -310
+    ],
+    [
+     "river",
+     -242,
+     -310
+    ],
+    [
+     "river",
+     -246,
+     -308
+    ]
+   ]
+  },
+  "ms": 23504
+ },
+ {
+  "case": "slope-town",
+  "seed": "c0-3",
+  "unplacedPopulation": 0,
+  "houses": 747,
+  "relief": true,
+  "diagnostics": [
+   "shanty-unplaced",
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 92.9,
+  "streets": {
+   "steps": 23,
+   "stepMax": 1.8,
+   "stepAt": [
+    [
+     185,
+     -173
+    ],
+    [
+     185,
+     -174
+    ],
+    [
+     180,
+     -173
+    ],
+    [
+     180,
+     -173
+    ],
+    [
+     -87,
+     36
+    ],
+    [
+     -88,
+     36
+    ]
+   ],
+   "faceArea": 1818,
+   "faceMax": 5,
+   "faces": {
+    "cut": 514,
+    "retaining": 643,
+    "square": 381,
+    "highway": 279
+   },
+   "crossFall": [
+    4569,
+    1670,
+    1355,
+    522,
+    45
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 312,
+   "entrancesOff": 11,
+   "entrances": 757,
+   "entranceMax": 1.22,
+   "stairs": 114
+  },
+  "buildings": {
+   "measured": 757,
+   "plinthOver03": 469,
+   "undercroft": 218,
+   "exposedOver35": 2,
+   "sunkOver25": 0,
+   "exposureMax": 3.7,
+   "exposedAt": [
+    [
+     "civic:market-stall:2",
+     3.6,
+     1.5
+    ],
+    [
+     "civic:market-stall:6",
+     3.7,
+     1.4
+    ]
+   ],
+   "sinkMax": 2.2
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 337,
+   "maxMeters": 1.34,
+   "near": {
+    "river": 334,
+    "road": 3
+   },
+   "at": [
+    [
+     "river",
+     100,
+     -382
+    ],
+    [
+     "river",
+     100,
+     -380
+    ],
+    [
+     "river",
+     100,
+     -378
+    ],
+    [
+     "river",
+     100,
+     -376
+    ],
+    [
+     "road",
+     140,
+     -100
+    ],
+    [
+     "road",
+     -116,
+     54
+    ],
+    [
+     "road",
+     -86,
+     80
+    ]
+   ]
+  },
+  "ms": 22104
+ },
+ {
+  "case": "dome",
+  "seed": "h2zpmt",
+  "unplacedPopulation": 0,
+  "houses": 1109,
+  "relief": true,
+  "diagnostics": [
+   "ribbon-extent",
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 24.6,
+  "streets": {
+   "steps": 5,
+   "stepMax": 0.6,
+   "stepAt": [
+    [
+     -72,
+     117
+    ],
+    [
+     -127,
+     -51
+    ],
+    [
+     -126,
+     -51
+    ],
+    [
+     25,
+     -2
+    ],
+    [
+     24,
+     -2
+    ]
+   ],
+   "faceArea": 1026,
+   "faceMax": 3.3,
+   "faces": {
+    "retaining": 275,
+    "cut": 225,
+    "square": 338,
+    "highway": 188
+   },
+   "crossFall": [
+    6277,
+    2027,
+    1979,
+    1033,
+    49
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 732,
+   "entrancesOff": 1,
+   "entrances": 1119,
+   "entranceMax": 0.95,
+   "stairs": 82
+  },
+  "buildings": {
+   "measured": 1119,
+   "plinthOver03": 631,
+   "undercroft": 255,
+   "exposedOver35": 1,
+   "sunkOver25": 0,
+   "exposureMax": 4.4,
+   "exposedAt": [
+    [
+     "civic:church",
+     4.4,
+     5.9
+    ]
+   ],
+   "sinkMax": 1.9
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 13,
+   "maxMeters": 0.62,
+   "near": {
+    "road": 13
+   },
+   "at": [
+    [
+     "road",
+     -108,
+     -208
+    ],
+    [
+     "road",
+     -100,
+     -190
+    ],
+    [
+     "road",
+     -102,
+     -186
+    ],
+    [
+     "road",
+     -108,
+     -184
+    ]
+   ]
+  },
+  "ms": 22714
+ },
+ {
+  "case": "fmg-valley",
+  "seed": "v0",
+  "unplacedPopulation": 0,
+  "houses": 2778,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 122.3,
+  "streets": {
+   "steps": 221,
+   "stepMax": 0.96,
+   "stepAt": [
+    [
+     -26,
+     109
+    ],
+    [
+     -394,
+     -313
+    ],
+    [
+     -394,
+     -313
+    ],
+    [
+     -404,
+     -300
+    ],
+    [
+     -387,
+     -321
+    ],
+    [
+     -386,
+     -323
+    ]
+   ],
+   "faceArea": 20762,
+   "faceMax": 3.1,
+   "faces": {
+    "cut": 8299,
+    "retaining": 10453,
+    "highway": 2009
+   },
+   "crossFall": [
+    38476,
+    10593,
+    10413,
+    17512,
+    1075
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 63,
+   "entrancesOff": 279,
+   "entrances": 2778,
+   "entranceMax": 2.33,
+   "stairs": 504
+  },
+  "buildings": {
+   "measured": 2778,
+   "plinthOver03": 1590,
+   "undercroft": 833,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3.5,
+   "exposedAt": [],
+   "sinkMax": 1.8
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 139,
+   "maxMeters": 0.94,
+   "near": {
+    "road": 117,
+    "river": 22
+   },
+   "at": [
+    [
+     "road",
+     -187,
+     -391
+    ],
+    [
+     "road",
+     -187,
+     -389
+    ],
+    [
+     "road",
+     -149,
+     -359
+    ],
+    [
+     "road",
+     -147,
+     -359
+    ],
+    [
+     "river",
+     -115,
+     389
+    ],
+    [
+     "river",
+     -111,
+     391
+    ],
+    [
+     "river",
+     -107,
+     393
+    ],
+    [
+     "river",
+     -95,
+     399
+    ]
+   ]
+  },
+  "ms": 46938
+ },
+ {
+  "case": "fmg-valley",
+  "seed": "v1",
+  "unplacedPopulation": 0,
+  "houses": 2923,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 117.4,
+  "streets": {
+   "steps": 383,
+   "stepMax": 1.26,
+   "stepAt": [
+    [
+     -163,
+     -79
+    ],
+    [
+     315,
+     319
+    ],
+    [
+     315,
+     303
+    ],
+    [
+     316,
+     302
+    ],
+    [
+     306,
+     243
+    ],
+    [
+     274,
+     74
+    ]
+   ],
+   "faceArea": 27697,
+   "faceMax": 3.7,
+   "faces": {
+    "retaining": 14170,
+    "cut": 10437,
+    "highway": 3091
+   },
+   "crossFall": [
+    34964,
+    10731,
+    11229,
+    20596,
+    1734
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 1140,
+   "entrancesOff": 244,
+   "entrances": 2923,
+   "entranceMax": 2.48,
+   "stairs": 555
+  },
+  "buildings": {
+   "measured": 2923,
+   "plinthOver03": 1673,
+   "undercroft": 909,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3.5,
+   "exposedAt": [],
+   "sinkMax": 1.8
+  },
+  "roadsOverCliffs": {
+   "count": 2,
+   "at": [
+    [
+     "fmg-road:3:2",
+     189,
+     464
+    ],
+    [
+     "fmg-road:3:2",
+     190,
+     465
+    ]
+   ]
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 255,
+   "maxMeters": 0.83,
+   "near": {
+    "road": 255
+   },
+   "at": [
+    [
+     "road",
+     -103,
+     -477
+    ],
+    [
+     "road",
+     -47,
+     -455
+    ],
+    [
+     "road",
+     -257,
+     -431
+    ],
+    [
+     "road",
+     -257,
+     -431
+    ]
+   ]
+  },
+  "ms": 49765
+ },
+ {
+  "case": "fmg-valley",
+  "seed": "v2",
+  "unplacedPopulation": 0,
+  "houses": 2710,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 118.8,
+  "streets": {
+   "steps": 339,
+   "stepMax": 1.87,
+   "stepAt": [
+    [
+     -5,
+     -7
+    ],
+    [
+     -4,
+     -8
+    ],
+    [
+     10,
+     31
+    ],
+    [
+     9,
+     31
+    ],
+    [
+     13,
+     43
+    ],
+    [
+     221,
+     -73
+    ]
+   ],
+   "faceArea": 22541,
+   "faceMax": 4.1,
+   "faces": {
+    "cut": 9175,
+    "retaining": 13088,
+    "footway": 2,
+    "highway": 276
+   },
+   "crossFall": [
+    34613,
+    10961,
+    11095,
+    20216,
+    1380
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 456,
+   "entrancesOff": 278,
+   "entrances": 2710,
+   "entranceMax": 2.74,
+   "stairs": 505
+  },
+  "buildings": {
+   "measured": 2710,
+   "plinthOver03": 1680,
+   "undercroft": 877,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3.5,
+   "exposedAt": [],
+   "sinkMax": 1.8
+  },
+  "roadsOverCliffs": {
+   "count": 2,
+   "at": [
+    [
+     "fmg-road:1:0",
+     -189,
+     -207
+    ],
+    [
+     "fmg-road:1:0",
+     -190,
+     -207
+    ]
+   ]
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 394,
+   "maxMeters": 1.11,
+   "near": {
+    "road": 284,
+    "river": 110
+   },
+   "at": [
+    [
+     "road",
+     53,
+     -487
+    ],
+    [
+     "road",
+     -27,
+     -385
+    ],
+    [
+     "road",
+     -83,
+     -363
+    ],
+    [
+     "road",
+     25,
+     -363
+    ],
+    [
+     "river",
+     -97,
+     -357
+    ],
+    [
+     "river",
+     -101,
+     -355
+    ],
+    [
+     "river",
+     -99,
+     -355
+    ],
+    [
+     "river",
+     -97,
+     -355
+    ]
+   ]
+  },
+  "ms": 46780
+ },
+ {
+  "case": "fmg-valley",
+  "seed": "v3",
+  "unplacedPopulation": 0,
+  "houses": 2819,
+  "relief": true,
+  "diagnostics": [
+   "land-without-frontage"
+  ],
+  "reliefInTownMeters": 113.3,
+  "streets": {
+   "steps": 379,
+   "stepMax": 1.15,
+   "stepAt": [
+    [
+     4,
+     -8
+    ],
+    [
+     4,
+     -8
+    ],
+    [
+     -47,
+     -501
+    ],
+    [
+     -46,
+     -501
+    ],
+    [
+     321,
+     -388
+    ],
+    [
+     319,
+     -388
+    ]
+   ],
+   "faceArea": 29103,
+   "faceMax": 3.1,
+   "faces": {
+    "cut": 10794,
+    "retaining": 16896,
+    "highway": 1412
+   },
+   "crossFall": [
+    34097,
+    10400,
+    11462,
+    21943,
+    1601
+   ],
+   "steepHighwayMeters": 0,
+   "steepTownMeters": 436,
+   "entrancesOff": 307,
+   "entrances": 2819,
+   "entranceMax": 2.77,
+   "stairs": 586
+  },
+  "buildings": {
+   "measured": 2819,
+   "plinthOver03": 1652,
+   "undercroft": 887,
+   "exposedOver35": 0,
+   "sunkOver25": 0,
+   "exposureMax": 3.5,
+   "exposedAt": [],
+   "sinkMax": 1.8
+  },
+  "roadsOverCliffs": {
+   "count": 0,
+   "at": []
+  },
+  "rivers": [
+   {
+    "rises": 0
+   }
+  ],
+  "groundSteps": {
+   "count": 210,
+   "maxMeters": 0.91,
+   "near": {
+    "road": 190,
+    "river": 20
+   },
+   "at": [
+    [
+     "road",
+     63,
+     -427
+    ],
+    [
+     "road",
+     145,
+     -425
+    ],
+    [
+     "road",
+     -303,
+     -399
+    ],
+    [
+     "road",
+     -303,
+     -397
+    ],
+    [
+     "river",
+     465,
+     -107
+    ],
+    [
+     "river",
+     467,
+     -107
+    ],
+    [
+     "river",
+     457,
+     -105
+    ],
+    [
+     "river",
+     459,
+     -105
+    ]
+   ]
+  },
+  "ms": 54198
+ }
+]

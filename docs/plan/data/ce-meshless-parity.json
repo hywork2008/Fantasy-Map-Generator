@@ -1,0 +1,1189 @@
+{
+  "format": "ce-meshless-parity",
+  "version": 1,
+  "createdAt": "2026-11-09",
+  "definition": "docs/plan/ce-meshless-feature-parity.md",
+  "states": {
+    "equivalent": "Generated or usable with the same effect as the mesh editor",
+    "partial": "Present but narrower than the mesh editor",
+    "authored-only": "Only by manual authoring, not generated",
+    "converted-only": "Only by converting a mesh-editor document",
+    "missing": "Absent",
+    "not-applicable": "Cell-specific; replaced or dropped by section 3.4 of the definition"
+  },
+  "observation": "docs/analytics/ce-meshless-parity-p0b-20261109.json",
+  "rows": [
+    {
+      "category": "setting",
+      "id": "seed",
+      "mesh": "GenerationSettings / generateCityOnDocument seed",
+      "meshless": "equivalent",
+      "evidence": "Both editors take the seed.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "population.targetPopulation",
+      "mesh": "settings.population",
+      "meshless": "equivalent",
+      "evidence": "vectorInputFromEditor and VectorUrbanSettings.population; unplaced population reported.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "historicalPeriod",
+      "mesh": "settings.historicalPeriod",
+      "meshless": "partial",
+      "evidence": "Read for storeys (residentialStoreys standard only) and bastion era of authored bastions; no period-specific generation.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "descriptor",
+      "mesh": "FMG BurgSiteDescriptor",
+      "meshless": "partial",
+      "evidence": "vectorInputFromDescriptor reads site, water, fixed crossings and heights (M4, M8); only these parts are generated from it.",
+      "stage": "P1",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "generationMethod",
+      "mesh": "mesh-first | skeleton-first",
+      "meshless": "not-applicable",
+      "evidence": "Cell methods. Meshless has wall-first and the planned growth order (ce-meshless-growth-generation.md).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.coast",
+      "mesh": "none | straight | bay | cape",
+      "meshless": "equivalent",
+      "evidence": "P5a, rechecked in P9c (2026-11-28): every coast shape (straight, bay, cape) reaches meshless through the synthesized descriptor (synthSite), the same coast the mesh editor draws; FMG water through the burg's descriptor. 61 of the 64 P5a cases generated; in P9c a straight coast and a river out to it generated on 6 of 6 seeds each. The P0b failure (coastal-port: gate-access) is gone.",
+      "stage": "P5",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.rivers",
+      "mesh": "through | beside | toCoast | straight | meander | greatBend",
+      "meshless": "equivalent",
+      "evidence": "P5a, rechecked in P9c (2026-11-28): every placement (through, beside, toCoast) and form (straight, gentle, meander, greatBend), one or two rivers, is generated: one through river natively, the rest through the synthesized descriptor, whose meanders are laid as smooth curves (curvedRivers.ts). In P9c beside, two rivers and toCoast generated on 6 of 6 seeds each.",
+      "stage": "P5",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.relief",
+      "mesh": "boolean",
+      "meshless": "equivalent",
+      "evidence": "P8a-P8j (docs/plan/ce-meshless-natural-relief.md): the synthesized site's hill, and an FMG town's heights (its lattice read from the exporter's north edge), are the natural relief; houses stand on level floors and plinths, streets are graded to it, the castle takes its heights, rivers cut their valleys, the sea and harbours lie level. Acceptance P8j: docs/analytics/ce-meshless-relief-p8j-20261128.md.",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.walls",
+      "mesh": "CityProgram",
+      "meshless": "equivalent",
+      "evidence": "Rechecked in P9c (2026-11-28): the toggle raises or drops the town wall; its shape follows wallShape (P4a: organic, round, oval, square, polygon, bastioned), its rings townWallRings (P4b). P9e (2026-11-29): an FMG city takes it from its burg's walls flag (vectorFeature), as the mesh editor's programme does; the editor's site settings, which an FMG share leaves at their defaults, no longer wall an open FMG town.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.citadel",
+      "mesh": "CityProgram",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul (docs/plan/ce-meshless-castle-overhaul.md, 2026-11-27): every town with a citadel raises a castle. A walled town's castle stands on its wall line (the wall carried round its field-side curtain, a bastioned town's citadel built into its trace), in the town (15% of auto), or apart on a height on natural relief; an unwalled town of the fort burg group (or a standalone castle town of at most 1,000 with no wall) is a fort, its garrison in the castle and the rest in houses before its gate. A site that cuts the streets or that no road reaches is sought again elsewhere (castle-unplaced only after six passes).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.plaza",
+      "mesh": "CityProgram",
+      "meshless": "equivalent",
+      "evidence": "Every site takes the plaza it asks for (P9d): the native site round its centre (seedVectorCivicCentre, sized by population, P0b); an FMG city by its burg's plaza flag, and a site synthesized through a descriptor (coast, two rivers), moved as a whole to the nearest free ground by the roads' meeting (vectorCivicOffset); civic-centre-unplaced when none is free. Its market and furniture are their own rows.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.temple",
+      "mesh": "CityProgram",
+      "meshless": "equivalent",
+      "evidence": "As plaza, on every site (P9d); an FMG city reads its burg's temple flag (FMG's major temple, from about 20,000 people), as the mesh editor's programme does. P9i-5 (2026-11-30): the mesh editor has no temples by faith either (templeType is never set; a temple is a chapel below 24 m and a basilica above), so the population tier's church is the same programme.",
+      "stage": "P9i",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.port",
+      "mesh": "CityProgram",
+      "meshless": "partial",
+      "evidence": "P5b: read as the skeleton's port setting. A sea harbour is generated on the coast of a town with no river, inside an open or opening waterfront of a walled town (P5b-2); a closed sea wall leaves room for it only on some coasts. River towns get river ports (P5b-3). P9e (2026-11-29): an FMG city takes it from its burg's port flag (vectorFeature), not the editor's defaulted site settings. P9g-1 (2026-11-29): FMG ports whose shore lies beyond the town's land take a port quarter there (see harbor).",
+      "stage": "P5",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.features.shanty",
+      "mesh": "CityProgram",
+      "meshless": "partial",
+      "evidence": "P6h: read from the requested settings, else the FMG burg's shanty flag; raises the extramural shanty. P9e (2026-11-29): an FMG city reads its burg's shanty flag first (the share's site settings are only the editor's defaults, which asked every FMG city of the default preset for a shanty).",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.wall.envelope",
+      "mesh": "WallChoice",
+      "meshless": "not-applicable",
+      "evidence": "Cell-specific (P9c, 2026-11-28): hull or notch-filled chooses how the mesh editor's wall envelope takes the cells of the walled area. Meshless draws the wall shape on the site (wallShape).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.wall.coast",
+      "mesh": "WallChoice",
+      "meshless": "partial",
+      "evidence": "P5b-2: read as the skeleton's wallCoast. auto resolves as the mesh editor (a port leaves its waterfront open, any other shore is walled); open drops the wall's longest sea-side run and opening a gap of about 120 m nearest the centre, each end carried to the shore. An open line has no circuit, so no old-town wall or town moat rides on it (diagnostics). seaWall keeps the closed line 6 m off the sea, as before. P9g-2 (2026-11-29): a port's closed sea wall (seaWall on a served sea) stands back 50 m from the sea, its quays on the shore before it, reached through a water gate the harbour road passes (raiseVectorPortLand); straight coasts and most headlands take one, a bay's shore often lies too far from the town's streets.",
+      "stage": "P5",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.wall.line",
+      "mesh": "WallChoice",
+      "meshless": "not-applicable",
+      "evidence": "Cell-specific (P9c, 2026-11-28): polygonal or organic chooses whether the mesh editor's wall line follows the cell edges or is straightened over them. Meshless lays the wall as a curve of its shape family (wallShape: organic or polygon among them).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "config.wall.material",
+      "mesh": "WallChoice",
+      "meshless": "equivalent",
+      "evidence": "P4a: stone or wood as chosen, else stone from 1,500 people (resolveWallMaterial); sets the wall thickness (4.5 / 2.4 m) and the 3D wall body.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "layout",
+      "mesh": "auto | organic | circulade | bram | classic",
+      "meshless": "equivalent",
+      "evidence": "P4d: circulade and bram are laid from the mesh editor's vector planners (planCirculadeLayout, planPolygonalCirculadeLayout) around the site centre, sized to the built-up disc, before the routed streets; auto resolves as resolveEffectiveLayout (concentric plans only on maps of 700 m or less); both keep one wall. Meshless keeps its own civic centre (plaza, church, churchyard sized by the population) instead of the planner's small plaza and temple; since P9h-3 the rings and spokes are carried round it (ringsClearOf: each ring point the precinct refuses moves out along its ray past the precinct, at most 0.6 m outward per metre along the ring, each ring 20 m outside the one within), so the rings wrap the civic centre as a circulade's inner ring wraps its church and break only at water, other precincts and walls. classic fills each district (skeleton block) with the mesh editor's classic block infill (buildPerimeterBlocks classic: Voronoi neighbourhoods of rows and lanes) instead of the organic streets; the mesh editor applies it per mesh cell, meshless per district.",
+      "stage": "P9h",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "wallShape",
+      "mesh": "organic | round | oval | square | polygon | bastioned",
+      "meshless": "equivalent",
+      "evidence": "P4a: the skeleton-first shape families (unitWallShape: organic, round, oval, square, polygon, bastioned outline; auto by seed, bastioned only from the age of exploration) drawn as a closed wall on the site; the site grows by the shape's area share. The outline is turned (48 steps, each checked by building its gates) until roads and rivers cross it at 20 degrees or more, where the mesh editor squares it at rivers. Approach roads that end outside or in the wall are continued to just inside it.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "wallSides",
+      "mesh": "polygon sides",
+      "meshless": "equivalent",
+      "evidence": "P4a: polygon and bastioned outlines take the side count (3-12; unset 5-8 from the seed, as the skeleton).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "townWallRings",
+      "mesh": "single | double | razed",
+      "meshless": "equivalent",
+      "evidence": "P4b: generated from townWallRings double: an old-town wall of the outer outline scaled about the centre to the walled share (walledAreaShare, default 45%), nested as a child circuit. Outer-first (default) cuts it into the laid streets, easing the line by up to a few tens of percent until every crossing takes a clean gate; when none does it is left out with the inner-wall-unplaced diagnostic, as the mesh editor falls back to a single wall (about 1 in 5 generated towns, mostly bastioned outlines).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "townWallBuildOrder",
+      "mesh": "GenerationSettings",
+      "meshless": "equivalent",
+      "evidence": "P4b: inner-first walls the old town before the streets; approach roads are continued through it and the streets reach it only through those gates. When land between the walls is then unreachable (a river cutting the ring) it falls back to outer-first with the inner-first-fallback diagnostic.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "innerWallState",
+      "mesh": "GenerationSettings",
+      "meshless": "equivalent",
+      "evidence": "P4b: razed leaves the old-town line as boulevard roads as wide as the main roads, broken where water runs through it; the streets cross it freely.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "townWallDefensePolicy",
+      "mesh": "GenerationSettings",
+      "meshless": "not-applicable",
+      "evidence": "Not a user setting (P9c, 2026-11-28): a lab-only factorial comparison of the mesh editor's inner-first walls; its UI never sets it.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "walledAreaShare",
+      "mesh": "GenerationSettings",
+      "meshless": "equivalent",
+      "evidence": "P4b: sizes the old-town wall of a double-walled town. P9h-3: a single wall (not bastioned, circulade or Bram, as in the mesh editor) of a share below 1 (at least 10%) is drawn at the share's area inside the town's own land and grown until it takes in the civic centre; the land between it and the line it would take round the whole town (site.edge) is the town's residential outskirts, its blocks built to the demand beyond the glacis, as the mesh editor insets its wall to the share (splitUrbanCore) and keeps the rest as residential outskirts. Only a share the user set: the mesh editor's default follows the map's width (ce-extramural-growth-without-economy.md §5.3). A wall whose outskirts no gate reaches, or which finds no line round the civic centre, holds the whole town (wall-share-unavailable).",
+      "stage": "P9h",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "townFortification",
+      "mesh": "bastioned town: outworks, ditch, street plan",
+      "meshless": "equivalent",
+      "evidence": "P4c: standalone sites are planned by the mesh editor's cell-free fortress planner (planBastionedTownFromInputs) on skeleton inputs built from the meshless site: trace as a fixed wall with gates, gate routes replacing the approach roads (ending inside the built-up disc), ring street, works as a fixed defense plan (bastions, curtains, ravelins, dry or wet ditch, covered way, glacis, accesses). Outworks none/ravelins, ditch dry/wet and street plan radial/organic (chords inside the town are left to the skeleton). P9h-4: a river through the works is closed at the planner's sluices (curtains closed by a sluice, a water gate where the river passes the trace, the gate left out at a bastion salient) and a shore at its shore closures (waterfront plans of FMG coastal cities); the routes are bridged where the planner squared them (layBridgeLegs, as on synthesized sites), and the town gets its own bridge too. Synthesized coasts and rivers (meander, great bend) are fortified like the plain site, and FMG cities on their own roads: the planner keeps their courses beyond the glacis (fixed roads), their ids and their certified bridges. As in the mesh editor, a wet ditch with water through the works is refused (fortress-water-conflict), and so is a synthesized coast (straight, bay, cape: fortress-access-unreachable, measured on both editors).",
+      "stage": "P9h",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "moats",
+      "mesh": "town / castle moats",
+      "meshless": "partial",
+      "evidence": "P4c-2 town moat (12 m, bridged on every road, rotated to meet the skew policy) and P4e castle moat (8 m, bridged on the castle approach by the castle feature).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "castle",
+      "mesh": "castle settings",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul: position (auto / edge / central), size and style are read. P9h-1 (2026-11-29): the relationship to the town walls is read too: integrated stands the castle on the wall line only (an auto position takes the edge; where no wall line takes it, castle-integration-unavailable and the castle stands where auto puts it), detached keeps it an enclosure of its own, in the town or apart on a height; the city settings set position, relationship, size, style and the castle moat. P9h-2 (2026-11-29): the form lays a classic castle's keep and bailey or its range round a court by the mesh editor's classic layout (layoutCastleOnRing, cut from layoutCastle; other styles lay their own buildings, as in the mesh editor); the ground raises a level platform over the precinct's highest ground and the rise (12 m on a level site, none on relief), edged by a stone-faced cliff or an earth slope, with an earth ramp up the castle's road (the mesh editor's walled switchback ramp is not built).",
+      "stage": "P9h",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "castleStreetLinks",
+      "mesh": "castle settings",
+      "meshless": "not-applicable",
+      "evidence": "Not a user setting (P9c, 2026-11-28): the mesh editor's attempt loop sets it after a castle town failed with unconnected gates on its cells. Meshless retries a blocked castle site on its own (castleAvoid, castle overhaul §4.5).",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "castleOutward",
+      "mesh": "castle settings",
+      "meshless": "not-applicable",
+      "evidence": "Not a user setting (P9c, 2026-11-28): set by the mesh editor's castle attempt loop on its cells, as castleStreetLinks.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "legacyCastles",
+      "mesh": "castle settings",
+      "meshless": "not-applicable",
+      "evidence": "Not a user setting (P9c, 2026-11-28): only used when the mesh editor replays a pre-castle-city recipe.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "riverPlacement",
+      "mesh": "through | outside | outsideNear",
+      "meshless": "not-applicable",
+      "evidence": "Cell-specific (P9c, 2026-11-28): the mesh editor's single generated river passing through or skirting the planned wall by about 1-3 cells. A river beside the town is config.rivers' beside placement in both editors.",
+      "stage": "P5",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "elevationPreset",
+      "mesh": "terrain settings",
+      "meshless": "equivalent",
+      "evidence": "P8a-P8j: the preset becomes a smooth natural landform over the frame (slope, dome, basin, valley) with rolling noise, a slope running down the river; buildings, streets, walls, castles, rivers and harbours sit on it (acceptance P8j, docs/analytics/ce-meshless-relief-p8j-20261128.md). Not yet: a harbour on a steep river is one level quay (natural relief §12, P8i-3).",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "elevationRelief",
+      "mesh": "terrain settings",
+      "meshless": "equivalent",
+      "evidence": "P8a: scales the preset's span as in the mesh editor; the town follows it (P8c-P8j).",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "elevationRotation",
+      "mesh": "terrain settings",
+      "meshless": "equivalent",
+      "evidence": "P8a: the slope or valley bearing; unset follows the first river, else the seed.",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "terrainField",
+      "mesh": "terrain settings",
+      "meshless": "partial",
+      "evidence": "P8a, castle overhaul C7: crag, spur, escarpment, meander and dome templates are natural landforms set back from the town, and a castle seeks their heights; cells is cell-specific. Not yet: a town crossed by a template's cliff (its roads may run over the cliff, P8j) is deferred.",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "riverDropMeters",
+      "mesh": "terrain settings",
+      "meshless": "not-applicable",
+      "evidence": "Not applicable: the water level follows the river corridor's bed (docs/plan/ce-meshless-natural-relief.md §6.2).",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "terraces",
+      "mesh": "terrain settings",
+      "meshless": "not-applicable",
+      "evidence": "Not applicable: meshless never steps the ground; terraced looks come from plinths and retaining walls (docs/plan/ce-meshless-natural-relief.md §6.2).",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "buildingPattern",
+      "mesh": "legacy | medieval | ...",
+      "meshless": "equivalent",
+      "evidence": "P3b, P9c (2026-11-28): medieval builds the CE perimeter lots (with population facilities, the meshless facilities mode). legacy is the mesh editor's cell block infill, cell-specific: meshless builds the perimeter lots for it.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "buildingHeightPolicy",
+      "mesh": "height variation policy",
+      "meshless": "equivalent",
+      "evidence": "P3b: storeys follow residentialHeightWeights per street block (15% of houses roll alone, outside the wall the outskirts weights) with the per-house floor-height variation, from context.requestedSettings and the FMG tradition. The site is sized on the mean storeys. Not ported: the growth-pressure height fit (fitMorphologyHeightDistribution), which needs the FMG urban growth; meshless sizes the site instead. P9e-3 (2026-11-29): the growth-pressure fit is ported. An FMG burg with an urban-morphology profile whose town cannot house its people raises its houses inside the town a storey at a time (fitResidentialHeightCapacity: lowest first, market and merchant streets before rich and ordinary ones) to the burg's inside storeys (the standard storeys of its own period, held to the town's period maximum and the height limit) before it builds beyond its growth budget. The mesh editor's gate (only when the inside storeys exceed the town period's standard) is dropped: its fixed wall makes the pressure, while a meshless town is sized for its people and is pressed only when its land falls short.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "buildingHeightLimit",
+      "mesh": "height limit",
+      "meshless": "equivalent",
+      "evidence": "P3b: the city limit (maxStoreys, maxHeightMeters) caps every house by storeysWithinLimit with the varied floor heights; a house keeps at least one storey. Per-cell zone limits are cell-specific.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "housingAreaScale",
+      "mesh": "housing area scale and passes",
+      "meshless": "not-applicable",
+      "evidence": "Mesh lot tuning; meshless sizes the site by lot occupancy (lotOccupancy).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "forestSettings",
+      "mesh": "automatic forest mode and density",
+      "meshless": "partial",
+      "evidence": "P7b: read from the requested settings; surroundings raises the woodland, legacy none, farmland none (meshless raises no fields, farmland is skipped); the density is stored for the trees. Per-cell land-cover overrides (forest/open) have no meshless cells.",
+      "stage": "P7",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "burialProfile",
+      "mesh": "burial culture",
+      "meshless": "partial",
+      "evidence": "P6a: settings, then the FMG descriptor, as the mesh editor resolves it (none: churchyard, extramural in modern periods). Zoning sites the cemetery: beside the church, outside the town beside an approach road (scored as wards.ts: about 120 m out), or on a river bank; the culture lays it out (layoutCultureCemeteryOnSite). Not yet: hill and highland by relief (P8), household and catacomb forms as their own layouts. FMG cities and synthesized sites site theirs too (P9d).",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "streets",
+      "mesh": "farNode, manualBearings, avoidSea, foldSmoothing",
+      "meshless": "equivalent",
+      "evidence": "P9a (2026-11-28): farNode manualBearings brings a standalone town's approaches in from the requested compass bearings (syntheticVectorInput, or synthSite roadBearings for a synthesized site); one beyond the river turns to the square crossing, a bearing whose road would run into the sea is dropped, and a bearing no road takes is reported (approach-bearing-unavailable). The City settings panel sets it (Approach bearings). descriptorEnd is how meshless always reads roads (an FMG city's own roads, which the mesh editor also keeps under every far-node mode); radial matches the straight seeded approaches. avoidSea false and foldSmoothing are cell-specific: meshless never lays a road on water, and has no mesh vertices to fold into.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "approachGrowthSource",
+      "mesh": "neighbors | traffic",
+      "meshless": "equivalent",
+      "evidence": "P9b (2026-11-28): an FMG burg with an urban-morphology profile weighs its approaches as the mesh editor's planUrbanGrowth (approachGrowthWeight: the neighbouring towns' population and diplomacy, or with traffic the measured approach-traffic share) in vectorGrowthBands; the weights set each approach's growth length and its share of the roadside land.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "approachCommerce",
+      "mesh": "off | on",
+      "meshless": "partial",
+      "evidence": "P9f-1 (2026-11-29): read from the requested settings (a toggle in the city settings of an FMG city). With measured gate profiles on the descriptor's roads, the mesh editor's resolveApproachCommerce picks the main gate (or the through axis, or a sea landing) and the market street to the plaza (vectorCommercePlan); the ward mix scores merchants and the second and later markets along it (assignWardMix commerce), each measured gate takes gate wards by its cargo share (pickGateSpots, the mesh editor's assignGateWards), and no house stands on the market funnel inside the main gate. P9f-2 (2026-11-29): the main gate's road (and its axis partner's) widens a cobbled step (1.6, else 1.3) from 8 m inside its gate to its town end, unless it would reach the civic centre or a placement or break the document (widenVectorMarketStreet; the site's fixed path follows); the cargo gate works by the mesh editor's placeCommerceFacilities (a livestock market outside its gate, a grain market and granary inside it, the retail court by the plaza, a caravanserai or khan toward the plaza), searched a little further in and off the street than at the mesh spot, stored as environment.commerce and drawn with the mesh editor's storage-yard models; the guild bulk yards by the bulk gate; one commerce wayside inn outside the land main gate, its court sized by the gate's wagons (through-yard or turning court, a Japanese town's on the market street). Not yet: the outer gate wards beyond the wall, the masugata both-ends funnel.",
+      "stage": "P9f",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "urbanCoreMode",
+      "mesh": "legacy | compact",
+      "meshless": "not-applicable",
+      "evidence": "Cell-specific (P9, 2026-11-28): legacy and compact choose how the mesh editor's urban-core flood fill takes cells and whether it keeps the outer residential belt of cells. Meshless sizes the site by lot occupancy and houses beyond the wall by the approach bands and growth rows; the mesh editor's own skeleton-first method also refuses legacy.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "urbanNPatches",
+      "mesh": "cell count of the urban core",
+      "meshless": "not-applicable",
+      "evidence": "Counted in cells; replace by an area if the behaviour is kept.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "facilityLayout",
+      "mesh": "population facilities",
+      "meshless": "equivalent",
+      "evidence": "medieval-facilities mode sets facilityLayout population and places the mesh editor's facility programme (buildPopulationFacilityRequests). P9i-5 (2026-11-30): measured beside the mesh editor (1,000 and 5,000 people, open and walled, a through river, 8 towns): the mesh editor places 230-238 of 241 at 5,000 and 42-45 of 45 at 1,000; meshless all of its 232 and 39. The programme is the mesh editor's with the planned meshless refinements: a guild hall by the housing culture (one town guildhall raised with the civic centre, bv-workhome-facade-variation.md W5a) and a butcher's shop per plot on burgage plots (ce-town-trade-rear-works.md R3).",
+      "stage": "P9i",
+      "checked": true
+    },
+    {
+      "category": "setting",
+      "id": "mode",
+      "mesh": "city | fort | terrain",
+      "meshless": "missing",
+      "evidence": "Not generated as a mode, by the user's decision (2026-11-28): fort is not needed, as the ordinary generation makes it (a fort settlement, castle overhaul §6, for the fort burg group or a small unwalled castle town, and a castle apart on a height, §4.3); terrain will be built when it is needed. An agreed exception until then.",
+      "stage": "P9",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "wall-circuit",
+      "mesh": "defenseCircuits",
+      "meshless": "equivalent",
+      "evidence": "P4a-P4b, rechecked in P9c (2026-11-28): one circuit, or with townWallRings double an old-town circuit inside it (inner-first, razed); the open waterfront of P5b-2 leaves an open line.",
+      "stage": "P4",
+      "checked": true,
+      "census": "wallCircuits"
+    },
+    {
+      "category": "generated",
+      "id": "gates",
+      "mesh": "gates",
+      "meshless": "equivalent",
+      "evidence": "Generated on the wall curve with shared nodes.",
+      "stage": "-",
+      "checked": true,
+      "census": "gates"
+    },
+    {
+      "category": "generated",
+      "id": "main-roads",
+      "mesh": "road feature groups",
+      "meshless": "equivalent",
+      "evidence": "Skeleton roads with fixed crossings.",
+      "stage": "-",
+      "checked": true,
+      "census": "roads"
+    },
+    {
+      "category": "generated",
+      "id": "rivers",
+      "mesh": "river feature groups",
+      "meshless": "equivalent",
+      "evidence": "P5a, rechecked in P9c (2026-11-28): one or two synthesized rivers of every placement and form, FMG rivers through the descriptor.",
+      "stage": "P5",
+      "checked": true,
+      "census": "rivers"
+    },
+    {
+      "category": "generated",
+      "id": "bridges",
+      "mesh": "bridge decks",
+      "meshless": "equivalent",
+      "evidence": "Generated under bridgeSkewPolicy; count may differ by layout.",
+      "stage": "-",
+      "checked": true,
+      "census": "bridges"
+    },
+    {
+      "category": "generated",
+      "id": "double-walls",
+      "mesh": "inner town wall",
+      "meshless": "equivalent",
+      "evidence": "P4b: generated from townWallRings double: an old-town wall of the outer outline scaled about the centre to the walled share (walledAreaShare, default 45%), nested as a child circuit. Outer-first (default) cuts it into the laid streets, easing the line by up to a few tens of percent until every crossing takes a clean gate; when none does it is left out with the inner-wall-unplaced diagnostic, as the mesh editor falls back to a single wall (about 1 in 5 generated towns, mostly bastioned outlines).",
+      "stage": "P4",
+      "checked": true,
+      "census": "wallCircuits"
+    },
+    {
+      "category": "generated",
+      "id": "castle",
+      "mesh": "castles / citadel",
+      "meshless": "equivalent",
+      "evidence": "Castle overhaul C1-C7: castles on the town wall, in the town, apart on relief (with a graded ascent, neck ditch) and fort castles; styles by period, culture and site; works fitted to the curtain (bastions 2/7 of the side, ranges against the curtain, a concentric castle's outer ward and inner gate); barbican or ravelin forecourt; open ground (12 m, a citadel's esplanade) where no house stands; 3D by the parametric castle kit (src/buildings/fortresses/castleKit.ts). The mesh editor's modular hill fortress (Krak) is not offered.",
+      "stage": "P4",
+      "checked": true,
+      "census": "castles"
+    },
+    {
+      "category": "generated",
+      "id": "bastioned-town",
+      "mesh": "bastionedTown",
+      "meshless": "equivalent",
+      "evidence": "P4c, rechecked in P9c (2026-11-28): generated on standalone sites by the mesh editor's cell-free fortress planner (see townFortification). P9h-4: rivers through the works (sluices), FMG coastal cities (waterfront) and FMG cities on their fixed roads, as the mesh editor; see townFortification.",
+      "stage": "P9h",
+      "checked": true,
+      "census": "bastionedTown"
+    },
+    {
+      "category": "generated",
+      "id": "moat",
+      "mesh": "castle and town moats",
+      "meshless": "equivalent",
+      "evidence": "Town moat (P4c-2, bridged on every road) and castle moat (P4e; on a castle on the town wall, along its town side and stopping short of the town wall, castle overhaul 2026-11-27) are generated; a motte-and-bailey's motte and bailey ditches and a spur castle's neck ditch are earthworks. P9h-2 (2026-11-29): the motte stands at the bailey's edge on its curtain, its ditch and the bailey's joined in a figure of eight, the bailey's palisade ending at it, and a timber bridge climbs from the bailey to its summit.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "plaza",
+      "mesh": "plaza element",
+      "meshless": "equivalent",
+      "evidence": "Reserved as a civic feature sized by population (P0b) on every site, FMG cities and synthesized sites included (P9d); holds a market day with aisles and stalls (P6b). A Christian town's square takes stocks or a market cross by its size (B6b), any other keeps the public basin.",
+      "stage": "P9",
+      "checked": true,
+      "census": "plazas"
+    },
+    {
+      "category": "generated",
+      "id": "market",
+      "mesh": "markets / market wards",
+      "meshless": "equivalent",
+      "evidence": "P6b: a market day on the civic plaza by the mesh editor's market rules (layoutMarketStalls, cut from placeMarketInArea): aisles from each street meeting the plaza to a hub, six catalogue stalls in two rows along the long sides; FMG cities and synthesized sites too (P9d). Not yet: harbour and street markets, market halls, the market-area operation (P9f); a plaza under about 1,000 people is too small for a stall (market-unplaced). P9f-3 (2026-11-29): a port's harbour market (the mesh editor's placeHarborMarket): 30 x 24 m of open ground behind a quay frontage or a pier's landward end, past the 12 m handling strip and within 100 m of it, reached from a street within 24 m, clear of the water, roads, walls, gates, placements and reserved ground, with a market day of fish tables and booths (raiseVectorMarketDay, port stalls); the fairground of a town that holds a fair (P9e-2) holds a market day too, made 22 m deep for its two rows of stalls. The street and hall-front markets are the user's designations in the mesh editor (placeDesignatedMarket), with the market-area operation (P9k).",
+      "stage": "P9f",
+      "checked": true,
+      "census": "markets"
+    },
+    {
+      "category": "generated",
+      "id": "temple",
+      "mesh": "temple element",
+      "meshless": "equivalent",
+      "evidence": "Church by population tier (village chapel to catalogue basilica, P0b) on every site (P9d), drawn as the catalogue's church model. P9i-5 (2026-11-30): the mesh editor sizes its temple by the map extent and draws a chapel below 24 m and the basilica above, by no faith (templeType is never set); the meshless tier by the population replaces the extent (definition 3.4). Temples by faith are in neither editor.",
+      "stage": "P9i",
+      "checked": true,
+      "census": "temples"
+    },
+    {
+      "category": "generated",
+      "id": "monastery",
+      "mesh": "monastery layout",
+      "meshless": "equivalent",
+      "evidence": "P6c: the mesh editor's founding rules (monasteryKindsFor: faith and period; monasteryCountFor: town size) and precinct planner (fitMonastery) on the meshless land blocks, scored as placeMonasteries; stored as fixed precincts (environment.monasteries) drawn as massing. P9i-1 (2026-11-30): a walled town's abbey stands outside the walls, 40-280 m out as in the mesh editor, on a land block there or on a piece beside an approach road beyond the glacis; the site grows to take its precinct and the ground from its gate to the road. FMG cities found their houses by the burg's faith (Myosiasos: friary and abbey, Archiagu: two Orthodox monasteries). P9i-2: the counts set in the city settings replace the automatic houses kind by kind. P9i-4 (2026-11-30): the houses have been drawn in 3D with the mesh editor's fitted precinct assemblies (createTownMonasteries, MONASTERY_VARIANTS) since P2d-4; the earlier 'catalogue's precinct models' was out of date.",
+      "stage": "P9i",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "cemetery",
+      "mesh": "cemetery plans by burial culture",
+      "meshless": "partial",
+      "evidence": "P6a: sited by burial culture zoning (churchyard, extramural roadside, riverbank) and laid out by the culture; cemetery-unplaced when no ground fits. Laid with the temple on every site, FMG cities included (P9d). Not yet: hill and highland by relief, household and catacomb forms as their own layouts.",
+      "stage": "P6",
+      "checked": true,
+      "census": "cemeteries"
+    },
+    {
+      "category": "generated",
+      "id": "guild-facilities",
+      "mesh": "guild facilities",
+      "meshless": "partial",
+      "evidence": "P6d: the FMG economy's guilds (planGuildFacilities) placed by the mesh editor's rules (placeGuildWorks, now given a cell-free view): a chapter's hall (with a belfry for a prestigious cloth guild) in a core land block, yards beside the approach roads beyond the town (the site grows to take them), a bleaching field on a river bank upstream; stored as environment.guilds and drawn as massing. Not yet: craftsman streets; the economy's tannery is the facility programme's tanners' row instead. P9i-4 (2026-11-30): the halls and yards have been drawn in 3D with the mesh editor's BV models (createFacilityLayer) since P2d-4; the bakers', brewers' and victuallers' halls, which had no model in either editor, are drawn as the catalogue's enclosed guild halls. P9i-2 (2026-11-30): the hall and yard counts set in the city settings replace the economy's kind by kind, a standalone town's too.",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "gate-plaza-and-inn",
+      "mesh": "gate plaza buildings and inn",
+      "meshless": "partial",
+      "evidence": "P6e: the FMG economy's inns and caravanserais on the approach with the most recorded traffic, by the mesh editor's rules (placeInnsOnApproach, cut from placeGateInns): largest yard first, beyond the town edge beside the road; stored as environment.inns and drawn as a ring of rooms round the stable yard. Not yet: the gate plaza and commerce facilities (approachCommerce), the commerce inn's seat and through-yard, standalone towns (no economy). P9f-2 (2026-11-29): with approach commerce, the commerce inn (court by the main gate's wagons, through-yard or turning court, a Japanese town's seat on the market street) replaces the economy's wayside inns and the cargo gate works stand by their gates; the inns' town is the town wall's ring, not a castle's curtain (vectorWorksSite). Not yet: the gate plaza disks, standalone towns (no economy).",
+      "stage": "P9f",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "landmarks",
+      "mesh": "landmark instances",
+      "meshless": "equivalent",
+      "evidence": "P9i-5 (2026-11-30): the mesh editor's landmark instances are of two kinds. The population facilities it places as landmark instances (allocateBVFacilities) are meshless facility placements (population-facilities). P9k-3 (2026-11-30): the meshless editor's Landmarks section is the mesh editor's landmark tool (placeLandmark, transformPlacedLandmark): a bundled schematic study (Pantheon, San Vitale, Chartres) or a loaded landmark asset (checked by validateLandmarks and kept in the document, environment.placedLandmarks) is placed by position and rotation (picked on the map or typed) on free land: its minimum site inside the map, with no road, river, wall, water, house, building, landmark or precinct under it; each required entrance reaches a road within 80 m ahead of it by a way in of its width (a road path joined to the road) that crosses no wall, water, house or building. It is a placement (display kind landmark) with its footprint, drawn with its schematic art in 2D; it is moved or turned by placing it again under its id, and removed with its ways in. The generated city around it is kept (commitVectorBeside).",
+      "stage": "P9k",
+      "checked": true,
+      "census": "landmarks"
+    },
+    {
+      "category": "generated",
+      "id": "windmills-and-gallows",
+      "mesh": "windmills and the gallows (aerial landmarks)",
+      "meshless": "partial",
+      "evidence": "P6f: the mesh editor's rules, cut cell-free (placeWindmillsAroundTown, placeGallowsOnApproach, windmillCountFor): post mills from the high medieval period and tower mills from the late, beyond the town edge or the walls' glacis, as many as the FMG economy's wind capacity or one per ~1,400 buildings (fewer on a river), facing into the FMG prevailing wind; the gallows mound 130-520 m out beside an approach road for 400+ buildings. Stored as environment.landmarks and drawn flat (mound, tower, sails, pillars). P9i-2 (2026-11-30): the gallows count set in the city settings (0 or 1) overrides the size rule. P9i-3 (2026-11-30): elevation scoring on relief, and the meshless siting rules of docs/plan/ce-windmill-siting.md beyond the mesh editor's: nothing upwind (within 60 degrees of the prevailing wind) taller than the mill-biotope line within 400 m (walls, the town's land as its roofs, precincts, castles), never within 300 m downwind of a tannery (the mills are sited again once the tanners' row stands), 120 m off the rivers; mills are tried 22-450 m out. Houses are laid after the mills and keep off them. The mills and the gallows have been drawn in 3D with the mesh editor's BV models since P2d-4. Not yet: fields as obstacles; beyond the mesh editor, the watermills' stench rule.",
+      "stage": "P9i",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "economic-wards",
+      "mesh": "merchant / craftsmen / patriciate wards and craft streets",
+      "meshless": "partial",
+      "evidence": "P6g: the mesh editor's inner ward mix (fillInner via the new cell-free assignWardMix): the FMG economy's craftsman streets by guild practitioners, merchant streets by commerce rank, market, patriciate, slum, administration, military and park (or the documented 35-slot mix without an economy), each street block of the town (inside the wall, or the core of an open town) scored by rateLocation; stored on urban.districts (ward, craftDomain) and feeding the house storeys (patriciate rich, merchant and market commercial; vector-urban-v14). Not yet: gate wards, the approachCommerce market street, ward-specific lot sizes, gardens and archetypes (medievalFabric), ward tints. P9f-1 (2026-11-29): gate wards are assigned (the street blocks within 15 m of a gate: half of them in a walled town, a fifth in an open one, or by the gate's cargo share with approach commerce), and with approach commerce merchants and markets follow the market street. Outer gate wards beyond the wall are not assigned (the land beyond a meshless wall starts past the glacis).",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "shanty",
+      "mesh": "shanty town",
+      "meshless": "partial",
+      "evidence": "P6h: the mesh editor's pickShanty (cell-free pickShantySpots): 3-6 street blocks beyond the wall in the band out to 1.8 times its reach, in the cone of the busiest approaches, nearest the wall first; ward shanty on urban.districts, built up whatever the demand. A site ending at the wall first grows by a strip along the two busiest approaches (land of its own, so blocks inside the wall never merge with it). Not yet: an open town's shanty band, ward-specific shanty fabric. P9e (2026-11-29): an open town's shanty band (0.9 to 1.8 times its core radius) takes the roadside strips beyond its land too, which stand outside the town as the land beyond a wall does. P9e-4 (2026-11-29): an open town's shanty takes land of its own along its two busiest approaches from the edge of its town (raiseVectorShantyLand, a 2 m seam apart), in the band of 0.9 to 1.8 times the town's radius beyond its wards, as beyond the mesh editor's town radius; it no longer takes blocks of the town itself.",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "harbor",
+      "mesh": "harbour ward, quays, cargo, cranes, warehouses",
+      "meshless": "partial",
+      "evidence": "P5b: generated on sea coasts by the mesh editor's harbour planner on cell-free shores (planHarborOnShores): quays, loading yards, cranes, crane quays, cargo piles, piers, street accesses; stored as a fixed harbour plan. River shores take short bank piers (a quarter of the channel) and barges (P5b-3). (P9g-2 brought the presets, warehouses and bank strips; see below.) P9g-1 (2026-11-29): an FMG port whose water lies beyond its land (its town sized for its people stops short of the shore FMG reaches by an access way) takes a port quarter: quayside land on the nearest shore of each port water with no shore of its own within reach (140 m along it, 48 m inland) and, where no road comes within 20 m of it, a harbour road from the nearest road (a walled town's from outside its wall, crossing no wall) with a strip of land along it, apart from the town's land as its roadside strips are; the harbour's shores may lie that far out (raiseVectorPortLand). The harbour plan's navigation and crane-quay water keep the site's own water rings, which for an FMG sea or river run to thousands of points (the plan's 512-point limit refused them). Every FMG port fixture that generates now has its harbour. P9g-2 (2026-11-29): the harbour type follows the FMG economy's port warehouse as in the mesh editor (a merchants' compound, a storehouse or docks give the wide quays of a warehouse port, else dense); the cargo the warehouses cannot hold waits on the yards; a river port's quay runs along the whole bank of its land (the mesh editor's bank spaces, on a flat site); the port's warehouses stand on the quays by the economy's port profile (placeQuayWarehouses on the meshless land blocks: gabled quay rows, a merchants' compound, storehouses on a cut, dock warehouses), stored with the commerce works and drawn with the mesh editor's models. The per-district preset choice is an operation (P9k).",
+      "stage": "P9g",
+      "checked": true,
+      "census": "harbors"
+    },
+    {
+      "category": "generated",
+      "id": "ships",
+      "mesh": "ships",
+      "meshless": "partial",
+      "evidence": "P5b: generated with the harbour by the mesh editor's ship planner (planShipsAtPiers): pier berths, anchorage, crane quays and lighters; ships the stored plan cannot re-solve are left out.",
+      "stage": "P5",
+      "checked": true,
+      "census": "ships"
+    },
+    {
+      "category": "generated",
+      "id": "river-port-and-ferry",
+      "mesh": "river ports and ferry landings",
+      "meshless": "equivalent",
+      "evidence": "P5b-3: river ports on a fixed river (its site water, or a fixed river path) by the shared harbour planner: bank quays, short piers, barges; 29 of 32 synthesized river towns. P5b-4: ferries where FMG crosses a river by ferry (the period has no bridge for it): the road ends on the town bank, and the mesh editor's figure-of-eight crossing (planFerryCrossing) is stored with jetties, landings and towpaths, whose ground is kept from houses and the harbour. (P9g-3 brought the far road and the boats; see below.) P9g-3 (2026-11-29): the road goes on beyond a ferry river from where its course leaves the water on the far bank (the mesh editor's river connection far road, roadFromFerryLanding, a fixed path of its own), joined to the ferry's far landing by a dry cart track when that landing lies in the frame; each ferry keeps its boat moored at its town jetty (3D: a hand-hauled rope ferry over a crossing of up to 120 m, a reaction ferry up to 400 m, a rowed ferry boat beyond).",
+      "stage": "P9g",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "houses",
+      "mesh": "perimeter houses",
+      "meshless": "equivalent",
+      "evidence": "CE perimeter fabric (buildOrganicBlocks) on street blocks.",
+      "stage": "-",
+      "checked": true,
+      "census": "houses"
+    },
+    {
+      "category": "generated",
+      "id": "population-facilities",
+      "mesh": "population facility allocation",
+      "meshless": "equivalent",
+      "evidence": "P9i-5 (2026-11-30): the same programme (buildPopulationFacilityRequests, with the W5a guild halls and the R3 butchers' row) placed on the meshless plots and lots (facilityLots, facilityPlots; the tanners' row, ropewalks and kiln works beyond the houses) instead of the mesh editor's allocateBVFacilities on cell infill. Measured beside the mesh editor: every required facility placed in 6 of 8 towns, 230 of 232 in the other two (district), against 95-100% in the mesh editor; no unplaced population in either.",
+      "stage": "P9i",
+      "checked": true,
+      "census": "facilities"
+    },
+    {
+      "category": "generated",
+      "id": "parks",
+      "mesh": "park wards and lawns",
+      "meshless": "equivalent",
+      "evidence": "P7c: park wards (assigned by the P6g ward mix) laid out by the mesh editor's park fabric through the cell-free layoutParkLawn: lawns inset 2.8 m from streets, the wall's and rivers' margins and 6 m off water, a walkway, grass tufts and canopies 11 m off the wall; a small park by the wall stays a bare esplanade; no house on a park block; stored as urban.parks (vector-urban-v16) and drawn as lawn, walk and canopy. Not yet: tree LOD and seasons (openSpaceTreeLod, P2c-2), parks of open towns' outskirts, census of the parks. P2d-8 drew the park trees with the mesh editor's LOD and seasons. P9e-4 (2026-11-29): an open town's ward mix takes its whole land (inside its edge), as the mesh editor's fillInner takes every urban cell, so its park may stand out to its edge (it was held to the inner 65% of its radius); the parity census counts urban.parks.",
+      "stage": "P9",
+      "checked": true,
+      "census": "parks"
+    },
+    {
+      "category": "generated",
+      "id": "rural-fields",
+      "mesh": "rural fields and farms",
+      "meshless": "missing",
+      "evidence": "Not generated; authored farmland feature exists. Skipped in P7 by the user's decision (2026-11-10): the mesh editor's farmland shapes and layout are poor and a fundamental overhaul is planned, so they are not ported; an agreed exception until that overhaul.",
+      "stage": "P7",
+      "checked": true,
+      "census": "farms"
+    },
+    {
+      "category": "generated",
+      "id": "farm-sheds-and-roadside-farms",
+      "mesh": "farm sheds, roadside farms",
+      "meshless": "missing",
+      "evidence": "Not generated. Skipped in P7 by the user's decision (2026-11-10): the mesh editor's farmland shapes and layout are poor and a fundamental overhaul is planned, so they are not ported; an agreed exception until that overhaul.",
+      "stage": "P7",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "suburban-landuse",
+      "mesh": "suburban land use",
+      "meshless": "partial",
+      "evidence": "P7a: the mesh editor's approach bands (suburbanProfile: trade from traffic rank 0.5, else rural; glacis clearance and ribbon length) and its lot rule, cut cell-free (suburbanLotKept): beyond the wall a house stands within 20 m of an approach, between the clearance and the ribbon's end from the gate, clear of the glacis, 20-220 m2, thinned by the band's spacing; the shanty and residential outskirts (when the town cannot house the demand otherwise) keep their blocks and clear the glacis. Ribbon houses stand whatever the demand; a site ending at the wall grows a strip along each band (vector-urban-v15). Not yet: the approachBeyond neighbour profiles (granary, frontier), barbican slack, kitchen gardens and field rows (farmland is skipped), open towns, the urban-morphology growth system (shapeUrbanGrowthFabric) for FMG burgs with a profile. P9b (2026-11-28): an FMG burg with an urban-morphology profile grows by the mesh editor's growth plan instead (vectorGrowthBands from planUrbanGrowth: approach weights, a major approach 150-500 m, a minor 50-180 m, sea routes none; the growth rows of shapeUrbanGrowthFabric: frontage within 15 degrees, rows thinning from 85% to 30% every 35 m, drawn with the row first in the key because the mesh editor's key leaves neighbouring rows nearly the same draw). Its outside budget from the wall phases, fairs, anchor clusters, open wedges and absorbed clusters are not ported: the houses beyond the wall stay demand-driven. P9e (2026-11-29): an open town (no wall; not a fort or a roadside village) keeps its own land as site.edge and grows roadside strips along its approaches from where they leave it, a 2 m seam apart, with no glacis (clearance 0); beyond its edge the same lot rule and band lengths hold. An open FMG town's site is sized to its population as a walled one's is (U3). FMG branch roads (fmg-branch:) now read their road's traffic in the bands, strips, shanty and wards. P9e-2 (2026-11-29): the growth plan is ported (vectorGrowthPlan from planUrbanGrowth): a walled town's outside budget (35% of its growth since the last wall phase, at least 1% of its dwellings with an anchor, at most its 5-25% cap; an open town takes the cap, its land being sized for its people) shared by weight over its approaches and the anchors beyond the town joined to them (an extramural cemetery, religious houses and a church within 40 m of an approach; weight 0.15, 100 m, 35 m either side, with land of their own), the open wedges between approaches (30 m along each bisector of a gap of 30 degrees and more), the fairground of a town that holds a fair (24 x 18 m, 31 m off its busiest major approach, a market feature of its own) and the old suburbs the last wall took in (recorded when an inner wall is drawn). Its lots are built first up to each region's budget and the town houses the rest; the site is sized for the dwellings less the budget. Recorded as urban.growth. Not ported: tannery and watermill anchors (tanneries are laid in the urban stage, mills in P9g), the capacity-driven reallocation of a region's unspent budget (the town's own lots take it), the growth-pressure storeys (P9e-3).",
+      "stage": "P7",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "forest",
+      "mesh": "automatic woodland",
+      "meshless": "partial",
+      "evidence": "P7b: forestLandCover/buildForestPlan rules on meshless land: the surroundings mode covers the frame beyond the site's land (the mesh editor's outskirts with no ward), in a tree-bearing climate (treeBiomeForClimate on the FMG biome and temperature), clear of water, roads plus 4 m, the wall's glacis on both sides and every reservation; stored as environment.forest (regions, area, density) and drawn as a woodland surface. Trees in 3D by forestMeshes (P2d-6). Not yet: seasons (P2d-8), coast clearance strips, census of the regions, farmland mode.",
+      "stage": "P7",
+      "checked": true,
+      "census": "forests"
+    },
+    {
+      "category": "generated",
+      "id": "wells-and-water",
+      "mesh": "wells, domestic water, watermills",
+      "meshless": "equivalent",
+      "evidence": "P7d: the mesh editor's water points (placeDomesticWater through the cell-free layoutDomesticWater) after the houses: a public basin on the civic plaza (a Christian town's market cross takes its place, P9d), one community well per 80 buildings (every fourth a rainwater cistern) at least 55 m apart on vacant ground of market, merchant, craftsman, patrician and unassigned street blocks with a walk of at most 12 m to a road, street or lane, and a service pond on vacant outskirts ground; stored as urban.wells (vector-urban-v16) and drawn as rim, water and access path. P9g-4 (2026-11-29): a river rising inside the map (an end well inside the frame with dry ground beyond it, the mesh editor's spring source) turns a well beside it into a spring basin; watermills are laid out by the mesh editor's planner cut cell-free (layoutWatermills: bridge mills, then bank mills on the fixed rivers, as many as the FMG economy's water mills or calculateWatermillCount), clear of bridges, walls, gates and reserved ground, stored as environment.watermills and drawn as millhouse, wheel and weir. Cisterns and ponds stay surfaces (wellMeshes draws wells and basins only).",
+      "stage": "P9g",
+      "checked": true
+    },
+    {
+      "category": "generated",
+      "id": "terraces-and-grading",
+      "mesh": "terraces, road grading",
+      "meshless": "equivalent",
+      "evidence": "P8c-P8i: generated without stepping the ground: houses on level floors with stone plinths and undercrofts, yard terraces and plot walls, streets graded to the ground with cut and retaining faces, raised footways and flights of steps, levelled squares with steps at their edges, the castle's court terrace, earthworks (motte, ditches) and level quays. Freeform grading (M8) stays authored.",
+      "stage": "P8",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "bridgeMeshes",
+      "mesh": "city3d/three/bridgeMeshes (Bridges)",
+      "meshless": "equivalent",
+      "evidence": "P2d-3: the cell-free createTownBridgesAt (split out of createTownBridges) builds each meshless bridge as the modular BV bridge over its deck line (vectorStructures' bridgeSite: width, stone or timber), on the mesh editor's land and water levels; the massing deck stays only as a fallback. On relief (P8i) the deck stands level over the water between heads at its height. P9j-4 (2026-11-30): on relief too the modular BV bridge replaces the massing deck, its banks at the heads' level (bridgeLevel) and its piers in the river's own water (the relief's waterAt), so its deck stands where the massing deck stood.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "buildingDetails",
+      "mesh": "city3d/three/buildingDetails (Building details)",
+      "meshless": "equivalent",
+      "evidence": "P2d-7: createTownBuildingDetails adds the mesh editor's near façade details (doors, windows, timbering in the house colours) to massing houses in view, excluding those already detailed, driven by the same camera update.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "bvInstances",
+      "mesh": "city3d/three/bvInstances",
+      "meshless": "equivalent",
+      "evidence": "Used by renderers/vector/scene3d.ts (BV prototypes for placements).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "cityMeshes",
+      "mesh": "city3d/three/cityMeshes (City massing)",
+      "meshless": "equivalent",
+      "evidence": "P3a: fabric houses are drawn by createCityMassing with BuildingMassing from the mesh editor's rules (lotMassing, lotFloorSpecs). One wall and one roof mesh; the buildingIndex attribute maps triangles back to house ids for picking.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "craneMeshes",
+      "mesh": "city3d/three/craneMeshes",
+      "meshless": "equivalent",
+      "evidence": "Used by renderers/vector/scene3d.ts (Cranes and harbour cargo).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "facilityMeshes",
+      "mesh": "city3d/three/facilityMeshes (Facilities)",
+      "meshless": "partial",
+      "evidence": "P2d-4: the cell-free createFacilityLayer (split out of createTownFacilities, whose castle garrisons stay in the mesh editor's callback) draws the meshless inns (courtyard lodgings), guild halls and yards, windmills and gallows as the BV facilities; their raised massing gives way and mounds, yards and courts stay as ground. Not yet: storage yards (not generated meshless), castle garrisons. P9i-4 (2026-11-30): on relief the layer stands on the ground (P8); the tanners' row is drawn as the catalogue's wet tannery placements; the bakers', brewers' and victuallers' halls are drawn as the enclosed guild halls. P9g-2 (2026-11-29): the port's quay warehouses are drawn as the mesh editor's quay warehouse models. P9g-4 (2026-11-29): watermills are drawn as the mesh editor's watermill models, their wheels on the water.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "farmMeshes",
+      "mesh": "city3d/three/farmMeshes (Farms)",
+      "meshless": "missing",
+      "evidence": "Not used by renderers/vector/scene3d.ts, which extrudes coloured polygons for roads, walls, rivers, bridges, regions and fabric houses. Skipped in P7 by the user's decision (2026-11-10): the mesh editor's farmland shapes and layout are poor and a fundamental overhaul is planned, so they are not ported; an agreed exception until that overhaul.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "forestMeshes",
+      "mesh": "city3d/three/forestMeshes (Forest (with ground texture and tree details))",
+      "meshless": "equivalent",
+      "evidence": "P2d-6: the P7b woodland (environment.forest regions and density) drawn by createTownForest: floor, far crown chunks and the camera-driven middle and near trees, species from the town's climate (a stand-in document carries the seed, density, biome and temperature). The flat woodland surface stays in the 2D plan only. The forest quality (the shared preference, automatic from the frame times by default) and the season (P2d-8) have since been read, and the forest layer is drawn on relief. P9j-1 (2026-11-30): the meshless 3D display settings set the forest quality. P9j-4 (2026-11-30): on relief the forest floor is the mesh editor's ground cover painted on the ground (createForestGroundTexture, applyForestGroundTexture; createTownForest's groundCoverOnTerrain), as on the mesh editor's terrain field, not floor polygons that a slope cuts through; flat ground keeps the floor polygons, as there.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "friaryMeshes",
+      "mesh": "city3d/three/friaryMeshes (Monasteries)",
+      "meshless": "equivalent",
+      "evidence": "P2d-4: the P6c religious houses (environment.monasteries, the mesh editor's fitMonastery plans) drawn by createTownMonasteries at high quality; their raised massing gives way. Relief keeps the massing until P8.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "groundSurfaceGeometry",
+      "mesh": "city3d/three/groundSurfaceGeometry (Ground surface)",
+      "meshless": "not-applicable",
+      "evidence": "Replaced (P9c, 2026-11-28): the natural relief's ground and the surfaces on it are projected by terrainGeometry.ts (projectTerrainGeometry, P8b) with the same bounded spacing; see terrainFieldMesh.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "objectMeshes",
+      "mesh": "city3d/three/objectMeshes (Objects)",
+      "meshless": "equivalent",
+      "evidence": "Rechecked in P9c (2026-11-28): renderers/vector/scene3d.ts draws the object placements (harbour cargo, market stalls, placed objects) with the mesh editor's createTownObjects and its camera LOD.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "openSpaceMeshes",
+      "mesh": "city3d/three/openSpaceMeshes (Open spaces (with tree LOD))",
+      "meshless": "equivalent",
+      "evidence": "P2d-1/P2d-5/P2d-8: cemeteries and park trees go through collectOpenSpacePlan-shaped sites to createTownOpenSpaces with the camera tree LOD (openSpaceTreeLod) and the seasonal look: graves, ledgers, chapels, cottages, cloisters, ossuaries, boundary walls, churchyard and park trees (species adapted to the climate). The ground and paths stay the 2D surfaces. Relief waits for P8.",
+      "stage": "P6",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "pierMeshes",
+      "mesh": "city3d/three/pierMeshes (Piers)",
+      "meshless": "partial",
+      "evidence": "P2d-3: harbour piers (environment.harbor.piers, four-corner decks from the shared harbour generator) drawn by createTownPiers with level timber decking, piles and bollards; the flat pier outline stays in the 2D plan. On relief (P8i-3) piers are level decks at their quay's height over the water, drawn as surfaces. Not yet: createTownPiers on relief. P9g-3 (2026-11-29): each ferry jetty is drawn as the mesh editor's timber pier (createTownPiers) on a flat site.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "regionalHouseLod",
+      "mesh": "city3d/three/regionalHouseLod (Distant-house LOD)",
+      "meshless": "equivalent",
+      "evidence": "P2d-7: meshless houses go through createTownRegionalHouseLod (its massing replaces the plain createCityMassing call): every lot keeps exact massing, and the large houses in view near the camera take the detailed regional BV house within the mesh editor's budget; the 3D view drives it from the camera before each frame and asks for more frames while builds are pending. A hit on a detailed house resolves to its saved house id; the massing pick maps through the LOD's triangle index.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "riverHydraulicMesh",
+      "mesh": "city3d/three/riverHydraulicMesh (River hydraulics)",
+      "meshless": "not-applicable",
+      "evidence": "Replaced (P9c, 2026-11-28): the mesh editor's paired-bank hydraulic sections level its cell river profiles. Meshless rivers lie on their corridors' water on relief (natural relief §6.2) and use createTownWaterParts on flat sites (waterMeshes).",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "roadMeshes",
+      "mesh": "city3d/three/roadMeshes (Roads)",
+      "meshless": "equivalent",
+      "evidence": "P2b: main roads, district streets and lanes become RoadRibbons with classifyRoadSurface (highway outside the wall, arterial inside, street for fabric lines; dry runs only) and are drawn by createTownRoads. Outlines stay as hidden pick targets.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "shipMeshes",
+      "mesh": "city3d/three/shipMeshes",
+      "meshless": "equivalent",
+      "evidence": "Used by renderers/vector/scene3d.ts (Ships).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "specialBuildingMeshes",
+      "mesh": "city3d/three/specialBuildingMeshes (Special buildings)",
+      "meshless": "equivalent",
+      "evidence": "P2d-4: the meshless civic church is a placement of the catalogue basilica (or the parish chapel massing, as the mesh editor draws a small chapel) and the market stalls are placements of the stall models; pieces laid by the mesh editor's rules now stand as their models at their position and facing, without the catalogue-envelope and display-height checks that sent them to massing.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "structureMeshes",
+      "mesh": "city3d/three/structureMeshes (Structures)",
+      "meshless": "equivalent",
+      "evidence": "P2a: meshless walls, curtain towers, gate flanks and lintels (no barbican) and bridge decks use createStructureMassing via the cell-free wall/gate helpers shared with renderers/structureMassing.ts. P9i-5 (2026-11-30): the church is drawn as the catalogue's church model, not the mesh editor's temple massing (chapel box or basilica parts). P9k-3 (2026-11-30): a landmark placed with the landmark tool is drawn by the mesh editor's landmark massing (landmarkAssetStructures, shared with renderers/structureMassing.ts): a roof on each footprint part, a spire on the largest part of a sacred building; on relief level on its highest ground over a foundation; a BV landmark asset is its model.",
+      "stage": "P9k",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "terrainFieldMesh",
+      "mesh": "city3d/three/terrainFieldMesh (Terrain field)",
+      "meshless": "equivalent",
+      "evidence": "P8b: replaced by the natural relief's ground lattice (renderData terrain: cut open under levelled ground, coloured by slope), with the town's surfaces draped on it; flat sites keep the flat ground.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "townWallMeshes",
+      "mesh": "city3d/three/townWallMeshes (Town walls)",
+      "meshless": "equivalent",
+      "evidence": "P2d-2: the cell-free createTownWallParts (split out of createTownWalls, which the mesh editor still calls) draws each meshless stone wall's curtain runs, curtain towers and passage gatehouses as the BV stonework, with the houses' automatic culture profile for towers and gates and the gate crossings from the wall's anchors; replaced parts leave the structure massing, which keeps timber walls and bridges. Always at high quality: the meshless view has no quality setting.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "waterMeshes",
+      "mesh": "city3d/three/waterMeshes (Water)",
+      "meshless": "partial",
+      "evidence": "P2c, 2026-11-28: on flat sites, harbour towns included, river, lake and coast water is drawn by createTownWaterParts (the flat branch of createTownWater: same water tops at WATER_Y, TOWN_WATER_COLOR and bank skirts) under a ground cut open for it; the flat outlines and the harbour's water plane stay as hidden pick targets. On relief (P8i) the rivers lie on their corridors' water and the sea and lakes level, drawn as their own surfaces rather than the mesh editor's riverHydraulicMesh.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "wellMeshes",
+      "mesh": "city3d/three/wellMeshes (Wells)",
+      "meshless": "equivalent",
+      "evidence": "P2d-1: the P7d wells and the plaza basin (urban.wells, kinds well and publicBasin) drawn by createTownWells with the shared BV prototype cache; their flat rim and water surfaces stay in the 2D plan only. Cisterns and ponds stay surfaces, as the mesh editor's collectWellSites leaves them out.",
+      "stage": "P2",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "treeSeason",
+      "mesh": "city3d/three/treeSeason (Tree seasons)",
+      "meshless": "equivalent",
+      "evidence": "P2d-8: the 3D view resolves treeSeason from the FMG burg's descriptor (its month and monthly temperatures), or the mesh editor's standalone default (July at 45°), and passes it to the forest, the open-space trees and the landscape trees. Not yet: the month and latitude controls of the mesh editor's lighting panel (the meshless view has none). P9j-1 (2026-11-30): the meshless presentation panel's 3D display settings carry the mesh editor's season controls (createSeasonControls): the map's month or any month for an FMG city with monthly climate, a month and a latitude for a standalone town; the open view redraws only its tree layers.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "house-appearance",
+      "mesh": "buildingAppearance / massing by culture and period",
+      "meshless": "equivalent",
+      "evidence": "P3a massing plus P3b appearance: regional roof materials and wall/roof palettes (regionalRoofMaterial, resolveBuildingAppearance), roof colours limited per street block, automatic culture as the mesh editor at high quality (automaticHousingProfile: FMG tradition or climate; standalone by seed). Explicit culture/climate/wall overrides are the building-appearance-controls row.",
+      "stage": "P3",
+      "checked": true
+    },
+    {
+      "category": "3d",
+      "id": "local-origin-and-picking",
+      "mesh": "precision and logical-id picking",
+      "meshless": "equivalent",
+      "evidence": "M9 local render origin and logical ids.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "generation-stage-slider",
+      "mesh": "generation stage slider",
+      "meshless": "partial",
+      "evidence": "Six meshless stages; mesh stages such as castle, harbour, farms are absent because those elements are not generated. Agreed exception (the user's decision, 2026-11-30): the meshless editor keeps no generation-stage slider, as stepping through the stages slowed the city generation; it is not to be added again.",
+      "stage": "P9k",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "road-wall-river-drawing",
+      "mesh": "way / route tools on mesh edges",
+      "meshless": "equivalent",
+      "evidence": "Curves, presets, freehand, Bézier (M2).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "ward-brush",
+      "mesh": "ward brush over faces",
+      "meshless": "not-applicable",
+      "evidence": "Cell painting; meshless edits district regions (M8). Region drawing replaces it.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "freeform-ledger",
+      "mesh": "ledger tool",
+      "meshless": "equivalent",
+      "evidence": "Freeform grading and pads (M8). P9k-3 (2026-11-30): the meshless editor's Freeform ledger section draws as the mesh editor's ledger tool (commitRiver, commitZone) on hand-graded ground (an imported Freeform site or the terrain settings; a generated city's natural relief has no ledger): a river of 1-80 m width, at least 4 m long, inside the map, crossing no pad, house, building or wall, its bed cut its depth (a tenth of its width, 1.4 m at least) under the ground and falling downstream, its banks sloping back 6 m; a road it crosses takes a bridge square to it by the bridge rules (adoptFreeformBridges), and where none can be built the river is refused, as in the mesh editor. Park, farm and forest zones of 4 m2 at least inside the map. Both enter the ledger (environment.terrain rivers and zones) with the Freeform import's path and region ids, are listed and removed (a river with its bridges); the preserved Freeform source is unchanged.",
+      "stage": "P9k",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "object-placement",
+      "mesh": "object controls and placement palette",
+      "meshless": "equivalent",
+      "evidence": "Placement panel with BV models (category, model, facing, ignoring the period). P9j-3 (2026-11-30): the building placement edits set a placement's model quality and market palette with the mesh editor's controls (syncPlacementQualityControl, syncPlacementPaletteControl; setVectorPlacementAppearance), and the 3D draws a hand-set quality. The mesh editor's object scale is for its cell objects; meshless objects are placed at the catalogue model's own size.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "market-area",
+      "mesh": "market area controls",
+      "meshless": "equivalent",
+      "evidence": "P9k-2 (2026-11-30): the meshless editor's Market areas section designates a market as the mesh editor's market-area controls do (placeDesignatedMarket): a 12-120 m rectangle by centre, width, depth and angle, as a street market (a road within 16 m of its middle, corners or sides), before a market hall, town hall or cloth hall (in front of it, within 60 m; the hall's front fills the centre and angle as the mesh editor's use-selection does) or a freeform market (an imported Freeform site); at most 128 markets, none overlapping. It is a market feature (feature:market-area:N) with its way in from the road, laid with the mesh editor's stalls and aisles (raiseVectorMarketDay), and every market's day (generated plazas, fairs and harbour markets too) is opened or closed with its stalls; a designated one can be removed. It takes free ground only, as the object tool does (no house, placement, road, wall, water or precinct under it), where the mesh editor fits stalls between what stands; the generated city around it is kept (commitVectorBeside), not rebuilt.",
+      "stage": "P9k",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "forest-controls",
+      "mesh": "forest controls",
+      "meshless": "partial",
+      "evidence": "Forest feature mode and density in the city settings (P7b), the forest quality in the 3D display settings (P9j-1). P9j-3 (2026-11-30): the display settings list the forest quality's limits and its automatic help, as the mesh editor's forest controls. Not yet: the 2D representation (edge fill or every tree; the meshless plan draws its woodland as one surface) and applying the forest settings to the open city without regenerating it. The protected-farm summary counts locked cells (definition 3.4).",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "biome-controls",
+      "mesh": "biome controls",
+      "meshless": "equivalent",
+      "evidence": "P9j-3 (2026-11-30): the city settings offer the mesh editor's standard biomes (marine excepted) for a standalone town, kept as requestedSettings.biomeKey and read on the next generation by the house appearance and massing, the tree and farming rules (vectorSiteBiome); an FMG city keeps its burg's biome and the control is disabled, as the mesh editor's is for an imported site.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "building-appearance-controls",
+      "mesh": "building appearance, height limit",
+      "meshless": "equivalent",
+      "evidence": "2026-11-10: the meshless City settings panel picks the housing culture (automatic or one of the six profiles), kept as requestedSettings.buildingAppearanceProfile and applied at once to the houses, towers and gates. Not yet: the appearance climate and the mesh editor's height controls in that panel. P9j-3 (2026-11-30): the panel sets the mesh editor's housing climate (over the site's biome, as contextOf does) and wall finish, applied at once as the culture is, and the building heights (varied storeys or the period's uniform height, buildingHeightPolicy) and the city's height limits (the mesh editor's buildingHeightLimitControls) for the next generation. Model quality and simplification are in the 3D display settings (P9j-1). The mesh editor's terrain spacing is not taken (P9j-2).",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "facility-panel",
+      "mesh": "facility panel",
+      "meshless": "partial",
+      "evidence": "P9i-2 (2026-11-30): the city settings set the mesh editor's facility counts (facilityCounts: the religious houses, the guild halls and yards, the wayside inns and caravanserais, the gallows; empty is automatic) for the next generation, and show how many of the chosen kind the open city has. The counts replace the automatic ones kind by kind with the mesh editor's rules (facilityMonasteryKinds, facilityWorksPlan, facilityLodging, now shared). Not offered: the tannery and the storage yards, not generated meshless. As in the mesh editor, an inn needs an approach with recorded traffic.",
+      "stage": "P9i",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "castle-style",
+      "mesh": "castle style",
+      "meshless": "equivalent",
+      "evidence": "P9h-1 (2026-11-29): the city settings' castle style restyles the open city's generated castle at once (restyleVectorCastle), as the mesh editor's global castle style: the precinct, curtain, gate, approach, moat and town stay; the works, the motte and the castle's ditches are laid again by the style builder and the 3D view follows; undo restores the old style. A castle whose curtain was edited by hand keeps its works, as the mesh editor keeps its modular fortresses. The open ground before the castle (a bastioned citadel's esplanade) stays as generated.",
+      "stage": "P9h",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "ship-editing",
+      "mesh": "ship placement and state",
+      "meshless": "partial",
+      "evidence": "P9k-2 (2026-11-30): the meshless editor's Ships section edits the harbour's ships as the mesh editor's ship tool and inspector do: a ship (picked in the list or on the map) is moved, turned, resized within its type's range, its sails set or furled and its gun ports opened or closed, or removed; a new ship of any type (the four generated and the Model Viewer ships) is placed on the harbour's water, in the water body under it, moored to the nearest land. Every change keeps the harbour plan valid (its water deep enough for the draught, navigable, clear of piers and other ships) and off the houses; a ship moved off its berth leaves its cargo handling, a lighter whose source ship is removed its transfer. The generated city around it is kept. Not yet: dragging and the rotate handle on the map (the position is picked or typed), ships on water where the city has no harbour.",
+      "stage": "P9k",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "measure-and-inspector",
+      "mesh": "measurement and inspector",
+      "meshless": "equivalent",
+      "evidence": "Metre length and area; inspectors per path, placement and fabric house.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "layers-locks",
+      "mesh": "layers and locks",
+      "meshless": "equivalent",
+      "evidence": "Fixed / editable policy and hidden layers.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "undo-redo",
+      "mesh": "undo / redo",
+      "meshless": "equivalent",
+      "evidence": "Vector history.",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "save-share-export",
+      "mesh": "save, share, SVG / PNG / GLB",
+      "meshless": "equivalent",
+      "evidence": "Native codec, document and recipe share, SVG, PNG, GLB (M7).",
+      "stage": "-",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "render-quality-and-performance",
+      "mesh": "render quality and performance panels",
+      "meshless": "equivalent",
+      "evidence": "P9j-1 (2026-11-30): the meshless presentation panel's 3D display settings set the mesh editor's shared model quality, urban and outskirts simplification and forest quality preferences, and the open view redraws in place (setDisplay); the meshless view already read them. P9j-2 (2026-11-30): the meshless 3D view draws the mesh editor's sky backdrop and scenery, its distance fog and, when set, its sun with shadows (updateSun; flat ground pieces cast none), from the shared settings, and the display settings carry the mesh editor's lighting, fog and scenery controls (createSunControls, createFogControls, createSceneryControls); an FMG city shows no scenery, as there. The mesh editor's performance panel (mountPerformancePanel, now given the city to record by each editor) is on the meshless panel, with the meshless view's frame and scene metrics (getPerformance). The terrain spacing is not offered: the meshless relief lattice is about 4 m and refines the cells at every cut to about 1 m (ce-meshless-natural-relief.md §7.1), which the mesh editor's uniform 1-8 m spacing would not improve.",
+      "stage": "P9j",
+      "checked": true
+    },
+    {
+      "category": "operation",
+      "id": "fmg-handoff",
+      "mesh": "open from FMG burg and province menus",
+      "meshless": "equivalent",
+      "evidence": "P9k-1 (2026-11-30, the user's decision): an FMG city opened from the world map (the burg's context menu or the Burg Editor) opens in the meshless editor, which generates it at once; the mesh city is not generated first (a shared link keeps its editor). It opens with a round town wall and the plot pattern of its burg group (vectorHandoffSettings): capital, city and town compact plots on medium blocks (block edge multiplier 1.5); village and hamlet the roadside village, a walled one above 1,000 people burgage plots with yards; fort, monastery, caravanserai and trading post burgage plots with yards when walled, else the roadside village. The roadside village now holds up to 2,000 people, FMG's largest villages. The mesh editor stays a click away (Return to mesh editor).",
+      "stage": "P9k",
+      "checked": true
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import type { VectorCityDocument } from "../../types/vector/document";
 import { FORTRESS_WALL_BIND_METERS } from "../bastionedTown/geometry";
 import { nearestOnPolyline } from "../geom";
 import { evaluateAnchor } from "./geometry/curves";
-import { regionArea, regionBoolean } from "./geometry/regions";
+import { regionsOverlap } from "./geometry/regions";
 import { ringInside } from "./geometry/routing";
 import { simpleContour } from "./geometry/surfaces";
 
@@ -172,7 +172,10 @@ export function validateVectorDefenses(doc: VectorCityDocument): string[] {
             !plan.circuit.wallPathIds.includes(span.from.pathId)
           )
             fail();
-          const stations = p.rampart.slice(0, p.elevations.base.length);
+          // A curtain the river or the coast closes (P9h-4) stands for the wall along its whole opening, as the mesh
+          // editor binds it (`codec.ts`).
+          const stations =
+            plan.sluices?.find(s => s.curtainId === p.id)?.opening ?? p.rampart.slice(0, p.elevations.base.length);
           for (const anchor of [span.from, span.to]) {
             if (!keys(anchor, ["pathId", "segmentId", "t"])) fail();
             const position = evaluateAnchor(doc.paths[anchor.pathId], anchor);
@@ -326,15 +329,12 @@ export function validateVectorDefenses(doc: VectorCityDocument): string[] {
         )
           fail();
         const axis: Point = [p.bridge[1][0] - p.bridge[0][0], p.bridge[1][1] - p.bridge[0][1]];
+        const deck = defenseAccessSurface(p.bridge, p.widthMeters);
         for (const ditch of plan.ditches) {
-          if (
-            !regionBoolean(defenseAccessSurface(p.bridge, p.widthMeters), ditch.region, "intersection").some(
-              r => regionArea(r) > 1e-5
-            )
-          )
-            continue;
+          if (!regionsOverlap(deck, ditch.region, 1e-5)) continue;
           const mid: Point = [(p.bridge[0][0] + p.bridge[1][0]) / 2, (p.bridge[0][1] + p.bridge[1][1]) / 2];
-          for (const polygon of ditch.region) {
+          // Only the piece the bridge crosses: a ditch a river cuts in two (P9h-4) has pieces the bridge never meets.
+          for (const polygon of ditch.region.filter(piece => regionsOverlap(deck, [piece], 1e-5))) {
             const hit = nearestOnPolyline(mid, [...polygon.outer, polygon.outer[0]]),
               a = polygon.outer[hit.segIndex],
               b = polygon.outer[(hit.segIndex + 1) % polygon.outer.length];

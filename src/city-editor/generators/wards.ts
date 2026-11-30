@@ -497,14 +497,22 @@ function assignGateWards(
   eps: number,
   take: (id: number) => void
 ): void {
+  assignGateWardsBy(cells.filter(eligible), (cell, point) => cellTouchesPoint(cell, point, eps), plan, take);
+}
+
+function assignGateWardsBy(
+  cells: Cell[],
+  touches: (cell: Cell, point: Point) => boolean,
+  plan: ApproachCommercePlan,
+  take: (id: number) => void
+): void {
   const groups = new Map<number, Cell[]>();
   for (const cell of cells) {
-    if (!eligible(cell)) continue;
     let best = -1;
     let bestDist = Number.POSITIVE_INFINITY;
     for (let i = 0; i < plan.shares.length; i++) {
       const share = plan.shares[i];
-      if (!cellTouchesPoint(cell, share.point, eps)) continue;
+      if (!touches(cell, share.point)) continue;
       const distance = dist(cell.centroid, share.point);
       if (distance < bestDist || (distance === bestDist && i < best)) {
         best = i;
@@ -539,7 +547,8 @@ function fillInner(
   rng: Rng,
   economy?: BurgSiteEconomy,
   commerce?: ApproachCommercePlan | null,
-  rivers: Point[][] = []
+  rivers: Point[][] = [],
+  touchesBorder?: (cell: Cell) => boolean
 ): void {
   const remaining = unassigned.slice();
   const queue = scaleMix(remaining.length, rng, economy);
@@ -562,7 +571,8 @@ function fillInner(
       commerce,
       slot.craftDomain,
       rivers,
-      craftDomains
+      craftDomains,
+      touchesBorder
     );
     if (pick === null) {
       // This kind cannot sit anywhere left (e.g. MilitaryWard with no wall). Skip
@@ -580,6 +590,92 @@ function fillInner(
     occupied.add(pick);
     remaining.splice(remaining.indexOf(pick), 1);
   }
+}
+
+/** A piece of town land the ward mix can take: a mesh cell, or a meshless street block. */
+export interface WardSpot {
+  id: number;
+  polygon: Point[];
+  centroid: Point;
+  /** Spots across a street or a shared edge. */
+  neighbors: number[];
+}
+
+/**
+ * The mesh editor's inner ward mix (`fillInner`) on any town land: the economy's (or the documented) shuffled mix,
+ * each ward taking the spot `rateLocation` scores best: administration by the plaza, merchants near it, slums far
+ * out, patricians away from slums, the military by the wall. Spots already given a ward in `assigned` keep it.
+ */
+export function assignWardMix(
+  spots: readonly WardSpot[],
+  options: {
+    seed: string;
+    plazaAnchor: Point;
+    walled: boolean;
+    touchesWall: (spot: WardSpot) => boolean;
+    economy?: BurgSiteEconomy;
+    rivers?: Point[][];
+    assigned?: Map<number, WardKind>;
+    /** The market street of an `approachCommerce: "on"` town: merchants and markets score along it. */
+    commerce?: ApproachCommercePlan | null;
+  }
+): { wards: Map<number, WardKind>; craftDomains: Map<number, NonNullable<WardMixSlot["craftDomain"]>> } {
+  const cells: Cell[] = spots.map(s => ({ ...s, site: s.centroid, onBorder: false })),
+    assigned = new Map(options.assigned ?? []),
+    craftDomains = new Map<number, NonNullable<WardMixSlot["craftDomain"]>>();
+  fillInner(
+    cells.filter(c => !assigned.has(c.id)).map(c => c.id),
+    assigned,
+    craftDomains,
+    new Set(assigned.keys()),
+    new Map(cells.map(c => [c.id, c])),
+    new Set(),
+    { kind: "plaza", cellIds: [], anchor: options.plazaAnchor },
+    [],
+    options.walled,
+    makeRng(`${options.seed}:program:wards`),
+    options.economy,
+    options.commerce ?? null,
+    options.rivers ?? [],
+    options.touchesWall
+  );
+  return { wards: assigned, craftDomains };
+}
+
+/**
+ * The mesh editor's gate wards (`assignWards` step 4) on any town land: the spots touching a gate become gate wards,
+ * each by the historical chance (half of them in a walled town, a fifth in an open one), or with a market street
+ * (`approachCommerce: "on"`) a share of each measured gate's touching spots by its cargo share (`assignGateWards`).
+ */
+export function pickGateSpots(
+  spots: readonly WardSpot[],
+  options: {
+    seed: string;
+    gates: readonly Point[];
+    walled: boolean;
+    touches: (spot: WardSpot, gate: Point) => boolean;
+    commerce?: ApproachCommercePlan | null;
+  }
+): number[] {
+  const picked: number[] = [],
+    cells: Cell[] = spots.map(s => ({ ...s, site: s.centroid, onBorder: false }));
+  if (options.commerce) {
+    const byId = new Map(spots.map(s => [s.id, s]));
+    assignGateWardsBy(
+      cells,
+      (cell, point) => options.touches(byId.get(cell.id)!, point),
+      options.commerce,
+      id => picked.push(id)
+    );
+    return picked;
+  }
+  const rng = makeRng(`${options.seed}:program:gate-wards`),
+    chance = options.walled ? GATE_CHANCE_WALLED : GATE_CHANCE_OPEN;
+  for (const spot of spots) {
+    if (!options.gates.some(g => options.touches(spot, g))) continue;
+    if (rng() < chance) picked.push(spot.id);
+  }
+  return picked;
 }
 
 function scaleMix(n: number, rng: Rng, economy?: BurgSiteEconomy): WardMixSlot[] {
@@ -614,7 +710,8 @@ function pickFor(
   commerce?: ApproachCommercePlan | null,
   craftDomain?: NonNullable<WardMixSlot["craftDomain"]>,
   rivers: Point[][] = [],
-  craftDomains?: Map<number, NonNullable<WardMixSlot["craftDomain"]>>
+  craftDomains?: Map<number, NonNullable<WardMixSlot["craftDomain"]>>,
+  touchesBorder?: (cell: Cell) => boolean
 ): number | null {
   if (!ids.length) return null;
   const rate = rateLocation(
@@ -629,7 +726,8 @@ function pickFor(
     commerce,
     craftDomain,
     rivers,
-    craftDomains
+    craftDomains,
+    touchesBorder
   );
   if (!rate) {
     return ids[rng.int(0, ids.length)];
@@ -659,7 +757,8 @@ function rateLocation(
   commerce?: ApproachCommercePlan | null,
   craftDomain?: NonNullable<WardMixSlot["craftDomain"]>,
   rivers: Point[][] = [],
-  craftDomains?: Map<number, NonNullable<WardMixSlot["craftDomain"]>>
+  craftDomains?: Map<number, NonNullable<WardMixSlot["craftDomain"]>>,
+  touchesBorder: (cell: Cell) => boolean = cell => borders.some(b => cellTouchesLoop(cell, b.points, QUANTUM * 2))
 ): ((cell: Cell) => number) | null {
   const plazaAnchor = plaza?.anchor ?? origin;
   const plazaSet = new Set(plaza?.cellIds ?? []);
@@ -692,7 +791,7 @@ function rateLocation(
     case "military":
       return cell => {
         if (cell.neighbors.some(n => citadelIds.has(n) || assigned.get(n) === "castle")) return 0;
-        if (walled && borders.some(b => cellTouchesLoop(cell, b.points, QUANTUM * 2))) return 1;
+        if (walled && touchesBorder(cell)) return 1;
         return citadelIds.size === 0 && !walled ? dist(cell.centroid, origin) : Number.POSITIVE_INFINITY;
       };
     case "slum":
@@ -859,6 +958,30 @@ function placeTemple(
     },
     rotation: placed.rotation
   };
+}
+
+/**
+ * The mesh editor's extramural shanty (`pickShanty`) on any land outside the town: 3-6 spots in the band just
+ * beyond the wall (or the town radius), in the cone of the busiest approach roads, nearest the wall first. Points
+ * are relative to the town centre; `roadEnds` are the outer ends of the approach roads, busiest first.
+ */
+export function pickShantySpots(
+  spots: readonly WardSpot[],
+  options: { seed: string; walls: Point[][]; roadEnds: Point[]; cityRadiusMeters: number; walled: boolean }
+): number[] {
+  const cells: Cell[] = spots.map(s => ({ ...s, site: s.centroid, onBorder: false })),
+    none = new Set<number>();
+  return pickShanty(
+    cells,
+    none,
+    none,
+    none,
+    options.walls.map(points => ({ points, segments: [], urbanCellIds: [] })),
+    { roadPaths: options.roadEnds.map(end => [[0, 0] as Point, end]), roadBearings: [] } as unknown as CityGeography,
+    { cityRadiusMeters: options.cityRadiusMeters } as CityParams,
+    options.walled,
+    makeRng(`${options.seed}:program:shanty`)
+  );
 }
 
 function pickShanty(

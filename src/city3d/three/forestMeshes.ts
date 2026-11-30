@@ -10,15 +10,13 @@ import type { ForestPlan, ForestRegion } from "../../city-editor/types/contracts
 import type { CityDocument, Point } from "../../city-editor/types/document";
 import type { CityTerrain } from "../../city-editor/types/terrain";
 import { growthHash } from "../../utils/urbanMorphology";
+import { FOREST_3D_BUDGET } from "../forestBudget";
 import type { TreeSeason } from "../treeSeason";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
 
 export type Forest3dQuality = "light" | "standard" | "high";
-export const FOREST_3D_BUDGET = {
-  light: { trees: 2000, triangles: 100000, calls: 64, shadowTriangles: 0 },
-  standard: { trees: 8000, triangles: 300000, calls: 128, shadowTriangles: 50000 },
-  high: { trees: 20000, triangles: 800000, calls: 256, shadowTriangles: 150000 }
-} as const;
+export { FOREST_3D_BUDGET };
+
 const FAR_CHUNK = 256,
   TREE_CHUNK = 128,
   BASE_LIMIT = 60000,

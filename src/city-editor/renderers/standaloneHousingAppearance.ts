@@ -1,7 +1,8 @@
-import { buildingAppearanceProfile } from "../../buildings/appearance/resolver";
-import { BUILDING_APPEARANCE_PROFILES } from "../../buildings/appearance/types";
+import { automaticHousingProfile } from "../../buildings/appearance/automaticHousing";
+
+export { automaticHousingProfile };
+
 import type { ModelQuality } from "../../buildings/modelQuality";
-import { growthRandom } from "../../utils/urbanMorphology";
 import type { DistrictFabric } from "../generators/blockInfill.types";
 import {
   assignBuildingAppearances,
@@ -10,7 +11,6 @@ import {
 } from "../generators/buildingAppearance";
 import type { CityDocument } from "../types/document";
 
-const profiles = BUILDING_APPEARANCE_PROFILES.filter(profile => profile !== "legacy");
 const previews = new WeakMap<CityDocument, { source: DistrictFabric; key: string; result: DistrictFabric }>();
 
 /** Viewer-only automatic style: keep climate, saved controls and field snapshots intact. */
@@ -42,23 +42,16 @@ export function standaloneHousingDocument(
   fmgLinked: boolean
 ): CityDocument {
   if (quality !== "high" || document.buildingAppearanceProfile) return document;
+  const seed = document.generationSeed || document.fabric?.seed || "massing";
   if (fmgLinked || document.fabric?.generation?.settings.descriptor) {
     const refreshed = withBuildingAppearance(document);
     const context = document.buildingAppearanceContext ?? refreshed.buildingAppearanceContext!;
-    // Auto culture can be absent or unsupported in older FMG shares. High quality
-    // still needs a detailed model family; choose one from the saved site conditions.
-    if (buildingAppearanceProfile({ context, rural: false }) !== "legacy")
+    const profile = automaticHousingProfile(context, true, seed);
+    if (!profile)
       return document.buildingAppearanceVersion === refreshed.buildingAppearanceVersion
         ? document
         : { ...refreshed, buildingAppearanceContext: context };
-    const profile = context.arid
-      ? "mediterranean"
-      : context.forest || (context.temperatureC !== undefined && context.temperatureC <= 5)
-        ? "northern-wooded"
-        : "atlantic";
     return { ...refreshed, buildingAppearanceContext: context, buildingAppearanceProfile: profile };
   }
-  const seed = document.generationSeed || document.fabric?.seed || "massing";
-  const profile = profiles[Math.floor(growthRandom(`${seed}:standalone-housing-culture`) * profiles.length)];
-  return withBuildingAppearance(document, profile);
+  return withBuildingAppearance(document, automaticHousingProfile(undefined, false, seed));
 }

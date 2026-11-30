@@ -16,7 +16,9 @@ export interface TerrainRiverCorridor {
   depthMeters: number;
   /** Derived local water depths for the hydraulic model; absent on legacy saved corridors. */
   depthsMeters?: number[];
-  bank: { kind: "slope"; runMeters: number } | { kind: "quay"; heightMeters: number };
+  /** A slope bank rises from the bed at the water's edge, or from `lipMeters` above the bed where it is set (natural
+   * relief: the bank starts above the water, so the water never stands higher than the ground beside it). */
+  bank: { kind: "slope"; runMeters: number; lipMeters?: number } | { kind: "quay"; heightMeters: number };
 }
 
 export interface RiverHydraulicStation {

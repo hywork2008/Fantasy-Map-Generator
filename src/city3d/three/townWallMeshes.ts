@@ -46,6 +46,9 @@ function definitionsFor(profile: BuildingAppearanceProfile) {
   return definitions;
 }
 
+/** Longest mitre offset, in wall half-widths, before a sharp corner is treated as a bevel. */
+const MAX_MITER = 1.5;
+
 /** A sampled ribbon maps BV stonework onto the exact CE miter offsets and terrain levels. */
 function ribbon(part: StructureMassing) {
   const line = part.centerline;
@@ -58,16 +61,16 @@ function ribbon(part: StructureMassing) {
   const total = cum[cum.length - 1];
   if (!(total > 0.1)) return;
   const anchor = part.anchor ?? [0, 0];
-  let sign = 1;
+  // The outer side is the side facing away from the anchor over most of the run's length, so a meandering run
+  // cannot flip on the strength of its first segment alone.
+  let vote = 0;
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
       b = line[i];
     const away = -(b[1] - a[1]) * ((a[0] + b[0]) / 2 - anchor[0]) + (b[0] - a[0]) * ((a[1] + b[1]) / 2 - anchor[1]);
-    if (Math.abs(away) > 1e-4) {
-      sign = Math.sign(away);
-      break;
-    }
+    vote += Math.sign(away) * Math.hypot(b[0] - a[0], b[1] - a[1]);
   }
+  const sign = vote < 0 ? -1 : 1;
   const at = (s: number) => {
     const target = Math.max(0, Math.min(total, s));
     let lo = 0,
@@ -83,11 +86,21 @@ function ribbon(part: StructureMassing) {
       b = line[lo + 1];
     const u = offsets[lo % offsets.length],
       v = offsets[(lo + 1) % offsets.length];
+    // Interpolate the offset's direction and length apart: a straight lerp of two opposed mitre vectors shrinks
+    // or shears the ribbon across a corner.
+    let ox = lerp(u[0] - a[0], v[0] - b[0]),
+      oy = lerp(u[1] - a[1], v[1] - b[1]);
+    const olen = Math.hypot(ox, oy);
+    if (olen > 1e-9) {
+      const keep = Math.min(olen, MAX_MITER);
+      ox = (ox / olen) * keep;
+      oy = (oy / olen) * keep;
+    }
     return {
       x: lerp(a[0], b[0]),
       z: -lerp(a[1], b[1]),
-      nx: lerp(u[0] - a[0], v[0] - b[0]) * sign,
-      nz: -lerp(u[1] - a[1], v[1] - b[1]) * sign,
+      nx: ox * sign,
+      nz: -oy * sign,
       base: part.baseElevationsMeters
         ? lerp(part.baseElevationsMeters[lo], part.baseElevationsMeters[lo + 1])
         : part.baseElevationMeters,
@@ -97,6 +110,52 @@ function ribbon(part: StructureMassing) {
     };
   };
   return { total, at };
+}
+
+/**
+ * Face normals of a non-indexed triangle soup, exactly as `BufferGeometry.computeVertexNormals` and
+ * `normalizeNormals` write them (the cross product rounded to float, then normalised), without their per-vertex
+ * accessors and vectors.
+ */
+function flatNormals(positions: Float32Array, normals: Float32Array): void {
+  const whole = positions.length - (positions.length % 9);
+  for (let i = 0; i < whole; i += 9) {
+    const ax = positions[i],
+      ay = positions[i + 1],
+      az = positions[i + 2],
+      bx = positions[i + 3],
+      by = positions[i + 4],
+      bz = positions[i + 5],
+      cbx = positions[i + 6] - bx,
+      cby = positions[i + 7] - by,
+      cbz = positions[i + 8] - bz,
+      abx = ax - bx,
+      aby = ay - by,
+      abz = az - bz;
+    normals[i] = cby * abz - cbz * aby;
+    normals[i + 1] = cbz * abx - cbx * abz;
+    normals[i + 2] = cbx * aby - cby * abx;
+    // Rounded to float as stored, then normalised from the stored values.
+    const x = normals[i],
+      y = normals[i + 1],
+      z = normals[i + 2],
+      scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1),
+      nx = x * scale,
+      ny = y * scale,
+      nz = z * scale;
+    for (let v = 0; v < 9; v += 3) {
+      normals[i + v] = nx;
+      normals[i + v + 1] = ny;
+      normals[i + v + 2] = nz;
+    }
+  }
+  normals.fill(0, whole);
+}
+
+/** A town gate's crossing: its centre, the wall's tangent and the inward normal, in plan metres. */
+export interface TownWallGate {
+  id: string;
+  frame: { point: [number, number]; tangent: [number, number]; inward: [number, number] };
 }
 
 /** High-quality stone town defenses only. The ordinary layer retains every unaccepted part. */
@@ -117,6 +176,37 @@ export function createTownWalls(
     city.buildingAppearanceVersion === BUILDING_APPEARANCE_VERSION
       ? buildingAppearanceProfile({ profile: city.buildingAppearanceProfile, context, rural: false })
       : "legacy";
+  const castles = castleWallIds(city);
+  const wallIds = city.featureGroups
+    .filter(wall => wall.kind === "wall" && wall.wallMaterial !== "wood" && !castles.has(wall.id))
+    .map(wall => wall.id);
+  const gates: TownWallGate[] = [];
+  for (const gate of city.gates ?? []) {
+    if (gate.ownerCastleId || (gate.role && gate.role !== "town")) continue;
+    if (
+      !city.featureGroups.some(
+        wall => wallIds.includes(wall.id) && featureGroupVertices(city, wall).includes(gate.vertexId)
+      )
+    )
+      continue;
+    const frame = quality === "high" ? gateCrossingFrame(city, gate.vertexId) : null;
+    if (frame) gates.push({ id: gate.id, frame });
+  }
+  return createTownWallParts(structures, cache, quality, { profile, wallIds, gates });
+}
+
+/**
+ * The BV stonework of town walls without cells: stone curtain runs of `wallIds` (ids `wall:<id>:…`), their curtain
+ * towers (`tower-<id>-…`) and the gates' flank pair and lintel (`gate:<id>:…`) at the given crossings. Shared by
+ * the mesh editor and the meshless editor (P2d-2).
+ */
+export function createTownWallParts(
+  structures: readonly StructureMassing[],
+  cache: BvPrototypeCache,
+  quality: ModelQuality,
+  town: { profile: BuildingAppearanceProfile; wallIds: readonly string[]; gates: readonly TownWallGate[] }
+) {
+  const { profile, wallIds } = town;
   const definitions = definitionsFor(profile);
   const group = new THREE.Group();
   group.name = "ce-codex-town-walls";
@@ -132,22 +222,33 @@ export function createTownWalls(
     }
     return lease;
   };
-  const append = (definition: BvDefinition, index: number, map: (x: number, y: number, z: number) => Point3) => {
+  const append = (
+    definition: BvDefinition,
+    index: number,
+    map: (x: number, y: number, z: number, out: Point3) => void
+  ) => {
     const source = prototype(definition);
     if (!source) return false;
     const geometry = source.geometry.clone();
-    const p = geometry.getAttribute("position");
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, ...map(p.getX(i), p.getY(i), p.getZ(i)));
-    geometry.computeVertexNormals();
+    const p = geometry.getAttribute("position") as THREE.BufferAttribute;
+    // A baked prototype is a plain non-indexed float soup: mapped and lit on its arrays, as computeVertexNormals would.
+    const xyz = p.array as Float32Array;
+    const out: Point3 = [0, 0, 0];
+    for (let i = 0; i < xyz.length; i += 3) {
+      map(xyz[i], xyz[i + 1], xyz[i + 2], out);
+      xyz[i] = out[0];
+      xyz[i + 1] = out[1];
+      xyz[i + 2] = out[2];
+    }
+    const normal = geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    if (normal && !geometry.index && normal.count === p.count && normal.array instanceof Float32Array)
+      flatNormals(xyz, normal.array);
+    else geometry.computeVertexNormals();
     geometry.setAttribute("buildingIndex", new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(index), 1));
     pieces.push(geometry);
     return true;
   };
   if (quality === "high") {
-    const castles = castleWallIds(city);
-    const wallIds = city.featureGroups
-      .filter(wall => wall.kind === "wall" && wall.wallMaterial !== "wood" && !castles.has(wall.id))
-      .map(wall => wall.id);
     const walls = structures.filter(
       part =>
         part.kind === "wall" &&
@@ -164,16 +265,25 @@ export function createTownWalls(
       const index = structures.indexOf(part),
         count = Math.ceil(path.total / 14),
         length = path.total / count;
-      for (let i = 0; i < count; i++)
-        append(part.parapet === "none" ? definitions.bare : definitions.wall, index, (x, y, z) => {
-          const station = path.at(i * length + ((x + 7) * length) / 14);
+      for (let i = 0; i < count; i++) {
+        // A station depends on x alone, and a module's thousands of vertices share a few hundred x values.
+        const stations = new Map<number, ReturnType<typeof path.at>>();
+        append(part.parapet === "none" ? definitions.bare : definitions.wall, index, (x, y, z, out) => {
+          let station = stations.get(x);
+          if (!station) {
+            station = path.at(i * length + ((x + 7) * length) / 14);
+            stations.set(x, station);
+          }
           const offset = (z * part.widthMeters!) / 2.6;
           const height =
             y <= 8
               ? station.base + ((station.top - station.base) * y) / 8
               : station.top + ((y - 8) * part.heightMeters) / 8;
-          return [station.x + station.nx * offset, height, station.z + station.nz * offset];
+          out[0] = station.x + station.nx * offset;
+          out[1] = height;
+          out[2] = station.z + station.nz * offset;
         });
+      }
       if (pieces.length > before) replaced.add(part.id);
     }
     // Curtain tower IDs retain their owning feature group; castle and authored towers stay separate.
@@ -214,26 +324,17 @@ export function createTownWalls(
         }
       }
       if (
-        append(definitions.tower, index, (x, y, z) => {
+        append(definitions.tower, index, (x, y, z, out) => {
           const along = (x * radius) / 3.3,
             field = ((z * radius) / 3.3) * outward;
-          return [
-            cx + tx * along - ty * field,
-            part.baseElevationMeters + (y * (part.heightMeters - 4)) / 8,
-            -cy - ty * along - tx * field
-          ];
+          out[0] = cx + tx * along - ty * field;
+          out[1] = part.baseElevationMeters + (y * (part.heightMeters - 4)) / 8;
+          out[2] = -cy - ty * along - tx * field;
         })
       )
         replaced.add(part.id);
     }
-    for (const gate of city.gates ?? []) {
-      if (gate.ownerCastleId || (gate.role && gate.role !== "town")) continue;
-      if (
-        !city.featureGroups.some(
-          wall => wallIds.includes(wall.id) && featureGroupVertices(city, wall).includes(gate.vertexId)
-        )
-      )
-        continue;
+    for (const gate of town.gates) {
       const own = structures.filter(
         part =>
           part.kind === "gate" &&
@@ -242,7 +343,7 @@ export function createTownWalls(
       );
       const lintel = own.find(part => part.id.endsWith(":lintel"));
       const flanks = own.filter(part => part.footprint?.length);
-      const frame = gateCrossingFrame(city, gate.vertexId);
+      const frame = gate.frame;
       if (!lintel?.centerline || flanks.length !== 2 || !frame) continue;
       // Match the existing opening and tower footprints independently; widening the road must not swell the towers.
       const [a, b] = lintel.centerline;
@@ -252,16 +353,14 @@ export function createTownWalls(
       const base = Math.max(...flanks.map(part => part.baseElevationMeters));
       const wallHeight = flanks[0].heightMeters - 2.5;
       const sy = wallHeight / 8;
-      const success = append(definitions.gate, structures.indexOf(lintel), (x, y, z) => {
+      const success = append(definitions.gate, structures.indexOf(lintel), (x, y, z, out) => {
         const xx =
           Math.abs(x) <= 1.9 ? (x * opening) / 3.8 : Math.sign(x) * (opening / 2 + ((Math.abs(x) - 1.9) * side) / 6.6);
         const zz = (z * side) / 6.6;
-        return [
-          frame.point[0] + frame.tangent[0] * xx - frame.inward[0] * zz,
-          // Keep the lower four metres clear even when the curtain has no wall-walk.
-          base + (y <= 4 ? y : y <= 8 ? 4 + ((y - 4) * (wallHeight - 4)) / 4 : wallHeight + (y - 8) * sy),
-          -frame.point[1] - frame.tangent[1] * xx + frame.inward[1] * zz
-        ];
+        out[0] = frame.point[0] + frame.tangent[0] * xx - frame.inward[0] * zz;
+        // Keep the lower four metres clear even when the curtain has no wall-walk.
+        out[1] = base + (y <= 4 ? y : y <= 8 ? 4 + ((y - 4) * (wallHeight - 4)) / 4 : wallHeight + (y - 8) * sy);
+        out[2] = -frame.point[1] - frame.tangent[1] * xx + frame.inward[1] * zz;
       });
       if (success) for (const part of own) replaced.add(part.id);
     }

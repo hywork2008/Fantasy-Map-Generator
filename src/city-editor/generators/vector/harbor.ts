@@ -9,9 +9,9 @@ import { polygonHarborWaterField, SEA_CHANNEL_HALF_WIDTH } from "../harborNaviga
 import { validShipDisplayState } from "../shipDisplayState";
 import { defenseAccessSurface } from "./defense";
 import { evaluateAnchor } from "./geometry/curves";
-import { containsRegion, regionArea, regionBoolean } from "./geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
 import { ringInside } from "./geometry/routing";
-import { simpleContour } from "./geometry/surfaces";
+import { pathSurface, simpleContour } from "./geometry/surfaces";
 
 export const vectorShipFootprint = (s: VectorHarborShip, margin = 0) => ({
   outer: shipFootprint(s.point, s.rotation, s.length + margin, cargoShipGeometry(s.type, s.length).beam + margin),
@@ -26,6 +26,35 @@ const circle = (p: Point, r: number): VectorPolygon => ({
 });
 const inside = (p: VectorPolygon[], domain: VectorPolygon[]) =>
   regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < 1e-5;
+
+/**
+ * Whether a body of `vectorHarborWater` takes quays: a standalone site's port toggles name the sea and the rivers
+ * (`burg.portWaters`); without them every water does. A river is told by its FMG river id in the path id.
+ */
+export function vectorPortWater(doc: VectorCityDocument): (river?: string) => boolean {
+  const targets = doc.site?.descriptor?.burg.portWaters;
+  if (!targets) return () => true;
+  return river => {
+    if (!river) return targets.sea;
+    const id = /^fmg-river:(\d+):/.exec(river)?.[1];
+    return id !== undefined && targets.riverIds.includes(Number(id));
+  };
+}
+
+/**
+ * The physical water a harbour plan navigates: the site's water, and the channel of each fixed river the site draws
+ * only as a path (P5b-3). A river the user may still move has no fixed water, so a harbour plan cannot take it.
+ */
+export function vectorHarborWater(doc: VectorCityDocument): { polygon: VectorPolygon; river?: string }[] | undefined {
+  const site = doc.site?.water ?? [],
+    represented = new Set(site.flatMap(w => (w.riverPathId ? [w.riverPathId] : []))),
+    rivers = Object.values(doc.paths).filter(p => p.role === "river" && !represented.has(p.id));
+  if (rivers.some(p => p.editPolicy !== "fixed")) return;
+  return [
+    ...site.flatMap(w => w.polygons.map(polygon => ({ polygon, river: w.riverPathId }))),
+    ...rivers.map(p => ({ polygon: pathSurface(p), river: p.id }))
+  ];
+}
 
 /** Rebuild the shared raster solver from polygon ownership and depth, with no source document. */
 export function vectorHarborNavigation(plan: VectorHarborPlan, minimumDepth = 0, movingShipId?: string) {
@@ -165,16 +194,19 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     const number = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 1e7;
     const positive = (x: unknown): x is number => number(x) && x > 0;
     const point = (x: unknown): x is Point => Array.isArray(x) && x.length === 2 && x.every(number);
-    const line = (x: unknown, min = 2): x is Point[] =>
-      Array.isArray(x) && x.length >= min && x.length <= 512 && x.every(point);
-    const ring = (x: unknown): x is Point[] => line(x, 3) && simpleContour(x, true);
-    const polygon = (x: unknown): x is VectorPolygon =>
+    const line = (x: unknown, min = 2, max = 512): x is Point[] =>
+      Array.isArray(x) && x.length >= min && x.length <= max && x.every(point);
+    const ring = (x: unknown, max = 512): x is Point[] => line(x, 3, max) && simpleContour(x, true);
+    const polygon = (x: unknown, max = 512): x is VectorPolygon =>
       record(x) &&
       keys(x, ["outer", "holes"]) &&
-      ring(x.outer) &&
+      ring(x.outer, max) &&
       Array.isArray(x.holes) &&
       x.holes.length <= 64 &&
-      x.holes.every(h => ring(h) && ringInside(h, x.outer as Point[]));
+      x.holes.every(h => ring(h, max) && ringInside(h, x.outer as Point[]));
+    /** The water a harbour navigates is the site's own (an FMG sea outline runs to thousands of points), as the
+     * site's water rings are; the harbour's own pieces keep the short limit. */
+    const WATER_POINTS = 1e5;
     const id = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= 160;
     if (
       !record(p) ||
@@ -221,7 +253,7 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     )
       fail();
     for (const name of ["land", "water"] as const)
-      if (!Array.isArray(n[name]) || n[name].length > 256 || !n[name].every(polygon)) fail();
+      if (!Array.isArray(n[name]) || n[name].length > 256 || !n[name].every(x => polygon(x, WATER_POINTS))) fail();
     if (
       !Array.isArray(n.depths) ||
       !n.depths.length ||
@@ -230,19 +262,20 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         d =>
           !keys(d, ["id", "polygon", "depthMeters", "levelMeters"]) ||
           !id(d.id) ||
-          !polygon(d.polygon) ||
+          !polygon(d.polygon, WATER_POINTS) ||
           !positive(d.depthMeters) ||
           !number(d.levelMeters) ||
           !inside([d.polygon], n.water)
       )
     )
       fail();
-    const siteWater = doc.site?.water.flatMap(w => w.polygons) ?? [];
+    const physical = vectorHarborWater(doc),
+      siteWater = physical?.map(w => w.polygon) ?? [];
     if (
-      regionBoolean(n.land, n.water, "intersection").some(r => regionArea(r) > 1e-5) ||
+      !physical ||
+      regionsOverlap(n.land, n.water, 1e-5) ||
       !inside(n.water, siteWater) ||
-      !inside(siteWater, n.water) ||
-      Object.values(doc.paths).some(path => path.role === "river")
+      !inside(siteWater, n.water)
     )
       fail();
     const ids = [
@@ -286,7 +319,9 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         !record(a.road) ||
         !keys(a.road, ["pathId", "segmentId", "t"]) ||
         doc.paths[a.road.pathId]?.role !== "road" ||
-        doc.paths[a.road.pathId].editPolicy !== "fixed"
+        // A generated harbour hangs off the generated streets, which its generation owns (P5b).
+        (doc.paths[a.road.pathId].editPolicy !== "fixed" &&
+          !(p.id === "harbor:generated" && doc.paths[a.road.pathId].origin === "automatic"))
       )
         fail();
       const target = evaluateAnchor(doc.paths[a.road.pathId], a.road),
@@ -356,8 +391,8 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         !p.cranes.some(c => c.id === q.craneId && c.berthId === q.id) ||
         ![q.a, q.b, q.outward, q.axis, q.landDrop].every(point) ||
         Math.abs(Math.hypot(...q.outward) - 1) > 1e-6 ||
-        !ring(q.water) ||
-        !ring(q.reservedWater) ||
+        !ring(q.water, WATER_POINTS) ||
+        !ring(q.reservedWater, WATER_POINTS) ||
         ![q.depth, q.reach, q.pulleyHeight, q.waterBelowQuay, q.transferHeight].every(positive) ||
         Math.abs(q.waterBelowQuay + (n.depths.find(d => d.id === q.waterId)?.levelMeters ?? Infinity)) > 0.01 ||
         !Array.isArray(q.swingDirections) ||

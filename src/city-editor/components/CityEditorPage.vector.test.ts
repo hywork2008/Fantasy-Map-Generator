@@ -78,10 +78,15 @@ describe("meshless editor boundary", () => {
     checkZoom();
   });
 
-  it("hands the current FMG descriptor to the dedicated vector input preview", () => {
+  it("opens an FMG city in the meshless editor with its opening settings, and previews its descriptor (P9k-1)", () => {
     sessionStorage.setItem("fmg.citySite", JSON.stringify(incomingFixture.descriptor));
+    // The handed-over city is generated at once; the test environment has no worker, so the run fails quietly.
+    vi.spyOn(console, "error").mockImplementation(() => {});
     dispose = mountCityEditor(root);
-    useMeshless();
+    // No mesh city is generated first: the meshless editor is open on the FMG city (a walled town).
+    expect(root.dataset.documentFormat).toBe("fmg-vector-city");
+    expect(root.querySelector<HTMLSelectElement>('[data-generation-field="plotFabric"]')!.value).toBe("compact-medium");
+    expect(root.querySelector<HTMLSelectElement>('[data-city-setting="wallShape"]')!.value).toBe("round");
     const linked = root.querySelector<HTMLButtonElement>('[data-generation-action="linked"]')!;
     expect(linked.disabled).toBe(false);
     linked.click();

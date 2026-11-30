@@ -1,9 +1,19 @@
+import type { MarketPalette } from "../../../../buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "../../../../buildings/placementContract";
+import { placementPalette, placementQualities } from "../../../../buildings/placementModels";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
+import { fabricLine, nearestFabricLine } from "../fabric/lines";
 import { waterDistance } from "../generation/urbanPacking";
 import { evaluateAnchor } from "../geometry/curves";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
+import { vectorOccupiedSites } from "../occupancy";
+import { fabricLineSurface } from "./fabricLineSurface";
+
+/** How far a moved detached house may stand from the fabric street or lane its entrance faces. */
+const FABRIC_ACCESS_REACH_METERS = 12;
+
 import { assertVectorDocument } from "../validation/document";
 import { prepareVectorEdit } from "./dependencies";
 /** Explicit rigid placement edits acquire manual ownership; authored dimensions and dwelling capacity stay fixed. */
@@ -35,14 +45,8 @@ export function transformVectorPlacement(
       outer: r.outer.map(transform),
       holes: r.holes.map(h => h.map(transform))
     }));
-    const obstacles = [
-      ...Object.values(doc.paths).map(pathSurface),
-      ...Object.values(doc.placements)
-        .filter(other => other.id !== id)
-        .map(other => other.site)
-    ];
-    if (regionBoolean([p.site], obstacles, "intersection").some(r => regionArea(r) > 1e-5))
-      throw Error("dependency-placement-obstacle");
+    const obstacles = [...Object.values(doc.paths).map(pathSurface), ...vectorOccupiedSites(doc, "site", id)];
+    if (regionsOverlap([p.site], obstacles, 1e-5)) throw Error("dependency-placement-obstacle");
     const plot = doc.environment?.terrain?.plots.find(plot => `freeform:placement:${plot.ownerId}` === id);
     if (plot) plot.outline = plot.outline.map(transform);
     p.position = [...position];
@@ -62,8 +66,19 @@ export function transformVectorPlacement(
   for (const e of b.entrances) {
     e.point = transform(e.point);
     e.outward = rotate(e.outward);
-    const end = evaluateAnchor(doc.paths[p.accesses[e.accessIndex].pathId], p.accesses[e.accessIndex]),
-      dx = end[0] - e.point[0],
+    let end: Point;
+    if (e.accessIndex !== undefined)
+      end = evaluateAnchor(doc.paths[p.accesses[e.accessIndex].pathId], p.accesses[e.accessIndex]);
+    else {
+      // A detached house faces the nearest fabric street or lane; regeneration may move it again.
+      const hit = nearestFabricLine(source.fabric, e.point, FABRIC_ACCESS_REACH_METERS),
+        line = hit && fabricLine(source.fabric, hit.id);
+      if (!hit || !line) throw new Error("dependency-placement-access");
+      end = hit.point;
+      e.fabricLine = hit.id;
+      roads.push(fabricLineSurface(line));
+    }
+    const dx = end[0] - e.point[0],
       dy = end[1] - e.point[1],
       d = Math.hypot(dx, dy);
     if (d < 0.01 || dx * e.outward[0] + dy * e.outward[1] <= 0) throw new Error("dependency-placement-access");
@@ -85,7 +100,7 @@ export function transformVectorPlacement(
     b.riverbankDistanceMeters = distance;
   }
   b.reserved = regionBoolean([p.site], regionBoolean(corridors, roads, "difference"), "union");
-  if (source.urban && regionBoolean(b.reserved, source.urban.domain, "difference").some(r => regionArea(r) > 1e-5))
+  if (source.urban && regionsExceed(b.reserved, source.urban.domain, 1e-5))
     throw new Error("dependency-placement-domain");
   p.position = [...position];
   p.facingDegrees = facingDegrees;
@@ -104,6 +119,33 @@ export function setVectorPlacementPolicy(
     p = source.placements[id];
   if (!p) throw new Error("dependency-placement-required");
   doc.placements[id] = { ...structuredClone(p), editPolicy: policy };
+  doc.revision++;
+  assertVectorDocument(doc);
+  return doc;
+}
+
+/**
+ * A placement's model quality and market palette, as the mesh editor's building controls set them (P9j-3). Only
+ * the look changes; the site and its houses stay.
+ */
+export function setVectorPlacementAppearance(
+  source: VectorCityDocument,
+  id: string,
+  appearance: { quality: PlacementQuality; palette?: MarketPalette }
+): VectorCityDocument {
+  const p = source.placements[id];
+  if (!p) throw Error("dependency-placement-required");
+  if (!placementQualities(p.modelId).includes(appearance.quality)) throw Error("placement-quality");
+  if (appearance.palette && !placementPalette(p.modelId, appearance.palette)) throw Error("placement-palette");
+  const doc = prepareVectorEdit(source);
+  doc.placements[id] = {
+    ...structuredClone(p),
+    appearance: {
+      ...p.appearance,
+      quality: appearance.quality,
+      ...(appearance.palette ? { palette: appearance.palette } : {})
+    }
+  };
   doc.revision++;
   assertVectorDocument(doc);
   return doc;
