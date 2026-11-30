@@ -76,8 +76,12 @@ export const PASTORAL_HEADS_PER_RURAL_PERSON: Readonly<Record<string, number>> =
 
 /** Share of annual pasture growth an extensive system can turn into feed (trampling, hay losses). */
 export const PASTURE_FEED_UTILIZATION = 0.8;
-/** Weedy fallow grazing, dry matter per hectare per year; a fraction of permanent pasture. */
-export const FALLOW_GRAZING_DM_KG_PER_HA = 400;
+/**
+ * Grazed fallow dry matter per hectare per year (docs/plan/sheep-target-setting.md §10, §18).
+ * Grosseteste's Rules (c.1240, Oschinsky 1971 p.397) place at least 2 sheep per fallow acre
+ * (~4.94 sheep/ha x 182.5 kg DM/head ≈ 902 kg DM/ha); Slicher van Bath (1963 p.22) gives 2 sheep per 0.5 ha.
+ */
+export const FALLOW_GRAZING_DM_KG_PER_HA = 900;
 /**
  * Grazing a settled, long-cleared landscape keeps per hectare of cropland, whatever the natural
  * biome: meadow, permanent pasture, commons and wood-pasture. England and Wales c.1300 had 1.0M

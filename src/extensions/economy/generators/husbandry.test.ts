@@ -16,6 +16,7 @@ import {
   calculateDesiredPastureAreaHectares,
   calculateGrazingLandAllocation,
   calculateHusbandryDemand,
+  calculatePastureCeilingAreaHectares,
   getForageAreaHectares,
   getGrazedCarryingCapacity,
   getGrazedFallowPastureEquivalentHectares,
@@ -27,6 +28,7 @@ import {
 } from "./husbandry";
 import { withLivestockFeedPeriod } from "./livestockFeedState";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
+import { FALLOW_GRAZING_DM_KG_PER_HA } from "./livestockHerdTargetPolicy";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 
 const CATTLE_GOOD = {
@@ -145,11 +147,25 @@ describe("husbandry", () => {
       expect(targets.Cattle).toBeCloseTo(21.6 * 3);
       expect(targets.Sheep).toBeCloseTo(130);
       expect(targets.Goats).toBeUndefined();
-      const fallowHa = (200 * 0.33 * 400) / 1500;
+      const fallowHa = (200 * 0.33 * FALLOW_GRAZING_DM_KG_PER_HA) / 1500;
       expect(getGrazedFallowPastureEquivalentHectares(worldContext, 0)).toBeCloseTo(fallowHa);
       expect(calculateDesiredPastureAreaHectares(worldContext, 0, true)).toBeCloseTo(
         64.8 * CATTLE_HA + 14.4 * (3500 / 1200) + 130 * SHEEP_HA - fallowHa
       );
+    });
+
+    it("applies terrain share to workable land left rather than trimming target need when land is ample", () => {
+      // Forest cell: 10,000 ha, terrain share 0.9 -> 9,000 ha workable, biome ceiling 900 ha.
+      // 4,000 people with Sheep (5,200 heads -> ~2,167 ha need): ample workable land, so ceiling meets the full need.
+      grasslandCellWorld(4000);
+      worldContext.biomesData = biomesData({ 1: ["forest"] }) as never;
+      setGoods([SHEEP_GOOD] as never);
+      const needHa = 4000 * 1.3 * SHEEP_HA;
+      expect(calculatePastureCeilingAreaHectares(worldContext, 0)).toBeCloseTo(needHa);
+      // When need exceeds workable area, ceiling caps at workable area (9,000 ha).
+      grasslandCellWorld(30000);
+      worldContext.biomesData = biomesData({ 1: ["forest"] }) as never;
+      expect(calculatePastureCeilingAreaHectares(worldContext, 0)).toBeCloseTo(10000 * 0.9);
     });
 
     it("adds the pastoral herd where rain too heavy for grain shifts the diet to milk and meat", () => {
@@ -213,7 +229,7 @@ describe("husbandry", () => {
       setGoods([SHEEP_GOOD] as never);
     }
     // Spare grazing in sheep: workable land (left x 0.9) plus the grazed fallow, at 500/1,200 ha a sheep.
-    const fallowHa = (cultivated: number) => (cultivated * 0.33 * 400) / 1500;
+    const fallowHa = (cultivated: number) => (cultivated * 0.33 * FALLOW_GRAZING_DM_KG_PER_HA) / 1500;
     const spare0 = (500 * 0.9 + fallowHa(9500)) / SHEEP_HA;
     const spare1 = (9995 * 0.9 + fallowHa(5)) / SHEEP_HA;
     const own = [1000 * 1.3, 10 * 1.3];
@@ -256,17 +272,18 @@ describe("husbandry", () => {
       expect(getLivestockHerdTargets(worldContext, 1).Sheep).toBeCloseTo(own[1]);
     });
 
-    it("leaves the wet-land pastoral sheep in their cell and counts other herds before the spare", () => {
+    it("shares wet-land pastoral sheep over the range and counts other herds before the spare", () => {
       twoCellStateWorld();
       setGoods([CATTLE_GOOD, SHEEP_GOOD] as never);
       worldContext.pack.cells.wetPastoralDietShare = Float32Array.from([WET_PASTORAL_DIET_SHARE_MAX, 0]);
       setMarketSettings({ ...ROUND_FEED_TEST_SETTINGS, sheepTargetRange: "state" });
       const crowded = getLivestockHerdTargets(worldContext, 0);
       const sparse = getLivestockHerdTargets(worldContext, 1);
-      // The crowded cell's cattle and pastoral herd need more than its land and fallow: no spare.
+      // The crowded cell's cattle alone need more than its land and fallow: no spare grazing left.
+      // Both farm sheep and wet-land pastoral sheep shift to the sparse cell in the same range.
       const pastoralSheep = 1000 * 2;
-      expect(crowded.Sheep).toBeCloseTo(pastoralSheep);
-      expect(sparse.Sheep).toBeCloseTo(own[0] + own[1]);
+      expect(crowded.Sheep).toBeUndefined();
+      expect(sparse.Sheep).toBeCloseTo(own[0] + own[1] + pastoralSheep);
       delete worldContext.pack.cells.wetPastoralDietShare;
     });
   });
@@ -467,7 +484,7 @@ describe("husbandry", () => {
       setHusbandryWorkers(Float32Array.from([5]));
       expect(getPastureAreaUsedHectares(0)).toBe(100);
       // Grazed fallow adds forage inside the 1,000 ha of cropland, not extra land.
-      expect(getForageAreaHectares(0)).toBeCloseTo(100 + (1000 * 0.33 * 400) / 1500, 8);
+      expect(getForageAreaHectares(0)).toBeCloseTo(100 + (1000 * 0.33 * FALLOW_GRAZING_DM_KG_PER_HA) / 1500, 8);
       expect(
         getGrazedCarryingCapacity(0, CATTLE_GOOD as never) * CATTLE_HA +
           getGrazedCarryingCapacity(0, SHEEP_GOOD as never) * SHEEP_HA

@@ -230,13 +230,15 @@ export function calculatePastureCeilingAreaHectares(world: Readonly<WorldContext
     PASTURE_DEFAULT_CEILING
   );
   const terrainShare = calculateTerrainWorkableShare(cells.h[cellId] ?? 0);
+  const workableArea = unclaimedArea * terrainShare;
   // Clearance for fields also opened grazing, and herding peoples cleared woodland for their herds
   // (docs/plan/wet-region-pastoral-economy.md §3.3); the natural biome cover no longer sets the limit.
+  // Terrain caps the workable land left, not the herd's target need (docs/plan/sheep-target-setting.md §14.5 C, §18).
   const cleared = Math.min(
-    unclaimedArea,
+    workableArea,
     Math.max(cultivated * CLEARED_PASTURE_PER_CULTIVATED_HA, getHerdTargetPastureNeedHectares(world, cellId))
   );
-  return Math.max(unclaimedArea * ceiling, cleared) * terrainShare;
+  return Math.max(workableArea * ceiling, cleared);
 }
 
 /** Pasture the demand-based herd target needs after the grazed fallow, in ha. */
@@ -267,13 +269,13 @@ function biomeSuits(
 }
 
 interface LocalHerdTargets {
-  /** Every target kept in the cell, with Sheep holding only the wet-land pastoral sheep. */
+  /** Every non-sheep grazed target kept in the cell (cattle, horses, goats, camels). */
   readonly targets: Record<string, number>;
-  /** The farm sheep from the cell's own people x sheepPerRuralPerson (goats taken out). */
-  readonly farmSheep: number;
+  /** All sheep targeted from the cell's own people: farm sheep (goats taken out) plus pastoral sheep. */
+  readonly sheep: number;
 }
 
-/** The cell's own targets, before the farm sheep are shared over the range. */
+/** The cell's own targets, before sheep are shared over the range. */
 function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): LocalHerdTargets | null {
   const cells = world.pack.cells;
   if ((cells.h[cellId] ?? 0) < 20) return null;
@@ -308,11 +310,10 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
     targets.Cattle = draught * (1 - horseShare) * (1 + CATTLE_FOLLOWERS_PER_DRAUGHT_OX) + pastoralHeads("Cattle");
   if (kept("Horses")) targets.Horses = draught * horseShare + pastoralHeads("Horses");
   const smallStock = people * getSheepPerRuralPerson();
-  const farmSheep = kept("Sheep") ? smallStock * (1 - goatShare) : 0;
-  if (kept("Sheep")) targets.Sheep = pastoralHeads("Sheep");
+  const sheep = kept("Sheep") ? smallStock * (1 - goatShare) + pastoralHeads("Sheep") : 0;
   if (goatShare > 0) targets.Goats = smallStock * goatShare;
   if (suited("Camels")) targets.Camels = people * CAMELS_PER_RURAL_PERSON;
-  return { targets, farmSheep };
+  return { targets, sheep };
 }
 
 /**
@@ -343,7 +344,8 @@ interface SharedSheepTargets {
   readonly key: string;
   readonly pop: unknown;
   readonly cultivated: unknown;
-  readonly farmSheep: Float64Array;
+  readonly wetPastoral: unknown;
+  readonly sheep: Float64Array;
 }
 const sharedSheepTargets = new WeakMap<object, SharedSheepTargets>();
 
@@ -355,12 +357,12 @@ function sheepRangeKey(world: Readonly<WorldContext>, cellId: number, range: She
 }
 
 /**
- * The farm sheep of every cell when the target is counted over a range (docs/plan/sheep-target-setting.md §15):
- * the range's farm sheep shared over its peopled cells in proportion to the sheep their spare grazing
- * could carry. A range with no spare grazing keeps each cell's own target. Rebuilt when the land plan,
- * the month, the population column or the settings change.
+ * The sheep of every cell when the target is counted over a range (docs/plan/sheep-target-setting.md §15, §18):
+ * the range's sheep (farm and pastoral flocks) shared over its peopled cells in proportion to the sheep their
+ * spare grazing could carry. A range with no spare grazing keeps each cell's own target. Rebuilt when the land
+ * plan, the month, the population or wet-pastoral column or the settings change.
  */
-function getSharedFarmSheep(world: Readonly<WorldContext>, range: SheepTargetRangeMode): Float64Array {
+function getSharedSheep(world: Readonly<WorldContext>, range: SheepTargetRangeMode): Float64Array {
   const cells = world.pack.cells;
   const key = [
     range,
@@ -371,9 +373,16 @@ function getSharedFarmSheep(world: Readonly<WorldContext>, range: SheepTargetRan
     world.populationRate
   ].join(":");
   const cultivated = world.pack.landUse ?? getCultivatedArea();
+  const wetPastoral = cells.wetPastoralDietShare;
   const cached = sharedSheepTargets.get(world);
-  if (cached && cached.key === key && cached.pop === cells.pop && cached.cultivated === cultivated)
-    return cached.farmSheep;
+  if (
+    cached &&
+    cached.key === key &&
+    cached.pop === cells.pop &&
+    cached.cultivated === cultivated &&
+    cached.wetPastoral === wetPastoral
+  )
+    return cached.sheep;
   const count = cells.i.length;
   const own = new Float64Array(count);
   const spare = new Float64Array(count);
@@ -381,8 +390,8 @@ function getSharedFarmSheep(world: Readonly<WorldContext>, range: SheepTargetRan
   const pool = new Map<string, { sheep: number; spare: number }>();
   for (const cellId of cells.i) {
     const local = getLocalHerdTargets(world, cellId);
-    if (!local || !(local.farmSheep > 0)) continue;
-    own[cellId] = local.farmSheep;
+    if (!local || !(local.sheep > 0)) continue;
+    own[cellId] = local.sheep;
     spare[cellId] = getSpareGrazingSheepHeads(world, cellId, local);
     const rangeKey = sheepRangeKey(world, cellId, range);
     rangeOf[cellId] = rangeKey;
@@ -391,31 +400,30 @@ function getSharedFarmSheep(world: Readonly<WorldContext>, range: SheepTargetRan
     total.spare += spare[cellId];
     pool.set(rangeKey, total);
   }
-  const farmSheep = new Float64Array(count);
+  const sheep = new Float64Array(count);
   for (const cellId of cells.i) {
     if (!(own[cellId] > 0)) continue;
     const total = pool.get(rangeOf[cellId])!;
-    farmSheep[cellId] = total.spare > 0 ? (total.sheep * spare[cellId]) / total.spare : own[cellId];
+    sheep[cellId] = total.spare > 0 ? (total.sheep * spare[cellId]) / total.spare : own[cellId];
   }
-  sharedSheepTargets.set(world, { key, pop: cells.pop, cultivated, farmSheep });
-  return farmSheep;
+  sharedSheepTargets.set(world, { key, pop: cells.pop, cultivated, wetPastoral, sheep });
+  return sheep;
 }
 
 /**
  * Mixed-farming herd targets in real animals (livestockHerdTargetPolicy.ts). Draught follows the
  * ploughed land, the rest of the herd follows the rural people it feeds and clothes. Cattle, Sheep
  * and Horses are kept wherever people live; Goats, Camels and pastoral herds only where the biome suits.
- * The farm sheep are counted over the range of `sheepTargetRange` and placed where its grazing is
- * spare (getSharedFarmSheep). Land, feed and herders limit these separately; this is the demand side only.
+ * Sheep targets are counted over the range of `sheepTargetRange` and placed where its grazing is
+ * spare (getSharedSheep). Land, feed and herders limit these separately; this is the demand side only.
  */
 export function getLivestockHerdTargets(world: Readonly<WorldContext>, cellId: number): Record<string, number> {
   const local = getLocalHerdTargets(world, cellId);
   if (!local) return {};
   const targets = { ...local.targets };
-  if (local.farmSheep > 0) {
+  if (local.sheep > 0) {
     const range = getMarketSettings().sheepTargetRange;
-    const farmSheep = range === "cell" ? local.farmSheep : (getSharedFarmSheep(world, range)[cellId] ?? 0);
-    targets.Sheep = (targets.Sheep ?? 0) + farmSheep;
+    targets.Sheep = range === "cell" ? local.sheep : (getSharedSheep(world, range)[cellId] ?? 0);
   }
   for (const [name, heads] of Object.entries(targets)) if (!(heads > 0)) delete targets[name];
   return targets;

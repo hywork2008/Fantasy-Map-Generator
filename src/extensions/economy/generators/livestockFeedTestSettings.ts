@@ -11,5 +11,6 @@ export const ROUND_FEED_TEST_SETTINGS: Partial<MarketSettings> = {
   goatLiveWeightKg: 60,
   cattleLiveWeightKg: 300,
   horseLiveWeightKg: 350,
+  horsePastureFeedShare: 1,
   camelLiveWeightKg: 600
 };

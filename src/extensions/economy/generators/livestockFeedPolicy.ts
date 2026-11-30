@@ -4,6 +4,13 @@ import type { WorldContext } from "../../hostCore";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 
 export const PASTURE_ANNUAL_DM_KG_PER_HECTARE = 1500;
+/**
+ * Sum of monthly degrees above 2 C at which pasture reaches its full annual dry-matter yield
+ * (docs/plan/sheep-target-setting.md §18). Cool maritime temperate climates such as c.1300 England
+ * (~9.5 C mean, ~90 degree-months) reach full grass growth rather than taking an artificial ~25-30%
+ * penalty; at 0.8 utilization this yields ~1,200 kg usable DM/ha, matching Howell/La Poutre (~2.4 sheep/acre).
+ */
+export const PASTURE_FULL_GROWTH_DEGREE_MONTHS = 90;
 export const FODDER_LOT_KG = 200;
 export const FODDER_DRY_MATTER_SHARE = 0.85;
 export const FODDER_DM_KG_PER_LOT = FODDER_LOT_KG * FODDER_DRY_MATTER_SHARE;
@@ -175,7 +182,8 @@ export function getAnnualFeedDmKgPerHead(): Readonly<Record<string, number>> {
     Cattle: year(settings.cattleLiveWeightKg),
     Sheep: year(settings.sheepLiveWeightKg),
     Goats: year(settings.goatLiveWeightKg),
-    Horses: year(settings.horseLiveWeightKg),
+    // Working horses drew a large part of their ration from fodder grain (oats) rather than pasture/hay.
+    Horses: year(settings.horseLiveWeightKg) * settings.horsePastureFeedShare,
     Camels: year(settings.camelLiveWeightKg)
   };
   return feedPerHead;
@@ -246,7 +254,7 @@ export function getPastureGrowth(
   const growth = Array.from({ length: 12 }, (_, month) => Math.max(0, (temperatures[month] ?? 0) - 2));
   const total = growth.reduce((sum, value) => sum + value, 0);
   const result = {
-    annualKgPerHa: PASTURE_ANNUAL_DM_KG_PER_HECTARE * Math.min(1, total / 120),
+    annualKgPerHa: PASTURE_ANNUAL_DM_KG_PER_HECTARE * Math.min(1, total / PASTURE_FULL_GROWTH_DEGREE_MONTHS),
     weights: growth.map(value => (total > 0 ? value / total : 0))
   };
   pastureGrowthByTemperatures.set(temperatures, result);

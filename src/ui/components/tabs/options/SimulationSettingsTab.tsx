@@ -3341,6 +3341,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.horsePastureFeedShareTip")}>
+            <td />
+            <td>{t("simulation.horsePastureFeedShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="horsePastureFeedShare"
+                min={MARKET_SETTING_LIMITS.horsePastureFeedShare.min}
+                max={MARKET_SETTING_LIMITS.horsePastureFeedShare.max}
+                step={MARKET_SETTING_LIMITS.horsePastureFeedShare.step}
+                value={marketSettings.horsePastureFeedShare}
+                onChange={v => updateMarketSetting("horsePastureFeedShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.camelLiveWeightKgTip")}>
             <td />
             <td>{t("simulation.camelLiveWeightKg")}</td>

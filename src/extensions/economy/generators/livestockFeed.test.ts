@@ -47,7 +47,11 @@ import {
   harvestLivestockForage,
   settleLivestockFeed
 } from "./livestockFeed";
-import { FODDER_DM_KG_PER_LOT } from "./livestockFeedPolicy";
+import {
+  FODDER_DM_KG_PER_LOT,
+  PASTURE_ANNUAL_DM_KG_PER_HECTARE,
+  PASTURE_FULL_GROWTH_DEGREE_MONTHS
+} from "./livestockFeedPolicy";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
 import {
   getAnnualLivestockFeedFactor,
@@ -58,6 +62,7 @@ import {
   withLivestockFeedPeriod
 } from "./livestockFeedState";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
+import { FALLOW_GRAZING_DM_KG_PER_HA } from "./livestockHerdTargetPolicy";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
 import { MilitaryResources } from "./militaryResources";
@@ -156,7 +161,9 @@ describe("physical livestock feed budget", () => {
         const row = rows()[0];
         // 100 ha of pasture plus 33 ha of grazed fallow, which in this short season grows as much as pasture.
         const forageHa = 133;
-        const expectedGrowth = (period === 12001 ? 125 : period === 12002 ? 250 : 0) * forageHa;
+        const perDegreeMonth = PASTURE_ANNUAL_DM_KG_PER_HECTARE / PASTURE_FULL_GROWTH_DEGREE_MONTHS;
+        const expectedGrowth =
+          (period === 12001 ? 10 * perDegreeMonth : period === 12002 ? 20 * perDegreeMonth : 0) * forageHa;
         expect(row.pastureGrownKg).toBeCloseTo(expectedGrowth);
         const settled = structuredClone(row);
         harvestLivestockForage();
@@ -539,7 +546,10 @@ describe("physical livestock feed budget", () => {
       storageLoss += row.storageLossKg;
       hayConsumed += row.hayConsumedKg;
     }
-    expect(grown).toBeCloseTo(1500 * (100 + (33 * 400) / 1500), 8);
+    expect(grown).toBeCloseTo(
+      PASTURE_ANNUAL_DM_KG_PER_HECTARE * (100 + (33 * FALLOW_GRAZING_DM_KG_PER_HA) / PASTURE_ANNUAL_DM_KG_PER_HECTARE),
+      8
+    );
     expect(rows()[0].hayKg + hayConsumed + storageLoss + loss).toBeCloseTo(harvested, 7);
     expect(pasture + harvested).toBeLessThanOrEqual(grown + 1e-8);
     expect(rows()[0].samples).toHaveLength(12);

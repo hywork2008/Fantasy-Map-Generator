@@ -592,11 +592,11 @@ export type MarketSettings = {
    */
   sheepPerRuralPerson: number;
   /**
-   * Range over which the sheep target is summed (docs/plan/sheep-target-setting.md §15-16). "province"
-   * (the default) and "state" share the range's rural people x sheepPerRuralPerson over its cells by the grazing land
-   * the other herds leave, so flocks sit where the land is, as the large flocks of c.1300 did on
-   * thinly peopled uplands and marshes; herds, pasture and herders stay in their cells. "cell" keeps
-   * the target in each cell. The pastoral sheep of wet lands always stay in their cell.
+   * Range over which the sheep target is summed (docs/plan/sheep-target-setting.md §15-18). "province"
+   * (the default) and "state" share the range's sheep target (farm and pastoral flocks) over its cells
+   * by the grazing land the other herds leave, so flocks sit where the land is, as the large flocks of
+   * c.1300 did on thinly peopled uplands and marshes; herds, pasture and herders stay in their cells.
+   * "cell" keeps each cell's target in its own cell.
    */
   sheepTargetRange: SheepTargetRangeMode;
   /**
@@ -614,6 +614,8 @@ export type MarketSettings = {
   cattleLiveWeightKg: number;
   /** Live weight of a horse, kg. 300 kg: a pony of about 14 hands, the usual height of English horses of 1200-1350 by bones (Exeter Warhorse Project 2022); the weight is model policy. */
   horseLiveWeightKg: number;
+  /** Share of a horse's dry-matter feed drawn from pasture and hay rather than fodder grain such as oats (docs/plan/sheep-target-setting.md §18). 0.6 gives ~1,643 kg DM/year at 300 kg, near cattle (1,615 kg) and Campbell (2000) livestock units (horse 1.0 vs mature cattle 1.2). */
+  horsePastureFeedShare: number;
   /** Live weight of a camel, kg. 657 kg keeps the earlier 6,000 kg of feed a year at 2.5% (model policy). */
   camelLiveWeightKg: number;
   staplePriceCeiling: number;
@@ -827,6 +829,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   goatLiveWeightKg: 25,
   cattleLiveWeightKg: 177,
   horseLiveWeightKg: 300,
+  horsePastureFeedShare: 0.6,
   camelLiveWeightKg: 657,
   staplePriceCeiling: 3,
   staplePriceFloor: 0.5,
@@ -975,6 +978,7 @@ export const MARKET_SETTING_LIMITS = {
   goatLiveWeightKg: { min: 10, max: 80, step: 1 },
   cattleLiveWeightKg: { min: 80, max: 700, step: 1 },
   horseLiveWeightKg: { min: 150, max: 800, step: 10 },
+  horsePastureFeedShare: { min: 0.2, max: 1, step: 0.05 },
   camelLiveWeightKg: { min: 300, max: 900, step: 1 },
   staplePriceCeiling: { min: 1.5, max: 6, step: 0.1 },
   staplePriceFloor: { min: 0.2, max: 1, step: 0.05 },
@@ -1453,6 +1457,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     goatLiveWeightKg: clamp("goatLiveWeightKg", parsed.goatLiveWeightKg),
     cattleLiveWeightKg: clamp("cattleLiveWeightKg", parsed.cattleLiveWeightKg),
     horseLiveWeightKg: clamp("horseLiveWeightKg", parsed.horseLiveWeightKg),
+    horsePastureFeedShare: clamp("horsePastureFeedShare", parsed.horsePastureFeedShare),
     camelLiveWeightKg: clamp("camelLiveWeightKg", parsed.camelLiveWeightKg),
     staplePriceCeiling: clamp("staplePriceCeiling", parsed.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", parsed.staplePriceFloor),
@@ -1639,6 +1644,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     goatLiveWeightKg: clamp("goatLiveWeightKg", next.goatLiveWeightKg),
     cattleLiveWeightKg: clamp("cattleLiveWeightKg", next.cattleLiveWeightKg),
     horseLiveWeightKg: clamp("horseLiveWeightKg", next.horseLiveWeightKg),
+    horsePastureFeedShare: clamp("horsePastureFeedShare", next.horsePastureFeedShare),
     camelLiveWeightKg: clamp("camelLiveWeightKg", next.camelLiveWeightKg),
     staplePriceCeiling: clamp("staplePriceCeiling", next.staplePriceCeiling),
     staplePriceFloor: clamp("staplePriceFloor", next.staplePriceFloor),
