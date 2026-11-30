@@ -70,6 +70,7 @@ export function sitingTerrainFromField(
     ...(coarse ? { coarse } : {})
   });
   const field = fieldFromParts(extentMeters, recipe.sampleMeters, recipe.parts);
+  // A descriptor lattice: row 0 is the north edge.
   const size = 33;
   const spacing = extentMeters / (size - 1);
   const origin = extentMeters / 2;
@@ -78,7 +79,7 @@ export function sitingTerrainFromField(
   let summit: [number, number] = [0, 0];
   for (let row = 0; row < size; row++)
     for (let column = 0; column < size; column++) {
-      const point: [number, number] = [-origin + column * spacing, -origin + row * spacing];
+      const point: [number, number] = [-origin + column * spacing, origin - row * spacing];
       const height = sampleField(field, point);
       elevationsMeters.push(height);
       if (height > peak) {

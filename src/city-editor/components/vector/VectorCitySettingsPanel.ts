@@ -1,7 +1,22 @@
-import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "../../../buildings/appearance/types";
+import {
+  BUILDING_APPEARANCE_CLIMATES,
+  BUILDING_APPEARANCE_PROFILES,
+  BUILDING_WALL_FINISHES,
+  type BuildingAppearanceProfile
+} from "../../../buildings/appearance/types";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../../../data/burialCultures";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { HISTORICAL_PERIODS } from "../../../types/historicalPeriod";
+import { DEFAULT_BUILDING_HEIGHT_POLICY } from "../../generators/buildingHeightPolicy";
+import { CASTLE_STYLE_PROFILES } from "../../generators/castlePatterns";
+import {
+  ELEVATION_PRESETS,
+  ELEVATION_RELIEF_MAX,
+  ELEVATION_RELIEF_MIN,
+  ELEVATION_RELIEF_STEP,
+  elevationReliefScale
+} from "../../generators/elevationPreset";
+import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "../../generators/facilitySettings";
 import {
   portTargets,
   RIVER_FORMS,
@@ -10,14 +25,22 @@ import {
   riverSettings,
   withPortTargets
 } from "../../generators/site/siteConfig";
+import { restyleVectorCastle } from "../../generators/vector/generation/castle";
+import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
-import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
+import { VECTOR_FACILITY_KINDS, vectorPlacedFacilityCount } from "../../generators/vector/generation/facilityCounts";
+import { VECTOR_BIOMES, vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
 import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
-import { VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
+import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
 import type { EditorLifetime } from "../../services/editorLifetime";
+import type { CastleStyle } from "../../types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "../../types/contracts/siteConfig";
 import type { GenerationSettings } from "../../types/generation";
+import type { ElevationPreset } from "../../types/generationSettings";
+import type { TerrainTemplateId } from "../../types/terrain";
 import type { VectorCityDocument } from "../../types/vector/document";
+import { CLIMATE_LABELS, WALL_LABELS } from "../buildingAppearanceControls";
+import { buildingHeightLimitControls } from "../buildingHeightLimitControls";
 
 const text = (key: string) => editorText(`cityEditor.vector.settings.${key}` as EditorMessageKey);
 
@@ -35,6 +58,7 @@ const WALL_SETTINGS = new Set([
   "wallShape",
   "wallSides",
   "townWallRings",
+  "walledAreaShare",
   "townWallBuildOrder",
   "innerWallState",
   "townMoat"
@@ -104,7 +128,10 @@ export function createVectorCitySettingsPanel(
   const auto = (value: string) => (value === "auto" || value === "" ? text("auto") : value);
   const linked = () => !!s().descriptor;
   const controls: { element: HTMLElement; sync: () => void }[] = [];
-  const add = (c: { element: HTMLElement; sync: () => void }) => (controls.push(c), c);
+  const add = (c: { element: HTMLElement; sync: () => void }) => {
+    controls.push(c);
+    return c;
+  };
 
   add(
     select(
@@ -154,19 +181,107 @@ export function createVectorCitySettingsPanel(
       }
     );
   const rivers = [add(placementAt(0)), add(formAt(0)), add(placementAt(1)), add(formAt(1))];
-  for (const feature of ["walls", "citadel", "plaza", "temple", "shanty"] as const)
+  // Natural relief of a standalone site (docs/plan/ce-meshless-natural-relief.md §6.2); an FMG city keeps the map's.
+  const elevation = add(
+    select<ElevationPreset>(
+      "elevationPreset",
+      ELEVATION_PRESETS,
+      () => s().elevationPreset ?? "flat",
+      v => {
+        if (v === "flat") delete s().elevationPreset;
+        else s().elevationPreset = v;
+      }
+    )
+  );
+  const landform = add(
+    select<"" | Exclude<TerrainTemplateId, "cells">>(
+      "landform",
+      ["", "crag", "spur", "escarpment", "meander", "dome", "noise"],
+      () => {
+        const t = s().terrainField?.template;
+        return t && t !== "cells" ? t : "";
+      },
+      v => {
+        if (v) s().terrainField = { template: v };
+        else delete s().terrainField;
+      },
+      v => (v ? v : text("noLandform"))
+    )
+  );
+  const reliefScale = document.createElement("input");
+  reliefScale.type = "number";
+  reliefScale.min = String(ELEVATION_RELIEF_MIN);
+  reliefScale.max = String(ELEVATION_RELIEF_MAX);
+  reliefScale.step = String(ELEVATION_RELIEF_STEP);
+  reliefScale.dataset.citySetting = "elevationRelief";
+  const reliefValue = () => String(elevationReliefScale(s().elevationRelief));
+  reliefScale.value = reliefValue();
+  scope.listen(reliefScale, "change", () => {
+    const n = elevationReliefScale(Number(reliefScale.value));
+    if (n === ELEVATION_RELIEF_MIN) delete s().elevationRelief;
+    else s().elevationRelief = n;
+    changed();
+  });
+  row("elevationRelief", reliefScale);
+  const reliefControl = add({ element: reliefScale, sync: () => (reliefScale.value = reliefValue()) });
+  // The compass bearings the approaches of a standalone site come in from (the mesh editor's manual far ends); empty
+  // leaves them to the seed. An FMG city keeps its own roads.
+  const bearings = document.createElement("input");
+  bearings.type = "text";
+  bearings.dataset.citySetting = "approachBearings";
+  bearings.placeholder = text("auto");
+  bearings.title = text("approachBearingsHint");
+  const bearingsValue = () =>
+    s().streets?.farNode === "manualBearings" ? (s().streets?.manualBearings ?? []).join(", ") : "";
+  bearings.value = bearingsValue();
+  scope.listen(bearings, "change", () => {
+    const values = bearings.value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number)
+      .filter(Number.isFinite)
+      .map(b => ((Math.round(b) % 360) + 360) % 360);
+    if (values.length)
+      s().streets = {
+        avoidSea: true,
+        foldSmoothing: true,
+        ...s().streets,
+        farNode: "manualBearings",
+        manualBearings: values
+      };
+    else delete s().streets;
+    bearings.value = bearingsValue();
+    changed();
+  });
+  row("approachBearings", bearings);
+  const bearingsControl = add({ element: bearings, sync: () => (bearings.value = bearingsValue()) });
+  // The market street and gate wards from each gate's measured cargo: an FMG city's own (P9f).
+  const commerce = add(
+    check(
+      "approachCommerce",
+      () => s().approachCommerce === "on",
+      v => {
+        if (v) s().approachCommerce = "on";
+        else delete s().approachCommerce;
+      }
+    )
+  );
+  commerce.element.title = text("approachCommerceHint");
+  // An FMG city's features are its burg's flags, shown and kept as they are (P9e).
+  const featureControls = (["walls", "citadel", "plaza", "temple", "shanty"] as const).map(feature =>
     add(
       check(
         feature,
-        () => s().config.features[feature] === true,
+        () => (s().descriptor ? !!s().descriptor!.burg[feature] : s().config.features[feature] === true),
         v => (s().config = { ...s().config, features: { ...s().config.features, [feature]: v } })
       )
-    );
+    )
+  );
   // An FMG city's waters are its own: one Port toggle for them all, as before the toggles were split.
   const port = add(
     check(
       "port",
-      () => s().config.features.port === true,
+      () => (s().descriptor ? !!s().descriptor!.burg.port : s().config.features.port === true),
       v => (s().config = { ...s().config, features: { ...s().config.features, port: v } })
     )
   );
@@ -244,6 +359,25 @@ export function createVectorCitySettingsPanel(
       v => (s().townWallRings = v)
     )
   );
+  // The mesh editor's walled share (P9h-3): with one wall, the part of the town inside it; with two, the old town.
+  const share = document.createElement("input");
+  share.type = "number";
+  share.min = String(MIN_VECTOR_WALL_SHARE * 100);
+  share.max = "100";
+  share.step = "5";
+  share.dataset.citySetting = "walledAreaShare";
+  share.placeholder = text("auto");
+  share.title = text("walledAreaShareHint");
+  const shareOf = () => (s().walledAreaShare === undefined ? "" : String(Math.round(s().walledAreaShare! * 100)));
+  share.value = shareOf();
+  scope.listen(share, "change", () => {
+    const n = Number(share.value);
+    if (share.value === "" || !Number.isFinite(n)) delete s().walledAreaShare;
+    else s().walledAreaShare = Math.min(1, Math.max(MIN_VECTOR_WALL_SHARE, n / 100));
+    changed();
+  });
+  row("walledAreaShare", share);
+  controls.push({ element: share, sync: () => (share.value = shareOf()) });
   add(
     select(
       "townWallBuildOrder",
@@ -267,6 +401,157 @@ export function createVectorCitySettingsPanel(
       v => (s().moats = { ...(s().moats ?? {}), town: v })
     )
   );
+  // The castle (P9h-1): its siting is read on Generate city; its style also restyles the open city's castle at once,
+  // as the mesh editor's castle style does.
+  const castleOf = () => s().castle ?? {};
+  const castleControls = [
+    add(
+      select(
+        "castlePosition",
+        ["auto", "edge", "central"] as const,
+        () => castleOf().position ?? "auto",
+        v => (s().castle = { ...castleOf(), position: v }),
+        v => text(`castlePositions.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleRelationship",
+        ["auto", "integrated", "detached"] as const,
+        () => castleOf().relationship ?? "auto",
+        v => (s().castle = { ...castleOf(), relationship: v }),
+        v => text(`castleRelationships.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleSize",
+        ["auto", "small", "standard", "large"] as const,
+        () => castleOf().size ?? "auto",
+        v => (s().castle = { ...castleOf(), size: v }),
+        v => text(`castleSizes.${v}`)
+      )
+    ),
+    // The form and ground (P9h-2): a classic castle's keep or range, and the platform it stands on.
+    add(
+      select(
+        "castleForm",
+        ["auto", "keep-bailey", "courtyard"] as const,
+        () => castleOf().form ?? "auto",
+        v => (s().castle = { ...castleOf(), form: v }),
+        v => text(`castleForms.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleGround",
+        ["natural", "cliff", "slope"] as const,
+        () => castleOf().ground ?? "natural",
+        v => (s().castle = { ...castleOf(), ground: v }),
+        v => text(`castleGrounds.${v}`)
+      )
+    ),
+    add(
+      check(
+        "castleMoat",
+        () => s().moats?.castle === true,
+        v => (s().moats = { ...(s().moats ?? {}), castle: v })
+      )
+    )
+  ];
+  const rise = document.createElement("input");
+  rise.type = "number";
+  rise.min = "0";
+  rise.max = String(MAX_CASTLE_RISE_METERS);
+  rise.step = "1";
+  rise.dataset.citySetting = "castleGroundRise";
+  rise.placeholder = text("auto");
+  const riseOf = () => (castleOf().groundRiseMeters === undefined ? "" : String(castleOf().groundRiseMeters));
+  rise.value = riseOf();
+  scope.listen(rise, "change", () => {
+    const n = Number(rise.value),
+      { groundRiseMeters: _, ...rest } = castleOf();
+    s().castle =
+      rise.value === "" || !Number.isFinite(n)
+        ? rest
+        : { ...rest, groundRiseMeters: Math.min(MAX_CASTLE_RISE_METERS, Math.max(0, n)) };
+    changed();
+  });
+  row("castleGroundRise", rise);
+  castleControls.push(add({ element: rise, sync: () => (rise.value = riseOf()) }));
+  const castleStyle = document.createElement("select");
+  castleStyle.dataset.citySetting = "castleStyle";
+  for (const value of ["auto", ...Object.keys(CASTLE_STYLE_PROFILES)]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value === "auto" ? text("auto") : CASTLE_STYLE_PROFILES[value as CastleStyle].label;
+    castleStyle.append(option);
+  }
+  const castleStyleOf = () => castleOf().style ?? "auto";
+  castleStyle.value = castleStyleOf();
+  scope.listen(castleStyle, "change", () => {
+    const style = castleStyle.value as CastleStyle | "auto";
+    s().castle = { ...castleOf(), style };
+    const doc = read(),
+      owned = !!doc.urban && matchesVectorUrbanFingerprint(doc, doc.urban.adoptedFingerprint),
+      next = restyleVectorCastle(doc, style);
+    if (next) {
+      if (owned && next.urban) next.urban.adoptedFingerprint = vectorUrbanFingerprint(next);
+      commit(next, text("changeCastleStyle"));
+    }
+    changed();
+  });
+  row("castleStyle", castleStyle);
+  castleControls.push(add({ element: castleStyle, sync: () => (castleStyle.value = castleStyleOf()) }));
+  // Facility counts, as the mesh editor's facility panel sets them: read on the next generation (P9i-2).
+  const facilityKind = document.createElement("select"),
+    facilityCount = document.createElement("input"),
+    facilityPlaced = document.createElement("output"),
+    facilityRow = document.createElement("span");
+  facilityKind.dataset.citySetting = "facilityKind";
+  for (const kind of VECTOR_FACILITY_KINDS) {
+    const option = document.createElement("option");
+    option.value = kind;
+    option.textContent = editorText(`cityEditor.messages.${FACILITY_LABELS[kind]}` as EditorMessageKey, {
+      value0: ""
+    })
+      .trim()
+      .replace(/^[（(]|[）)]$/g, "");
+    facilityKind.append(option);
+  }
+  facilityCount.type = "number";
+  facilityCount.min = "0";
+  facilityCount.step = "1";
+  facilityCount.dataset.citySetting = "facilityCount";
+  facilityCount.placeholder = text("auto");
+  facilityCount.title = text("facilityCountHint");
+  facilityRow.style.cssText = "display:flex;gap:4px;align-items:center";
+  facilityRow.append(facilityKind, facilityCount, facilityPlaced);
+  const selectedFacility = () => facilityKind.value as FacilityKind;
+  const syncFacility = () => {
+    const kind = selectedFacility();
+    facilityCount.max = String(kind === "gallows" ? 1 : MAX_FACILITY_COUNT);
+    facilityCount.value = s().facilityCounts?.[kind]?.toString() ?? "";
+    facilityPlaced.textContent = read().urban
+      ? editorText("cityEditor.messages.facilityPlacedCount", { value0: vectorPlacedFacilityCount(read(), kind) })
+      : "";
+  };
+  scope.listen(facilityKind, "change", syncFacility);
+  scope.listen(facilityCount, "change", () => {
+    const kind = selectedFacility(),
+      n = Number(facilityCount.value),
+      { [kind]: _, ...rest } = s().facilityCounts ?? {};
+    const next =
+      facilityCount.value === "" || !Number.isFinite(n)
+        ? rest
+        : { ...rest, [kind]: Math.max(0, Math.min(kind === "gallows" ? 1 : MAX_FACILITY_COUNT, Math.round(n))) };
+    if (Object.keys(next).length) s().facilityCounts = next;
+    else delete s().facilityCounts;
+    changed();
+    syncFacility();
+  });
+  row("facilityCount", facilityRow);
+  add({ element: facilityKind, sync: syncFacility });
   add(
     select(
       "layout",
@@ -349,25 +634,126 @@ export function createVectorCitySettingsPanel(
   });
   row("housingCulture", culture);
   controls.push({ element: culture, sync: () => (culture.value = cultureOf()) });
+  // The housing climate and wall finish change the houses' look only, as the culture does: they apply to the open
+  // city at once (the mesh editor's appearance controls, P9j-3).
+  const looks = (
+    key: "buildingAppearanceClimate" | "buildingWallFinish",
+    values: readonly string[],
+    labels: Record<string, EditorMessageKey>
+  ) => {
+    const element = document.createElement("select");
+    element.dataset.citySetting = key;
+    for (const value of ["", ...values]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value ? editorText(labels[value]) : text("auto");
+      element.append(option);
+    }
+    const of = () => (input.settings[key] as string | undefined) ?? "";
+    element.value = of();
+    scope.listen(element, "change", () => {
+      const settings = input.settings as unknown as Record<string, unknown> & Pick<GenerationSettings, "config">;
+      if (element.value) settings[key] = element.value;
+      else delete settings[key];
+      const doc = read(),
+        owned = !!doc.urban && matchesVectorUrbanFingerprint(doc, doc.urban.adoptedFingerprint),
+        requested = { ...(doc.context.requestedSettings ?? { config: structuredClone(settings.config) }) } as Record<
+          string,
+          unknown
+        >;
+      if (element.value) requested[key] = element.value;
+      else delete requested[key];
+      doc.context.requestedSettings = requested as NonNullable<VectorCityDocument["context"]["requestedSettings"]>;
+      if (owned && doc.urban) doc.urban.adoptedFingerprint = vectorUrbanFingerprint(doc);
+      commit(doc, text("changeHousingAppearance"));
+      changed();
+    });
+    row(key === "buildingAppearanceClimate" ? "housingClimate" : "housingWalls", element);
+    controls.push({ element, sync: () => (element.value = of()) });
+  };
+  looks("buildingAppearanceClimate", BUILDING_APPEARANCE_CLIMATES, CLIMATE_LABELS);
+  looks("buildingWallFinish", BUILDING_WALL_FINISHES, WALL_LABELS);
+  // A standalone town's biome, as the mesh editor's biome control sets it; an FMG city keeps its own (P9j-3).
+  const biome = add(
+    select(
+      "biome",
+      ["", ...VECTOR_BIOMES.map(b => b.key)],
+      () => s().biomeKey ?? "",
+      v => {
+        if (v) s().biomeKey = v;
+        else delete s().biomeKey;
+      },
+      v => (v ? (VECTOR_BIOMES.find(b => b.key === v)?.label ?? v) : editorText("cityEditor.messages.biomeUnspecified"))
+    )
+  );
+  // Building heights, as the mesh editor's height controls set them: varied storeys by street block or the period's
+  // uniform height, and the city's limits (P9j-3). Read on the next generation.
+  add(
+    select(
+      "buildingHeights",
+      ["varied", "uniform"] as const,
+      () => (s().buildingHeightPolicy ? "varied" : "uniform"),
+      v => {
+        if (v === "varied") s().buildingHeightPolicy = DEFAULT_BUILDING_HEIGHT_POLICY;
+        else delete s().buildingHeightPolicy;
+      },
+      v =>
+        editorText(
+          v === "varied"
+            ? "cityEditor.messages.buildingHeightModeVaried"
+            : "cityEditor.messages.buildingHeightModeUniform"
+        )
+    )
+  );
+  const limits = buildingHeightLimitControls(scope, s().buildingHeightLimit, "ce-city-height", limit => {
+    if (limit) s().buildingHeightLimit = limit;
+    else delete s().buildingHeightLimit;
+    changed();
+  });
+  body.append(limits);
+  controls.push({
+    element: limits,
+    sync: () => {
+      const limit = s().buildingHeightLimit;
+      limits.querySelector<HTMLInputElement>(".ce-city-height-storeys")!.value = String(limit?.maxStoreys ?? "");
+      limits.querySelector<HTMLInputElement>(".ce-city-height-meters")!.value = String(limit?.maxHeightMeters ?? "");
+    }
+  });
 
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
-    for (const c of [coast, ...rivers]) (c.element as HTMLSelectElement).disabled = fixedSite;
+    for (const c of [
+      coast,
+      ...rivers,
+      elevation,
+      landform,
+      reliefControl,
+      bearingsControl,
+      ...featureControls,
+      port,
+      biome
+    ])
+      (c.element as HTMLSelectElement).disabled = fixedSite;
+    (reliefControl.element as HTMLInputElement).disabled ||= (s().elevationPreset ?? "flat") === "flat";
     // A river's form is chosen once the river is.
     const count = riverSettings(s().config).length;
     (rivers[1].element as HTMLSelectElement).disabled ||= count < 1;
     (rivers[3].element as HTMLSelectElement).disabled ||= count < 2;
     port.element.parentElement!.hidden = !fixedSite;
+    commerce.element.parentElement!.hidden = !fixedSite;
     for (const c of [portCoast, ...portRivers]) c.element.parentElement!.hidden = fixedSite;
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
+    // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag).
+    const citadel = s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true;
+    for (const c of castleControls) (c.element as HTMLSelectElement).disabled = !citadel;
     // A roadside village is unwalled whatever its wall settings (ce-meshless-roadside-burgage-village.md §4.3).
     const village = s().plotFabric === "burgage-village";
     for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]"))
       if (WALL_SETTINGS.has(element.dataset.citySetting ?? "")) {
-        element.disabled = village;
+        element.disabled = village || (fixedSite && element.dataset.citySetting === "walls");
         element.title = village ? text("villageUnwalled") : "";
       }
   }

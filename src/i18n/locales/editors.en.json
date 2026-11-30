@@ -283,11 +283,12 @@
           "edited-urban": "Regeneration stopped to preserve edits. Undo to the adopted urban result first.",
           "invalid-urban-settings": "Use population 0–220000, lane width 1.4–6m, spacing 15–100m and 0–64 lanes.",
           "urban-document-budget": "The result exceeds the save budget. Reduce population or lanes.",
-          "urban-village-population": "A roadside village holds at most 1,000 people. For a larger settlement choose burgage plots (an unwalled small town) or dense burgage plots with walls.",
+          "urban-village-population": "A roadside village holds at most 2,000 people. For a larger settlement choose burgage plots (an unwalled small town) or dense burgage plots with walls.",
           "generation-timeout": "Generation reached the time limit. Reduce the city size or detail.",
           "generation-worker": "Could not run generation."
         },
         "diagnostics": {
+          "approach-bearing-unavailable": "No road comes in from this requested bearing: it heads out to sea, or would cross a river a second time or where no bridge can span it",
           "bridge-unavailable": "No legal automatic bridge at the candidate site",
           "branch-unreachable": "Optional road target is unreachable",
           "land-without-frontage": "Land retained without reachable road frontage",
@@ -295,13 +296,21 @@
           "inner-wall-unplaced": "No old-town wall line crossed the streets cleanly; the town keeps its outer wall alone",
           "town-moat-unplaced": "No turn of the wall let every road cross the town moat squarely; the wall stands without a moat",
           "castle-unplaced": "No castle precinct fitted inside the town wall clear of streets, water and the civic centre",
+          "castle-integration-unavailable": "The castle could not stand on the town wall (no closed wall, relief or no fitting stretch): it stands where the generator would put it",
+          "wall-share-unavailable": "The wall could not hold only the chosen share of the town (outskirts no gate reaches, or no line round the civic centre): it holds the whole town",
           "harbor-unplaced": "No harbour was raised: no straight sea or river shore in the town reached a street clear of walls and precincts, or the site has relief or a river that may still be moved",
           "ferry-unplaced": "No ferry was laid where this road meets a river no bridge of the period spans",
+          "civic-centre-unplaced": "No room was left for the civic centre: the town's roads and water leave no free ground near its middle for the plaza and church",
+          "fair-unplaced": "No fairground was laid: the ground beside the busiest major approach is taken by water, a road or a building",
           "cemetery-unplaced": "No cemetery was sited: the burial culture buries outside the town or on a river bank, and no such ground was free",
           "market-unplaced": "No market stalls fit on the plaza: it is too small or its aisles cannot reach the streets",
           "monastery-unplaced": "Not every religious house the faith and size call for found a land block (count shown); a walled town's abbey needs ground outside its walls",
           "guild-unplaced": "Not every guild hall or yard the town's economy calls for found ground (count shown)",
           "inn-unplaced": "Not every inn or caravanserai the town's economy lists found ground on its busiest approach (count shown)",
+          "commerce-unplaced": "Not every cargo gate work (livestock or grain market, granary, retail court, caravanserai) found ground (count shown)",
+          "harbor-market-unplaced": "No harbour market was laid: no free ground behind the quays near a street",
+          "warehouse-unplaced": "The port's warehouses found no ground on the quays near the water",
+          "watermill-unplaced": "Not every watermill the town's rivers and economy call for found a dry bank (count shown)",
           "landmark-unplaced": "Not every windmill or the gallows found open ground beyond the town (count shown)",
           "shanty-unplaced": "No land beyond the wall on the busiest approaches could take the shanty"
         },
@@ -316,7 +325,10 @@
         "lotOccupancy": "Lot occupancy (%)",
         "allowExpansion": "Allow suburbs within automatic synthetic input",
         "tanneryBends": "Tanners' row at river bends",
-        "tanneryBendsOptions": { "continuous": "One continuous row", "leat": "Tanners' leat" },
+        "tanneryBendsOptions": {
+          "continuous": "One continuous row",
+          "leat": "Tanners' leat"
+        },
         "timings": "Stage timings",
         "plotFabric": "Plot pattern",
         "plotFabricOptions": {
@@ -326,7 +338,7 @@
           "compact-medium-v2": "Compact, medium blocks v2 (medieval block improvements, experimental)",
           "burgage": "Burgage plots with yards (village, small town)",
           "burgage-dense": "Dense burgage plots (walled town, yards built over)",
-          "burgage-village": "Roadside village, up to 1,000 people (single-storey tofts, unwalled)"
+          "burgage-village": "Roadside village, up to 2,000 people (single-storey tofts, unwalled)"
         },
         "compactBlockScale": "Block edge multiplier (medium blocks, 1.1–2.2)",
         "develop": "Preview lanes, facilities and housing",
@@ -334,6 +346,7 @@
         "unplaced": "Unplaced population",
         "provisional": "Provisional facility dimensions",
         "stagePopulation": "Population assigned at this stage",
+        "garrison": "Garrison in the castle",
         "wallShare": "Inside / beyond the wall: houses {{value0}} / {{value1}}, facilities {{value2}} / {{value3}}, residents {{value4}} / {{value5}} ({{value6}}% inside)",
         "urbanDiagnostics": {
           "suburbs-expanded": "Suburbs added within the synthetic frame without moving source geometry.",
@@ -397,7 +410,10 @@
           "invalid": "The geometry or connections cannot satisfy this edit. The adopted city was kept."
         },
         "foundationLevel": "Pad level (absolute m)",
-        "setFoundation": "Apply pad level"
+        "setFoundation": "Apply pad level",
+        "quality": "Model quality",
+        "palette": "Market palette",
+        "appearance": "Change placement appearance"
       },
       "presentation": {
         "title": "Scene, exports and sharing",
@@ -426,6 +442,7 @@
         "restoreLegacy": "Open archived original in the mesh editor",
         "invalidShare": "This vector share is invalid or exceeds its size budget. No city was imported.",
         "replay": "Recreate shared recipe",
+        "display": "3D display",
         "glbHint": "Geometry and model dimensions are retained. Custom BV shaders are approximated by standard glTF materials."
       },
       "objects": {
@@ -446,6 +463,113 @@
           "object-outside-frame": "the model would reach past the map edge.",
           "object-model": "unknown model.",
           "object-required": "choose an object placed with this tool."
+        }
+      },
+      "markets": {
+        "pick": "Pick the centre on the map",
+        "picking": "Click the map to set the market's centre.",
+        "beforeHall": "Before the chosen hall",
+        "remove": "Remove designated market",
+        "designated": "Designated",
+        "generated": "Generated",
+        "market-day": "market day",
+        "closed": "closed",
+        "failed": "Cannot lay the market:",
+        "hint": "A rectangle of free ground (no house, building, road, wall or water under it) with an existing road within 16 m. Before a hall: a market hall, town hall or cloth hall placed with the placement tools, the area within 60 m of its front. Freeform markets need an imported Freeform site. The stalls are laid by the mesh editor's market rules; nothing generated around the area is rebuilt.",
+        "errors": {
+          "market-area-invalid": "the area must be 12–120 m on each side and inside the map.",
+          "market-area-existing": "the area overlaps another market.",
+          "market-area-street": "no road comes within 16 m of the area.",
+          "market-area-hall": "choose a market hall, town hall or cloth hall and keep the area in front of it, within 60 m.",
+          "market-area-locked": "the hall is locked.",
+          "market-area-freeform": "a freeform market needs an imported Freeform site.",
+          "market-area-occupied": "a house, building, road or other site lies under the area.",
+          "market-area-water": "the area or its way in lies on water.",
+          "market-area-access": "its way in from the road would cross a house.",
+          "market-area-space": "no stall fits in the area.",
+          "feature-missing": "choose a market.",
+          "feature-fixed": "the market is locked."
+        }
+      },
+      "ships": {
+        "title": "Ships",
+        "ship": "Ship",
+        "type": "Type (for a new ship)",
+        "east": "East (m)",
+        "north": "North (m)",
+        "length": "Length (m)",
+        "angle": "Heading, from east (°)",
+        "sails": "Sails",
+        "gunports": "Gun ports",
+        "sailsSet": "Set",
+        "sailsFurled": "Furled",
+        "gunportsClosed": "Closed",
+        "gunportsOpen": "Open",
+        "pick": "Pick the position on the map",
+        "picking": "Click the map to set the ship's position.",
+        "update": "Update ship",
+        "remove": "Remove ship",
+        "add": "Place new ship",
+        "failed": "Cannot change the ship:",
+        "errors": {
+          "ship-harbor-required": "the city has no harbour.",
+          "ship-required": "choose a ship.",
+          "ship-water": "the ship must lie on the harbour's water, deep enough, clear of piers, other ships and houses.",
+          "ship-length": "the length is out of this ship type's range.",
+          "ship-type": "unknown ship type.",
+          "ship-transform": "enter a position, heading and length."
+        }
+      },
+      "ledger": {
+        "title": "Freeform ledger",
+        "tool": "Draw",
+        "river": "River",
+        "zone": "Zone",
+        "draw": "Start drawing",
+        "drawing": "Click the map to add points.",
+        "finish": "Finish",
+        "cancel": "Cancel",
+        "entries": "Rivers and zones",
+        "remove": "Remove",
+        "ready": "Drawn.",
+        "failed": "Cannot draw:",
+        "riverHint": "Click points along the river, then Finish. The river is at least 4 m long, inside the map and clear of pads, houses, buildings and walls; its bed is cut below the ground and falls downstream. A road it crosses takes a bridge square to it; where no bridge of the period can cross, the river is refused.",
+        "zoneHint": "Click the corners of a park, farm or forest, then Finish. The zone is at least 4 m² and inside the map.",
+        "errors": {
+          "ledger-ground": "the ledger draws on hand-graded ground: import a Freeform site or apply the terrain settings. A generated city's natural relief has no ledger.",
+          "ledger-short": "too short or too small, or the line crosses itself.",
+          "ledger-frame": "keep every point inside the map.",
+          "ledger-plot": "the river would cross a pad, house or building.",
+          "ledger-wall": "the river would cross a wall.",
+          "ledger-bridge": "a road it crosses could not take a lawful bridge (square to the river, within the period's skew).",
+          "ledger-river-width": "the width must be 1–80 m.",
+          "ledger-referenced": "a harbour, building or feature uses this river.",
+          "ledger-missing": "choose a river or zone."
+        }
+      },
+      "landmarks": {
+        "title": "Landmarks",
+        "east": "East (m)",
+        "north": "North (m)",
+        "pick": "Pick the position on the map",
+        "picking": "Click the map to set the landmark's centre.",
+        "placed": "Placed landmark",
+        "loaded": "Asset loaded.",
+        "ready": "Placed.",
+        "failed": "Cannot place the landmark:",
+        "hint": "A bundled schematic study or a loaded landmark asset, placed on free land (no road, river, wall, water, house, building or precinct under its site). Each required entrance needs a road within 80 m ahead of it; its way in crosses no wall, water, house or building. Nothing generated around it is rebuilt.",
+        "errors": {
+          "landmark-asset": "check the landmark asset format.",
+          "landmark-transform": "enter a position and a rotation.",
+          "landmark-outside-frame": "the site must lie inside the map.",
+          "landmark-water": "the site lies on water.",
+          "landmark-path": "a road, river or wall lies under the site.",
+          "landmark-occupied": "a house, building, landmark or precinct lies under the site.",
+          "landmark-access": "no road within 80 m ahead of an entrance can be reached by a clear way in.",
+          "landmark-missing": "choose a placed landmark.",
+          "landmark-fixed": "the landmark is locked.",
+          "landmark-referenced": "another building uses the landmark's way in.",
+          "landmark-id": "the landmark's id is taken."
         }
       },
       "environment": {
@@ -566,6 +690,14 @@
         "river2": "River 2",
         "river1Form": "River 1 form",
         "river2Form": "River 2 form",
+        "elevationPreset": "Elevation",
+        "landform": "Landform",
+        "approachCommerce": "Quarters by gate traffic",
+        "approachCommerceHint": "Site the market street, merchant quarters and gate wards from each gate's measured cargo (FMG cities). Off keeps the existing layout.",
+        "approachBearings": "Approach bearings",
+        "approachBearingsHint": "Compass bearings in degrees, clockwise from north, of the roads coming into the town, separated by commas (e.g. 0, 120, 240). Empty leaves them to the seed.",
+        "noLandform": "None",
+        "elevationRelief": "Relief scale",
         "walls": "City walls",
         "citadel": "Citadel",
         "plaza": "Plaza",
@@ -580,16 +712,60 @@
         "wallShape": "Wall shape",
         "wallSides": "Wall sides",
         "townWallRings": "Wall rings",
+        "walledAreaShare": "Town inside the wall (%)",
+        "walledAreaShareHint": "One wall: the share of the town inside it, the rest outside as residential outskirts. Two walls: the share of the old town. Blank: the whole town (one wall) or 45% (two walls).",
         "townWallBuildOrder": "Double wall build order",
         "innerWallState": "Old town wall",
         "townMoat": "Town moat",
+        "castlePosition": "Castle position",
+        "castlePositions": {
+          "auto": "Automatic",
+          "edge": "Edge of the town",
+          "central": "Town centre"
+        },
+        "castleRelationship": "Castle and town wall",
+        "castleRelationships": {
+          "auto": "Automatic",
+          "integrated": "On the town wall",
+          "detached": "Enclosure of its own"
+        },
+        "castleSize": "Castle size",
+        "castleSizes": {
+          "auto": "Automatic",
+          "small": "Small",
+          "standard": "Standard",
+          "large": "Large"
+        },
+        "castleForm": "Castle form",
+        "castleForms": {
+          "auto": "Automatic",
+          "keep-bailey": "Keep and courtyard",
+          "courtyard": "Residence around a courtyard"
+        },
+        "castleGround": "Castle ground",
+        "castleGrounds": {
+          "natural": "Natural ground",
+          "cliff": "Flat platform, cliff edge",
+          "slope": "Flat platform, earth slope"
+        },
+        "castleGroundRise": "Platform rise (m)",
+        "facilityCount": "Facility count",
+        "facilityCountHint": "Used on the next Generate city. Empty is automatic",
+        "castleMoat": "Castle moat",
+        "castleStyle": "Castle style",
+        "changeCastleStyle": "Change castle style",
         "layout": "Town layout",
         "burial": "Burial culture",
         "buildingPattern": "Building pattern",
         "forestMode": "Forest",
         "forestDensity": "Forest density",
         "housingCulture": "Housing culture",
-        "changeHousingCulture": "Change housing culture"
+        "changeHousingCulture": "Change housing culture",
+        "housingClimate": "Housing climate",
+        "housingWalls": "House walls",
+        "changeHousingAppearance": "Change housing appearance",
+        "biome": "Biome",
+        "buildingHeights": "Building heights"
       }
     },
     "forest": {

@@ -8,23 +8,23 @@ import {
 import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../../../utils/fixedBurgCrossings";
 import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath, VectorSegment } from "../../../types/vector/document";
 import type { VectorPolygon, VectorSite } from "../../../types/vector/generation";
 import { closeCorridor } from "../../generation/skeleton/vector";
 import { azimuthToVec, nearestOnPolyline, segmentsIntersect } from "../../geom";
 import { makeRng } from "../../prng";
 import { gentleRiverCourse } from "../../site/synthSite";
-import { coarseFromHeightfield } from "../../terrainField/build";
 import { createVectorDocument } from "../document";
 import { connectVectorAnchors, rebuildRoadGraph } from "../editing/network";
 import { curveSource } from "../editing/paths";
-import { containsRegion, regionBoolean } from "../geometry/regions";
-import { simplifyFreehand } from "../geometry/sampling";
+import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { fmgRelief } from "../relief";
 import { assertVectorDocument } from "../validation/document";
 import { smoothCourse } from "./curvedRivers";
-import { descriptorRiverCrossing, roadToFerryLanding } from "./ferries";
+import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 
 const copy = (p: readonly number[]): Point => [p[0], p[1]];
 export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
@@ -37,15 +37,106 @@ export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
   ),
   holes: []
 });
+/**
+ * A course without consecutive repeated points, with its widths. FMG descriptors saved before the clip fix in
+ * `sitePolylineGeometry` can repeat a point that two clipped spans rounded to; a repeat is not a span.
+ */
+function withoutRepeats(points: Point[], widths?: number[]): { points: Point[]; widths: number[] } {
+  const kept: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const last = kept.length ? points[kept.at(-1)!] : undefined;
+    if (!last || Math.hypot(points[i][0] - last[0], points[i][1] - last[1]) >= 1e-6) kept.push(i);
+  }
+  return { points: kept.map(i => points[i]), widths: widths ? kept.map(i => widths[i]) : [] };
+}
 const importedPath = (id: string, role: VectorPath["role"], points: Point[], width: number): VectorPath => ({
   id,
   role,
   revision: 0,
   origin: "imported",
   editPolicy: "fixed",
-  source: curveSource(points, "polyline", false),
+  source: curveSource(withoutRepeats(points).points, "polyline", false),
   width: { leftMeters: width / 2, rightMeters: width / 2, stations: [] }
 });
+/**
+ * The course with each corner rounded on an arc of at least `minRadius` (a band's half width): a centreline bending
+ * tighter than that folds the band's inner edge. A corner whose legs are too short for that arc takes the widest arc
+ * they hold (half of a shared leg, nearly all of an end leg). Arcs are drawn in steps of at most 10 degrees.
+ */
+export function filletCourse(points: Point[], minRadius: number): Point[] {
+  if (points.length < 3) return points.map(copy);
+  const legs = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1])),
+    out: Point[] = [copy(points[0])];
+  for (let i = 1; i < points.length - 1; i++) {
+    const v = points[i],
+      d1: Point = [(v[0] - points[i - 1][0]) / legs[i - 1], (v[1] - points[i - 1][1]) / legs[i - 1]],
+      d2: Point = [(points[i + 1][0] - v[0]) / legs[i], (points[i + 1][1] - v[1]) / legs[i]],
+      turn = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1])));
+    if (turn < (2 * Math.PI) / 180) {
+      out.push(copy(v));
+      continue;
+    }
+    const room = Math.min(legs[i - 1] * (i === 1 ? 0.95 : 0.5), legs[i] * (i === points.length - 2 ? 0.95 : 0.5)),
+      // Nearly reversing legs cannot hold any arc beside the vertex: tan(turn/2) grows without bound.
+      tangentFactor = Math.tan(Math.min(turn, Math.PI * 0.995) / 2),
+      reach = Math.min(minRadius * tangentFactor, room),
+      radius = reach / tangentFactor,
+      side = Math.sign(d1[0] * d2[1] - d1[1] * d2[0]) || 1,
+      start: Point = [v[0] - d1[0] * reach, v[1] - d1[1] * reach],
+      centre: Point = [start[0] - d1[1] * radius * side, start[1] + d1[0] * radius * side],
+      from = Math.atan2(start[1] - centre[1], start[0] - centre[0]),
+      steps = Math.max(2, Math.ceil(turn / ((10 * Math.PI) / 180)));
+    for (let k = 0; k <= steps; k++) {
+      const a = from + side * turn * (k / steps);
+      out.push([centre[0] + Math.cos(a) * radius, centre[1] + Math.sin(a) * radius]);
+    }
+  }
+  out.push(copy(points.at(-1)!));
+  return withoutRepeats(out).points;
+}
+/**
+ * An imported road whose course folds its own width (an FMG road that turns back on itself near the town point) is
+ * drawn with its corners rounded, as a carriageway would take them.
+ */
+function importedRoad(id: string, points: Point[], width: number): VectorPath {
+  const path = importedPath(id, "road", points, width);
+  if (surfaceHolds(path)) return path;
+  const straightened = withoutSpikes(withoutRepeats(points).points);
+  for (const course of [straightened, filletCourse(straightened, width * 0.55)]) {
+    const eased = importedPath(id, "road", course, width);
+    if (surfaceHolds(eased)) return eased;
+  }
+  return path;
+}
+/**
+ * The course without its spikes: an inner vertex where it turns back by more than `maxTurnDegrees` is dropped (FMG
+ * joins a road to the town point and back out along nearly the same line), until none is left.
+ */
+export function withoutSpikes(points: Point[], maxTurnDegrees = 120): Point[] {
+  const out = points.map(copy),
+    limit = Math.cos((maxTurnDegrees * Math.PI) / 180);
+  for (let i = 1; i < out.length - 1; ) {
+    const a = out[i - 1],
+      v = out[i],
+      b = out[i + 1],
+      d1: Point = [v[0] - a[0], v[1] - a[1]],
+      d2: Point = [b[0] - v[0], b[1] - v[1]],
+      n = Math.hypot(...d1) * Math.hypot(...d2);
+    if (n > 0 && (d1[0] * d2[0] + d1[1] * d2[1]) / n < limit) {
+      out.splice(i, 1);
+      i = Math.max(1, i - 1);
+    } else i++;
+  }
+  return out;
+}
+const surfaceHolds = (path: VectorPath) => {
+  try {
+    pathSurface(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
 /** Where the segment from inside point `a` to `b` leaves the square window of half size `half`. */
 function windowExit(a: Point, b: Point, half: number): Point {
   let t = 1;
@@ -82,34 +173,10 @@ function trimToWindow(points: Point[], widths: number[], half: number) {
 function seal(doc: VectorCityDocument, site: VectorSite): VectorCityDocument {
   doc.site = site;
   const heightfield = site.descriptor?.terrain.heightfield;
-  // Level ground needs no terrain: the site stands on the flat datum.
-  const level = !!heightfield && heightfield.elevationsMeters.every(h => h === heightfield.elevationsMeters[0]);
-  if (heightfield && !level && doc.frame.extentMeters <= 10000) {
-    const coarse = coarseFromHeightfield(heightfield.size, heightfield.spacingMeters, heightfield.elevationsMeters);
-    if (coarse)
-      doc.environment = {
-        features: {},
-        hidden: [],
-        terrain: {
-          format: "fmg-freeform-city",
-          version: 1,
-          frame: structuredClone(doc.frame),
-          ground: {
-            version: 1,
-            template: "cells",
-            seed: 1,
-            sampleMeters: Math.max(2, doc.frame.extentMeters / 128),
-            parts: [{ kind: "coarse", ...coarse }]
-          },
-          sculpt: [],
-          plots: [],
-          placements: [],
-          ways: [],
-          rivers: [],
-          zones: []
-        }
-      };
-  }
+  // Level ground needs no relief: the site stands on the flat datum. FMG's heights are the natural relief's low
+  // frequency (docs/plan/ce-meshless-natural-relief.md §6.2).
+  const relief = heightfield && doc.frame.extentMeters <= 10000 ? fmgRelief(heightfield, doc.recipe.seed) : undefined;
+  if (relief) doc.environment = { features: {}, hidden: [], relief };
   if (!containsRegion(site.domain, site.center) || containsRegion(allVectorWater(doc), site.center))
     throw new Error("site-center-water");
   rebuildRoadGraph(doc);
@@ -163,42 +230,44 @@ export function vectorInputFromDescriptor(
   const witnesses = new Map<string, { pathId: string; segmentId: string; t: number }>();
   for (const crossing of fixed?.crossings ?? []) {
     const id = `fmg-river:${crossing.riverId}:${crossing.geometryVersion}`,
-      segmentId = `witness:${crossing.geometryVersion}`,
-      controls = crossing.witness.controls;
-    const existing = doc.paths[id];
-    const source =
+      controls = crossing.witness.controls,
+      existing = doc.paths[id],
+      existingSegments = existing?.source.kind === "curve" ? existing.source.segments : [];
+    const piece = (segmentId: string): VectorSegment =>
       crossing.witness.kind === "cubic"
         ? {
-            kind: "curve" as const,
-            closed: false,
-            segments: [
-              {
-                id: segmentId,
-                kind: "cubic" as const,
-                from: copy(controls[0]),
-                control1: copy(controls[1]),
-                control2: copy(controls[2]),
-                to: copy(controls[3])
-              }
-            ]
+            id: segmentId,
+            kind: "cubic",
+            from: copy(controls[0]),
+            control1: copy(controls[1]),
+            control2: copy(controls[2]),
+            to: copy(controls[3])
           }
-        : {
-            kind: "curve" as const,
-            closed: false,
-            segments: [{ id: segmentId, kind: "line" as const, from: copy(controls[0]), to: copy(controls[1]) }]
-          };
+        : { id: segmentId, kind: "line", from: copy(controls[0]), to: copy(controls[1]) };
     const river = d.rivers.find(r => r.riverId === crossing.riverId);
     if (!river) throw new Error("fixed-input-invalid");
-    const width = river.widthMeters;
-    if (existing && JSON.stringify(existing.source) !== JSON.stringify(source))
-      throw new Error("fixed-witness-conflict");
+    const width = river.widthMeters,
+      same = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6,
+      shape = (segment: VectorSegment) => JSON.stringify({ ...segment, id: "" }),
+      shared = existingSegments.find(s => shape(s) === shape(piece("")));
+    // Two crossings near a joint of the river each carry one of the two pieces that meet there: the river is both
+    // pieces, one after the other. Pieces that neither repeat nor join are a conflict.
+    let segmentId = shared?.id ?? `witness:${crossing.geometryVersion}`,
+      segments = shared ? existingSegments : [piece(segmentId)];
+    if (existing && !shared) {
+      segmentId = `witness:${crossing.geometryVersion}:${existingSegments.length}`;
+      const added = piece(segmentId);
+      if (same(existingSegments.at(-1)!.to, added.from)) segments = [...existingSegments, added];
+      else if (same(added.to, existingSegments[0].from)) segments = [added, ...existingSegments];
+      else throw new Error("fixed-witness-conflict");
+    }
     doc.paths[id] = {
       id,
       role: "river",
       revision: 0,
       origin: "imported",
       editPolicy: "fixed",
-      source,
+      source: { kind: "curve", closed: false, segments },
       width: { leftMeters: width / 2, rightMeters: width / 2, stations: [] }
     };
     witnesses.set(String(crossing.id), { pathId: id, segmentId, t: crossing.witness.parameter });
@@ -217,11 +286,9 @@ export function vectorInputFromDescriptor(
       }
     } else
       for (let i = 0; i < river.segments.length; i++) {
-        const trimmed = trimToWindow(
-            river.segments[i].points,
-            river.segments[i].widthsMeters,
-            doc.frame.extentMeters / 2
-          ),
+        const course = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters);
+        if (course.points.length < 2) continue;
+        const trimmed = trimToWindow(course.points, course.widths, doc.frame.extentMeters / 2),
           smoothed =
             options.curvedRivers && !surveyed?.rings.length
               ? smoothCourse(trimmed.points, trimmed.widthsMeters)
@@ -254,6 +321,20 @@ export function vectorInputFromDescriptor(
               );
             }
           }
+        // A bend still too tight for a wide river is rounded on an arc of its half width; where its legs are too
+        // short for that, the channel narrows to what the arc holds rather than the town not being drawn. A surveyed
+        // river keeps its surveyed water; only its centreline is rounded.
+        if (!surfaceHolds(doc.paths[id])) {
+          const width = Math.max(river.widthMeters, ...segment.widthsMeters),
+            rounded = filletCourse(segment.points, width * 0.55);
+          // Surveyed water is drawn from its rings, so its centreline band may narrow further than a drawn one.
+          for (const scale of surveyed?.rings.length ? [1, 0.5, 0.25, 0.1, 0.05] : [1, 0.75, 0.5, 0.35, 0.25]) {
+            const narrowed = importedPath(id, "river", rounded, width * scale);
+            if (!surfaceHolds(narrowed)) continue;
+            doc.paths[id] = narrowed;
+            break;
+          }
+        }
         if (surveyed?.rings.length)
           site.water.push({
             id: `water:${id}`,
@@ -295,15 +376,18 @@ export function vectorInputFromDescriptor(
       if (!polygon) throw new Error("coastal-coverage-missing");
       site.water.push({ id: `fmg-coast:${i}`, polygons: [{ outer: polygon, holes: [] }] });
     }
-    if (!site.water.some(w => !w.riverPathId)) throw new Error("coastal-coverage-missing");
+    // A port whose shore lies beyond the window (a lake port kilometres from its drawn shore) has no coast here, as
+    // in the mesh editor (`extractCoast`): FMG's waterfront check reports it; City Editor does not invent one.
+    if (d.waterbody.shoreline.some(line => line.length >= 2) && !site.water.some(w => !w.riverPathId))
+      throw new Error("coastal-coverage-missing");
   }
   for (const [i, road] of d.roads.entries())
     if (road.group !== "searoutes") {
       const id = `fmg-road:${road.routeId}:${i}`;
-      doc.paths[id] = importedPath(id, "road", road.path.map(copy), fixed?.roadWidthMeters ?? 5);
+      doc.paths[id] = importedRoad(id, road.path.map(copy), fixed?.roadWidthMeters ?? 5);
       for (const [j, branch] of (road.sharedBranches ?? []).entries()) {
         const branchId = `fmg-branch:${road.routeId}:${i}:${j}`;
-        doc.paths[branchId] = importedPath(branchId, "road", branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
+        doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
       }
     }
   // A road over a river FMG crosses by ferry ends on the town bank, where its ferry lands (P5b-4).
@@ -325,15 +409,32 @@ export function vectorInputFromDescriptor(
       const id = `fmg-road:${road.routeId}:${i}`,
         path = doc.paths[id];
       if (!path || road.sharedCrossingId !== undefined) continue;
-      const cut = roadToFerryLanding(
-        road.path.map(copy),
-        path.width.leftMeters,
-        p => containsRegion(channel, p),
-        site.center
-      );
-      if (cut) doc.paths[id] = importedPath(id, "road", cut, path.width.leftMeters + path.width.rightMeters);
+      const wet = (p: Point) => containsRegion(channel, p),
+        cut = roadToFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
+      if (!cut) continue;
+      doc.paths[id] = importedPath(id, "road", cut, path.width.leftMeters + path.width.rightMeters);
+      // The road goes on beyond the river from where the ferry lands on the far bank (P9g-3), as the mesh editor
+      // draws its river connection's far road.
+      const far = roadFromFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
+      if (far)
+        doc.paths[`${id}:far`] = importedPath(`${id}:far`, "road", far, path.width.leftMeters + path.width.rightMeters);
     }
   }
+  // A land road FMG drew straight across the sea or a lake to its next node ends on the town's shore: nothing
+  // bridges open water, and a road left running into it would hold the whole town back (`unbridged-road`).
+  const coast = site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons);
+  if (coast.length)
+    for (const path of Object.values(doc.paths)) {
+      if (path.role !== "road" || !/^fmg-(road|branch):/.test(path.id)) continue;
+      if (!regionsOverlap(regionBoolean([pathSurface(path)], site.domain, "intersection"), coast, 1e-5)) continue;
+      const cut = roadToFerryLanding(
+        samplePath(path).map(s => s.point),
+        path.width.leftMeters,
+        p => containsRegion(coast, p),
+        site.center
+      );
+      if (cut && cut.length >= 2) doc.paths[path.id] = importedRoad(path.id, cut, path.width.leftMeters * 2);
+    }
   // Fixed deck and approaches are copied, not refitted to the derived river band or a city mesh.
   for (const crossing of fixed?.crossings ?? []) {
     const roadId = `fmg-crossing:${crossing.id}`,
@@ -485,6 +586,33 @@ function wetStretches(course: Point[], p: Point, reach: number): [number, number
   return out;
 }
 
+/** Requested approach bearings (`streets.manualBearings` of a standalone town) no approach of the site comes in from,
+ * to within 15° at the map's edge. */
+export function unavailableRoadBearings(doc: VectorCityDocument): number[] {
+  const streets = (doc.context.requestedSettings as { streets?: { farNode?: string; manualBearings?: number[] } })
+    ?.streets;
+  // An FMG city keeps its own roads; a synthesized standalone site carries the placeholder burg 0 (FMG's burgs start
+  // at 1).
+  const fmgCity = doc.site?.kind === "fmg" && doc.site.id !== "fmg-burg:0";
+  if (fmgCity || streets?.farNode !== "manualBearings") return [];
+  const half = doc.frame.extentMeters / 2,
+    ends = Object.values(doc.paths)
+      .filter(p => p.role === "road")
+      .flatMap(p =>
+        samplePath(p)
+          .map(s => s.point)
+          .filter(q => Math.max(Math.abs(q[0]), Math.abs(q[1])) > half * 0.9)
+      )
+      .map(q => ((Math.atan2(q[0], q[1]) * 180) / Math.PI + 360) % 360);
+  return (streets.manualBearings ?? [])
+    .filter(Number.isFinite)
+    .map(b => ((b % 360) + 360) % 360)
+    .filter(b => !ends.some(e => Math.abs(((e - b + 540) % 360) - 180) <= 15));
+}
+
+/** Largest turn of a requested approach bearing off the river's normal that still comes straight in to its bridge. */
+const SQUARE_APPROACH_RADIANS = (8 * Math.PI) / 180;
+
 /** Where the ray from `from` along `direction` leaves the square frame of half-size `half`. */
 function rayToFrame(from: Point, direction: Point, half: number): Point {
   const l = Math.hypot(direction[0], direction[1]) || 1,
@@ -523,7 +651,10 @@ export function syntheticVectorInput(
    * (docs/plan/ce-outskirts-workshop-sizes.md §8.21). */
   riverForm: "straight" | "gentle" = "straight",
   /** The map the site is drawn on, when wider than `reach` gives: the river and the approaches run out to its edge. */
-  extentMeters = 0
+  extentMeters = 0,
+  /** Compass bearings (degrees clockwise from north) the approaches come in from, replacing the seeded ones (the mesh
+   * editor's `streets.manualBearings`). An approach beyond the river crosses it as the seeded river approach does. */
+  bearings?: readonly number[]
 ): VectorCityDocument {
   if (!(radius >= 30 && radius <= 3000 && Number.isFinite(radius))) throw new Error("site-frame");
   const doc = createVectorDocument(seed, Math.max(radius * 2 * reach, extentMeters)),
@@ -583,8 +714,35 @@ export function syntheticVectorInput(
   const beyondRiver = (p: Point) =>
     river &&
     (riverForm === "gentle" ? crossesCourse(p) : Math.sign(p[0] * normal[0] + p[1] * normal[1] - offset) === side);
-  let roads: Point[];
-  if (vary) {
+  // The approach across the river, along its normal so its bridge stays square to the flow; `skewDegrees` turns it
+  // off the normal. A meandering river is crossed where it comes nearest the centre: the approach from there runs out
+  // along the course's normal, so its bridge is square to the flow, and the town's bank beyond it is widest.
+  const across = (skewDegrees: number): Point => {
+    const skew = skewDegrees * (Math.PI / 180),
+      n: Point = [side * normal[0], side * normal[1]];
+    let d: Point = [n[0] * Math.cos(skew) - n[1] * Math.sin(skew), n[0] * Math.sin(skew) + n[1] * Math.cos(skew)];
+    if (riverForm === "gentle") {
+      const near = nearestOnPolyline([0, 0], riverPoints).point,
+        l = Math.hypot(near[0], near[1]);
+      if (l > 1e-6) d = [near[0] / l, near[1] / l];
+    }
+    return d;
+  };
+  /** Where each approach ends (`p`, on its bearing from the centre) and, when it does not come straight in along that
+   * bearing, the map-edge point it comes from. */
+  let roads: { p: Point; from?: Point }[];
+  if (bearings?.length) {
+    const out = radius * (reach - 0.1),
+      d = river ? across(0) : undefined;
+    // An approach from beyond the river comes in from its bearing and turns to the square crossing: no bridge is laid
+    // askew to the flow.
+    roads = bearings.map(b => {
+      const [x, y] = azimuthToVec(b),
+        p: Point = [x * out, y * out];
+      if (!d || !beyondRiver(p) || Math.acos(Math.min(1, x * d[0] + y * d[1])) <= SQUARE_APPROACH_RADIANS) return { p };
+      return { p: [d[0] * out, d[1] * out], from: rayToFrame(p, p, half) };
+    });
+  } else if (vary) {
     const count = rng.int(3, 6),
       start = rng.range(0, 2 * Math.PI),
       out = radius * (reach - 0.1);
@@ -593,30 +751,23 @@ export function syntheticVectorInput(
     for (let i = 0; i < count; i++) {
       const angle = start + ((i + rng.range(-0.25, 0.25)) / count) * 2 * Math.PI,
         p: Point = [Math.cos(angle) * out, Math.sin(angle) * out];
-      if (!beyondRiver(p)) roads.push(p);
+      if (!beyondRiver(p)) roads.push({ p });
     }
     // One approach crosses the river close to its normal so its bridge stays square to the flow.
     if (river) {
-      const skew = rng.range(-8, 8) * (Math.PI / 180),
-        n: Point = [side * normal[0], side * normal[1]];
-      let d: Point = [n[0] * Math.cos(skew) - n[1] * Math.sin(skew), n[0] * Math.sin(skew) + n[1] * Math.cos(skew)];
-      // A meandering river is crossed where it comes nearest the centre: the approach from there runs out along the
-      // course's normal, so its bridge is square to the flow, and the town's bank beyond it is widest.
-      if (riverForm === "gentle") {
-        const near = nearestOnPolyline([0, 0], riverPoints).point,
-          l = Math.hypot(near[0], near[1]);
-        if (l > 1e-6) d = [near[0] / l, near[1] / l];
-      }
-      roads.push([d[0] * out, d[1] * out]);
+      const d = across(rng.range(-8, 8));
+      roads.push({ p: [d[0] * out, d[1] * out] });
     }
   } else
-    roads = [
-      [radius * (reach - 0.1), 0],
-      [0, -radius * (reach - 0.1)],
-      [-radius * (reach - 0.1), 0],
-      [0, radius * (reach - 0.1)]
-    ];
-  for (const [i, p] of roads.entries()) {
+    roads = (
+      [
+        [radius * (reach - 0.1), 0],
+        [0, -radius * (reach - 0.1)],
+        [-radius * (reach - 0.1), 0],
+        [0, radius * (reach - 0.1)]
+      ] as Point[]
+    ).map(p => ({ p }));
+  for (const [i, { p, from }] of roads.entries()) {
     const out = Math.hypot(p[0], p[1]) / radius,
       // An approach across a meandering river starts past its last crossing of the ray, so the road itself stays dry
       // and the skeleton lays the bridge (as it does across a straight river).
@@ -631,9 +782,10 @@ export function syntheticVectorInput(
     // Nor where the bearing crosses a meander twice: the way in would need a second, oblique bridge.
     if (cut.length > 1) continue;
     // The approach comes in from the map's edge, unless that longer way would meet the river.
-    const edge = rayToFrame(p, p, half),
+    const edge = from ?? rayToFrame(p, p, half),
       wet = (q: Point) =>
         river && riverPoints.slice(1).some((b, k) => segmentsIntersect(q, endpoint, riverPoints[k], b));
+    if (from && wet(from)) continue;
     doc.paths[id] = importedPath(id, "road", [!wet(edge) || wet(p) ? edge : p, endpoint], 5);
   }
   site.fixedPaths = Object.values(doc.paths).map(p => structuredClone(p));

@@ -23,6 +23,8 @@ import { GATEHOUSE } from "../buildings/fortifications/gatehouse";
 import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "../buildings/fortifications/townWalls";
 import { BARBICANS, createBarbican } from "../buildings/fortresses/barbicans";
 import { BOJNICE, bojnicePlan, createBojnice } from "../buildings/fortresses/bojnice";
+import { CASTLE_KIT_AUTHOR, createCastleAssembly, createCastlePart } from "../buildings/fortresses/castleKit";
+import { CASTLE_KIT_PARTS, CASTLE_KIT_SAMPLES } from "../buildings/fortresses/castleKitSamples";
 import { CHAMBORD, createChambord } from "../buildings/fortresses/chambord";
 import { KRAK, type KrakPhase } from "../buildings/fortresses/krak";
 import { createEarthenHouses, EARTHEN_HOUSES } from "../buildings/houses/earthenHouses";
@@ -152,6 +154,10 @@ import {
 } from "../buildings/wells/publicWaterBasin";
 import { createMedievalLumberYard, MEDIEVAL_LUMBER_YARD } from "../buildings/yards/medievalLumberYard";
 import { buildingAppearancePreview } from "../city-editor/generators/buildingAppearancePreview";
+import { buildFortressPlanOnRing } from "../city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "../city-editor/generators/castlePatterns";
+import { castleAssemblyInput } from "../city-editor/generators/vector/generation/castleAssembly";
+import { fitVectorCastlePlan } from "../city-editor/generators/vector/generation/castleCourt";
 import { adoptedVariant } from "../city3d/adoption";
 import { catalogueMassing } from "../city3d/core/catalogueMassing";
 import { structureSurfaces } from "../city3d/core/structureGeometry";
@@ -4129,6 +4135,75 @@ for (const definition of BARBICANS) {
   });
   barbicansHeading.append(button);
 }
+
+const castleKitHeading = modelCategory("Castle kit");
+/** One castle-kit entry (docs/plan/ce-meshless-castle-overhaul.md §7.1): a part alone or a whole castle. */
+function addCastleKitEntry(id: string, name: string, note: string, build: () => CityStructureMeshes): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name;
+  button.dataset.id = `castle-kit-${id}`;
+  button.addEventListener("click", () => {
+    selection++;
+    for (const item of list.querySelectorAll("button"))
+      item.setAttribute("aria-current", item === button ? "true" : "false");
+    clearMesh();
+    floors.replaceChildren();
+    facts.replaceChildren();
+    banner.hidden = true;
+    roofTitle.textContent = "Side elevation";
+    levelTitle.textContent = "Top view";
+    const model = build();
+    massing = model;
+    scene.add(model.group);
+    ground.visible = true;
+    const bounds = new THREE.Box3().setFromObject(model.group, true);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3());
+    const radius = Math.max(size.x, size.y, size.z);
+    camera.position.copy(center).add(new THREE.Vector3(radius * 0.9, radius * 0.8, radius * 1.2));
+    controls.target.copy(center);
+    controls.update();
+    ground.geometry.dispose();
+    ground.geometry = new THREE.CircleGeometry(radius, 48);
+    mountPlan(roofHost, meshProjection(model, "side"));
+    mountPlan(levelHost, meshProjection(model, "top"));
+    appendFacts(
+      fact("Model", name),
+      fact("Mesh dimensions", `${size.x.toFixed(1)} × ${size.z.toFixed(1)} × ${size.y.toFixed(1)} m`),
+      fact("Construction", note, "Castle"),
+      fact(
+        "Scope",
+        "Parametric parts sized by their arguments; meeting parts overlap rather than being cut to fit. Whole castles are laid out by the meshless City Editor's castle planner on a square curtain."
+      )
+    );
+  });
+  castleKitHeading.append(button);
+  AUTHORED_VARIANTS[button.dataset.id] = { author: CASTLE_KIT_AUTHOR, primary: true, show: () => button.click() };
+}
+for (const [id, name, note, part] of CASTLE_KIT_PARTS) addCastleKitEntry(id, name, note, () => createCastlePart(part));
+for (const sample of CASTLE_KIT_SAMPLES)
+  addCastleKitEntry(sample.id, sample.name, sample.note, () => {
+    const ring: [number, number][] = [
+        [-sample.side / 2, -sample.side / 2],
+        [sample.side / 2, -sample.side / 2],
+        [sample.side / 2, sample.side / 2],
+        [-sample.side / 2, sample.side / 2]
+      ],
+      gate: [number, number] = [0, -sample.side / 2],
+      styled = buildFortressPlanOnRing(ring, gate, CASTLE_STYLE_PROFILES[sample.style]),
+      plan = fitVectorCastlePlan(styled, ring, gate, {
+        wallWidthMeters: styled.wallWidthMeters ?? 4.2,
+        artillery: sample.artillery
+      });
+    return createCastleAssembly(
+      castleAssemblyInput(plan, ring, gate, {
+        id: sample.id,
+        toGround: ([x, y]) => [x, -y],
+        ...(sample.style === "motte-bailey" ? { motteHeightMeters: 7 } : {})
+      })
+    );
+  });
 
 const signsHeading = modelCategory("Hanging shop signs");
 function showSign(options: HangingSignOptions, activeButton: HTMLButtonElement): void {

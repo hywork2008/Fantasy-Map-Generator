@@ -18,6 +18,7 @@ import { nearestRoadAnchor } from "../geometry/network";
 import { regionBoolean, regionsOverlap } from "../geometry/regions";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { vectorTerrain } from "../terrain";
 import { facilityLand } from "./facilityLots";
 import { vectorApproachBands } from "./suburbs";
 
@@ -37,6 +38,11 @@ const STRAIGHT_METERS = 1;
 /** The longest walk a town lays (docs/plan/ce-outskirts-workshop-sizes.md §8.9): a port's for ships' cables as at
  * Hamburg, an inland town's as long as Hebert's common walk. */
 const PORT_LONGEST: OpusRopewalkLength = 300;
+/** On relief a walk's ground may fall this much along it (1 in 60), or LEVEL_MIN_METERS on a short one: a hypothesis
+ * for a building the plinth of its lower end keeps level, not a surveyed limit. */
+const LEVEL_FALL = 1 / 60;
+const LEVEL_MIN_METERS = 1.5;
+const LEVEL_SAMPLE_METERS = 10;
 const INLAND_LONGEST: OpusRopewalkLength = 180;
 
 /** Whether a request is a ropewalk's (laid beside the roads, not on lots or plots). */
@@ -204,6 +210,16 @@ export function reserveRopewalks(
     ];
     return !regionsOverlap([site], others, 1e-5);
   };
+  // A walk is laid on about level ground (natural relief, P8h): its spinners walk its length twisting the yarn, and on a
+  // slope its one long floor would stand on a plinth tens of metres high at its lower end.
+  const terrain = vectorTerrain(doc);
+  const levelEnough = (length: number, transform: (p: Point) => Point) => {
+    if (!terrain.hasRelief) return true;
+    const heights: number[] = [];
+    for (let y = -length / 2; y <= length / 2 + 1e-6; y += LEVEL_SAMPLE_METERS)
+      for (const x of [-width / 2, width / 2]) heights.push(terrain.heightAt(transform([x, y])));
+    return Math.max(...heights) - Math.min(...heights) <= Math.max(LEVEL_MIN_METERS, length * LEVEL_FALL);
+  };
   /** The walk's rectangle (with its margin) joined to its lane (in its own plan), if the ground is clear. */
   const ground = (
     length: number,
@@ -224,6 +240,7 @@ export function reserveRopewalks(
     if (joined.length !== 1 || joined[0].holes.length) return undefined;
     const site = joined[0];
     if (
+      !levelEnough(length, transform) ||
       site.outer.some(inside) ||
       site.outer.some(p => walls.some(w => nearestOnPolyline(p, w).dist < clearance)) ||
       !clear(site)

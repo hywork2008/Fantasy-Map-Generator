@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { residentialStoreys } from "../../../../utils/urbanMorphology";
 import { renderVectorDocument } from "../../../renderers/vector/documentSvg";
 import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
+import { polygonCentroid } from "../../geom";
 import { cellHouseCount, cellHouseRing, unpackLine } from "../fabric/pack";
 import { regionArea, regionBoolean } from "../geometry/regions";
 import { syntheticVectorInput } from "./input";
+import { CENTRE_WEIGHT } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { perimeterHouseDwellings } from "./urbanCapacity";
@@ -23,9 +25,22 @@ describe("meshless urban generation", () => {
         lotOccupancy
       });
     const half = run(0.5),
-      draws = (doc: typeof half) => Object.values(doc.fabric!.cells).flatMap(c => c.houses.draws);
+      // A lot's recorded draw blends its occupancy draw with its distance from the centre (`CENTRE_WEIGHT`, out to
+      // half the frame on an open town): the occupancy draw is recovered from it, to within the few metres between the
+      // lot's centre and its house's.
+      draws = (doc: typeof half) =>
+        Object.values(doc.fabric!.cells).flatMap(c =>
+          c.houses.draws.map((d, i) => {
+            const p = polygonCentroid(cellHouseRing(c, i)),
+              out = Math.min(
+                1,
+                Math.hypot(p[0] - doc.site!.center[0], p[1] - doc.site!.center[1]) / (doc.frame.extentMeters / 2)
+              );
+            return (d - CENTRE_WEIGHT * out) / (1 - CENTRE_WEIGHT);
+          })
+        );
     expect(half.urban!.settings.lotOccupancy).toBe(0.5);
-    expect(draws(half).every(d => d < 0.5)).toBe(true);
+    expect(Math.max(...draws(half))).toBeLessThan(0.55);
     expect(parseVectorDocument(serializeVectorDocument(half))).toEqual(half);
   });
   it("packs authored houses with conserved population and no facilities in ordinary mode", () => {

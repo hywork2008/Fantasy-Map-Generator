@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Point } from "../../../types/primitives";
 import { defaultGenerationSettings } from "../../generation/settings";
+import { nearestOnPolyline, pointInPolygon } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
+import { pathIsClosed } from "../geometry/curves";
 import { containsRegion } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { vectorInputFromEditor } from "./editorInput";
@@ -66,6 +69,30 @@ describe("meshless concentric town plans from the mesh editor's planners (featur
       expect(lines("auto-through:").length).toBeGreaterThan(0);
       for (const p of [...lines("auto-ring:"), ...lines("auto-spoke:")])
         expect(samplePath(p).every(s => containsRegion(urban.site!.domain, s.point))).toBe(true);
+      expect(urban.urban!.report.unplacedPopulation).toBe(0);
+    });
+
+  // The meshless civic centre is larger than the planners' small plaza and church: the rings wrap it instead of
+  // breaking at it (P9h-3).
+  for (const [layout, seed] of [
+    ["circulade", "c5"],
+    ["bram", "c7"]
+  ] as const)
+    it(`carries the ${layout} rings round the civic centre (${seed})`, () => {
+      const { urban } = city(layout, seed),
+        rings = Object.values(urban.paths).filter(p => p.id.startsWith("auto-ring:")),
+        civic = Object.entries(urban.environment!.features)
+          .filter(([id]) => id.startsWith("feature:civic-"))
+          .map(([, f]) => f.boundary.outer);
+      expect(civic.length).toBeGreaterThan(0);
+      expect(rings.some(r => pathIsClosed(r))).toBe(true);
+      const gap = (p: Point) => Math.min(...civic.map(c => nearestOnPolyline(p, [...c, c[0]]).dist));
+      for (const ring of rings) {
+        const points = samplePath(ring).map(s => s.point);
+        expect(points.every(p => !civic.some(c => pointInPolygon(p, c)) && gap(p) > 3)).toBe(true);
+        // A broken ring ends at water or the edge, never at the civic precinct.
+        if (!pathIsClosed(ring)) for (const end of [points[0], points.at(-1)!]) expect(gap(end)).toBeGreaterThan(12);
+      }
       expect(urban.urban!.report.unplacedPopulation).toBe(0);
     });
 });

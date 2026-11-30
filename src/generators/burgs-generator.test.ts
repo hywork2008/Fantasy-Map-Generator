@@ -1107,6 +1107,33 @@ describe("BurgsModule.defineFeatures — strategic citadel bonus", () => {
   });
 });
 
+describe("BurgsModule.defineFeatures — temple", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // A village of 500 fails every population roll; only its faith gives it a church.
+  const village = (base: number) => {
+    worldContext.pack = {
+      cells: { routes: {}, religion: [1], culture: [1], s: [0] },
+      states: [{ i: 0 }, { i: 1, form: "Monarchy" }],
+      cultures: [{ i: 0 }, { i: 1, base }],
+      religions: [{ i: 0 }, { i: 1, type: "Organized", form: "Monotheism", culture: 1 }],
+      routes: []
+    } as unknown as PackedGraph;
+    worldContext.options = { historicalPeriod: "lateMedieval" } as typeof worldContext.options;
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const burg = { i: 1, cell: 0, state: 1, culture: 1, capital: 0, population: 0.5 } as unknown as Burg;
+    callDefineFeatures(burg, emptyStrategicContext);
+    return burg.temple;
+  };
+
+  it("gives every town of a Christian culture its church, a town of another faith none below the thresholds", () => {
+    expect(village(0)).toBe(1); // German: Latin Catholic
+    expect(village(16)).toBe(0); // Turkish
+  });
+});
+
 describe("physical river-bank city placement", () => {
   it.each([false, true])("places a dry bank with a distant folded bend: %s", folded => {
     worldContext.pack = {

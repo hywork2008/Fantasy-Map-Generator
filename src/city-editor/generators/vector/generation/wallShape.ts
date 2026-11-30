@@ -8,7 +8,13 @@ import { makeRng } from "../../prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
 import { portTargets } from "../../site/siteConfig";
 import { unitBastionedTownArea } from "./bastions";
-import { vectorCastleChoice } from "./castleChoice";
+import {
+  fortGarrison,
+  MAX_CASTLE_RISE_METERS,
+  vectorCastleChoice,
+  vectorFeature,
+  vectorFortChoice
+} from "./castleChoice";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -22,6 +28,8 @@ export const VECTOR_BASTION_COUNT_MAX = 48;
  * range. Palmanova was laid out from the 350 m effective range of its guns; Vauban's exterior side was 180 toises
  * (351 m). */
 export const VECTOR_BASTION_FRONT_METERS = 350;
+/** Least share of the town a single wall holds (`wallShare`), as the old-town wall's least share. */
+export const MIN_VECTOR_WALL_SHARE = 0.1;
 
 /**
  * The town wall the mesh editor's settings ask for (P4a). The skeleton-first shape families (`unitWallShape`) are
@@ -53,21 +61,46 @@ export function vectorWallChoice(
   extentMeters = 1200
 ): Pick<
   VectorGenerationSettings,
-  "wall" | "wallSides" | "wallMaterial" | "innerWall" | "townMoat" | "layout" | "castle" | "port" | "wallCoast"
+  | "wall"
+  | "wallSides"
+  | "wallMaterial"
+  | "innerWall"
+  | "townMoat"
+  | "layout"
+  | "castle"
+  | "port"
+  | "wallCoast"
+  | "settlement"
+  | "wallShare"
 > {
   const resolved = resolveEffectiveLayout(settings.layout ?? settings.config.layout, extentMeters, seed),
     castle = vectorCastleChoice(settings),
     layout = {
       ...(resolved !== "organic" ? { layout: resolved } : {}),
       ...(castle ? { castle } : {}),
-      ...(settings.config.features.port ? { port: true } : {})
+      ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
+  // A fort is its castle (castle overhaul §6): no town wall, the castle beside the meeting of its roads, sized for
+  // the garrison it houses.
+  if (castle && vectorFortChoice(settings)) {
+    const population = settings.population?.targetPopulation ?? settings.descriptor?.burg.population ?? 0;
+    return {
+      wall: "none",
+      settlement: "fort",
+      castle: {
+        ...castle,
+        position: castle.position === "auto" ? "central" : castle.position,
+        garrison: fortGarrison(population)
+      },
+      ...(vectorFeature(settings, "port") ? { port: true } : {})
+    };
+  }
   // A roadside village is unwalled whatever the wall settings say (ce-meshless-roadside-burgage-village.md §4.3).
   if (settings.plotFabric === "burgage-village") return { wall: "none", ...layout };
   // A bastioned town brings its own trace as input geometry (P4c); the skeleton keeps it.
   if (settings.townFortification?.kind === "bastioned")
-    return { wall: "none", ...(settings.config.features.port ? { port: true } : {}) };
-  if (!settings.config.features.walls) return { wall: "none", ...layout };
+    return { wall: "none", ...(vectorFeature(settings, "port") ? { port: true } : {}) };
+  if (!vectorFeature(settings, "walls")) return { wall: "none", ...layout };
   const rng = makeRng(`${seed}:vector-wall:choice`),
     wall = resolveWallShape(settings.wallShape, rng, bastionEra(period)),
     sides = settings.wallSides ?? 5 + Math.floor(rng() * 4),
@@ -93,12 +126,25 @@ export function vectorWallChoice(
         // Only a coast port opens it: a river port alone has no quay on the sea.
         resolved =
           coast === "auto"
-            ? settings.config.features.port && portTargets(settings.config).coast
+            ? vectorFeature(settings, "port") &&
+              (settings.descriptor ? !!settings.descriptor.waterbody : portTargets(settings.config).coast)
               ? "open"
               : "seaWall"
             : coast;
       return resolved === "seaWall" ? {} : { wallCoast: resolved };
     })(),
+    // A single wall the walled share asks to hold less than the whole town (P9h-3): as the mesh editor insets its
+    // wall to the share (`splitUrbanCore`), the rest of the town stands outside it as residential outskirts. Only a
+    // share the user chose: the mesh editor's default follows the map's width, which says nothing of the town
+    // (ce-extramural-growth-without-economy.md §5.3). Circulade and Bram keep their wall at the settlement's edge.
+    ...(settings.townWallRings !== "double" &&
+    wall !== "bastioned" &&
+    (!layout.layout || layout.layout === "classic") &&
+    settings.walledAreaShare !== undefined &&
+    Number.isFinite(settings.walledAreaShare) &&
+    settings.walledAreaShare < 1
+      ? { wallShare: Math.max(MIN_VECTOR_WALL_SHARE, settings.walledAreaShare) }
+      : {}),
     // The mesh editor's old town takes the walled share, 45% by default (`innerWalledAreaShare`).
     // Circulade and Bram towns keep one wall, as in the mesh editor.
     ...(settings.townWallRings === "double" && (!layout.layout || layout.layout === "classic")
@@ -153,7 +199,17 @@ export function vectorWallSettings(
   s: Partial<
     Pick<
       VectorGenerationSettings,
-      "wall" | "wallSides" | "wallMaterial" | "innerWall" | "townMoat" | "layout" | "castle" | "port" | "wallCoast"
+      | "wall"
+      | "wallSides"
+      | "wallMaterial"
+      | "innerWall"
+      | "townMoat"
+      | "layout"
+      | "castle"
+      | "port"
+      | "wallCoast"
+      | "settlement"
+      | "wallShare"
     >
   >
 ) {
@@ -169,14 +225,45 @@ export function vectorWallSettings(
     (s.castle === undefined ||
       (typeof s.castle === "object" &&
         s.castle !== null &&
-        Object.keys(s.castle).every(k => ["position", "size", "moat", "style"].includes(k)) &&
+        Object.keys(s.castle).every(k =>
+          [
+            "position",
+            "size",
+            "relationship",
+            "form",
+            "ground",
+            "groundRiseMeters",
+            "moat",
+            "style",
+            "garrison",
+            "placement"
+          ].includes(k)
+        ) &&
+        (s.castle.placement === undefined || s.castle.placement === "detached") &&
+        (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
+        (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
+        (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&
+        (s.castle.groundRiseMeters === undefined ||
+          (Number.isFinite(s.castle.groundRiseMeters) &&
+            s.castle.groundRiseMeters >= 0 &&
+            s.castle.groundRiseMeters <= MAX_CASTLE_RISE_METERS)) &&
         ["auto", "edge", "central"].includes(s.castle.position) &&
         ["auto", "small", "standard", "large"].includes(s.castle.size) &&
         (s.castle.moat === undefined || typeof s.castle.moat === "boolean") &&
+        (s.castle.garrison === undefined ||
+          (Number.isSafeInteger(s.castle.garrison) && s.castle.garrison >= 0 && s.castle.garrison <= 100000)) &&
         (s.castle.style === undefined || (typeof s.castle.style === "string" && s.castle.style.length <= 64)))) &&
+    (s.settlement === undefined || (s.settlement === "fort" && s.wall === "none" && s.castle !== undefined)) &&
     (s.townMoat === undefined || (typeof s.townMoat === "boolean" && s.wall !== "none")) &&
     (s.port === undefined || typeof s.port === "boolean") &&
     (s.wallCoast === undefined || (["seaWall", "open", "opening"].includes(s.wallCoast) && s.wall !== "none")) &&
+    (s.wallShare === undefined ||
+      (s.wall !== "none" &&
+        s.wall !== "bastioned" &&
+        s.innerWall === undefined &&
+        Number.isFinite(s.wallShare) &&
+        s.wallShare >= MIN_VECTOR_WALL_SHARE &&
+        s.wallShare < 1)) &&
     (s.innerWall === undefined ||
       (s.wall !== "none" &&
         typeof s.innerWall === "object" &&

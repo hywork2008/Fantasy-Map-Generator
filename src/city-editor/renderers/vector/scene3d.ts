@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BuildingAppearance } from "../../../buildings/appearance/types";
+import { createCastleAssembly } from "../../../buildings/fortresses/castleKit";
 import { opusWorkhomeModel } from "../../../buildings/medieval/opusWorkhomeProfiles";
 import {
   type StreetHouseExterior,
@@ -9,12 +10,16 @@ import {
 import type { ModelQuality } from "../../../buildings/modelQuality";
 import { placeableObject } from "../../../buildings/placeableObjects";
 import { placementDefinition, placementFootprint } from "../../../buildings/placementModels";
+import { createFerryNachen } from "../../../buildings/ships/ferryNachen";
+import { createReactionFerry } from "../../../buildings/ships/reactionFerry";
+import { createRopeFerry } from "../../../buildings/ships/ropeFerry";
 import { LAND_Y, WATER_Y } from "../../../city3d/core/waterGeometry";
 import { createTownBridgesAt } from "../../../city3d/three/bridgeMeshes";
 import { createTownBuildingDetails } from "../../../city3d/three/buildingDetails";
 import { createBvPrototypeCache } from "../../../city3d/three/bvInstances";
 import { createTownCranes, createTownHarborCargo } from "../../../city3d/three/craneMeshes";
 import { createFacilityLayer } from "../../../city3d/three/facilityMeshes";
+import { applyForestGroundTexture, createForestGroundTexture } from "../../../city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "../../../city3d/three/forestMeshes";
 import { createTownMonasteries } from "../../../city3d/three/friaryMeshes";
 import { createTownObjects } from "../../../city3d/three/objectMeshes";
@@ -32,14 +37,19 @@ import { treeSeason } from "../../../city3d/treeSeason";
 import type { BuildingLot } from "../../generators/buildingLots.types";
 import { polygonArea, polygonCentroid } from "../../generators/geom";
 import type { TownWaterPart } from "../../generators/townWater";
+import { CASTLE_FEATURE_ID } from "../../generators/vector/generation/castle";
 import { vectorTownCulture } from "../../generators/vector/generation/housingCulture";
 import { regionArea, regionBoolean } from "../../generators/vector/geometry/regions";
 import type { BuildingMassing } from "../../types/contracts/buildingMassing";
 import type { SimplificationPreferences } from "../../types/contracts/simplification";
 import type { CityDocument, CityElement } from "../../types/document";
 import type { Point } from "../../types/primitives";
+import type { CityTerrain } from "../../types/terrain";
+import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "../seasonControls";
+import { stairStructures } from "../terrainMassing";
 import { fabricDoorFrontage } from "./fabricDoors";
 import { createVectorLandscapeTrees } from "./landscapeTrees";
+import { STONE_COLOR } from "./reliefYards";
 import type { VectorRenderData, VectorRenderSurface } from "./renderData";
 import { projectTerrainGeometry } from "./terrainGeometry";
 import { villageWorkshop3d } from "./villageHouses";
@@ -242,6 +252,8 @@ export function createVectorScene(
     simplification?: SimplificationPreferences;
     /** The forest's starting quality; the view's automatic quality changes it in place (`setForestQuality`). */
     forestQuality?: Forest3dQuality;
+    /** The trees' display month, as the mesh editor's season controls set it (P9j-1); its default when omitted. */
+    season?: SeasonSettings;
   } = {}
 ) {
   const simplification = options.simplification ?? {
@@ -257,7 +269,8 @@ export function createVectorScene(
     warnings = [...data.warnings],
     disposers: (() => void)[] = [],
     materials = new Map<string, THREE.MeshStandardMaterial>(),
-    prototypes = new Map<string, ReturnType<NonNullable<ReturnType<typeof placementDefinition>>["create"]>>();
+    /** Model heights by definition, measured once; the measured model goes on to the prototype cache's bake. */
+    modelHeights = new Map<string, number>();
   const layers = options.layers ?? new VectorSceneLayers(),
     ownLayers = !options.layers,
     harborCache = layers.cache;
@@ -285,6 +298,43 @@ export function createVectorScene(
     }
     return m;
   };
+  /** Ground surfaces on relief: pulled toward the camera in depth instead of lifted off the ground. */
+  const groundMaterial = (color: string, order: number) => {
+    // Stacked ground surfaces (land use, then furlongs, yards…) keep their plan order by their elevation; all ride
+    // 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
+    const units = -4 - Math.round(order * 1000),
+      key = `ground:${color}:${units}`;
+    let m = materials.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: units / 2,
+        polygonOffsetUnits: units
+      });
+      materials.set(key, m);
+    }
+    return m;
+  };
+  /** Water on relief: a slight offset over the bank where the two meet, the same at every distance. */
+  const waterMaterial = (color: string) => {
+    const key = `water:${color}`;
+    let m = materials.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4
+      });
+      materials.set(key, m);
+    }
+    return m;
+  };
   const cameraUpdates: CameraUpdate[] = [],
     houseResolvers: ((hit: THREE.Intersection) => string | undefined)[] = [],
     bvOwners = new Set<string>(),
@@ -309,16 +359,16 @@ export function createVectorScene(
     for (const release of disposers) release();
     if (ownLayers) layers.dispose();
     for (const m of materials.values()) m.dispose();
-    for (const model of prototypes.values()) model.dispose();
-    prototypes.clear();
     materials.clear();
   };
   // The trees' look in the descriptor's month, or for a standalone town the mesh editor's default display month
-  // and latitude (July at 45°): leaf-out, autumn colours and bare branches (P2d-8).
-  const season = treeSeason(data.seasonDescriptor, "descriptor", {
-    latitude: 45,
-    month: 7
-  });
+  // and latitude (July at 45°): leaf-out, autumn colours and bare branches (P2d-8). The viewer may pick another
+  // month, and a standalone town's latitude, as in the mesh editor (P9j-1).
+  const shown = options.season ?? DEFAULT_SEASON_SETTINGS,
+    season = treeSeason(data.seasonDescriptor, shown.month, {
+      latitude: shown.latitude,
+      month: shown.standaloneMonth
+    });
   try {
     // Flat water uses the mesh editor's water tops and bank skirts, sunk below a ground cut open for it.
     const waterParts: TownWaterPart[] = data.terrain
@@ -382,9 +432,59 @@ export function createVectorScene(
         )
       );
       groundGeometry.setIndex(data.terrain.indices);
+      if (data.terrain.colors) {
+        // The plan's colours are sRGB; vertex colours are linear.
+        const linear = new THREE.Color(),
+          colors = data.terrain.colors.slice();
+        for (let i = 0; i < colors.length; i += 3) {
+          linear.setRGB(colors[i], colors[i + 1], colors[i + 2], THREE.SRGBColorSpace);
+          colors[i] = linear.r;
+          colors[i + 1] = linear.g;
+          colors[i + 2] = linear.b;
+        }
+        groundGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+      }
       groundGeometry.computeVertexNormals();
     }
-    const ground = new THREE.Mesh(groundGeometry, material("#ece6d9"));
+    const reliefMaterial = data.terrain?.colors
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })
+      : undefined;
+    if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
+    // On relief the woodland's floor is the mesh editor's forest ground cover, painted on the ground rather than
+    // laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre.
+    const forestCover = !!(reliefMaterial && data.forest?.regions.length);
+    if (reliefMaterial && data.forest?.regions.length) {
+      const [cx, cy] = data.center,
+        extent = data.extentMeters + 2 * Math.max(Math.abs(cx), Math.abs(cy)),
+        regions = data.forest.regions.map((r, i) => {
+          const outer = r.outer.map((p): Point => [p[0] - cx, p[1] - cy]),
+            xs = outer.map(p => p[0]),
+            ys = outer.map(p => p[1]);
+          return {
+            id: `environment:forest:${i}`,
+            outer,
+            holes: r.holes.map(h => h.map((p): Point => [p[0] - cx, p[1] - cy])),
+            sourceFaceIds: [],
+            areaM2: regionArea(r),
+            bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
+              number,
+              number,
+              number,
+              number
+            ]
+          };
+        }),
+        cover = createForestGroundTexture(
+          {
+            frame: { extentMeters: extent },
+            forestSettings: { density: data.forest.density }
+          } as unknown as CityDocument,
+          { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 }
+        );
+      applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent);
+      disposers.push(() => cover.dispose());
+    }
+    const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
     if (!data.terrain) {
       if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
       ground.position.set(0, -0.01, 0);
@@ -405,6 +505,93 @@ export function createVectorScene(
         const trees = createVectorLandscapeTrees(data.landscapeTrees!, data.center, datum, season);
         return { object: trees.group, dispose: () => trees.dispose() };
       });
+    // Level ground on relief (P8c): plinths, yard terraces and their walls, batched by colour, sides and tops apart.
+    if (data.prisms?.length)
+      layer("prisms", [data.prisms], () => {
+        const sides = new Map<string, number[]>(),
+          caps = new Map<string, number[]>();
+        const x = (p: Point) => p[0] - data.center[0],
+          z = (p: Point) => -p[1] + data.center[1];
+        for (const prism of data.prisms!) {
+          const { ring, bottom, top } = prism,
+            side = sides.get(prism.sideColor) ?? [];
+          sides.set(prism.sideColor, side);
+          for (let i = 0; i < ring.length; i++) {
+            const j = (i + 1) % ring.length,
+              a = ring[i],
+              c = ring[j],
+              ab = bottom[i] - datum,
+              cb = bottom[j] - datum,
+              at = top[i] - datum,
+              ct = top[j] - datum;
+            side.push(x(a), ab, z(a), x(c), cb, z(c), x(c), ct, z(c), x(a), ab, z(a), x(c), ct, z(c), x(a), at, z(a));
+          }
+          if (!prism.capColor) continue;
+          const cap = caps.get(prism.capColor) ?? [];
+          caps.set(prism.capColor, cap);
+          // Flush with the side walls' top: cut ground below the prism sits far enough down to clear ground surfaces.
+          for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(
+            ring.map(p => new THREE.Vector2(...p)),
+            []
+          ))
+            for (const k of [a, b, c]) cap.push(x(ring[k]), top[k] - datum, z(ring[k]));
+        }
+        const holder = new THREE.Group(),
+          geometries: THREE.BufferGeometry[] = [];
+        for (const [color, positions] of [...sides, ...caps]) {
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+          geometry.computeVertexNormals();
+          geometries.push(geometry);
+          holder.add(new THREE.Mesh(geometry, material(color)));
+        }
+        holder.userData = { kind: "relief-prisms" };
+        return {
+          object: holder,
+          dispose: () => {
+            for (const g of geometries) g.dispose();
+          }
+        };
+      });
+    if (data.reliefRoads)
+      layer("road-relief", [data.reliefRoads.edgeFaces, data.reliefRoads.stairs], () => {
+        const holder = new THREE.Group(),
+          faces = data.reliefRoads!.edgeFaces,
+          positions = new Float32Array(faces.length);
+        for (let i = 0; i < faces.length; i += 3) {
+          positions[i] = faces[i] - data.center[0];
+          positions[i + 1] = faces[i + 1] - datum;
+          positions[i + 2] = -faces[i + 2] + data.center[1];
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.computeVertexNormals();
+        holder.add(new THREE.Mesh(geometry, material(STONE_COLOR)));
+        // Flights of steps where a lane climbs faster than it can walk: one stone block per riser.
+        const steps = createStructureMassing(
+            stairStructures({
+              heightAt: data.ground!.heightAt,
+              roads: { ribbons: [], stairs: data.reliefRoads!.stairs, cliffBreaks: [] }
+            } as unknown as CityTerrain)
+          ),
+          stepHolder = new THREE.Group();
+        stepHolder.position.set(-data.center[0], -datum, data.center[1]);
+        stepHolder.add(steps.group);
+        holder.add(stepHolder);
+        holder.userData = { kind: "relief-roads" };
+        return {
+          object: holder,
+          dispose: () => {
+            geometry.dispose();
+            steps.dispose();
+          }
+        };
+      });
+    // The mesh editor's parts stand on the relief through its height and foundation functions (P8b).
+    const onRelief = data.ground
+      ? { relief: true, heightAt: data.ground.heightAt, foundationAt: data.ground.foundationAt }
+      : undefined;
+    const drawsOn = !data.terrain || !!onRelief;
     if (data.piers?.length && !data.terrain)
       layer("piers", [data.piers], () => {
         const piers = createTownPiers(
@@ -422,11 +609,54 @@ export function createVectorScene(
         holder.add(piers.group);
         return { object: holder, dispose: () => piers.dispose() };
       });
+    // Each ferry's boat moored at its town jetty (P9g-3): the rope, reaction or rowed ferry models.
+    if (data.ferryBoats?.length && !data.terrain)
+      layer("ferry-boats", [data.ferryBoats, quality], () => {
+        const holder = new THREE.Group(),
+          models = data.ferryBoats!.map(boat => {
+            const tier = quality === "low" ? "low" : "high",
+              model =
+                boat.kind === "rope"
+                  ? createRopeFerry(tier)
+                  : boat.kind === "reaction"
+                    ? createReactionFerry(tier)
+                    : createFerryNachen(tier);
+            model.group.position.set(boat.point[0], WATER_Y, -boat.point[1]);
+            model.group.rotation.y = Math.atan2(boat.across[1], boat.across[0]);
+            model.group.userData = {
+              id: boat.id,
+              kind: "feature",
+              featureKind: "ferry",
+              representation: "bv-ferry-boat"
+            };
+            holder.add(model.group);
+            return model;
+          });
+        holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "ferry", representation: "bv-ferry-boat" };
+        return {
+          object: holder,
+          dispose: () => {
+            for (const m of models) m.dispose();
+          }
+        };
+      });
     // Inns, guild halls and yards, windmills and gallows as the mesh editor's BV facilities, religious houses as its
     // fitted friary assemblies (P2d-4). Their raised massing gives way; ground pieces stay under the models.
-    if (data.facilities && Object.values(data.facilities.aerial ?? {}).some(list => list?.length) && !data.terrain)
-      layer("facilities", [data.facilities], () => {
-        const facilities = createFacilityLayer(data.facilities!, harborCache, quality),
+    if (
+      data.facilities &&
+      (Object.values(data.facilities.aerial ?? {}).some(list => list?.length) || data.facilities.watermills?.length) &&
+      drawsOn
+    )
+      layer("facilities", [data.facilities, onRelief ? data.revision : 0], () => {
+        const facilities = createFacilityLayer(
+            data.facilities!,
+            harborCache,
+            quality,
+            onRelief,
+            // A mill wheel turns in the river's water: on level ground a metre under the land (P9g-4).
+            data.ground?.waterAt ?? (() => WATER_Y - LAND_Y)
+          ),
           holder = new THREE.Group();
         holder.position.set(-data.center[0], -datum, data.center[1]);
         holder.userData = { kind: "feature", representation: "bv-facility" };
@@ -437,9 +667,9 @@ export function createVectorScene(
           bvOwners: facilities.accepted.map(site => site.id)
         };
       });
-    if (data.monasteries?.length && !data.terrain)
-      layer("monasteries", [data.monasteries], () => {
-        const houses = createTownMonasteries(data.monasteries!, undefined, quality),
+    if (data.monasteries?.length && drawsOn)
+      layer("monasteries", [data.monasteries, onRelief ? data.revision : 0], () => {
+        const houses = createTownMonasteries(data.monasteries!, onRelief, quality),
           holder = new THREE.Group();
         holder.position.set(-data.center[0], -datum, data.center[1]);
         holder.userData = {
@@ -454,9 +684,26 @@ export function createVectorScene(
           bvKinds: ["monastery"]
         };
       });
-    if (data.openSpaces && !data.terrain)
-      layer("open-spaces", [data.openSpaces, season, outskirtsLod], () => {
-        const spaces = createTownOpenSpaces(data.openSpaces!, undefined, outskirtsLod, season),
+    // The generated castle as the castle kit's parts (castle overhaul C6): its raised pieces give way; its court stays.
+    if (data.castle && drawsOn)
+      layer("castle", [data.castle, onRelief ? data.revision : 0], () => {
+        const castle = data.castle!,
+          model = createCastleAssembly(castle.input),
+          holder = new THREE.Group();
+        holder.position.set(-data.center[0], castle.baseMeters - datum, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "castle", representation: "castle-kit" };
+        holder.add(model.group);
+        // The kit draws the castle's curtain: its path's flat wall prism, drawn where no massing does, gives way too.
+        return {
+          object: holder,
+          dispose: () => model.dispose(),
+          bvKinds: ["castle"],
+          massed: [`${CASTLE_FEATURE_ID}:curtain`]
+        };
+      });
+    if (data.openSpaces && drawsOn)
+      layer("open-spaces", [data.openSpaces, season, outskirtsLod, onRelief ? data.revision : 0], () => {
+        const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season),
           holder = new THREE.Group();
         holder.position.set(-data.center[0], -datum, data.center[1]);
         holder.userData = {
@@ -477,79 +724,84 @@ export function createVectorScene(
       });
     // Woodland as the mesh editor's forest (P2d-6): floor, far crowns and near trees by the camera, in the
     // town's climate and the settings' density. Its flat surface stays in the 2D plan only.
-    if (data.forest && !data.terrain) {
-      const forestLayer = layer("forest", [data.forest, season, outskirtsLod], () => {
-        const f = data.forest!,
-          forestDocument = {
-            format: "vector-forest",
-            generationSeed: f.seed,
-            forestSettings: { density: f.density },
-            ...(f.climate.biome ? { biome: f.climate.biome } : {}),
-            buildingAppearanceContext: {
-              temperatureC: f.climate.temperatureC
-            },
-            fabric: {
-              generation: {
-                settings: {
-                  descriptor: {
-                    climate: { biomeKey: f.climate.climateBiomeKey }
+    if (data.forest && drawsOn) {
+      const forestLayer = layer(
+        "forest",
+        [data.forest, season, outskirtsLod, onRelief ? data.revision : 0, forestCover],
+        () => {
+          const f = data.forest!,
+            forestDocument = {
+              format: "vector-forest",
+              generationSeed: f.seed,
+              forestSettings: { density: f.density },
+              ...(f.climate.biome ? { biome: f.climate.biome } : {}),
+              buildingAppearanceContext: {
+                temperatureC: f.climate.temperatureC
+              },
+              fabric: {
+                generation: {
+                  settings: {
+                    descriptor: {
+                      climate: { biomeKey: f.climate.climateBiomeKey }
+                    }
                   }
                 }
               }
-            }
-          } as unknown as CityDocument,
-          regions = f.regions.map((r, i) => {
-            const xs = r.outer.map(p => p[0]),
-              ys = r.outer.map(p => p[1]);
-            return {
-              id: `environment:forest:${i}`,
-              outer: r.outer as Point[],
-              holes: r.holes as Point[][],
-              sourceFaceIds: [],
-              areaM2: regionArea(r),
-              bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
-                number,
-                number,
-                number,
-                number
-              ]
-            };
-          }),
-          forest = createTownForest(
-            forestDocument,
-            {
-              regions,
-              forestFaceIds: [],
-              areaM2: regions.reduce((n, r) => n + r.areaM2, 0),
-              protectedFarmCount: 0,
-              protectedFarmAreaM2: 0
-            },
-            undefined,
-            // The forest has its own quality in the mesh editor, automatic by default.
-            options.forestQuality ?? "standard",
-            outskirtsLod,
-            season
-          ),
-          holder = new THREE.Group();
-        holder.position.set(-data.center[0], -datum, data.center[1]);
-        holder.userData = {
-          id: "environment:forest",
-          kind: "feature",
-          featureKind: "forest",
-          representation: "bv-forest"
-        };
-        holder.add(forest.group);
-        return {
-          object: holder,
-          dispose: () => forest.dispose(),
-          cameraUpdate: (camera, height) => ({
-            changed: !!forest.update(camera, height),
-            pending: false
-          }),
-          setQuality: (next: Forest3dQuality) => forest.setQuality(next),
-          bvKinds: ["forest"]
-        };
-      });
+            } as unknown as CityDocument,
+            regions = f.regions.map((r, i) => {
+              const xs = r.outer.map(p => p[0]),
+                ys = r.outer.map(p => p[1]);
+              return {
+                id: `environment:forest:${i}`,
+                outer: r.outer as Point[],
+                holes: r.holes as Point[][],
+                sourceFaceIds: [],
+                areaM2: regionArea(r),
+                bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
+                  number,
+                  number,
+                  number,
+                  number
+                ]
+              };
+            }),
+            forest = createTownForest(
+              forestDocument,
+              {
+                regions,
+                forestFaceIds: [],
+                areaM2: regions.reduce((n, r) => n + r.areaM2, 0),
+                protectedFarmCount: 0,
+                protectedFarmAreaM2: 0
+              },
+              onRelief,
+              // The forest has its own quality in the mesh editor, automatic by default.
+              options.forestQuality ?? "standard",
+              outskirtsLod,
+              season,
+              forestCover
+            ),
+            holder = new THREE.Group();
+          holder.position.set(-data.center[0], -datum, data.center[1]);
+          holder.userData = {
+            id: "environment:forest",
+            kind: "feature",
+            featureKind: "forest",
+            representation: "bv-forest"
+          };
+          holder.add(forest.group);
+          return {
+            object: holder,
+            dispose: () => forest.dispose(),
+            cameraUpdate: (camera, height) => ({
+              changed: !!forest.update(camera, height),
+              pending: false
+            }),
+            setQuality: (next: Forest3dQuality) => forest.setQuality(next),
+            bvKinds: ["forest"]
+          };
+        }
+      );
       setForestQuality = forestLayer.setQuality;
       if (options.forestQuality) setForestQuality?.(options.forestQuality);
     }
@@ -560,6 +812,7 @@ export function createVectorScene(
         return bvKinds.has("cemetery") && !["cemetery-ground", "cemetery-access"].includes(surface.pieceRole!);
       if (surface.id === "environment:forest") return bvKinds.has("forest");
       if (surface.featureKind === "monastery") return bvKinds.has("monastery") && surface.heightMeters > 0;
+      if (surface.featureKind === "castle") return bvKinds.has("castle") && surface.heightMeters > 0;
       if (!bvOwners.has(surface.id) && ![...bvOwners].some(id => surface.id.startsWith(`${id}:`))) return false;
       // Sails, hubs and pillars belong to the model; mounds, yards and courts stay as its ground.
       return surface.heightMeters > 0 || /sail|^windmill-(post|tower)$/.test(surface.pieceRole ?? "");
@@ -614,56 +867,68 @@ export function createVectorScene(
     const level = { heightAt: () => LAND_Y, surfaceAt: () => LAND_Y };
     for (const owner of data.structures ?? []) {
       if (!owner.parts.length) continue;
-      layer(`structure:${owner.owner}`, [owner, data.wallProfile, !!data.terrain], () => {
-        if (owner.bridgeSite && !data.terrain) {
-          const bridges = createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
-            holder = new THREE.Group();
-          if (bridges.replaced.size) {
-            holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
-            holder.userData = {
-              id: owner.owner,
-              kind: owner.kind,
-              representation: "bv-bridge"
-            };
-            holder.add(bridges.group);
-            return {
-              object: holder,
-              dispose: () => bridges.dispose(),
-              massed: [owner.owner]
-            };
+      layer(
+        `structure:${owner.owner}`,
+        [owner, data.wallProfile, !!data.terrain, data.terrain ? data.revision : 0],
+        () => {
+          // On relief the modular bridge stands on its heads' level over the river's own water (P9j-4), as its
+          // massing deck did; on flat ground on the mesh editor's land and water levels.
+          const onRelief = !!data.terrain && owner.bridgeLevel !== undefined && !!data.ground;
+          if (owner.bridgeSite && (!data.terrain || onRelief)) {
+            const head = owner.bridgeLevel ?? 0,
+              bridges = onRelief
+                ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
+                    data.ground!.waterAt(p)
+                  )
+                : createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
+              holder = new THREE.Group();
+            if (bridges.replaced.size) {
+              holder.position.set(-data.center[0], onRelief ? -datum : -datum - LAND_Y, data.center[1]);
+              holder.userData = {
+                id: owner.owner,
+                kind: owner.kind,
+                representation: "bv-bridge"
+              };
+              holder.add(bridges.group);
+              return {
+                object: holder,
+                dispose: () => bridges.dispose(),
+                massed: [owner.owner]
+              };
+            }
+            bridges.dispose();
           }
-          bridges.dispose();
+          // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
+          // rest (timber walls, footings, bridges).
+          const stonework =
+            owner.kind === "wall" && owner.material === "stone"
+              ? createTownWallParts(owner.parts, harborCache, quality, {
+                  profile: data.wallProfile ?? "legacy",
+                  wallIds: [owner.owner],
+                  gates: owner.gates ?? []
+                })
+              : undefined;
+          const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),
+            holder = new THREE.Group();
+          if (stonework) holder.add(stonework.group);
+          // Massing is in plan metres at absolute heights; the scene group sits at the centre and the datum.
+          holder.position.set(-data.center[0], -datum, data.center[1]);
+          holder.userData = {
+            id: owner.owner,
+            kind: owner.kind,
+            representation: "structure-massing"
+          };
+          holder.add(meshes.group);
+          return {
+            object: holder,
+            dispose: () => {
+              stonework?.dispose();
+              meshes.dispose();
+            },
+            massed: [owner.owner]
+          };
         }
-        // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
-        // rest (timber walls, footings, bridges).
-        const stonework =
-          owner.kind === "wall" && owner.material === "stone"
-            ? createTownWallParts(owner.parts, harborCache, quality, {
-                profile: data.wallProfile ?? "legacy",
-                wallIds: [owner.owner],
-                gates: owner.gates ?? []
-              })
-            : undefined;
-        const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),
-          holder = new THREE.Group();
-        if (stonework) holder.add(stonework.group);
-        // Massing is in plan metres at absolute heights; the scene group sits at the centre and the datum.
-        holder.position.set(-data.center[0], -datum, data.center[1]);
-        holder.userData = {
-          id: owner.owner,
-          kind: owner.kind,
-          representation: "structure-massing"
-        };
-        holder.add(meshes.group);
-        return {
-          object: holder,
-          dispose: () => {
-            stonework?.dispose();
-            meshes.dispose();
-          },
-          massed: [owner.owner]
-        };
-      });
+      );
     }
     // Roads use the mesh editor's wearing-course meshes. Their outlines stay as hidden pick targets, so a road
     // or fabric line is still selected by its own id.
@@ -671,8 +936,10 @@ export function createVectorScene(
     if (data.roads?.ribbons.length) {
       const heightAt = data.surfaces.find(s => s.kind === "road" && s.heightAt)?.heightAt;
       // A relief's height function is not data: such roads are rebuilt every time (key by the document revision).
-      layer("roads", [data.roads, heightAt ? data.revision : 0], () => {
-        const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, heightAt),
+      // On relief each road rides its own profile, level across; its edges' faces and steps are drawn apart (P8d).
+      const surfaceAt = data.reliefRoads?.surfaceAt ?? heightAt;
+      layer("roads", [data.roads, surfaceAt ? data.revision : 0], () => {
+        const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, surfaceAt),
           holder = new THREE.Group();
         // The mesh editor's land lies at LAND_Y and its roads just above; here the land is at the datum.
         holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
@@ -686,6 +953,8 @@ export function createVectorScene(
       if (surface.pieceRole === "pier" && data.piers?.some(p => p.id === surface.id) && !data.terrain) continue;
       if (surface.pieceRole === "landscape-tree" || (surface.pieceRole === "bv-well" && data.wells?.length)) continue;
       if ((surface.kind === "wall" || surface.kind === "bridge") && massed.has(surface.id)) continue;
+      // A placed landmark is drawn as its structure massing (P9k-3).
+      if (surface.kind === "building" && surface.buildingKind === "landmark" && massed.has(surface.id)) continue;
       // A roadside village's buildings take the Opus village models (ce-meshless-roadside-burgage-village.md V4).
       if (surface.houses?.village) {
         const { ids, elevationsMeters, village } = surface.houses;
@@ -846,15 +1115,18 @@ export function createVectorScene(
               Math.abs(width - footprint.halfX * 2) < 0.01 &&
               Math.abs(depth - footprint.halfZ * 2) < 0.01)
           ) {
-            let model = prototypes.get(definition.id);
-            if (!model) {
-              model = definition.create();
-              prototypes.set(definition.id, model);
+            let modelHeight = modelHeights.get(definition.id);
+            if (modelHeight === undefined) {
+              const model = definition.create(),
+                measuredBounds = new THREE.Box3().setFromObject(model.group, true);
+              modelHeight = measuredBounds.max.y - measuredBounds.min.y;
+              modelHeights.set(definition.id, modelHeight);
+              // The objects layer bakes this same model rather than building it a second time.
+              harborCache.offer(definition, model);
             }
-            const measuredBounds = new THREE.Box3().setFromObject(model.group, true);
             // A laid piece's display height is the plan's estimate; the model is the authority.
             const savedHeight = laid || recultured ? undefined : (p.building?.heightMeters ?? p.display?.heightMeters);
-            if (savedHeight !== undefined && Math.abs(measuredBounds.max.y - measuredBounds.min.y - savedHeight) > 0.01)
+            if (savedHeight !== undefined && Math.abs(modelHeight - savedHeight) > 0.01)
               warnings.push(`model-height-mismatch:${p.id}`);
             else {
               // Drawn with the mesh editor's object layer below: instanced by model, market stalls by the camera.
@@ -880,7 +1152,7 @@ export function createVectorScene(
                 elevation: surface.elevationMeters - datum,
                 width: footprint.halfX * 2,
                 depth: footprint.halfZ * 2,
-                height: measuredBounds.max.y - measuredBounds.min.y
+                height: modelHeight
               });
               placed = true;
               if (savedHeight === undefined && !laid) warnings.push(`height-unverified:${p.id}`);
@@ -909,17 +1181,36 @@ export function createVectorScene(
             geometry = projectTerrainGeometry(
               original,
               p => surface.heightAt!([p[0] + data.center[0], p[1] + data.center[1]]) - datum,
-              Math.max(1, data.extentMeters / 128)
+              // Close to the ground lattice, so a field's chords do not dip under the ground between its vertices.
+              Math.max(2, data.extentMeters / 256)
             );
           } finally {
             original.dispose();
           }
         }
-        const mesh = new THREE.Mesh(geometry, material(surface.color));
+        // Ground surfaces on relief are drawn over the ground by depth offset, not lifted off it.
+        const onGround = !!(surface.heightAt && data.ground && surface.heightMeters === 0),
+          // Water lies on its own level over its bed, not on the ground: the ground's large depth offset, which grows
+          // with distance and at low angles, would draw it over the bridges above it and the buildings before it.
+          water = surface.kind === "river" || surface.pieceRole === "harbor-water";
+        const mesh = new THREE.Mesh(
+          geometry,
+          water && onGround
+            ? waterMaterial(surface.color)
+            : onGround
+              ? groundMaterial(surface.color, surface.elevationMeters)
+              : material(surface.color)
+        );
         // Hidden meshes are not drawn or exported, but the pick ray still finds them.
-        if ((roadsDrawn && surface.kind === "road") || (waterParts.length && surface.kind === "river"))
+        if (
+          (roadsDrawn && surface.kind === "road") ||
+          (waterParts.length && surface.kind === "river") ||
+          surface.hidden3d
+        )
           mesh.visible = false;
-        mesh.position.y = surface.elevations ? 0 : surface.elevationMeters - (surface.heightAt ? 0 : datum);
+        mesh.position.y = surface.elevations
+          ? 0
+          : surface.elevationMeters - (surface.heightAt ? 0 : datum) + (surface.heightAt && data.ground ? 0.12 : 0);
         mesh.userData = {
           id: surface.id,
           kind: surface.kind,
@@ -1107,10 +1398,13 @@ export function createVectorScene(
       group.add(mesh);
       disposers.push(() => geometry.dispose());
     }
-    // Layers of the previous drawing this one no longer has are released.
+    // Layers of the previous drawing this one no longer has are released, and measured models no layer baked.
     layers.end();
+    harborCache.dropOffers();
     return {
       group,
+      /** The ground: the relief, or the flat land with its water cut out. */
+      ground,
       warnings,
       dispose,
       /** Camera-driven detail (house LOD, façade details); true when the view should redraw, `pending` asks for

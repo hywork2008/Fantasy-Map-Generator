@@ -145,4 +145,67 @@ describe("meshless city settings without the mesh editor", () => {
       ui.dispose();
     }
   });
+
+  it("sets the mesh editor's housing climate, wall finish, biome and building heights (P9j-3)", () => {
+    const ui = mount();
+    try {
+      const city = generateVectorUrban(
+        generateVectorSkeleton(vectorInputFromEditor(ui.input), { ...DEFAULT_VECTOR_GENERATION, seed: "settings" })
+          .document,
+        { ...DEFAULT_VECTOR_URBAN, population: 3000 }
+      );
+      ui.history.commit(city, "generate");
+      // The wall finish restyles the open city's houses at once, as the housing culture does.
+      ui.pick("buildingWallFinish", "brick");
+      const houses = vectorRenderData(ui.history.document, "housing").surfaces.find(s => s.houses?.appearance)!.houses!;
+      expect(new Set(houses.appearance!.map(a => a?.wallFinish))).toEqual(new Set(["brick"]));
+      expect(ui.history.document.fabric).toEqual(city.fabric);
+      ui.pick("buildingAppearanceClimate", "arid");
+      expect(ui.history.document.context.requestedSettings?.buildingAppearanceClimate).toBe("arid");
+      // The biome and the heights are read on the next generation.
+      ui.pick("biome", "hotDesert");
+      expect(ui.input.settings.biomeKey).toBe("hotDesert");
+      ui.pick("buildingHeights", "uniform");
+      expect(ui.input.settings.buildingHeightPolicy).toBeUndefined();
+      ui.pick("buildingHeights", "varied");
+      expect(ui.input.settings.buildingHeightPolicy).toBeDefined();
+      const storeys = ui
+        .field<HTMLFieldSetElement>("buildingHeights")
+        .ownerDocument.querySelector<HTMLInputElement>(".ce-city-height-storeys")!;
+      storeys.value = "3";
+      storeys.dispatchEvent(new Event("change"));
+      expect(ui.input.settings.buildingHeightLimit).toEqual({ maxStoreys: 3 });
+    } finally {
+      ui.dispose();
+    }
+  });
+
+  it("sets the castle's siting for Generate city and restyles the open castle at once (P9h-1)", () => {
+    const ui = mount();
+    try {
+      expect(ui.field<HTMLSelectElement>("castleRelationship").disabled).toBe(true);
+      ui.pick("citadel", "true");
+      ui.pick("walls", "true");
+      ui.pick("castleRelationship", "detached");
+      ui.pick("castleSize", "small");
+      ui.pick("castleMoat", "true");
+      expect(ui.input.settings.castle).toMatchObject({ relationship: "detached", size: "small" });
+      expect(ui.input.settings.moats?.castle).toBe(true);
+      ui.pick("castleRelationship", "auto");
+      ui.pick("castleMoat", "false");
+      const skeleton = generateVectorSkeleton(vectorInputFromEditor(ui.input), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "k2",
+        wall: "ellipse",
+        castle: { position: "auto", size: "auto" }
+      }).document;
+      ui.history.commit(skeleton, "generate");
+      ui.pick("castleStyle", "motte-bailey");
+      expect(ui.input.settings.castle?.style).toBe("motte-bailey");
+      expect(ui.history.document.generation!.settings.castle!.style).toBe("motte-bailey");
+      expect(ui.history.document.environment!.relief!.earthworks.some(w => w.kind === "mound")).toBe(true);
+    } finally {
+      ui.dispose();
+    }
+  });
 });

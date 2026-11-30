@@ -1,3 +1,6 @@
+import type { MarketPalette } from "../../../../buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "../../../../buildings/placementContract";
+import { placementPalette, placementQualities } from "../../../../buildings/placementModels";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { fabricLine, nearestFabricLine } from "../fabric/lines";
@@ -116,6 +119,33 @@ export function setVectorPlacementPolicy(
     p = source.placements[id];
   if (!p) throw new Error("dependency-placement-required");
   doc.placements[id] = { ...structuredClone(p), editPolicy: policy };
+  doc.revision++;
+  assertVectorDocument(doc);
+  return doc;
+}
+
+/**
+ * A placement's model quality and market palette, as the mesh editor's building controls set them (P9j-3). Only
+ * the look changes; the site and its houses stay.
+ */
+export function setVectorPlacementAppearance(
+  source: VectorCityDocument,
+  id: string,
+  appearance: { quality: PlacementQuality; palette?: MarketPalette }
+): VectorCityDocument {
+  const p = source.placements[id];
+  if (!p) throw Error("dependency-placement-required");
+  if (!placementQualities(p.modelId).includes(appearance.quality)) throw Error("placement-quality");
+  if (appearance.palette && !placementPalette(p.modelId, appearance.palette)) throw Error("placement-palette");
+  const doc = prepareVectorEdit(source);
+  doc.placements[id] = {
+    ...structuredClone(p),
+    appearance: {
+      ...p.appearance,
+      quality: appearance.quality,
+      ...(appearance.palette ? { palette: appearance.palette } : {})
+    }
+  };
   doc.revision++;
   assertVectorDocument(doc);
   return doc;

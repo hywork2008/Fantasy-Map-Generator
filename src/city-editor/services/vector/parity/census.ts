@@ -109,7 +109,7 @@ export function vectorCensus(doc: VectorCityDocument): ParityCensus {
     cemeteries: (features.cemetery ?? 0) + (regions.cemetery ?? 0),
     harbors: (features.harbor ?? 0) + (doc.environment?.harbor ? 1 : 0),
     ships: doc.environment?.harbor?.ships.length ?? 0,
-    parks: (features.park ?? 0) + (regions.park ?? 0),
+    parks: (features.park ?? 0) + (regions.park ?? 0) + (doc.urban?.parks?.length ?? 0),
     farms: (features.farm ?? 0) + (regions.farm ?? 0),
     forests: (features.forest ?? 0) + (regions.forest ?? 0),
     landmarks: buildings.landmark ?? 0,

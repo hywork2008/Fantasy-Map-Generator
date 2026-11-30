@@ -36,7 +36,21 @@ export interface OrganicBlockContext {
   /** Experimental compact-v2 improvements (docs/plan/ce-meshless-compact-block-improvements.md). Absent on legacy
    * `compact`, `compact-medium` and mesh-first. */
   compactV2?: { reach: number };
+  /**
+   * The ground's fall at a point: downhill, its length the grade (meshless natural relief,
+   * docs/plan/ce-meshless-natural-relief.md §6.6). On a slope, streets run along the contours or straight up it.
+   */
+  fall?: (p: Point) => Point;
 }
+
+/** Below this grade a district is laid out as on level ground. */
+export const CONTOUR_STREET_GRADE = 0.05;
+/** From this grade a town is terraced: its streets follow the contours, linked up the slope by lanes and steps. */
+export const TERRACE_GRADE = 0.15;
+/** Steepest climb of a cart street (`MAX_ROAD_GRADE.cart`). */
+const CART_CLIMB_GRADE = 0.1;
+/** Spacing of the lanes up the slope between a terraced town's contour streets (§6.6). */
+const TERRACE_LINK_METERS = 90;
 
 type Split = { parts: [Point[], Point[]]; path: Point[] };
 type Frame = { axis: Point; lo: number; hi: number; short: number };
@@ -234,6 +248,30 @@ function organicLayout(
   const entries: Point[] = [];
   type Scope = { boundaries: BlockBoundary[]; parcels: Point[][] };
 
+  /** The block seen against the slope: its depth down the fall and its length along the contours. */
+  function slopeOf(poly: Point[]) {
+    const fall = context?.fall?.(polygonCentroid(poly)),
+      grade = fall ? Math.hypot(...fall) : 0;
+    if (!fall || grade < CONTOUR_STREET_GRADE) return undefined;
+    const down = unit(fall),
+      along: Point = [-down[1], down[0]],
+      d = poly.map(p => dot(p, down)),
+      c = poly.map(p => dot(p, along));
+    return {
+      grade,
+      down,
+      along,
+      deep: Math.max(...d) - Math.min(...d),
+      long: Math.max(...c) - Math.min(...c),
+      frame: (axis: Point): Frame => {
+        const xs = poly.map(p => dot(p, axis)),
+          other: Point = [-axis[1], axis[0]],
+          ys = poly.map(p => dot(p, other));
+        return { axis, lo: Math.min(...xs), hi: Math.max(...xs), short: Math.max(...ys) - Math.min(...ys) };
+      }
+    };
+  }
+
   function addStreet(points: Point[], widthMeters = width): void {
     if (points.length >= 2 && distance(points[0], points.at(-1)!) > 1e-5)
       roads.push({ faceId: face.id, points, widthMeters });
@@ -242,8 +280,22 @@ function organicLayout(
   /** Street blocks of a coarse face, each then laid out like a fine-mesh face.
    * Every cut is a street and a frontage boundary of both children. */
   function partition(poly: Point[], depth: number, cell: number, scope: Scope, leaf: (poly: Point[]) => void): void {
-    const frame = localFrame(poly);
-    if (depth < 12 && area(poly) > cell * cell * 1.6 && frame.hi - frame.lo > cell * 1.25) {
+    let frame = localFrame(poly),
+      lane = false;
+    const slope = slopeOf(poly);
+    let cut = depth < 12 && area(poly) > cell * cell * 1.6 && frame.hi - frame.lo > cell * 1.25;
+    if (slope && depth < 12) {
+      // Streets along the contours first; a terraced town links them up the slope by lanes only, further apart.
+      const across = slope.grade >= TERRACE_GRADE ? Math.max(cell, TERRACE_LINK_METERS) : cell;
+      cut = area(poly) > cell * cell * 1.6 && (slope.deep > cell * 1.25 || slope.long > across * 1.25);
+      if (slope.deep > cell * 1.25) frame = slope.frame(slope.down);
+      else if (cut) {
+        frame = slope.frame(slope.along);
+        // A street straight up a slope steeper than a cart climbs is a lane (and steps).
+        lane = slope.grade > CART_CLIMB_GRADE;
+      }
+    }
+    if (cut) {
       const split = chooseSplit(
         poly,
         frame.axis,
@@ -256,7 +308,7 @@ function organicLayout(
         Boolean(context?.compactV2)
       );
       if (split) {
-        const street = context?.streetWidthMeters ?? width;
+        const street = lane ? width : (context?.streetWidthMeters ?? width);
         addStreet(split.path, street);
         for (let i = 1; i < split.path.length; i++)
           scope.boundaries.push({
@@ -294,6 +346,9 @@ function organicLayout(
       // Blend a local wall normal with the direction away from the plaza.
       // This follows polygonal walls without imposing a city-wide grid.
       normal = unit([normal[0] * 0.65 + radial[0] * 0.35, normal[1] * 0.65 + radial[1] * 0.35]);
+      // On a slope the link runs along the contours instead.
+      const slope = slopeOf(poly);
+      if (slope) normal = slope.down;
       const split = chooseSplit(
         poly,
         normal,
@@ -335,6 +390,30 @@ function organicLayout(
       poly.map(() => 0)
     );
     const deepNotch = area(kernel) < area(poly) * 0.82;
+    const slope = slopeOf(poly);
+    if (slope && !deepNotch && depth < 16) {
+      // Rows along the contours, two plot depths down the slope; lanes up it only as far apart as the slope allows.
+      const along = slope.grade >= TERRACE_GRADE ? Math.max(longLimit, TERRACE_LINK_METERS) : longLimit;
+      if (slope.deep <= shortLimit && slope.long <= along) {
+        scope.parcels.push(poly);
+        return;
+      }
+      const split = chooseSplit(
+        poly,
+        slope.deep > shortLimit ? slope.down : slope.along,
+        rng,
+        pairedSpan,
+        scope.boundaries,
+        undefined,
+        compact,
+        sliver
+      );
+      if (split) {
+        addStreet(split.path);
+        for (const child of split.parts) subdivide(child, depth + 1, scope);
+        return;
+      }
+    }
     if (
       depth >= 16 ||
       (!deepNotch && frame.short <= shortLimit && long <= longLimit && area(poly) <= shortLimit * longLimit * 0.88)

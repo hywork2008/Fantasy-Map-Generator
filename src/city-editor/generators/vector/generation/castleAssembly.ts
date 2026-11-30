@@ -1,0 +1,321 @@
+import type {
+  CastleKitInput,
+  KitBridge,
+  KitBuilding,
+  KitPoint,
+  KitTower
+} from "../../../../buildings/fortresses/castleKit";
+import type { Point } from "../../../types/primitives";
+import type { FortressPlan } from "../../castleLayoutBuilder";
+import { pointInPolygon, polygonCentroid } from "../../geom";
+
+/** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions. */
+const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {
+  "bastion-citadel": 6,
+  "motte-bailey": 4
+};
+const CURTAIN_HEIGHT_METERS = 10;
+const INNER_WALL_RISE_METERS = 3;
+const TOWER_HEIGHT: Record<KitTower["kind"], number> = { drum: 14, square: 14, gun: 9, watch: 10 };
+const BASTION_HEIGHT_METERS = 6;
+const GATE_WIDTH_METERS = 4.5;
+/** A building's height over its foot (the CE's castle pieces use the same). */
+const BUILDING_HEIGHT: Record<string, number> = {
+  main_keep: 24,
+  small_keep: 16,
+  great_hall: 12,
+  palace_wing: 11,
+  chapel: 14,
+  barracks: 8,
+  service: 7,
+  watari_yagura: 9,
+  tamon_yagura: 9
+};
+const MOTTE_KEEP_HEIGHT_METERS = 12;
+
+/** The motte's summit radius as a share of its foot's (the style builder's summit palisade). */
+export const MOTTE_SUMMIT_SHARE = 0.52;
+
+/** The bridge's deck width, from the bailey up to the motte's summit. */
+export const MOTTE_BRIDGE_METERS = 2.4;
+
+/** The motte's bridge (the style's timber ramp): from its foot in the bailey to the summit's edge. */
+export function motteBridge(plan: FortressPlan): { from: Point; to: Point } | undefined {
+  const ramp = plan.defensiveGates.find(g => g.kind === "timber_ramp")?.approachPoints,
+    mound = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
+  if (!ramp || ramp.length < 2 || !mound) return undefined;
+  const [from, centre] = ramp,
+    radius = Math.max(...mound.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))) * MOTTE_SUMMIT_SHARE,
+    d = Math.hypot(from[0] - centre[0], from[1] - centre[1]);
+  if (d <= radius) return undefined;
+  return {
+    from,
+    to: [centre[0] + ((from[0] - centre[0]) / d) * radius, centre[1] + ((from[1] - centre[1]) / d) * radius]
+  };
+}
+
+export interface CastleAssemblyOptions {
+  id: string;
+  /** Plan point to the kit's ground plane. */
+  toGround: (p: Point) => KitPoint;
+  /** The castle's own curtain where it is not the whole ring (a castle on the town wall: its town side alone). */
+  curtainLine?: Point[];
+  /** The motte's height when the mound is drawn as a solid; absent where the ground is raised for it. */
+  motteHeightMeters?: number;
+  /** The castle's precinct: its outworks keep within it, clear of the town's houses beyond. */
+  precinct?: Point[];
+  /** A point the castle's road runs towards from its gate: the gate's outwork lies along it. */
+  approachTowards?: Point;
+  /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
+  motteSummitMeters?: number;
+}
+
+/**
+ * The kit's input for a castle plan (castle overhaul C5, §7.2): the plan's curtain, towers, bastions, buildings, gate
+ * and outworks as the kit's parts, each sized from the plan.
+ */
+export function castleAssemblyInput(
+  plan: FortressPlan,
+  ring: Point[],
+  gatePoint: Point,
+  options: CastleAssemblyOptions
+): CastleKitInput {
+  const g = options.toGround,
+    // A motte-and-bailey is a timber castle; every later style is a stone one, whatever the town's own wall is built
+    // of (a town of 1,000 behind a palisade still has a stone castle with stone towers).
+    timber = plan.style === "motte-bailey",
+    material = timber ? ("timber" as const) : ("stone" as const),
+    curtainHeight = CURTAIN_HEIGHT[plan.style] ?? CURTAIN_HEIGHT_METERS,
+    thickness = timber ? 0.5 : (plan.wallWidthMeters ?? 4.2) * 0.7,
+    inside = g(polygonCentroid(ring)),
+    inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
+    motte = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon,
+    motteCentre = motte && polygonCentroid(motte),
+    motteRadius =
+      motte && motteCentre ? Math.max(...motte.map(p => Math.hypot(p[0] - motteCentre[0], p[1] - motteCentre[1]))) : 0,
+    summit = options.motteSummitMeters ?? options.motteHeightMeters ?? 0,
+    onMotte = (p: Point) =>
+      !!motteCentre && Math.hypot(p[0] - motteCentre[0], p[1] - motteCentre[1]) < motteRadius * 0.6;
+  const line = options.curtainLine ?? ring;
+  const walls: CastleKitInput["walls"] = [
+    {
+      line: line.map(g),
+      closed: !options.curtainLine,
+      thicknessMeters: thickness,
+      heightMeters: curtainHeight,
+      material
+    }
+  ];
+  if (inner)
+    walls.push({
+      line: inner.map(g),
+      closed: true,
+      thicknessMeters: thickness,
+      heightMeters: curtainHeight + INNER_WALL_RISE_METERS,
+      material
+    });
+  const towers: KitTower[] = [],
+    bastions: CastleKitInput["bastions"] = [];
+  for (const t of plan.towers) {
+    if (t.kind === "star_bastion" && t.polygon) {
+      bastions.push({ outline: t.polygon.map(g), heightMeters: BASTION_HEIGHT_METERS });
+      continue;
+    }
+    const kind: KitTower["kind"] =
+      t.kind === "wood_watchtower"
+        ? "watch"
+        : t.kind === "gun_tower"
+          ? "gun"
+          : t.kind === "drum_tower"
+            ? "drum"
+            : "square";
+    const up = kind === "watch" && onMotte(t.point) ? summit : 0;
+    towers.push({
+      kind,
+      at: g(t.point),
+      radiusMeters: t.radius ?? 3.5,
+      heightMeters:
+        TOWER_HEIGHT[kind] + (inner && kind === "drum" && inner.some(p => p === t.point) ? INNER_WALL_RISE_METERS : 0),
+      ...(up ? { baseMeters: up } : {})
+    });
+  }
+  const buildings: KitBuilding[] = plan.buildings.map(b => {
+    const outline = b.polygon.map(g),
+      height = BUILDING_HEIGHT[b.kind] ?? 9,
+      range = b.id.startsWith("curtain-range-");
+    if (b.kind === "main_keep" && plan.style === "motte-bailey")
+      return {
+        kind: "timber-keep",
+        outline,
+        heightMeters: MOTTE_KEEP_HEIGHT_METERS,
+        roof: "timber-deck",
+        ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
+      };
+    if (b.kind === "main_keep" || b.kind === "small_keep")
+      return { kind: "keep", outline, heightMeters: height, roof: "battlements" };
+    if (range) {
+      // Its roof rises to the curtain behind it: the ring point nearest its middle.
+      const c = polygonCentroid(b.polygon),
+        nearest = ring.reduce(
+          (best, a, i) => {
+            const p = nearestOnSegment(c, a, ring[(i + 1) % ring.length]);
+            const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+            return d < best.d ? { p, d } : best;
+          },
+          { p: ring[0], d: Infinity }
+        ).p;
+      return {
+        kind: b.kind === "barracks" ? "barracks" : "service",
+        outline,
+        heightMeters: height,
+        roof: "lean-to",
+        highSide: g(nearest)
+      };
+    }
+    return {
+      kind:
+        b.kind === "great_hall"
+          ? "hall"
+          : b.kind === "chapel"
+            ? "chapel"
+            : b.kind === "palace_wing"
+              ? "residence"
+              : b.kind === "barracks"
+                ? "barracks"
+                : "service",
+      outline,
+      heightMeters: height,
+      roof: "gable"
+    };
+  });
+  // The gate on the curtain's nearest side.
+  const gateIndex = line.reduce(
+      (best, a, i) => {
+        if (!options.curtainLine || i < line.length - 1) {
+          const p = nearestOnSegment(gatePoint, a, line[(i + 1) % line.length]),
+            d = Math.hypot(p[0] - gatePoint[0], p[1] - gatePoint[1]);
+          if (d < best.d) return { i, d };
+        }
+        return best;
+      },
+      { i: 0, d: Infinity }
+    ).i,
+    ga = g(line[gateIndex]),
+    gb = g(line[(gateIndex + 1) % line.length]);
+  const gates: CastleKitInput["gates"] = [
+    {
+      at: g(gatePoint),
+      wallAngle: Math.atan2(gb[1] - ga[1], gb[0] - ga[0]),
+      widthMeters: GATE_WIDTH_METERS,
+      wallHeightMeters: curtainHeight,
+      wallThicknessMeters: thickness,
+      material
+    }
+  ];
+  // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
+  const wardGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate;
+  if (inner && wardGate) {
+    const side = inner
+        .map((a, i) => ({ a, b: inner[(i + 1) % inner.length] }))
+        .sort((p, q) => {
+          const dp = Math.hypot(
+              ...(nearestOnSegment(wardGate, p.a, p.b).map((v, k) => v - wardGate[k]) as [number, number])
+            ),
+            dq = Math.hypot(
+              ...(nearestOnSegment(wardGate, q.a, q.b).map((v, k) => v - wardGate[k]) as [number, number])
+            );
+          return dp - dq;
+        })[0],
+      a = g(side.a),
+      b = g(side.b);
+    gates.push({
+      at: g(wardGate),
+      wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+      widthMeters: GATE_WIDTH_METERS,
+      wallHeightMeters: curtainHeight + INNER_WALL_RISE_METERS,
+      wallThicknessMeters: thickness,
+      material
+    });
+  }
+  // An outwork before the gate (a barbican, a bastioned castle's ravelin): a forecourt walled round from the gate out
+  // along the road, as deep and as wide as the style drew it, with a passage at each end, so the road runs through it.
+  const along = options.approachTowards
+      ? unitTo(gatePoint, options.approachTowards)
+      : unitTo(polygonCentroid(ring), gatePoint),
+    across: Point = [-along[1], along[0]];
+  const outworks: CastleKitInput["outworks"] = plan.defensiveGates.flatMap(d => {
+    if (!d.polygon || d.kind !== "barbican") return [];
+    const reach = Math.max(...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])),
+      half = Math.max(
+        ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
+      ),
+      at = (s: number, t: number): Point => [
+        gatePoint[0] + along[0] * s + across[0] * t,
+        gatePoint[1] + along[1] * s + across[1] * t
+      ];
+    // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
+    let depth = reach;
+    const fits = (s: number) =>
+      !options.precinct ||
+      [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
+    while (depth >= 3 && !fits(depth)) depth -= 0.5;
+    if (depth < 3 || half < 2 || !fits(depth)) return [];
+    return [
+      {
+        kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
+        outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)].map(g),
+        passages: [g(gatePoint), g(at(depth, 0))],
+        widthMeters: GATE_WIDTH_METERS
+      }
+    ];
+  });
+
+  // The motte's flying bridge from the bailey to its summit's edge (P9h-2).
+  const bridge = motteBridge(plan),
+    bridges: KitBridge[] = bridge
+      ? [{ from: g(bridge.from), fromMeters: 0, to: g(bridge.to), toMeters: summit, widthMeters: MOTTE_BRIDGE_METERS }]
+      : [];
+  return {
+    id: options.id,
+    inside,
+    walls,
+    towers,
+    bastions,
+    buildings,
+    gates,
+    outworks,
+    ...(bridges.length ? { bridges } : {}),
+    ...(motte && motteCentre && options.motteHeightMeters
+      ? {
+          motte: {
+            center: g(motteCentre),
+            baseRadiusMeters: motteRadius,
+            summitRadiusMeters: motteRadius * 0.52,
+            heightMeters: options.motteHeightMeters
+          }
+        }
+      : {})
+  };
+}
+
+/** Whether `p` lies inside `ring` and at least `margin` from its edge. */
+function insideBy(p: Point, ring: Point[], margin: number): boolean {
+  if (!pointInPolygon(p, ring)) return false;
+  return ring.every((a, i) => {
+    const q = nearestOnSegment(p, a, ring[(i + 1) % ring.length]);
+    return Math.hypot(q[0] - p[0], q[1] - p[1]) >= margin;
+  });
+}
+
+function unitTo(from: Point, to: Point): Point {
+  const d = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  return [(to[0] - from[0]) / d, (to[1] - from[1]) / d];
+}
+
+function nearestOnSegment(p: Point, a: Point, b: Point): Point {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    d = dx * dx + dy * dy,
+    t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / d)) : 0;
+  return [a[0] + dx * t, a[1] + dy * t];
+}

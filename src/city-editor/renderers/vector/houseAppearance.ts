@@ -1,12 +1,12 @@
-import {
-  normalizeBuildingAppearanceContext,
-  regionalRoofMaterial,
-  resolveBuildingAppearance
-} from "../../../buildings/appearance/resolver";
+import { regionalRoofMaterial, resolveBuildingAppearance } from "../../../buildings/appearance/resolver";
 import { BUILDING_APPEARANCE_VERSION, type BuildingAppearance } from "../../../buildings/appearance/types";
 import { limitBuildingRoofColors } from "../../generators/buildingAppearanceBuckets";
 import type { BuildingLot } from "../../generators/buildingLots.types";
-import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
+import {
+  chosenWallFinish,
+  vectorAppearanceContext,
+  vectorHousingCulture
+} from "../../generators/vector/generation/housingCulture";
 import type { BuildingMassing } from "../../types/contracts/buildingMassing";
 import type { VectorCityDocument } from "../../types/vector/document";
 import { automaticHousingProfile } from "../standaloneHousingAppearance";
@@ -17,13 +17,7 @@ import { automaticHousingProfile } from "../standaloneHousingAppearance";
  * a standalone city draws one from its seed. Roof colours are limited per street block as in the mesh editor.
  */
 function appearanceContext(doc: Pick<VectorCityDocument, "context" | "site">) {
-  const descriptor = doc.site?.descriptor;
-  return normalizeBuildingAppearanceContext({
-    period: doc.context.historicalPeriod,
-    tradition: descriptor?.civilization?.tradition,
-    temperatureC: descriptor?.climate?.temperatureC,
-    biome: descriptor?.biome ?? (descriptor?.climate?.biomeKey ? { key: descriptor.climate.biomeKey } : undefined)
-  });
+  return vectorAppearanceContext(doc.context.historicalPeriod, doc.site?.descriptor, doc.context.requestedSettings);
 }
 
 /** The houses' housing culture: the one chosen in the meshless city settings, else the automatic one. */
@@ -54,6 +48,8 @@ export function vectorHouseAppearance(doc: Pick<VectorCityDocument, "context" | 
         blockId,
         rural,
         rich: false,
+        // The wall finish chosen in the city settings (P9j-3), as the mesh editor's `buildingWallFinish`.
+        wallFinish: chosenWallFinish(doc.context.requestedSettings),
         wall: house.massing.wall,
         roof: house.massing.roof.material
       };

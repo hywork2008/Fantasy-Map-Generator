@@ -9,7 +9,7 @@ import { bvFacilityAsset } from "../../bvFacilityAsset";
 import { isCompactV2Fabric } from "../../compactBlocks";
 import { facilityPlacementOrder, facilityUseOf } from "../../facilityUses";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { pointInPolygon, polygonCentroid } from "../../geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "../editing/fabricHouses";
 import { isDetachedFabricLinePath } from "../editing/fabricLines";
@@ -22,12 +22,18 @@ import { sampledClosedRing } from "../geometry/routing";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { validateVectorOpenLandmarks } from "../landmark";
+import { townCircuits, townWallPaths } from "../townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
 import { vectorUrbanStages } from "../validation/urban";
+import { vectorCastleGlacis } from "./castle";
+import { inMarketFunnel, vectorCommercePlan } from "./commerce";
 import { reserveEdgeWorks } from "./edgeWorks";
 import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTanneryRow } from "./facilityLots";
 import { placeFacilitiesOnPlots } from "./facilityPlots";
+import { vectorAbsorbedBlocks, vectorGrowthPlan, vectorGrowthRecord, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { layoutVectorParks } from "./parks";
 import {
@@ -47,7 +53,8 @@ import {
 import { deriveVectorBlocks, joinVectorGenerationAnchors } from "./pipeline";
 import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
-import { vectorApproachBands, vectorSuburbanLots } from "./suburbs";
+import { wantsShanty } from "./shanty";
+import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import {
@@ -69,6 +76,7 @@ import {
 } from "./villagePlan";
 import { assignVectorWards, streetBlockOf, wardHeightKind } from "./wards";
 import { layoutVectorWells } from "./wells";
+import { vectorWindmillSiting } from "./windmillSiting";
 import { dressWorkhomes } from "./workhomeExteriors";
 
 export const DEFAULT_VECTOR_URBAN: VectorUrbanSettings = {
@@ -348,6 +356,8 @@ function* vectorUrbanSteps(
   doc.site.domain = domain;
   const protectedRegions = [
     ...featureReservations(doc),
+    // The open ground before the castle: no house stands there (castle overhaul, 2026-11-27).
+    ...vectorCastleGlacis(doc),
     ...Object.values(doc.regions)
       .filter(r => r.kind !== "district")
       .map(r => ({ outer: r.outer, holes: r.holes }))
@@ -378,18 +388,21 @@ function* vectorUrbanSteps(
   // A coastal town's wall runs from shore to shore and makes no circuit: closed across its ends (along the shore) it
   // bounds the town all the same, its core and the roadside beyond its gates (ce-outskirts-workshop-sizes.md §8.18,
   // §8.19), not the round 0.65 of the site an open town takes.
-  const circuits = Object.values(doc.connections.circuits)
+  const circuits = townCircuits(doc)
       .filter(c => !c.parentCircuitId)
       .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] })),
-    shoreWall = circuits.length
-      ? undefined
-      : Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner")),
+    shoreWall = circuits.length ? undefined : townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")),
     walls = shoreWall ? [{ outer: samplePath(shoreWall).map(q => q.point), holes: [] }] : circuits;
   // Thousands of district and street-block centres are tested against the wall ring; an edge index keeps it short.
-  const inWalls = walls.length ? indexedContains(walls) : undefined,
+  // An open town with roadside strips beyond it is bounded by its own land, as a walled one by its wall (P9e).
+  const inWalls = walls.length
+      ? indexedContains(walls)
+      : sourceSite.edge
+        ? indexedContains(sourceSite.edge)
+        : undefined,
     inside = (p: Point) => !inWalls || inWalls(p);
   const radius = Math.max(
-    ...sourceSite.domain
+    ...(sourceSite.edge ?? sourceSite.domain)
       .flatMap(p => p.outer)
       .map(p => Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]))
   );
@@ -414,6 +427,20 @@ function* vectorUrbanSteps(
         )
       : { placed: [], unplaced: [], lanes: [], leats: [], islands: [] };
   timed("programme-and-domain/tannery-row");
+  // A windmill downwind of the tanners' row would take its smell into the flour: those mills are sited again, before
+  // the houses are laid round them (docs/plan/ce-windmill-siting.md W2).
+  const stench = tanneryRow.placed.flatMap(id => (doc.placements[id] ? [doc.placements[id].site.outer] : []));
+  if (stench.length && doc.environment?.landmarks?.windmills.length) {
+    const siting = vectorWindmillSiting(doc, stench),
+      had = doc.environment.landmarks.windmills.length;
+    if (doc.environment.landmarks.windmills.some(m => !siting.clearsStench(m.center))) {
+      const resited = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc), { stench });
+      if (!validateVectorOpenLandmarks(resited.document).length) {
+        doc.environment = resited.document.environment;
+        if (resited.placed < had) reasons.push("windmill-unplaced");
+      }
+    }
+  }
   // Ropewalks beside the roads out of the gates (docs/plan/ce-outskirts-workshop-sizes.md S1), laid as the tanners'
   // row is: the street plan keeps off them.
   const ropewalks =
@@ -711,10 +738,15 @@ function* vectorUrbanSteps(
     };
   });
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
-  const wards = assignVectorWards(doc, planned, {
-    shanty: doc.context.requestedSettings?.config?.features?.shanty ?? sourceSite.descriptor?.burg.shanty ?? false,
-    cityRadiusMeters: radius * 0.65
-  });
+  // An open town's ward mix takes its whole land, as the mesh editor's takes every urban cell, so its slums lie at its
+  // edge and its park may stand there (P9e-4); the shanty then lies beyond its land, as beyond the mesh editor's
+  // town radius. A roadside village keeps its core.
+  const openWards = !walls.length && !villageFabric,
+    wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
+      // A fort has no shanty (castle overhaul §6.2).
+      shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
+      cityRadiusMeters: openWards ? radius : radius * 0.65
+    });
   const districts = planned.map(({ core: _core, ...d }) => {
     const ward = wards.get(d.id);
     return ward ? { ...d, ...ward } : d;
@@ -829,7 +861,24 @@ function* vectorUrbanSteps(
       tanneryRow.placed.flatMap(id => (doc.placements[id] ? [doc.placements[id].site.outer] : []))
     ),
     ribbon = !sourceSite.descriptor?.urbanMorphology && vectorApproachBands(doc).bands.length > 0,
-    outsideBlocks = new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id)));
+    // A town whose wall holds a share of it (P9h-3) builds its residential outskirts and its roadside beyond them to
+    // the demand, as the mesh editor's outskirts cells: they are its own land, not a ribbon raised whatever the demand.
+    outsideBlocks = vectorWallOutskirts(doc)
+      ? new Set<string>()
+      : new Set(districts.filter(d => !d.inside).map(d => streetBlockOf(d.id))),
+    commercePlan = organic ? vectorCommercePlan(doc) : null,
+    // An FMG burg with an urban-morphology profile builds its outside budget along its growth regions (P9e-2).
+    growthPlan = organic ? vectorGrowthPlan(doc) : undefined,
+    growthBudget = Object.fromEntries((growthPlan?.regions ?? []).map(r => [r.id, r.budget])),
+    wallLines = Object.values(doc.paths)
+      .filter(p => p.role === "wall")
+      .map(p => samplePath(p).map(q => q.point)),
+    growth = growthPlan && {
+      region: (polygon: Point[]) =>
+        vectorGrowthRegionOf(growthPlan, polygon, p => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)))
+          ?.id,
+      budget: growthBudget
+    };
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric);
     const placed = placeVectorPerimeterHouses(
@@ -850,8 +899,12 @@ function* vectorUrbanSteps(
       // lawn (P7c). A town short of room builds on it in the second pass instead.
       (id, polygon, residential) =>
         // A village's tofts are all homes; its green is its open space (ce-meshless-roadside-burgage-village.md V5).
-        (residential || villageFabric || wards.get(id)?.ward !== "park") && suburbanLots(id, polygon, residential),
-      facilityCells
+        (residential || villageFabric || wards.get(id)?.ward !== "park") &&
+        // The market ground inside the main gate of a town with approach commerce stays open (P9f).
+        !inMarketFunnel(commercePlan, polygon) &&
+        suburbanLots(id, polygon, residential),
+      facilityCells,
+      growth
     );
     reattachFabricEntrances(doc);
     housingAttempts = organic.houses.length;
@@ -961,6 +1014,16 @@ function* vectorUrbanSteps(
     districts,
     ...(parks.length ? { parks } : {}),
     ...(wells.length ? { wells } : {}),
+    ...(growthPlan
+      ? (() => {
+          const absorbed = vectorAbsorbedBlocks(
+            doc,
+            districts.filter(d => d.id === streetBlockOf(d.id))
+          );
+          const record = vectorGrowthRecord(growthPlan, growthBudget, absorbed.ids);
+          return { growth: absorbed.reason ? { ...record, reasons: [...record.reasons, absorbed.reason] } : record };
+        })()
+      : {}),
     ownedPaths,
     ownedPlacements,
     adoptedFingerprint: vectorUrbanFingerprint(doc),

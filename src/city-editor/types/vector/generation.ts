@@ -12,6 +12,10 @@ export interface VectorSite {
   transform: { originMapUnits: Point; metersPerMapUnit: number; localAxes: "east-north" };
   center: Point;
   domain: VectorPolygon[];
+  /** An open town's own land, as it stood before the roadside strips beyond it joined the domain (P9e). A walled town
+   * is bounded by its wall instead, but for one whose wall holds a share of it (P9h-3): its own land is the wall's
+   * town and the residential outskirts round it. */
+  edge?: VectorPolygon[];
   water: { id: string; riverPathId?: string; polygons: VectorPolygon[] }[];
   fixedPaths: VectorPath[];
   crossings: {
@@ -48,12 +52,34 @@ export interface VectorGenerationSettings {
   castle?: {
     position: "auto" | "edge" | "central";
     size: "auto" | "small" | "standard" | "large";
+    /** The mesh editor's relationship to the town walls (P9h-1): `integrated` stands the castle on the wall line,
+     * `detached` keeps it an enclosure of its own (in the town, or apart on a height). Absent is `auto`. */
+    relationship?: "integrated" | "detached";
+    /** The mesh editor's castle form (P9h-2): a classic castle's keep and bailey, or its range round a court. Absent
+     * is `auto` (drawn from the seed). Other styles lay their own buildings, as in the mesh editor. */
+    form?: "keep-bailey" | "courtyard";
+    /** The mesh editor's castle ground (P9h-2): a level platform over the precinct's highest ground, edged by a cliff
+     * or an earth slope. Absent is the natural ground. */
+    ground?: "cliff" | "slope";
+    /** The platform's rise over that ground; absent is 12 m on a level site and none on relief, as in the mesh editor. */
+    groundRiseMeters?: number;
     moat?: boolean;
     style?: string;
+    /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
+    garrison?: number;
+    /** Where the generation stood the castle, when apart from the town on a height (castle overhaul §4.3, C7). Saved
+     * with the generation's settings so its style and 3D are laid out again the same. */
+    placement?: "detached";
   };
+  /** A fort (FMG's `fort` burg group, castle overhaul §6): the castle is the place, its garrison lives in it, and the
+   * rest of its people in a few houses before its gate. No town wall, plaza or shanty. */
+  settlement?: "fort";
   /** A wet town moat round the outer wall, bridged on every road (P4c-2). */
   townMoat?: boolean;
   innerWall?: { share: number; state: "standing" | "razed"; order?: "outer-first" | "inner-first" };
+  /** Share of the town's land a single outer wall holds (P9h-3, the mesh editor's walled share); the rest stands
+   * outside it as residential outskirts. Omitted: the wall holds the whole town. */
+  wallShare?: number;
   /** A sea harbour raised on the coast by the mesh editor's harbour and ship planners (P5b). */
   port?: boolean;
   /** The sea side of the town wall (P5b-2): absent or `seaWall` closes it along the shore. */

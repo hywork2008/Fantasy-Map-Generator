@@ -6,13 +6,16 @@ import type { VectorBlock, VectorPolygon } from "../../../types/vector/generatio
 import type { VectorPark } from "../../../types/vector/urban";
 import { tidyRing } from "../../burgage/frame";
 import { planRoadsideBlocks } from "../../burgage/roadsideBlocks";
-import { convexHull, nearestOnPolyline, polygonCentroid } from "../../geom";
+import { azimuthToVec, convexHull, nearestOnPolyline, polygonCentroid } from "../../geom";
 import { makeRng } from "../../prng";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
+import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
-import { regionArea } from "../geometry/regions";
+import { containsRegion, regionArea } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { roadToFerryLanding } from "./ferries";
 import type { PerimeterDistrictResult } from "./perimeter";
 
 /**
@@ -349,7 +352,7 @@ function villageOutline(points: Point[]): Point[] {
 /** Every toft houses one household (plan §14.2); a few more are laid for the lots a fit refuses. */
 const VILLAGE_NEED_MARGIN = 1.05;
 /** A settlement larger than this is a town, not a village (plan §14.3). */
-export const VILLAGE_MAX_POPULATION = 1000;
+export const VILLAGE_MAX_POPULATION = 2000;
 /** A convex ring moved out by `d` on every side (mitred corners). */
 function grown(ring: Point[], d: number): Point[] {
   const c = polygonCentroid(ring),
@@ -389,3 +392,61 @@ export function villageReachMeters(dwellings: number): number {
 export const VILLAGE_CORE_SHARE = 0.6;
 /** Tofts laid per toft a workshop takes: a row keeps half its tofts for houses (`placeFacilitiesOnPlots`). */
 export const VILLAGE_FACILITY_ROOM = 1.5;
+
+/** The village street's width: an approach road's (`DEFAULT_VECTOR_GENERATION.roadWidthMeters`). */
+const VILLAGE_STREET_METERS = 5;
+/** The street stops this far short of the map's edge, so it reads as the village's own and not a way out. */
+const VILLAGE_STREET_EDGE_METERS = 100;
+/** A street shorter than this holds no toft on either side. */
+const VILLAGE_STREET_MIN_METERS = 20;
+
+/**
+ * A village FMG reaches only by sea (an island or a cove with no land route) has no road to lay its tofts along: it
+ * takes a street of its own through its centre along the shore, as a fishing village's, each way out to `reach` and
+ * short of the water and of the map's edge, so it is no route out.
+ * A village with a road of FMG's keeps that road alone: one ending at the village stays a dead end. Returns false,
+ * with the document unchanged, where the village has a road.
+ */
+export function layVillageStreet(doc: VectorCityDocument, reach: number): boolean {
+  if (villageArms(doc).length) return false;
+  const water = allVectorWater(doc),
+    wet = (p: Point) => containsRegion(water, p),
+    start: Point = doc.site?.center ?? [0, 0];
+  if (wet(start)) return false;
+  const azimuth = doc.site?.descriptor?.waterbody?.shoreAzimuthDeg,
+    toWater = azimuth === undefined ? ([0, 1] as Point) : azimuthToVec(azimuth),
+    half = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
+    ids: string[] = [];
+  for (const along of [
+    [-toWater[1], toWater[0]],
+    [toWater[1], -toWater[0]]
+  ] as Point[]) {
+    const room = Math.min(
+        ...[0, 1].map(k => (Math.abs(along[k]) < 1e-9 ? Infinity : (Math.sign(along[k]) * half - start[k]) / along[k]))
+      ),
+      length = Math.min(reach, room - VILLAGE_STREET_EDGE_METERS),
+      end: Point = [start[0] + along[0] * length, start[1] + along[1] * length],
+      course = roadToFerryLanding([start, end], VILLAGE_STREET_METERS / 2, wet, start) ?? [start, end],
+      run = course.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - course[i][0], p[1] - course[i][1]), 0);
+    if (run < VILLAGE_STREET_MIN_METERS) continue;
+    const id = `village-street:${ids.length}`;
+    doc.paths[id] = {
+      id,
+      role: "road",
+      revision: 0,
+      origin: "automatic",
+      editPolicy: "editable",
+      source: curveSource(course, "polyline", false),
+      width: { leftMeters: VILLAGE_STREET_METERS / 2, rightMeters: VILLAGE_STREET_METERS / 2, stations: [] }
+    };
+    ids.push(id);
+  }
+  if (!ids.length) return false;
+  rebuildRoadGraph(doc);
+  if (ids.length === 2)
+    joinVectorGenerationAnchors(
+      doc,
+      ids.map(pathId => ({ pathId, segmentId: "segment:0", t: 0 }))
+    );
+  return true;
+}

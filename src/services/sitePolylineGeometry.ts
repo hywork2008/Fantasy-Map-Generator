@@ -39,9 +39,11 @@ export function clipWeightedPolylineToBox(
   const pushPoint = (x: number, y: number, w: number) => {
     if (!current) current = { points: [], widthsMeters: [] };
     const last = current.points.at(-1);
+    // Compared as stored: two points that round to the same 0.1 m would make a zero-length span.
+    const point: [number, number] = preservePrecision ? [x, y] : [rn(x, 1), rn(y, 1)];
     const tolerance = preservePrecision ? 1e-7 : 0.01;
-    if (last && Math.abs(last[0] - x) < tolerance && Math.abs(last[1] - y) < tolerance) return;
-    current.points.push(preservePrecision ? [x, y] : [rn(x, 1), rn(y, 1)]);
+    if (last && Math.abs(last[0] - point[0]) < tolerance && Math.abs(last[1] - point[1]) < tolerance) return;
+    current.points.push(point);
     current.widthsMeters.push(w);
   };
 

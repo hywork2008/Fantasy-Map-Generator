@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import ablos from "../../../data/fixtures/ablos-road-gap-20261012.json";
+import fixture from "../../../data/fixtures/gothengsfeld-20261012.json";
+import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
+import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import { defaultGenerationSettings } from "../../generation/settings";
@@ -7,6 +11,7 @@ import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { unpackPoints } from "../fabric/pack";
 import { regionArea } from "../geometry/regions";
+import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorCountryside } from "./forest";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -149,7 +154,81 @@ describe("roadside village (docs/plan/ce-meshless-roadside-burgage-village.md V2
     expect(zones).toBeGreaterThan(countryside * 0.999);
   });
 
-  it("refuses a village of more than 1,000 people: it is a town", () => {
-    expect(() => village(1001, false)).toThrow("urban-village-population");
+  it("houses a village of up to 2,000, as FMG's villages are, and refuses a larger one: it is a town (P9k-1)", () => {
+    for (const [population, river] of [
+      [1500, false],
+      [2000, true]
+    ] as const) {
+      const doc = village(population, river);
+      expect(doc.urban!.report.unplacedDwellings).toBe(0);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+      expect(Object.values(doc.paths).some(p => p.role === "wall")).toBe(false);
+    }
+    expect(() => village(2001, false)).toThrow("urban-village-population");
+  });
+});
+
+/** An FMG village opened in CE as the handoff opens it (P9k-1), on FMG's population window of 400 m. */
+function fmgVillage(population: number, roads: BurgSiteDescriptor["roads"]) {
+  const descriptor = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+  delete descriptor.fixedCrossings;
+  descriptor.rivers = [];
+  descriptor.roads = roads;
+  descriptor.frame.extentMeters = 400;
+  descriptor.burg.population = population;
+  const editorInput = {
+    seed: "fmg-village",
+    frame: { extentMeters: 400, cityRadiusMeters: descriptor.frame.cityRadiusMeters, blockSizeMeters: 50 },
+    settings: {
+      ...defaultGenerationSettings(),
+      descriptor,
+      plotFabric: "burgage-village" as const,
+      wallShape: "round" as const,
+      population: defaultPopulationSettings(population)
+    }
+  };
+  const { source, task } = vectorCityRequest(editorInput, defaultVectorCityChoices(editorInput), () => {
+    throw new Error("no source");
+  });
+  return {
+    source,
+    city: generateVectorUrban(generateVectorSkeleton(source, task.settings).document, task.urban)
+  };
+}
+
+describe("an FMG village (ce:perf on FMG maps, docs/analytics/ce-meshless-fmg-20261130.md)", () => {
+  it("is laid along its one road on a map as wide as the road runs, and stays a dead end", () => {
+    // One road out, ending at the village: before, the tofts stopped 185 m out and housed under half its people.
+    const { source, city } = fmgVillage(1200, [
+      {
+        ...fixture.descriptor.roads[1],
+        path: [
+          [0, 0],
+          [-750, 459.1]
+        ]
+      } as BurgSiteDescriptor["roads"][number]
+    ]);
+    expect(source.frame.extentMeters).toBeGreaterThan(1000);
+    // FMG's road alone: no street is added that would carry it on through the village.
+    expect(
+      Object.values(source.paths)
+        .filter(p => p.role === "road")
+        .map(p => p.id)
+    ).toEqual(["fmg-road:10:0"]);
+    const report = city.urban!.report;
+    expect(report.unplacedPopulation).toBeLessThanOrEqual(report.targetPopulation * 0.1);
+  });
+  it("takes a street of its own where FMG reaches it only by sea", () => {
+    const { source, city } = fmgVillage(400, []);
+    expect(Object.keys(source.paths).filter(id => id.startsWith("village-street:"))).toHaveLength(2);
+    expect(city.urban!.report.assignedDwellings).toBeGreaterThan(0);
+  });
+  it("as a port, has its quays on the shore beyond its centre, by a road from its street", () => {
+    // Ablos (a trading post) stands short of the sea: its land is its centre alone, and its harbour found no shore.
+    const { source, task } = meshlessHandoffRequest(JSON.stringify(ablos));
+    const doc = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true }).document;
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(Object.keys(doc.paths).some(id => id.startsWith("harbor-road:"))).toBe(true);
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });
 });

@@ -16,12 +16,20 @@ export function addVectorFeature(
 }
 export function removeVectorFeature(input: VectorCityDocument, id: string): VectorCityDocument {
   assertVectorDocument(input);
-  const feature = input.environment?.features[id];
+  const doc = prepareVectorEdit(input);
+  deleteVectorFeature(doc, id);
+  doc.revision++;
+  assertVectorDocument(doc);
+  return doc;
+}
+
+/** Takes a feature out of `doc` in place: its paths, placements and the connections on them. */
+export function deleteVectorFeature(doc: VectorCityDocument, id: string): void {
+  const feature = doc.environment?.features[id];
   if (!feature) throw Error("feature-missing");
-  if (feature.editPolicy === "fixed" || feature.placementIds.some(id => input.placements[id]?.editPolicy === "fixed"))
+  if (feature.editPolicy === "fixed" || feature.placementIds.some(id => doc.placements[id]?.editPolicy === "fixed"))
     throw Error("feature-fixed");
-  const doc = prepareVectorEdit(input),
-    ids = new Set(feature.pathIds);
+  const ids = new Set(feature.pathIds);
   if (
     Object.values(doc.placements).some(
       p => !feature.placementIds.includes(p.id) && p.accesses.some(a => ids.has(a.pathId))
@@ -48,9 +56,6 @@ export function removeVectorFeature(input: VectorCityDocument, id: string): Vect
   delete doc.environment!.features[id];
   doc.environment!.hidden = doc.environment!.hidden.filter(key => key !== id);
   rebuildRoadGraph(doc);
-  doc.revision++;
-  assertVectorDocument(doc);
-  return doc;
 }
 
 /** Activity does not reshuffle stall footprints, and locked instances retain their own state. */

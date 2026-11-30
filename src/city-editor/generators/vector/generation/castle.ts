@@ -1,28 +1,54 @@
+import type { CastleKitInput } from "../../../../buildings/fortresses/castleKit";
 import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorFeature } from "../../../types/vector/environment";
 import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
+import { layoutCastleOnRing } from "../../castleLayout";
 import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { resolveCastleStyle } from "../../castlePatterns";
-import { pointInPolygon } from "../../geom";
+import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../../castlePatterns";
+import { pointInPolygon, segmentsIntersect } from "../../geom";
 import { makeRng } from "../../prng";
+import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
-import { buildVectorFeature } from "../featureBuild";
-import { evaluateAnchor } from "../geometry/curves";
-import { distance } from "../geometry/network";
-import { containsRegion, regionArea, regionsOverlap } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
+import { buildVectorFeature, plainDefensePieces } from "../featureBuild";
+import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
+import { distance, nearestRoadAnchor } from "../geometry/network";
+import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
+import { offsetRing } from "../geometry/routing";
+import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
+import { naturalHeightFunction } from "../relief";
+import { vectorTerrain } from "../terrain";
+import { castleAssemblyInput, MOTTE_BRIDGE_METERS, MOTTE_SUMMIT_SHARE, motteBridge } from "./castleAssembly";
+import { fitVectorCastlePlan } from "./castleCourt";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { CART_GRADE, gradedRoute, roundCorners } from "./reliefRoutes";
 
-export const CASTLE_SITE_ID = "castle-site";
-export const CASTLE_FEATURE_ID = "feature:castle";
+export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
+
 /** The mesh editor's castle moat (`circuits.ts`: 8 m). */
 const CASTLE_MOAT_METERS = 8;
-type CastleSize = "tiny" | "small" | "standard" | "large";
+export type CastleSize = "tiny" | "small" | "standard" | "large";
 /** The mesh editor's target precinct per size (`castlePlacement.ts`). */
 const TARGET_AREA: Record<CastleSize, number> = { tiny: 1800, small: 4000, standard: 9000, large: 18000 };
+/** Largest first: a castle that does not fit steps down. */
+const CASTLE_SIZES: CastleSize[] = ["large", "standard", "small", "tiny"];
+/**
+ * Ground a garrison takes in its castle, courts, barracks and stores together: about 30 m² a man, as a Roman
+ * auxiliary fort of some 500 men covered 1.5 to 2 ha (castle overhaul §6.2, an estimate).
+ */
+const GARRISON_M2 = 30;
+/** The castle size nearest (by ratio) to the ground its garrison takes. */
+export function garrisonCastleSize(garrison: number): CastleSize {
+  const want = Math.max(1, garrison) * GARRISON_M2;
+  return CASTLE_SIZES.reduce((best, s) =>
+    Math.abs(Math.log(TARGET_AREA[s] / want)) < Math.abs(Math.log(TARGET_AREA[best] / want)) ? s : best
+  );
+}
+/** The precinct a castle of `size` reserves. */
+export const castleSizeArea = (size: CastleSize) => TARGET_AREA[size];
 
 const square = (center: Point, side: number, angle: number): VectorPolygon => {
   const c = Math.cos(angle),
@@ -45,28 +71,18 @@ const square = (center: Point, side: number, angle: number): VectorPolygon => {
  * (the land front), inside the town wall and clear of water, roads, walls and the civic precinct. A detached
  * castle outside the town is not sited: the meshless site holds the town alone.
  */
-export function reserveVectorCastle(doc: VectorCityDocument, settings: VectorGenerationSettings): boolean {
+export function reserveVectorCastle(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  /** Sites an earlier pass found cutting an approach off from the centre (`generateVectorSkeleton`). */
+  avoid: VectorPolygon[] = [],
+  /** `dryRun` only rates the best site on relief (`score`), reserving nothing: a castle apart is weighed against it. */
+  options: { dryRun?: boolean; score?: (score: number) => void } = {}
+): boolean {
   const castle = settings.castle;
   if (!castle || !doc.site) return false;
-  const hub = doc.site.center,
-    radius = Math.max(...doc.site.domain.flatMap(d => d.outer.map(p => distance(p, hub)))),
-    rng = makeRng(`${settings.seed}:castle:placement`),
-    preferred = castle.position === "auto" ? (rng() < 0.85 ? "edge" : "central") : castle.position,
-    positions = castle.position === "auto" ? [preferred, preferred === "edge" ? "central" : "edge"] : [preferred],
-    size: CastleSize = castle.size === "auto" ? (radius <= 120 ? "small" : "standard") : castle.size,
-    sizes: CastleSize[] =
-      castle.size !== "auto" ? [size] : size === "standard" ? ["standard", "small", "tiny"] : [size, "tiny"];
+  const { hub, radius, positions, sizes, angles } = castleSiting(doc, settings);
   const roads = Object.values(doc.paths).filter(p => p.role === "road"),
-    // The land front: the mean bearing of the approach roads' outer ends.
-    front = roads.reduce<Point>(
-      (sum, road) => {
-        const points = samplePath(road).map(s => s.point),
-          far = distance(points[0], hub) > distance(points.at(-1)!, hub) ? points[0] : points.at(-1)!,
-          d = distance(far, hub) || 1;
-        return [sum[0] + (far[0] - hub[0]) / d, sum[1] + (far[1] - hub[1]) / d];
-      },
-      [0, 0]
-    ),
     walls = Object.values(doc.paths).filter(p => p.role === "wall"),
     outerWall = walls
       .map(w => samplePath(w).map(s => s.point))
@@ -79,34 +95,538 @@ export function reserveVectorCastle(doc: VectorCityDocument, settings: VectorGen
       ...roads.map(pathSurface),
       ...Object.values(doc.regions).filter(r => r.kind === "reservation")
     ];
-  const angles = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).sort(
-    (a, b) => Math.cos(a) * front[0] + Math.sin(a) * front[1] - (Math.cos(b) * front[0] + Math.sin(b) * front[1])
-  );
-  for (const position of positions)
+  const fits = (site: VectorPolygon) =>
+    !site.outer.some(p => !containsRegion(doc.site!.domain, p)) &&
+    !(outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))) &&
+    !regionsOverlap([site], blocked, 1e-5) &&
+    !regionsOverlap([site], avoid, 1e-5);
+  const bestReliefSite = () => {
+    const height = vectorTerrain(doc).heightAt,
+      motte = castleStyleOf(castle.style, doc).style === "motte-bailey";
     for (const sz of sizes) {
-      const side = Math.sqrt(TARGET_AREA[sz]),
-        reaches =
-          position === "edge"
-            ? Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04)
-            : Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04);
-      for (const reach of reaches)
-        for (const angle of angles) {
-          if (reach < side * 0.5) continue;
-          const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
-            site = square(center, side, angle);
-          if (
-            site.outer.some(p => !containsRegion(doc.site!.domain, p)) ||
-            (outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))) ||
-            regionsOverlap([site], blocked, 1e-5)
-          )
-            continue;
-          doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
-          return true;
-        }
+      const scored = [...new Set(positions)]
+        .flatMap(position => candidates(position, sz))
+        .map(c => ({ ...c, score: siteScore(c.site.outer, c.side, height, motte, height(hub)) }))
+        .sort((a, b) => b.score - a.score);
+      const best = scored.find(c => fits(c.site));
+      if (best) return best;
     }
+    return undefined;
+  };
+  const candidates = (position: string, sz: CastleSize) => {
+    const side = Math.sqrt(TARGET_AREA[sz]),
+      reaches =
+        position === "edge"
+          ? Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04)
+          : Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04);
+    return reaches.flatMap(reach =>
+      reach < side * 0.5
+        ? []
+        : angles.map(angle => ({
+            side,
+            site: square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle)
+          }))
+    );
+  };
+  // On natural relief the castle reads the ground (docs/plan/ce-meshless-natural-relief.md §6.4): a stone castle
+  // takes the most prominent site, a motte the low ground; both keep off ground too steep to build its court on.
+  if (doc.environment?.relief) {
+    const best = bestReliefSite();
+    if (!best) return false;
+    if (!options.dryRun) doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...best.site };
+    options.score?.(best.score);
+    return true;
+  }
+  for (const position of positions)
+    for (const sz of sizes)
+      for (const { site } of candidates(position, sz)) {
+        if (!fits(site)) continue;
+        doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+        return true;
+      }
   return false;
 }
 
+/**
+ * The siting the castle's rules share (P4e): the castle's position (edge in 85% of towns when left to the generator),
+ * its sizes by the site's radius (stepping down when one does not fit), and the bearings from the centre, those
+ * away from the approach roads (the land front) first.
+ */
+function castleSiting(doc: VectorCityDocument, settings: VectorGenerationSettings) {
+  const castle = settings.castle!,
+    hub = doc.site!.center,
+    radius = Math.max(...doc.site!.domain.flatMap(d => d.outer.map(p => distance(p, hub)))),
+    rng = makeRng(`${settings.seed}:castle:placement`),
+    // A castle asked for on the town wall stands on its edge (the mesh editor: never central and integrated).
+    drawn = rng() < 0.85 ? "edge" : "central",
+    preferred = castle.position !== "auto" ? castle.position : castle.relationship === "integrated" ? "edge" : drawn,
+    positions = castle.position === "auto" ? [preferred, preferred === "edge" ? "central" : "edge"] : [preferred],
+    size: CastleSize =
+      castle.size !== "auto"
+        ? castle.size
+        : castle.garrison !== undefined
+          ? garrisonCastleSize(castle.garrison)
+          : radius <= 120
+            ? "small"
+            : "standard",
+    sizes: CastleSize[] = castle.size !== "auto" ? [size] : CASTLE_SIZES.slice(CASTLE_SIZES.indexOf(size));
+  // The land front: the mean bearing of the approach roads' outer ends.
+  const front = Object.values(doc.paths)
+    .filter(p => p.role === "road")
+    .reduce<Point>(
+      (sum, road) => {
+        const points = samplePath(road).map(s => s.point),
+          far = distance(points[0], hub) > distance(points.at(-1)!, hub) ? points[0] : points.at(-1)!,
+          d = distance(far, hub) || 1;
+        return [sum[0] + (far[0] - hub[0]) / d, sum[1] + (far[1] - hub[1]) / d];
+      },
+      [0, 0]
+    );
+  const angles = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).sort(
+    (a, b) => Math.cos(a) * front[0] + Math.sin(a) * front[1] - (Math.cos(b) * front[0] + Math.sin(b) * front[1])
+  );
+  return { hub, radius, preferred, positions, sizes, angles };
+}
+
+/** A castle's curtain stands this far inside its precinct (`buildVectorFeature`, a castle without a moat). */
+const CASTLE_CURTAIN_INSET_METERS = 8;
+/** A bastioned citadel's curtain stands this share of its precinct's side in, so its bastions, whose faces are 2/7 of
+ * the curtain (`castleLayoutBuilder`), stand within the precinct (castle overhaul C4). */
+const BASTIONED_CURTAIN_INSET_SHARE = 0.15;
+
+/** How far the castle's curtain stands inside its precinct `site`: further for a bastioned citadel (§5.2). */
+export function castleCurtainInset(
+  doc: VectorCityDocument,
+  settings: Pick<VectorGenerationSettings, "castle" | "settlement">,
+  integrated: boolean,
+  site: Point[]
+): number {
+  const works =
+    vectorCastleProfile(doc, settings, integrated).profile.style === "bastion-citadel"
+      ? Math.max(
+          CASTLE_CURTAIN_INSET_METERS,
+          Math.sqrt(Math.abs(regionArea({ outer: site, holes: [] }))) * BASTIONED_CURTAIN_INSET_SHARE
+        )
+      : CASTLE_CURTAIN_INSET_METERS;
+  // A moat runs between the curtain and the precinct's edge (`buildVectorFeature`: its width and 6 m).
+  return settings.castle?.moat ? Math.max(works, CASTLE_MOAT_METERS + 6) : works;
+}
+/** At most this share of the walled town is castle (castle overhaul §4.5, C0). */
+const CASTLE_TOWN_SHARE = 0.25;
+/** The shares of an integrated castle's side that may stand out beyond the town's wall line, the least first: a
+ * castle stands further out where the town is too small to give it room beside its streets. */
+const CASTLE_PROTRUSIONS = [0.3, 0.45, 0.6];
+/** Within this the castle's curtain and the town wall are one line. */
+const SHARED_WALL_METERS = 0.05;
+
+/**
+ * A castle on the town wall (castle overhaul §4.2): its precinct astride the wall line, the town wall carried round
+ * the castle's curtain on the field side so that the curtain there is the town wall. Chosen once the wall's outline
+ * is known and before its gates are made. Returns the precinct and the wall's new outline, or nothing when the
+ * castle is to stand inside the town (a central castle, or no fitting site on the wall line).
+ */
+export function integratedVectorCastleSite(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  ring: Point[],
+  avoid: VectorPolygon[] = []
+): { site: VectorPolygon; wall: Point[] } | undefined {
+  // Not yet on relief (P8g's siting reads the ground): such a castle stands inside the town as before.
+  if (!settings.castle || !doc.site || doc.environment?.relief) return undefined;
+  const { hub, preferred, sizes, angles } = castleSiting(doc, settings);
+  if (preferred !== "edge") return undefined;
+  const town = { outer: ring, holes: [] },
+    townArea = Math.abs(regionArea(town)),
+    roads = Object.values(doc.paths).filter(p => p.role === "road"),
+    // Each approach runs on from its inner end to the centre: the castle keeps off that way in too.
+    probes = roads.flatMap(road => {
+      const end = samplePath(road)
+        .map(s => s.point)
+        .sort((a, b) => distance(a, hub) - distance(b, hub))[0];
+      return distance(end, hub) > 1
+        ? [pathSurface({ ...road, id: `${road.id}:probe`, source: curveSource([end, hub], "polyline", false) })]
+        : [];
+    }),
+    blocked = [
+      ...allVectorWater(doc),
+      ...featureReservations(doc),
+      ...vectorOccupiedSites(doc, "reserved"),
+      ...roads.map(pathSurface),
+      ...probes,
+      ...Object.values(doc.regions).filter(r => r.kind === "reservation")
+    ];
+  // How far the wall line runs from the centre on a bearing (the outline is star-shaped about the centre).
+  const reachAlong = (angle: number) => {
+    const d: Point = [Math.cos(angle), Math.sin(angle)];
+    let best = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i],
+        b = ring[(i + 1) % ring.length],
+        e: Point = [b[0] - a[0], b[1] - a[1]],
+        den = d[0] * e[1] - d[1] * e[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w: Point = [a[0] - hub[0], a[1] - hub[1]],
+        t = (w[0] * e[1] - w[1] * e[0]) / den,
+        u = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
+    }
+    return best;
+  };
+  for (const sz of sizes) {
+    if (TARGET_AREA[sz] > townArea * CASTLE_TOWN_SHARE) continue;
+    const side = Math.sqrt(TARGET_AREA[sz]);
+    for (const protrusion of CASTLE_PROTRUSIONS)
+      for (const angle of angles) {
+        const reach = reachAlong(angle) + side * (protrusion - 0.5);
+        if (reach < side * 0.6) continue;
+        const site = square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle);
+        if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
+        let curtain: Point[];
+        try {
+          curtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer));
+        } catch {
+          continue;
+        }
+        // The curtain stands partly out of the town, and the town keeps its land beside the castle.
+        const out = curtain.filter(p => !pointInPolygon(p, ring)).length;
+        if (out === 0 || out === curtain.length) continue;
+        const union = regionBoolean([town], [{ outer: curtain, holes: [] }], "union");
+        if (union.length !== 1 || union[0].holes.length || !simpleContour(union[0].outer, true)) continue;
+        return { site, wall: union[0].outer };
+      }
+  }
+  return undefined;
+}
+
+/**
+ * The town side of an integrated castle's curtain (castle overhaul §4.2): the open line of the curtain inside the
+ * town, from where the town wall leaves the curtain to where it meets it again. Undefined when the castle stands
+ * clear of the town wall.
+ */
+export function townSideCurtain(curtain: Point[], wall: Point[]): Point[] | undefined {
+  const onWall = (p: Point) =>
+    wall.some((a, i) => pointSegmentDistance(p, a, wall[(i + 1) % wall.length]) < SHARED_WALL_METERS);
+  const shared = curtain.map(onWall);
+  if (!shared.some(Boolean) || shared.every(Boolean)) return undefined;
+  const n = curtain.length,
+    // The first curtain corner on the town side after a shared one.
+    start = shared.findIndex((s, i) => !s && shared[(i + n - 1) % n]),
+    run: Point[] = [];
+  for (let k = 0; k < n && !shared[(start + k) % n]; k++) run.push(curtain[(start + k) % n]);
+  // Where the wall leaves the curtain: its vertex on the curtain's side between a shared corner and the run.
+  const junction = (a: Point, b: Point) =>
+    wall
+      .filter(p => pointSegmentDistance(p, a, b) < SHARED_WALL_METERS && distance(p, b) > SHARED_WALL_METERS)
+      .sort((p, q) => distance(p, b) - distance(q, b))[0];
+  const before = junction(curtain[(start + n - 1) % n], run[0]),
+    after = junction(curtain[(start + run.length) % n], run.at(-1)!);
+  if (!before || !after || shared.filter(s => !s).length !== run.length) return undefined;
+  return [before, ...run, after];
+}
+
+/** A town-side moat ends this far short of the town wall's line, past its half thickness. */
+const MOAT_END_CLEARANCE_METERS = 4;
+
+/**
+ * The moat of a castle on the town wall (castle overhaul, 2026-11-27): the stretch of the moat ring (between the curtain
+ * and the precinct's edge, `buildVectorFeature`) beside the town-side curtain, from where the town wall meets the curtain
+ * to where it leaves it, each end drawn back from the town wall. The field side has the town's own ditch, if any.
+ */
+function townSideMoat(site: Point[], curtain: Point[], townSide: Point[], wall: Point[]): Point[] | undefined {
+  let ring: Point[];
+  try {
+    ring = offsetRing(site, -(2 + CASTLE_MOAT_METERS / 2));
+  } catch {
+    return undefined;
+  }
+  if (ring.length !== curtain.length) return undefined;
+  const n = curtain.length,
+    index = (p: Point) => curtain.findIndex(q => distance(p, q) < 1e-6),
+    // The moat point beside a point on the curtain's side from corner i to corner i + 1.
+    beside = (p: Point): Point | undefined => {
+      for (let i = 0; i < n; i++) {
+        const a = curtain[i],
+          b = curtain[(i + 1) % n],
+          length = distance(a, b);
+        if (pointSegmentDistance(p, a, b) > 0.05 || length < 1e-6) continue;
+        const t = distance(a, p) / length,
+          c = ring[i],
+          d = ring[(i + 1) % n];
+        return [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t];
+      }
+      return undefined;
+    };
+  const corners = townSide.slice(1, -1).map(index);
+  if (corners.some(i => i < 0)) return undefined;
+  const first = beside(townSide[0]),
+    last = beside(townSide.at(-1)!);
+  if (!first || !last) return undefined;
+  // Each end is drawn back along the moat until its water keeps its clearance from the town wall's line.
+  const clear = (p: Point) =>
+      Math.min(...wall.map((a, i) => pointSegmentDistance(p, a, wall[(i + 1) % wall.length]))) >=
+      MOAT_END_CLEARANCE_METERS + CASTLE_MOAT_METERS / 2,
+    line = densifyLine([first, ...corners.map(i => ring[i]), last], 1),
+    from = line.findIndex(clear),
+    to = line.length - 1 - [...line].reverse().findIndex(clear);
+  if (from < 0 || to - from < 2) return undefined;
+  return line
+    .slice(from, to + 1)
+    .filter((p, i, a) => i === 0 || i === a.length - 1 || corners.some(k => distance(ring[k], p) < 1e-6));
+}
+
+function densifyLine(line: Point[], step: number): Point[] {
+  const out: Point[] = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i],
+      n = Math.max(1, Math.ceil(distance(a, b) / step));
+    for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}
+
+/** A height apart from the town takes the castle when it stands this much over the ground about it (§4.3, C7). */
+const DETACHED_MIN_PROMINENCE_METERS = 10;
+/** ...and this much over the town's centre. */
+const DETACHED_MIN_RISE_METERS = 5;
+/** Without a hill of its own, a height this much over the town's centre (a valley side, the upper slope) commands it. */
+const DETACHED_COMMANDING_RISE_METERS = 30;
+/** The farthest a castle apart from its town stands, in town radii from its centre. */
+const DETACHED_MAX_REACH = 2.5;
+const DETACHED_RING_STEP_METERS = 20;
+/** How much better (in the score's metres) a height apart must rate than the best site in the town. */
+const DETACHED_ADVANTAGE = 5;
+
+/**
+ * A castle apart from its town on a height (castle overhaul §4.3, C7): on natural relief, a stone castle takes a hill
+ * top or a spur's end outside the town when one stands well over the ground about it and over the town, as castles
+ * held the heights over the towns at their feet. Candidates ring the town out to 2.5 of its radius, clear of water,
+ * roads, walls and reserved ground, wholly outside the town; the most prominent wins. A motte keeps to the low ground
+ * and a fort is its castle, so neither stands apart.
+ */
+export function detachedVectorCastleSite(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  avoid: VectorPolygon[] = []
+): VectorPolygon | undefined {
+  const castle = settings.castle;
+  if (
+    !castle ||
+    !doc.site ||
+    !doc.environment?.relief ||
+    settings.settlement === "fort" ||
+    castle.position === "central"
+  )
+    return undefined;
+  if (castleStyleOf(castle.style, doc).style === "motte-bailey") return undefined;
+  const { hub, sizes, angles } = castleSiting(doc, settings),
+    height = vectorTerrain(doc).heightAt,
+    wall = doc.paths["auto-wall"],
+    town = wall
+      ? [{ outer: samplePath(wall).map(s => s.point), holes: [] }]
+      : doc.site.domain.map(d => ({ outer: d.outer, holes: d.holes })),
+    townRadius = Math.max(...town.flatMap(t => t.outer.map(p => distance(p, hub)))),
+    half = doc.frame.extentMeters / 2,
+    blocked = [
+      ...allVectorWater(doc),
+      ...featureReservations(doc),
+      ...vectorOccupiedSites(doc, "reserved"),
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "road" || p.role === "wall")
+        .map(pathSurface),
+      ...Object.values(doc.regions).filter(r => r.kind === "reservation")
+    ];
+  // The best site in the town, as `reserveVectorCastle` rates it: the castle stands apart only on clearly better ground.
+  let inTown = -Infinity;
+  reserveVectorCastle(doc, settings, avoid, { dryRun: true, score: v => (inTown = v) });
+  let best: { site: VectorPolygon; score: number } | undefined;
+  for (const sz of sizes) {
+    const side = Math.sqrt(TARGET_AREA[sz]);
+    for (
+      let reach = townRadius + side * 0.8;
+      reach <= townRadius * DETACHED_MAX_REACH;
+      reach += DETACHED_RING_STEP_METERS
+    )
+      for (const angle of angles) {
+        const site = square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle);
+        if (site.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10)) continue;
+        if (site.outer.some(p => containsRegion(town, p)) || containsRegion([site], hub)) continue;
+        const inside = site.outer.map(height),
+          centre: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
+          around = Array.from({ length: 16 }, (_, k) => {
+            const a = (k * Math.PI) / 8,
+              r = side * 0.7 + 40;
+            return height([centre[0] + Math.cos(a) * r, centre[1] + Math.sin(a) * r]);
+          }),
+          mean = (v: number[]) => v.reduce((n, x) => n + x, 0) / v.length,
+          top = mean([...inside, height(centre)]),
+          prominence = top - mean(around),
+          fall = (Math.max(...inside) - Math.min(...inside)) / (side * 1.41);
+        const rise = top - height(hub);
+        // A hill or a spur's end of its own, or a valley side or the upper slope high over the town.
+        if (
+          rise < DETACHED_MIN_RISE_METERS ||
+          (prominence < DETACHED_MIN_PROMINENCE_METERS && (rise < DETACHED_COMMANDING_RISE_METERS || prominence < 2))
+        )
+          continue;
+        if (fall > CASTLE_SITE_FALL * 2) continue;
+        // As `siteScore` ranks a stone castle's sites, and nearer the town before farther.
+        const score =
+          prominence + rise * 0.5 - Math.max(0, fall - CASTLE_SITE_FALL) * 100 - (reach - townRadius) * 0.02;
+        if (best && score <= best.score) continue;
+        if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
+        best = { site, score };
+      }
+    if (best) return best.score >= inTown + DETACHED_ADVANTAGE ? best.site : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * A cart road up to a castle apart from its town (§4.3, C7): from its gate to the road it is reached from, by the
+ * natural relief's grade-costed search (`gradedRoute`), winding up the hill in hairpins where it must. The straight
+ * line where no such way exists.
+ */
+function ascentRoute(
+  doc: VectorCityDocument,
+  start: Point,
+  target: Point,
+  /** The castle's precinct: the road leaves its gate square to the side it opens on. */
+  precinct: Point[],
+  outMeters: number
+): Point[] {
+  const height = vectorTerrain(doc).heightAt,
+    water = allVectorWater(doc),
+    walls = Object.values(doc.paths)
+      .filter(p => p.role === "wall")
+      .map(pathSurface),
+    lines = Object.values(doc.paths)
+      .filter(p => p.role === "river" || p.role === "wall")
+      .map(p => samplePath(p).map(s => s.point)),
+    crosses = (a: Point, b: Point) =>
+      lines.some(line => line.slice(1).some((q, k) => segmentsIntersect(a, b, line[k], q)));
+  // The road leaves the gate square to the curtain, out across the castle's precinct, before it winds (a gate's road
+  // runs straight through its passage).
+  const centre: Point = [
+      precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
+      precinct.reduce((n, p) => n + p[1], 0) / precinct.length
+    ],
+    side = precinct
+      .map((a, i) => ({ a, b: precinct[(i + 1) % precinct.length] }))
+      .sort((p, q) => pointSegmentDistance(start, p.a, p.b) - pointSegmentDistance(start, q.a, q.b))[0],
+    length = distance(side.a, side.b) || 1;
+  let normal: Point = [-(side.b[1] - side.a[1]) / length, (side.b[0] - side.a[0]) / length];
+  if (normal[0] * (start[0] - centre[0]) + normal[1] * (start[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
+  const out: Point = [start[0] + normal[0] * outMeters, start[1] + normal[1] * outMeters];
+  for (const cell of [8, 12]) {
+    const route = gradedRoute(
+      out,
+      target,
+      height,
+      p => containsRegion(water, p) || containsRegion(walls, p),
+      crosses,
+      doc.frame.extentMeters / 2,
+      CART_GRADE,
+      cell
+    );
+    if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
+  }
+  return [start, out, target];
+}
+
+/** Open ground before a castle's precinct where no house stands (2026-11-27): a medieval castle's ditch-side ground,
+ * some 20 m from its curtain with the precinct's own 8 m; a bastioned citadel's esplanade, wider with its size. */
+const CASTLE_GLACIS_METERS = 12;
+const ESPLANADE = { share: 0.5, min: 30, max: 100 };
+
+/** How wide the open ground before a castle's precinct is: a bastioned citadel's esplanade grows with its size. */
+export function castleGlacisWidth(side: number, bastioned: boolean): number {
+  return bastioned ? Math.min(ESPLANADE.max, Math.max(ESPLANADE.min, side * ESPLANADE.share)) : CASTLE_GLACIS_METERS;
+}
+
+/**
+ * The open ground about the castle's precinct (castle overhaul, 2026-11-27), for the urban stage to keep its blocks,
+ * lots and houses off: the streets laid before it still cross it.
+ */
+export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    settings = doc.generation?.settings;
+  if (!feature || !settings?.castle) return [];
+  const site = feature.boundary.outer,
+    side = Math.sqrt(Math.abs(regionArea({ outer: site, holes: [] }))),
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    apart = (!!curtain && !pathIsClosed(curtain)) || settings.castle.placement === "detached",
+    width = castleGlacisWidth(side, vectorCastleProfile(doc, settings, apart).profile.style === "bastion-citadel");
+  try {
+    return regionBoolean([{ outer: offsetRing(site, width), holes: [] }], [{ outer: site, holes: [] }], "difference");
+  } catch {
+    return [];
+  }
+}
+
+/** The middle of the precinct's side that faces `towards`: a gate there opens square to its side. */
+function facingSide(precinct: Point[], towards: Point): Point {
+  const centre: Point = [
+    precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
+    precinct.reduce((n, p) => n + p[1], 0) / precinct.length
+  ];
+  return precinct
+    .map((a, i): Point => {
+      const b = precinct[(i + 1) % precinct.length];
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    })
+    .sort(
+      (p, q) =>
+        (q[0] - centre[0]) * (towards[0] - centre[0]) +
+        (q[1] - centre[1]) * (towards[1] - centre[1]) -
+        ((p[0] - centre[0]) * (towards[0] - centre[0]) + (p[1] - centre[1]) * (towards[1] - centre[1]))
+    )[0];
+}
+
+/** Above this fall across its court, a castle site is penalised: its bailey or ward would stand on a slope. */
+const CASTLE_SITE_FALL = 0.15;
+/**
+ * A castle site on relief (§6.4): its prominence over the ground about it (positive for a hill top or a spur's end),
+ * for a stone castle, or its lowness for a motte; less for a court on steep ground.
+ */
+function siteScore(
+  ring: Point[],
+  side: number,
+  height: (p: Point) => number,
+  motte: boolean,
+  /** The town centre's ground: on an even slope, where no site stands out, a stone castle takes the upper end. */
+  town: number
+): number {
+  const center: Point = [
+      ring.reduce((n, p) => n + p[0], 0) / ring.length,
+      ring.reduce((n, p) => n + p[1], 0) / ring.length
+    ],
+    inside: number[] = [];
+  for (let i = -2; i <= 2; i++)
+    for (let j = -2; j <= 2; j++) {
+      const u = (i / 2) * 0.45,
+        v = (j / 2) * 0.45,
+        a: Point = [ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]],
+        b: Point = [ring[3][0] - ring[0][0], ring[3][1] - ring[0][1]];
+      inside.push(height([center[0] + a[0] * u + b[0] * v, center[1] + a[1] * u + b[1] * v]));
+    }
+  const around = Array.from({ length: 16 }, (_, k) => {
+      const angle = (k * Math.PI) / 8,
+        reach = side * 0.7 + 40;
+      return height([center[0] + Math.cos(angle) * reach, center[1] + Math.sin(angle) * reach]);
+    }),
+    mean = (values: number[]) => values.reduce((n, v) => n + v, 0) / values.length,
+    prominence = mean(inside) - mean(around),
+    fall = (Math.max(...inside) - Math.min(...inside)) / (side * 0.9),
+    steep = Math.max(0, fall - CASTLE_SITE_FALL) * 100;
+  return (motte ? -prominence : prominence + (mean(inside) - town) * 0.5) - steep;
+}
+
+/** A tower's height over its foot: a bastion is a low earthen gun platform with its parapet (4 to 6 m, §5.2), a gun
+ * tower is cut down to the curtain (§5.3). Others stand 14 m. */
+const TOWER_HEIGHT: Partial<Record<string, number>> = { wood_watchtower: 10, star_bastion: 6, gun_tower: 9 };
+/** The style builders' curtain thickness (`castleLayoutBuilder`'s base wall). */
+const CASTLE_WALL_METERS = 4.2;
 const BUILDING_HEIGHT: Record<string, number> = {
   main_keep: 24,
   small_keep: 16,
@@ -124,7 +644,12 @@ const BUILDING_HEIGHT: Record<string, number> = {
  * by the castle feature, and the works inside by the mesh editor's style builder on that curtain ring
  * (`buildFortressPlanOnRing`, style by period and culture as `resolveCastleStyle`). Its paths stay generated.
  */
-export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGenerationSettings): VectorCityDocument {
+export function raiseVectorCastle(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  /** Receives `castle-bastion-inner` when a bastioned citadel gives way inside the town (§5.1). */
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[] = []
+): VectorCityDocument {
   const site = doc.regions[CASTLE_SITE_ID];
   if (!site || !settings.castle) return doc;
   delete doc.regions[CASTLE_SITE_ID];
@@ -138,9 +663,61 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
       .map(p => ({ p, d: Math.min(...samplePath(p).map(s => distance(s.point, center))) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, 6);
+  // A castle on the town wall (§4.2): the wall runs round its curtain on the field side, so its own curtain is the
+  // town side alone, and its moat runs along that side, stopping short of the town wall at both ends.
+  const fullCurtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer)),
+    townWall = doc.paths["auto-wall"],
+    townSide =
+      townWall &&
+      townSideCurtain(
+        fullCurtain,
+        samplePath(townWall).map(s => s.point)
+      ),
+    moat =
+      townSide && settings.castle.moat
+        ? townSideMoat(
+            site.outer,
+            fullCurtain,
+            townSide,
+            samplePath(townWall).map(q => q.point)
+          )
+        : undefined,
+    integrated = townSide ? { curtain: townSide, sharedWallId: townWall.id, ...(moat ? { moat } : {}) } : undefined;
+  // A castle apart on a height (C7) is reached by a winding road and stands as a fort of its own.
+  const detached = settings.castle.placement === "detached";
   const origins = new Map(Object.values(doc.paths).map(p => [p.id, p.origin]));
   let built: VectorCityDocument | undefined;
-  for (const { p } of roads)
+  // A winding ascent is searched for anew on each road tried: a castle apart tries the two roads nearest it outside
+  // the town, each joined at its nearest point there.
+  const townRing = townWall && samplePath(townWall).map(s => s.point),
+    outsideNear = (road: VectorPath): Point | undefined =>
+      samplePath(road)
+        .map(s => s.point)
+        .filter(q => !townRing || !pointInPolygon(q, townRing))
+        .sort((a, b) => distance(a, center) - distance(b, center))[0],
+    tries = detached
+      ? roads
+          .map(({ p }) => ({ p, near: outsideNear(p) }))
+          .filter(t => t.near)
+          .sort((a, b) => distance(a.near!, center) - distance(b.near!, center))
+          .slice(0, 2)
+      : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
+  // The approach keeps off the civic centre's precincts (P9d: on an FMG city they stand by the roads' meeting, where
+  // a castle's approach may join); one crossing them is kept only when no road gives another.
+  const civic = Object.values(doc.environment?.features ?? {})
+      .filter(f => f.id.startsWith("feature:civic-"))
+      .map(f => f.boundary),
+    crossesCivic = (candidate: VectorCityDocument) => {
+      const approach = candidate.paths[`${CASTLE_FEATURE_ID}:approach`];
+      return !!approach && civic.length > 0 && regionsOverlap([pathSurface(approach)], civic, 0.5);
+    };
+  let fallback: VectorCityDocument | undefined;
+  // The gate in the middle of the side facing the road first; where no road takes it, nearest the road as before.
+  for (const { p, near, midGate } of [
+    ...tries.map(t => ({ ...t, midGate: true })),
+    ...(detached ? [] : tries.map(t => ({ ...t, midGate: false })))
+  ]) {
+    if (built) break;
     try {
       built = buildVectorFeature(
         doc,
@@ -152,73 +729,686 @@ export function raiseVectorCastle(doc: VectorCityDocument, settings: VectorGener
           heightMeters: BUILDING_HEIGHT.main_keep,
           activity: "closed",
           culture: settings.wallMaterial === "wood" ? "timber" : "stone",
-          moatWidthMeters: settings.castle.moat ? CASTLE_MOAT_METERS : 0
+          moatWidthMeters:
+            settings.castle.moat && (!integrated || integrated.moat) && !detached ? CASTLE_MOAT_METERS : 0,
+          ...(near ? { accessNear: near } : {}),
+          // The gate opens in the middle of the side facing its road, clear of the corner towers (castle overhaul C4).
+          ...(midGate
+            ? { gateNear: facingSide(site.outer, near ?? evaluateAnchor(p, nearestRoadAnchor(p, center))) }
+            : {}),
+          ...(detached
+            ? {
+                approachVia: (start: Point, target: Point) =>
+                  ascentRoute(doc, start, target, site.outer, castleCurtainInset(doc, settings, true, site.outer) + 6)
+              }
+            : {}),
+          curtainInsetMeters: castleCurtainInset(doc, settings, !!integrated || detached, site.outer),
+          ...(integrated ? { integrated } : {})
         },
         CASTLE_FEATURE_ID
       );
-      break;
+      if (built && crossesCivic(built)) {
+        fallback ??= built;
+        built = undefined;
+      }
     } catch {
       // the next road
     }
+  }
+  built ??= fallback;
   if (!built) return doc;
   // The feature marks what it touched as hand-made; here it is generation output.
   for (const path of Object.values(built.paths))
     if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
     else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
+  layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+  return built;
+}
+
+/**
+ * The style's works inside the castle's curtain (P4e, castle overhaul C4): the mesh editor's style builder on the
+ * curtain ring, fitted to its court, as the castle's pieces, with the motte and ditches its style digs. `fullCurtain`
+ * is the whole ring of a castle on the town wall, whose own curtain is its town side alone. The pieces and the castle's
+ * earthworks are laid anew, so a restyle (P9h-1) calls this on the castle as it stands.
+ */
+function layVectorCastleWorks(
+  built: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  fullCurtain: Point[] | undefined,
+  detached: boolean,
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[],
+  /** The castle feature's plain keep and corner towers, where its pieces are already the style's (a restyle). */
+  plain?: VectorFeature["pieces"]
+) {
+  if (!settings.castle) return;
   const feature = built.environment!.features[CASTLE_FEATURE_ID],
     curtain = built.paths[`${CASTLE_FEATURE_ID}:curtain`],
     gate = Object.values(built.connections.gates).find(g => g.wallPathId === curtain?.id);
-  if (curtain && gate) {
-    const ring = samplePath(curtain).map(s => s.point),
-      plan = buildFortressPlanOnRing(
-        distance(ring[0], ring.at(-1)!) < 1e-6 ? ring.slice(0, -1) : ring,
-        evaluateAnchor(curtain, gate.anchor),
-        castle(settings.castle.style, built)
-      ),
-      inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
-    const pieces: VectorFeature["pieces"] = [];
-    const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
-      const ring = polygon.filter((p, i) => distance(p, polygon[(i + polygon.length - 1) % polygon.length]) > 1e-3);
-      // Only simple footprints within the precinct are kept, as the document requires of every piece.
-      if (ring.length >= 3 && ring.length <= 512 && simpleContour(ring, true) && inside(ring))
-        pieces.push({
-          id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}`,
-          role,
-          polygon: { outer: ring, holes: [] },
-          heightMeters: height,
-          color
-        });
-    };
-    for (const c of plan.courtyards) piece("ground", c.polygon, 0.05, "#cfc3a8");
-    let keepKept = false;
-    for (const b of plan.buildings) {
-      const before = pieces.length;
-      piece("structure", b.polygon, BUILDING_HEIGHT[b.kind] ?? 9, "#8e887e");
-      if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
-    }
-    const beforeTowers = pieces.length;
-    for (const t of plan.towers)
-      piece(
-        "structure",
-        t.polygon ??
-          Array.from({ length: 10 }, (_, i) => {
-            const a = (i * Math.PI * 2) / 10,
-              r = t.radius ?? 3;
-            return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
-          }),
-        14,
-        "#7f796f"
-      );
-    const towersKept = pieces.length - beforeTowers;
-    for (const g of plan.defensiveGates) if (g.polygon) piece("structure", g.polygon, 11, "#7f796f");
-    // The feature's corner towers stand where the style draws none; its plain keep gives way to the style's.
-    const [plainKeep, ...corners] = feature.pieces.filter(p => p.role === "structure");
-    if (!towersKept)
-      for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
-    if (!keepKept && plainKeep) pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
-    if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
+  const styled = vectorCastleProfile(built, settings, !!fullCurtain || detached);
+  if (curtain && gate && styled.replaced)
+    diagnostics.push({ code: "castle-bastion-inner", entityId: CASTLE_FEATURE_ID, severity: "warning" });
+  if (!curtain || !gate) return;
+  // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
+  const sampled = fullCurtain ?? samplePath(curtain).map(s => s.point),
+    ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
+    gatePoint = evaluateAnchor(curtain, gate.anchor);
+  // The castle's earthworks are laid anew: its platform first, which the motte and the ditches then stand on and cut.
+  const relief = built.environment?.relief;
+  if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
+  raiseCastlePlatform(built, settings);
+  const { plan } = vectorCastlePlan(
+      built,
+      settings,
+      ring,
+      gatePoint,
+      !!fullCurtain || detached,
+      settings.castle.moat ? undefined : motteSeat(built, ring, gatePoint, !!fullCurtain)
+    ),
+    inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
+  const pieces: VectorFeature["pieces"] = [];
+  const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
+    const ring = polygon.filter((p, i) => distance(p, polygon[(i + polygon.length - 1) % polygon.length]) > 1e-3);
+    // Only simple footprints within the precinct are kept, as the document requires of every piece.
+    if (ring.length >= 3 && ring.length <= 512 && simpleContour(ring, true) && inside(ring))
+      pieces.push({
+        id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}`,
+        role,
+        polygon: { outer: ring, holes: [] },
+        heightMeters: height,
+        color
+      });
+  };
+  for (const c of plan.courtyards) piece("ground", c.polygon, 0.05, "#cfc3a8");
+  let keepKept = false;
+  for (const b of plan.buildings) {
+    const before = pieces.length;
+    // A motte's keep is a timber tower on the mound, not a stone great tower.
+    const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
+    piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
+    if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
   }
-  return built;
+  const beforeTowers = pieces.length;
+  for (const t of plan.towers)
+    piece(
+      "structure",
+      t.polygon ??
+        Array.from({ length: 10 }, (_, i) => {
+          const a = (i * Math.PI * 2) / 10,
+            r = t.radius ?? 3;
+          return [t.point[0] + Math.cos(a) * r, t.point[1] + Math.sin(a) * r] as Point;
+        }),
+      TOWER_HEIGHT[t.kind] ?? 14,
+      t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
+    );
+  const towersKept = pieces.length - beforeTowers;
+  // The gate's outwork as the 3D draws it (the kit's forecourt along the castle's road), not the style's template.
+  const approachPath = built.paths[`${CASTLE_FEATURE_ID}:approach`],
+    towards = approachPath ? samplePath(approachPath).find(q => distance(q.point, gatePoint) >= 12)?.point : undefined,
+    { outworks } = castleAssemblyInput(plan, ring, gatePoint, {
+      id: CASTLE_FEATURE_ID,
+      toGround: p => p,
+      precinct: feature.boundary.outer,
+      ...(towards ? { approachTowards: towards } : {})
+    });
+  for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
+  // The timber bridge from the bailey up to the motte's summit (natural relief §2.2, P9h-2).
+  const bridge = motteBridge(plan);
+  if (bridge) piece("structure", strip(bridge.from, bridge.to, MOTTE_BRIDGE_METERS), 1, "#7a5f43");
+  // The feature's corner towers stand where the style draws none; its plain keep gives way to the style's.
+  const [plainKeep, ...corners] = (plain ?? feature.pieces).filter(p => p.role === "structure");
+  if (!towersKept)
+    for (const c of corners) pieces.push({ ...c, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
+  // A style with buildings but no keep (a concentric castle's hall and chapel) keeps its court open (C4).
+  if (!keepKept && plainKeep && !plan.buildings.length)
+    pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
+  if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
+  raiseMotte(built, plan.ramparts);
+  raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat);
+}
+
+/**
+ * The castle's plan on its curtain ring (C4): the style builder's works fitted to its court. A classic castle lays the
+ * mesh editor's classic buildings instead (P9h-2): a keep and bailey or a range round a court, by the castle's form.
+ * `motteAt` seats a motte-and-bailey's motte (`motteSeat`, or where the generation seated it).
+ */
+function vectorCastlePlan(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  ring: Point[],
+  gatePoint: Point,
+  apart: boolean,
+  motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined
+) {
+  const styled = vectorCastleProfile(doc, settings, apart),
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+      artillery: styled.replaced,
+      ...(motteAt ? { motteAt } : {})
+    });
+  if (styled.profile.style === "classic") {
+    const form =
+        settings.castle?.form ?? (makeRng(`${settings.seed}:castle:shape`)() < 0.6 ? "keep-bailey" : "courtyard"),
+      layout = layoutCastleOnRing(ring, gatePoint, { id: CASTLE_FEATURE_ID, form, parts: [] }, 8);
+    if (layout) {
+      plan.style = "classic";
+      plan.buildings = layout.parts.map(part => ({
+        id: `classic-${part.role}`,
+        kind: CLASSIC_PART_KIND[part.role],
+        polygon: part.footprint,
+        roofStyle: part.role === "keep" ? "pyramid" : "gable"
+      }));
+      plan.courtyards = [{ polygon: layout.court, texture: "earth" }];
+    }
+  }
+  return { plan, styled };
+}
+
+/** The style builders' building kinds for the classic castle's parts (the mesh editor's keep is 16 m, its wings 7 m). */
+const CLASSIC_PART_KIND = {
+  keep: "small_keep",
+  range: "palace_wing",
+  hall: "great_hall",
+  service: "service",
+  chapel: "chapel"
+} as const;
+
+/** The motte's own ditch: its lip this far beyond the mound's foot (`raiseMotte`). */
+const MOTTE_DITCH_LIP_METERS = 6;
+
+/**
+ * Where a motte-and-bailey's motte is seated (natural relief §2.2, P9h-2): at the bailey's edge, the side away from
+ * the gate, its centre on the curtain or as near it as the ground beyond allows, so its own ditch and the bailey's
+ * join in a figure of eight. Its ditch stays within the castle's open ground and clear of the roads, rivers, works
+ * and houses beyond the precinct; its summit, where the keep stands, within the precinct. Where nothing fits it stays
+ * where the court fitting put it.
+ */
+function motteSeat(doc: VectorCityDocument, ring: Point[], gatePoint: Point, integrated: boolean) {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID];
+  if (!feature) return undefined;
+  const site = feature.boundary.outer;
+  let reach: Point[], own: Point[];
+  try {
+    reach = offsetRing(site, CASTLE_GLACIS_METERS);
+    // The precinct and the wall along its edge (a castle on the town wall) are the castle's own.
+    own = offsetRing(site, 3);
+  } catch {
+    return undefined;
+  }
+  const approach = `${CASTLE_FEATURE_ID}:approach`,
+    blocked = [
+      ...allVectorWater(doc),
+      ...featureReservations(doc),
+      ...vectorOccupiedSites(doc, "reserved"),
+      ...Object.values(doc.paths)
+        .filter(p => p.id !== approach && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`) && p.role !== "wall")
+        .map(pathSurface),
+      ...(integrated
+        ? []
+        : Object.values(doc.paths)
+            .filter(p => p.role === "wall" && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`))
+            .map(pathSurface))
+    ];
+  return ({ centre, radius }: { centre: Point; radius: number }): Point | undefined => {
+    const away = distance(centre, gatePoint) || 1,
+      u: Point = [(centre[0] - gatePoint[0]) / away, (centre[1] - gatePoint[1]) / away],
+      exit = rayExit(ring, centre, u);
+    if (exit === undefined) return undefined;
+    for (let depth = 0; depth < exit; depth += 2) {
+      const at: Point = [centre[0] + u[0] * (exit - depth), centre[1] + u[1] * (exit - depth)],
+        lip = disc(at, radius + MOTTE_DITCH_LIP_METERS, 24);
+      if (!disc(at, radius * 0.6, 12).every(p => containsRegion([feature.boundary], p))) continue;
+      if (!lip.every(p => pointInPolygon(p, reach))) continue;
+      let beyond: VectorPolygon[];
+      try {
+        beyond = regionBoolean([{ outer: lip, holes: [] }], [{ outer: own, holes: [] }], "difference");
+      } catch {
+        continue;
+      }
+      if (beyond.length && regionsOverlap(beyond, blocked, 1e-5)) continue;
+      return at;
+    }
+    return undefined;
+  };
+}
+
+/** How far from `from` along `u` the ray leaves the ring; undefined if it does not. */
+function rayExit(ring: Point[], from: Point, u: Point): number | undefined {
+  let best: number | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      e: Point = [b[0] - a[0], b[1] - a[1]],
+      denom = u[0] * e[1] - u[1] * e[0];
+    if (Math.abs(denom) < 1e-9) continue;
+    const w: Point = [a[0] - from[0], a[1] - from[1]],
+      t = (w[0] * e[1] - w[1] * e[0]) / denom,
+      s = (w[0] * u[1] - w[1] * u[0]) / denom;
+    if (t > 1e-6 && s >= 0 && s <= 1 && (best === undefined || t < best)) best = t;
+  }
+  return best;
+}
+
+function disc(centre: Point, radius: number, n: number): Point[] {
+  return Array.from({ length: n }, (_, i): Point => {
+    const a = (i * Math.PI * 2) / n;
+    return [centre[0] + Math.cos(a) * radius, centre[1] + Math.sin(a) * radius];
+  });
+}
+
+/** The longest stretch of the ring, sampled every 2 m, outside the circle; undefined where the ring keeps out of it. */
+function ringOutside(ring: Point[], centre: Point, radius: number): Point[] | undefined {
+  const dense = densifyLine([...ring, ring[0]], 2).slice(0, -1),
+    out = dense.map(p => distance(p, centre) >= radius);
+  if (out.every(Boolean) || !out.some(Boolean)) return undefined;
+  // Start just after a point inside, so each stretch outside runs unbroken.
+  const start = out.findIndex((o, i) => o && !out[(i + out.length - 1) % out.length]);
+  let best: Point[] = [],
+    run: Point[] = [];
+  for (let k = 0; k < dense.length; k++) {
+    const i = (start + k) % dense.length;
+    if (out[i]) run.push(dense[i]);
+    else {
+      if (run.length > best.length) best = run;
+      run = [];
+    }
+  }
+  if (run.length > best.length) best = run;
+  return best.length >= 2 ? best : undefined;
+}
+
+function strip(a: Point, b: Point, width: number): Point[] {
+  const d = distance(a, b) || 1,
+    n: Point = [(-(b[1] - a[1]) / d) * (width / 2), ((b[0] - a[0]) / d) * (width / 2)];
+  return [
+    [a[0] + n[0], a[1] + n[1]],
+    [b[0] + n[0], b[1] + n[1]],
+    [b[0] - n[0], b[1] - n[1]],
+    [a[0] - n[0], a[1] - n[1]]
+  ];
+}
+
+/** The mesh editor's castle platform rise on a level site (`DEFAULT_CASTLE_RISE_METERS`); on relief it is none. */
+const CASTLE_RISE_METERS = 12;
+
+/**
+ * The castle's ground (the mesh editor's castle ground, P9h-2): a level platform over the precinct's highest ground
+ * and the rise asked for, its edge a cliff (a stone face) or an earth slope of 1.5 times the rise and at least 10 m. The
+ * castle's road climbs to its gate on an earth ramp at the cart grade, or as steep as the road's length needs. The
+ * mesh editor levels the castle's highest cell the same way; on a level site it raises it 12 m.
+ */
+function raiseCastlePlatform(doc: VectorCityDocument, settings: VectorGenerationSettings) {
+  const ground = settings.castle?.ground,
+    feature = doc.environment?.features[CASTLE_FEATURE_ID];
+  if (!ground || !feature) return;
+  const onRelief = !!doc.environment?.relief?.parts.length,
+    rise = settings.castle!.groundRiseMeters ?? (onRelief ? 0 : CASTLE_RISE_METERS);
+  if (!(rise > 0) && !onRelief) return;
+  const site = feature.boundary.outer,
+    top = vectorTerrain(doc).groundRange(site).high;
+  let outline: Point[];
+  try {
+    // A cliff stands just inside the precinct, so its stone face is the precinct's edge.
+    outline = offsetRing(site, ground === "cliff" ? -0.5 : 0.5);
+  } catch {
+    outline = site;
+  }
+  const run = Math.max(10, rise * 1.5),
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    ramp = approach ? samplePath(approach).map(q => q.point) : undefined,
+    climb = top + rise - Math.min(...(ramp ?? []).map(vectorTerrain(doc).heightAt), top + rise),
+    length = ramp ? ramp.slice(1).reduce((n, p, i) => n + distance(ramp[i], p), 0) : 0;
+  doc.environment!.relief ??= { version: 1, source: "settings", seed: 0, parts: [], earthworks: [] };
+  doc.environment!.relief.earthworks.push({
+    kind: "platform",
+    id: `${CASTLE_FEATURE_ID}:platform`,
+    ownerId: CASTLE_FEATURE_ID,
+    outline,
+    levelMeters: top + rise,
+    edge: ground,
+    runMeters: run,
+    ...(ramp && ramp.length >= 2
+      ? { ramp, rampRunMeters: Math.max(run, Math.min(climb / CART_GRADE, length - CASTLE_CURTAIN_INSET_METERS)) }
+      : {})
+  });
+}
+
+/**
+ * How far the castle's curtain stands inside its precinct, as it was laid: the inset depends on the style that laid
+ * it (a bastioned citadel's is deeper), so it is read from the curtain rather than from the current style.
+ */
+function recordedCurtainInset(site: Point[], curtain: VectorPath): number {
+  const gaps = samplePath(curtain)
+    .map(q => Math.min(...site.map((a, i) => pointSegmentDistance(q.point, a, site[(i + 1) % site.length]))))
+    .sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)] ?? CASTLE_CURTAIN_INSET_METERS;
+}
+
+/**
+ * Restyle the generated castle in place (P9h-1), as the mesh editor's castle style applies at once to its procedural
+ * castles: the precinct, curtain, gate, approach and moat stay as they stand, and the works inside, the motte and the
+ * castle's ditches are laid again in `style` (`auto` by period and culture). The generation's settings keep the style,
+ * so the 3D view and a later generation follow it. A castle whose curtain was edited by hand is not the generation's
+ * own and keeps its works; then nothing is returned.
+ */
+export function restyleVectorCastle(doc: VectorCityDocument, style: string): VectorCityDocument | undefined {
+  const settings = doc.generation?.settings,
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  if (!settings?.castle || !doc.environment?.features[CASTLE_FEATURE_ID] || curtain?.origin !== "automatic")
+    return undefined;
+  const next = structuredClone(doc),
+    castle = { ...settings.castle };
+  if (style === "auto") delete castle.style;
+  else castle.style = style;
+  const restyled = { ...settings, castle };
+  next.generation!.settings = restyled;
+  const site = next.environment!.features[CASTLE_FEATURE_ID].boundary.outer,
+    integrated = !pathIsClosed(curtain);
+  // A motte raised on a level site made the relief for it; without the motte it goes again.
+  const relief = next.environment!.relief,
+    madeForMotte = !!relief && !relief.parts.length && relief.earthworks.every(w => w.ownerId === CASTLE_FEATURE_ID);
+  const feature = next.environment!.features[CASTLE_FEATURE_ID],
+    plain = plainDefensePieces(
+      feature.boundary,
+      offsetRing(site, -recordedCurtainInset(site, curtain)),
+      "castle",
+      feature.settings.heightMeters,
+      feature.settings.culture
+    )
+      .filter(p => !regionsExceed([p.polygon], [feature.boundary], 1e-5))
+      .map((p, i) => ({ id: `${CASTLE_FEATURE_ID}:plain:${i}`, role: "structure" as const, ...p }));
+  next.generation!.diagnostics = next.generation!.diagnostics.filter(d => d.code !== "castle-bastion-inner");
+  layVectorCastleWorks(
+    next,
+    restyled,
+    integrated ? offsetRing(site, -recordedCurtainInset(site, curtain)) : undefined,
+    castle.placement === "detached",
+    next.generation!.diagnostics,
+    plain
+  );
+  if (madeForMotte && !next.environment!.relief!.earthworks.length) delete next.environment!.relief;
+  return next;
+}
+
+/**
+ * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
+ * from the document as `raiseVectorCastle` laid it (the same curtain, gate, style and fitting), not saved. Absent when
+ * the castle is not the generation's own (its curtain edited by hand) or its gate is gone. `baseMeters` is the level of
+ * its court; a motte's summit stands on the raised ground, so the mound itself is not drawn.
+ */
+export function vectorCastleAssembly(
+  doc: VectorCityDocument
+): { input: CastleKitInput; baseMeters: number; terrace?: Point[] } | undefined {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    settings = doc.generation?.settings,
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  if (!feature || !settings?.castle || !curtain || curtain.origin !== "automatic") return undefined;
+  const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === curtain.id);
+  if (!gate) return undefined;
+  const integrated = !pathIsClosed(curtain),
+    site = feature.boundary.outer,
+    sampled = integrated
+      ? offsetRing(site, -recordedCurtainInset(site, curtain))
+      : samplePath(curtain).map(s => s.point),
+    ring = (distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled).filter(
+      (p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6
+    ),
+    gatePoint = evaluateAnchor(curtain, gate.anchor),
+    earthworks = doc.environment?.relief?.earthworks ?? [],
+    mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
+    platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID),
+    // The motte stands where the generation seated it: its mound's centre.
+    { plan } = vectorCastlePlan(
+      doc,
+      settings,
+      ring,
+      gatePoint,
+      integrated || settings.castle.placement === "detached",
+      mound?.kind === "mound" ? () => mound.center : undefined
+    );
+  const terrain = vectorTerrain(doc),
+    range = terrain.relief ? terrain.groundRange(site) : undefined;
+  let baseMeters = 0;
+  if (platform?.kind === "platform") baseMeters = platform.levelMeters;
+  else if (range) {
+    if (mound && doc.environment?.relief) {
+      // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
+      // on its own land rather than floating at the motte's summit.
+      const natural = naturalHeightFunction(doc.environment.relief),
+        heights = site.map(natural);
+      baseMeters = (Math.min(...heights) + Math.max(...heights)) / 2;
+    } else baseMeters = (range.low + range.high) / 2;
+  }
+  // The road leaving the gate: its outwork lies along it, some 12 m out.
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    approachTowards = approach ? samplePath(approach).find(s => distance(s.point, gatePoint) >= 12)?.point : undefined;
+  // A motte at the bailey's edge: the bailey's palisade ends at the motte's ditch, which closes the bailey there.
+  const curtainLine =
+    mound?.kind === "mound" && plan.style === "motte-bailey"
+      ? ringOutside(ring, mound.center, mound.baseRadiusMeters + MOTTE_DITCH_METERS)
+      : undefined;
+  return {
+    baseMeters,
+    // A cliff-edged platform stands on its stone face; a court on a slope on its terrace.
+    ...(platform?.kind === "platform"
+      ? platform.edge === "cliff"
+        ? { terrace: site }
+        : {}
+      : range && !mound && range.high - range.low > 0.1
+        ? { terrace: site }
+        : {}),
+    input: castleAssemblyInput(plan, ring, gatePoint, {
+      id: CASTLE_FEATURE_ID,
+      toGround: ([x, y]) => [x, -y],
+      ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
+      ...(curtainLine ? { curtainLine } : {}),
+      ...(approachTowards ? { approachTowards } : {}),
+      // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
+      // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
+      precinct: site
+    })
+  };
+}
+
+/**
+ * The motte of a motte-and-bailey castle as earthworks (docs/plan/ce-meshless-natural-relief.md §2.2, §6.4): a mound
+ * with a level summit where the castle plan sets its slope, and its own ditch round its foot. Mottes were mostly under
+ * 5 m and rarely over 10 m; this one rises with its size, 5 to 9 m, at the upper end so it reads as a mound. On level ground the relief is made for it.
+ */
+function raiseMotte(doc: VectorCityDocument, ramparts: { kind: string; polygon: Point[] }[]) {
+  const slope = ramparts.find(r => r.kind === "motte_slope");
+  if (!slope || slope.polygon.length < 3) return;
+  const center: Point = [
+      slope.polygon.reduce((n, p) => n + p[0], 0) / slope.polygon.length,
+      slope.polygon.reduce((n, p) => n + p[1], 0) / slope.polygon.length
+    ],
+    base = Math.min(...slope.polygon.map(p => distance(p, center))),
+    summit = base * MOTTE_SUMMIT_SHARE,
+    ground = vectorTerrain(doc).heightAt,
+    ring = (r: number, n: number) =>
+      Array.from({ length: n }, (_, i): Point => {
+        const a = (i * Math.PI * 2) / n;
+        return [center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r];
+      }),
+    foot = ring(base, 16).map(ground),
+    rise = Math.min(MOTTE_MAX_METERS, Math.max(MOTTE_MIN_METERS, base * 0.5)),
+    ditchRadius = base + MOTTE_DITCH_METERS / 2;
+  doc.environment ??= { features: {}, hidden: [] };
+  doc.environment.relief ??= { version: 1, source: "settings", seed: 0, parts: [], earthworks: [] };
+  const relief = doc.environment.relief;
+  relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
+  relief.earthworks.push(
+    {
+      kind: "mound",
+      id: `${CASTLE_FEATURE_ID}:motte`,
+      ownerId: CASTLE_FEATURE_ID,
+      center,
+      summitRadiusMeters: summit,
+      baseRadiusMeters: base,
+      summitMeters: Math.max(...foot) + rise
+    },
+    {
+      kind: "ditch",
+      id: `${CASTLE_FEATURE_ID}:motte-ditch`,
+      ownerId: CASTLE_FEATURE_ID,
+      line: ring(ditchRadius, 24),
+      closed: true,
+      widthMeters: MOTTE_DITCH_METERS,
+      floorWidthMeters: 2,
+      floorMeters: Math.min(...ring(ditchRadius, 16).map(ground)) - MOTTE_DITCH_DEPTH_METERS
+    }
+  );
+}
+/** The stretches of a line left when the points `cut` picks are taken out. */
+function splitRun(run: Point[], cut: (p: Point) => boolean): Point[][] {
+  const runs: Point[][] = [];
+  let current: Point[] = [];
+  for (const p of run)
+    if (cut(p)) {
+      if (current.length >= 2) runs.push(current);
+      current = [];
+    } else current.push(p);
+  if (current.length >= 2) runs.push(current);
+  return runs;
+}
+
+/** A bailey's ditch: its line this far inside the precinct's edge, outside the palisade (castle overhaul, 2026-11-27). */
+const BAILEY_DITCH = { inset: 4, width: 5, floorWidth: 1.5, depth: 2 };
+/** A neck ditch cut across the ridge a castle on a spur is joined by, just outside its precinct. */
+const NECK_DITCH = { out: 5, overrun: 6, width: 8, floorWidth: 2, depth: 4 };
+/** The approach crosses a ditch on a causeway this wide: the ditch is not dug there. */
+const CAUSEWAY_METERS = 5;
+
+/**
+ * Ditches cut into the ground about a castle (castle overhaul, 2026-11-27; natural relief §6.4): a motte-and-bailey's
+ * bailey ditch outside its palisade, joined to the motte's own; and the neck ditch that cuts a castle apart on a spur
+ * from the ridge it stands at the end of, on the side where the ground runs on level or higher. Each leaves a causeway
+ * where the castle's road crosses it; a neck ditch that another road would cross is not dug.
+ */
+function raiseCastleDitches(doc: VectorCityDocument, style: string, detached: boolean, moat: boolean) {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    relief = doc.environment?.relief;
+  if (!feature || !relief) return;
+  const site = feature.boundary.outer,
+    ground = vectorTerrain(doc).heightAt,
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    course = approach ? samplePath(approach).map(q => q.point) : [],
+    /** The line with a causeway left where the castle's road crosses it. */
+    causeway = (line: Point[], closed: boolean): Point[][] => {
+      const dense = densifyLine(closed ? [...line, line[0]] : line, 2),
+        cut = dense.map(p => course.slice(1).some((b, i) => pointSegmentDistance(p, course[i], b) < CAUSEWAY_METERS));
+      const runs: Point[][] = [];
+      let run: Point[] = [];
+      for (let i = 0; i < dense.length; i++) {
+        if (cut[i]) {
+          if (run.length >= 2) runs.push(run);
+          run = [];
+        } else run.push(dense[i]);
+      }
+      if (run.length >= 2) runs.push(run);
+      // A closed ring cut once runs on through its seam.
+      if (closed && runs.length >= 2 && !cut[0] && !cut.at(-1)) runs[0] = [...runs.pop()!, ...runs[0].slice(1)];
+      return runs;
+    };
+  const works = relief.earthworks;
+  if (style === "motte-bailey" && !moat) {
+    let line: Point[];
+    try {
+      line = offsetRing(site, -BAILEY_DITCH.inset);
+    } catch {
+      return;
+    }
+    // A motte at the bailey's edge: its own ditch closes the bailey's there, the two joined in a figure of eight.
+    const mound = works.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
+      motteDitch = mound?.kind === "mound" ? mound.baseRadiusMeters + MOTTE_DITCH_METERS / 2 : 0,
+      outsideMotte = (run: Point[]) =>
+        mound?.kind === "mound" ? splitRun(run, p => distance(p, mound.center) < motteDitch) : [run];
+    causeway(line, true)
+      .flatMap(outsideMotte)
+      .forEach((run, k) => {
+        works.push({
+          kind: "ditch",
+          id: `${CASTLE_FEATURE_ID}:bailey-ditch:${k}`,
+          ownerId: CASTLE_FEATURE_ID,
+          line: run,
+          closed: false,
+          widthMeters: BAILEY_DITCH.width,
+          floorWidthMeters: BAILEY_DITCH.floorWidth,
+          floorMeters: Math.min(...run.map(ground)) - BAILEY_DITCH.depth
+        });
+      });
+  }
+  if (detached && style !== "motte-bailey") {
+    const centre: Point = [
+        site.reduce((n, p) => n + p[0], 0) / site.length,
+        site.reduce((n, p) => n + p[1], 0) / site.length
+      ],
+      castleGround = Math.max(...site.map(ground)),
+      sides = site.map((a, i) => {
+        const b = site[(i + 1) % site.length],
+          mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+          d = distance(mid, centre) || 1,
+          out: Point = [(mid[0] - centre[0]) / d, (mid[1] - centre[1]) / d];
+        return { a, b, out, beyond: ground([mid[0] + out[0] * 25, mid[1] + out[1] * 25]) };
+      }),
+      neck = sides.reduce((x, y) => (y.beyond > x.beyond ? y : x));
+    // An isolated hill falls away on every side: nothing to cut it from.
+    if (neck.beyond < castleGround - 3) return;
+    const along: Point = [neck.b[0] - neck.a[0], neck.b[1] - neck.a[1]],
+      length = Math.hypot(...along) || 1,
+      u: Point = [along[0] / length, along[1] / length],
+      at = (p: Point, s: number): Point => [
+        p[0] + neck.out[0] * NECK_DITCH.out + u[0] * s,
+        p[1] + neck.out[1] * NECK_DITCH.out + u[1] * s
+      ],
+      line = [at(neck.a, -NECK_DITCH.overrun), at(neck.b, NECK_DITCH.overrun)],
+      others = Object.values(doc.paths)
+        .filter(p => p.role === "road" && p.id !== approach?.id)
+        .map(p => samplePath(p).map(q => q.point));
+    if (others.some(r => r.slice(1).some((q, i) => segmentsIntersect(line[0], line[1], r[i], q)))) return;
+    causeway(line, false).forEach((run, k) => {
+      works.push({
+        kind: "ditch",
+        id: `${CASTLE_FEATURE_ID}:neck-ditch:${k}`,
+        ownerId: CASTLE_FEATURE_ID,
+        line: run,
+        closed: false,
+        widthMeters: NECK_DITCH.width,
+        floorWidthMeters: NECK_DITCH.floorWidth,
+        floorMeters: Math.min(...run.map(ground)) - NECK_DITCH.depth
+      });
+    });
+  }
+}
+
+const MOTTE_MIN_METERS = 5;
+const MOTTE_MAX_METERS = 9;
+const MOTTE_DITCH_METERS = 6;
+const MOTTE_DITCH_DEPTH_METERS = 2.5;
+
+/** What stands in a bastioned citadel's place inside a town (§2.4, §5.1) until `artillery-castle` exists (C4): the late
+ * medieval castle, whose towers an artillery age cut down and filled with guns. */
+const INNER_CASTLE_STYLE = "concentric";
+
+/**
+ * The castle's style by its era and culture (`resolveCastleStyle`), then by where it stands (castle overhaul §2.4,
+ * §5.1): a bastioned citadel must face the field with its bastions, so it stands on the town's wall line or as a fort
+ * of its own. Inside a town (in its middle, within its wall, or in an unwalled town that is not a fort) it gives way to
+ * a late medieval castle, its chosen style too. `replaced` says so.
+ */
+export function vectorCastleProfile(
+  doc: VectorCityDocument,
+  settings: Pick<VectorGenerationSettings, "castle" | "settlement">,
+  integrated: boolean
+): { profile: ReturnType<typeof resolveCastleStyle>; replaced: boolean } {
+  const profile = castle(settings.castle?.style, doc);
+  if (profile.style !== "bastion-citadel" || integrated || settings.settlement === "fort")
+    return { profile, replaced: false };
+  return { profile: CASTLE_STYLE_PROFILES[INNER_CASTLE_STYLE], replaced: true };
+}
+
+function castleStyleOf(style: string | undefined, doc: VectorCityDocument) {
+  return castle(style, doc);
 }
 
 function castle(style: string | undefined, doc: VectorCityDocument) {

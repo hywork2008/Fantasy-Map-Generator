@@ -55,9 +55,14 @@ export function samplePath(path: VectorPath, surfacePrecision = false): PathSamp
         pointSegmentDistance(segment.control1, segment.from, segment.to),
         pointSegmentDistance(segment.control2, segment.from, segment.to)
       ) <= position;
+    // A control on its end point (a cubic leaving with zero speed) is no direction: every half keeps that leg at
+    // zero length, so testing it would split forever.
     const cone = controls
       .slice(1)
-      .every((p, i) => angle([p[0] - controls[i][0], p[1] - controls[i][1]], chord) <= tangent);
+      .every(
+        (p, i) =>
+          distance(p, controls[i]) <= 1e-9 || angle([p[0] - controls[i][0], p[1] - controls[i][1]], chord) <= tangent
+      );
     if (flat && cone) {
       push(segment.to, originalId, hi);
       return;

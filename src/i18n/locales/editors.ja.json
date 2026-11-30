@@ -283,11 +283,12 @@
           "edited-urban": "生成後の編集を保護するため再生成を停止しました。Undoで生成時点に戻して下さい。",
           "invalid-urban-settings": "人口0〜220000、小路幅1.4〜6m、間隔15〜100m、本数0〜64を指定して下さい。",
           "urban-document-budget": "生成結果が保存サイズ上限を超えました。人口または小路を減らして下さい。",
-          "urban-village-population": "街道沿いの村は1,000人までです。それより大きい集落は、短冊形区画（市壁のない小さな町）か、建て詰まった短冊形区画と市壁を選んでください。",
+          "urban-village-population": "街道沿いの村は2,000人までです。それより大きい集落は、短冊形区画（市壁のない小さな町）か、建て詰まった短冊形区画と市壁を選んでください。",
           "generation-timeout": "生成が制限時間に達しました。都市の規模や詳細度を下げてください。",
           "generation-worker": "生成処理を実行できませんでした。"
         },
         "diagnostics": {
+          "approach-bearing-unavailable": "指定した方位から入る街道を作れません（海へ出る方位か、川をもう一度渡るか橋を架けられない所で渡る方位です）",
           "bridge-unavailable": "候補地点に適法な自動橋を置けません",
           "branch-unreachable": "追加道路の目標点へ到達できません",
           "land-without-frontage": "到達可能な接道がない土地を保持しています",
@@ -295,13 +296,21 @@
           "inner-wall-unplaced": "街路と整合する旧市街の壁の位置がなく、外側の市壁のみとしました",
           "town-moat-unplaced": "どの向きでもすべての道路が堀を直角に近く渡れないため、堀のない市壁としました",
           "castle-unplaced": "街路・水面・中心の施設を避けて市壁の内側に城の区域を置けませんでした",
+          "castle-integration-unavailable": "城を市壁の上に置けませんでした（閉じた市壁がない、起伏がある、または合う区間がない）。自動の位置に置きました",
+          "wall-share-unavailable": "市壁の内側を指定の割合にできませんでした（門から届かない市壁の外の土地が残るか、中心の施設を囲めない）。市壁で町全体を囲みました",
           "harbor-unplaced": "港を作れませんでした。町の中に、市壁や施設を避けて街路へつながるまっすぐな海岸・川岸がないか、敷地に起伏や動かせる川があります",
           "ferry-unplaced": "この道路が、その時代の橋では渡れない川に出る地点に、渡し場を置けませんでした",
+          "civic-centre-unplaced": "都市の中心を置けませんでした。町の中心の近くに、道路と水面を避けて広場と教会を置ける土地がありません",
+          "fair-unplaced": "市の広場を置けませんでした。最も重要な街道の脇の土地が、水面・道路・建物でふさがっています",
           "cemetery-unplaced": "墓地を置けませんでした。埋葬文化が町の外や川岸に葬る文化で、その条件の土地が空いていません",
           "market-unplaced": "広場に市場の屋台を置けませんでした。広場が小さいか、通路が街路へ届きません",
           "monastery-unplaced": "信仰と町の規模が求める修道院の一部を置ける街区がありませんでした（数を表示）。市壁のある町の大修道院は市壁の外の土地を必要とします",
           "guild-unplaced": "町の経済が求める同業組合の会館・作業場の一部を置ける土地がありませんでした（数を表示）",
           "inn-unplaced": "町の経済が挙げる宿・隊商宿の一部を、最も交通の多い入口の道路沿いに置けませんでした（数を表示）",
+          "commerce-unplaced": "門の荷による施設（家畜市・穀物市・穀物倉・小売の市・隊商宿）の一部を置く土地がありませんでした（件数を表示）",
+          "harbor-market-unplaced": "港の市を置けませんでした。岸壁の背後の、街路に近い空き地がありません",
+          "warehouse-unplaced": "港の倉庫を置く土地が岸壁の近くにありませんでした",
+          "watermill-unplaced": "町の川と経済が求める水車の一部を置く乾いた岸がありませんでした（件数を表示）",
           "landmark-unplaced": "風車・絞首台の一部を、町の外の空き地に置けませんでした（数を表示）",
           "shanty-unplaced": "最も交通の多い入口の道路沿いの市壁の外に、貧民街の土地を取れませんでした"
         },
@@ -316,7 +325,10 @@
         "lotOccupancy": "区画の建築率 (%)",
         "allowExpansion": "自動合成入力の範囲内で郊外を追加",
         "tanneryBends": "川の曲がりでのなめし場",
-        "tanneryBendsOptions": { "continuous": "曲がりに沿って1列に並べる", "leat": "工房用水路を掘る" },
+        "tanneryBendsOptions": {
+          "continuous": "曲がりに沿って1列に並べる",
+          "leat": "工房用水路を掘る"
+        },
         "timings": "ステージ別の所要時間",
         "plotFabric": "区画の作り方",
         "plotFabricOptions": {
@@ -326,7 +338,7 @@
           "compact-medium-v2": "コンパクト・中型街区 v2（中世街区改善・検証用）",
           "burgage": "裏庭つきの短冊形区画（村落〜小さな町）",
           "burgage-dense": "建て詰まった短冊形区画（市壁のある都市）",
-          "burgage-village": "街道沿いの村、1,000人まで（1階建ての屋敷地、市壁なし）"
+          "burgage-village": "街道沿いの村、2,000人まで（1階建ての屋敷地、市壁なし）"
         },
         "compactBlockScale": "街区の辺の長さの倍率（中型街区、1.1〜2.2）",
         "develop": "小路・施設・住宅の候補を生成",
@@ -334,6 +346,7 @@
         "unplaced": "未収容人口",
         "provisional": "仮寸法の施設",
         "stagePopulation": "この段階の収容人口",
+        "garrison": "城の守備兵",
         "wallShare": "市壁内／外: 住宅 {{value0}}／{{value1}}棟、施設 {{value2}}／{{value3}}棟、人口 {{value4}}／{{value5}}人（市壁内 {{value6}}%）",
         "urbanDiagnostics": {
           "suburbs-expanded": "固定形状を動かさず合成市域内に郊外を追加しました。",
@@ -397,7 +410,10 @@
           "invalid": "形状や接続の条件を満たせません。採用済み都市は保持されています。"
         },
         "foundationLevel": "敷地高（絶対標高m）",
-        "setFoundation": "敷地高を適用"
+        "setFoundation": "敷地高を適用",
+        "quality": "モデル品質",
+        "palette": "市の配色",
+        "appearance": "配置物の外観を変更"
       },
       "presentation": {
         "title": "表示・出力・共有",
@@ -426,6 +442,7 @@
         "restoreLegacy": "保管した元文書を既存CEで開く",
         "invalidShare": "共有リンクが不正か容量上限を超えています。都市は読み込んでいません。",
         "replay": "共有した入力と設定から再生成",
+        "display": "3Dの表示",
         "glbHint": "形状とモデル寸法を保持します。BV固有のシェーダーは標準glTF材質に近似します。"
       },
       "objects": {
@@ -446,6 +463,113 @@
           "object-outside-frame": "モデルが地図の端からはみ出します。",
           "object-model": "不明なモデルです。",
           "object-required": "このツールで配置したオブジェクトを選んでください。"
+        }
+      },
+      "markets": {
+        "pick": "中心を地図で指定",
+        "picking": "地図をクリックすると市場の中心になります。",
+        "beforeHall": "選んだ会館の前にする",
+        "remove": "指定した市場を取り除く",
+        "designated": "指定",
+        "generated": "生成",
+        "market-day": "開場",
+        "closed": "閉場",
+        "failed": "市場を置けません：",
+        "hint": "家・建物・道・市壁・水の無い空き地の矩形で、16 m以内に既存の道が必要です。会館前は、配置の道具で置いた市場会館・市庁舎・布会館の正面60 m以内です。自由造形の市場はFreeformの敷地を読み込んだ時に使えます。屋台は旧CEの市場の規則で並べ、周りの生成済みの町は作り直しません。",
+        "errors": {
+          "market-area-invalid": "区域は各辺12〜120 mで、地図の内側に収めて下さい。",
+          "market-area-existing": "区域が他の市場と重なっています。",
+          "market-area-street": "区域から16 m以内に道がありません。",
+          "market-area-hall": "市場会館・市庁舎・布会館を選び、その正面60 m以内に区域を置いて下さい。",
+          "market-area-locked": "会館がロックされています。",
+          "market-area-freeform": "自由造形の市場にはFreeformの敷地の読み込みが必要です。",
+          "market-area-occupied": "区域に家・建物・道・他の敷地が掛かっています。",
+          "market-area-water": "区域か入口の道が水に掛かっています。",
+          "market-area-access": "道からの入口が家を横切ります。",
+          "market-area-space": "区域に屋台が入りません。",
+          "feature-missing": "市場を選んで下さい。",
+          "feature-fixed": "市場がロックされています。"
+        }
+      },
+      "ships": {
+        "title": "船",
+        "ship": "船",
+        "type": "種類（新しい船）",
+        "east": "東 (m)",
+        "north": "北 (m)",
+        "length": "全長 (m)",
+        "angle": "向き・東基準 (°)",
+        "sails": "帆",
+        "gunports": "砲門",
+        "sailsSet": "展帆",
+        "sailsFurled": "畳帆",
+        "gunportsClosed": "閉",
+        "gunportsOpen": "開",
+        "pick": "位置を地図で指定",
+        "picking": "地図をクリックすると船の位置になります。",
+        "update": "船を更新",
+        "remove": "船を取り除く",
+        "add": "新しい船を置く",
+        "failed": "船を変更できません：",
+        "errors": {
+          "ship-harbor-required": "この都市には港がありません。",
+          "ship-required": "船を選んで下さい。",
+          "ship-water": "船は港の十分に深い水面に置き、桟橋・他の船・家に掛からないようにして下さい。",
+          "ship-length": "全長がこの種類の範囲外です。",
+          "ship-type": "船の種類が不明です。",
+          "ship-transform": "位置・向き・全長を入力して下さい。"
+        }
+      },
+      "ledger": {
+        "title": "自由な造成の台帳",
+        "tool": "描くもの",
+        "river": "川",
+        "zone": "土地利用",
+        "draw": "描き始める",
+        "drawing": "地図をクリックすると点を足します。",
+        "finish": "描き終える",
+        "cancel": "取り消す",
+        "entries": "川と土地利用",
+        "remove": "取り除く",
+        "ready": "描きました。",
+        "failed": "描けません：",
+        "riverHint": "川に沿って点をクリックし、「描き終える」を押します。川は長さ4 m以上で地図の内側に収め、敷地の平場・家・建物・市壁に掛けません。川床は地面より下に掘られ、下流へ下がります。横切る道には川と直角の橋が架かり、その時代の橋で渡れない時は川を描けません。",
+        "zoneHint": "公園・畑・森の角をクリックし、「描き終える」を押します。4 m²以上で地図の内側に収めます。",
+        "errors": {
+          "ledger-ground": "台帳は手で造成した地面に描きます。Freeformの敷地を読み込むか、地形の設定を適用して下さい。生成した都市の自然な起伏には台帳がありません。",
+          "ledger-short": "短すぎるか小さすぎるか、線が自分と交わっています。",
+          "ledger-frame": "すべての点を地図の内側に置いて下さい。",
+          "ledger-plot": "川が敷地の平場・家・建物に掛かります。",
+          "ledger-wall": "川が市壁を横切ります。",
+          "ledger-bridge": "横切る道に、規則に合う橋（川と直角で、その時代の斜角の上限以内）が架けられません。",
+          "ledger-river-width": "幅は1〜80 mにして下さい。",
+          "ledger-referenced": "港・建物・施設がこの川を使っています。",
+          "ledger-missing": "川か土地利用を選んで下さい。"
+        }
+      },
+      "landmarks": {
+        "title": "目印となる建物",
+        "east": "東 (m)",
+        "north": "北 (m)",
+        "pick": "位置を地図で指定",
+        "picking": "地図をクリックすると目印の中心になります。",
+        "placed": "置いた目印",
+        "loaded": "資産を読み込みました。",
+        "ready": "置きました。",
+        "failed": "目印を置けません：",
+        "hint": "同梱の図式（パンテオン・サン・ヴィターレ・シャルトル）か読み込んだ目印の資産を、空き地（敷地に道・川・市壁・水・家・建物・区画が掛からない所）に置きます。必須の入口ごとに、前方80 m以内の道が要り、入口の道は市壁・水・家・建物を横切りません。周りの生成済みの町は作り直しません。",
+        "errors": {
+          "landmark-asset": "目印の資産の形式を確かめて下さい。",
+          "landmark-transform": "位置と回転を入れて下さい。",
+          "landmark-outside-frame": "敷地を地図の内側に収めて下さい。",
+          "landmark-water": "敷地が水に掛かっています。",
+          "landmark-path": "敷地に道・川・市壁が掛かっています。",
+          "landmark-occupied": "敷地に家・建物・目印・区画が掛かっています。",
+          "landmark-access": "入口の前方80 m以内に、障害なく入口の道を通せる道がありません。",
+          "landmark-missing": "置いた目印を選んで下さい。",
+          "landmark-fixed": "目印がロックされています。",
+          "landmark-referenced": "他の建物が目印の入口の道を使っています。",
+          "landmark-id": "目印のidが使われています。"
         }
       },
       "environment": {
@@ -565,6 +689,14 @@
         "river1": "川1",
         "river1Form": "川1の形",
         "river2Form": "川2の形",
+        "elevationPreset": "起伏",
+        "landform": "地形の形",
+        "approachCommerce": "門の物流で区を配置",
+        "approachCommerceHint": "門ごとの荷に合わせて市場通り、商人区、門区を置きます（FMGの都市）。オフのときは従来の配置のままです。",
+        "approachBearings": "街道の入口方位",
+        "approachBearingsHint": "町に入る街道の方位（北から時計回りの度数）をカンマで区切って指定します（例: 0, 120, 240）。空欄ならseedで決めます。",
+        "noLandform": "なし",
+        "elevationRelief": "高低差の倍率",
         "river2": "川2",
         "walls": "市壁",
         "citadel": "城塞",
@@ -580,16 +712,60 @@
         "wallShape": "市壁の形",
         "wallSides": "市壁の辺数",
         "townWallRings": "市壁の重なり",
+        "walledAreaShare": "市壁の内側の割合 (%)",
+        "walledAreaShareHint": "市壁が1つの時は町のうち市壁の内側に入る割合で、残りは市壁の外の住宅地になる。二重の時は旧市街の割合。空欄は町全体（1つ）か45%（二重）。",
         "townWallBuildOrder": "二重市壁の建設順",
         "innerWallState": "旧市街の市壁",
         "townMoat": "町の堀",
+        "castlePosition": "城の位置",
+        "castlePositions": {
+          "auto": "自動",
+          "edge": "町の端",
+          "central": "町の中心"
+        },
+        "castleRelationship": "城と市壁",
+        "castleRelationships": {
+          "auto": "自動",
+          "integrated": "市壁と一体",
+          "detached": "独立した囲い"
+        },
+        "castleSize": "城の大きさ",
+        "castleSizes": {
+          "auto": "自動",
+          "small": "小",
+          "standard": "標準",
+          "large": "大"
+        },
+        "castleForm": "城の形式",
+        "castleForms": {
+          "auto": "自動",
+          "keep-bailey": "主塔と中庭",
+          "courtyard": "中庭を囲む居館"
+        },
+        "castleGround": "城の地盤",
+        "castleGrounds": {
+          "natural": "自然地形",
+          "cliff": "平らな台地（崖の縁）",
+          "slope": "平らな台地（土の斜面）"
+        },
+        "castleGroundRise": "台地の高さ (m)",
+        "facilityCount": "施設の数",
+        "facilityCountHint": "次に都市を生成した時に使う。空欄は自動",
+        "castleMoat": "城の堀",
+        "castleStyle": "城の様式",
+        "changeCastleStyle": "城の様式を変更",
         "layout": "町割り",
         "burial": "埋葬文化",
         "buildingPattern": "建物パターン",
         "forestMode": "森林",
         "forestDensity": "森林の密度",
         "housingCulture": "住宅の外観の文化",
-        "changeHousingCulture": "住宅の外観の文化を変更"
+        "changeHousingCulture": "住宅の外観の文化を変更",
+        "housingClimate": "住宅の気候",
+        "housingWalls": "住宅の壁",
+        "changeHousingAppearance": "住宅の外観を変更",
+        "biome": "生物群系",
+        "buildingHeights": "建物の高さ"
       }
     },
     "forest": {

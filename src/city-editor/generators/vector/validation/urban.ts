@@ -164,7 +164,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !keys(
       u,
       "algorithm,inputRevision,settings,baseGeneration,baseConnections,baseContext,domain,laneBlocks,residualLand,districts,ownedPaths,ownedPlacements,adoptedFingerprint,checkpoints,assignments,report",
-      "parks,wells"
+      "parks,wells,growth"
     ) ||
     ![
       "vector-urban-v1",
@@ -335,6 +335,26 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
             ["plaza", "neighborhood", "outskirts"].includes(w.placement) &&
             ["domestic", "service"].includes(w.use)
         ))) ||
+    (u.growth !== undefined &&
+      (!keys(u.growth, "outsideCap,outsideBudget,regions,openWedges,absorbedBlockIds,reasons", "fair") ||
+        !Number.isSafeInteger(u.growth.outsideCap) ||
+        !Number.isSafeInteger(u.growth.outsideBudget) ||
+        !Number.isSafeInteger(u.growth.openWedges) ||
+        (u.growth.fair !== undefined && u.growth.fair !== true) ||
+        !Array.isArray(u.growth.regions) ||
+        u.growth.regions.length > 100 ||
+        !u.growth.regions.every(
+          r =>
+            keys(r, "id,kind,budget,placed") &&
+            typeof r.id === "string" &&
+            ["approachRibbon", "anchorCluster"].includes(r.kind) &&
+            Number.isSafeInteger(r.budget) &&
+            Number.isSafeInteger(r.placed)
+        ) ||
+        !Array.isArray(u.growth.absorbedBlockIds) ||
+        !u.growth.absorbedBlockIds.every(id) ||
+        !Array.isArray(u.growth.reasons) ||
+        !u.growth.reasons.every(r => typeof r === "string"))) ||
     !Array.isArray(u.ownedPaths) ||
     !u.ownedPaths.every(id) ||
     !Array.isArray(u.ownedPlacements) ||

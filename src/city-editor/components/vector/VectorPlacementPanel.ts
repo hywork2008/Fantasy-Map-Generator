@@ -1,11 +1,16 @@
+import type { MarketPalette } from "../../../buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "../../../buildings/placementContract";
 import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import {
+  setVectorPlacementAppearance,
   setVectorPlacementLevel,
   setVectorPlacementPolicy,
   transformVectorPlacement
 } from "../../generators/vector/editing/placements";
 import type { EditorLifetime } from "../../services/editorLifetime";
 import type { VectorCityDocument, VectorPlacement } from "../../types/vector/document";
+import { syncPlacementPaletteControl } from "../placementPaletteControl";
+import { syncPlacementQualityControl } from "../placementQualityControl";
 
 const text = (key: string) => editorText(`cityEditor.vector.dependencies.${key}` as EditorMessageKey);
 const generatedHouse = (p: VectorPlacement) =>
@@ -47,6 +52,17 @@ export function createVectorPlacementPanel(
     y = number("north"),
     facing = number("facing"),
     foundation = number("foundationLevel");
+  // The mesh editor's model quality and market palette of a placement (P9j-3).
+  const choice = (key: string) => {
+    const label = document.createElement("label"),
+      element = document.createElement("select");
+    element.dataset.placementField = key;
+    label.append(text(key), element);
+    box.append(label);
+    return element;
+  };
+  const quality = choice("quality"),
+    palette = choice("palette");
   const refreshFields = () => {
     const doc = peek(),
       p = Object.hasOwn(doc.placements, select.value) ? doc.placements[select.value] : undefined;
@@ -54,6 +70,8 @@ export function createVectorPlacementPanel(
     x.value = String(p.position[0]);
     y.value = String(p.position[1]);
     facing.value = String(p.facingDegrees);
+    syncPlacementQualityControl(quality, p.modelId, p.appearance?.quality);
+    syncPlacementPaletteControl(palette, p.modelId, p.appearance?.palette);
     const terrain = doc.environment?.terrain;
     foundation.disabled = !terrain;
     foundation.value = String(
@@ -93,6 +111,22 @@ export function createVectorPlacementPanel(
       text("lock")
     );
   });
+  const appearance = () => {
+    try {
+      submit(
+        setVectorPlacementAppearance(read(), select.value, {
+          quality: quality.value as PlacementQuality,
+          ...(palette.disabled ? {} : { palette: palette.value as MarketPalette })
+        }),
+        text("appearance")
+      );
+      status.textContent = "";
+    } catch (error) {
+      status.textContent = `${text("failed")} ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+  scope.listen(quality, "change", appearance);
+  scope.listen(palette, "change", appearance);
   button("setFoundation", () =>
     submit(setVectorPlacementLevel(read(), select.value, Number(foundation.value)), text("setFoundation"))
   );

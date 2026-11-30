@@ -4,6 +4,7 @@ import obern from "../../../data/fixtures/obern-20261027.json";
 import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { defaultPopulationSettings } from "../../populationPlan";
+import { withPortTargets } from "../../site/siteConfig";
 import { evaluateAnchor } from "../geometry/curves";
 import { samplePath } from "../geometry/sampling";
 import { vectorInputFromEditor } from "./editorInput";
@@ -12,8 +13,10 @@ import { vectorWallChoice } from "./wallShape";
 
 function skeletonOf(json: unknown) {
   const raw = json as { descriptor?: BurgSiteDescriptor };
-  const d = structuredClone(raw.descriptor ?? (json as BurgSiteDescriptor)),
-    settings = {
+  const d = structuredClone(raw.descriptor ?? (json as BurgSiteDescriptor));
+  // The approaches are tested at the gates: an open FMG town (Obern) is walled for them.
+  d.burg.walls = true;
+  const settings = {
       ...defaultGenerationSettings(),
       descriptor: d,
       population: defaultPopulationSettings(d.burg.population)
@@ -128,5 +131,32 @@ describe("approach roads spread round the wall and cross it square (pre-acceptan
         }
       }
     }
+  });
+  it("keeps a placed building's door on a road that is laid square through its gate", () => {
+    // A slope's winding approach ending at the town's church: squaring it at the wall renumbers its segments, and the
+    // church's access named the old last one (castle overhaul, 2026-11-27).
+    const seed = "c0-2",
+      settings: ReturnType<typeof defaultGenerationSettings> = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(1000),
+        historicalPeriod: "ageOfExploration",
+        elevationPreset: "slope",
+        elevationRelief: 3
+      };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, citadel: true }
+    });
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 });
+    input.context.targetPopulation = 1000;
+    const { document } = generateVectorSkeleton(input, {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...vectorWallChoice(settings, seed, "ageOfExploration", frame.extentMeters)
+    });
+    const church = document.placements["civic:church"];
+    for (const a of church.accesses) expect(() => evaluateAnchor(document.paths[a.pathId], a)).not.toThrow();
   });
 });

@@ -9,7 +9,7 @@ import { pointSegmentDistance, samplePath } from "../geometry/sampling";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
-import { curvedRibbon, vectorApproachBands } from "./suburbs";
+import { curvedRibbon, raiseVectorRibbonLand, vectorApproachBands, vectorGrowthBands } from "./suburbs";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { vectorWallChoice } from "./wallShape";
 
@@ -144,5 +144,134 @@ describe("roadside strip along a bending road (pre-acceptance U4)", () => {
     // (a box over the bend would leave its corner about 40 m out).
     for (const q of road.slice(1, -1)) expect(pointInPolygon(q, outline)).toBe(true);
     for (const q of outline) expect(nearestOnPolyline(q, road).dist).toBeLessThan(28 + 3);
+  });
+});
+
+describe("an FMG burg's growth along its approaches (urban morphology, feature parity P9b)", () => {
+  // Gothengsfeld's two approaches lead to a village (1,292 people) and a city (12,204); the measured traffic is set the
+  // other way round, so the two growth sources pick different approaches.
+  const town = (source: "neighbors" | "traffic") => {
+    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
+    d.urbanMorphology = { seed: "p9b", wallPhases: [], anchors: [] } as unknown as NonNullable<
+      BurgSiteDescriptor["urbanMorphology"]
+    >;
+    d.roads[0].approachTraffic = { cargoSlots: 0, through: 0, share: 0.8 };
+    d.roads[1].approachTraffic = { cargoSlots: 0, through: 0, share: 0.2 };
+    const input = vectorInputFromDescriptor(d);
+    input.context.requestedSettings = { config: defaultGenerationSettings().config, approachGrowthSource: source };
+    return generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "p", wall: "ellipse" }).document;
+  };
+  const grown = (doc: ReturnType<typeof town>) =>
+    Object.fromEntries(
+      vectorGrowthBands(doc, vectorApproachBands(doc).bands)!.map(b => [b.groupId.split(":").slice(0, 3).join(":"), b])
+    );
+
+  it("grows the approach to the larger neighbour, or with traffic the busier one, out to the mesh editor's lengths", () => {
+    const byNeighbours = grown(town("neighbors")),
+      byTraffic = grown(town("traffic"));
+    // To the city: a major approach (weight 1) grows 500 m; to the village a minor one (0.5) 115 m.
+    expect(byNeighbours["fmg-road:10:1"].length).toBeCloseTo(500);
+    expect(byNeighbours["fmg-branch:10:0"].length).toBeCloseTo(115);
+    // By traffic the village road carries 80%: it grows 500 m, the city road (a quarter of that share) 369 m.
+    expect(byTraffic["fmg-branch:10:0"].length).toBeCloseTo(500);
+    expect(byTraffic["fmg-road:10:1"].length).toBeCloseTo(368.75);
+  });
+
+  it("lays the roadside land out along the grown approach", () => {
+    const doc = town("neighbors"),
+      road = grown(doc)["fmg-road:10:1"],
+      reach = (d: ReturnType<typeof town>) =>
+        Math.max(
+          ...d
+            .site!.domain.flatMap(r => r.outer)
+            .map(q => {
+              const hit = nearestOnPolyline(q, road.points);
+              return hit.dist < 40 ? Math.hypot(q[0] - road.points[0][0], q[1] - road.points[0][1]) : 0;
+            })
+        );
+    // Past the land-use band's 90 m (rural: 30 m glacis and 60 m of ribbon) towards the grown approach's 530 m.
+    expect(reach(raiseVectorRibbonLand(doc, false).document)).toBeGreaterThan(300);
+  });
+});
+
+describe("an open town's roadside beyond its own land (feature parity P9e)", () => {
+  it("keeps the town's land as its edge and lines only its approaches beyond it", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
+    // The shanty beyond an open town stands on land of its own (P9e-4); here only the roadside is looked at.
+    settings.config = {
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, walls: false, shanty: false }
+    };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "p9e", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "p9e", input.context.historicalPeriod ?? "ageOfExploration"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "p9e", ...wall }).document,
+      edge = skeleton.site!.edge!;
+    expect(wall.wall).toBe("none");
+    expect(edge).toBeDefined();
+    const area = (regions: typeof edge) => regions.reduce((n, r) => n + Math.abs(polygonArea(r.outer)), 0);
+    expect(area(skeleton.site!.domain)).toBeGreaterThan(area(edge));
+    const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 4000, lotOccupancy: 1 }),
+      { bands, open } = vectorApproachBands(city);
+    expect(open).toBe(true);
+    let outside = 0;
+    for (const cell of Object.values(city.fabric!.cells)) {
+      for (let i = 0; i < cellHouseCount(cell); i++) {
+        const ring = cellHouseRing(cell, i);
+        // Past the lots of the town's edge, whose blocks reach a little beyond it.
+        const c = polygonCentroid(ring);
+        if (edge.some(r => pointInPolygon(c, r.outer) || nearestOnPolyline(c, [...r.outer, r.outer[0]]).dist < 15))
+          continue;
+        outside++;
+        // A house beyond the town's land is a roadside house: it fronts an approach (its lot within 20 m of the road),
+        // a modest one.
+        expect(Math.min(...bands.map(b => nearestOnPolyline(c, b.points).dist))).toBeLessThanOrEqual(22);
+        expect(Math.abs(polygonArea(ring))).toBeLessThanOrEqual(220);
+      }
+    }
+    expect(outside).toBeGreaterThan(0);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
+
+  it("takes an FMG city's walls, port and shanty from its burg, not the editor's site settings", () => {
+    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
+    d.burg.walls = false;
+    const settings = { ...defaultGenerationSettings(), descriptor: d };
+    expect(settings.config.features.walls).toBe(true);
+    expect(vectorWallChoice(settings, "p", "ageOfExploration").wall).toBe("none");
+  });
+});
+
+describe("an open town's wards and shanty (feature parity P9e-4)", () => {
+  it("lays the ward mix over the town's whole land and the shanty beyond it", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
+    settings.config = {
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, walls: false, shanty: true }
+    };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "s5", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "s5", input.context.historicalPeriod ?? "ageOfExploration"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "s5", ...wall }).document,
+      city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 4000, lotOccupancy: 1 }),
+      centre = city.site!.center,
+      reach = Math.max(
+        ...city.site!.edge!.flatMap(r => r.outer).map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))
+      ),
+      blocks = [...new Map(city.urban!.districts.map(d => [d.id.replace(/:parcel:\d+$/, ""), d])).values()],
+      out = (d: (typeof blocks)[number]) => {
+        const c = polygonCentroid(d.polygon.outer);
+        return Math.hypot(c[0] - centre[0], c[1] - centre[1]) / reach;
+      };
+    const shanty = blocks.filter(d => d.ward === "shanty");
+    expect(shanty.length).toBeGreaterThanOrEqual(3);
+    expect(shanty.length).toBeLessThanOrEqual(6);
+    for (const d of shanty) expect(d.inside).toBe(false);
+    // Wards reach the town's edge: past the 65% of its radius that once bounded an open town's wards.
+    expect(blocks.some(d => d.inside && d.ward && d.ward !== "shanty" && out(d) > 0.65)).toBe(true);
+    for (const d of blocks.filter(b => b.inside)) expect(d.ward).toBeDefined();
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 });

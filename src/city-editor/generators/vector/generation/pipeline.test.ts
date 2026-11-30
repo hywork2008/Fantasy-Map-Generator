@@ -158,6 +158,50 @@ describe("M4 input and skeleton", () => {
     expect(containsRegion(input.site!.domain, [-150, 0])).toBe(false);
     expect(renderVectorDocument(input).querySelector("[data-vector-surveyed-water]")).not.toBeNull();
   });
+  it("takes FMG courses with repeated points, a road turning back on itself and a lake shore beyond the window", () => {
+    // Cases measured by `ce:perf` on FMG maps (docs/analytics/ce-meshless-fmg-20261130.md): each failed the input.
+    const d = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+    delete d.fixedCrossings;
+    // An unsurveyed river whose course repeats a point (FMG's clip once kept two points that rounded alike).
+    d.rivers = [
+      {
+        ...d.rivers[0],
+        segments: [
+          {
+            points: [
+              [-750, -300],
+              [0, -260],
+              [0, -260],
+              [750, -330]
+            ],
+            widthsMeters: [20, 20, 20, 20]
+          }
+        ],
+        leftBankSegments: [],
+        rightBankSegments: []
+      }
+    ];
+    const { sharedCrossingId: _, ...road } = d.roads[0];
+    d.roads = [
+      {
+        ...road,
+        // Burg 5 of the measured map: out 47 m and straight back past the town point.
+        path: [
+          [0, 0],
+          [-12.6, 45.3],
+          [-12.6, 45.3],
+          [134.2, -750]
+        ]
+      }
+    ];
+    d.waterbody = { kind: "lake", isPort: true, shoreAzimuthDeg: 120, shoreDistanceMeters: 17869, shoreline: [] };
+    const input = vectorInputFromDescriptor(d);
+    expect(input.site!.water.some(w => !w.riverPathId)).toBe(false);
+    expect(input.paths["fmg-river:195:segment:0"]).toBeDefined();
+    // Its band would fold on itself: the spike is dropped and the road runs straight out from the town.
+    const roadPath = input.paths["fmg-road:10:0"];
+    expect(roadPath.source.kind === "curve" && roadPath.source.segments).toHaveLength(1);
+  });
   it("rejects inconsistent FMG geometry instead of snapping fixed approaches or accepting an illegal crossing", () => {
     const d = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
     d.roads[0].path.at(-1)![0] += 10;

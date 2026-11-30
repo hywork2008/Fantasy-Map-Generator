@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import savedCity from "../../../../../docs/analytics/ce-meshless-m5-synthetic-20261107.json";
+import { placementQualities } from "../../../../buildings/placementModels";
 import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
 import { syntheticVectorInput } from "../generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../generation/pipeline";
@@ -10,7 +11,7 @@ import { VectorDocumentHistory } from "../history";
 import { prepareVectorEdit, reconcileVectorEdit } from "./dependencies";
 import { replaceVectorPathCandidate } from "./pathCandidate";
 import { replaceVectorPath } from "./paths";
-import { setVectorPlacementPolicy, transformVectorPlacement } from "./placements";
+import { setVectorPlacementAppearance, setVectorPlacementPolicy, transformVectorPlacement } from "./placements";
 
 /** These transactions are checked on a city of placed houses and lane paths: a housing search budget keeps facility
  * mode on that route instead of the CE street blocks (which an edit of such a city keeps using). */
@@ -154,6 +155,18 @@ describe("physical dependency updates", () => {
     const unlocked = reconcileVectorEdit(locked, setVectorPlacementPolicy(locked, id, "editable")).document;
     expect(unlocked.placements[id].editPolicy).toBe("editable");
     expect(unlocked.placements[id].origin).toBe("manual");
+  });
+  it("sets a facility's model quality as the mesh editor's building controls do (P9j-3)", () => {
+    const source = city(),
+      id = Object.keys(source.placements).find(
+        id =>
+          source.placements[id].building?.kind === "facility" &&
+          placementQualities(source.placements[id].modelId).length > 1
+      )!,
+      result = setVectorPlacementAppearance(source, id, { quality: "low" });
+    expect(result.placements[id].appearance?.quality).toBe("low");
+    expect(result.placements[id].site).toEqual(source.placements[id].site);
+    expect(() => setVectorPlacementAppearance(source, id, { quality: "low", palette: "nope" as never })).toThrow();
   });
 });
 

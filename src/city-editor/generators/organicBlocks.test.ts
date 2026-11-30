@@ -46,3 +46,38 @@ describe("organic street plan of a strip one row deep (single-row backs)", () =>
     expect(strip(40).length).toBeGreaterThan(0);
   });
 });
+
+describe("streets on a slope (natural relief §6.6)", () => {
+  it("cuts a sloping district by streets along the contours, linked up a steep slope by lanes", () => {
+    const outline: Point[] = [
+        [0, 0],
+        [400, 0],
+        [400, 400],
+        [0, 400]
+      ],
+      boundaries: BlockBoundary[] = outline.map((a, i) => ({
+        a,
+        b: outline[(i + 1) % 4],
+        feature: true,
+        barrier: false,
+        setback: 1
+      }));
+    // 20% falling to +X+Y: the contours run along (1, −1).
+    const down: Point = [Math.SQRT1_2, Math.SQRT1_2],
+      plan = planOrganicStreetCells(face, outline, boundaries, parameters, "slope", {
+        ...context,
+        fall: () => [down[0] * 0.2, down[1] * 0.2]
+      }),
+      cuts = plan.streets.filter(s => s.widthMeters === COARSE_STREET_WIDTH_METERS);
+    expect(cuts.length).toBeGreaterThan(1);
+    for (const street of cuts) {
+      const a = street.points[0],
+        b = street.points.at(-1)!,
+        length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // Along a contour: nearly square to the fall (the cuts lean up to 0.16 rad).
+      expect(Math.abs((b[0] - a[0]) * down[0] + (b[1] - a[1]) * down[1]) / length).toBeLessThan(0.2);
+    }
+    // The links up the slope are lanes, not cart streets.
+    expect(plan.streets.some(s => s.widthMeters === parameters.laneWidth)).toBe(true);
+  });
+});

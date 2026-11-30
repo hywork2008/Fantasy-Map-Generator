@@ -1,4 +1,5 @@
 import { SHIP_DIMENSIONS } from "../../../data/ships";
+import type { HarborPreset } from "../../../types/document";
 import type { Point } from "../../../types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
@@ -76,11 +77,12 @@ function solidParts(region: VectorPolygon, depth = 0): Point[][] {
 }
 
 /**
- * Keep each river's landing reach: its shores furthest downstream (along the river's path, source to mouth) until
- * `RIVER_QUAY_METERS` of bank, both banks together. Craft come up from the mouth or the sea, and the quays then lie
- * below the town's bridges. Sea shores are kept whole. Mutates `shores`.
+ * Each river's landing reach: its shores furthest downstream (along the river's path, source to mouth) until
+ * `RIVER_QUAY_METERS` of bank, both banks together, after its `skip` furthest. Craft come up from the mouth or the
+ * sea, and the quays then lie below the town's bridges. Sea shores are kept whole. Undefined once a river has no
+ * shore left past `skip`.
  */
-function riverLandings(doc: VectorCityDocument, shores: HarborShore[]) {
+function riverLandings(doc: VectorCityDocument, shores: readonly HarborShore[], skip = 0) {
   // How far down its river a point lies: the station of the river path's nearest sample.
   const position = (river: string, p: Point) => {
     const path = doc.paths[river],
@@ -99,7 +101,9 @@ function riverLandings(doc: VectorCityDocument, shores: HarborShore[]) {
     const ranked = shores
       .filter(s => s.riverId === river)
       .map(s => ({ s, at: position(river, [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2]) }))
-      .sort((x, y) => y.at - x.at);
+      .sort((x, y) => y.at - x.at)
+      .slice(skip);
+    if (!ranked.length) return undefined;
     let length = 0;
     for (const { s } of ranked) {
       if (length > 0 && length + s.length > RIVER_QUAY_METERS) break;
@@ -107,8 +111,7 @@ function riverLandings(doc: VectorCityDocument, shores: HarborShore[]) {
       length += s.length;
     }
   }
-  const kept = shores.filter(s => keep.has(s));
-  shores.splice(0, shores.length, ...kept);
+  return shores.filter(s => keep.has(s));
 }
 
 export type VectorHarborOutcome = { document: VectorCityDocument } | { failure: string };
@@ -124,10 +127,12 @@ export type VectorHarborOutcome = { document: VectorCityDocument } | { failure: 
 export function raiseVectorHarbor(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
-  avoid: readonly Point[] = []
+  avoid: readonly Point[] = [],
+  /** How far from the centre the shores may lie when the town has port land on a farther shore (P9g-1). */
+  reachMeters = 0
 ): VectorHarborOutcome {
   try {
-    return raise(doc, settings, avoid);
+    return raise(doc, settings, avoid, reachMeters);
   } catch {
     // A polygon operation that fails on the coast leaves the town without a harbour, not without a skeleton.
     return { failure: "harbor-geometry" };
@@ -136,7 +141,8 @@ export function raiseVectorHarbor(
 function raise(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
-  avoid: readonly Point[]
+  avoid: readonly Point[],
+  reachMeters: number
 ): VectorHarborOutcome {
   const site = doc.site;
   if (!site) return { failure: "harbor-site" };
@@ -170,11 +176,12 @@ function raise(
     reach = Math.max(
       ...walls.flatMap(w => samplePath(w).map(s => Math.hypot(s.point[0] - hub[0], s.point[1] - hub[1]))),
       site.descriptor?.frame.cityRadiusMeters ??
-        0.6 * Math.min(...site.domain[0].outer.map(p => Math.max(Math.abs(p[0] - hub[0]), Math.abs(p[1] - hub[1]))))
+        0.6 * Math.min(...site.domain[0].outer.map(p => Math.max(Math.abs(p[0] - hub[0]), Math.abs(p[1] - hub[1])))),
+      reachMeters
     );
 
   // Shores: straight chords of the sea outline where it meets the land, inside the town reach.
-  const shores: HarborShore[] = [],
+  const found: HarborShore[] = [],
     lands = new Map<string, Point[]>(),
     waterIds: string[] = [];
   const served = vectorPortWater(doc);
@@ -245,11 +252,11 @@ function raise(
           r => !r.holes.length && containsRegion([r], [mid[0] + inward[0] * 1.2, mid[1] + inward[1] * 1.2])
         );
       if (!piece || !simpleContour(piece.outer, true)) continue;
-      const id = `shore:${k}:${shores.length}`,
-        landId = `harbor-land:${shores.length}`;
+      const id = `shore:${k}:${found.length}`,
+        landId = `harbor-land:${found.length}`;
       lands.set(landId, piece.outer);
       // A river shore takes the planner's short bank piers (a quarter of the channel) and barges.
-      shores.push({
+      found.push({
         id,
         landId,
         waterId,
@@ -263,8 +270,7 @@ function raise(
       });
     }
   });
-  riverLandings(doc, shores);
-  if (!shores.length) return { failure: "harbor-no-shore" };
+  if (!found.length) return { failure: "harbor-no-shore" };
 
   const streets = roads.flatMap(r =>
       segments(
@@ -286,59 +292,117 @@ function raise(
         true
       );
   let field: HarborWaterField | undefined;
-  const plan = planHarborOnShores({
-    shores,
-    bankSpaces: [],
-    streets,
-    throughStreets: streets,
-    barriers: blocked.flatMap(solidParts),
-    keepOff: roadSurfaces.flatMap(solidParts),
-    // Harbour spaces keep off the streets; the cart path to a street stops at its kerb.
-    isFree: polygon => !overlaps(polygon, blocked) && !overlaps(polygon, roadSurfaces),
-    pathIsFree: (from, to) => {
-      const length = Math.hypot(to[0] - from[0], to[1] - from[1]),
-        kerb = Math.max(...streets.map(s => (pointSegmentDistance(to, s.a, s.b) < 0.01 ? s.widthMeters / 2 : 0))) + 0.3;
-      if (length <= kerb) return true;
-      const end: Point = [to[0] - ((to[0] - from[0]) / length) * kerb, to[1] - ((to[1] - from[1]) / length) * kerb];
-      const path = corridor(from, end, 3, 0);
-      return !overlaps(path, blocked) && !overlaps(path, roadSurfaces);
-    },
-    period,
-    extentMeters: extent,
-    landPolygon: id => lands.get(id),
-    rootIsDry: (id, root) => {
-      const polygon = lands.get(id);
-      return !!polygon && pointInPolygon(root, polygon) && onLand(root);
-    },
-    connectable: p => onLand(p) && !containsRegion(blocked, p),
-    preset: () => "dense",
-    flatSite: () => true,
-    waterBelowQuay: WATER_BELOW_QUAY_METERS,
-    // Sea-going ships unload at a crane on the sea, not on the river.
-    cargoWater: shore => !shore.riverId,
-    waterField: () => (field ??= waterField()),
-    // Touching quays are one quayside, a street in itself: one cart path links it to the town's streets, so no
-    // row of parallel paths runs inland from each quay (every shore here has its own land).
-    sharedQuayAccess: true
-  });
+  // A port with a merchants' compound, a storehouse or docks has the wide quays of a warehouse port, as in the mesh
+  // editor (port-freight-queue-and-warehouses.md §6.2); the cargo its warehouses cannot hold waits on the yards.
+  const warehouse = site.descriptor?.economy?.portWarehouse,
+    preset: HarborPreset =
+      warehouse?.layout === "compound" || warehouse?.layout === "stateStore" || warehouse?.layout === "dock"
+        ? "warehouse"
+        : "dense",
+    // A river port's quay runs along the whole bank of its land, not only where it berths (the mesh editor's bank
+    // spaces, P9g-2): a 12 m strip 6 m in from each stretch of its river's bank beside the land.
+    // On natural relief each quay lies level at its own height; a bank strip joining them would step between them.
+    bankSpacesOf = (shores: HarborShore[]) =>
+      doc.environment?.relief
+        ? []
+        : shores
+            .filter(s => s.riverId)
+            .flatMap(shore => {
+              const piece = lands.get(shore.landId),
+                body = bodies.find(b => b.river === shore.riverId);
+              if (!piece || !body) return [];
+              const outline = body.polygon.outer;
+              return outline.flatMap((a, i) => {
+                const b = outline[(i + 1) % outline.length],
+                  length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                if (length < 1) return [];
+                const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                let inward: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+                if (pointInPolygon([mid[0] + inward[0], mid[1] + inward[1]], outline))
+                  inward = [-inward[0], -inward[1]];
+                // Only the bank beside this shore's land.
+                if (![a, mid, b].some(p => pointInPolygon([p[0] + inward[0] * 3, p[1] + inward[1] * 3], piece)))
+                  return [];
+                const shift = (p: Point): Point => [p[0] + inward[0] * 6, p[1] + inward[1] * 6];
+                return [
+                  {
+                    shore: { ...shore, id: `${shore.id}:bank:${i}`, a, b, inward, length, depth: 1 },
+                    polygon: corridor(shift(a), shift(b), 12)
+                  }
+                ];
+              });
+            });
+  const planOn = (shores: HarborShore[]) => {
+    const plan = planHarborOnShores({
+      shores,
+      bankSpaces: bankSpacesOf(shores),
+      streets,
+      throughStreets: streets,
+      barriers: blocked.flatMap(solidParts),
+      keepOff: roadSurfaces.flatMap(solidParts),
+      // Harbour spaces keep off the streets; the cart path to a street stops at its kerb.
+      isFree: polygon => !overlaps(polygon, blocked) && !overlaps(polygon, roadSurfaces),
+      pathIsFree: (from, to) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]),
+          kerb =
+            Math.max(...streets.map(s => (pointSegmentDistance(to, s.a, s.b) < 0.01 ? s.widthMeters / 2 : 0))) + 0.3;
+        if (length <= kerb) return true;
+        const end: Point = [to[0] - ((to[0] - from[0]) / length) * kerb, to[1] - ((to[1] - from[1]) / length) * kerb];
+        const path = corridor(from, end, 3, 0);
+        return !overlaps(path, blocked) && !overlaps(path, roadSurfaces);
+      },
+      period,
+      extentMeters: extent,
+      landPolygon: id => lands.get(id),
+      rootIsDry: (id, root) => {
+        const polygon = lands.get(id);
+        return !!polygon && pointInPolygon(root, polygon) && onLand(root);
+      },
+      connectable: p => onLand(p) && !containsRegion(blocked, p),
+      preset: () => preset,
+      flatSite: () => true,
+      waterBelowQuay: WATER_BELOW_QUAY_METERS,
+      // Sea-going ships unload at a crane on the sea, not on the river.
+      cargoWater: shore => !shore.riverId,
+      waterField: () => (field ??= waterField()),
+      // Touching quays are one quayside, a street in itself: one cart path links it to the town's streets, so no
+      // row of parallel paths runs inland from each quay (every shore here has its own land).
+      sharedQuayAccess: true,
+      ...(warehouse ? { warehouse } : {})
+    });
 
-  // The quay paths that end on a street are the harbour's accesses.
-  const accesses: VectorHarborPlan["accesses"] = plan.frontages
-    .flatMap(f => {
-      if (f.widthMeters !== 3) return [];
-      const hit = roads
-        .map(path => {
-          const anchor: CurveAnchor = nearestRoadAnchor(path, f.b),
-            target = evaluateAnchor(path, anchor);
-          return { anchor, target, distance: Math.hypot(target[0] - f.b[0], target[1] - f.b[1]) };
-        })
-        .sort((x, y) => x.distance - y.distance)[0];
-      return hit && hit.distance <= 0.05
-        ? [{ points: [f.a, hit.target], widthMeters: f.widthMeters, road: hit.anchor }]
-        : [];
-    })
-    .map((a, i) => ({ id: `harbor-access:${i}`, ...a }));
-  if (!accesses.length) return { failure: "harbor-road-access" };
+    // The quay paths that end on a street are the harbour's accesses.
+    const accesses: VectorHarborPlan["accesses"] = plan.frontages
+      .flatMap(f => {
+        if (f.widthMeters !== 3) return [];
+        const hit = roads
+          .map(path => {
+            const anchor: CurveAnchor = nearestRoadAnchor(path, f.b),
+              target = evaluateAnchor(path, anchor);
+            return { anchor, target, distance: Math.hypot(target[0] - f.b[0], target[1] - f.b[1]) };
+          })
+          .sort((x, y) => x.distance - y.distance)[0];
+        return hit && hit.distance <= 0.05
+          ? [{ points: [f.a, hit.target], widthMeters: f.widthMeters, road: hit.anchor }]
+          : [];
+      })
+      .map((a, i) => ({ id: `harbor-access:${i}`, ...a }));
+    return { plan, accesses };
+  };
+  // A river's landing reach is its furthest-downstream bank. Where no quay there reaches a street (the reach often
+  // lies where the town wall or a bridge meets the river, with only the main roads laid yet), it moves up the river
+  // a shore at a time.
+  let shores: HarborShore[] = [],
+    plan: ReturnType<typeof planOn>["plan"] | undefined,
+    accesses: VectorHarborPlan["accesses"] = [];
+  for (let skip = 0; !accesses.length; skip++) {
+    const reach = riverLandings(doc, found, skip);
+    if (!reach?.length) break;
+    shores = reach;
+    ({ plan, accesses } = planOn(shores));
+    if (!found.some(s => s.riverId)) break;
+  }
+  if (!plan || !accesses.length) return { failure: "harbor-road-access" };
 
   const usedLands = new Set([
     ...plan.spaces.map(s => s.faceId),

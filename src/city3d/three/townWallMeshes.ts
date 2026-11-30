@@ -112,6 +112,46 @@ function ribbon(part: StructureMassing) {
   return { total, at };
 }
 
+/**
+ * Face normals of a non-indexed triangle soup, exactly as `BufferGeometry.computeVertexNormals` and
+ * `normalizeNormals` write them (the cross product rounded to float, then normalised), without their per-vertex
+ * accessors and vectors.
+ */
+function flatNormals(positions: Float32Array, normals: Float32Array): void {
+  const whole = positions.length - (positions.length % 9);
+  for (let i = 0; i < whole; i += 9) {
+    const ax = positions[i],
+      ay = positions[i + 1],
+      az = positions[i + 2],
+      bx = positions[i + 3],
+      by = positions[i + 4],
+      bz = positions[i + 5],
+      cbx = positions[i + 6] - bx,
+      cby = positions[i + 7] - by,
+      cbz = positions[i + 8] - bz,
+      abx = ax - bx,
+      aby = ay - by,
+      abz = az - bz;
+    normals[i] = cby * abz - cbz * aby;
+    normals[i + 1] = cbz * abx - cbx * abz;
+    normals[i + 2] = cbx * aby - cby * abx;
+    // Rounded to float as stored, then normalised from the stored values.
+    const x = normals[i],
+      y = normals[i + 1],
+      z = normals[i + 2],
+      scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1),
+      nx = x * scale,
+      ny = y * scale,
+      nz = z * scale;
+    for (let v = 0; v < 9; v += 3) {
+      normals[i + v] = nx;
+      normals[i + v + 1] = ny;
+      normals[i + v + 2] = nz;
+    }
+  }
+  normals.fill(0, whole);
+}
+
 /** A town gate's crossing: its centre, the wall's tangent and the inward normal, in plan metres. */
 export interface TownWallGate {
   id: string;
@@ -182,13 +222,28 @@ export function createTownWallParts(
     }
     return lease;
   };
-  const append = (definition: BvDefinition, index: number, map: (x: number, y: number, z: number) => Point3) => {
+  const append = (
+    definition: BvDefinition,
+    index: number,
+    map: (x: number, y: number, z: number, out: Point3) => void
+  ) => {
     const source = prototype(definition);
     if (!source) return false;
     const geometry = source.geometry.clone();
-    const p = geometry.getAttribute("position");
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, ...map(p.getX(i), p.getY(i), p.getZ(i)));
-    geometry.computeVertexNormals();
+    const p = geometry.getAttribute("position") as THREE.BufferAttribute;
+    // A baked prototype is a plain non-indexed float soup: mapped and lit on its arrays, as computeVertexNormals would.
+    const xyz = p.array as Float32Array;
+    const out: Point3 = [0, 0, 0];
+    for (let i = 0; i < xyz.length; i += 3) {
+      map(xyz[i], xyz[i + 1], xyz[i + 2], out);
+      xyz[i] = out[0];
+      xyz[i + 1] = out[1];
+      xyz[i + 2] = out[2];
+    }
+    const normal = geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    if (normal && !geometry.index && normal.count === p.count && normal.array instanceof Float32Array)
+      flatNormals(xyz, normal.array);
+    else geometry.computeVertexNormals();
     geometry.setAttribute("buildingIndex", new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(index), 1));
     pieces.push(geometry);
     return true;
@@ -210,16 +265,25 @@ export function createTownWallParts(
       const index = structures.indexOf(part),
         count = Math.ceil(path.total / 14),
         length = path.total / count;
-      for (let i = 0; i < count; i++)
-        append(part.parapet === "none" ? definitions.bare : definitions.wall, index, (x, y, z) => {
-          const station = path.at(i * length + ((x + 7) * length) / 14);
+      for (let i = 0; i < count; i++) {
+        // A station depends on x alone, and a module's thousands of vertices share a few hundred x values.
+        const stations = new Map<number, ReturnType<typeof path.at>>();
+        append(part.parapet === "none" ? definitions.bare : definitions.wall, index, (x, y, z, out) => {
+          let station = stations.get(x);
+          if (!station) {
+            station = path.at(i * length + ((x + 7) * length) / 14);
+            stations.set(x, station);
+          }
           const offset = (z * part.widthMeters!) / 2.6;
           const height =
             y <= 8
               ? station.base + ((station.top - station.base) * y) / 8
               : station.top + ((y - 8) * part.heightMeters) / 8;
-          return [station.x + station.nx * offset, height, station.z + station.nz * offset];
+          out[0] = station.x + station.nx * offset;
+          out[1] = height;
+          out[2] = station.z + station.nz * offset;
         });
+      }
       if (pieces.length > before) replaced.add(part.id);
     }
     // Curtain tower IDs retain their owning feature group; castle and authored towers stay separate.
@@ -260,14 +324,12 @@ export function createTownWallParts(
         }
       }
       if (
-        append(definitions.tower, index, (x, y, z) => {
+        append(definitions.tower, index, (x, y, z, out) => {
           const along = (x * radius) / 3.3,
             field = ((z * radius) / 3.3) * outward;
-          return [
-            cx + tx * along - ty * field,
-            part.baseElevationMeters + (y * (part.heightMeters - 4)) / 8,
-            -cy - ty * along - tx * field
-          ];
+          out[0] = cx + tx * along - ty * field;
+          out[1] = part.baseElevationMeters + (y * (part.heightMeters - 4)) / 8;
+          out[2] = -cy - ty * along - tx * field;
         })
       )
         replaced.add(part.id);
@@ -291,16 +353,14 @@ export function createTownWallParts(
       const base = Math.max(...flanks.map(part => part.baseElevationMeters));
       const wallHeight = flanks[0].heightMeters - 2.5;
       const sy = wallHeight / 8;
-      const success = append(definitions.gate, structures.indexOf(lintel), (x, y, z) => {
+      const success = append(definitions.gate, structures.indexOf(lintel), (x, y, z, out) => {
         const xx =
           Math.abs(x) <= 1.9 ? (x * opening) / 3.8 : Math.sign(x) * (opening / 2 + ((Math.abs(x) - 1.9) * side) / 6.6);
         const zz = (z * side) / 6.6;
-        return [
-          frame.point[0] + frame.tangent[0] * xx - frame.inward[0] * zz,
-          // Keep the lower four metres clear even when the curtain has no wall-walk.
-          base + (y <= 4 ? y : y <= 8 ? 4 + ((y - 4) * (wallHeight - 4)) / 4 : wallHeight + (y - 8) * sy),
-          -frame.point[1] - frame.tangent[1] * xx + frame.inward[1] * zz
-        ];
+        out[0] = frame.point[0] + frame.tangent[0] * xx - frame.inward[0] * zz;
+        // Keep the lower four metres clear even when the curtain has no wall-walk.
+        out[1] = base + (y <= 4 ? y : y <= 8 ? 4 + ((y - 4) * (wallHeight - 4)) / 4 : wallHeight + (y - 8) * sy);
+        out[2] = -frame.point[1] - frame.tangent[1] * xx + frame.inward[1] * zz;
       });
       if (success) for (const part of own) replaced.add(part.id);
     }

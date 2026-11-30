@@ -1,19 +1,20 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { CityDocument } from "../../city-editor/types/document";
-import type { GenerationRequest } from "../../city-editor/types/worker";
+import type { VectorCityDocument } from "../../city-editor/types/vector/document";
 import type { BurgData } from "../../store/burgEditorState";
 import { BurgCityPreview } from "./BurgCityPreview";
 
 const mocks = vi.hoisted(() => ({
   jobs: [] as Array<{
-    request: GenerationRequest;
-    resolve: (city: CityDocument | null) => void;
+    source: unknown;
+    task: unknown;
+    resolve: (result: { document: VectorCityDocument } | null) => void;
     cancel: ReturnType<typeof vi.fn>;
   }>,
   serialize: vi.fn(() => "<svg/>"),
-  grid: vi.fn(() => ({})),
+  request: vi.fn((input: unknown) => ({ source: { input }, task: { kind: "city" } })),
+  grid: vi.fn(() => ({ frame: { extentMeters: 1500 } })),
   frame: vi.fn(() => ({})),
   shoreDistance: vi.fn(() => 632),
   revision: "one"
@@ -28,6 +29,9 @@ vi.mock("../../services/burgSiteDescriptor", () => ({
     burg: {
       id,
       seed: "same",
+      group: "village",
+      population: 400,
+      walls: false,
       waterAccess: { port: { river: true, sea: true, lake: false } },
       riverPlacement: { bankDistanceMeters: 492 }
     },
@@ -38,7 +42,13 @@ vi.mock("../../services/burgSiteDescriptor", () => ({
 }));
 vi.mock("../../city-editor/services/io/incomingCity", () => ({
   parseDescriptor: JSON.parse,
-  shareFromDescriptor: (descriptor: unknown) => ({ seed: "same", size: "small", grid: "evolution", descriptor })
+  shareFromDescriptor: (descriptor: unknown) => ({
+    seed: "same",
+    size: "small",
+    grid: "evolution",
+    settings: { population: { targetPopulation: 400 } },
+    descriptor
+  })
 }));
 vi.mock("../../city-editor/generators/document", () => ({
   createGridDocument: mocks.grid,
@@ -46,18 +56,22 @@ vi.mock("../../city-editor/generators/document", () => ({
   seaPortShoreDistanceMeters: mocks.shoreDistance
 }));
 vi.mock("../../city-editor/generators/generation/settings", () => ({ defaultGenerationSettings: () => ({}) }));
-vi.mock("../../city-editor/services/generationWorkerClient", () => ({
-  startCityGeneration: (request: GenerationRequest) => {
-    let resolve!: (city: CityDocument | null) => void;
-    const result = new Promise<CityDocument | null>(r => {
+vi.mock("../../city-editor/generators/vector/generation/editorCity", () => ({
+  defaultVectorCityChoices: () => ({ seed: "same" }),
+  vectorCityRequest: mocks.request
+}));
+vi.mock("../../city-editor/services/vectorGenerationWorkerClient", () => ({
+  startVectorGeneration: (source: unknown, task: unknown) => {
+    let resolve!: (result: { document: VectorCityDocument } | null) => void;
+    const result = new Promise<{ document: VectorCityDocument } | null>(r => {
       resolve = r;
     });
     const cancel = vi.fn();
-    mocks.jobs.push({ request, resolve, cancel });
+    mocks.jobs.push({ source, task, resolve, cancel });
     return { result, cancel };
   }
 }));
-vi.mock("../../city-editor/renderers/standaloneSvg", () => ({ serializeCitySvg: mocks.serialize }));
+vi.mock("../../city-editor/services/io/vector/exports", () => ({ serializeVectorSvg: mocks.serialize }));
 vi.mock("./CityPreviewViewport", () => ({
   CityPreviewViewport: ({ url }: { url: string }) => <img src={url} alt="preview" />
 }));
@@ -66,7 +80,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let createUrl: ReturnType<typeof vi.fn>;
 let revokeUrl: ReturnType<typeof vi.fn>;
-const city = { mesh: { faces: {} } } as CityDocument;
+const city = { document: {} as VectorCityDocument };
 async function render(id: number) {
   await act(async () => {
     root.render(<BurgCityPreview burgData={{ id } as BurgData} />);
@@ -80,6 +94,7 @@ beforeEach(() => {
   mocks.revision = "one";
   mocks.serialize.mockClear();
   mocks.grid.mockClear();
+  mocks.request.mockClear();
   mocks.frame.mockClear();
   mocks.shoreDistance.mockClear();
   createUrl = vi.fn().mockReturnValueOnce("blob:first").mockReturnValueOnce("blob:second");
@@ -136,9 +151,18 @@ it("retries the same failed input", async () => {
   expect(host.querySelector("img")).not.toBeNull();
 });
 
-it("passes the sea-port shoreline reach and biome into the same frame options as CE", async () => {
+it("generates the meshless city CE opens an FMG city with, in CE's frame", async () => {
   await render(1);
   expect(mocks.frame).toHaveBeenCalledWith({ extentMeters: 1500 }, true, 492, 632);
   expect(mocks.grid).toHaveBeenCalledWith(expect.objectContaining({ biome: { id: 6 } }));
-  expect(mocks.jobs[0].request.document.showElevationTint).toBe(false);
+  expect(mocks.request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      seed: "same",
+      frame: { extentMeters: 1500 },
+      settings: expect.objectContaining({ plotFabric: "burgage-village", wallShape: "round" })
+    }),
+    { seed: "same" },
+    expect.any(Function)
+  );
+  expect(mocks.jobs[0].task).toEqual({ kind: "city" });
 });

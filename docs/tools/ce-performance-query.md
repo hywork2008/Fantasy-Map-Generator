@@ -165,6 +165,30 @@ npm run ce:perf:query -- <report> fabric
 
 `buildBlockFabric`（と港の船の計画での構築）が、どの工程から何回呼ばれたかを集計する。1都市あたりの構築回数と、呼び出し元ごとの合計・キャッシュ命中数を出す。
 
+### 12. failures — 生成の成否（meshless/mesh 共通）
+
+```sh
+npm run ce:perf:query -- out.jsonl failures
+```
+
+失敗を「工程: エラー」で数え、識別子の番号は `*` に畳む（例 `input: Invalid vector document: geometry:fmg-river:*:width-fold`）。各原因のburg IDと、全失敗都市を `--burg` に渡せる再計測コマンドを出す。burg種別・区画様式・市壁ごとの成功数、住宅不足（未配置人口が目標の10%超）、住宅0の都市数、生成時間も並べる。
+
+### 13. meshless — meshless の工程別時間
+
+```sh
+npm run ce:perf:query -- out.jsonl meshless --top 10
+```
+
+入力・骨格・市街化・検証の時間分布、`stages` を工程ごとに合計した表（合計の大きい順）、遅い都市を出す。
+
+### 14. harbors — 港町に港が置けたか（meshless）
+
+```sh
+npm run ce:perf:query -- out.jsonl harbors
+```
+
+FMGで港（port）の都市のうち、CEが港を置けた数と、置けなかった都市を理由（`quality.harborFailure`：`harbor-no-shore`、`harbor-road-access` など、港の計画を断った段階）別に出す。集村（`burgage-village`）の数も並べる。`harborFailure` を記録する前の計測は「理由未記録」になる。
+
 ## 共通オプション
 
 | オプション | 内容 |

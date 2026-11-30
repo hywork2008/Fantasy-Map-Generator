@@ -64,7 +64,7 @@ import { collectOpenSpacePlan } from "./openSpaceSites";
 import { collectPierSites } from "./pierSites";
 import { type City3dPerformanceSnapshot, type City3dRenderMetrics, collectSceneMetrics } from "./renderMetrics";
 import { createSceneryControls, readScenerySettings } from "./sceneryControls";
-import { createSeasonControls, type SeasonSettings } from "./seasonControls";
+import { createSeasonControls, DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "./seasonControls";
 import { collectShipSites } from "./shipSites";
 import { createSkyBackdrop } from "./skyBackdrop";
 import { standaloneHousingAppearance, standaloneHousingDocument } from "./standaloneHousingAppearance";
@@ -235,7 +235,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
   const fogSettings = readFogSettings();
   const scenerySettings = readScenerySettings();
   // The month only changes how trees look; it is not saved with the city and never undone.
-  const seasonSettings: SeasonSettings = { month: "descriptor", latitude: 45, standaloneMonth: 7 };
+  const seasonSettings: SeasonSettings = { ...DEFAULT_SEASON_SETTINGS };
   const siteDescriptor = () => options.getDocument().fabric?.generation?.settings.descriptor;
   if (options.isFmgLinked?.()) scenerySettings.style = "none";
   let sun: THREE.DirectionalLight | null = null;

@@ -3,6 +3,7 @@ import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
 import { compactModel } from "../compactModel";
 import { HouseDetailKit } from "../medieval/houseDetailKit";
 import { addParishBell, addParishMasonryWall } from "../medieval/parishChurchDetails";
+import type { ModelEntrance } from "../placementContract";
 
 /**
  * A west-towered parish church built from bays. The long axis runs along X with the tower at -X (the west
@@ -538,4 +539,38 @@ export function createTownChurch(spec: TownChurchSpec, detail: TownChurchDetail)
   const outer = new HouseDetailKit("town-church");
   outer.attach(body, [-(box.min.x + box.max.x) / 2, 0, -(box.min.z + box.max.z) / 2]);
   return compactModel(outer.finish());
+}
+
+/**
+ * Doorways of a west-towered town church in its centred footprint frame: the west tower portal (-X) and the south
+ * porch (+Z). Shared by MV and CE so elevated church plinths on relief always get stairs aligned with the doors.
+ */
+export function townChurchEntrances(spec: TownChurchSpec, halfX: number, halfZ: number): ModelEntrance[] {
+  const naveLength = spec.naveBays * spec.bayLengthMeters,
+    transept = spec.transept?.widthMeters ?? 0,
+    apse = spec.apse ? spec.chancelWidthMeters / 2 : 0,
+    minX = EMBED - spec.tower.sizeMeters,
+    maxX = naveLength + transept + spec.chancelLengthMeters + apse,
+    centerX = (minX + maxX) / 2,
+    outer = outerHalf(spec),
+    transeptHalf = spec.transept ? spec.transept.spanMeters / 2 : 0,
+    // The south porch extends +Z past the north wall, shifting the centred model by centerZ; the west tower doorway
+    // sits at pre-centred z = 0, so after centring it lies at -centerZ.
+    minZ = -Math.max(outer + 0.5, transeptHalf),
+    maxZ = Math.max(outer + spec.porch.depthMeters + 0.4, transeptHalf),
+    centerZ = (minZ + maxZ) / 2,
+    porchBay = Math.floor(spec.naveBays / 2),
+    porchX = (porchBay + 0.5) * spec.bayLengthMeters - centerX;
+  return [
+    {
+      local: [-halfX, -centerZ],
+      outward: [-1, 0],
+      widthMeters: Math.max(2.2, spec.tower.doorMeters[0] + 0.8)
+    },
+    {
+      local: [porchX, halfZ],
+      outward: [0, 1],
+      widthMeters: Math.max(2, spec.porch.widthMeters * 0.7)
+    }
+  ];
 }

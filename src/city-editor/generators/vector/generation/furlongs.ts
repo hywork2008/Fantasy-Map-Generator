@@ -6,6 +6,7 @@ import { pointInPolygon, polygonArea } from "../../geom";
 import { makeRng } from "../../prng";
 import { containsRegion, convexIntersection, regionArea, regionBoolean, regionSurelyWithin } from "../geometry/regions";
 import { simpleContour } from "../geometry/surfaces";
+import { contourAngle, type GroundSlope } from "./steepLand";
 
 /**
  * Spacing of the furlong seeds. A selion was nominally a furlong (220 yd, about 200 m) long (Wikipedia "Selion";
@@ -100,6 +101,13 @@ function isConvexRing(ring: Point[]): boolean {
   }
   return sign !== 0;
 }
+/** The bundle's mean slope, so one bank or hollow does not turn it. */
+const bundleSlope =
+  (slope: GroundSlope, points: Point[]): GroundSlope =>
+  () => {
+    const gs = points.map(slope);
+    return { x: gs.reduce((n, g) => n + g.x, 0) / gs.length, y: gs.reduce((n, g) => n + g.y, 0) / gs.length };
+  };
 const ok = (r: VectorPolygon) =>
   r.outer.length >= 3 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true));
 
@@ -115,7 +123,9 @@ export function vectorFurlongs(
   seed: string,
   centre: Point,
   /** 3: winter corn, spring corn, fallow; 2: corn and fallow (the dry south). */
-  fields: 2 | 3 = 3
+  fields: 2 | 3 = 3,
+  /** The ground's slope on natural relief: a sloping bundle's strips run along the contour (P8h). */
+  slope?: GroundSlope
 ): VectorFurlong[] {
   if (!arable.length) return [];
   const rng = makeRng(`${seed}:furlongs`),
@@ -169,7 +179,9 @@ export function vectorFurlongs(
         ? outline[0].outer
         : undefined;
     const road = nearestRoadAngle(s, roads),
-      angle = (road ?? rng() * Math.PI) + (rng() < 0.5 ? 0 : Math.PI / 2),
+      flat = (road ?? rng() * Math.PI) + (rng() < 0.5 ? 0 : Math.PI / 2),
+      contour = slope ? contourAngle(bundleSlope(slope, [s, ...ring]), s) : undefined,
+      angle = contour ?? flat,
       ux = Math.cos(angle),
       uy = Math.sin(angle);
     // The bundle in its own frame: u along the strips, v across them.

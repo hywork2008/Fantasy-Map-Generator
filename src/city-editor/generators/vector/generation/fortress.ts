@@ -1,4 +1,4 @@
-import { resolveBridgeSkewLimit } from "../../../../utils/bridgeSkewPolicy";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "../../../../utils/bridgeSkewPolicy";
 import type { GenerationSettings } from "../../../types/generation";
 import type { Point } from "../../../types/primitives";
 import type { VectorDefensePlan } from "../../../types/vector/defense";
@@ -8,13 +8,15 @@ import { type FortressFailureReason, fortressFrameExtent } from "../../bastioned
 import type { SkeletonInputs, SkeletonRiver, SkeletonRoad } from "../../generation/skeleton/contracts";
 import { bastionEra } from "../../generation/skeleton/wallShapes";
 import { minGateSpacingMeters } from "../../passages";
-import { createVectorGate, setWallCircuit } from "../editing/network";
+import { minExternalRoadsForExtent } from "../../settlementExtent";
+import { createVectorGate, rebuildRoadGraph, setWallCircuit } from "../editing/network";
 import { curveSource, removeVectorPath } from "../editing/paths";
 import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
 import { pathIntersections } from "../geometry/intersections";
-import { distance, unit, widthAt } from "../geometry/network";
+import { distance, nearestRoadAnchor, unit, widthAt } from "../geometry/network";
 import { samplePath } from "../geometry/sampling";
 import { assertVectorDocument } from "../validation/document";
+import { layBridgeLegs, placeSiteBridges, type SiteCrossing } from "./syntheticCrossings";
 import { VECTOR_WALL_WIDTH_METERS } from "./wallShape";
 
 /** The mesh editor's street cell; the fortress planner sizes gate spacing and clearances from it. */
@@ -30,8 +32,10 @@ export type VectorFortressResult = { document: VectorCityDocument } | { failure:
  * A bastioned town on a meshless site (P4c). The mesh editor's fortress planner is cell-free: it reads skeleton
  * inputs and returns the trace, the works and the routes. Meshless builds those inputs from its site, then adopts
  * the result as input geometry, as a converted mesh-editor fortress is adopted (M9): the trace is a fixed wall
- * with its gates, the routes replace the site's approach roads, and the works are a fixed defense plan. Waterfront
- * fortresses (a river through the works) wait for the water stage (P5).
+ * with its gates, the routes replace the site's approach roads, and the works are a fixed defense plan. A river
+ * through the works passes it at the planner's sluices, a shore at its shore closures (P9h-4); the routes are bridged
+ * where the planner squared them. An FMG city keeps its roads: the planner bends only their stretch through the works
+ * and keeps their ids, courses beyond the glacis and certified bridges.
  */
 export function fortifyVectorInput(
   input: VectorCityDocument,
@@ -46,13 +50,32 @@ export function fortifyVectorInput(
     radius = Math.max(...site.domain[0].outer.map(p => distance(p, center))),
     period = input.context.historicalPeriod,
     wallWidth = Math.max(4, CELL_METERS * 0.14);
-  const roads: SkeletonRoad[] = Object.values(input.paths)
-    .filter(p => p.role === "road" && !pathIsClosed(p))
-    .map((p, id) => {
-      const points = samplePath(p).map(s => s.point);
-      if (distance(points[0], center) > distance(points.at(-1)!, center)) points.reverse();
-      return { id, path: points, fixed: false, reachesFrame: true };
-    });
+  // An FMG city's roads are its own (P9h-4): the planner keeps their courses beyond the glacis and bends only the
+  // stretch through the works, as the mesh editor plans an FMG fortress.
+  const fixedRoads = !!settings.descriptor,
+    sourceRoads = Object.values(input.paths).filter(p => p.role === "road" && !pathIsClosed(p));
+  const roads: SkeletonRoad[] = sourceRoads.map((p, id) => {
+    const points = samplePath(p).map(s => s.point);
+    if (distance(points[0], center) > distance(points.at(-1)!, center)) points.reverse();
+    return { id, path: points, fixed: fixedRoads, reachesFrame: true };
+  });
+  // The certified bridges on them stay where FMG put them.
+  const kept = Object.values(input.connections.bridges).map(b => {
+    const road = input.paths[b.roadPathId],
+      from = evaluateAnchor(road, b.from),
+      to = evaluateAnchor(road, b.to),
+      river = input.paths[b.riverAnchor.pathId];
+    return {
+      bridge: b,
+      from,
+      to,
+      point: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as Point,
+      skewDegrees: bridgeSkewDegrees(
+        [to[0] - from[0], to[1] - from[1]],
+        river ? (evaluateAnchor(river, b.riverAnchor, true) as [number, number]) : [1, 0]
+      )
+    };
+  });
   const rivers: SkeletonRiver[] = Object.values(input.paths)
     .filter(p => p.role === "river")
     .map((p, index) => ({
@@ -73,10 +96,14 @@ export function fortifyVectorInput(
       .flatMap(w => w.polygons.map(p => ({ kind: "lake" as const, polygon: p.outer }))),
     rivers,
     roads,
-    fixedBridges: [],
+    fixedBridges: kept.map(k => ({ point: k.point, skewDegrees: k.skewDegrees })),
     bridgeSkewLimit: resolveBridgeSkewLimit(period),
     bastionEra: bastionEra(period),
-    requiredExternalRoads: roads.length,
+    // As the mesh editor asks (`requiredExternalRoads`): none of an FMG city, whose roads are its own, and of a
+    // standalone town the extent's least number, at most its roads.
+    requiredExternalRoads: settings.descriptor
+      ? 0
+      : Math.min(roads.length, minExternalRoadsForExtent(input.frame.extentMeters)),
     wallWidth,
     minGateSpacing: minGateSpacingMeters(wallWidth)
   };
@@ -84,13 +111,14 @@ export function fortifyVectorInput(
   if ("failure" in planned) return { failure: planned.failure.reason };
   const { draft } = planned,
     plan = draft.plan;
-  if (plan.boundaryKind !== "inland-closed" || plan.sluices?.length) return { failure: "fortress-water-conflict" };
 
   let doc = structuredClone(input);
   doc.frame.extentMeters = inputs.half * 2;
   // The site's record of its fixed input is rebuilt once the fortress is in place.
   doc.site!.fixedPaths = [];
-  // The routes replace the site's approach roads; a road is unfixed for the removal only.
+  // The routes replace the site's approach roads; a road is unfixed for the removal only. Its bridges are laid
+  // again on the route that keeps its course.
+  for (const { bridge } of kept) delete doc.connections.bridges[bridge.id];
   for (const p of Object.values(doc.paths).filter(p => p.role === "road")) {
     doc.paths[p.id].editPolicy = "editable";
     doc = removeVectorPath(doc, p.id);
@@ -111,21 +139,55 @@ export function fortifyVectorInput(
     if (route.dropped || points.length < 2) continue;
     // An organic street plan's chords join random points of the ring street; one that would cut through a
     // bastion or into the town is not laid. The town's own streets are routed by the skeleton.
+    // So is one that crosses a river: the skeleton routes the town's streets and bridges the river itself (P9h-4).
     if (
       route.gateIndex === null &&
       (points.some((p, i) => i > 0 && crossesLine(points[i - 1], p, trace)) ||
-        points.some(p => distance(p, center) < radius))
+        points.some(p => distance(p, center) < radius) ||
+        rivers.some(r => points.some((p, i) => i > 0 && crossesLine(points[i - 1], p, r.centerline))))
     )
       continue;
     // A gate route enters the town as an approach road does: it stops inside the built-up disc and the skeleton
     // carries it on to the centre, around the civic precinct.
     if (route.gateIndex !== null) points = fromRadius(points, center, radius * APPROACH_END);
-    const id = `fortress-road:${route.id}`,
+    // A route along an FMG road keeps the road's id, so its traffic and bridges stay with it.
+    const source = fixedRoads && route.gateIndex !== null ? sourceRoads[route.id] : undefined,
+      id = source?.id ?? `fortress-road:${route.id}`,
       closed = distance(points[0], points.at(-1)!) < 0.05;
     // A chord that returns to where it started is no street.
     if (closed && (route.gateIndex !== null || points.length < 4)) continue;
-    doc.paths[id] = roadPath(id, closed ? points.slice(0, -1) : points, closed);
+    doc.paths[id] = source
+      ? { ...structuredClone(source), revision: 0, source: curveSource(points, "polyline", false) }
+      : roadPath(id, closed ? points.slice(0, -1) : points, closed);
     routeIds.set(route.id, id);
+  }
+  for (const k of kept) {
+    const road = doc.paths[k.bridge.roadPathId];
+    if (!road) return { failure: "fortress-fixed-bridge" };
+    const from = nearestRoadAnchor(road, k.from),
+      to = nearestRoadAnchor(road, k.to);
+    if (distance(evaluateAnchor(road, from), k.from) > 0.05 || distance(evaluateAnchor(road, to), k.to) > 0.05)
+      return { failure: "fortress-fixed-bridge" };
+    doc.connections.bridges[k.bridge.id] = { ...structuredClone(k.bridge), from, to };
+  }
+  // The planner squares each route where it crosses a river (`squareRiverPath`); each crossing is spanned by a
+  // bridge on a straight leg, as on any synthesized site (P9h-4).
+  const riverPaths = Object.values(doc.paths).filter(p => p.role === "river"),
+    crossings: SiteCrossing[] = [...routeIds.values()]
+      .filter(roadId => !kept.some(k => k.bridge.roadPathId === roadId))
+      .flatMap(roadId =>
+        riverPaths.flatMap((river, index) =>
+          pathIntersections(river, doc.paths[roadId]).map(hit => ({
+            roadId,
+            riverId: river.id,
+            point: evaluateAnchor(river, hit.a),
+            halfWater: rivers[index].halfWidth
+          }))
+        )
+      );
+  if (crossings.length) {
+    placeSiteBridges(doc, layBridgeLegs(doc, crossings));
+    rebuildRoadGraph(doc);
   }
   const material = settings.config.wall?.material === "wood" ? "wood" : "stone";
   doc.paths[FORTRESS_WALL_ID] = {
@@ -166,6 +228,23 @@ export function fortifyVectorInput(
         existing
       );
       gateAt.set(index, existing ?? Object.keys(doc.connections.gates).find(id => !before.has(id))!);
+    }
+  // A river through the works passes the trace at its sluice (P9h-4): a water gate, as any wall has where a river
+  // crosses it (`gateEachCrossing`).
+  for (const river of Object.values(doc.paths).filter(p => p.role === "river"))
+    for (const hit of pathIntersections(doc.paths[FORTRESS_WALL_ID], river)) {
+      const wall = doc.paths[FORTRESS_WALL_ID],
+        tangent = unit(evaluateAnchor(wall, hit.a, true)),
+        axis = unit(evaluateAnchor(river, hit.b, true)),
+        sine = Math.abs(tangent[0] * axis[1] - tangent[1] * axis[0]),
+        width = widthAt(river, hit.b);
+      // A crossing at a bastion's salient has no straight stretch for a gate: the sluice closes it alone.
+      if (sine < 0.1) continue;
+      try {
+        doc = createVectorGate(doc, hit.a, hit.b, (width.left + width.right) / sine + 1, "water");
+      } catch {
+        // the sluice alone
+      }
     }
   doc.paths[FORTRESS_WALL_ID].editPolicy = "fixed";
   const n = draft.meshRing.length,

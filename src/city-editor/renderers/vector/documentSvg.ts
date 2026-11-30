@@ -3,6 +3,7 @@ import { gateOpening } from "../../generators/vector/geometry/network";
 import { evaluatePresetPiece, presetPieces } from "../../generators/vector/geometry/presets";
 import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
 import type { VectorStage } from "../../types/vector/urban";
+import { renderNormalizedLandmarkSvg } from "../landmarkSvg";
 import { element, polygon } from "../svgPrimitives";
 import { vectorRenderData } from "./renderData";
 
@@ -58,16 +59,25 @@ export function renderVectorDocument(
       fill: "#ece6d9"
     })
   );
-  for (const contour of data.contours ?? [])
-    svg.append(
-      element("path", {
-        d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
-        fill: "none",
-        stroke: "#aaa18b",
-        "stroke-width": ".4",
-        "data-vector-contour": String(contour.elevation)
-      })
-    );
+  // Contours over the fields and woods, under the streets and houses (natural relief §7.3).
+  let lastGround: Element | undefined;
+  const drawContours = () => {
+    const group = element("g", { "pointer-events": "none", "data-vector-contours": "" });
+    for (const contour of data.contours ?? [])
+      group.append(
+        element("path", {
+          d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
+          fill: "none",
+          stroke: "#7d7262",
+          "stroke-opacity": ".55",
+          "stroke-width": ".6",
+          "pointer-events": "none",
+          "data-vector-contour": String(contour.elevation)
+        })
+      );
+    if (lastGround) lastGround.after(group);
+    else svg.insertBefore(group, svg.firstChild!.nextSibling);
+  };
   const attributes = {
     feature: "data-vector-feature",
     region: "data-vector-region",
@@ -100,7 +110,24 @@ export function renderVectorDocument(
       attrs["stroke-width"] = ".3";
       if (surface.provisional) attrs["stroke-dasharray"] = "1 1";
     }
-    svg.append(element("path", attrs));
+    const drawn = element("path", attrs);
+    svg.append(drawn);
+    if (surface.kind === "feature" && ["farm", "forest", "landscape"].includes(surface.featureKind ?? ""))
+      lastGround = drawn;
+  }
+  if (data.contours?.length) drawContours();
+  // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
+  const placed = document.environment?.placedLandmarks;
+  for (const instance of Object.values(placed?.instances ?? {})) {
+    const p = document.placements[instance.placementId],
+      asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
+    if (!p || !asset || !data.surfaces.some(s => s.id === p.id)) continue;
+    const art = renderNormalizedLandmarkSvg(asset.renderSvg),
+      c = Math.cos(instance.rotation) * instance.scale,
+      s = Math.sin(instance.rotation) * instance.scale;
+    art.setAttribute("transform", `matrix(${c} ${-s} ${-s} ${-c} ${p.position[0]} ${-p.position[1]})`);
+    art.setAttribute("data-vector-landmark-art", p.id);
+    svg.append(art);
   }
   for (const path of data.paths)
     svg.append(

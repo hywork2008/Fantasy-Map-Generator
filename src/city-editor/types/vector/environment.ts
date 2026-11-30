@@ -54,14 +54,23 @@ export interface VectorEnvironment {
   guilds?: import("./guild").VectorGuildWorks;
   /** Wayside inns and caravanserais on the busiest approach, by the mesh editor's inn rules (P6e). */
   inns?: import("./inn").GateInn[];
+  /** Cargo gate works of a town with approach commerce: livestock and grain markets, a granary, a retail court
+   * (P9f-2). Its caravanserai is one of the inns. */
+  commerce?: import("./commerce").VectorCommerceWorks;
+  /** Watermills on the rivers' banks by the mesh editor's watermill planner (P9g-4). */
+  watermills?: import("./watermill").VectorWatermill[];
   /** Windmills and the gallows beyond the town, by the mesh editor's aerial-landmark rules (P6f). */
   landmarks?: import("./landmark").VectorOpenLandmarks;
+  /** Landmarks placed with the landmark tool and the assets they came from (P9k-3). */
+  placedLandmarks?: import("./landmarkTool").VectorPlacedLandmarks;
   /** Woodland raised by the forest settings, by the mesh editor's land-cover rules (P7b). */
   forest?: import("./forest").VectorForest;
   /** The open land beyond the town split into arable, meadow, pasture and wild ground (pre-acceptance U5b). */
   landUse?: import("./landUse").VectorLandUse;
   defenses?: Record<string, import("./defense").VectorDefensePlan>;
-  /** Freeform's authored ledger is the height/earthwork authority, not a synthetic cell mesh. */
+  /** Natural relief and earthworks of a generated city (docs/plan/ce-meshless-natural-relief.md). */
+  relief?: import("./relief").VectorRelief;
+  /** Freeform's authored ledger: hand grading and documents from before the natural relief. */
   terrain?: FreeformCity;
   freeformSource?: FreeformCity;
   hidden: string[];

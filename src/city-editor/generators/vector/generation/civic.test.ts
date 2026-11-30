@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
@@ -71,7 +71,10 @@ describe("default standalone civic land and city envelope", () => {
     const disabled = defaults();
     disabled.config.features.plaza = false;
     disabled.config.features.temple = false;
-    expect(vectorInputFromEditor({ settings: disabled, seed: "b5o620", frame }).environment).toBeUndefined();
+    // Every town buries its dead: with neither plaza nor church, the churchyard is still laid.
+    expect(
+      Object.keys(vectorInputFromEditor({ settings: disabled, seed: "b5o620", frame }).environment!.features)
+    ).toEqual(["feature:civic-cemetery"]);
   });
   it("keeps civic accesses, reservations and all 5000 residents inside a wall sized for them", () => {
     const settings = defaults(),
@@ -192,4 +195,46 @@ describe("default standalone civic land and city envelope", () => {
       writeFileSync(resolve(process.env.CE_CIVIC_ACCEPTANCE_OUT), `${JSON.stringify(observation, null, 2)}\n`);
     }
   }, 120000);
+});
+
+describe("civic centre of an FMG city (P9d)", () => {
+  const fmgCity = (fixture: string) => {
+    const d = JSON.parse(readFileSync(resolve(__dirname, `../../../data/fixtures/${fixture}.json`), "utf8")).descriptor,
+      settings = {
+        ...defaultGenerationSettings(),
+        descriptor: d,
+        population: defaultPopulationSettings(d.burg.population),
+        historicalPeriod: d.historicalPeriod ?? ("lateMedieval" as const)
+      },
+      cityFrame = {
+        extentMeters: d.frame.extentMeters,
+        cityRadiusMeters: d.frame.cityRadiusMeters,
+        blockSizeMeters: 50
+      },
+      input = vectorInputFromEditor({ settings, seed: "p9d", frame: cityFrame, lotOccupancy: 1 }),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "p9d" }).document;
+    return generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: d.burg.population, lotOccupancy: 1 });
+  };
+
+  it("lays the plaza clear of the city's roads, a Christian square with a market cross in place of the basin", () => {
+    // Gondre: a Catholic town with a plaza and no temple, its roads meeting at the site centre.
+    const city = fmgCity("gondre-20261009"),
+      plaza = city.environment!.features["feature:civic-plaza"];
+    expect(plaza).toBeDefined();
+    expect(city.environment!.features["feature:civic-church"]).toBeUndefined();
+    // A town without a church still has its churchyard, in the church's place beside the plaza.
+    expect(city.environment!.features["feature:civic-cemetery"]).toBeDefined();
+    const roads = Object.values(city.paths).filter(p => p.role === "road" && !plaza.pathIds.includes(p.id));
+    expect(roads.some(r => regionBoolean([pathSurface(r)], [plaza.boundary], "intersection").length)).toBe(false);
+    expect(city.placements["civic:plaza-furniture"]?.modelId).toMatch(/^market-cross-/);
+    expect(city.urban!.wells?.some(w => w.kind === "publicBasin")).toBe(false);
+  });
+
+  it("keeps the public basin on the square of a town of another faith", () => {
+    // Batonykut: Tengri, a plaza and no temple.
+    const city = fmgCity("batonykut-20261010");
+    expect(city.environment!.features["feature:civic-plaza"]).toBeDefined();
+    expect(city.placements["civic:plaza-furniture"]).toBeUndefined();
+    expect(city.urban!.wells?.some(w => w.kind === "publicBasin" && w.placement === "plaza")).toBe(true);
+  });
 });

@@ -82,6 +82,13 @@ describe("terrain field", () => {
     expect(steep / samples).toBeGreaterThanOrEqual(0.5);
   });
 
+  it("reads the descriptor lattice with row 0 at the north edge", () => {
+    const coarse = coarseFromHeightfield(2, 100, [40, 40, 0, 0]);
+    expect(coarse?.origin).toEqual([-50, -50]);
+    // The coarse field's row 0 is its south edge (origin), so the north row of the descriptor comes last.
+    expect(coarse?.elevationsMeters).toEqual([0, 0, 40, 40]);
+  });
+
   it("pulls a coarse lattice back toward its own values", () => {
     const elevations = Array.from({ length: 25 }, () => 25);
     const coarse = coarseFromHeightfield(5, 40, elevations);

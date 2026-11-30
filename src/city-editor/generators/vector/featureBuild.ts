@@ -15,6 +15,7 @@ import { evaluateAnchor } from "./geometry/curves";
 import { nearestRoadAnchor } from "./geometry/network";
 import { containsRegion, regionArea, regionsExceed, regionsOverlap } from "./geometry/regions";
 import { offsetRing } from "./geometry/routing";
+import { samplePath } from "./geometry/sampling";
 import { pathSurface } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";
 import { vectorOccupiedSites } from "./occupancy";
@@ -31,9 +32,30 @@ export interface VectorFeatureDraft {
   activity: "market-day" | "closed";
   culture: "stone" | "timber";
   moatWidthMeters: number;
+  /** A castle on the town wall (castle overhaul §4.2): its own curtain is this open line on the town side, the
+   * town wall `sharedWallId` being its curtain on the field side. No moat is dug round it. */
+  integrated?: { curtain: Point[]; sharedWallId: string; moat?: Point[] };
+  /** How far a castle's curtain stands inside its boundary: 8 m unless its works need more (a bastioned citadel). */
+  curtainInsetMeters?: number;
+  /** A castle's gate opens on its curtain nearest this point (the middle of the side facing its road). */
+  gateNear?: Point;
+  /** The road is joined where it passes nearest this point (a castle apart: its nearest stretch outside the town). */
+  accessNear?: Point;
+  /** The line of a castle's approach from its gate to its road, where it is not the straight one (a winding ascent). */
+  approachVia?: (start: Point, target: Point) => Point[];
 }
 
 const overlap = (a: VectorPolygon[], b: VectorPolygon[]) => regionsOverlap(a, b, 1e-5);
+/** Where segment a–b crosses segment c–d, if it does. */
+function segmentCrossing(a: Point, b: Point, c: Point, d: Point): Point | undefined {
+  const r: Point = [b[0] - a[0], b[1] - a[1]],
+    q: Point = [d[0] - c[0], d[1] - c[1]],
+    den = r[0] * q[1] - r[1] * q[0];
+  if (Math.abs(den) < 1e-12) return undefined;
+  const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den,
+    u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : undefined;
+}
 function box(center: Point, w: number, h: number, angle = 0): VectorPolygon {
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -57,6 +79,31 @@ function circle(center: Point, r: number, n = 8): VectorPolygon {
     holes: []
   };
 }
+/**
+ * A castle's or bastion's plain works on its curtain `ring`: a keep in the middle of its boundary and a tower (a
+ * bastion's diamond) on each corner. A castle's style replaces them where it draws its own (`raiseVectorCastle`).
+ */
+export function plainDefensePieces(
+  boundary: VectorPolygon,
+  ring: Point[],
+  kind: "castle" | "bastion",
+  heightMeters: number,
+  culture: "stone" | "timber"
+): { polygon: VectorPolygon; heightMeters: number; color: string }[] {
+  const side = Math.sqrt(regionArea(boundary)) * 0.22;
+  return [
+    {
+      polygon: box(polygonCentroid(boundary.outer), side, side),
+      heightMeters,
+      color: culture === "stone" ? "#8e887e" : "#8c684b"
+    },
+    ...ring.map(corner => ({
+      polygon: kind === "bastion" ? box(corner, 7, 7, Math.PI / 4) : circle(corner, 3.2),
+      heightMeters: heightMeters * 0.65,
+      color: "#8e887e"
+    }))
+  ];
+}
 /** The feature geometry on a document with no urban result to strip (generation, P4e). Builds a reviewable candidate. Geometry and activity are persisted rather than drawn procedurally later. */
 export function buildVectorFeature(
   input: VectorCityDocument,
@@ -75,7 +122,7 @@ export function buildVectorFeature(
   if (road.origin === "automatic") road.origin = "manual";
   if (requestedId && doc.environment?.features[requestedId]) throw Error("feature-id");
   const center = polygonCentroid(draft.boundary.outer),
-    access = nearestRoadAnchor(road, center),
+    access = nearestRoadAnchor(road, draft.accessNear ?? center),
     target = evaluateAnchor(road, access);
   if (containsRegion([draft.boundary], target)) throw Error("feature-road-inside");
   const entrance = nearestOnPolyline(target, [...draft.boundary.outer, draft.boundary.outer[0]]).point;
@@ -104,7 +151,11 @@ export function buildVectorFeature(
     ...featureReservations(doc),
     ...vectorOccupiedSites(doc, "site"),
     ...Object.values(doc.paths)
-      .filter(p => p.role === "wall" || (p.role === "road" && (p.origin !== "automatic" || p.editPolicy === "fixed")))
+      .filter(
+        p =>
+          (p.role === "wall" && p.id !== draft.integrated?.sharedWallId) ||
+          (p.role === "road" && (p.origin !== "automatic" || p.editPolicy === "fixed"))
+      )
       .map(pathSurface)
   ];
   if (overlap([f.boundary], obstacles)) throw Error("feature-occupied");
@@ -135,7 +186,7 @@ export function buildVectorFeature(
   };
   let approachStart = entrance;
   if (draft.kind === "castle" || draft.kind === "bastion") {
-    const inset = Math.max(8, draft.moatWidthMeters + 6),
+    const inset = Math.max(draft.curtainInsetMeters ?? 8, draft.moatWidthMeters + 6),
       ring = offsetRing(f.boundary.outer, -inset);
     if (
       ring.length < 3 ||
@@ -143,30 +194,40 @@ export function buildVectorFeature(
       !ring.every(p => containsRegion([f.boundary], p))
     )
       throw Error("feature-defense-space");
-    const wall = addPath("curtain", "wall", ring, 1.2, true),
-      wallAnchor = nearestRoadAnchor(wall, target);
+    if (draft.integrated && draft.moatWidthMeters > 0 && !draft.integrated.moat) throw Error("feature-moat-integrated");
+    const wall = draft.integrated
+        ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)
+        : addPath("curtain", "wall", ring, 1.2, true),
+      wallAnchor = nearestRoadAnchor(wall, draft.gateNear ?? target);
     approachStart = evaluateAnchor(wall, wallAnchor);
-    const keep = box(center, Math.sqrt(regionArea(f.boundary)) * 0.22, Math.sqrt(regionArea(f.boundary)) * 0.22);
-    addPiece("structure", keep, draft.heightMeters, draft.culture === "stone" ? "#8e887e" : "#8c684b");
-    for (const corner of ring)
-      addPiece(
-        "structure",
-        draft.kind === "bastion" ? box(corner, 7, 7, Math.PI / 4) : circle(corner, 3.2),
-        draft.heightMeters * 0.65,
-        "#8e887e"
-      );
-    const approach = addPath("approach", "road", [approachStart, target], 2);
+    for (const piece of plainDefensePieces(f.boundary, ring, draft.kind, draft.heightMeters, draft.culture))
+      addPiece("structure", piece.polygon, piece.heightMeters, piece.color);
+    const approach = addPath(
+      "approach",
+      "road",
+      draft.approachVia?.(approachStart, target) ?? [approachStart, target],
+      2
+    );
     rebuildRoadGraph(doc);
     doc = createVectorGate(doc, wallAnchor, { pathId: approach.id, segmentId: "segment:0", t: 0 }, 4.5, "passage");
     if (draft.moatWidthMeters > 0) {
-      const moat = addPath(
-        "moat",
-        "river",
-        offsetRing(f.boundary.outer, -(2 + draft.moatWidthMeters / 2)),
-        draft.moatWidthMeters / 2,
-        true
-      );
-      const anchor = nearestRoadAnchor(moat, target),
+      // A castle on the town wall digs its moat along its town side only, ends short of the town wall.
+      const moat = draft.integrated?.moat
+        ? addPath("moat", "river", draft.integrated.moat, draft.moatWidthMeters / 2, false)
+        : addPath(
+            "moat",
+            "river",
+            offsetRing(f.boundary.outer, -(2 + draft.moatWidthMeters / 2)),
+            draft.moatWidthMeters / 2,
+            true
+          );
+      // Where the approach crosses the moat: on an open moat its nearest point to the road need not be there.
+      const course = samplePath(moat).map(q => q.point),
+        hit = course
+          .slice(1)
+          .map((b, i) => segmentCrossing(approachStart, target, course[i], b))
+          .find((p): p is Point => !!p),
+        anchor = nearestRoadAnchor(moat, hit ?? target),
         crossing = evaluateAnchor(moat, anchor),
         dx = target[0] - approachStart[0],
         dy = target[1] - approachStart[1],

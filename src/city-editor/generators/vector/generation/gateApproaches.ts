@@ -585,12 +585,17 @@ function accessKept(
   laid: VectorPath,
   skip: readonly VectorFeatureLike[] = []
 ): boolean {
-  return Object.values(doc.environment?.features ?? {})
-    .filter(f => f.access.pathId === id && !skip.includes(f))
-    .every(f => {
-      const at = evaluateAnchor(doc.paths[id], f.access);
-      return distance(evaluateAnchor(laid, nearestRoadAnchor(laid, at)), at) < 1e-3;
-    });
+  const stays = (a: CurveAnchor) => {
+    const at = evaluateAnchor(doc.paths[id], a);
+    return distance(evaluateAnchor(laid, nearestRoadAnchor(laid, at)), at) < 1e-3;
+  };
+  return (
+    Object.values(doc.environment?.features ?? {})
+      .filter(f => f.access.pathId === id && !skip.includes(f))
+      .every(f => stays(f.access)) &&
+    // A placed building reached from the road (the town's church on its end) keeps its door's point too.
+    Object.values(doc.placements).every(p => p.accesses.every(a => a.pathId !== id || stays(a)))
+  );
 }
 /** Re-anchors the features reached from the road on its new course (checked by `accessKept`). */
 function moveAccess(
@@ -602,6 +607,9 @@ function moveAccess(
   for (const f of Object.values(doc.environment?.features ?? {}))
     if (f.access.pathId === id && !skip.includes(f))
       f.access = nearestRoadAnchor(laid, evaluateAnchor(doc.paths[id], f.access));
+  // Placed buildings' accesses name the road's segments, which the new course numbers anew.
+  for (const p of Object.values(doc.placements))
+    p.accesses = p.accesses.map(a => (a.pathId === id ? nearestRoadAnchor(laid, evaluateAnchor(doc.paths[id], a)) : a));
 }
 
 type VectorFeatureLike = NonNullable<VectorCityDocument["environment"]>["features"][string];

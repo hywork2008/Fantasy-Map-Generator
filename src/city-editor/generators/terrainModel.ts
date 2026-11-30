@@ -268,12 +268,18 @@ export function evaluateTerrainFeatures(
   point: Point
 ): number {
   const natural = baseAt(point);
-  let base = natural;
+  let base = natural,
+    // A corridor on natural relief shapes its bank whole: it may raise a levee above lower land (P8i-1).
+    shaped: number | null = null;
   for (const feature of features) {
     if (feature.kind !== "riverCorridor") continue;
     const carved = corridorGround(feature, natural, point);
-    if (carved !== null) base = Math.min(base, carved);
+    if (carved === null) continue;
+    if (feature.bank.kind === "slope" && feature.bank.lipMeters !== undefined)
+      shaped = shaped === null ? carved : Math.min(shaped, carved);
+    else base = Math.min(base, carved);
   }
+  if (shaped !== null) base = base < natural ? Math.min(base, shaped) : shaped;
   let level = base,
     dry = false,
     padLevel: number | null = null,

@@ -40,8 +40,10 @@ interface Prototype {
   references: number;
 }
 
-/** Bake opaque, solid-color BV parts once. Source factories retain ownership of their resources. */
-function bake(definition: BvDefinition): Prototype | undefined {
+/** Bake opaque, solid-color BV parts once. Source factories retain ownership of their resources; a `built` model
+ * (the definition's own, made earlier) is baked in place of a new one and disposed like it. */
+function bake(definition: BvDefinition, built?: CityStructureMeshes): Prototype | undefined {
+  if (built && definition.createGeometry) built.dispose();
   if (definition.createGeometry) {
     const geometry = definition.createGeometry();
     if (definition.mirrorX) mirrorGeometry(geometry);
@@ -54,7 +56,7 @@ function bake(definition: BvDefinition): Prototype | undefined {
       references: 0
     };
   }
-  const model = definition.create();
+  const model = built ?? definition.create();
   const parts: THREE.BufferGeometry[] = [];
   try {
     model.group.updateMatrixWorld(true);
@@ -110,15 +112,29 @@ function bake(definition: BvDefinition): Prototype | undefined {
 /** Explicit view-scoped cache. A prototype lives until its last instance layer releases it. */
 export function createBvPrototypeCache() {
   const entries = new Map<BvDefinition | string, Prototype>();
+  const offers = new Map<BvDefinition | string, CityStructureMeshes>();
   return {
     get size() {
       return entries.size;
+    },
+    /** Hands over a model the caller built from `definition` (to measure it), so a bake of that definition uses it
+     * instead of building it again. The cache owns it from here; `dropOffers` disposes the ones never baked. */
+    offer(definition: BvDefinition, model: CityStructureMeshes) {
+      const key = definition.cacheKey ?? definition;
+      if (entries.has(key) || offers.has(key)) model.dispose();
+      else offers.set(key, model);
+    },
+    dropOffers() {
+      for (const model of offers.values()) model.dispose();
+      offers.clear();
     },
     acquire(definition: BvDefinition) {
       const key = definition.cacheKey ?? definition;
       let prototype = entries.get(key);
       if (!prototype) {
-        prototype = bake(definition);
+        const built = offers.get(key);
+        offers.delete(key);
+        prototype = bake(definition, built);
         if (!prototype) return;
         entries.set(key, prototype);
       }

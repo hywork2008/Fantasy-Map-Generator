@@ -34,7 +34,7 @@ export interface RampartGeometry {
 }
 
 export interface TowerGeometry {
-  kind: "square_tower" | "drum_tower" | "star_bastion" | "yagura_corner" | "wood_watchtower";
+  kind: "square_tower" | "drum_tower" | "star_bastion" | "yagura_corner" | "wood_watchtower" | "gun_tower";
   point: Point;
   polygon?: Point[];
   radius?: number;
@@ -1164,7 +1164,9 @@ function styledFortress(
   parts: CastlePart[],
   profile: CastleStyleProfile,
   wallWidth: number,
-  towerRadius: number
+  towerRadius: number,
+  /** Keep the style's own buildings when there are no saved parts (meshless, whose castle has none). */
+  templateBuildings = false
 ): FortressPlan {
   let plan: FortressPlan;
   switch (profile.style) {
@@ -1196,7 +1198,11 @@ function styledFortress(
       plan = buildNormanKeep(ring, center, gatePoint, parts);
       break;
   }
-  scaleToWallWidth(applySavedBuildings(plan, parts, profile), wallWidth, towerRadius);
+  scaleToWallWidth(
+    templateBuildings && !parts.length ? plan : applySavedBuildings(plan, parts, profile),
+    wallWidth,
+    towerRadius
+  );
   return plan;
 }
 
@@ -1210,7 +1216,40 @@ export function buildFortressPlanOnRing(
   profile: CastleStyleProfile,
   wallWidth = BASE_CASTLE_WALL_METERS
 ): FortressPlan {
-  const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05);
+  // A sampled curtain repeats each corner where one segment ends and the next begins; a repeated corner has a
+  // zero-length side and would arm no tower (`outwardCorner`). Collinear points arm none either.
+  ring = ring.filter((p, i) => {
+    const previous = ring[(i + ring.length - 1) % ring.length];
+    return Math.hypot(p[0] - previous[0], p[1] - previous[1]) > 1e-6;
+  });
+  const plan = styledFortress(ring, polygonCentroid(ring), gatePoint, [], profile, wallWidth, wallWidth * 1.05, true);
+  sizeBastions(plan, ring);
   fitTowers(plan, ring);
   return plan;
+}
+
+/**
+ * A bastion's face is 2/7 of the side it flanks, as in Vauban's first system (castle overhaul §5.2): a castle's
+ * bastions grow with its curtain instead of keeping one small arrowhead whatever the castle's size.
+ */
+const BASTION_FACE_SHARE = 2 / 7;
+/** The face of `createBastionPolygon(size)` runs from its tip (1.3, 0) to a shoulder (0.4, 0.9) of `size`. */
+const BASTION_FACE_PER_SIZE = Math.hypot(1.3 - 0.4, 0.9);
+const BASTION_MIN_SIZE = 4;
+function sizeBastions(plan: FortressPlan, ring: Point[]): void {
+  for (const tower of plan.towers) {
+    if (tower.kind !== "star_bastion" || !tower.polygon) continue;
+    const i = ring.findIndex(p => Math.hypot(p[0] - tower.point[0], p[1] - tower.point[1]) < 1e-6);
+    if (i < 0) continue;
+    const previous = ring[(i + ring.length - 1) % ring.length],
+      next = ring[(i + 1) % ring.length],
+      side =
+        (Math.hypot(tower.point[0] - previous[0], tower.point[1] - previous[1]) +
+          Math.hypot(next[0] - tower.point[0], next[1] - tower.point[1])) /
+        2,
+      tip = tower.polygon[0],
+      angle = Math.atan2(tip[1] - tower.point[1], tip[0] - tower.point[0]),
+      size = Math.max(BASTION_MIN_SIZE, (side * BASTION_FACE_SHARE) / BASTION_FACE_PER_SIZE);
+    tower.polygon = createBastionPolygon(tower.point, size, angle);
+  }
 }

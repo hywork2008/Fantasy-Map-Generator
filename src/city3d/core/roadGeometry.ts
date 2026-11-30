@@ -48,9 +48,10 @@ export function roadSurfaceSoups(ribbons: readonly RoadRibbon[], water: RoadWate
     else groups.set(ribbon.surface, [ribbon]);
   }
   const soups: RoadSurfaceSoup[] = [];
+  const prepared = prepareWater(water);
   for (const [surface, list] of groups) {
-    let bucket = buildSurface(surface, list, water, 1);
-    if (bucket.count > TRIANGLE_LIMIT) bucket = buildSurface(surface, list, water, 2);
+    let bucket = buildSurface(surface, list, prepared, 1);
+    if (bucket.count > TRIANGLE_LIMIT) bucket = buildSurface(surface, list, prepared, 2);
     if (!bucket.positions.length) continue;
     soups.push({ surface, soup: bucket.soup() });
   }
@@ -106,7 +107,7 @@ class Bucket {
 function buildSurface(
   surface: RoadSurfaceId,
   ribbons: readonly RoadRibbon[],
-  water: RoadWaterCut,
+  water: PreparedWater,
   scale: number
 ): Bucket {
   const bucket = new Bucket();
@@ -115,7 +116,7 @@ function buildSurface(
   return bucket;
 }
 
-function appendRibbon(bucket: Bucket, ribbon: RoadRibbon, water: RoadWaterCut, step: number): void {
+function appendRibbon(bucket: Bucket, ribbon: RoadRibbon, water: PreparedWater, step: number): void {
   if (!(ribbon.widthMeters > 0) || !Number.isFinite(ribbon.widthMeters) || ribbon.centerline.length < 2) return;
   const strips = stripCount(ribbon.surface, ribbon.widthMeters);
   const sections = sectionsOf(ribbon.centerline, ribbon.widthMeters, step);
@@ -148,7 +149,7 @@ function appendRibbon(bucket: Bucket, ribbon: RoadRibbon, water: RoadWaterCut, s
   addCap(bucket, sections[sections.length - 1], sections[sections.length - 2], strips, false, bottom, cap, water);
 }
 
-function addTop(bucket: Bucket, a: Plan, b: Plan, c: Plan, ca: Vec3, cb: Vec3, cc: Vec3, water: RoadWaterCut): void {
+function addTop(bucket: Bucket, a: Plan, b: Plan, c: Plan, ca: Vec3, cb: Vec3, cc: Vec3, water: PreparedWater): void {
   addTriangle(bucket, at(a, ROAD_TOP_Y), at(b, ROAD_TOP_Y), at(c, ROAD_TOP_Y), ca, cb, cc, [0, 1, 0], water);
 }
 
@@ -161,7 +162,7 @@ function addWall(
   left: boolean,
   bottom: number,
   color: Vec3,
-  water: RoadWaterCut
+  water: PreparedWater
 ): void {
   const mid = lerp(from.center, to.center, 0.5);
   const edge = lerp(a, b, 0.5);
@@ -179,7 +180,7 @@ function addCap(
   start: boolean,
   bottom: number,
   color: Vec3,
-  water: RoadWaterCut
+  water: PreparedWater
 ): void {
   const outward = unit(end.center[0] - inner.center[0], end.center[1] - inner.center[1]) ?? [start ? -1 : 1, 0];
   const normal: Vec3 = [outward[0], 0, -outward[1]];
@@ -219,7 +220,7 @@ function addTriangle(
   cb: Vec3,
   cc: Vec3,
   outward: Vec3,
-  water: RoadWaterCut
+  water: PreparedWater
 ): void {
   const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const ac: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -251,25 +252,175 @@ function pushVertex(bucket: Bucket, position: Vec3, normal: Vec3, color: Vec3): 
   bucket.colors.push(color[0], color[1], color[2]);
 }
 
-function wetTriangle(a: Vec3, b: Vec3, c: Vec3, water: RoadWaterCut): boolean {
-  if (!water.polygons.length && !water.ribbons.length) return false;
+function wetTriangle(a: Vec3, b: Vec3, c: Vec3, water: PreparedWater): boolean {
+  if (!water.rings.length && !water.ribbons.length) return false;
   const plans = uniquePlans([planOf(a), planOf(b), planOf(c)]);
   const edges = plans.length >= 2 ? planEdges(plans) : [];
+  const box = boxOf(plans);
+  for (const ring of water.rings) if (ringWet(ring, plans, edges, box)) return true;
+  for (const ribbon of water.ribbons) {
+    // Points beyond the ribbon's box grown by its half width are farther than the limit from every segment.
+    if (!boxesOverlap(box, ribbon.box)) continue;
+    if (plans.some(point => distanceToPolyline(point, ribbon.points) < ribbon.limit)) return true;
+    if (edges.some(([p, q]) => segmentToPolyline(p, q, ribbon.points) < ribbon.limit)) return true;
+  }
+  return false;
+}
+
+/**
+ * Water as tested against each road triangle: rings with a uniform grid of their edges, so a triangle is tested
+ * only against the edges near it, and ribbons with their reach. The answers are those of testing every edge.
+ */
+interface PreparedWater {
+  rings: PreparedRing[];
+  ribbons: { points: readonly Plan[]; limit: number; box: Box }[];
+}
+
+type Box = [number, number, number, number];
+
+interface PreparedRing {
+  ring: Plan[];
+  box: Box;
+  cell: number;
+  columns: number;
+  rows: number;
+  /** Edge indices per cell (CSR): cell k holds edges[start[k]..start[k + 1]). */
+  start: Int32Array;
+  edges: Int32Array;
+  /** Side of an edge-free cell, found on first use: 0 unknown, 1 inside, 2 outside. */
+  side: Uint8Array;
+  /** Per-query marks so an edge listed in several cells is tested once. */
+  seen: Uint32Array;
+  query: number;
+}
+
+/** Edges are listed in every cell within this margin, so an edge-free cell is entirely on one side. */
+const GRID_MARGIN = 1e-3;
+const GRID_MAX_SIDE = 512;
+
+function prepareWater(water: RoadWaterCut): PreparedWater {
+  const rings: PreparedRing[] = [];
   for (const polygon of water.polygons) {
     const ring = opened(polygon);
-    if (ring.length < 3) continue;
-    if (plans.some(point => strictlyInside(point, ring))) return true;
-    if (edges.some(([p, q]) => ring.some((start, index) => properCross(p, q, start, ring[(index + 1) % ring.length]))))
-      return true;
+    if (ring.length >= 3) rings.push(prepareRing(ring));
   }
+  const ribbons: PreparedWater["ribbons"] = [];
   for (const ribbon of water.ribbons) {
     if (ribbon.points.length < 2 || !(ribbon.width > 0)) continue;
     const limit = ribbon.width / 2 - WET_EPSILON;
     if (limit <= 0) continue;
-    if (plans.some(point => distanceToPolyline(point, ribbon.points) < limit)) return true;
-    if (edges.some(([p, q]) => segmentToPolyline(p, q, ribbon.points) < limit)) return true;
+    const [x0, y0, x1, y1] = boxOf(ribbon.points);
+    ribbons.push({ points: ribbon.points, limit, box: [x0 - limit, y0 - limit, x1 + limit, y1 + limit] });
   }
+  return { rings, ribbons };
+}
+
+function prepareRing(ring: Plan[]): PreparedRing {
+  const [x0, y0, x1, y1] = boxOf(ring);
+  const box: Box = [x0 - GRID_MARGIN, y0 - GRID_MARGIN, x1 + GRID_MARGIN, y1 + GRID_MARGIN];
+  const width = box[2] - box[0],
+    height = box[3] - box[1];
+  // About four cells per edge, each at least a metre wide.
+  const cell = Math.max(
+    1,
+    Math.sqrt((width * height) / (4 * ring.length)),
+    width / GRID_MAX_SIDE,
+    height / GRID_MAX_SIDE
+  );
+  const columns = Math.max(1, Math.ceil(width / cell)),
+    rows = Math.max(1, Math.ceil(height / cell));
+  const counts = new Int32Array(columns * rows + 1);
+  const visit = (index: number, use: (k: number) => void) => {
+    const p = ring[index],
+      q = ring[(index + 1) % ring.length];
+    const cx0 = clampIndex(Math.floor((Math.min(p[0], q[0]) - GRID_MARGIN - box[0]) / cell), columns),
+      cx1 = clampIndex(Math.floor((Math.max(p[0], q[0]) + GRID_MARGIN - box[0]) / cell), columns),
+      cy0 = clampIndex(Math.floor((Math.min(p[1], q[1]) - GRID_MARGIN - box[1]) / cell), rows),
+      cy1 = clampIndex(Math.floor((Math.max(p[1], q[1]) + GRID_MARGIN - box[1]) / cell), rows);
+    for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) use(y * columns + x);
+  };
+  for (let i = 0; i < ring.length; i++) visit(i, k => counts[k + 1]++);
+  for (let k = 0; k < columns * rows; k++) counts[k + 1] += counts[k];
+  const start = counts.slice(),
+    fill = counts.slice(0, columns * rows),
+    edges = new Int32Array(start[columns * rows]);
+  for (let i = 0; i < ring.length; i++) visit(i, k => (edges[fill[k]++] = i));
+  return {
+    ring,
+    box,
+    cell,
+    columns,
+    rows,
+    start,
+    edges,
+    side: new Uint8Array(columns * rows),
+    seen: new Uint32Array(ring.length),
+    query: 0
+  };
+}
+
+function ringWet(water: PreparedRing, plans: readonly Plan[], edges: readonly [Plan, Plan][], box: Box): boolean {
+  // A triangle clear of the ring's box has no point inside it and no edge across it.
+  if (!boxesOverlap(box, water.box)) return false;
+  const { ring, cell, columns, rows, start } = water;
+  for (const point of plans) {
+    const x = Math.floor((point[0] - water.box[0]) / cell),
+      y = Math.floor((point[1] - water.box[1]) / cell);
+    if (x < 0 || y < 0 || x >= columns || y >= rows) continue;
+    const k = y * columns + x;
+    if (start[k + 1] > start[k]) {
+      if (strictlyInside(point, ring)) return true;
+      continue;
+    }
+    // No edge comes within the margin of this cell, so its centre's side is every point's side, past the epsilon.
+    if (!water.side[k])
+      water.side[k] = pointInRing([water.box[0] + (x + 0.5) * cell, water.box[1] + (y + 0.5) * cell], ring) ? 1 : 2;
+    if (water.side[k] === 1) return true;
+  }
+  if (!edges.length) return false;
+  const cx0 = clampIndex(Math.floor((box[0] - water.box[0]) / cell), columns),
+    cx1 = clampIndex(Math.floor((box[2] - water.box[0]) / cell), columns),
+    cy0 = clampIndex(Math.floor((box[1] - water.box[1]) / cell), rows),
+    cy1 = clampIndex(Math.floor((box[3] - water.box[1]) / cell), rows);
+  if (++water.query === 0xffffffff) {
+    water.seen.fill(0);
+    water.query = 1;
+  }
+  for (let y = cy0; y <= cy1; y++)
+    for (let x = cx0; x <= cx1; x++) {
+      const k = y * columns + x;
+      for (let e = start[k]; e < start[k + 1]; e++) {
+        const index = water.edges[e];
+        if (water.seen[index] === water.query) continue;
+        water.seen[index] = water.query;
+        const from = ring[index],
+          to = ring[(index + 1) % ring.length];
+        if (edges.some(([p, q]) => properCross(p, q, from, to))) return true;
+      }
+    }
   return false;
+}
+
+function clampIndex(value: number, size: number): number {
+  return value < 0 ? 0 : value >= size ? size - 1 : value;
+}
+
+function boxOf(points: readonly Plan[]): Box {
+  let x0 = Number.POSITIVE_INFINITY,
+    y0 = Number.POSITIVE_INFINITY,
+    x1 = Number.NEGATIVE_INFINITY,
+    y1 = Number.NEGATIVE_INFINITY;
+  for (const [x, y] of points) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
+}
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 }
 
 function strictlyInside(point: Plan, ring: readonly Plan[]): boolean {

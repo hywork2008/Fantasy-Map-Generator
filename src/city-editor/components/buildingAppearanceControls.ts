@@ -41,7 +41,7 @@ const PROFILE_LABELS: Record<BuildingAppearanceProfile, EditorMessageKey> = {
   "northern-urban": "cityEditor.messages.housingCultureNorthernUrban",
   "stone-upland": "cityEditor.messages.housingCultureStoneUpland"
 };
-const WALL_LABELS: Record<BuildingWallFinish, EditorMessageKey> = {
+export const WALL_LABELS: Record<BuildingWallFinish, EditorMessageKey> = {
   limewash: "cityEditor.messages.housingWallsLimewash",
   plaster: "cityEditor.messages.housingWallsPlaster",
   stone: "cityEditor.messages.housingWallsStone",
@@ -55,7 +55,7 @@ const QUALITY_LABELS: Record<ModelQuality, EditorMessageKey> = {
   standard: "cityEditor.messages.modelQualityStandard",
   high: "cityEditor.messages.modelQualityHigh"
 };
-const CLIMATE_LABELS: Record<BuildingAppearanceClimate, EditorMessageKey> = {
+export const CLIMATE_LABELS: Record<BuildingAppearanceClimate, EditorMessageKey> = {
   temperate: "cityEditor.messages.housingClimateTemperate",
   forest: "cityEditor.messages.housingClimateForest",
   wetland: "cityEditor.messages.housingClimateWetland",

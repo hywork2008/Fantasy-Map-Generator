@@ -5,87 +5,35 @@ import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
-import { type ApproachBand, type SuburbanLotContext, suburbanLotKept, suburbanProfile } from "../../suburbanLanduse";
+import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "../../suburbanLanduse";
 import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
 import { gateOpening } from "../geometry/network";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
 import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { townWallPaths } from "../townWalls";
+import {
+  descriptorRoadIndex,
+  openTownRing,
+  type VectorGrowthBand,
+  vectorApproachBands,
+  vectorGrowthBands
+} from "./approachBands";
+import { vectorAnchorStrips, vectorGrowthPlan, vectorGrowthRegionOf } from "./growthPlan";
 
-/** A road ending this close to the wall line ends at its gate. */
-const GATE_METERS = 15;
+export { descriptorRoadIndex, openTownRing, type VectorGrowthBand, vectorApproachBands, vectorGrowthBands };
+
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-/**
- * The approach land-use bands of a walled meshless town (P7a), by the mesh editor's rules (`suburbanProfile`): one
- * band per approach road beyond the wall, gate end first, profiled by its FMG traffic (trade from rank 0.5, else
- * rural) with the band's glacis clearance and ribbon length. Empty for an open town or one without approaches.
- */
-export function vectorApproachBands(
-  doc: VectorCityDocument,
-  /** A coastal town's wall runs from shore to shore: closed across its ends (along the shore), it has approaches too
-   * (docs/plan/ce-outskirts-workshop-sizes.md §8.11, §8.19). */
-  options: { openWall?: boolean } = { openWall: true }
-): { bands: ApproachBand[]; walls: Point[][]; ring?: Point[]; closed?: boolean } {
-  const walls = Object.values(doc.paths)
-      .filter(p => p.role === "wall")
-      .map(p => samplePath(p).map(s => s.point)),
-    closed = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner")),
-    outer =
-      closed ??
-      (options.openWall
-        ? Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner"))
-        : undefined);
-  if (!outer) return { bands: [], walls };
-  const ring = samplePath(outer).map(s => s.point),
-    wallGap = (q: Point) => nearestOnPolyline(q, [...ring, ring[0]]).dist,
-    roads = doc.site?.descriptor?.roads ?? [],
-    owned = new Set(doc.urban?.ownedPaths ?? []);
-  const bands = Object.values(doc.paths)
-    .filter(p => p.role === "road" && !owned.has(p.id))
-    .flatMap((p): ApproachBand[] => {
-      let line = samplePath(p).map(s => s.point);
-      if (!line.some(q => !pointInPolygon(q, ring))) return [];
-      // Gate end first: the end inside the wall or nearest its line.
-      const score = (q: Point) => (pointInPolygon(q, ring) ? -1 : wallGap(q));
-      if (score(line.at(-1)!) < score(line[0])) line = [...line].reverse();
-      if (score(line[0]) > GATE_METERS) return [];
-      // The band starts at the gate: where the road leaves the wall, to within 2 m.
-      line = line
-        .slice(1)
-        .flatMap((b, i): Point[] => {
-          const a = line[i],
-            n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
-          return Array.from(
-            { length: n },
-            (_, k): Point => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]
-          );
-        })
-        .concat([line.at(-1)!]);
-      const out = line.findIndex(q => !pointInPolygon(q, ring));
-      if (out < 0) return [];
-      line = line.slice(out);
-      if (line.length < 2) return [];
-      const i = roads.findIndex((r, k) => p.id === `fmg-road:${r.routeId}:${k}`),
-        road = i >= 0 ? roads[i] : undefined,
-        use =
-          road && (road.traffic != null || road.trafficRank != null)
-            ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
-            : null;
-      return [{ groupId: p.id, points: line, ...suburbanProfile(undefined, doc.frame.extentMeters, true, use) }];
-    });
-  return { bands, walls, ring, closed: !!closed };
-}
 
 /**
  * The lot test for houses beyond the wall (P7a): the mesh editor's roadside ribbon (`suburbanLotKept`) for land
  * outside the curtain, the glacis only for the shanty and for residential outskirts (asked for by `residential`
  * when the town inside the wall and the ribbon cannot house everyone, as the mesh editor opens its residential
  * outskirts as suburbs). Inside the wall, or in an open town, every
- * lot keeps its house. A town of an FMG burg with an urban-morphology profile grows by the mesh editor's other
- * system (`shapeUrbanGrowthFabric`), not ported yet, and keeps every lot too.
+ * lot keeps its house. A town of an FMG burg with an urban-morphology profile grows by the mesh editor's growth rows
+ * instead (`vectorGrowthBands`, P9b).
  */
 export function vectorSuburbanLots(
   doc: VectorCityDocument,
@@ -94,16 +42,37 @@ export function vectorSuburbanLots(
    * `TANNERY_THINNING_METERS` (pre-acceptance U4). */
   stench: Point[][] = []
 ): (cellId: string, polygon: Point[], residential: boolean) => boolean {
-  if (doc.site?.descriptor?.urbanMorphology) return () => true;
-  const { bands, walls } = vectorApproachBands(doc);
-  const outer = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner"));
-  if (!outer || !bands.length) return () => true;
-  const ring = samplePath(outer).map(s => s.point),
-    ctx: SuburbanLotContext = {
-      bands,
-      wallDistance: p => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist)),
-      slack: 0
+  const { bands, walls, ring: bandRing, open } = vectorApproachBands(doc);
+  const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
+  if ((!outer && !open) || !bands.length) return () => true;
+  // An open town keeps every lot on its own land; beyond it, the roadside rules hold as beyond a wall (P9e).
+  const ring = outer ? samplePath(outer).map(s => s.point) : bandRing!,
+    growth = vectorGrowthPlan(doc),
+    wallDistance = (p: Point) => Math.min(...walls.map(w => nearestOnPolyline(p, w).dist)),
+    // The residential outskirts of a wall holding a share of the town (P9h-3) are the town's own blocks: every lot
+    // there keeps its house beyond the glacis, as on the mesh editor's outskirts cells.
+    outskirts = vectorWallOutskirts(doc),
+    glacisMeters = Math.min(...bands.map(b => b.clearance)),
+    inOutskirts = (polygon: Point[]) =>
+      !!outskirts &&
+      containsRegion(outskirts, polygonCentroid(polygon)) &&
+      !polygon.some(p => wallDistance(p) < glacisMeters);
+  if (growth)
+    return (cellId, polygon, residential) => {
+      if (pointInPolygon(polygonCentroid(polygon), ring) || inOutskirts(polygon)) return true;
+      // The shanty, and the houses the town needs beyond what its interior and the rows hold, keep only the glacis, as
+      // on any other town: no one is left unhoused.
+      if (residential || suburb(cellId)) {
+        const glacis = Math.min(...bands.map(b => b.clearance));
+        return !polygon.some(p => wallDistance(p) < glacis);
+      }
+      return !!vectorGrowthRegionOf(growth, polygon, wallDistance);
     };
+  const ctx: SuburbanLotContext = {
+    bands,
+    wallDistance,
+    slack: 0
+  };
   // A roadside plot fronts its road: the lanes behind the front row are yards and gardens, not more rows of houses
   // parallel to the road. Only the shanty and residential outskirts build back from the road.
   const fronts = (polygon: Point[]) =>
@@ -139,11 +108,15 @@ export function vectorSuburbanLots(
     };
   return (cellId, polygon, residential) =>
     pointInPolygon(polygonCentroid(polygon), ring) ||
+    inOutskirts(polygon) ||
     ((residential || suburb(cellId) || fronts(polygon)) &&
       !reeks(polygon) &&
       suburbanLotKept(polygon, cellId, residential || suburb(cellId), ctx));
 }
 
+/** The seam between an open town's land and the roadside strips beyond it (P9e): wider than the metre to which
+ * `wallBerm` eases the town's outline. */
+export const OPEN_SEAM_METERS = 2;
 /** Farthest a roadside plot's corner may stand from its road's centre line: road half width plus the verge. */
 const ROAD_FRONTAGE_METERS = 8;
 /** Half the width of the roadside ribbon land either side of its approach: one row of lots each side. */
@@ -290,8 +263,8 @@ export function wallBerm(line: Point[], meters: number, closed = true): VectorPo
  * wall from shore to shore stands for it too, closed across its ends (docs/plan/ce-outskirts-workshop-sizes.md §8.19). */
 function outerWallRing(doc: VectorCityDocument, open = false): Point[] | undefined {
   const outer =
-    Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner")) ??
-    (open ? Object.values(doc.paths).find(p => p.role === "wall" && !p.id.includes("inner")) : undefined);
+    townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")) ??
+    (open ? townWallPaths(doc).find(p => !p.id.includes("inner")) : undefined);
   return outer ? samplePath(outer).map(s => s.point) : undefined;
 }
 
@@ -300,9 +273,15 @@ function outerWallRing(doc: VectorCityDocument, open = false): Point[] | undefin
  * inside the outer wall, the ground already reserved beyond it (cemetery, castle, fortress works) and placements.
  * The ring between the round site and a narrower wall holds no street block; the town grows beyond the wall only
  * along the approaches (`raiseVectorShantyLand`, `raiseVectorRibbonLand`). An open sea wall keeps the land on the
- * town's side of its line. A town without a wall keeps its site.
+ * town's side of its line. A town without a wall keeps its site; one whose wall holds only a share of it keeps the
+ * land within the line that wall would take round the whole town.
  */
-export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocument {
+export function clipVectorDomainToWall(
+  doc: VectorCityDocument,
+  /** The wall holds a share of the town (P9h-3): the line it would take holding the whole town, within which the
+   * land beyond it is the town's residential outskirts. */
+  outskirts?: Point[]
+): VectorCityDocument {
   const site = doc.site;
   if (!site) return doc;
   const walls = Object.values(doc.paths).filter(p => p.role === "wall" && !p.id.includes("inner"));
@@ -316,7 +295,7 @@ export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocum
     ...Object.values(doc.placements).map(p => ({ outer: p.site.outer, holes: p.site.holes }))
   ];
   let inside: VectorPolygon[];
-  const ring = outerWallRing(doc);
+  const ring = outskirts ?? outerWallRing(doc);
   if (ring) inside = [{ outer: ring, holes: [] }];
   else {
     // An open wall line ending at the shore: the land it hides from the centre is outside. A piece of the site that
@@ -359,14 +338,33 @@ export function clipVectorDomainToWall(doc: VectorCityDocument): VectorCityDocum
   }
   if (!domain.length || !domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))))
     return doc;
-  return { ...doc, site: { ...site, domain } };
+  // The town's own land, from which the ribbons and shanty strips beyond it keep a seam.
+  return { ...doc, site: { ...site, domain, ...(outskirts ? { edge: domain } : {}) } };
 }
 
-/** Free land inside the outer wall: the site there less water, reserved ground, placements and every path. */
-export function vectorInteriorFreeM2(doc: VectorCityDocument): number {
-  const ring = outerWallRing(doc, true),
+/**
+ * The residential outskirts of a town whose single outer wall holds a share of it (P9h-3, the mesh editor's walled
+ * share): the town's own land (`site.edge`) the wall was drawn inside. Undefined for a wall holding the whole town.
+ */
+export function vectorWallOutskirts(doc: VectorCityDocument): VectorPolygon[] | undefined {
+  return doc.generation?.settings.wallShare && outerWallRing(doc) ? doc.site?.edge : undefined;
+}
+/** Glacis kept beyond a wall without approach bands to measure it on. */
+const DEFAULT_GLACIS_METERS = 25;
+
+/** The glacis before a wall: the least clearance of its approach bands. */
+function vectorGlacisMeters(doc: VectorCityDocument): number {
+  const clearances = vectorApproachBands(doc).bands.map(b => b.clearance);
+  return clearances.length ? Math.min(...clearances) : DEFAULT_GLACIS_METERS;
+}
+
+/** Free land inside the outer wall: the site there less water, reserved ground, placements and every path. With
+ * `share` (P9h-3), the residential outskirts beyond the wall's glacis count too. */
+export function vectorInteriorFreeM2(doc: VectorCityDocument, outskirts = false): number {
+  const wallRing = outerWallRing(doc, true),
     site = doc.site;
-  if (!ring || !site) return 0;
+  if (!wallRing || !site) return 0;
+  const land = outskirts ? (site.edge ?? site.domain) : [{ outer: wallRing, holes: [] }];
   const obstacles: VectorPolygon[] = [
     ...allVectorWater(doc),
     ...featureReservations(doc),
@@ -380,14 +378,17 @@ export function vectorInteriorFreeM2(doc: VectorCityDocument): number {
       } catch {
         return [];
       }
-    })
+    }),
+    // The glacis before the wall, not the ground inside it.
+    ...(outskirts
+      ? regionBoolean(wallBerm(wallRing, vectorGlacisMeters(doc)), [{ outer: wallRing, holes: [] }], "difference")
+      : [])
   ];
   try {
-    return regionBoolean(
-      regionBoolean(site.domain, [{ outer: ring, holes: [] }], "intersection"),
-      obstacles,
-      "difference"
-    ).reduce((n, r) => n + regionArea(r), 0);
+    return regionBoolean(regionBoolean(site.domain, land, "intersection"), obstacles, "difference").reduce(
+      (n, r) => n + regionArea(r),
+      0
+    );
   } catch {
     return 0;
   }
@@ -400,13 +401,15 @@ export function vectorRibbonShortfall(
   storeys: number,
   lotOccupancy = 1,
   /** Population facilities to come (facility mode): their sites inside the town and beyond it, in m². */
-  facilities: VectorFacilityLand = NO_FACILITY_LAND
+  facilities: VectorFacilityLand = NO_FACILITY_LAND,
+  /** The wall holds a share of the town (P9h-3): its residential outskirts hold dwellings too. */
+  outskirts = false
 ): { dwellings: number; riverside: number } {
   const site = doc.site;
   if (!site || !outerWallRing(doc, true)) return { dwellings: 0, riverside: 0 };
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
-    interior = Math.max(0, vectorInteriorFreeM2(doc) - facilities.coreM2) * perM2 * 0.9;
+    interior = Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9;
   // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
   // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
   return {
@@ -481,29 +484,39 @@ export function raiseVectorRibbonLand(
   shortfall = 0,
   barbicanSlack = 0,
   /** Dwellings' worth of riverside works for the strips beside the river below the town. */
-  riverside = 0
+  riverside = 0,
+  /** The town's land runs on beyond its wall as residential outskirts (P9h-3): the strips start a seam beyond it. */
+  outskirts = false
 ): { document: VectorCityDocument; unplacedLength: number } {
   const site = doc.site;
   const none = { document: doc, unplacedLength: 0 };
   if (!site) return none;
-  const ring = outerWallRing(doc, true);
+  const approachBands = vectorApproachBands(doc, { openWall: true, chain: outskirts }),
+    // An open town's roadside grows from the edge of its own land (P9e).
+    open = !outerWallRing(doc, true) && !!approachBands.open,
+    ring = outerWallRing(doc, true) ?? (open ? approachBands.ring : undefined);
   if (!ring) return none;
   void faubourgAdded;
+  const slack = open ? 0 : barbicanSlack;
   const half = doc.frame.extentMeters / 2 - 4,
     strips: VectorPolygon[] = [],
     roads = site.descriptor?.roads ?? [],
     downstream = downstreamOf(doc, ring),
     // The gate end of a road passing the tanners' bank (pre-acceptance U4): the stench keeps the houses away.
     nearTanneries = downstreamOf(doc, ring, TANNERY_NEIGHBOURHOOD_METERS);
-  const bands = vectorApproachBands(doc).bands.filter(b => b.profile !== "frontier");
+  // An FMG burg with an urban-morphology profile grows its approaches by the mesh editor's growth plan (P9b): their
+  // lengths and shares of the dwellings the interior cannot hold come from it.
+  const approach = approachBands.bands,
+    growth = vectorGrowthBands(doc, approach),
+    bands: ApproachBand[] = growth ?? approach.filter(b => b.profile !== "frontier");
   const traffic = (id: string) => {
-    const i = roads.findIndex((r, k) => id === `fmg-road:${r.routeId}:${k}`);
+    const i = descriptorRoadIndex(roads, id);
     return i >= 0 ? Math.max(0, roads[i].traffic ?? 0) : 0;
   };
+  const share = (b: ApproachBand) => (growth ? (b as VectorGrowthBand).weight : traffic(b.groupId) + 1);
   const takers = bands.filter(b => !downstream(b.points)),
     weights = takers.map(
-      b =>
-        (traffic(b.groupId) + 1) * (nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES)) ? TANNERY_RIBBON_WEIGHT : 1)
+      b => share(b) * (nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES)) ? TANNERY_RIBBON_WEIGHT : 1)
     ),
     total = weights.reduce((n, w) => n + w, 0);
   // The river below the town takes the works that foul the water; without such a strip they share the others.
@@ -515,7 +528,7 @@ export function raiseVectorRibbonLand(
   for (const band of bands) {
     const k = takers.indexOf(band),
       extra =
-        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + barbicanSlack : 0) +
+        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + slack : 0) +
         (riverside > 0 && banks.includes(band) ? riverside / banks.length / RIBBON_DWELLINGS_PER_METER : 0);
     // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold.
     const { points: line, along } = resampled(band.points, 5),
@@ -576,6 +589,8 @@ export function raiseVectorRibbonLand(
       i = j;
     }
   }
+  // The ways out to the anchors beyond the town (a cemetery, a religious house) draw houses round them (P9e-2).
+  if (growth) strips.push(...vectorAnchorStrips(doc, RIBBON_HALF_METERS));
   if (!strips.length) return { ...none, unplacedLength };
   const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
   const land = regionBoolean(
@@ -583,15 +598,25 @@ export function raiseVectorRibbonLand(
     [
       ...allVectorWater(doc),
       ...featureReservations(doc),
-      { outer: ring, holes: [] },
-      // The glacis along the whole wall, not only before the gates.
-      ...wallBerm(ring, glacis)
+      ...(open
+        ? // An open town's strips stand a seam apart from its own land, so its street blocks keep their outlines.
+          (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)])
+        : [
+            { outer: ring, holes: [] },
+            // The glacis along the whole wall, not only before the gates.
+            ...wallBerm(ring, glacis),
+            // Residential outskirts: a seam apart from the town's own land, as an open town's strips.
+            ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
+          ])
     ],
     "difference"
   ).filter(r => regionArea(r) > 200);
   if (!land.length) return { ...none, unplacedLength };
   const domain = regionBoolean(site.domain, land, "union");
   return domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true)))
-    ? { document: { ...doc, site: { ...site, domain } }, unplacedLength }
+    ? {
+        document: { ...doc, site: { ...site, domain, ...(open ? { edge: site.edge ?? site.domain } : {}) } },
+        unplacedLength
+      }
     : { ...none, unplacedLength };
 }

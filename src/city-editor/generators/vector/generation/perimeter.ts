@@ -11,7 +11,7 @@ import type {
 } from "../../../types/vector/fabric";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
 import type { VectorUrbanSettings } from "../../../types/vector/urban";
-import type { ResidentialHeightKind } from "../../buildingHeightPolicy";
+import { fitResidentialHeightCapacity, type ResidentialHeightKind } from "../../buildingHeightPolicy";
 import {
   type BurgagePlanContext,
   burgagePerimeterCell,
@@ -38,6 +38,7 @@ import {
   ROAD_FACADE_CLEARANCE_METERS
 } from "../../organicBlocks";
 import { buildPerimeterBlocks } from "../../perimeterBlocks";
+import { dwellingCapacity } from "../../residentialCapacityFormula";
 import { createGenerationJoiner } from "../editing/network";
 import { curveSource } from "../editing/paths";
 import { fabricCellHash, fabricDistrictHash } from "../fabric/hash";
@@ -51,6 +52,8 @@ import { samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour, surfacesOverlap } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
+import { vectorTerrain } from "../terrain";
+import { townCircuits, townWallPaths } from "../townWalls";
 import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";
@@ -140,6 +143,11 @@ export interface PerimeterPlanContext {
   blockScale?: number;
   /** Experimental compact-v2 improvements (docs/plan/ce-meshless-compact-block-improvements.md). */
   compactV2?: { reach: number };
+  /**
+   * The ground's heights on a grid over the town, rivers' valleys included: streets follow its contours
+   * (docs/plan/ce-meshless-natural-relief.md §6.6). Plain data, so the context still crosses to the district workers.
+   */
+  ground?: GroundGrid;
 }
 /** One reachable skeleton block without holes, with its stable district id. */
 export interface PerimeterDistrictJob {
@@ -391,7 +399,8 @@ export function perimeterJobs(
           : {
               ...(compactBlockScale(settings) !== 1 ? { blockScale: compactBlockScale(settings) } : {}),
               ...(compactV2 ? { compactV2: { reach: compactV2Reach } } : {})
-            })
+            }),
+      ...(doc.environment?.relief ? { ground: groundGrid(doc, blocks) } : {})
     },
     jobs
   };
@@ -404,11 +413,11 @@ export function perimeterJobs(
  * are intramural, not laid out as the open country's.
  */
 function outerWallRings(doc: VectorCityDocument): Point[][] {
-  const circuits = Object.values(doc.connections.circuits)
+  const circuits = townCircuits(doc)
     .filter(c => !c.parentCircuitId)
     .map(c => sampledClosedRing(doc, c.pathId));
   if (circuits.length) return circuits;
-  const shore = Object.values(doc.paths).find(p => p.role === "wall" && !pathIsClosed(p) && !p.id.includes("inner"));
+  const shore = townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner"));
   return shore ? [samplePath(shore).map(q => q.point)] : [];
 }
 
@@ -442,8 +451,60 @@ const ceContext = (context: PerimeterPlanContext) => ({
   streetWidthMeters: COARSE_STREET_WIDTH_METERS,
   noSliverCuts: true,
   ...(context.blockScale ? { blockScale: context.blockScale } : {}),
-  ...(context.compactV2 ? { compactV2: context.compactV2 } : {})
+  ...(context.compactV2 ? { compactV2: context.compactV2 } : {}),
+  ...(context.ground ? { fall: groundFall(context.ground) } : {})
 });
+
+export interface GroundGrid {
+  origin: Point;
+  step: number;
+  columns: number;
+  rows: number;
+  /** Row-major, metres. */
+  heights: number[];
+}
+const GROUND_STEP_METERS = 10;
+/** The finished ground (natural relief and rivers' valleys) sampled over the town's blocks. */
+function groundGrid(doc: VectorCityDocument, blocks: VectorBlock[]): GroundGrid | undefined {
+  const xs = blocks.flatMap(b => b.outer.map(p => p[0])),
+    ys = blocks.flatMap(b => b.outer.map(p => p[1]));
+  if (!xs.length) return undefined;
+  const height = vectorTerrain(doc).heightAt,
+    origin: Point = [Math.min(...xs) - 2 * GROUND_STEP_METERS, Math.min(...ys) - 2 * GROUND_STEP_METERS],
+    columns = Math.ceil((Math.max(...xs) - origin[0]) / GROUND_STEP_METERS) + 3,
+    rows = Math.ceil((Math.max(...ys) - origin[1]) / GROUND_STEP_METERS) + 3,
+    heights: number[] = [];
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < columns; x++)
+      heights.push(
+        Math.round(height([origin[0] + x * GROUND_STEP_METERS, origin[1] + y * GROUND_STEP_METERS]) * 100) / 100
+      );
+  return { origin, step: GROUND_STEP_METERS, columns, rows, heights };
+}
+const falls = new WeakMap<GroundGrid, (p: Point) => Point>();
+/** The ground's fall over one grid step either side, so the small roll does not turn the streets (§6.6). */
+function groundFall(grid: GroundGrid): (p: Point) => Point {
+  let fall = falls.get(grid);
+  if (!fall) {
+    const at = (p: Point) => {
+      const fx = Math.max(0, Math.min(grid.columns - 1.001, (p[0] - grid.origin[0]) / grid.step)),
+        fy = Math.max(0, Math.min(grid.rows - 1.001, (p[1] - grid.origin[1]) / grid.step)),
+        x = Math.floor(fx),
+        y = Math.floor(fy),
+        tx = fx - x,
+        ty = fy - y,
+        h = (i: number, j: number) => grid.heights[j * grid.columns + i];
+      return (h(x, y) * (1 - tx) + h(x + 1, y) * tx) * (1 - ty) + (h(x, y + 1) * (1 - tx) + h(x + 1, y + 1) * tx) * ty;
+    };
+    const reach = grid.step;
+    fall = p => [
+      (at([p[0] - reach, p[1]]) - at([p[0] + reach, p[1]])) / (2 * reach),
+      (at([p[0], p[1] - reach]) - at([p[0], p[1] + reach])) / (2 * reach)
+    ];
+    falls.set(grid, fall);
+  }
+  return fall;
+}
 const districtFace = (id: string): Face => ({
   id,
   boundary: [],
@@ -464,7 +525,8 @@ function planKey(context: PerimeterPlanContext): string {
       !!context.classic,
       context.burgage ?? null,
       context.blockScale ?? 1,
-      context.compactV2 ?? null
+      context.compactV2 ?? null,
+      context.ground ?? null
     ]);
     planKeys.set(context, key);
   }
@@ -1223,7 +1285,7 @@ const boxesMeet = (a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>) =>
   a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
 
 /** Share of a lot's place in the build order given by its distance from the town centre rather than its draw. */
-const CENTRE_WEIGHT = 0.6;
+export const CENTRE_WEIGHT = 0.6;
 
 /**
  * The door of a house on a burgage plot (docs/plan/ce-burgage-plot-fabric.md §5.4): the front house opens onto the
@@ -1331,7 +1393,11 @@ export function placeVectorPerimeterHouses(
    * people unhoused, as a residential suburb (the mesh editor's residential outskirts). */
   keepsLot: (cellId: string, polygon: Point[], residential: boolean) => boolean = () => true,
   /** Street blocks a facility stands in: recorded even beyond the wall with no house, so its door keeps its line. */
-  facilityCells: ReadonlySet<string> = new Set()
+  facilityCells: ReadonlySet<string> = new Set(),
+  /** An FMG burg's growth beyond its town (P9e-2): the region a lot there belongs to, and each region's dwellings
+   * left, spent as its houses are built. Its lots are built first, whatever the demand, up to the budget; the town
+   * then houses the rest. */
+  growth?: { region: (polygon: Point[]) => string | undefined; budget: Record<string, number> }
 ): { dwellings: number; houses: number } {
   // A detached line stays detached only where the plan drew the same line again; anything else is refused,
   // because the plan's new line would run beside or across the user's road.
@@ -1422,7 +1488,9 @@ export function placeVectorPerimeterHouses(
   // The blended value is the lot's recorded draw: an edit compares and keeps draws, so it must not depend on which
   // lots the plan holds, only on the lot and the town's centre and size.
   const centre = doc.site?.center ?? [0, 0],
-    wall = Object.values(doc.paths).find(p => p.role === "wall" && !p.id.includes("inner")),
+    wall = townWallPaths(doc).find(p => !p.id.includes("inner")),
+    // An open town with roadside strips beyond it is bounded by its own land (P9e).
+    edge = wall ? undefined : doc.site?.edge,
     reach = Math.max(
       1,
       ...(wall
@@ -1436,16 +1504,57 @@ export function placeVectorPerimeterHouses(
         return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * Math.min(1, d / reach)] as const;
       })
     );
-  const held: typeof plan.houses = [],
+  /** Houses of the town that may rise under growth pressure, as adopted. */
+  const liftable: {
+    entry: { storeys: number; dwellings: number };
+    key: string;
+    footprint: number;
+    kind: ResidentialHeightKind;
+  }[] = [];
+  /**
+   * The mesh editor's growth-pressure storeys (`fitMorphologyHeightDistribution`): the town's houses rise a storey at
+   * a time, lowest first and the market and merchant streets before the rich and the ordinary ones, to the burg's
+   * inside storeys and the height limit, until the dwellings it lacks are housed. Returns the dwellings added.
+   */
+  const liftUnderPressure = (short: number): number => {
+    if (!heights.pressureStoreys || !liftable.length) return 0;
+    const seed = doc.recipe.seed,
+      units = liftable.map(h => ({
+        key: h.key,
+        storeys: h.entry.storeys,
+        maximum: Math.max(h.entry.storeys, heights.limit(h.key, heights.pressureStoreys!)),
+        footprint: h.footprint,
+        priority:
+          (h.kind === "commercial" ? 0 : h.kind === "rich" ? 0.2 : 0.4) +
+          growthRandom(`${seed}:${h.key}:priority`) * 0.6
+      })),
+      before = units.reduce((n, u) => n + dwellingCapacity(u.footprint, u.storeys), 0),
+      fitted = fitResidentialHeightCapacity(units, before + short);
+    let added = 0;
+    fitted.forEach((u, i) => {
+      if (u.storeys === liftable[i].entry.storeys) return;
+      const dwellings = perimeterHouseDwellings(u.footprint, u.storeys);
+      added += dwellings - liftable[i].entry.dwellings;
+      liftable[i].entry.storeys = u.storeys;
+      liftable[i].entry.dwellings = dwellings;
+    });
+    return added;
+  };
+  const budgeted = (h: (typeof plan.houses)[number]) =>
+      !!growth && !h.outbuilding && !alwaysBuilt(h.cellId) && cells.has(h.cellId) && !cellInside(h.cellId),
+    held: typeof plan.houses = [],
     // Lots beyond the wall come after every lot inside it, so no lot inside stays empty while people live outside
     // (pre-acceptance U3).
-    beyond = (h: (typeof plan.houses)[number]) => (wall && cells.has(h.cellId) && !cellInside(h.cellId) ? 1 : 0),
+    // A town that grows by its growth plan builds its outside budget first (P9e-2).
+    beyond = (h: (typeof plan.houses)[number]) =>
+      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? (budgeted(h) ? -1 : 1) : 0,
     // A burgage rear house (B5) comes after every front house on its side of the wall: the yards fill up only once
     // the fronts are built (the burgage cycle). Compact lots have none, so their order is as it was.
     rear = (h: (typeof plan.houses)[number]) => (h.rear ? 1 : 0),
     order = plan.houses
       .filter(h => !h.outbuilding)
       .sort((a, b) => beyond(a) - beyond(b) || rear(a) - rear(b) || rank.get(a)! - rank.get(b)! || a.draw - b.draw);
+  const relief = doc.environment?.relief ? vectorTerrain(doc) : undefined;
   /** Farmsteads whose house stands: their outbuildings follow it. */
   const farmsteads = new Set<string>();
   /** Adopts one house if its lot fits; `held` when it waits for the second pass. */
@@ -1521,14 +1630,32 @@ export function placeVectorPerimeterHouses(
       }
     }
     if (!best) return;
-    const list = adopted.get(house.cellId) ?? [];
-    list.push({
-      ring,
-      storeys,
-      dwellings,
-      entrance: packPoints([best.from, best.to], origin),
-      draw: rank.get(house)!
-    });
+    // On relief a lot whose house would stand too high downhill, or on too steep ground, stays unbuilt (P8c).
+    if (relief && !relief.buildable(polygon, best.to)) return;
+    // A growth lot takes its region's budget; one past it waits for the second pass, as a lot the town may need.
+    const region = !pass && growth && budgeted(house) ? growth.region(polygon) : undefined;
+    if (!pass && growth && budgeted(house) && (!region || (growth.budget[region] ?? 0) < dwellings)) {
+      held.push(house);
+      return;
+    }
+    if (region) growth!.budget[region] -= dwellings;
+    const list = adopted.get(house.cellId) ?? [],
+      entry = {
+        ring,
+        storeys,
+        dwellings,
+        entrance: packPoints([best.from, best.to], origin),
+        draw: rank.get(house)!
+      };
+    list.push(entry);
+    // A house of the town that may rise under growth pressure (P9e-3): a front house of a town lot.
+    if (heights.pressureStoreys && !plan.village && !house.outbuilding && !house.rear && cellInside(house.cellId))
+      liftable.push({
+        entry,
+        key: vectorHouseHeightKey(house.cellId, rank.get(house)!),
+        footprint: regionArea(site),
+        kind: heightKind(house.cellId)
+      });
     // CE lots may overlap their neighbours by a few square centimetres; an adopted house is occupancy too, so
     // a later lot never shares land with it and any house can become a placement (S2.1e2).
     occupied.insert({ ...boxOf(polygon), polygon: site });
@@ -1538,9 +1665,16 @@ export function placeVectorPerimeterHouses(
     if (house.farmstead && !house.outbuilding) farmsteads.add(house.farmstead);
   };
   for (let pass = 0; pass < 2; pass++) {
+    // A town that cannot house its people raises its houses before it builds beyond itself (P9e-3).
+    if (pass && capacity < required) capacity += liftUnderPressure(required - capacity);
     if (pass && capacity >= required) break;
     for (const house of pass ? held.splice(0) : order) {
-      if (capacity >= required && rank.get(house)! > keepDraw && !alwaysBuilt(house.cellId)) {
+      if (
+        capacity >= required &&
+        rank.get(house)! > keepDraw &&
+        !alwaysBuilt(house.cellId) &&
+        !(budgeted(house) && !pass)
+      ) {
         if (!shanty) break;
         continue;
       }

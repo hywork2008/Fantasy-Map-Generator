@@ -3,6 +3,7 @@ import type { Point } from "../../../types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorBlock, VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
 import { planCirculadeLayout } from "../../circuladeLayout";
+import { bulkGatePoint } from "../../commerceGateFacilities";
 import { barbicanEra, MAX_BARBICAN_REACH_METERS } from "../../defenseClearance";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
 import { pointInPolygon, polygonCentroid } from "../../geom";
@@ -32,22 +33,42 @@ import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
 import { vectorHarborWater, vectorPortWater } from "../harbor";
 import { vectorOccupiedSites } from "../occupancy";
-import { assertVectorDocument, withDeferredValidation } from "../validation/document";
+import { townWallPaths } from "../townWalls";
+import { assertVectorDocument, validateVectorDocument, withDeferredValidation } from "../validation/document";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, raiseVectorCastle, reserveVectorCastle } from "./castle";
+import {
+  CASTLE_FEATURE_ID,
+  CASTLE_SITE_ID,
+  detachedVectorCastleSite,
+  integratedVectorCastleSite,
+  raiseVectorCastle,
+  reserveVectorCastle
+} from "./castle";
 import { connectVectorCivicCentre } from "./civic";
-import { raiseVectorPlazaFurniture } from "./civicFurniture";
+import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
+import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";
+import { ringsClearOf } from "./concentricRings";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
 import { raiseVectorForest, vectorForestSettings } from "./forest";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
+import { FAIR_FEATURE_ID, raiseVectorFair, vectorGrowthPlan } from "./growthPlan";
 import { raiseVectorGuilds } from "./guilds";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { raiseVectorInns } from "./inns";
+import { unavailableRoadBearings } from "./input";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
-import { CIVIC_PLAZA_ID, raiseVectorPlazaMarket } from "./market";
+import {
+  CIVIC_PLAZA_ID,
+  HARBOR_MARKET_ID,
+  raiseVectorHarborMarket,
+  raiseVectorMarketDay,
+  raiseVectorPlazaMarket
+} from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
+import { raiseVectorPortLand } from "./portLand";
+import { raiseVectorQuayWarehouses } from "./quayWarehouses";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
@@ -60,12 +81,17 @@ import {
   vectorUnitWallRing,
   vectorWallSettings
 } from "./wallShape";
+import { fitWallToGround, vectorWallGround } from "./wallTerrain";
+import { raiseVectorWatermills } from "./watermills";
 
 /** Sine of the shallowest angle a road or river may cross a generated wall shape at (20 degrees). */
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
 /** Side street width relative to a main street (5 m to 3 m by default). */
 const MINOR_STREET_WIDTH_RATIO = 0.6;
 /** Where a ring touches itself: a vertex on a non-adjacent edge (a pinch the validator rejects). */
+/** How far a port's closed sea wall keeps off the sea: the quayside's land before it (P9g-2). */
+const SEA_WALL_QUAYSIDE_METERS = 50;
+
 function contourFaults(ring: Point[]): Point[] {
   if (simpleContour(ring, true)) return [];
   const n = ring.length,
@@ -335,7 +361,8 @@ function gateEachCrossing(doc: VectorCityDocument, id: string, settings: VectorG
  * The mesh editor's concentric plans (P4d), laid before the routed streets: a circulade's organic rings, spokes
  * and through street (`planCirculadeLayout`), or Bram's sixteen-sided core (`planPolygonalCirculadeLayout`), around
  * the site centre and sized to the built-up disc as the mesh editor sizes them. Rings and spokes are side streets;
- * the through street is a main street. Each line breaks where it would cross water, a civic precinct or a wall.
+ * the through street is a main street. Each line breaks where it would cross water, a precinct or a wall; the rings
+ * and spokes are first carried round the civic centre (`ringsClearOf`).
  */
 function layConcentricStreets(doc: VectorCityDocument, settings: VectorGenerationSettings, extended: Set<string>) {
   const hub = doc.site!.center,
@@ -348,8 +375,21 @@ function layConcentricStreets(doc: VectorCityDocument, settings: VectorGeneratio
         : planCirculadeLayout(hub, urban, settings.seed, true),
     main = settings.roadWidthMeters / 2,
     side = main * MINOR_STREET_WIDTH_RATIO;
-  for (const ring of plan.ringRoads) layRoadRuns(doc, ring, true, "auto-ring", side, settings, extended);
-  for (const spoke of plan.radialRoads) layRoadRuns(doc, spoke, false, "auto-spoke", side, settings, extended);
+  // The rings wrap the civic centre instead of breaking at it (P9h-3), kept off it as `layRoadRuns` keeps them off.
+  const civic = Object.entries(doc.environment?.features ?? {})
+      .filter(([id]) => id.startsWith("feature:civic-"))
+      .map(([, f]) => f.boundary),
+    reach = side + settings.clearanceMeters + 1.5,
+    { rings, spokes } = civic.length
+      ? ringsClearOf(
+          hub,
+          plan.ringRoads,
+          plan.radialRoads,
+          p => containsRegion(civic, p) || civic.some(c => ringDistance(p, c.outer) <= reach)
+        )
+      : { rings: plan.ringRoads, spokes: plan.radialRoads };
+  for (const ring of rings) layRoadRuns(doc, ring, true, "auto-ring", side, settings, extended);
+  for (const spoke of spokes) layRoadRuns(doc, spoke, false, "auto-spoke", side, settings, extended);
   layRoadRuns(doc, plan.throughRoad, false, "auto-through", main, settings, extended);
 }
 /** The line of a razed wall as open road runs, cut back from water by the road's clearance (P4b). The runs are
@@ -679,6 +719,20 @@ export interface VectorSkeletonOptions {
   /** An urban pass follows at once (a whole city): work it redoes or drops is skipped. */
   urbanFollows?: boolean;
 }
+interface SkeletonPass extends VectorSkeletonOptions {
+  /** Castle sites that cut an approach off from the centre in an earlier pass: the next pass sites elsewhere. */
+  castleAvoid?: VectorPolygon[];
+  /** Every site tried cut the town apart: this pass raises no castle. */
+  castleUnplaced?: boolean;
+}
+/** A castle precinct reserved before the streets that leaves an approach without a way to the centre. */
+class CastleBlockedError extends Error {
+  constructor(readonly site: VectorPolygon) {
+    super("fixed-port-unreachable");
+  }
+}
+/** Castle sites tried before the town is laid out without its castle (castle overhaul §4.5). */
+const CASTLE_SITE_ATTEMPTS = 6;
 /** Adopted geometry is computed here, never while rendering or loading a document. */
 export function generateVectorSkeleton(
   input: VectorCityDocument,
@@ -687,9 +741,44 @@ export function generateVectorSkeleton(
   routingTimings?: GenerationTimingObserver,
   options: VectorSkeletonOptions = {}
 ): VectorGenerationResult {
+  // A castle never costs the town its generation (castle overhaul §4.5): a site that blocks the streets is avoided
+  // in the next pass, and after the last one the town is laid out without the castle.
+  const castleAvoid: VectorPolygon[] = [];
+  for (let attempt = 1; ; attempt++)
+    try {
+      return skeletonWithFallbacks(input, settings, timings, routingTimings, {
+        ...options,
+        castleAvoid,
+        castleUnplaced: !!settings.castle && attempt > CASTLE_SITE_ATTEMPTS
+      });
+    } catch (error) {
+      if (!(error instanceof CastleBlockedError)) throw error;
+      castleAvoid.push(error.site);
+    }
+}
+function skeletonWithFallbacks(
+  input: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  timings: GenerationTimingObserver | undefined,
+  routingTimings: GenerationTimingObserver | undefined,
+  options: SkeletonPass
+): VectorGenerationResult {
   try {
     return skeleton(input, settings, timings, routingTimings, options);
   } catch (error) {
+    // A wall holding a share of the town (P9h-3) can leave outskirts land that no gate reaches (a river between the
+    // wall and an approach), or find no line round the civic centre: the wall then holds the whole town, and says so.
+    if (settings.wallShare && !(error instanceof CastleBlockedError)) {
+      const { wallShare: _, ...whole } = settings,
+        result = skeletonWithFallbacks(input, whole, undefined, undefined, options);
+      for (const doc of [result.document, ...result.stages.map(s => s.document)])
+        doc.generation?.diagnostics.push({
+          code: "wall-share-unavailable",
+          entityId: "auto-wall",
+          severity: "warning"
+        });
+      return result;
+    }
     // An old town walled before its streets can leave land between the walls that no approach reaches (a river
     // cutting the ring). The mesh editor then falls back too; here the old-town wall is cut into the laid streets.
     if (settings.innerWall?.order !== "inner-first" || String(error) !== "Error: fixed-port-unreachable") throw error;
@@ -714,7 +803,7 @@ function skeleton(
   settings: VectorGenerationSettings,
   timings?: GenerationTimingObserver,
   routingTimings?: GenerationTimingObserver,
-  options: VectorSkeletonOptions = {}
+  options: SkeletonPass = {}
 ): VectorGenerationResult {
   const timed = generationTiming(timings);
   assertVectorDocument(input);
@@ -737,6 +826,17 @@ function skeleton(
   )
     throw new Error("invalid-generation-settings");
   let doc = structuredClone(input);
+  // The cargo gate works and quay warehouses (P9f-2, P9g-2), the watermills (P9g-4), the fairground and the harbour
+  // market with their stalls (P9e-2, P9f-3) are generated only, never input: a regeneration or a replayed recipe
+  // lays them again.
+  if (doc.environment?.commerce) delete doc.environment.commerce;
+  if (doc.environment?.watermills) delete doc.environment.watermills;
+  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID]) {
+    const feature = doc.environment?.features[id];
+    if (!feature) continue;
+    for (const placement of feature.placementIds) delete doc.placements[placement];
+    delete doc.environment!.features[id];
+  }
   const old = doc.generation;
   if (old) {
     const ids = new Set(Object.keys(old.pathRevisions));
@@ -765,6 +865,7 @@ function skeleton(
     if (doc.environment?.guilds) delete doc.environment.guilds;
     if (doc.environment?.inns) delete doc.environment.inns;
     if (doc.environment?.landmarks) delete doc.environment.landmarks;
+
     if (doc.environment?.forest) delete doc.environment.forest;
     if (doc.environment?.landUse) delete doc.environment.landUse;
     // The plaza's market day is laid again on the new streets.
@@ -790,6 +891,8 @@ function skeleton(
   const extended = new Set<string>();
   /** A bastioned wall's bastions, as many as its size needs (`vectorBastionCount`). */
   let wallSides = settings.wallSides;
+  /** A wall holding a share of the town (P9h-3): the line it would take round the whole town. */
+  let wallTown: Point[] | undefined;
   let deferredInner:
     | { make: (scale: number, turn?: number) => VectorPath; parent: string; scale: number; turns: boolean }
     | undefined;
@@ -801,8 +904,11 @@ function skeleton(
       maxY = Math.max(...ring.map(p => p[1]));
     const id = "auto-wall",
       center: Point = [(minX + maxX) / 2, (minY + maxY) / 2],
-      half = (maxX - minX) / 2,
-      halfY = (maxY - minY) / 2,
+      // A single wall holding a share of the town (P9h-3) stands inside the site: the land beyond it, the town's
+      // residential outskirts, keeps its blocks (`clipVectorDomainToWall`).
+      wallScale = Math.sqrt(settings.wallShare ?? 1),
+      half = ((maxX - minX) / 2) * wallScale,
+      halfY = ((maxY - minY) / 2) * wallScale,
       shape = settings.wall,
       sides =
         shape === "bastioned"
@@ -819,6 +925,23 @@ function skeleton(
       innerScale = Math.sqrt(inner?.share ?? 1);
     wallSides = sides;
     const attempts: { rotation: number; scale: number }[] = [];
+    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too. */
+    const resized: { rotation: number; scale: number }[] = [];
+    // A wall holding a share of the town (P9h-3) takes in the civic centre, as the old-town wall does: it grows from
+    // the share's size until it clears the plaza, church and churchyard, at most to the whole town's.
+    const wallShareScales =
+        wallScale < 1
+          ? Array.from({ length: 40 }, (_, i) => 1 + i * 0.04).filter(k => k * wallScale <= 1.0001)
+          : undefined,
+      civicSites = Object.entries(doc.environment?.features ?? {})
+        .filter(([fid]) => fid.startsWith("feature:civic-"))
+        .map(([, f]) => f.boundary),
+      holdsCivic = (path: VectorPath) => {
+        if (!wallShareScales || !civicSites.length) return true;
+        const line = samplePath(path).map(q => q.point),
+          clear = Math.max(path.width.leftMeters, path.width.rightMeters) + 4;
+        return civicSites.every(c => c.outer.every(q => pointInPolygon(q, line) && ringDistance(q, line) > clear));
+      };
     // Approaches that would gate the wall close together join outside it, so the gates spread round the wall (U1).
     {
       const reach = Math.max(half, halfY);
@@ -841,8 +964,10 @@ function skeleton(
     });
     // Standing water (sea, lake) the wall must keep off: as the mesh editor's `placeRing`, the outline is pulled in
     // ray by ray to stay clear of it, and straight sides survive where the water does not reach them (P5a).
+    // A port's closed sea wall stands back a quayside's depth, the harbour on the shore before it (P9g-2), as the
+    // mesh editor's harbour wards lie outside the wall on the shore cells.
     const seaRings = doc.site!.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
-      seaClearance = 6;
+      seaClearance = settings.port && seaWater && !openCoast && vectorPortWater(doc)() ? SEA_WALL_QUAYSIDE_METERS : 6;
     const clearOfSea = (ring: Point[]): Point[] => {
       if (!seaRings.length) return ring;
       const wet = (p: Point) =>
@@ -866,12 +991,27 @@ function skeleton(
       const simple = simplifyFreehand([...pulled, pulled[0]], 4.5).slice(0, -1);
       return simple.filter((p, i) => i === 0 || distance(p, simple[i - 1]) > 0.05);
     };
-    const ringAt = (rotation: number, scale = 1) =>
-      clearOfSea(
-        vectorUnitWallRing(settings.seed, shape as WallShape, sides, rotation).map(
+    // On natural relief the outline keeps off steep slopes at a slant and to the top of a steep fall (§6.5); a
+    // bastioned trace is a geometric figure and keeps its form.
+    const wallGround =
+        shape === "bastioned" ? undefined : vectorWallGround(doc, center, Math.max(half, halfY) * 1.1 + 40),
+      siteDomain = doc.site!.domain;
+    // Each turn's line is asked for again by the attempts: it is fitted once.
+    const fitted = new Map<string, Point[]>();
+    const ringAt = (rotation: number, scale = 1): Point[] => {
+      const key = `${rotation}:${scale}`;
+      let line = fitted.get(key);
+      if (!line) {
+        const ring = vectorUnitWallRing(settings.seed, shape as WallShape, sides, rotation).map(
           ([x, y]) => [center[0] + x * half * scale, center[1] + y * halfY * scale] as Point
-        )
-      );
+        );
+        line = clearOfSea(
+          wallGround ? fitWallToGround(ring, center, wallGround, p => containsRegion(siteDomain, p)) : ring
+        );
+        fitted.set(key, line);
+      }
+      return line.map(p => [p[0], p[1]] as Point);
+    };
     /** The pulled ring opened where it runs along the sea, its ends carried out to the shore. */
     const opened = (ring: Point[]): Point[] | undefined => {
       const dense = densify([...ring, ring[0]], 4).slice(0, -1),
@@ -993,8 +1133,8 @@ function skeleton(
           kind: "preset",
           preset: shape as "rectangle" | "ellipse",
           center,
-          widthMeters: (maxX - minX) * scale,
-          heightMeters: (maxY - minY) * scale,
+          widthMeters: half * 2 * scale,
+          heightMeters: halfY * 2 * scale,
           bearingDegrees: 90
         },
         pathId
@@ -1029,7 +1169,7 @@ function skeleton(
           }
         };
       // A wall that cannot clear the site's own bridges at any turn is drawn a little inside the site edge.
-      const turns = [1, 0.94, 0.88].flatMap(scale =>
+      const turns = (wallShareScales ?? [1, 0.94, 0.88]).flatMap(scale =>
           Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale }))
         ),
         fits = turns.filter(
@@ -1046,10 +1186,21 @@ function skeleton(
         ...turns.filter(t => t.scale === 1 && !fits.includes(t)),
         ...turns.filter(t => t.scale !== 1 && !fits.includes(t))
       );
+      // Last, drawn further in or out: a fixed FMG bridge lying across the wall's band at every size above is left
+      // outside the town, or taken inside it. Only outlines clear of every road, river and deck are tried; a moat
+      // is dropped before the wall is resized.
+      if (!wallShareScales)
+        resized.push(
+          ...[0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
+            Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale })).filter(({ rotation }) =>
+              steepEnough(wallPath(outerSource(rotation, scale)))
+            )
+          )
+        );
     }
     // A preset outline cannot turn; eased in or out a little it meets a river or road that grazes it (a meandering
     // river can run along it) at a steeper angle (docs/plan/ce-outskirts-workshop-sizes.md §8.23).
-    else attempts.push(...[1, 0.96, 1.04, 0.92, 1.08].map(scale => ({ rotation: 0, scale })));
+    else attempts.push(...(wallShareScales ?? [1, 0.96, 1.04, 0.92, 1.08]).map(scale => ({ rotation: 0, scale })));
     const start = doc;
     let failure: unknown;
     // A town moat that no rotation can bridge squarely gives way to the wall alone, as the mesh editor's
@@ -1064,10 +1215,11 @@ function skeleton(
         diagnostics.push({ code: "town-moat-unplaced", entityId: TOWN_MOAT_ID, severity: "warning" });
       // A bastioned town's roads enter through its curtains where any turn allows it; otherwise through a bastion,
       // whose ground then stays open (`reserveVectorBastions`).
-      const tries =
-        shape === "bastioned"
-          ? [true, false].flatMap(curtainGates => attempts.map(a => ({ ...a, curtainGates })))
-          : attempts.map(a => ({ ...a, curtainGates: false }));
+      const outlines = withMoat ? attempts : [...attempts, ...resized],
+        tries =
+          shape === "bastioned"
+            ? [true, false].flatMap(curtainGates => outlines.map(a => ({ ...a, curtainGates })))
+            : outlines.map(a => ({ ...a, curtainGates: false }));
       for (const { rotation, scale: outerScale, curtainGates } of tries) {
         try {
           const tried = new Set(extended);
@@ -1082,6 +1234,30 @@ function skeleton(
           } else {
             next.paths[id] = preset(id, outerScale);
             if (inner) next.paths[innerId] = preset(innerId, innerScale * outerScale);
+          }
+          if (!holdsCivic(next.paths[id])) throw new Error("wall-share-civic");
+          // A castle on the town wall (castle overhaul §4.2) is sited on this outline before its gates are made:
+          // the wall is carried round the castle's curtain on the field side. On a bastioned trace it is the town's
+          // citadel, its bastions part of the trace (castle overhaul §2.3). A castle asked to be an enclosure of its
+          // own (`detached`, P9h-1) is not.
+          if (
+            settings.castle &&
+            settings.castle.relationship !== "detached" &&
+            !options.castleUnplaced &&
+            isVectorWallShape(shape) &&
+            !inner &&
+            !openCoast
+          ) {
+            const castle = integratedVectorCastleSite(
+              next,
+              settings,
+              ringAt(rotation, outerScale),
+              options.castleAvoid
+            );
+            if (castle) {
+              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", true));
+              next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
+            }
           }
           const outerClosed = pathIsClosed(next.paths[id]);
           if (outerClosed) next = setWallCircuit(next, id);
@@ -1155,6 +1331,11 @@ function skeleton(
           }
           doc = next;
           for (const road of tried) extended.add(road);
+          // The line the wall would take round the whole town bounds its residential outskirts (P9h-3).
+          if (wallScale < 1)
+            wallTown = isVectorWallShape(shape)
+              ? ringAt(rotation, 1 / wallScale)
+              : samplePath(preset("wall-town", 1 / wallScale)).map(q => q.point);
           failure = undefined;
           break;
         } catch (error) {
@@ -1167,7 +1348,16 @@ function skeleton(
   }
   let bridgeNumber = 0;
   for (const river of Object.values(doc.paths).filter(p => p.role === "river" && p.id !== TOWN_MOAT_ID)) {
-    if (Object.values(doc.connections.bridges).some(b => b.riverAnchor.pathId === river.id)) continue;
+    // A bastioned town's routes bridge the river out beyond the works (P9h-4): the town still needs its own bridge.
+    const fortress = !!Object.keys(doc.environment?.defenses ?? {}).length;
+    if (
+      Object.values(doc.connections.bridges).some(
+        b =>
+          b.riverAnchor.pathId === river.id &&
+          (!fortress || containsRegion(doc.site!.domain, evaluateAnchor(river, b.riverAnchor)))
+      )
+    )
+      continue;
     // A river FMG crosses by ferry has no bridge of the period; its roads end at ferry landings (P5b-4).
     if (isFerryRiver(doc, river)) continue;
     const samples = samplePath(river).filter(s => containsRegion(doc.site!.domain, s.point));
@@ -1232,13 +1422,30 @@ function skeleton(
   }
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
+  // A castle asked for on the town wall (P9h-1) that no wall line takes (no closed wall, relief, no fitting site)
+  // stands where the generator would put it otherwise, and says so.
+  if (settings.castle?.relationship === "integrated" && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced)
+    diagnostics.push({ code: "castle-integration-unavailable", entityId: CASTLE_FEATURE_ID, severity: "warning" });
+  // A stone castle on a height apart from the town (castle overhaul C7), before one is sought in the town.
+  let castleDetached = false;
+  if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
+    const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid);
+    if (apart) {
+      doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
+      castleDetached = true;
+    }
+  }
   // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e).
-  if (settings.castle && !reserveVectorCastle(doc, settings))
+  if (
+    settings.castle &&
+    !doc.regions[CASTLE_SITE_ID] &&
+    (options.castleUnplaced || !reserveVectorCastle(doc, settings, options.castleAvoid))
+  )
     diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   // A bastioned wall's bastions are gun platforms: reserved before the streets, so no block or house stands there.
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
-  doc = clipVectorDomainToWall(doc);
+  doc = clipVectorDomainToWall(doc, wallTown);
   const free = freeLand(doc);
   if (!containsRegion(free, center)) throw new Error("site-center-blocked");
   const ports: Point[] = [[...center]],
@@ -1316,7 +1523,12 @@ function skeleton(
     required
   );
   timed("road-search");
-  if (route.unreachable.some(i => i < required)) throw new Error("fixed-port-unreachable");
+  if (route.unreachable.some(i => i < required)) {
+    const castleSite = doc.regions[CASTLE_SITE_ID];
+    throw castleSite
+      ? new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes })
+      : new Error("fixed-port-unreachable");
+  }
   for (const i of route.unreachable)
     diagnostics.push({ code: "branch-unreachable", entityId: `target:${i}`, severity: "warning" });
   while (bindings.length < route.points.length) bindings.push([]);
@@ -1362,6 +1574,8 @@ function skeleton(
         if (containsRegion(free, evaluateAnchor(roads[i], hit.a))) joinVectorGenerationAnchors(doc, [hit.a, hit.b]);
   rebuildRoadGraph(doc);
   timed("connections-and-validation/road-joins");
+  // The market street of a town with approach commerce, a step wider inside its gate (P9f-2).
+  widenVectorMarketStreet(doc);
   connectVectorCivicCentre(doc);
   // An English-style town's guildhall stands in its market place before the stalls set out round it (plan W5c). A
   // square too small for it keeps the hall among the town's facilities, as designed, so nothing is reported.
@@ -1371,8 +1585,17 @@ function skeleton(
   if (doc.environment?.features[CIVIC_PLAZA_ID] && !raiseVectorPlazaMarket(doc))
     diagnostics.push({ code: "market-unplaced", entityId: CIVIC_PLAZA_ID, severity: "warning" });
   // The square's stocks or cross (B6b), after its stalls and aisles.
-  if (doc.environment?.features[CIVIC_PLAZA_ID] && doc.placements["civic:church"] && !raiseVectorPlazaFurniture(doc))
+  // Only a Christian town's square takes one; any other keeps the public basin in its middle (`wells.ts`).
+  if (doc.environment?.features[CIVIC_PLAZA_ID] && vectorCrossTown(doc) && !raiseVectorPlazaFurniture(doc))
     diagnostics.push({ code: "plaza-furniture-unplaced", entityId: CIVIC_PLAZA_ID, severity: "warning" });
+  // An FMG city or a synthesized site whose roads and water left no room for the civic centre it asks for (P9d).
+  const burg = doc.site?.kind === "fmg" ? doc.site.descriptor?.burg : undefined;
+  if (
+    burg &&
+    ((burg.plaza && settings.settlement !== "fort") || burg.temple) &&
+    !Object.keys(doc.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"))
+  )
+    diagnostics.push({ code: "civic-centre-unplaced", entityId: doc.site!.id, severity: "warning" });
   timed("connections-and-validation/civic-centre");
   if (deferredInner) {
     // The line is eased in or out a little until every street crosses it steeply, clear of its corners, of the
@@ -1417,14 +1640,30 @@ function skeleton(
   if (deferredInner) rebuildRoadGraph(doc);
   timed("connections-and-validation/inner-wall");
   if (doc.regions[CASTLE_SITE_ID]) {
-    doc = raiseVectorCastle(doc, settings);
+    const castleSite = doc.regions[CASTLE_SITE_ID];
+    doc = raiseVectorCastle(
+      doc,
+      castleDetached && settings.castle
+        ? { ...settings, castle: { ...settings.castle, placement: "detached" } }
+        : settings,
+      diagnostics
+    );
+    // A castle that no road reaches from its gate (apart on a height, or on a bastioned trace whose town side is
+    // all bastion) is sought elsewhere, or in the town, in the next pass (C7; 2026-11-27).
+    if (!doc.environment?.features[CASTLE_FEATURE_ID])
+      throw new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes });
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
   // A burial culture with nowhere to bury (a riverbank rite with no river, no room beside an approach road) leaves the
-  // church without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).
-  if (doc.environment?.features["feature:civic-church"] && !doc.environment.features["feature:civic-cemetery"])
-    diagnostics.push({ code: "cemetery-unplaced", entityId: "feature:civic-church", severity: "warning" });
+  // town without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).
+  const civicIds = Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"));
+  if (civicIds.length && !civicIds.includes("feature:civic-cemetery"))
+    diagnostics.push({
+      code: "cemetery-unplaced",
+      entityId: civicIds.includes("feature:civic-church") ? "feature:civic-church" : civicIds[0],
+      severity: "warning"
+    });
   timed("connections-and-validation/castle");
   // Ferries where the roads end on the bank of a river no bridge of the period spans (P5b-4); the harbour keeps off
   // their landings.
@@ -1437,31 +1676,84 @@ function skeleton(
   if (settings.port) {
     // The land blocks are cut round the harbour next. Where the polygon kernel cannot cut them round it, or a block's
     // outline would touch itself, the shores at the fault are left out and the harbour is raised again.
-    const avoid: Point[] = [];
-    let outcome = "harbor-geometry";
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const harbor = raiseVectorHarbor(doc, settings, avoid);
-      if (!("document" in harbor)) {
-        outcome = attempt ? "harbor-geometry" : harbor.failure;
-        break;
+    let outcome = "";
+    // A port whose water lies beyond its land takes a port quarter on the shore, reached by a harbour road (P9g-1).
+    // Where no harbour can be raised with it, the town's own shore is tried without it.
+    const landward = doc,
+      port = raiseVectorPortLand(doc),
+      tries = port.document === landward ? [port] : [port, { document: landward, reachMeters: undefined }];
+    for (const tried of tries) {
+      const avoid: Point[] = [];
+      let failure = "harbor-geometry";
+      doc = tried.document;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const harbor = raiseVectorHarbor(doc, settings, avoid, tried.reachMeters);
+        if (!("document" in harbor)) {
+          failure = attempt ? "harbor-geometry" : harbor.failure;
+          break;
+        }
+        let faults: Point[];
+        try {
+          faults = deriveVectorBlocks(harbor.document).flatMap(b => [b.outer, ...b.holes].flatMap(contourFaults));
+        } catch (error) {
+          faults = [...String(error).matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+)\]/g)].map(m => [Number(m[1]), Number(m[2])]);
+          if (!faults.length) break;
+        }
+        if (!faults.length) {
+          doc = harbor.document;
+          failure = "";
+          break;
+        }
+        avoid.push(...faults);
       }
-      let faults: Point[];
-      try {
-        faults = deriveVectorBlocks(harbor.document).flatMap(b => [b.outer, ...b.holes].flatMap(contourFaults));
-      } catch (error) {
-        faults = [...String(error).matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+)\]/g)].map(m => [Number(m[1]), Number(m[2])]);
-        if (!faults.length) break;
-      }
-      if (!faults.length) {
-        doc = harbor.document;
+      if (!failure) {
         outcome = "";
         break;
       }
-      avoid.push(...faults);
+      // The first try's failure is the one reported: the port quarter is the harbour's own ground.
+      outcome ||= failure;
     }
-    if (outcome) diagnostics.push({ code: "harbor-unplaced", entityId: outcome, severity: "warning" });
+    if (outcome) {
+      // No harbour: the port quarter laid for it goes too.
+      doc = landward;
+      diagnostics.push({ code: "harbor-unplaced", entityId: outcome, severity: "warning" });
+    }
+    // A port's fish market behind its quays (P9f-3), unless the land blocks cannot be cut round it.
+    if (doc.environment?.harbor) {
+      const before = structuredClone(doc),
+        known = new Set(validateVectorDocument(doc));
+      let placed = raiseVectorHarborMarket(doc);
+      if (placed)
+        try {
+          if (
+            deriveVectorBlocks(doc).some(b => [b.outer, ...b.holes].some(r => contourFaults(r).length)) ||
+            validateVectorDocument(doc).some(e => !known.has(e))
+          )
+            placed = false;
+        } catch {
+          placed = false;
+        }
+      if (!placed) {
+        doc = before;
+        diagnostics.push({ code: "harbor-market-unplaced", entityId: HARBOR_MARKET_ID, severity: "warning" });
+      }
+      // The port's warehouses on its quays, by its economy's port profile (P9g-2).
+      const stored = raiseVectorQuayWarehouses(doc, deriveVectorBlocks(doc));
+      doc = stored.document;
+      if (stored.wanted && !stored.placed)
+        diagnostics.push({ code: "warehouse-unplaced", entityId: GENERATED_HARBOR_ID, severity: "warning" });
+    }
   }
   timed("connections-and-validation/harbor");
+  // Watermills on the river banks, after the harbour and the ferries have their shores (P9g-4).
+  const milled = raiseVectorWatermills(doc);
+  doc = milled.document;
+  if (milled.placed < milled.wanted)
+    diagnostics.push({
+      code: "watermill-unplaced",
+      entityId: String(milled.wanted - milled.placed),
+      severity: "warning"
+    });
   // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
   // shore, as the mesh editor keeps harbour wards from them.
   const housed = raiseVectorMonasteries(doc, deriveVectorBlocks(doc));
@@ -1471,7 +1763,7 @@ function skeleton(
     diagnostics.push({ code: "monastery-unplaced", entityId: String(housed.wanted - founded), severity: "warning" });
   timed("connections-and-validation/monasteries");
   // The guilds of an FMG town's economy: halls in the core, yards outside the town (P6d).
-  const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc));
+  const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc), bulkGatePoint(vectorCommerceRoles(doc)) ?? undefined);
   doc = guilds.document;
   if (guilds.placed < guilds.wanted)
     diagnostics.push({ code: "guild-unplaced", entityId: String(guilds.wanted - guilds.placed), severity: "warning" });
@@ -1481,11 +1773,28 @@ function skeleton(
   doc = lodged.document;
   if (lodged.placed < lodged.wanted)
     diagnostics.push({ code: "inn-unplaced", entityId: String(lodged.wanted - lodged.placed), severity: "warning" });
+  // The cargo gate works of a town with approach commerce (P9f-2), after the wayside inn as in the mesh editor.
+  const traded = raiseVectorCommerce(doc, deriveVectorBlocks(doc));
+  doc = traded.document;
+  if (traded.placed < traded.wanted)
+    diagnostics.push({
+      code: "commerce-unplaced",
+      entityId: String(traded.wanted - traded.placed),
+      severity: "warning"
+    });
   timed("connections-and-validation/inns");
   // Land for the extramural shanty along the busiest approaches beyond the wall (P6h), before the open landmarks.
-  const faubourg = raiseVectorShantyLand(doc);
+  const faubourg = raiseVectorShantyLand(doc, !!settings.wallShare);
   doc = faubourg.document;
-  if (wantsShanty(doc) && !faubourg.grown && Object.values(doc.paths).some(p => p.role === "wall"))
+  // A castle's curtain does not make the town walled, and a fort has no shanty (castle overhaul §6.2). A town whose
+  // wall holds a share of it finds its shanty on its residential outskirts (P9h-3).
+  if (
+    wantsShanty(doc) &&
+    !faubourg.grown &&
+    !settings.wallShare &&
+    settings.settlement !== "fort" &&
+    townWallPaths(doc).length
+  )
     diagnostics.push({ code: "shanty-unplaced", entityId: "land", severity: "warning" });
   timed("connections-and-validation/shanty");
   // Land for the roadside ribbon along each approach beyond the glacis (P7a).
@@ -1501,14 +1810,16 @@ function skeleton(
         !!doc.site?.descriptor?.burg.port,
         doc.context.requestedSettings?.facilityLayout,
         vectorTownCulture(vectorTownProfile(doc))
-      )
+      ),
+      !!settings.wallShare
     );
   const ribbon = raiseVectorRibbonLand(
     doc,
     !!faubourg.added,
     shortfall.dwellings,
     barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
-    shortfall.riverside
+    shortfall.riverside,
+    !!settings.wallShare
   );
   doc = ribbon.document;
   if (ribbon.unplacedLength > 0)
@@ -1517,6 +1828,13 @@ function skeleton(
       entityId: String(Math.round(ribbon.unplacedLength)),
       severity: "warning"
     });
+  // The fairground of an FMG burg that holds a fair, beside its busiest major approach (P9e-2).
+  const fair = raiseVectorFair(doc);
+  doc = fair.document;
+  // The fair holds its market day (P9f-3).
+  if (fair.placed) raiseVectorMarketDay(doc, FAIR_FEATURE_ID, { port: false, stallPrefix: "growth:fair-stall" });
+  if (!fair.placed && vectorGrowthPlan(doc)?.fair)
+    diagnostics.push({ code: "fair-unplaced", entityId: FAIR_FEATURE_ID, severity: "warning" });
   timed("connections-and-validation/ribbon");
   // The gallows and the windmills on open ground beyond the town (P6f).
   const marks = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc));
@@ -1541,12 +1859,21 @@ function skeleton(
   for (const b of blocks)
     if (!b.reachable) diagnostics.push({ code: "land-without-frontage", entityId: b.id, severity: "warning" });
   timed("land-blocks");
+  // A requested approach bearing no road of the town comes in from (out to sea, across a meander twice, or ended at a
+  // river no bridge could span) is reported.
+  for (const bearing of unavailableRoadBearings(doc))
+    diagnostics.push({ code: "approach-bearing-unavailable", entityId: `bearing:${bearing}`, severity: "warning" });
   const owned = Object.values(doc.paths).filter(p => !before.has(p.id));
   doc.revision++;
   doc.generation = {
     algorithm: "vector-skeleton-v1",
     sourceRevision: doc.site!.revision,
-    settings: structuredClone(settings),
+    // Where the castle stood is kept with the settings, so its 3D is laid out again the same (C7).
+    settings: structuredClone(
+      castleDetached && settings.castle && doc.environment?.features[CASTLE_FEATURE_ID]
+        ? { ...settings, castle: { ...settings.castle, placement: "detached" as const } }
+        : settings
+    ),
     pathRevisions: Object.fromEntries(owned.map(p => [p.id, p.revision])),
     connectionFingerprint: generationFingerprint(doc, new Set(owned.map(p => p.id))),
     blocks,

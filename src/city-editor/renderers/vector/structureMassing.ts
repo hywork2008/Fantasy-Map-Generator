@@ -1,9 +1,11 @@
 import type { TownWallGate } from "../../../city3d/three/townWallMeshes";
-import { nearestOnPolyline, polygonCentroid } from "../../generators/geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
 import { GATE_TOWER_SCALE } from "../../generators/passages";
+import { CASTLE_FEATURE_ID, castleCurtainInset } from "../../generators/vector/generation/castle";
 import { evaluateAnchor, pathIsClosed } from "../../generators/vector/geometry/curves";
 import { bridgeGeometry } from "../../generators/vector/geometry/network";
 import { containsRegion } from "../../generators/vector/geometry/regions";
+import { offsetRing } from "../../generators/vector/geometry/routing";
 import { samplePath } from "../../generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
 import { vectorTerrain } from "../../generators/vector/terrain";
@@ -11,8 +13,15 @@ import type { StructureMassing, StructureMaterial } from "../../types/contracts/
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument } from "../../types/vector/document";
 import type { BridgeSite } from "../bridgeSites";
-import { curtainTowersAlong, gateMassesAt, wallBodyHeight, wallRunsWithOpenings } from "../structureMassing";
+import {
+  curtainTowersAlong,
+  gateMassesAt,
+  landmarkAssetStructures,
+  wallBodyHeight,
+  wallRunsWithOpenings
+} from "../structureMassing";
 import { resolveWallGeometry } from "../wallSvg";
+import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
 /** The mesh editor's curtain tower spacing at its default 50 m street cell. */
 const TOWER_SPACING_METERS = Math.max(45, 50 * 1.4);
@@ -62,11 +71,108 @@ const unit = (v: Point): Point => {
  */
 export interface VectorStructureOwner {
   owner: string;
-  kind: "wall" | "bridge";
+  kind: "wall" | "bridge" | "landmark";
   parts: StructureMassing[];
   material?: StructureMaterial;
   gates?: TownWallGate[];
   bridgeSite?: BridgeSite;
+  /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
+  bridgeLevel?: number;
+}
+
+/** A passage gate's floor on relief: level, at the ground under the gate's centre (natural relief §5.4). */
+const gateFloor = (ground: (p: Point) => number, point: Point) => ground(point);
+
+/**
+ * Passage gates' floors, for the street levels (natural relief §5.4): the road through a gate meets its floor.
+ * Empty without relief.
+ */
+export function vectorGateFloors(doc: VectorCityDocument): { point: Point; level: number; widthMeters: number }[] {
+  const terrain = vectorTerrain(doc);
+  if (!terrain.hasRelief) return [];
+  const hidden = new Set(doc.environment?.hidden ?? []);
+  return Object.values(doc.connections.gates).flatMap(g => {
+    const wall = doc.paths[g.wallPathId];
+    if (!wall || g.kind !== "passage" || hidden.has(wall.id)) return [];
+    const point = evaluateAnchor(wall, g.anchor);
+    return [{ point, level: gateFloor(terrain.heightAt, point), widthMeters: g.widthMeters }];
+  });
+}
+
+/**
+ * A town wall's parts on relief (natural relief §5.4): the curtain's footing follows the ground and its walk is
+ * stepped between towers; towers stand level on their highest ground, gates on their floor, each on a foundation
+ * down to its lowest ground.
+ */
+function standOnRelief(
+  parts: StructureMassing[],
+  gates: { gate: { id: string; kind: string }; point: Point }[],
+  ground: (p: Point) => number
+) {
+  const floors = new Map(gates.map(g => [g.gate.id, gateFloor(ground, g.point)]));
+  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel)$/.exec(part.id)?.[1];
+  const towers = parts.filter(p => p.kind === "tower" && p.footprint).map(p => polygonCentroid(p.footprint!));
+  const out: StructureMassing[] = [];
+  for (const part of parts) {
+    const gate = gateOf(part),
+      floor = gate !== undefined ? floors.get(gate) : undefined;
+    if (part.centerline && part.kind === "wall") {
+      const run = steppedWallRun(part, towers, ground);
+      out.push(...run.parts);
+      // A step in the walk is taken by a short, thicker pier of the same masonry (natural relief §5.4).
+      for (const b of run.buttresses) {
+        const half = (part.widthMeters ?? 2) * 0.7,
+          line: Point[] = [
+            [b.point[0] - b.tangent[0] * half, b.point[1] - b.tangent[1] * half],
+            [b.point[0] + b.tangent[0] * half, b.point[1] + b.tangent[1] * half]
+          ],
+          base = line.map(p => ground(p) + part.baseElevationMeters);
+        out.push({
+          ...part,
+          id: b.id,
+          centerline: line,
+          widthMeters: (part.widthMeters ?? 2) * 1.4,
+          baseElevationsMeters: base,
+          topElevationsMeters: line.map(() => b.top + 0.4)
+        });
+      }
+    } else if (part.centerline) {
+      // A gate's lintel spans the passage at its floor; other ribbons follow the ground.
+      part.baseElevationsMeters = part.centerline.map(p => (floor ?? ground(p)) + part.baseElevationMeters);
+      part.topElevationsMeters = part.baseElevationsMeters.map(base => base + part.heightMeters);
+      out.push(part);
+    } else if (part.footprint) {
+      const { low, high } = footprintGround(part.footprint, ground);
+      part.baseElevationMeters += floor ?? high;
+      out.push(part);
+      const foundation = foundationUnder(part, low);
+      if (foundation) out.push(foundation);
+    } else out.push(part);
+  }
+  // A tower or gate stands above the walk it meets.
+  const walls = out.filter(p => p.kind === "wall" && p.centerline && p.topElevationsMeters);
+  const raise = (part: StructureMassing, over: number) => {
+    const ring = part.footprint!,
+      centre = polygonCentroid(ring),
+      radius = Math.max(...ring.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))) + 2;
+    let top = -Infinity;
+    for (const wall of walls)
+      wall.centerline!.forEach((p, i) => {
+        if (Math.hypot(p[0] - centre[0], p[1] - centre[1]) <= radius) top = Math.max(top, wall.topElevationsMeters![i]);
+      });
+    if (Number.isFinite(top)) part.heightMeters = Math.max(part.heightMeters, top + over - part.baseElevationMeters);
+  };
+  for (const part of out)
+    if (part.footprint && !part.id.endsWith(":foundation") && part.kind === "tower" && part.id.startsWith("tower-"))
+      raise(part, 2.5);
+  // Both flanks of a gate keep one height: its gatehouse is drawn as one piece.
+  for (const gate of floors.keys()) {
+    const flanks = out.filter(p => p.footprint && /:flank:[01]$/.test(p.id) && gateOf(p) === gate);
+    for (const flank of flanks) raise(flank, 1);
+    const height = Math.max(...flanks.map(f => f.heightMeters));
+    for (const flank of flanks) flank.heightMeters = height;
+  }
+  parts.splice(0, parts.length, ...out);
 }
 
 export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[] {
@@ -171,10 +277,25 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       },
       parts
     );
-    // Footings follow the ground: ribbons per vertex, footprints at their centre.
-    for (const part of parts)
-      if (part.centerline) part.baseElevationsMeters = part.centerline.map(p => ground(p) + part.baseElevationMeters);
-      else if (part.footprint) part.baseElevationMeters += ground(polygonCentroid(part.footprint));
+    // A castle on the town wall draws its own curtain on the field side too (castle overhaul, 2026-11-27): the town
+    // wall's stretch along it, and its towers there, give way, so the castle's walls and works stand there instead.
+    const shared = sharedCastleCurtain(doc, wall.id);
+    if (shared) {
+      const kept = parts.flatMap(part => {
+        if (part.centerline)
+          return clipOutside(part.centerline, shared).map((centerline, k) => ({
+            ...part,
+            id: k ? `${part.id}~${k}` : part.id,
+            centerline
+          }));
+        return part.footprint && pointInPolygon(polygonCentroid(part.footprint), shared) ? [] : [part];
+      });
+      parts.splice(0, parts.length, ...kept);
+    }
+    if (terrain.hasRelief) standOnRelief(parts, gates, ground);
+    else
+      for (const part of parts)
+        if (part.centerline) part.baseElevationsMeters = part.centerline.map(() => part.baseElevationMeters);
     out.push({
       owner: wall.id,
       kind: "wall",
@@ -195,6 +316,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     out.push({
       owner: bridge.id,
       kind: "bridge",
+      ...(terrain.hasRelief ? { bridgeLevel: level } : {}),
       // The mesh editor's modular bridge over the same deck line (P2d-3); the massing part is its fallback.
       bridgeSite: {
         id: bridge.id,
@@ -224,5 +346,85 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       ]
     });
   }
+  // Landmarks placed with the landmark tool (P9k-3) as the mesh editor's landmark massing; a BV landmark is its model.
+  const placed = doc.environment?.placedLandmarks;
+  for (const instance of Object.values(placed?.instances ?? {})) {
+    const p = doc.placements[instance.placementId],
+      asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
+    if (!p?.display || asset?.bvModel) continue;
+    const parts = landmarkAssetStructures(`landmark:${p.id}`, asset?.name, p.display.footprint);
+    if (terrain.hasRelief)
+      for (const part of [...parts]) {
+        // It stands level on its highest ground, on a foundation down to its lowest.
+        const { low, high } = footprintGround(part.footprint!, ground);
+        part.baseElevationMeters += high;
+        const foundation = foundationUnder(part, low);
+        if (foundation) parts.push(foundation);
+      }
+    out.push({ owner: p.id, kind: "landmark", parts });
+  }
   return out;
+}
+
+/** How far beyond a castle's curtain line the town wall's stretch along it is taken away: half the town wall's
+ * thickness, so the town wall ends against the castle's curtain. */
+const SHARED_CURTAIN_MARGIN_METERS = 2.5;
+
+/**
+ * The curtain a castle on the town wall shares with `wallId` (castle overhaul §4.2): the castle's whole curtain ring,
+ * widened by the town wall's half thickness, or nothing when the town wall runs round no castle.
+ */
+function sharedCastleCurtain(doc: VectorCityDocument, wallId: string): Point[] | undefined {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    settings = doc.generation?.settings;
+  if (!feature || !curtain || !settings || pathIsClosed(curtain) || feature.pathIds.includes(wallId)) return undefined;
+  try {
+    const site = feature.boundary.outer;
+    return offsetRing(offsetRing(site, -castleCurtainInset(doc, settings, true, site)), SHARED_CURTAIN_MARGIN_METERS);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The runs of a polyline outside a polygon, cut exactly where it crosses the polygon's edges. */
+function clipOutside(line: Point[], polygon: Point[]): Point[][] {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  const flush = () => {
+    if (run.length >= 2 && run.some((p, i) => i && Math.hypot(p[0] - run[i - 1][0], p[1] - run[i - 1][1]) > 0.05))
+      runs.push(run);
+    run = [];
+  };
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i],
+      ts = [0, 1];
+    for (let k = 0; k < polygon.length; k++) {
+      const c = polygon[k],
+        d = polygon[(k + 1) % polygon.length],
+        r: Point = [b[0] - a[0], b[1] - a[1]],
+        q: Point = [d[0] - c[0], d[1] - c[1]],
+        den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den,
+        u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    }
+    ts.sort((x, y) => x - y);
+    const at = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (let k = 1; k < ts.length; k++) {
+      const from = at(ts[k - 1]),
+        to = at(ts[k]),
+        mid = at((ts[k - 1] + ts[k]) / 2);
+      if (pointInPolygon(mid, polygon)) {
+        flush();
+        continue;
+      }
+      if (!run.length) run.push(from);
+      run.push(to);
+    }
+  }
+  flush();
+  return runs;
 }

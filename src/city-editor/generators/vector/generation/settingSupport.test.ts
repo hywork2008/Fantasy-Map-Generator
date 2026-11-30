@@ -29,7 +29,9 @@ describe("mesh-editor settings in meshless (feature parity P1)", () => {
     });
     expect(input.context.requestedSettings).toEqual(settings);
     const gaps = meshlessSettingGaps(input.context.requestedSettings!).map(g => g.id);
-    expect(gaps).toEqual(expect.arrayContaining(["config.features.citadel", "config.features.shanty", "moats"]));
+    expect(gaps).toEqual(expect.arrayContaining(["config.features.shanty", "moats"]));
+    // A citadel is generated as the mesh editor's is (castle overhaul, 2026-11-27).
+    expect(gaps).not.toContain("config.features.citadel");
     // Equivalent settings and features left off are not listed.
     expect(gaps).not.toContain("population.targetPopulation");
     expect(gaps).not.toContain("config.features.port");

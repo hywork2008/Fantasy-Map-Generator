@@ -55,4 +55,37 @@ describe("meshless woodland as the mesh editor's forest (feature parity P2d-6)",
       scene.dispose();
     }
   });
+
+  it("paints the forest floor on the relief ground as the mesh editor's ground cover (P9j-4)", () => {
+    const settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(3000),
+        historicalPeriod: "lateMedieval" as const,
+        elevationPreset: "slope" as const,
+        forestSettings: { version: 1 as const, mode: "surroundings" as const, density: "standard" as const }
+      },
+      seed = "p9j4-forest",
+      doc = generateVectorSkeleton(
+        vectorInputFromEditor({
+          settings,
+          seed,
+          frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+          lotOccupancy: 1
+        }),
+        { ...DEFAULT_VECTOR_GENERATION, seed, wall: "ellipse" }
+      ).document,
+      data = vectorRenderData(doc, "regions");
+    expect(data.terrain).toBeDefined();
+    expect(data.forest?.regions.length).toBeGreaterThan(0);
+    const scene = createVectorScene(data);
+    try {
+      const all: THREE.Object3D[] = [];
+      scene.group.traverse(o => all.push(o));
+      expect(all.some(o => o.name.startsWith("forest-floor-"))).toBe(false);
+      const ground = scene.ground.material as THREE.Material & { setupDiffuseColor?: unknown };
+      expect(ground.setupDiffuseColor).toBeTypeOf("function");
+    } finally {
+      scene.dispose();
+    }
+  });
 });
