@@ -149,7 +149,16 @@ describe("roadside village (docs/plan/ce-meshless-roadside-burgage-village.md V2
     expect(zones).toBeGreaterThan(countryside * 0.999);
   });
 
-  it("refuses a village of more than 1,000 people: it is a town", () => {
-    expect(() => village(1001, false)).toThrow("urban-village-population");
+  it("houses a village of up to 2,000, as FMG's villages are, and refuses a larger one: it is a town (P9k-1)", () => {
+    for (const [population, river] of [
+      [1500, false],
+      [2000, true]
+    ] as const) {
+      const doc = village(population, river);
+      expect(doc.urban!.report.unplacedDwellings).toBe(0);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+      expect(Object.values(doc.paths).some(p => p.role === "wall")).toBe(false);
+    }
+    expect(() => village(2001, false)).toThrow("urban-village-population");
   });
 });

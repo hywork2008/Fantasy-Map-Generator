@@ -1028,8 +1028,8 @@
       "id": "generation-stage-slider",
       "mesh": "generation stage slider",
       "meshless": "partial",
-      "evidence": "Six meshless stages; mesh stages such as castle, harbour, farms are absent because those elements are not generated.",
-      "stage": "P1",
+      "evidence": "Six meshless stages; mesh stages such as castle, harbour, farms are absent because those elements are not generated. Agreed exception (the user's decision, 2026-11-30): the meshless editor keeps no generation-stage slider, as stepping through the stages slowed the city generation; it is not to be added again.",
+      "stage": "P9k",
       "checked": true
     },
     {
@@ -1180,10 +1180,10 @@
       "category": "operation",
       "id": "fmg-handoff",
       "mesh": "open from FMG burg and province menus",
-      "meshless": "partial",
-      "evidence": "FMG descriptor input; method selection on hand-off not compared.",
-      "stage": "P1",
-      "checked": false
+      "meshless": "equivalent",
+      "evidence": "P9k-1 (2026-11-30, the user's decision): an FMG city opened from the world map (the burg's context menu or the Burg Editor) opens in the meshless editor, which generates it at once; the mesh city is not generated first (a shared link keeps its editor). It opens with a round town wall and the plot pattern of its burg group (vectorHandoffSettings): capital, city and town compact plots on medium blocks (block edge multiplier 1.5); village and hamlet the roadside village, a walled one above 1,000 people burgage plots with yards; fort, monastery, caravanserai and trading post burgage plots with yards when walled, else the roadside village. The roadside village now holds up to 2,000 people, FMG's largest villages. The mesh editor stays a click away (Return to mesh editor).",
+      "stage": "P9k",
+      "checked": true
     }
   ]
 }

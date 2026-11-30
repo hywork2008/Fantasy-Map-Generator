@@ -349,7 +349,7 @@ function villageOutline(points: Point[]): Point[] {
 /** Every toft houses one household (plan §14.2); a few more are laid for the lots a fit refuses. */
 const VILLAGE_NEED_MARGIN = 1.05;
 /** A settlement larger than this is a town, not a village (plan §14.3). */
-export const VILLAGE_MAX_POPULATION = 1000;
+export const VILLAGE_MAX_POPULATION = 2000;
 /** A convex ring moved out by `d` on every side (mitred corners). */
 function grown(ring: Point[], d: number): Point[] {
   const c = polygonCentroid(ring),

@@ -1,0 +1,39 @@
+import type { PlotFabric } from "../../../types/contracts/burgage";
+import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
+import type { GenerationSettings } from "../../../types/generation";
+import { VILLAGE_MAX_POPULATION } from "./villagePlan";
+
+/** FMG burg groups opened as towns: compact plots on medium blocks. */
+const TOWN_GROUPS = new Set(["capital", "city", "town"]);
+/** FMG burg groups of villages: the roadside village, or burgage plots with yards inside a wall above 1,000 people. */
+const VILLAGE_GROUPS = new Set(["village", "hamlet"]);
+const WALLED_VILLAGE_POPULATION = 1000;
+
+/**
+ * The settings an FMG city opens the meshless editor with (P9k-1, the user's decision 2026-11-30): the plot pattern
+ * by its burg group and wall, and a round town wall.
+ * - Capital, city, town: compact plots on medium blocks (block edge multiplier 1.5).
+ * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards.
+ * - Fort, monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
+ * A roadside village too large for its plan, and any other group, opens as a town.
+ */
+export function vectorHandoffSettings(
+  descriptor: BurgSiteDescriptor
+): Pick<GenerationSettings, "plotFabric" | "wallShape"> {
+  const { group, walls, population } = descriptor.burg,
+    // Its block edge multiplier is the pattern's own 1.5 (`COMPACT_BLOCK_SCALE`), the generation panel's default.
+    town = { plotFabric: "compact-medium" as PlotFabric },
+    village = population > VILLAGE_MAX_POPULATION ? town : { plotFabric: "burgage-village" as PlotFabric };
+  const plots = TOWN_GROUPS.has(group)
+    ? town
+    : VILLAGE_GROUPS.has(group)
+      ? walls && population > WALLED_VILLAGE_POPULATION
+        ? { plotFabric: "burgage" as PlotFabric }
+        : village
+      : ["fort", "monastery", "caravanserai", "trading_post"].includes(group)
+        ? walls
+          ? { plotFabric: "burgage" as PlotFabric }
+          : village
+        : town;
+  return { ...plots, wallShape: "round" };
+}

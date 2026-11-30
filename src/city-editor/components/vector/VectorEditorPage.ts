@@ -39,6 +39,8 @@ export interface VectorEditorSession {
   sharedRecipe?: VectorRecipe;
   sharedStage?: VectorStage;
   shareError?: boolean;
+  /** Generate the city once the editor is shown: an FMG city handed over to the meshless editor (P9k-1). */
+  generateOnOpen?: boolean;
 }
 
 export function mountVectorCityEditor(
@@ -547,6 +549,11 @@ export function mountVectorCityEditor(
       session.history.commit(doc, editorText("cityEditor.vector.presentation.replay"));
       refresh();
     });
+  }
+  // An FMG city handed over to the meshless editor is generated at once, with its opening settings (P9k-1).
+  if (session.generateOnOpen) {
+    session.generateOnOpen = false;
+    generationPanel?.generateCity();
   }
   return options.lifetime.dispose.bind(options.lifetime);
 }

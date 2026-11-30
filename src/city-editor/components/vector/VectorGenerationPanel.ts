@@ -689,6 +689,12 @@ export function createVectorGenerationPanel(
     { capture: true }
   );
   return {
+    /** Generate the city on the panel's seed, as Generate city does with a typed seed (an FMG city handed over,
+     * P9k-1, keeps its burg's seed). */
+    generateCity() {
+      seedTyped = true;
+      generateCity.click();
+    },
     refresh() {
       stop();
       scope.invalidate("vector-generation-input");
