@@ -15,12 +15,14 @@ import {
   setGoodCellColumn,
   setGoods,
   setHuntingWorkers,
+  setMarketCellColumn,
+  setMarkets,
   setViticultureRequiredWorkers,
   setViticultureWorkers
 } from "../economyContext";
 import { harvestWood } from "./forestStock";
 import { Goods } from "./goods-generator";
-import { getCellProduction } from "./production-utils";
+import { getCellProduction, getGatheredForageEffort } from "./production-utils";
 import { GAME_YIELD_PER_HUNTER_PER_MONTH } from "./ruralOccupationAllocation";
 
 describe("getCellProduction forest-stock integration", () => {
@@ -449,5 +451,42 @@ describe("getCellProduction preview option", () => {
 
     expect(first).toBeGreaterThan(0);
     expect(second).toBeLessThan(first);
+  });
+});
+
+describe("getGatheredForageEffort", () => {
+  afterEach(() => {
+    clearEconomyContext();
+    simulationContext.extensions = {};
+  });
+
+  it("scales gathered forage effort down linearly toward 5% near the 0.25 price floor", () => {
+    initEconomyContext({ worldContext, simulationContext } as unknown as ExtensionAPI);
+    const resin = { i: 11, name: "Resin", tags: ["naval"], value: 6 };
+    setGoods([resin as never]);
+    setMarketCellColumn(new Uint16Array([1]));
+
+    setMarkets([
+      {
+        i: 1,
+        centerBurgId: 1,
+        color: "#000",
+        goods: { 11: { stock: 10, price: 6 } },
+        rawGoodDemand: { 11: 1 }
+      } as never
+    ]);
+    expect(getGatheredForageEffort(0, resin as never)).toBe(1);
+
+    // At the 0.25 price floor (price = 1.5 against value 6), effort drops to the 5% minimum.
+    setMarkets([
+      {
+        i: 1,
+        centerBurgId: 1,
+        color: "#000",
+        goods: { 11: { stock: 50, price: 1.5 } },
+        rawGoodDemand: { 11: 1 }
+      } as never
+    ]);
+    expect(getGatheredForageEffort(0, resin as never)).toBeCloseTo(0.05, 5);
   });
 });

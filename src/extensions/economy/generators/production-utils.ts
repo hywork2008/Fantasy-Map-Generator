@@ -10,10 +10,13 @@ import {
   getGoods,
   getIrrigatedArea,
   getIrrigationDeliveredWater,
+  getMarketCellColumn,
+  getMarkets,
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
 import { getCropOutputMix } from "./agriculturalLandUse";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
 import {
   dispatchDomesticatedFauna,
@@ -26,6 +29,7 @@ import { type Good, Goods, isGoodEnabled } from "./goods-generator";
 import { getHusbandryCareFactor, isGrazedLivestockGood } from "./husbandry";
 import { animalsPerMarketHead } from "./liveAnimalScale";
 import { livestockFeedMonth } from "./livestockFeedState";
+import type { Market } from "./marketTypes";
 import { isMineSuppliedGoodName } from "./mineralResources";
 import { getFishingWorkerFactor, getHuntingGameOutput, previewHuntingGameOutput } from "./ruralOccupationAllocation";
 import { getSeasonalCropPlan, readAgriculturalClimate } from "./seasonalCropClimate";
@@ -242,6 +246,43 @@ export function getRuralLiveAnimalContributions(
   return result;
 }
 
+/** Forest/wetland gathered goods whose harvest effort scales down when local market prices are depressed. */
+const GATHERED_FORAGE_GOODS = new Set(["Resin", "Medicinal herbs", "Reeds"]);
+
+let cachedMarketsSource: readonly Market[] | null = null;
+let cachedMarketsById = new Map<number, Market>();
+
+function findMarketById(marketId: number): Market | undefined {
+  const markets = getMarkets();
+  if (markets !== cachedMarketsSource) {
+    cachedMarketsSource = markets;
+    cachedMarketsById = new Map();
+    for (const market of markets) if (market) cachedMarketsById.set(market.i, market);
+  }
+  return cachedMarketsById.get(marketId);
+}
+
+/**
+ * Source-side gathering effort (0.05..1) for wild-gathered forest/wetland goods: when the local
+ * market trades below base value (priceRatio < 1), villagers reduce gathering effort linearly down
+ * to the 5% minimum near the 0.25 price floor (`PRICE_FLOOR_FACTOR`) rather than hauling unsaleable
+ * harvests to market. Read-only, so it applies consistently to both live runs and previews.
+ */
+export function getGatheredForageEffort(cellId: number, good: Good): number {
+  if (!GATHERED_FORAGE_GOODS.has(good.name) || !(good.value > 0)) return 1;
+  const marketId = getMarketCellColumn()?.[cellId];
+  if (!marketId) return 1;
+  const market = findMarketById(marketId);
+  if (!market || market.rawGoodDemand === undefined) return 1;
+  const price = market.goods?.[good.i]?.price;
+  if (!(typeof price === "number" && price > 0)) return 1;
+  const base = good.value * getMarketPriceLevel(market);
+  if (!(base > 0)) return 1;
+  const ratio = price / base;
+  if (ratio >= 1) return 1;
+  return Math.max(0.05, Math.min(1, (ratio - 0.25) / 0.75));
+}
+
 /**
  * Returns rural quantities for this cell. The cached market index excludes live
  * animals; live dispatches include seasonal factors and must run each settlement.
@@ -299,7 +340,8 @@ export function getRuralProductionContributions(
       continue;
     }
 
-    const amount = population * production;
+    const effort = getGatheredForageEffort(cellId, good);
+    const amount = population * production * effort;
     const harvested = amount * getModifiers(good, cellId);
     contributions.push({ goodId, amount: harvested });
     // Beeswax is the comb left when the honey is harvested (goods-physical-units.md §26).
