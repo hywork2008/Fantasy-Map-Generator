@@ -8,6 +8,7 @@ import {
   getSmelterOperations,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { getMineRequiredWorkers } from "./mineOperations";
@@ -96,7 +97,7 @@ export class IndustrialTechInvestmentModule {
 
     const { units, cost } = Markets.consumeForMarketInvestment(marketId, toolsGoodId, requestedUnits, budget);
     if (cost > 0 && market) {
-      treasury.balance = rn(treasury.balance - cost, 2);
+      postMarketCash(treasury, -cost, "industrialTech.purchase");
       market.marketTreasury = treasury;
     }
 

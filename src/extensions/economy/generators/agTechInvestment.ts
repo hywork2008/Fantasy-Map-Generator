@@ -17,6 +17,7 @@ import {
   setStateAgriculturalProductivity,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import {
   AGTECH_ADOPTION_RATE,
   AGTECH_BUDGET_SHARE_OF_TREASURY,
@@ -98,7 +99,7 @@ export class AgTechInvestmentModule {
       );
 
       if (cost > 0) {
-        treasury.balance = rn(treasury.balance - cost, 2);
+        postMarketCash(treasury, -cost, "agTech.purchase");
         market.marketTreasury = treasury;
       }
 

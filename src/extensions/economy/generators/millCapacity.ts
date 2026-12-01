@@ -30,6 +30,7 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import type { DamSite } from "./damTypes";
 import { recordFoodMarketIntake, recordFoodProcessingConsumption } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
@@ -260,7 +261,7 @@ function payMulture(
     const account = getTownRightAccount("mill", burgId);
     const fee = rn((due * own) / mills, 2);
     if (!account || !(fee > 0)) continue;
-    treasury.balance = rn(treasury.balance - fee, 2);
+    postMarketCash(treasury, -fee, "mill.multure");
     account.change(fee);
   }
 }

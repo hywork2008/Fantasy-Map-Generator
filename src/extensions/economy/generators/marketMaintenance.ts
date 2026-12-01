@@ -1,5 +1,6 @@
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
+import { setMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
 
@@ -25,7 +26,8 @@ export function settleMarketMaintenance(): void {
 
     const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
     const paid = Math.min(Math.max(0, treasury.balance), due);
-    treasury.balance = rn(Math.max(0, treasury.balance - paid), 2);
+    // A negative balance is cleared to zero here (money from nowhere); the ledger shows it under this channel.
+    setMarketCash(treasury, rn(Math.max(0, treasury.balance - paid), 2), "market.maintenance");
     market.marketTreasury = treasury;
     if (paid > 0) {
       for (const burg of towns) creditHouseholdWealth(burg.i, rn((paid * (burg.population ?? 0)) / population, 2));

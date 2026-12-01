@@ -8,6 +8,7 @@ import {
   getWorldContext,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
 
@@ -77,7 +78,7 @@ export class FertilizerInvestmentModule {
       );
 
       if (cost > 0) {
-        treasury.balance = rn(treasury.balance - cost, 2);
+        postMarketCash(treasury, -cost, "fertilizer.purchase");
         market.marketTreasury = treasury;
       }
 

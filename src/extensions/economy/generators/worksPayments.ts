@@ -9,6 +9,7 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { payStateHouseholds } from "./householdWealth";
 import { Markets } from "./markets-generator";
@@ -53,7 +54,7 @@ function creditMarket(marketId: number | undefined, amount: number): boolean {
   const market = marketId ? Markets.get(marketId) : undefined;
   if (!market || !(amount > 0)) return false;
   const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-  treasury.balance = rn(treasury.balance + amount, 2);
+  postMarketCash(treasury, amount, "works.payment");
   market.marketTreasury = treasury;
   return true;
 }

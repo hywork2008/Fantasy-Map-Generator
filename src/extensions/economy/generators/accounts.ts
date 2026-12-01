@@ -1,0 +1,99 @@
+/**
+ * The economy's money accounts (docs/plan/economy/advance-time-economy-pipeline.md §4.3, Phase 3).
+ *
+ * Every write of an account's money goes through a function here, so a move of money is one call that a ledger
+ * can see. The migration runs one account kind at a time (market cash first); `npm run lint:money-writes` lists
+ * the files that still write a balance directly and must only shrink.
+ *
+ * The functions keep each call site's arithmetic exactly (the refactor must not change a number):
+ * - postMarketCash(t, delta, channel, digits) writes rn(balance + delta, digits). A site that wrote
+ *   rn(balance - x, d) passes -x: IEEE subtraction is addition of the negation, so the result is the same bit for bit.
+ * - setMarketCash(t, next, channel) writes a value the site computed itself, for writes that are not one rounded
+ *   addition (a clamp at zero, two terms added in a set order, no rounding).
+ *
+ * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
+ * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
+ */
+import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
+import type { MarketTreasury } from "./marketTypes";
+
+export type AccountKind =
+  | "market"
+  | "burg"
+  | "state"
+  | "urbanHousehold"
+  | "ruralHousehold"
+  | "character"
+  | "guild"
+  | "external";
+
+/** Receives every change of an account's money while attached. Must not change the world. */
+export interface MoneyLedger {
+  post(kind: AccountKind, channel: string, delta: number): void;
+}
+
+let ledger: MoneyLedger | null = null;
+
+/** Attaches a ledger (or detaches with null). */
+export function setMoneyLedger(next: MoneyLedger | null): void {
+  ledger = next;
+}
+
+/** Adds `delta` (negative pays out) to a market's cash: balance = rn(balance + delta, digits). Returns the balance. */
+export function postMarketCash(treasury: MarketTreasury, delta: number, channel: string, digits = 2): number {
+  const before = treasury.balance;
+  const after = rn(before + delta, digits);
+  treasury.balance = after;
+  if (ledger) ledger.post("market", channel, after - before);
+  return after;
+}
+
+/** Sets a market's cash to a value the caller computed from it. Returns the balance. */
+export function setMarketCash(treasury: MarketTreasury, next: number, channel: string): number {
+  const before = treasury.balance;
+  treasury.balance = next;
+  if (ledger) ledger.post("market", channel, next - before);
+  return next;
+}
+
+export interface MoneyFlowTotals {
+  /** step label → channel → account kind → summed change. Step "-" is a change made outside any measured step. */
+  readonly byStep: Map<string, Map<string, Map<AccountKind, number>>>;
+}
+
+/**
+ * A ledger that sums the changes by step, channel and account kind. It follows the step labels through the tick
+ * profiler's observer slot, so it cannot run together with another observer (the money-flow recorder).
+ */
+export function startMoneyFlowTotals(): { readonly totals: MoneyFlowTotals; stop(): void } {
+  const byStep: MoneyFlowTotals["byStep"] = new Map();
+  const steps: string[] = [];
+  const observer: TickStepObserver = {
+    enter: label => void steps.push(label),
+    exit: () => void steps.pop()
+  };
+  setTickStepObserver(observer);
+  setMoneyLedger({
+    post(kind, channel, delta) {
+      const step = steps.length ? steps[steps.length - 1] : "-";
+      let byChannel = byStep.get(step);
+      if (!byChannel) {
+        byChannel = new Map();
+        byStep.set(step, byChannel);
+      }
+      let byKind = byChannel.get(channel);
+      if (!byKind) {
+        byKind = new Map();
+        byChannel.set(channel, byKind);
+      }
+      byKind.set(kind, (byKind.get(kind) ?? 0) + delta);
+    }
+  });
+  return {
+    totals: { byStep },
+    stop() {
+      setMoneyLedger(null);
+      setTickStepObserver(null);
+    }
+  };
+}

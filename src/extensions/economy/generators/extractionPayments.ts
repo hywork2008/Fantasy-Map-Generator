@@ -12,6 +12,7 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext, isEconomyContextReady } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { Markets } from "./markets-generator";
@@ -107,7 +108,7 @@ export function settleExtractionPayment(args: {
 
   const paid = rn(Math.min(treasury.balance, args.outputValue * MINE_HEAD_PRICE_SHARE), 2);
   if (!(paid > 0)) return NO_PAYMENT;
-  treasury.balance = rn(treasury.balance - paid, 2);
+  postMarketCash(treasury, -paid, "extraction.mineHead");
 
   const royaltyHolder = getMiningRoyaltyHolder(liveState);
   const royalty = royaltyHolder === "none" ? 0 : rn(paid * MINING_ROYALTY_SHARE, 2);

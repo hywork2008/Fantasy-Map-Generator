@@ -21,6 +21,7 @@ import {
   getSimulationYear,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import type { Good } from "./goods-generator";
@@ -405,7 +406,7 @@ export function settleMonthlyHeating(): void {
     const merchantRevenue = coalRevenue + woodRevenue - ruralRevenue;
     if (merchantRevenue > 0) {
       const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-      treasury.balance = rn(treasury.balance + merchantRevenue, 2);
+      postMarketCash(treasury, merchantRevenue, "heating.merchantRevenue");
       market.marketTreasury = treasury;
     }
 

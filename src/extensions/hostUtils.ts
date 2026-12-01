@@ -1,5 +1,10 @@
 export { measureGenerationStep } from "../generators/generationProfiler";
-export { measureTickStep, measureTickStepAsync } from "../generators/tickProfiler";
+export {
+  measureTickStep,
+  measureTickStepAsync,
+  setTickStepObserver,
+  type TickStepObserver
+} from "../generators/tickProfiler";
 export {
   convertTemperature,
   findAllCellsInRadius,
