@@ -1169,6 +1169,7 @@ function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
   worldContext.options.frontierStartMode = useOptionsState.getState().frontierStartMode;
   worldContext.options.frontierPolitySpacing = useOptionsState.getState().frontierPolitySpacing;
   worldContext.options.portCoastPlacement = useOptionsState.getState().portCoastPlacement;
+  worldContext.options.harbourQuayScope = useOptionsState.getState().harbourQuayScope;
   worldContext.options.biomeRegionProfile = useOptionsState.getState().biomeRegionProfile;
   worldContext.options.volcanicSoilStrength = useOptionsState.getState().volcanicSoilStrength;
   worldContext.options.climateVariability = buildClimateVariabilityOptions(

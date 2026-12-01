@@ -198,6 +198,13 @@ export interface WorldOptions {
    */
   portCoastPlacement?: PortCoastPlacement;
   /**
+   * Where a harbour's quay may lie (docs/plan/fmg-harbour-model.md H2). `cellAndAdjacentWater`
+   * (default; also assumed when absent): on the drawn shore inside the town's cell or a water cell
+   * next to it, since the drawn coast often bulges past the cell edge. `homeCell`: inside the
+   * town's cell only.
+   */
+  harbourQuayScope?: HarbourQuayScope;
+  /**
    * Georeference of an Earth-region template (Japan, Britain, ...), stored at generation so a
    * loaded map can turn map pixels back into longitude/latitude for local real-DEM terrain.
    * Absent for procedural templates and for maps generated before it existed.
@@ -309,3 +316,6 @@ export interface WorldState {
 
 /** See `WorldState.options.portCoastPlacement`. */
 export type PortCoastPlacement = "pinned" | "drawn";
+
+/** See `WorldState.options.harbourQuayScope`. */
+export type HarbourQuayScope = "cellAndAdjacentWater" | "homeCell";

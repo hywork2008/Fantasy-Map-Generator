@@ -159,7 +159,7 @@ function debugIndex(api: string) {
       cell: `${api}/cells/{id}`,
       route: `${api}/routes/{id}`,
       settlementDiagnostics: `${api}/diagnostics/settlement?minSeparationRadii=2  (towns outside their cell, crowded pairs, bridges in the sea or over the skew limit)`,
-      harbourDiagnostics: `${api}/diagnostics/harbours?detailLimit=50  (docs/plan/fmg-harbour-model.md §7: port flags without a waterfront, lanes over land or folding back, river lanes past the mouth, orphan/mismatched lanes, roads not reaching towns, bridges off physical water)`,
+      harbourDiagnostics: `${api}/diagnostics/harbours?detailLimit=50[&quayScope=homeCell]  (docs/plan/fmg-harbour-model.md §7: port flags without a waterfront, lanes over land or folding back, river lanes past the mouth, orphan/mismatched lanes, roads not reaching towns, bridges off physical water)`,
       archive: `${api}/archive  (the .fmg; open it in FMG to look at the same world)`,
       observe: `${api}/observe/{sample|routes|approaches|corridors|markets|staticInfo|goods|gates[?burg=]|wealth|farmland|samples|burgs/{id}/growth}  (docs/plan/approach-traffic-observatory.md §5; docs/plan/farmland-area-estimation.md)`
     }

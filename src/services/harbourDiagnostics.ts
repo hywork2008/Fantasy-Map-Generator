@@ -11,6 +11,7 @@
 import { quadtree } from "d3";
 import type { WorldContext } from "../context/worldContext";
 import type { Burg, Route } from "../types/models";
+import type { HarbourQuayScope } from "../types/WorldState";
 import { BRIDGE_SKEW_MAX_DEGREES } from "../utils/bridgeSkewPolicy";
 import {
   drawnFeatureShape,
@@ -18,6 +19,7 @@ import {
   sampleCatmullRomPolyline,
   sampleCoastlineShape
 } from "../utils/coastlineFractal";
+import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
@@ -333,6 +335,8 @@ export interface HarbourDiagnosticsOptions {
   minSeparationRadii?: number;
   /** A prepared session is reused; otherwise one is prepared here. */
   session?: SettlementGeometrySession;
+  /** H2 quay area; the map's `harbourQuayScope` option when omitted. */
+  quayScope?: HarbourQuayScope;
 }
 
 /** H0 baseline of docs/plan/fmg-harbour-model.md §7. */
@@ -352,6 +356,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     if (list.length < limit) list.push(row);
   };
 
+  const quayScope = options.quayScope ?? harbourQuayScope(world.options);
   const settlement = settlementDiagnostics(world, unit, options.minSeparationRadii ?? 2, shapes, (x, y) =>
     land.onLand(x, y)
   );
@@ -393,9 +398,11 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       if (!quay) continue;
       const quayCell = cellAtPoint(world, quay[0], quay[1], burg.cell);
       if (quayCell === burg.cell) continue;
-      offShore[kind]++;
       const inWater = quayCell !== null && cells.h[quayCell] < 20 && (cells.c[burg.cell] ?? []).includes(quayCell);
       if (inWater) quayInWaterNeighbour++;
+      // H2: the drawn shore often bulges past the cell edge into the adjacent water cell.
+      if (inWater && quayScope === "cellAndAdjacentWater") continue;
+      offShore[kind]++;
       keep(offShoreRows, {
         burg: burg.i,
         name: burg.name,
@@ -660,6 +667,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
 
   return {
     metersPerMapUnit: metres,
+    harbourQuayScope: quayScope,
     counts: {
       burgs: burgs.length,
       outsideHomeCell: settlement.counts.outsideHomeCell,
@@ -667,7 +675,8 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       portFlags: flagged,
       portFlagWithoutHarbour: withoutHarbour,
       harbourOffShore: offShore,
-      harbourOffShoreInWaterNeighbour: quayInWaterNeighbour,
+      /** Quays on the drawn shore of a water cell next to the town (accepted under `cellAndAdjacentWater`). */
+      quaysInAdjacentWater: quayInWaterNeighbour,
       estuaryFlagged,
       estuaryBothValid,
       seaLanes,

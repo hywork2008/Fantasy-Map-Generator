@@ -7,7 +7,7 @@
  * is forced even when the archive records it as current, so both columns exist for every map.
  *
  * Usage:
- *   npx tsx scripts/harbourDiagnostics.mts [--out report.json] [--details 20] [--no-repair] <file.fmg> ...
+ *   npx tsx scripts/harbourDiagnostics.mts [--out report.json] [--details 20] [--no-repair] [--quay-scope cellAndAdjacentWater|homeCell] <file.fmg> ...
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -16,16 +16,22 @@ const args = process.argv.slice(2);
 let out: string | undefined;
 let details = 20;
 let repair = true;
+let quayScope: "cellAndAdjacentWater" | "homeCell" | undefined;
 const files: string[] = [];
 while (args.length) {
   const arg = args.shift()!;
   if (arg === "--out") out = args.shift();
   else if (arg === "--details") details = Number(args.shift());
   else if (arg === "--no-repair") repair = false;
+  else if (arg === "--quay-scope") {
+    const value = args.shift();
+    if (value !== "cellAndAdjacentWater" && value !== "homeCell") throw new Error("--quay-scope cellAndAdjacentWater|homeCell");
+    quayScope = value;
+  }
   else files.push(arg);
 }
 if (!files.length) {
-  console.error("Usage: npx tsx scripts/harbourDiagnostics.mts [--out report.json] [--details 20] [--no-repair] <file.fmg> ...");
+  console.error("Usage: npx tsx scripts/harbourDiagnostics.mts [--out report.json] [--details 20] [--no-repair] [--quay-scope cellAndAdjacentWater|homeCell] <file.fmg> ...");
   process.exit(1);
 }
 
@@ -47,7 +53,7 @@ for (const file of files) {
   log(`${basename(file)}: loaded ${Math.round(performance.now() - started)} ms, ${world.pack.cells.i.length} cells`);
   const measure = () => {
     const t = performance.now();
-    const result = harbourDiagnostics(world, unit, { detailLimit: details });
+    const result = harbourDiagnostics(world, unit, { detailLimit: details, quayScope });
     log(`  measured in ${Math.round(performance.now() - t)} ms`);
     return result;
   };

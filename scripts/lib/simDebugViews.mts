@@ -132,8 +132,8 @@ export function createDebugViews(getWorld: () => WorldContext) {
     worldSettlementDiagnostics(world(), optionsStore.getState().distanceUnit, minSeparationRadii, shapes);
 
   /** Harbour-model baseline (docs/plan/fmg-harbour-model.md §7). */
-  const harbours = (detailLimit = 50) =>
-    harbourDiagnostics(world(), optionsStore.getState().distanceUnit, { detailLimit });
+  const harbours = (detailLimit = 50, quayScope?: "cellAndAdjacentWater" | "homeCell") =>
+    harbourDiagnostics(world(), optionsStore.getState().distanceUnit, { detailLimit, quayScope });
 
   function burgSite(burgId: number) {
     const descriptor = getBurgSiteDescriptor(burgId);

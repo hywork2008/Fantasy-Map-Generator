@@ -15,12 +15,14 @@ import type {
   EconomyStartMode,
   FrontierPolitySpacing,
   FrontierStartMode,
+  HarbourQuayScope,
   InitialSettlementPattern,
   PortCoastPlacement
 } from "../types/WorldState";
 import type { ClimateVariabilityMode, ClimateVariabilityStart } from "../utils/climateVariability";
 import { DEFAULT_CONFLICT_AUTONOMY } from "../utils/conflictAutonomy";
 import { DEFAULT_GOLD_TO_SILVER_RATE, DEFAULT_SILVER_TO_COPPER_RATE } from "../utils/currency";
+import { DEFAULT_HARBOUR_QUAY_SCOPE } from "../utils/harbourQuayScope";
 import { type MapScopeKind, PROVINCE_SCOPE_DEFAULT_CELLS } from "../utils/mapScope";
 import { DEFAULT_MONEY_SCALE_BASE } from "../utils/moneyScale";
 
@@ -187,6 +189,8 @@ export interface OptionsState {
    * `drawn` follows the drawn coast even outside the town's cell.
    */
   portCoastPlacement: PortCoastPlacement;
+  /** Where a harbour's quay may lie: see `WorldState.options.harbourQuayScope`. */
+  harbourQuayScope: HarbourQuayScope;
   /** Biome regional profile for auto-assignment masks (Phase 3). */
   biomeRegionProfile: BiomeRegionProfile;
   /**
@@ -516,6 +520,7 @@ export const GENERATION_OPTION_KEYS = [
   "frontierStartMode",
   "frontierPolitySpacing",
   "portCoastPlacement",
+  "harbourQuayScope",
   "neutralRate",
   "statesGrowthRate",
   "diplomacyHistoryAttempts",
@@ -607,6 +612,7 @@ export const optionsStore = createStore<OptionsState>(set => ({
   frontierStartMode: "landOrigin",
   frontierPolitySpacing: "dispersed",
   portCoastPlacement: "pinned",
+  harbourQuayScope: DEFAULT_HARBOUR_QUAY_SCOPE,
   biomeRegionProfile: "global",
   volcanismChance: 30,
   volcanoActiveChance: 25,

@@ -12,6 +12,7 @@ import { optionsStore } from "../state/optionsStore";
 import type { Culture, LandRouteGenerationMode, Route, SeaRouteGenerationMode } from "../types/models";
 import { WARN } from "../utils/debug";
 import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
+import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
 import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
 import { isLoadRepairCurrent, markLoadRepairCurrent } from "./loadRepairs";
@@ -91,7 +92,8 @@ export function normalizeLoadedWorld(facts: LoadedArchiveFacts, betweenViewWork?
     ),
     frontierStartMode: normalizeFrontierStartMode(worldContext.options.frontierStartMode),
     frontierPolitySpacing: normalizeFrontierPolitySpacing(worldContext.options.frontierPolitySpacing),
-    ...(worldContext.options.portCoastPlacement ? { portCoastPlacement: worldContext.options.portCoastPlacement } : {})
+    ...(worldContext.options.portCoastPlacement ? { portCoastPlacement: worldContext.options.portCoastPlacement } : {}),
+    harbourQuayScope: harbourQuayScope(worldContext.options)
   });
   betweenViewWork?.();
   if (worldContext.options.landConnectionGeneration) {

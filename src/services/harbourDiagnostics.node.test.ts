@@ -29,5 +29,14 @@ it("measures the golden fixture's harbours, lanes, roads and crossings", async (
   expect(counts.crossingsOffPhysicalWater).toBe(41);
   expect(result.details.crossingsOffPhysicalWater.length).toBe(5);
   expect(result.notYetMeasurable).toEqual(["routeNotAtGate", "radiusOverflow"]);
+  // H2: both off-cell sea quays lie on the drawn shore of the adjacent water cell.
+  expect(result.harbourQuayScope).toBe("cellAndAdjacentWater");
+  expect(counts.quaysInAdjacentWater).toBe(2);
+  expect(counts.harbourOffShore).toEqual({ sea: 0, lake: 0, river: 0 });
+  const strict = harbourDiagnostics(host.world, optionsStore.getState().distanceUnit, {
+    detailLimit: 0,
+    quayScope: "homeCell"
+  });
+  expect(strict.counts.harbourOffShore).toEqual({ sea: 2, lake: 0, river: 0 });
   host.dispose();
 }, 300_000);

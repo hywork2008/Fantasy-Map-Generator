@@ -120,7 +120,12 @@ async function handle(request: Request): Promise<unknown> {
       if (request.view === "cell") return debug.cell(n);
       if (request.view === "burgContext") return debug.burgContext(n);
       if (request.view === "burgSite") return debug.burgSite(n);
-      if (request.view === "harbours") return debug.harbours(Number(request.params?.detailLimit ?? 50));
+      if (request.view === "harbours") {
+        const scope = request.params?.quayScope;
+        if (scope !== undefined && scope !== "cellAndAdjacentWater" && scope !== "homeCell")
+          throw Object.assign(new Error("quayScope must be cellAndAdjacentWater or homeCell"), { status: 400 });
+        return debug.harbours(Number(request.params?.detailLimit ?? 50), scope);
+      }
       return debug.settlementDiagnostics(Number(request.params?.minSeparationRadii ?? 2));
     }
     case "advance": {
