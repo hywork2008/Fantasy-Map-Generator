@@ -57,6 +57,21 @@ export function postMarketCash(
   return after;
 }
 
+/**
+ * Pays `amount` from one market's cash to another's, each side rounded as postMarketCash (the payer is written
+ * first). Both sides post under one channel, so its ledger total is the rounding left between them (near zero).
+ */
+export function transferMarketCash(
+  from: MarketTreasury,
+  to: MarketTreasury,
+  amount: number,
+  channel: string,
+  digits: number | null = 2
+): void {
+  postMarketCash(from, -amount, channel, digits);
+  postMarketCash(to, amount, channel, digits);
+}
+
 /** Sets a market's cash to a value the caller computed from it. Returns the balance. */
 export function setMarketCash(treasury: MarketTreasury, next: number, channel: string): number {
   const before = treasury.balance;

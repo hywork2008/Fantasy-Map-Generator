@@ -11,6 +11,7 @@
 import { getForestCapacity, getForestStockRatio } from "../../../generators/forestStock";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarketCellColumn, getMarkets, getSimulationYear, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { calculatePhysicalAreaHectares } from "./agriculturalLandUse";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
@@ -275,7 +276,7 @@ export function settleForestGlasshouses(): void {
     const sandUnits = rn(lots * sandPerLot, 4);
     const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2));
     sandRow.stock = rn(Math.max(0, sandRow.stock - sandUnits), 4);
-    treasury.balance = rn(treasury.balance + sandPaid, 2);
+    postMarketCash(treasury, sandPaid, "forestGlass.sand");
     recordGoodFlow({
       direction: "sink",
       category: "recipeInput",
@@ -289,7 +290,7 @@ export function settleForestGlasshouses(): void {
     market.goods[glass.i] = row;
     recordGoodFlow({ direction: "source", category: "forestGlass", goodId: glass.i, units: lots, marketId: market.i });
     const glassPaid = rn(Math.min(treasury.balance, lots * glassPrice), 2);
-    treasury.balance = rn(treasury.balance - glassPaid, 2);
+    postMarketCash(treasury, -glassPaid, "forestGlass.glass");
     creditRuralHouseholdWealth(market, glassPaid);
     ledger.lots = lots;
     ledger.cumulativeLots = rn(ledger.cumulativeLots + lots, 4);

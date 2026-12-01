@@ -8,6 +8,7 @@ import {
   getWorldContext,
   setMintLedgers
 } from "../economyContext";
+import { postMarketCash, setMarketCash } from "./accounts";
 import {
   getCurrencySufficiency,
   INITIAL_MONTHS_OF_CURRENCY,
@@ -238,7 +239,7 @@ export class MintingModule {
         const seigniorage = rn(minted * SEIGNIORAGE_RATE, 2);
         state.treasury = rn((state.treasury || 0) + seigniorage, 2);
         const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-        treasury.balance = rn(treasury.balance + minted - seigniorage, 2);
+        setMarketCash(treasury, rn(treasury.balance + minted - seigniorage, 2), "minting.coin");
         market.marketTreasury = treasury;
         ledger.lastMintedValue = rn(ledger.lastMintedValue + minted, 2);
         ledger.totalMintedValue = rn(ledger.totalMintedValue + minted, 2);
@@ -268,7 +269,7 @@ export class MintingModule {
       const treasury = market.marketTreasury;
       if (treasury && treasury.balance > 0) {
         const amount = rn(treasury.balance * share, 2);
-        treasury.balance = rn(treasury.balance - amount, 2);
+        postMarketCash(treasury, -amount, "minting.bullionShare");
         record(stateId, amount);
       }
       const ledger = market.foodLedger;

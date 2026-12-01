@@ -14,6 +14,7 @@ import {
   isEconomyContextReady,
   setGuildKnowledgeStocks
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { findApprentices, findMaster } from "./guildSuccession";
 import { nominal } from "./moneyScale";
 import { raceHoardBonus } from "./raceWealthBias";
@@ -261,7 +262,7 @@ export function payMarketStipends(): void {
     if (manager) {
       const amount = computeMarketManagerStipend(treasury.balance);
       if (amount > 0) {
-        treasury.balance = rn(treasury.balance - amount, 2);
+        postMarketCash(treasury, -amount, "stipend.manager");
         manager.wealth = rn((manager.wealth || 0) + amount, 2);
       }
     }
@@ -274,7 +275,7 @@ export function payMarketStipends(): void {
       const amount = computeMarketRivalStipend(treasury.balance);
       if (!(amount > 0)) continue;
 
-      treasury.balance = rn(treasury.balance - amount, 2);
+      postMarketCash(treasury, -amount, "stipend.rival");
       rival.wealth = rn((rival.wealth || 0) + amount, 2);
     }
   }

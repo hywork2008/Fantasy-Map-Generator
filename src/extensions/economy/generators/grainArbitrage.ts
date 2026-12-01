@@ -13,6 +13,7 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { transferMarketCash } from "./accounts";
 import { drawFoodForExport, foodDeliveredShare, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getExportCropGoodId, getSecurityRisk } from "./foodImportNetwork";
 import { forecastStaplePrice } from "./foodLedgerConsumption";
@@ -222,8 +223,7 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
     const seller = exporter.marketTreasury;
     if (buyer && seller && !consign) {
       const paid = rn(Math.min(payment, Math.max(0, buyer.balance)), 2);
-      buyer.balance = rn(buyer.balance - paid, 2);
-      seller.balance = rn(seller.balance + paid, 2);
+      transferMarketCash(buyer, seller, paid, "grain.arbitrage");
       const owed = rn(payment - paid, 2);
       if (owed > 0) {
         buyer.tradePayables ??= {};

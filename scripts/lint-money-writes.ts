@@ -15,26 +15,16 @@ const ACCOUNTS = "src/extensions/economy/generators/accounts.ts";
 const DIRECT_WRITE = /\.balance\s*(=[^=]|\+=|-=)/;
 
 const NOT_MIGRATED = new Map<string, number>([
-  ["src/extensions/economy/generators/characterStipends.ts", 2],
-  ["src/extensions/economy/generators/craftCredit.ts", 2],
   ["src/extensions/economy/generators/creditPool.ts", 5],
-  ["src/extensions/economy/generators/foodImportNetwork.ts", 2],
   ["src/extensions/economy/generators/foodLedgerConsumption.ts", 2],
-  ["src/extensions/economy/generators/forestGlasshouses.ts", 2],
-  ["src/extensions/economy/generators/grainArbitrage.ts", 2],
-  ["src/extensions/economy/generators/guildTreasury.ts", 2],
   ["src/extensions/economy/generators/householdWealth.ts", 5],
   ["src/extensions/economy/generators/livestockFeed.ts", 4],
   ["src/extensions/economy/generators/marketDissolution.ts", 1],
   ["src/extensions/economy/generators/markets-generator.ts", 4],
   ["src/extensions/economy/generators/merchantTradeCapital.ts", 15],
-  ["src/extensions/economy/generators/minting.ts", 2],
-  ["src/extensions/economy/generators/navyTrade.ts", 2],
   ["src/extensions/economy/generators/personalCash.ts", 13],
   ["src/extensions/economy/generators/personalCashLedger.ts", 2],
-  ["src/extensions/economy/generators/playerCommerce.ts", 2],
   ["src/extensions/economy/generators/saltLogistics.ts", 2],
-  ["src/extensions/economy/generators/slaughter.ts", 2],
   ["src/extensions/economy/generators/transportAssetOrders.ts", 4],
 ]);
 

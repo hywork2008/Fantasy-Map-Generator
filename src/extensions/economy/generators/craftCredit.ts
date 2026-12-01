@@ -16,6 +16,7 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";
 import type { Market } from "./marketTypes";
@@ -93,7 +94,7 @@ export function drawCraftCredit(burg: Burg): number {
   const market = marketOf(burg);
   const lent = rn(Math.min(want, room, getMarketLendableCash(market)), 2);
   if (!(lent > 0.01) || !market?.marketTreasury) return 0;
-  market.marketTreasury.balance = rn(market.marketTreasury.balance - lent, 2);
+  postMarketCash(market.marketTreasury, -lent, "craftCredit.lend");
   burg.treasury = rn((burg.treasury ?? 0) + lent, 2);
   ledger.owed = rn(ledger.owed + lent, 2);
   return lent;
@@ -121,7 +122,7 @@ export function settleCraftCredit(): number {
       const treasury = marketOf(burg)?.marketTreasury;
       if (amount > 0 && treasury) {
         burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
-        treasury.balance = rn(treasury.balance + amount, 2);
+        postMarketCash(treasury, amount, "craftCredit.repay");
         ledger.owed = rn(ledger.owed - amount, 2);
         repaid += amount;
       }

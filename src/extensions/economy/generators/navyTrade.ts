@@ -11,6 +11,7 @@
 
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { spendInBurg } from "./householdWealth";
@@ -96,7 +97,7 @@ export function settleNavyVoyageTrade(
   exported = rn(exported, 4);
   if (!(exported > 0)) return none;
   state.treasury = rn((state.treasury ?? 0) - exported, 4);
-  market.marketTreasury.balance = rn(market.marketTreasury.balance + exported, 4);
+  postMarketCash(market.marketTreasury, exported, "navy.export", 4);
 
   // Import: luxuries, the dearest at home first (under the value demand, the shortfall found above),
   // bought by the market as far as its cash allows.
@@ -123,7 +124,7 @@ export function settleNavyVoyageTrade(
       marketId: market.i
     });
     market.goods[target.good.i] = row;
-    market.marketTreasury.balance = rn(market.marketTreasury.balance - imported, 4);
+    postMarketCash(market.marketTreasury, -imported, "navy.import", 4);
     state.treasury = rn((state.treasury ?? 0) + imported, 4);
   }
   return { exported, imported, profit: rn(imported - exported, 4) };

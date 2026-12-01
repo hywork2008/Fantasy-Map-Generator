@@ -13,6 +13,7 @@ import {
   setNextPlayerMarketTransactionId,
   setPlayerMarketTransactions
 } from "../economyContext";
+import { postMarketCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
 import { Goods, isGoodEnabled } from "./goods-generator";
@@ -312,7 +313,7 @@ export function executePlayerMarketTrade(args: {
     updateInventoryCostBasis(character.i, good.i, units, "buy", quote.totalPaid / units, character.inventory[good.i]);
     character.wealth = rn((character.wealth ?? 0) - quote.totalPaid, 2);
     merchant.wealth = rn((merchant.wealth ?? 0) + merchantProfit, 2);
-    treasury.balance = rn(treasury.balance + quote.goodsValue - merchantProfit, 2);
+    setMarketCash(treasury, rn(treasury.balance + quote.goodsValue - merchantProfit, 2), "player.buy");
     if (!ledgerBackedStapleCrop) market.goods[good.i].stock = rn(Math.max(0, market.goods[good.i].stock - units), 2);
     if (!ledgerBackedStapleCrop)
       recordGoodFlow({
@@ -341,7 +342,7 @@ export function executePlayerMarketTrade(args: {
     if (!(character.inventory![good.i] > 0)) delete character.inventory![good.i];
     updateInventoryCostBasis(character.i, good.i, units, "sell", quote.unitPrice, character.inventory![good.i] ?? 0);
     character.wealth = rn((character.wealth ?? 0) + quote.totalPaid, 2);
-    treasury.balance = rn(treasury.balance - quote.goodsValue, 2);
+    postMarketCash(treasury, -quote.goodsValue, "player.sell");
     if (ledgerBackedStapleCrop) {
       returnTradeableStapleCrop(market.foodLedger!, good.i, units, quote.unitPrice);
       market.foodLedger!.tradedGrainNet = rn((market.foodLedger!.tradedGrainNet ?? 0) + units, 2);

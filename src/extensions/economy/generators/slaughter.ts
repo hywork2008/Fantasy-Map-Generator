@@ -27,6 +27,7 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash, setMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -211,7 +212,7 @@ function payFarmgate(market: Market, good: Good, units: number): void {
   if (!treasury || !(price > 0)) return;
   const paid = rn(Math.min(Math.max(0, treasury.balance), units * price * FARMGATE_PRICE_SHARE), 2);
   if (!(paid > 0)) return;
-  treasury.balance = rn(treasury.balance - paid, 2);
+  postMarketCash(treasury, -paid, "slaughter.farmgate");
   creditRuralHouseholdWealth(market, paid);
 }
 
@@ -460,7 +461,7 @@ function sellMeat(
     const farmers = market.foodLedger ? rn(revenue * FARMGATE_PRICE_SHARE, 2) : 0;
     creditRuralHouseholdWealth(market, farmers);
     const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-    treasury.balance = rn(treasury.balance + revenue - farmers, 2);
+    setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
     market.marketTreasury = treasury;
   }
   recordMeatSales(market, units * WAIN_KG, sold * WAIN_KG);

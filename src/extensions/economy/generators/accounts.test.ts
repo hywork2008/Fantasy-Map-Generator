@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { measureTickStep, rn } from "../../hostUtils";
-import { postMarketCash, setMarketCash, startMoneyFlowTotals } from "./accounts";
+import { postMarketCash, setMarketCash, startMoneyFlowTotals, transferMarketCash } from "./accounts";
 import type { MarketTreasury } from "./marketTypes";
 
 const treasury = (balance: number): MarketTreasury => ({ balance, ruralGrainPayable: 0 });
@@ -53,6 +53,18 @@ describe("market cash", () => {
     expect(byStep.get("production:heating")?.get("heating.merchantRevenue")?.get("market")).toBe(12.75);
     expect(byStep.get("production:marketMaintenance")?.get("market.maintenance")?.get("market")).toBe(-112.75);
     expect(byStep.get("-")?.get("outside")?.get("market")).toBe(-1);
+  });
+
+  it("pays between two markets as the two rounded writes it replaces, both sides under one channel", () => {
+    const flows = startMoneyFlowTotals();
+    stop = flows.stop;
+    const buyer = treasury(1000.004);
+    const seller = treasury(-3.333);
+    transferMarketCash(buyer, seller, 12.345678, "grain.arbitrage");
+    expect(buyer.balance).toBe(rn(1000.004 - 12.345678, 2));
+    expect(seller.balance).toBe(rn(-3.333 + 12.345678, 2));
+    const sum = flows.totals.byStep.get("-")?.get("grain.arbitrage")?.get("market") ?? NaN;
+    expect(sum).toBeCloseTo(buyer.balance - 1000.004 + seller.balance + 3.333, 9);
   });
 
   it("records nothing once stopped", () => {

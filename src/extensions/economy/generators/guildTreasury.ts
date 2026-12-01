@@ -10,6 +10,7 @@ import {
   setGuildKnowledgeStocks,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -187,7 +188,7 @@ export class GuildTreasuryModule {
       if (market?.marketTreasury && poolBalance > 0) {
         const payout = rn(Math.min(poolBalance * MARKET_POOR_RELIEF_RATE, shortfall), 2);
         if (payout > 0) {
-          market.marketTreasury.balance = rn(poolBalance - payout, 2);
+          postMarketCash(market.marketTreasury, -payout, "guild.poorRelief");
           burg.treasury = rn((burg.treasury || 0) + payout, 2);
         }
       }
@@ -287,7 +288,7 @@ export class GuildTreasuryModule {
       const market = Markets.get(burg.market);
       if (market) {
         const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-        treasury.balance = rn(treasury.balance + marketShare, 2);
+        postMarketCash(treasury, marketShare, "guild.surplusShare");
         market.marketTreasury = treasury;
       } else {
         // No Market to receive it — keep it with the Burg rather than discard it.

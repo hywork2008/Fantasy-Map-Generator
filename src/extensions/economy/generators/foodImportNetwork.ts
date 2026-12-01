@@ -8,6 +8,7 @@ import {
 } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
+import { transferMarketCash } from "./accounts";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import {
   drawFoodForExport,
@@ -213,8 +214,7 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
 
       const payment = Math.min(rn(volume * drawn.unitCost, 2), purse);
       if (payment > 0 && importer.marketTreasury && supplier.marketTreasury) {
-        importer.marketTreasury.balance = rn(importer.marketTreasury.balance - payment, 2);
-        supplier.marketTreasury.balance = rn(supplier.marketTreasury.balance + payment, 2);
+        transferMarketCash(importer.marketTreasury, supplier.marketTreasury, payment, "food.import");
       }
       receiveFoodImport(
         ledger,
