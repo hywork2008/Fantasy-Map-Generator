@@ -210,8 +210,8 @@ async function handleLab(path, request, response) {
     const body = await readJson(request);
     const { seed, cells, lab, filter, include, timeoutMs } = body;
     if (seed !== undefined && !/^\d+$/.test(String(seed))) return json(response, 400, { error: "seed must be numeric" });
-    if (include !== undefined && !(Array.isArray(include) && include.every(i => ["descriptor", "fmg"].includes(i))))
-      return json(response, 400, { error: 'include must list "descriptor" and/or "fmg"' });
+    if (include !== undefined && !(Array.isArray(include) && include.every(i => ["descriptor", "fmg", "harbours"].includes(i))))
+      return json(response, 400, { error: 'include must list "descriptor", "fmg" and/or "harbours"' });
     const started = performance.now();
     const result = await labPool.generate({ seed: seed === undefined ? undefined : String(seed), cells, lab, filter, include, timeoutMs });
     log(`lab seed=${result.map.seed} burgs=${result.burgs.length}/${result.map.burgCount} ${Math.round(performance.now() - started)}ms`);

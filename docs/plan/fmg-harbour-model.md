@@ -1,6 +1,6 @@
 # FMG の港モデルの見直し: 港を独立した存在にし、生成の順序を固定する
 
-状態: 設計(未実装) 2026-10-17 作成、2026-12-02 改訂(§2.1、§4.1、§5.1、§6.4、§7.1、§11 を追加。§9・§10 に決定を反映)
+状態: 設計。H0(計測)実装済み 2026-12-02(§12)。2026-10-17 作成、2026-12-02 改訂(§2.1、§4.1、§5.1、§6.4、§7.1、§11、§12 を追加。§9・§10 に決定を反映)
 前身: [estuary-port-pair-relocation.md](estuary-port-pair-relocation.md)(取り下げ。§1〜§2 の事例と原因、§10 の取り下げ理由を参照)
 関連: [waterfront-town-proximity.md](waterfront-town-proximity.md)、[river-vessels-and-downstream-trade.md](river-vessels-and-downstream-trade.md)、[bridge-skew-policy.md](bridge-skew-policy.md)、[fmg-settlements-and-perpendicular-crossings.md](fmg-settlements-and-perpendicular-crossings.md)、[simulation-channel-server.md](simulation-channel-server.md) §16
 
@@ -29,7 +29,7 @@ FMG では、港に関わる値が別々の段階で、別々の基準によっ�
 | 川の航路 | `riverLaneFrom` / `alongRiverToBurg`(`navigation: "river"`、group は同じ `searoutes`) | 川のセルの列 + 都市の位置 |
 | 都市を動かした後の航路 | `reconnectRelocatedBurgSeaRoutes`(端点を付け替えるだけ) | — |
 | 都市を動かした後の陸の道 | `reconnectRelocatedBurgLandRoutes`(旧位置から新位置へ直線を足す)、または `generateWorldLandConnections` で陸の道を全部作り直す | 直線 / 全体の再生成 |
-| 道の川の交差・橋の長さ | `resolveRiverCrossingsForRoutes`(`Rivers.getRiverBanks`) | **描画幅**の川 |
+| 道の川の交差の位置 / 橋の長さ | `resolveRiverCrossingsForRoutes` | 位置: FMG の川の**折れ線**(`Rivers.addMeandering`)/ 長さ: 物理幅(`Rivers.getWidth`) |
 | 船の種類 | 航路の `navigation`(`"river"` か、なし)。`seaRouteGraph` は川の航路を除く。経済の利用側は未調査 | 航路単位 |
 
 事例(world-1、Szerhir #11・Khiachaqoh #395)で見えた症状:
@@ -48,7 +48,8 @@ FMG では、港に関わる値が別々の段階で、別々の基準によっ�
 1. **生成の順序が循環している。** `main.ts` の順序は `Burgs.generate` → `Burgs.shift` → `Routes.generate` → `Burgs.specify`(最終人口)→ 地図の準備後の `dualPortPlacementTask` である。都市の半径 R は最終人口で決まり、最終人口は道の後に決まる。そのため、R に合わせて決めた位置に、後から道を合わせることになる(位置 → 道 → 人口 → R → 位置)。
 2. **河川港のフラグがセルの属性だけで決まる。** `updateBurgWaterAccess` は `cells.r[burg.cell]` と流量だけで `port.river` を立て、都市から川までの距離を見ない。セル(30〜50 km)のどこかに川があれば、都市から離れていても河川港になる。`waterfrontIssues` は距離の超過を検出するが、警告するだけでフラグは外さない。
 3. **陸の道のつなぎ直しが、失敗したときの扱いを持たない。** 乾いた直線が引けない場合は「セルの道と同じように渡る」扱いになり、`bridgeSkewPolicy` を通らない。`generateWorldLandConnections` が失敗すると都市の移動自体を諦め、成功すると陸の道全体が別の形に変わる。どちらの場合も、陸路が途切れるか、利用者が見ていた道が消える。
-4. **川幅の基準が処理ごとに違う。** 河岸への都市の配置と CE の岸は物理幅(`physicalRiverWidth`)を使い、道の交差・橋の長さは描画幅(`getRiverBanks`、表示のために太くした幅)を使う。描画幅は物理幅より大きい。小さい川では約 7 倍、大河の河口でも約 1.7 倍ある。そのため、橋の位置と長さが実際の水面と合わず、FMG の地図では河岸の都市が川の中にあるように見える。
+4. **川の形の基準が処理ごとに違う。** 河岸への都市の配置と CE の岸は、物理幅の川を Catmull-Rom 曲線の中心線で作った多角形(`RegionalRiverGeometry`)を使う。道の交差の位置は、同じ点列をつないだ**折れ線**の中心線と道の交点で決める(`resolveRiverCrossingsForRoutes`)。橋の長さは物理幅(`Rivers.getWidth`)で求めている。H0 の計測(§12)では、交差の点の約 4 割が物理幅の水面の外にあり、曲線の中心線から最大で約 1 km 離れていた。また、FMG の地図に描く川は描画幅(表示のために太くした幅。小さい川で物理幅の約 7 倍、大河の河口で約 1.7 倍)なので、河岸の都市が川の中にあるように見える。
+   - 2026-12-02 訂正: 改訂の当初は「道の交差・橋の長さは描画幅を使う」と書いたが、H0 の調査で誤りと分かった。食い違うのは幅ではなく、中心線(折れ線と曲線)である。
 5. **幅の広い川の両岸を、道の graph が区別しない。** セルの graph では、1 つのセルの中の左岸と右岸が同じノードになる。どちらの岸を通るかを、探索の段階で選べない。
 
 ## 3. 守るべき条件(不変条件)
@@ -165,7 +166,7 @@ interface BurgGate {
 
 描画幅は物理幅より大きい(小さい川で約 7 倍、大河の河口で約 1.7 倍)。本設計では、判定に使う幅を物理幅だけにする(H9)。
 
-- **判定(物理幅に揃える):** 都市の配置(すでに物理幅)、CE の岸(すでに物理幅)、道の川の交差と橋の長さ(`resolveRiverCrossingsForRoutes`。今は描画幅なので変更する)、道の graph の両岸の分割(§5.1)、岸壁の点(G3〜G4)、乾いた直線の判定(`burgApproachDryLink`。すでに物理幅)。
+- **判定(物理幅の川の多角形に揃える):** 都市の配置(済み)、CE の岸(済み)、乾いた直線の判定(`burgApproachDryLink`、済み)、橋の長さ(`Rivers.getWidth`、済み)、道の川の交差の位置(`resolveRiverCrossingsForRoutes`。今は折れ線の中心線との交点なので、物理幅の多角形・曲線の中心線との交差に変える)、道の graph の両岸の分割(§5.1)、岸壁の点(G3〜G4)。
 - **描画(描画幅のまま):** SVG の `draw-rivers`、WebGL の `deckDataAdapters`、3D の `three-d-renderer`、Region Editor への受け渡し(`region-editor-handshake`)。
 - **見た目の食い違いへの対応:** 物理幅で判定すると、FMG の地図では、河岸の都市・道・橋が太く描いた川の中に描かれる。そこで描画の幅を「物理幅と、画面上の最小の太さ(px)の大きい方」にする。拡大すると物理幅に近づき、都市や橋と川の位置が合う。縮小した地図全体の見た目は、今の描画幅とほぼ同じに保つ。画面上の最小の太さは、今の描画幅を、既定の倍率の画面上の太さに換算して決める。描画を変えるのは SVG と WebGL の両方とする。3D と Region Editor は、別の段階で判断する。
 - 橋は物理幅の水面の上だけに架ける。描画幅の範囲にあっても、物理幅の水面の外であれば陸として扱う。
@@ -202,7 +203,7 @@ interface BurgGate {
 
 | 段階 | 内容 |
 | --- | --- |
-| H0 | 診断を §7 まで拡張し、world-1 と River-Port Lab で現状の件数を記録する。§6.3 の利用側の監査 |
+| H0 | 診断を §7 まで拡張し、River-Port Lab と保存済みの地図で現状の件数を記録する。§6.3 の利用側の監査(**済み 2026-12-02、§12**) |
 | H1 | `Harbour` の型と `pack.harbours`。今のフラグから計算して作る(読み取り専用)。保存と読み込み |
 | H2 | G2: 川の多角形を描いた海岸で切る。川の交差を物理幅の多角形で求める(§6.4)。川の描画の幅を「物理幅と画面上の最小の太さの大きい方」にする |
 | H3 | G3〜G5: 新しい港の選択と都市の位置、門と Rres(§4.1)。オプションで切り替え、新しい地図だけに適用する |
@@ -236,7 +237,91 @@ interface BurgGate {
 - 0.5、k = 1.25 などの係数は、River-Port Lab の分布で較正する(推定値のままにしない)。
 - 2R の上限を小村にも適用するか(下限 150 m を設けるかどうか。waterfront-town-proximity.md §8 の 2)。
 - 川の描画の「画面上の最小の太さ」の具体的な値と、3D・Region Editor の川幅をどちらに揃えるか(§6.4)。
+- H2 の「岸壁は都市のセルの中」を、どこまで厳密にするか(§12.3 の 4)。推奨は「都市のセルと、そのセルに隣接する水のセルのうち、描いた陸の外縁(描いた岸)の上」。
 
 ## 11. 改訂の記録
 
 - 2026-12-02: `repairDualPortPlacements` の精度の問題を受けて見直した。後から都市を動かす方式では直らないことを確認し(§2.1)、門(§4.1、H8)、物理幅への一本化(§6.4、H9)、港のフラグの計算(H10)、両岸の分割(§5.1)、縮尺の差への対応の選択(§7.1)を追加した。実装計画を H0〜H7 に組み直した。
+- 2026-12-02: H0 を実装し、計測結果を §12 に記録した。§2.1 の 4 と §6.4 の「道の交差は描画幅」という記述を、「交差の位置は折れ線の中心線、橋の長さは物理幅」に訂正した。
+
+## 12. H0 の計測結果(2026-12-02)
+
+### 12.1 実装
+
+| 物 | 内容 |
+| --- | --- |
+| `src/services/harbourDiagnostics.ts` | §7 の指標を計算する読み取り専用の関数 `harbourDiagnostics(world, unit)`。従来の `/diagnostics/settlement` の計算(セルの外の都市、寄り過ぎの組、海の上の交差)もここへ移した |
+| `GET /api/sim/channels/:id/diagnostics/harbours?detailLimit=50` | シミュレーションのチャンネルサーバーの新しい API(`/debug` の一覧にも追加) |
+| River-Port Lab `include: ["harbours"]` | 地図ごとの記録(`map.harbours`)に件数を加える |
+| `npx tsx scripts/harbourDiagnostics.mts <file.fmg>...` | 保存済みの .fmg を Node で読み、保存時の状態と、`repairDualPortPlacements` を強制的に再実行した後の状態を計測する |
+| `src/services/harbourDiagnostics.node.test.ts` | `tests/fixtures/sim-golden.fmg` の件数を固定する |
+
+指標の定義(現行のデータで測れる近似):
+
+| 指標 | 定義 |
+| --- | --- |
+| `portFlagWithoutHarbour` | 港のフラグ(`waterAccess.port.*`)があるのに、`waterfrontIssues` が岸までの距離の超過・岸なし・河岸の未配置を出す港(種類別) |
+| `harbourOffShore` | 帯の中にある岸壁の点(海・湖: 描いた岸の最寄り点、川: 配置した河岸の点)が、都市のセルの外にある港。`InWaterNeighbour` はそのうち隣の水のセルにあるもの |
+| `laneCrossesLand` | 描いた航路(描画と同じ点列を Catmull-Rom α=0.5 で曲線にし、50 m ごとに標本を取る)が、両端の都市の半径 + 60 m の外で、描いた陸を 100 m を超えて通る海の航路 |
+| `laneTerminalFoldBack` | 航路の最後の区間(haven 側の端点から都市まで)が、航路の進行方向から 90° を超えて折り返すもの |
+| `riverLaneBeyondMouth` | 川の航路のセルの列に海のセルが入るもの(セル単位の判定。岸壁ができる H4 以降に、岸壁を基準にした判定に替える) |
+| `orphanLanes` / `vesselMismatch` | 端点に港の都市も、他の航路との合流もない航路 / 端点の港が受け入れない種類の航路 |
+| `landRouteEndsOffTown` / `landRouteDanglingEnds` / `townsWithoutLandRoad` | 都市のセルで終わるのに都市から半径 + 50 m より遠い陸の道の端 / 都市にも他の道にもつながらない端 / 他の都市がある陸塊の上で、陸の道が 1 本も届かない都市 |
+| `crossingsOffPhysicalWater` | 道の川の交差の点が、物理幅の川の多角形(`SettlementGeometrySession`)の外にあるもの |
+
+`routeNotAtGate`(H8)と `radiusOverflow` は、門と予約半径ができる H3 以降に測る。
+
+### 12.2 結果
+
+River-Port Lab、control(現行のアルゴリズム)、seed 1〜200(194 地図、都市 1,824)と、保存済みの世界地図。
+
+| 指標 | Lab 合計 | 発生した地図 | world-102(salt) | world-102(birth) | world-20261130 |
+| --- | --- | --- | --- | --- | --- |
+| 都市 | 1,824 | — | 411 | 409 | 610 |
+| `outsideHomeCell` | 53(2.9%) | 47 | 11 | 7 | 2 |
+| `crowdedPairs` | 14 | 13 | 1 | 1 | 4 |
+| 港のフラグ 海 / 湖 / 川 | 457 / 15 / 221 | — | 66 / 0 / 49 | 57 / 0 / 45 | 76 / 12 / 43 |
+| `portFlagWithoutHarbour` 海 / 湖 / 川 | 23 / 0 / 3 | — | 2 / 0 / 0 | 1 / 0 / 0 | 0 / 1 / 1 |
+| `harbourOffShore` 海 / 湖 / 川 | 260 / 11 / 52 | — | 50 / 0 / 11 | 39 / 0 / 9 | 50 / 7 / 1 |
+| うち隣の水のセル | 304 | — | 52 | 39 | 56 |
+| 河口(海+川のフラグ)/ 両方とも帯の中 | 124 / 112 | — | 17 / 15 | 14 / 13 | 8 / 8 |
+| 海の航路 / 川の航路 | 235 / 24 | — | 71 / 9 | 59 / 10 | 89 / 12 |
+| `laneCrossesLand`(陸の上の長さ) | 63(572 km) | 51 | 11(65 km) | 8(47 km) | 6(13 km) |
+| `laneTerminalFoldBack` | 25 | 23 | 7 | 4 | 0 |
+| `riverLaneBeyondMouth` / `vesselMismatch` / `orphanLanes` | 0 / 0 / 1 | — | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `landRouteEndsOffTown` / `landRouteDanglingEnds` | 0 / 0 | — | 0 / 0 | 0 / 2 | 0 / 3 |
+| `townsWithoutLandRoad` | 59 | 49 | 0 | 1 | 0 |
+| 川の交差 | 1,425 | — | 331 | 380 | 373 |
+| `crossingsInSea` | 56(3.9%) | 46 | 15 | 11 | 7 |
+| `crossingsOffPhysicalWater` | 622(44%) | — | 123 | 167 | 162 |
+
+数値の注意:
+
+- Lab の地図は、生成後の map-ready で `dualPortPlacementTask` がすでに走った後の状態である(生成された .fmg の `loadRepairs.dualPortPlacement` は 1)。Lab の 40 地図と保存済みの世界地図で修復を強制的にもう一度走らせても、動いた都市は 0 だった。修復の前の状態は、今の生成の流れでは取り出せないので、記録していない。
+- world-1(Huetia)は、この作業環境にチャンネルのデータがないため計測していない。チャンネルサーバーに置けば、同じ API で測れる。
+- world-102 の birth と wet-pastoral は同じ地図(シミュレーションの状態だけが違う)で、件数も同じだった。
+
+### 12.3 分かったこと
+
+1. **橋の位置が水面と合わない(44%)。** 交差の点は FMG の折れ線の中心線の上にある(距離 0 m)。一方、物理の水面は曲線の中心線で作られていて、交差の点から最大で約 1 km 離れている(sim-golden で検証。曲線までの距離 0〜970 m、川幅 40〜690 m)。橋の長さは物理幅で正しいが、架ける位置がずれている。H2 で、交差を物理幅の多角形に対して求める。
+2. **航路が陸を通る(海の航路の 27%)。** 最も長いのは、航路の端点がセルの中心(または haven の辺)にあり、海岸に寄せた都市まで描画の最後の区間を伸ばしているもの。sim-golden の route 68 は、端点から都市まで 18 km あり、15 km が陸の上だった。90° を超えて折り返す最後の区間も 25 本ある。H4(岸壁を端点にする)で解消する対象である。
+3. **港のフラグと岸の距離は、修復の後ではほぼ合っている。** 帯の外の港は、海で 5%、川で 1.4% だった。修復(寄せ)は「岸までの距離」には効いている。その代わりに、上の 2 のような、航路の歪みと陸の横断を生んでいる。
+4. **岸壁が都市のセルの外になるのは、ほぼすべて海側の隣のセル(323 件中 304 件)。** 描いた海岸は、セルの境界より水の側に張り出すことが多い。そのため、「岸壁は都市のセルの中」(H2)を厳密に当てはめると、海港の半数以上が無効になる。H2 の範囲を「都市のセルと、隣接する水のセルの、描いた岸の上」と定め直すことを推奨する(§10)。
+5. **都市がセルの外にある・近すぎるのは、地図の約 4 分の 1 で起きる**(セルの外 47 地図、近すぎる組 13 地図)。生成時の河岸の配置(探索の範囲がセルの 2 倍まで届く)が原因と考えられる。H3 で探索の範囲をセルの中に限る。
+6. **陸の道が届かない都市が Lab で 59(3.2%)。** 一方、道の端が浮いている(`landRouteDanglingEnds`)ものは、Lab で 0、世界地図で 0〜3 だった。道が切れているのではなく、最初から道が引かれていない都市が多い。原因(島、渡れない川で取り除かれた道など)の内訳は未調査で、H5 の前に調べる。
+7. `riverLaneBeyondMouth` と `vesselMismatch` はセル単位では 0 だった。ただし、「汽水域で折り返す」線は、セルの列ではなく点の並びの問題なので、岸壁ができる H4 で測り直す。
+
+### 12.4 船の種類の利用側の監査(§6.3)
+
+| 利用側 | 川の航路の扱い | 判定 |
+| --- | --- | --- |
+| `seaRouteGraph`(→ `warRouteFinder`、`warFrontierBurgs`、nobility の戦略・戦闘・防衛、economy の `foodImportNetwork`) | `navigation === "river"` を除く | 問題なし |
+| economy `technologyInstruct` | 川の航路を除く | 問題なし |
+| `utils/burgPorts.ts`(`getBurgPorts`) | 川と海を区別する | 問題なし |
+| economy `marketTradeOpportunities`(交易の距離) | `group === "searoutes"` をすべて `kind: "sea"` にする。川の航路の辺が「海」として数えられ、川の航行のグラフ(`kind: "river"`)と同じ辺で短い方が残る | **要修正**(H4 の `vessel` で分ける) |
+| economy `trade-animation` | `group === "searoutes"` をすべて海の航路として描く | **要修正**(表示のみ) |
+| economy `vesselOwnership` | 航路を参照しない | 対象外 |
+| CE(`approachCommerce`、`urbanGrowth`、`approachBands`)、`burgSiteDescriptor` | 航路は陸の道から除くだけ。サイト記述子は `navigation` から船の種類を決める | 問題なし |
+
+外洋の船が川の航路を使う経路は、経済の交易の距離(`marketTradeOpportunities`)に残っている。
+

@@ -1,0 +1,33 @@
+// @vitest-environment node
+/**
+ * Harbour-model baseline (docs/plan/fmg-harbour-model.md §7, H0) on the committed golden fixture.
+ * The counts pin the fixture's current defects so a change to placement or routing shows up here.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, it } from "vitest";
+import { createNodeSimulationHost } from "../simulation/adapters/node";
+import { optionsStore } from "../state/optionsStore";
+import { harbourDiagnostics } from "./harbourDiagnostics";
+
+it("measures the golden fixture's harbours, lanes, roads and crossings", async () => {
+  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
+  const host = createNodeSimulationHost({ extensions: [] });
+  await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  const result = harbourDiagnostics(host.world, optionsStore.getState().distanceUnit, { detailLimit: 5 });
+  const { counts } = result;
+
+  expect(counts.burgs).toBe(95);
+  expect(counts.portFlags).toEqual({ sea: 8, lake: 0, river: 15 });
+  // Lanes ending on open water join another lane (a shared trunk): not orphans.
+  expect(counts.orphanLanes).toBe(0);
+  // Route 68 ends on its town's cell centre, 18 km from the town: the drawn leg crosses land.
+  expect(counts.laneCrossesLand).toBe(4);
+  expect(result.details.laneCrossesLand).toContainEqual(expect.objectContaining({ route: 68, ends: [43, 58] }));
+  // Crossings are planned on FMG's polyline centreline; the physical water follows the curve.
+  expect(counts.crossings).toBe(96);
+  expect(counts.crossingsOffPhysicalWater).toBe(41);
+  expect(result.details.crossingsOffPhysicalWater.length).toBe(5);
+  expect(result.notYetMeasurable).toEqual(["routeNotAtGate", "radiusOverflow"]);
+  host.dispose();
+}, 300_000);

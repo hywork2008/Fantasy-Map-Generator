@@ -7,6 +7,7 @@ import { worldContext } from "../../context/worldContext";
 import { getConstrainedNetworkConnections } from "../../generators/constrainedLandNetwork";
 import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
 import { updateBurgWaterAccess } from "../../services/burgWaterAccess";
+import { harbourDiagnostics } from "../../services/harbourDiagnostics";
 import { getWorldLandConnectionCurrent } from "../../services/worldLandConnectionRuntime";
 import { useOptionsState } from "../../store/optionsState";
 import type { Burg } from "../../types/models";
@@ -22,7 +23,8 @@ export interface LabSampleFilter {
   /** Burgs whose intended or actual site kind is listed. */
   siteKind?: LabSiteKind[];
 }
-export type LabSampleInclude = "descriptor" | "fmg";
+/** harbours: the map's harbour-model baseline counts (docs/plan/fmg-harbour-model.md §7). */
+export type LabSampleInclude = "descriptor" | "fmg" | "harbours";
 
 export interface LabBridgeSummary {
   /** landConnections: adopted world bridges (each once); descriptor: crossings converged per burg
@@ -246,7 +248,13 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
         ? summarizeBridges(bridgeData.bridges, "landConnections")
         : include.includes("descriptor")
           ? summarizeBridges(descriptorBridges, "descriptor")
-          : null
+          : null,
+      ...(include.includes("harbours")
+        ? {
+            harbours: harbourDiagnostics(worldContext, useOptionsState.getState().distanceUnit, { detailLimit: 0 })
+              .counts
+          }
+        : {})
     },
     burgs
   };
