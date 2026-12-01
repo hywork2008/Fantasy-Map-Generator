@@ -61,3 +61,9 @@
 Phase 1（月次決済と生産の 1 サイクルを段の一覧へ移す）のコードを、`run.sh` と同じ地図・設定・25 か月で走らせ、`phase1-2201.json`・`phase1-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
 
 この計測は同期の実行（`production.settle`）だけを通る。Preparing economy の分けて回す実行は同じ一覧を歩くが、この計測では通らない。
+
+## 5. Phase 2 の確認（2026-12-02）
+
+Phase 2（`production.settle` の payload を種類つきの要求にし、`skipFoodConsumption`・`foodSettlementsAlreadyApplied`・`producerRefresh`・`productionDirty` を消す）のコードを、`run.sh` と同じ地図・設定・25 か月で走らせた。payload の変更だけの版を `phase2-2201.json`・`phase2-2203.json`、`producerRefresh` まで消した最終版を `phase2b-2201.json`・`phase2b-2203.json` に置いた。`compare.py` は 4 本とも `identical: start and 25 months`（exit 0）。数値同値。
+
+`producerRefresh` はこの計測では一度も走らない（昇格は 1 月 1 日だけで、その日は必ず暦月の決済がある。[settlement-audit-20261202](settlement-audit-20261202.md)）。なので一致は「消しても計測の数値は変わらない」ことの確認で、月の途中の昇格の振る舞い（次の暦月まで待つ）はこの計測では通らない。

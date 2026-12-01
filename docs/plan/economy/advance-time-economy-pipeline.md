@@ -6,11 +6,13 @@
 
 ## 状態
 
-**計画（未着手）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
+**進行中（Phase 2 まで完了）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
 
 **Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。
 
-**Phase 1 完了（2026-12-02）。** 月次決済を [monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS` に、生産の 1 サイクルを [production-generator.ts](../../../src/extensions/economy/generators/production-generator.ts) の `PRODUCTION_CYCLE_STEPS`（`startCycle`・`burgLoop`・`finishCycle`）に、今の順序と `measureTickStep` の段名のまま移した。段の一覧を回す仕組みは [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts)。同期の実行と Preparing economy の分けて回す実行は同じ一覧を歩く（手で写した `finishProductionCycleIncrementally` は無くした）。順序のテストは [monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)。基準値とのビット一致: 2201・2203 とも初期状態と 25 か月の全ハッシュが一致（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §4）。Preparing economy（新しい地図の経済の生成）の生産では、手で写した版の書き漏れで鉄器の家計・買い手の 2 段が回っていなかった。ユーザーの判断（§8 の 4）で回すように揃えた（新しい地図の最初の状態だけが変わる。保存済みの地図から始める基準値には影響しない）。次は Phase 2。
+**Phase 1 完了（2026-12-02）。** 月次決済を [monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS` に、生産の 1 サイクルを [production-generator.ts](../../../src/extensions/economy/generators/production-generator.ts) の `PRODUCTION_CYCLE_STEPS`（`startCycle`・`burgLoop`・`finishCycle`）に、今の順序と `measureTickStep` の段名のまま移した。段の一覧を回す仕組みは [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts)。同期の実行と Preparing economy の分けて回す実行は同じ一覧を歩く（手で写した `finishProductionCycleIncrementally` は無くした）。順序のテストは [monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)。基準値とのビット一致: 2201・2203 とも初期状態と 25 か月の全ハッシュが一致（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §4）。Preparing economy（新しい地図の経済の生成）の生産では、手で写した版の書き漏れで鉄器の家計・買い手の 2 段が回っていなかった。ユーザーの判断（§8 の 4）で回すように揃えた（新しい地図の最初の状態だけが変わる。保存済みの地図から始める基準値には影響しない）。
+
+**Phase 2 完了（2026-12-02）。** `production.settle` の payload を種類つきの要求 `{ kind: "calendarMonth", livestockFeedPeriod? }` / `{ kind: "fastForward", monthsElapsed }` にした（[monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts) の `SettlementRequest`・`parseSettlementRequest`。payload 無しは受け付けない）。`skipFoodConsumption` と `foodSettlementsAlreadyApplied` は消した（後者は `productionSettlementsDue` と常に同じ量だけ増減しており、期日の来た決済はすべて暦月だった）。`producerRefresh` はユーザーの判断（§8 の 1）で**無くした**。生産者の変更（町への昇格・市場領域の変化・森の再生）は自分の決済を回さず、次の暦月の決済で生産に入る。これに伴い `productionDirty` / `markProductionDirty` も消し、月次の段から `settleMonthlyFoodConsumption`（producerRefresh の時だけ回っていた）と、商会資本の精算・市場解散の `when: calendarMonth` を外した。昇格は今は 1 月 1 日にしか起きないので（§2.4 A）、計測の数値は変わらない。基準値とのビット一致は、2201・2203 とも初期状態と 25 か月の全ハッシュが一致した（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §5）。次は Phase 3。
 
 ---
 
@@ -233,7 +235,7 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 
 ## 8. ユーザーの判断が要る点
 
-1. §2.4 A が実在した場合、臨時の決済（`producerRefresh`）で回す段をどこまでにするか（Phase 2）。
+1. ~~§2.4 A が実在した場合、臨時の決済（`producerRefresh`）で回す段をどこまでにするか（Phase 2）~~ → 臨時の決済を無くす（2026-12-02 決定）。生産者の変更は次の暦月の決済を待つ。
 2. Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。
 3. Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。
 4. ~~Preparing economy の `finishCycle` で `settleIronwareHouseholds`・`settleIronwareBuyers` を回すか~~ → 回す（2026-12-02 決定）。生成の生産の時点で町の家計・農村の財布・町の金庫・国庫は既にある（家計は最初に読んだ時に入る）。同じ財布の家計の食品・織物の段は元から回っていた。

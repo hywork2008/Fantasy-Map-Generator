@@ -309,7 +309,7 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
-import { runMonthlySettlement } from "./monthlySettlement";
+import { parseSettlementRequest, runMonthlySettlement, type SettlementRequest } from "./monthlySettlement";
 import { ECONOMY_TICK_SYSTEM_IDS, ECONOMY_TICK_TOPIC_CONTRACTS, type EconomyTickSystemId } from "./tickSystemIds";
 
 export const ECONOMY_EXTENSION_ID = "economy";
@@ -592,26 +592,6 @@ function isBurgIdRequest(value: unknown): value is { readonly burgId: number } {
 
 function isMarketIdRequest(value: unknown): value is { readonly marketId: number } {
   return !!value && typeof value === "object" && Number.isInteger((value as { marketId?: unknown }).marketId);
-}
-
-function isFastForwardSettlementPayload(value: unknown): value is { readonly monthsElapsed: number } {
-  const monthsElapsed = (value as { monthsElapsed?: unknown } | null)?.monthsElapsed;
-  return typeof monthsElapsed === "number" && Number.isFinite(monthsElapsed) && monthsElapsed > 0;
-}
-
-function isSkipFoodConsumptionPayload(
-  value: unknown
-): value is { readonly skipFoodConsumption: true; readonly livestockFeedPeriod?: number } {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.keys(value).every(key => key === "skipFoodConsumption" || key === "livestockFeedPeriod") &&
-    ((value as Record<string, unknown>).livestockFeedPeriod === undefined ||
-      (Number.isSafeInteger((value as Record<string, unknown>).livestockFeedPeriod) &&
-        Number((value as Record<string, unknown>).livestockFeedPeriod) >= 0)) &&
-    (value as Record<string, unknown>).skipFoodConsumption === true
-  );
 }
 
 function isOutfitterBuyRequest(value: unknown): value is {
@@ -907,32 +887,25 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) {
         throw new Error("Economy must be enabled to settle production");
       }
-      // Fast-Forward path (docs/plan/advance-time-fast-forward.md §4.3(b), §4.5): one payload
-      // shape on the same command, rather than a parallel `production.settleFastForward`.
+      const request = parseSettlementRequest(value);
+      if (!request) throw new Error("economy.production.settle needs a settlement request ({ kind })");
+      // Fast-Forward path (docs/plan/advance-time-fast-forward.md §4.3(b), §4.5): one request kind
+      // on the same command, rather than a parallel `production.settleFastForward`.
       // Replaces Production.produce()/MetallurgWork.*/Taxes.collectTaxes() with a flat annual
       // rate. refreshStateEconomySummaries()/synchronizePlayerCommerce() still run for real so
       // Overview dialogs reflect the new treasury/stock (§4.6).
-      if (isFastForwardSettlementPayload(value)) {
+      if (request.kind === "fastForward") {
         clearPrepaidStapleBills();
         measureTickStep("production:fastForward", () =>
-          applyFastForwardEconomySettlement(value.monthsElapsed, resolveFastAdvanceRates(), api.appServices.rng)
+          applyFastForwardEconomySettlement(request.monthsElapsed, resolveFastAdvanceRates(), api.appServices.rng)
         );
         measureTickStep("production:stateSummaries", () => refreshStateEconomySummaries());
         measureTickStep("production:playerCommerce", () => synchronizePlayerCommerce());
         return { changed: true };
       }
-      const skipFoodConsumption = isSkipFoodConsumptionPayload(value);
-      if (value !== undefined && !skipFoodConsumption) {
-        throw new Error("economy.production.settle does not accept a payload");
-      }
 
-      // The steps and their order: MONTHLY_SETTLEMENT_STEPS (monthlySettlement.ts). A payload marks the
-      // settlement owed for a calendar month, whose food economy.foodCalendar has already settled.
-      runMonthlySettlement(
-        skipFoodConsumption ? "calendarMonth" : "producerRefresh",
-        skipFoodConsumption ? value.livestockFeedPeriod : undefined,
-        { synchronizePlayerCommerce, requestMetallurgMaterials }
-      );
+      // The steps and their order: MONTHLY_SETTLEMENT_STEPS (monthlySettlement.ts).
+      runMonthlySettlement(request, { synchronizePlayerCommerce, requestMetallurgMaterials });
       return { changed: true };
     }
   });
@@ -1976,22 +1949,19 @@ function register(api: SimulationExtensionAPI): () => void {
     rebuildEscortJobPostings();
   });
 
-  // Production-affecting changes are accumulated between monthly settlements. In
-  // particular, Shipbuilding can emit a logging event every simulated day; making
-  // each event run the full production/trade cycle turned Advance Year into up to
-  // 365 complete economy recalculations. The flag is intentionally independent of
-  // the settlement scheduler: a future tick hook may mark production dirty without
-  // needing to know when the current cycle closes.
+  // Only a calendar month owes a settlement. A producer change between months (a settlement
+  // promotion, a market territory change, forest regrowth) reaches production at the next
+  // month's settlement and never runs one of its own: a settlement moves a month's goods and
+  // money, so one more between months would count the month twice
+  // (docs/plan/economy/advance-time-economy-pipeline.md Phase 2).
   //
   // Multi-day batches (Advance Year / rAF frame budget) can step many calendar
   // days before the scheduled microtask runs. Count how many monthly settlements
   // are owed so a single coalesced microtask still runs one produce/tax cycle per
   // due month instead of collapsing a whole year into one settle.
-  let productionDirty = false;
   let productionSettlementsDue = 0;
   let productionFeedPeriods: number[] = [];
   let productionSettlementScheduled = false;
-  let foodSettlementsAlreadyApplied = 0;
   // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(b)): captures whether the due months
   // accumulated for the settlement this microtask is about to flush were accrued during a
   // Fast-Forward-eligible batch. Set from economy.foodCalendar's run(context, writer) — the
@@ -2008,32 +1978,15 @@ function register(api: SimulationExtensionAPI): () => void {
   // Left at 0 and unused outside Fast-Forward, where the gate below is 1 day (i.e. every tick, no
   // deferral — identical to the pre-Phase-4 behavior).
 
-  const markProductionDirty = () => {
-    productionDirty = true;
-  };
-
-  const runOneProductionSettlement = (skipFoodConsumption = false, livestockFeedPeriod?: number) => {
+  // One `production.settle` per request, all under the same "production:settle" profiler label so
+  // benchmark/analysis scripts keep working. Fast-Forward sends one request per flush (not one per
+  // due month; see fastAdvanceEconomy.ts's doc comment for why compounding makes that equivalent).
+  const dispatchSettlement = (request: SettlementRequest) => {
     measureTickStep("production:settle", () => {
       const commit = api.dispatchExtensionCommand({
         extensionId: ECONOMY_EXTENSION_ID,
         name: "production.settle",
-        payload: skipFoodConsumption ? { skipFoodConsumption: true, livestockFeedPeriod } : undefined
-      });
-      if (!commit) return;
-      notifyEconomyGoodsChanged(false);
-    });
-  };
-
-  // Fast-Forward's replacement for runOneProductionSettlement() — one call per flush (not one per
-  // due month; see fastAdvanceEconomy.ts's doc comment for why compounding makes that equivalent)
-  // reusing the same "production:settle" profiler label so existing benchmark/analysis scripts
-  // keep working unchanged.
-  const runOneFastForwardSettlement = (monthsElapsed: number) => {
-    measureTickStep("production:settle", () => {
-      const commit = api.dispatchExtensionCommand({
-        extensionId: ECONOMY_EXTENSION_ID,
-        name: "production.settle",
-        payload: { monthsElapsed }
+        payload: request
       });
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
@@ -2046,29 +1999,22 @@ function register(api: SimulationExtensionAPI): () => void {
     productionSettlementScheduled = false;
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
 
-    // A periodic settlement must run even when no external producer marked the
-    // economy dirty: it is what accrues ordinary rural/urban output and demand.
-    // When only dirty (no monthly due), one settle is enough to absorb producer
-    // changes; when N months are due, run N full produce/tax cycles.
-    const dueSettlements = productionSettlementsDue;
-    const times = Math.max(dueSettlements, productionDirty ? 1 : 0);
-    const settlementsWithFoodAlreadyApplied = Math.min(dueSettlements, foodSettlementsAlreadyApplied);
+    // When N calendar months are due, run N full produce/tax cycles.
+    const dueMonths = productionSettlementsDue;
     const fastForward = productionSettlementsFastForward && !winterSlaughterNeedsPhysicalSettlement();
-    if (times === 0) return;
+    if (dueMonths === 0) return;
     const feedPeriods = productionFeedPeriods;
     productionFeedPeriods = [];
     productionSettlementsDue = 0;
-    productionDirty = false;
     productionSettlementsFastForward = false;
-    foodSettlementsAlreadyApplied -= settlementsWithFoodAlreadyApplied;
 
     // Runs after the advance has returned, so it gets its own reproducible stream (track R).
     runWithSimulationRandom("economy.productionSettlement", () => {
       if (fastForward) {
-        runOneFastForwardSettlement(times);
+        dispatchSettlement({ kind: "fastForward", monthsElapsed: dueMonths });
       } else {
-        for (let i = 0; i < times; i++)
-          runOneProductionSettlement(i < settlementsWithFoodAlreadyApplied, feedPeriods[i]);
+        for (let i = 0; i < dueMonths; i++)
+          dispatchSettlement({ kind: "calendarMonth", livestockFeedPeriod: feedPeriods[i] });
       }
     });
   };
@@ -2100,13 +2046,11 @@ function register(api: SimulationExtensionAPI): () => void {
     // and delivering Ore to the old capital hinterland.
     if (MineOperations.reanchorOperations()) SmelterOperations.generate();
 
-    // A changed bonus product and a new urban worker both affect the next
-    // production cycle. One microtask coalesces every same-tick promotion.
+    // A changed bonus product and a new urban worker both reach production at the next
+    // calendar month's settlement; no settlement of its own (see productionSettlementsDue).
     if (assignedGoodId !== null) Markets.invalidateRuralProductionCache();
     syncBurgMarketLedgers();
     synchronizePlayerCommerce();
-    markProductionDirty();
-    scheduleProductionSettlement();
   });
 
   on(FUNERAL_DEMAND_EVENT, () => {
@@ -2289,10 +2233,7 @@ function register(api: SimulationExtensionAPI): () => void {
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {
     // Incorporate last tick's political claims before this cycle's rural
     // production. Same-tick claims are stamped in the finalize-phase sync.
-    if (Markets.syncStateBoundedTerritories()) {
-      syncBurgMarketLedgers();
-      markProductionDirty();
-    }
+    if (Markets.syncStateBoundedTerritories()) syncBurgMarketLedgers();
   });
 
   registerEconomyTickSystem("economy.annualAgTech", (_context, writer) => {
@@ -2661,8 +2602,7 @@ function register(api: SimulationExtensionAPI): () => void {
     const { years: deltaYears, months: deltaMonths, days: deltaDays } = context.delta;
     const effectiveDays = deltaDays + deltaMonths * 30 + deltaYears * 365;
     const effectiveDeltaYears = deltaYears + deltaMonths / 12 + deltaDays / 365.2425;
-    const forestChanged = tickForestRegrowth(effectiveDeltaYears, getForestRegrowthMultiplier);
-    if (forestChanged) markProductionDirty();
+    tickForestRegrowth(effectiveDeltaYears, getForestRegrowthMultiplier);
 
     const daysSinceLastProspecting = getCadencePhase("prospectingDays") + effectiveDays;
     setCadencePhase("prospectingDays", daysSinceLastProspecting % PROSPECTING_INTERVAL_DAYS);
@@ -2681,7 +2621,6 @@ function register(api: SimulationExtensionAPI): () => void {
     const monthsDue = Math.max(0, context.calendarMonthsCrossed ?? 0);
     const firstSettlementMonth = (((api.simulationContext.currentMonth - monthsDue) % 12) + 12) % 12;
     let settledMonths = 0;
-    let foodSettlementsThisTick = 0;
     while (settledMonths < monthsDue) {
       // On a shared boundary, households finish the month before the new
       // quarter's harvest arrives. This preserves the same order for Advance
@@ -2699,7 +2638,6 @@ function register(api: SimulationExtensionAPI): () => void {
       // (docs/plan/grain-price-integration.md §9.3).
       measureTickStep("food:grainArbitrage", () => Markets.settleGrainArbitrage());
       settledMonths++;
-      foodSettlementsThisTick++;
       if (settlementMonth % 3 === 0) {
         currentQuarterIndex = (currentQuarterIndex + 1) % 4;
         // A quarterly import update may raise capacity above a construction
@@ -2715,7 +2653,6 @@ function register(api: SimulationExtensionAPI): () => void {
       measureTickStep("livestock:compactLots", () => compactLivestockLots());
       productionSettlementsDue += settledMonths;
       productionFeedPeriods.push(...scheduleLivestockFeedPeriods(settledMonths));
-      foodSettlementsAlreadyApplied += foodSettlementsThisTick;
       // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(b)): captured here, the one place
       // in this chain that still has `context` (and therefore isBulkAdvance), for
       // scheduleProductionSettlement()'s microtask to read once it flushes. Food consumption
@@ -2739,7 +2676,6 @@ function register(api: SimulationExtensionAPI): () => void {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
       if (!Markets.syncStateBoundedTerritories()) return;
       syncBurgMarketLedgers();
-      markProductionDirty();
       writer.markChanged("extension.economy", "simulation.burgs");
     }
   });

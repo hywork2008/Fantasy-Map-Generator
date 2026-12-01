@@ -373,7 +373,8 @@ function setBurgFoodSecurity(
  * Monthly Food Ledger settlement: tops up each burg's local reserve, settles rural household
  * provisions before Market fallback, prices Grain, routes urban retail revenue to the market's treasury,
  * and writes `burg.foodSecurity` at quarter-end for host demography (economy-coupling-audit.md L3).
- * Called once per month from the "production.settle" command, after `Production.produce()`.
+ * Called once per calendar month from the economy.foodCalendar tick system, before that month's
+ * `production.settle` (monthlySettlement.ts).
  */
 export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMonth()): void {
   const worldContext = getWorldContext();

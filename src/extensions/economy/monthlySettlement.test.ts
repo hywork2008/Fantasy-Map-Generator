@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCTION_CYCLE_STEPS } from "./generators/production-generator";
 import { listSettlementStepIds } from "./generators/settlementSteps";
-import { MONTHLY_SETTLEMENT_STEPS } from "./monthlySettlement";
+import { MONTHLY_SETTLEMENT_STEPS, parseSettlementRequest } from "./monthlySettlement";
 
 // The one order of a month's settlement (docs/plan/economy/advance-time-economy-pipeline.md Phase 1).
 // Changing it changes the numbers: update this list only together with a baseline comparison.
@@ -15,7 +15,6 @@ const MONTHLY_ORDER = [
   "requestMetallurgMaterials",
   "MetallurgWork.refreshMaterialForecasts",
   "InnStays.settleMonthly",
-  "settleMonthlyFoodConsumption",
   "spendUrbanHouseholdSurplus",
   "spendRuralHouseholdsInTowns",
   "Markets.settleCraftConsignments",
@@ -109,5 +108,38 @@ describe("monthly settlement order", () => {
 
   it("gives every step a unique id", () => {
     for (const ids of [MONTHLY_ORDER, PRODUCTION_ORDER]) expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("settlement request", () => {
+  it("accepts each kind with only its own fields", () => {
+    expect(parseSettlementRequest({ kind: "calendarMonth" })).toEqual({ kind: "calendarMonth" });
+    expect(parseSettlementRequest({ kind: "calendarMonth", livestockFeedPeriod: 3 })).toEqual({
+      kind: "calendarMonth",
+      livestockFeedPeriod: 3
+    });
+    expect(parseSettlementRequest({ kind: "fastForward", monthsElapsed: 12 })).toEqual({
+      kind: "fastForward",
+      monthsElapsed: 12
+    });
+  });
+
+  it("rejects a missing kind, the old payloads and stray fields", () => {
+    for (const value of [
+      undefined,
+      null,
+      [],
+      {},
+      { skipFoodConsumption: true },
+      { monthsElapsed: 3 },
+      { kind: "calendarMonth", livestockFeedPeriod: -1 },
+      { kind: "calendarMonth", livestockFeedPeriod: 1.5 },
+      { kind: "producerRefresh" },
+      { kind: "fastForward", monthsElapsed: 0 },
+      { kind: "fastForward" },
+      { kind: "regenerate" }
+    ]) {
+      expect(parseSettlementRequest(value)).toBeNull();
+    }
   });
 });
