@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
+import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
@@ -36,5 +37,12 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
       road = doc.paths["fmg-road:4:4"];
     expect(road).toBeDefined();
     expect(regionsOverlap([pathSurface(road)], allVectorWater(doc), 1e-5)).toBe(false);
+  });
+
+  it("keeps a harbour whose shore land the polygon kernel rounds a hair past the navigation land", () => {
+    // Marenay: a shore's land stood out of the navigation land by 2e-5 m² (harbor:land-and-access).
+    const doc = skeleton(marenay);
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });
 });

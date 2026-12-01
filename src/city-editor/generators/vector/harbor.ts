@@ -24,8 +24,13 @@ const circle = (p: Point, r: number): VectorPolygon => ({
   ]),
   holes: []
 });
-const inside = (p: VectorPolygon[], domain: VectorPolygon[]) =>
-  regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < 1e-5;
+const inside = (p: VectorPolygon[], domain: VectorPolygon[], tolerance = 1e-5) =>
+  regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < tolerance;
+/**
+ * A shore's land is cut from the site's land by the polygon kernel, which rounds its coordinates: against the
+ * navigation land it can stand out by a few hundred-thousandths of a square metre where a long coast is cut.
+ */
+const LAND_ROUNDING_M2 = 1e-3;
 
 /**
  * Whether a body of `vectorHarborWater` takes quays: a standalone site's port toggles name the sea and the rivers
@@ -298,7 +303,12 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     const hasLand = (key: string) => p.lands.some(l => l.id === key),
       hasWater = (key: string) => n.depths.some(d => d.id === key);
     stage = "land-and-access";
-    if (p.lands.some(l => !keys(l, ["id", "polygon"]) || !polygon(l.polygon) || !inside([l.polygon], n.land))) fail();
+    if (
+      p.lands.some(
+        l => !keys(l, ["id", "polygon"]) || !polygon(l.polygon) || !inside([l.polygon], n.land, LAND_ROUNDING_M2)
+      )
+    )
+      fail();
     for (const s of p.spaces)
       if (
         !keys(s, ["id", "landId", "kind", "polygon"]) ||
