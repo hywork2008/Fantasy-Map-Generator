@@ -1,6 +1,6 @@
 # FMG の港モデルの見直し: 港を独立した存在にし、生成の順序を固定する
 
-状態: 設計。H0(計測)実装済み 2026-12-02(§12)。2026-10-17 作成、2026-12-02 改訂(§2.1、§4.1、§5.1、§6.4、§7.1、§11、§12 を追加。§9・§10 に決定を反映)
+状態: 設計。H0(計測)・H1(港の読み取りモデル)実装済み 2026-12-02(§12、§13)。2026-10-17 作成、2026-12-02 改訂(§2.1、§4.1、§5.1、§6.4、§7.1、§11、§12 を追加。§9・§10 に決定を反映)
 前身: [estuary-port-pair-relocation.md](estuary-port-pair-relocation.md)(取り下げ。§1〜§2 の事例と原因、§10 の取り下げ理由を参照)
 関連: [waterfront-town-proximity.md](waterfront-town-proximity.md)、[river-vessels-and-downstream-trade.md](river-vessels-and-downstream-trade.md)、[bridge-skew-policy.md](bridge-skew-policy.md)、[fmg-settlements-and-perpendicular-crossings.md](fmg-settlements-and-perpendicular-crossings.md)、[simulation-channel-server.md](simulation-channel-server.md) §16
 
@@ -88,7 +88,7 @@ interface Harbour {
 }
 ```
 
-- `pack.harbours` に保存する。都市は `burg.harbours: number[]` だけを持つ。
+- `pack.harbours` に保存する(H3 から。H1・H2 の間は保存せず、フラグから導く。§13)。都市は `burg.harbours: number[]` だけを持つ。
 - `burg.port`、`seaPort`、`riverPort`、`waterAccess.port` は、有効な港から計算した値にする(H10)。保存データとの互換のため、当面は保存時に書き出す。
 - 河口の都市は、「海港と河川港の 2 つのフラグ」ではなく、**河口港 1 つ**を持つ。河口港では海の船と川の船が荷を積み替える。これが、外洋の船が川を遡らない根拠になる(H5)。
 - 1 つの都市が別々の水域に面する港を 2 つ持つこと(例: 海と、川の上流側の河岸)は許す。ただし、どちらの港も H2 を満たす必要がある。
@@ -218,7 +218,7 @@ interface BurgGate {
 | 段階 | 内容 |
 | --- | --- |
 | H0 | 診断を §7 まで拡張し、River-Port Lab と保存済みの地図で現状の件数を記録する。§6.3 の利用側の監査(**済み 2026-12-02、§12**) |
-| H1 | `Harbour` の型と `pack.harbours`。今のフラグから計算して作る(読み取り専用)。保存と読み込み |
+| H1 | `Harbour` の型と、今のフラグから計算する読み取り専用のモデル。アーカイブは `pack.harbours` を受け付けて検証する(書き込みは H3 から)(**済み 2026-12-02、§13**) |
 | H2 | G2: 川の多角形を描いた海岸で切る。川の交差を物理幅の多角形で求める(§6.4)。川の描画の幅を「物理幅と画面上の最小の太さの大きい方」にする |
 | H3 | G3〜G5: 新しい港の選択と都市の位置、門と Rres(§4.1)。オプションで切り替え、新しい地図だけに適用する |
 | H4 | G6: 岸壁を端点とする航路と、`vessel`。川の航路の折り返しを廃止する |
@@ -341,4 +341,44 @@ River-Port Lab、control(現行のアルゴリズム)、seed 1〜200(194 地図�
 | CE(`approachCommerce`、`urbanGrowth`、`approachBands`)、`burgSiteDescriptor` | 航路は陸の道から除くだけ。サイト記述子は `navigation` から船の種類を決める | 問題なし |
 
 外洋の船が川の航路を使う経路は、経済の交易の距離(`marketTradeOpportunities`)に残っている。
+- 2026-12-02: H1 を実装した(§13)。港を保存するのは、港が正本になる H3 からに変更した。
+
+## 13. H1 の実装(2026-12-02)
+
+### 13.1 方針: 保存しない読み取り専用のモデル
+
+H1 の港は、今のフラグ(`burg.port`、`waterAccess.port.*`)と都市の位置から導いた値である。これを `pack.harbours` に保存すると、正本(フラグ)と写し(港)が並び、都市や港のフラグを編集したときに写しが古くなる。これは本設計がなくそうとしている不整合そのものである。そこで H1 では保存せず、必要なときに導く。港が正本になる H3 から `pack.harbours` に書き込む。
+
+アーカイブの側は先に用意した。`pack.harbours` があれば読み込み時に検証する(都市・セル・水域・川の参照、`i` が添字と同じこと、種類・船・状態の値、岸壁の座標)。ない地図(今のすべての地図)はそのまま読む。保存されるデータは変わらないので、既存の .fmg とシミュレーションのゴールデンには影響しない。
+
+### 13.2 導き方(`src/services/harbourModel.ts`)
+
+| 項目 | 導き方 |
+| --- | --- |
+| 港の数 | 港のフラグを持つ都市ごとに、海+川 → 河口港 1 つ。それ以外は海港・河川港を 1 つずつ。湖のフラグがあれば湖港を加える |
+| 岸壁(海・湖) | 描いた岸の最寄り点(`drawnShoreNearBurg`)。法線は都市から岸壁への向き |
+| 岸壁(川) | 配置した河岸の点(敷地の正方形から `bankDistanceMeters` だけ岸の側)。法線は川の側 |
+| 岸壁(河口) | 海の岸壁(海と川の荷が出会う所)。川の岸壁は `frontages` に残す |
+| 水域 | 海・湖の feature id。都市の haven の水域を優先する |
+| 船 | 海: 海の船、川: 川の船、河口: 両方、湖: 海の船(今の航路の扱い。§10 で未決) |
+| 状態 | 水域ごとの面(`frontages`)を H3(岸までの距離の帯、`waterfrontIssues`)と H2(岸壁の範囲、`harbourQuayScope`)で調べる。1 つでも外れれば `invalid` で、理由は最初に外れた面のもの |
+
+理由の値: `shore-missing`、`shore-distance`、`river-unresolved`、`bank-distance`、`quay-missing`、`quay-outside-scope`。
+
+### 13.3 使い方
+
+| 物 | 内容 |
+| --- | --- |
+| `deriveHarbours(world, unit, { quayScope? })` | 任意の世界から港の一覧を導く |
+| `getHarbours(world, unit)` | 今の世界の一覧。世界の変更(revision)・距離の単位・岸壁の範囲が変わるまでキャッシュする |
+| `burgHarbours(world, unit, burgId)` | 1 つの都市の港 |
+| `GET /api/sim/channels/:id/harbours[?burg=]` | チャンネルサーバーの API。`/burgs/{id}/context` にも `harbours` を加えた |
+| `harbourDiagnostics` | 港の指標(`portFlagWithoutHarbour`、`harbourOffShore`、河口の件数)を、このモデルから数えるようにした。件数は H0 と同じ(Lab の 40 地図と sim-golden で確認)。港の数と、種類 × 状態の内訳(`harbours`、`harbourStatus`)を加えた |
+
+sim-golden では、港 19(河口 4、海 4、川 11)がすべて有効で、`homeCell` にすると海の 2 つが `quay-outside-scope` になる(`src/services/harbourModel.node.test.ts`)。
+
+### 13.4 次の段階への引き継ぎ
+
+- 経済・戦争・CE などの利用側は、まだ今のフラグを読んでいる。利用側を港に切り替えるのは、港が正本になった後(H3〜H6)に行う。
+- 新しく生成した 40 地図(Lab の control、seed 1〜40)の港は 126(海 72、河口 26、川 20、湖 8)。無効は、既定の範囲(`cellAndAdjacentWater`)で 4(海 3、河口 1)、`homeCell` で 65(海 41、河口 18、湖 6)だった。
 

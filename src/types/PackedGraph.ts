@@ -163,6 +163,11 @@ export interface PackedGraph {
    * crossing, blocked ship passage) and of the detours built for them. Absent on legacy maps.
    */
   prunedRoutes?: PrunedRoute[];
+  /**
+   * Harbours (docs/plan/fmg-harbour-model.md §4). Absent until stage H3 makes them the source;
+   * before that `services/harbourModel.ts` derives them read-only from the port flags.
+   */
+  harbours?: import("./harbour").Harbour[];
   religions: Religion[];
   zones: Zone[];
   markers: Marker[];

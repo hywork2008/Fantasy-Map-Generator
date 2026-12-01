@@ -21,16 +21,12 @@ import {
 } from "../utils/coastlineFractal";
 import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { cellAtPoint, deriveHarbours } from "./harbourModel";
 import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
 import { SettlementGeometrySession } from "./settlementGeometrySession";
 import { siteWithinHomeCell } from "./settlementSiteBounds";
-import {
-  burgCityRadiusMeters,
-  drawnShoreNearBurg,
-  WATERFRONT_SHORE_GAP_METERS,
-  waterfrontIssues
-} from "./waterfrontSettlement";
+import { burgCityRadiusMeters, drawnShoreNearBurg, WATERFRONT_SHORE_GAP_METERS } from "./waterfrontSettlement";
 
 type Point = [number, number];
 type World = Readonly<WorldContext>;
@@ -57,17 +53,6 @@ function insideRing(p: readonly number[], ring: readonly (readonly number[])[]):
     if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
   }
   return inside;
-}
-
-const cellPolygon = (world: World, cellId: number): Point[] =>
-  (world.pack.cells.v[cellId] ?? []).map(v => world.pack.vertices.p[v] as Point);
-
-/** The pack cell whose polygon holds the point: the hint, its neighbours, then a full scan. */
-export function cellAtPoint(world: World, x: number, y: number, hint: number): number | null {
-  const { cells } = world.pack;
-  for (const id of [hint, ...(cells.c[hint] ?? [])]) if (insideRing([x, y], cellPolygon(world, id))) return id;
-  for (let id = 0; id < cells.i.length; id++) if (insideRing([x, y], cellPolygon(world, id))) return id;
-  return null;
 }
 
 const liveBurgs = (world: World) => world.pack.burgs.filter((b): b is Burg => Boolean(b?.i) && !b.removed);
@@ -102,6 +87,8 @@ function routeHeadingAt(route: Route, point: readonly number[]): Point | null {
   }
   return best;
 }
+
+export { cellAtPoint } from "./harbourModel";
 
 /** Skew screening and drawn-coast position of each planned river crossing of a route. */
 export function routeCrossingChecks(
@@ -309,19 +296,6 @@ class DrawnLand {
 
 type PortKind = "sea" | "lake" | "river";
 
-/** The bank point of a placed river site: the footprint normal points away from the bank. */
-function riverQuay(burg: Readonly<Burg>, metersPerMapUnit: number): Point | null {
-  const placement = burg.riverPlacement;
-  const f = placement?.footprintMeters;
-  if (burg.riverSiteStatus?.status !== "placed" || f?.length !== 4 || placement?.bankDistanceMeters === undefined)
-    return null;
-  const side = Math.hypot(f[3][0] - f[0][0], f[3][1] - f[0][1]);
-  if (!(side > 0)) return null;
-  const normal: Point = [(f[3][0] - f[0][0]) / side, (f[3][1] - f[0][1]) / side];
-  const d = placement.bankDistanceMeters;
-  return [burg.x - (normal[0] * d) / metersPerMapUnit, burg.y - (normal[1] * d) / metersPerMapUnit];
-}
-
 function angleDegrees(a: Point, b: Point): number {
   const la = Math.hypot(a[0], a[1]),
     lb = Math.hypot(b[0], b[1]);
@@ -361,61 +335,63 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     land.onLand(x, y)
   );
 
-  // --- Port flags against waterfronts (H2, H3, H10) ---
+  // --- Port flags against waterfronts (H2, H3, H10), from the harbour read model ---
   const flagged: Record<PortKind, number> = { sea: 0, lake: 0, river: 0 };
   const withoutHarbour: Record<PortKind, number> = { sea: 0, lake: 0, river: 0 };
   const withoutHarbourReasons: Record<string, number> = {};
   const withoutHarbourRows: unknown[] = [];
   const offShore: Record<PortKind, number> = { sea: 0, lake: 0, river: 0 };
   const offShoreRows: unknown[] = [];
-  let quayInWaterNeighbour = 0;
+  let quayInWaterNeighbour = 0,
+    quayMissing = 0;
   let estuaryFlagged = 0,
     estuaryBothValid = 0;
-  for (const burg of burgs) {
-    const port = burg.waterAccess?.port;
-    if (!burg.port || !port) continue;
-    const kinds = (["sea", "lake", "river"] as const).filter(k => port[k]);
-    if (!kinds.length) continue;
-    const issues = waterfrontIssues(world, burg, radiusOf(burg), metres, shapes);
-    const shoreIssue = issues.find(i => i.kind === "shore-missing" || i.kind === "shore-distance");
-    const riverIssue = issues.find(i => i.kind === "river-unresolved" || i.kind === "bank-distance");
-    let valid = 0;
-    for (const kind of kinds) {
-      flagged[kind]++;
-      const issue = kind === "river" ? riverIssue : shoreIssue;
-      if (issue) {
-        withoutHarbour[kind]++;
-        const reason = `${kind}:${issue.kind}${"reason" in issue ? `:${issue.reason}` : ""}`;
-        withoutHarbourReasons[reason] = (withoutHarbourReasons[reason] ?? 0) + 1;
-        keep(withoutHarbourRows, { burg: burg.i, name: burg.name, cell: burg.cell, kind, issue });
+  const harbours = deriveHarbours(world, unit, { quayScope, shapes, radiusMeters: radiusOf });
+  const harbourStatus: Record<string, number> = {};
+  for (const harbour of harbours) {
+    const statusKey = `${harbour.kind}:${harbour.status}`;
+    harbourStatus[statusKey] = (harbourStatus[statusKey] ?? 0) + 1;
+    const burg = pack.burgs[harbour.burg];
+    let bandValid = true;
+    for (const front of harbour.frontages) {
+      flagged[front.kind]++;
+      if (front.quayCell !== null && front.quayCell !== harbour.cell) {
+        const adjacentWater = cells.h[front.quayCell] < 20 && (cells.c[harbour.cell] ?? []).includes(front.quayCell);
+        if (adjacentWater) quayInWaterNeighbour++;
+      }
+      if (front.status === "valid") continue;
+      if (front.reason === "quay-outside-scope") {
+        offShore[front.kind]++;
+        keep(offShoreRows, {
+          burg: harbour.burg,
+          name: burg?.name,
+          cell: harbour.cell,
+          kind: front.kind,
+          quay: front.quay,
+          quayCell: front.quayCell
+        });
         continue;
       }
-      valid++;
-      const quay =
-        kind === "river"
-          ? riverQuay(burg, metres)
-          : (drawnShoreNearBurg(world, burg, metres, Math.max(radiusOf(burg) * 6, 2000), shapes)?.point ?? null);
-      if (!quay) continue;
-      const quayCell = cellAtPoint(world, quay[0], quay[1], burg.cell);
-      if (quayCell === burg.cell) continue;
-      const inWater = quayCell !== null && cells.h[quayCell] < 20 && (cells.c[burg.cell] ?? []).includes(quayCell);
-      if (inWater) quayInWaterNeighbour++;
-      // H2: the drawn shore often bulges past the cell edge into the adjacent water cell.
-      if (inWater && quayScope === "cellAndAdjacentWater") continue;
-      offShore[kind]++;
-      keep(offShoreRows, {
-        burg: burg.i,
-        name: burg.name,
-        cell: burg.cell,
-        kind,
-        quay,
-        quayCell,
-        inWaterNeighbour: inWater
+      if (front.reason === "quay-missing") {
+        quayMissing++;
+        continue;
+      }
+      bandValid = false;
+      withoutHarbour[front.kind]++;
+      const reason = `${front.kind}:${front.reason}`;
+      withoutHarbourReasons[reason] = (withoutHarbourReasons[reason] ?? 0) + 1;
+      keep(withoutHarbourRows, {
+        burg: harbour.burg,
+        name: burg?.name,
+        cell: harbour.cell,
+        kind: front.kind,
+        reason: front.reason,
+        ...(front.excessMeters !== undefined ? { excessMeters: front.excessMeters } : {})
       });
     }
-    if (port.sea && port.river) {
+    if (harbour.kind === "estuary") {
       estuaryFlagged++;
-      if (valid === kinds.length) estuaryBothValid++;
+      if (bandValid) estuaryBothValid++;
     }
   }
 
@@ -677,6 +653,9 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       harbourOffShore: offShore,
       /** Quays on the drawn shore of a water cell next to the town (accepted under `cellAndAdjacentWater`). */
       quaysInAdjacentWater: quayInWaterNeighbour,
+      harbourQuayMissing: quayMissing,
+      harbours: harbours.length,
+      harbourStatus,
       estuaryFlagged,
       estuaryBothValid,
       seaLanes,

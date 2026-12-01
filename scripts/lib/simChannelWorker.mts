@@ -13,7 +13,7 @@ type Request =
   | { id: number; type: "summary" }
   | { id: number; type: "list"; collection: string; q?: string }
   | { id: number; type: "get"; collection: string; entityId: number }
-  | { id: number; type: "debug"; view: "cell" | "burgContext" | "burgSite" | "settlement" | "harbours"; entityId?: number; params?: Record<string, string> }
+  | { id: number; type: "debug"; view: "cell" | "burgContext" | "burgSite" | "settlement" | "harbours" | "harbourList"; entityId?: number; params?: Record<string, string> }
   | {
       id: number;
       type: "advance";
@@ -120,6 +120,8 @@ async function handle(request: Request): Promise<unknown> {
       if (request.view === "cell") return debug.cell(n);
       if (request.view === "burgContext") return debug.burgContext(n);
       if (request.view === "burgSite") return debug.burgSite(n);
+      if (request.view === "harbourList")
+        return debug.harbourList(request.params?.burg === undefined ? undefined : Number(request.params.burg));
       if (request.view === "harbours") {
         const scope = request.params?.quayScope;
         if (scope !== undefined && scope !== "cellAndAdjacentWater" && scope !== "homeCell")

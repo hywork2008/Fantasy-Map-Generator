@@ -265,6 +265,33 @@ describe("ChunkedWorldCodecAdapter", () => {
     );
   });
 
+  it("round-trips harbours and rejects a harbour that names a missing burg", async () => {
+    const harbour = {
+      i: 0,
+      burg: 1,
+      kind: "estuary",
+      waterFeature: null,
+      cell: 1,
+      quay: [1.5, 2.5],
+      normal: [0, 1],
+      vessels: ["sea", "river"],
+      status: "valid",
+      frontages: [],
+      source: "port-flags"
+    };
+    const world = sampleWorld();
+    (world.pack as unknown as Record<string, unknown>).burgs = [0, { i: 1, cell: 1, state: 1 }];
+    (world.pack as unknown as Record<string, unknown>).harbours = [harbour];
+    const codec = new ChunkedWorldCodecAdapter();
+    const blob = await codec.encode(createWorldDocument(world, sampleSimulation(), createPresentationData(), []));
+    const staged = await codec.decode({ header: new Uint8Array(await blob.slice(0, 4).arrayBuffer()), blob });
+    expect(staged.document.world.pack.harbours).toEqual([harbour]);
+
+    const broken = createWorldDocument(sampleWorld(), sampleSimulation(), createPresentationData(), []);
+    (broken.world.pack as unknown as Record<string, unknown>).harbours = [{ ...harbour, burg: 7 }];
+    await expect(codec.encode(broken)).rejects.toThrow("pack.harbours[0].burg references missing entity 7");
+  });
+
   it("rejects malformed host-known extension slices before encoding", async () => {
     const document = createWorldDocument(sampleWorld(), sampleSimulation(), createPresentationData(), []);
     document.simulation.extensions = {

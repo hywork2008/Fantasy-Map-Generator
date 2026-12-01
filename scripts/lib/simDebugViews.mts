@@ -12,6 +12,7 @@ import {
   routeCrossingChecks,
   settlementDiagnostics as worldSettlementDiagnostics
 } from "../../src/services/harbourDiagnostics";
+import { burgHarbours, getHarbours } from "../../src/services/harbourModel";
 import { burgCityRadiusMeters, drawnShoreNearBurg, waterfrontIssues } from "../../src/services/waterfrontSettlement";
 import { optionsStore } from "../../src/state/optionsStore";
 import type { Burg, Route } from "../../src/types/models";
@@ -113,6 +114,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
         drawnShore: shore ? { distanceMeters: Math.round(shore.distanceMeters), point: shore.point, onLand: shore.onLand([burg.x, burg.y]) } : null,
         waterfrontIssues: waterfrontIssues(w, burg, radius, metres, shapes)
       },
+      harbours: burgHarbours(w, optionsStore.getState().distanceUnit, burg.i!),
       homeCell: cell(burg.cell),
       underCell: physical !== null && physical !== burg.cell ? cell(physical) : null,
       nearbyBurgs: nearbyBurgs(burg),
@@ -141,5 +143,11 @@ export function createDebugViews(getWorld: () => WorldContext) {
     return descriptor;
   }
 
-  return { cell, burgContext, burgSite, settlementDiagnostics, harbours };
+  /** Harbour read model (docs/plan/fmg-harbour-model.md §4, stage H1), optionally one town's. */
+  const harbourList = (burgId?: number) => {
+    const all = getHarbours(world(), optionsStore.getState().distanceUnit);
+    return burgId === undefined ? all : all.filter(h => h.burg === burgId);
+  };
+
+  return { cell, burgContext, burgSite, settlementDiagnostics, harbours, harbourList };
 }
