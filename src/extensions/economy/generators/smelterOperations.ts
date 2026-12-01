@@ -26,8 +26,14 @@ export {
 } from "./smelterOperationsTypes";
 
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
+import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
-import { EXTRACTION_UNSOLD_PRICE_RATIO, getExtractionCrewPeople, getMarketPriceRatio } from "./mineOperations";
+import {
+  EXTRACTION_UNSOLD_PRICE_RATIO,
+  getExtractionCrewPeople,
+  getMarketPriceRatio,
+  MODERN_ALLOY_COMMODITIES
+} from "./mineOperations";
 import { nominal } from "./moneyScale";
 
 const DEFAULT_SMELTING_YIELD = 0.8;
@@ -282,16 +288,29 @@ export class SmelterOperationsModule {
       // and piles the unsold ingot at the works instead of glutting the market (§19).
       const unsoldIngotIds = new Set<number>();
       let anyIngotSells = false;
+      const skippedModernIngotIds = new Set<number>();
       for (const yieldInfo of oreYields) {
         const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
         if (!ingot || !isGoodEnabled(ingot)) continue;
-        if (getMarketPriceRatio(smelter.marketId, ingot) <= EXTRACTION_UNSOLD_PRICE_RATIO) unsoldIngotIds.add(ingot.i);
+        const market = Markets.get(smelter.marketId);
+        const unsoldRatio = getMarketPriceRatio(smelter.marketId, ingot) <= EXTRACTION_UNSOLD_PRICE_RATIO;
+        const zeroDemandSampled =
+          MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) &&
+          !((market?.rawGoodDemand?.[ingot.i] ?? 0) > 0) &&
+          (market?.goods?.[ingot.i]?.stock ?? 0) >= 1;
+        if (MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) && (unsoldRatio || zeroDemandSampled)) {
+          skippedModernIngotIds.add(ingot.i);
+          unsoldIngotIds.add(ingot.i);
+          continue;
+        }
+        if (unsoldRatio) unsoldIngotIds.add(ingot.i);
         else anyIngotSells = true;
       }
       const smeltedOreGoodIds = oreYields.flatMap(yieldInfo => {
         const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
         const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
-        return ore && ingot && (anyIngotSells || !unsoldIngotIds.has(ingot.i)) ? [ore.i] : [];
+        if (!ore || !ingot || skippedModernIngotIds.has(ingot.i)) return [];
+        return anyIngotSells || !unsoldIngotIds.has(ingot.i) ? [ore.i] : [];
       });
       if (smeltedOreGoodIds.length)
         this.ensureCharcoalReserve(smelter, monthlyCapacity, smeltedOreGoodIds, goodsByName);
@@ -304,7 +323,7 @@ export class SmelterOperationsModule {
         const ingot = goodsByName.get(getIngotGoodName(commodity));
         if (!ore || !ingot || !isGoodEnabled(ore) || !isGoodEnabled(ingot)) continue;
         const unsold = unsoldIngotIds.has(ingot.i);
-        if (unsold && !anyIngotSells) continue;
+        if (skippedModernIngotIds.has(ingot.i) || (unsold && !anyIngotSells)) continue;
         // Capacity, charcoal and slag are per tonne of ore; the market counts the ore in its own unit.
         const unitsPerTon = getGoodUnitsPerTon(ore);
         if (!unsold)
@@ -351,7 +370,26 @@ export class SmelterOperationsModule {
           getMarketValue(smelter.marketId, ore.i, oreConsumed, ore.value) -
           getMarketValue(smelter.marketId, charcoal.i, charcoalConsumed, charcoal.value);
         if (slag && isGoodEnabled(slag)) {
-          Markets.addSmelterSupply(smelter.marketId, slag.i, oreTons * SLAG_PER_ORE_TON);
+          const slagUnits = oreTons * SLAG_PER_ORE_TON;
+          if (getMarketPriceRatio(smelter.marketId, slag) > EXTRACTION_UNSOLD_PRICE_RATIO) {
+            Markets.addSmelterSupply(smelter.marketId, slag.i, slagUnits);
+          } else if (slagUnits > 0) {
+            // Slag dumped at the slag heap when market price sits at floor: record balanced source/sink.
+            recordGoodFlow({
+              direction: "source",
+              category: "smelterSupply",
+              goodId: slag.i,
+              units: slagUnits,
+              marketId: smelter.marketId
+            });
+            recordGoodFlow({
+              direction: "sink",
+              category: "spoilage",
+              goodId: slag.i,
+              units: slagUnits,
+              marketId: smelter.marketId
+            });
+          }
         }
       }
       settleExtractionPayment({

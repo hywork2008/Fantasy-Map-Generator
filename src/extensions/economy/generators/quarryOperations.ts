@@ -10,6 +10,7 @@ import {
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
+import { EXTRACTION_UNSOLD_PRICE_RATIO, getMarketPriceRatio, MINE_MIN_HIRING_SHARE } from "./mineOperations";
 import type { QuarryOperation } from "./quarryOperationsTypes";
 
 /** Mirrors goods-generator.ts's Stone `distribution` height gate (`minHeight(40)`). */
@@ -85,6 +86,34 @@ export function computeQuarryCandidates(): QuarryCandidate[] {
 }
 
 /**
+ * Share of its crew a quarry keeps hired at its market's prices, mirroring `getMineHiringShare()`.
+ * Keeps a minimal skeleton crew (`MINE_MIN_HIRING_SHARE`) even at the price floor so monthly
+ * `produceMonth()` can resume quarrying immediately once Stone prices recover instead of stalling
+ * for up to a full year between annual employment reconciliations.
+ */
+export function getQuarryHiringShare(operation: Pick<QuarryOperation, "marketId" | "marbleRatio">): number {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const stoneGood = goodsByName.get("stone");
+  const marbleGood = operation.marbleRatio > 0 ? goodsByName.get("marble") : undefined;
+  let base = 0;
+  let atPrice = 0;
+  if (stoneGood && isGoodEnabled(stoneGood) && stoneGood.value > 0) {
+    const ratio = getMarketPriceRatio(operation.marketId, stoneGood);
+    const weight = BASE_ANNUAL_STONE_TONS_PER_WORKER * stoneGood.value;
+    base += weight;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : weight * Math.min(1, ratio);
+  }
+  if (marbleGood && isGoodEnabled(marbleGood) && marbleGood.value > 0) {
+    const ratio = getMarketPriceRatio(operation.marketId, marbleGood);
+    const weight = BASE_ANNUAL_MARBLE_TONS_PER_WORKER * operation.marbleRatio * marbleGood.value;
+    base += weight;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : weight * Math.min(1, ratio);
+  }
+  if (!(base > 0)) return 1;
+  return Math.max(MINE_MIN_HIRING_SHARE, atPrice / base);
+}
+
+/**
  * Persistent, Burg-anchored quarry sites feeding Stone/Marble supply alongside (not replacing —
  * §7 未決定事項 1 decision "併存させる") the legacy chance/distribution scatter those Goods
  * already carry. Mirrors MineOperationsModule's generate()/clear()/produceMonth() shape, but
@@ -144,14 +173,23 @@ export class QuarryOperationsModule {
       const annualOutputTons: QuarryOperation["annualOutputTons"] = {};
       let outputValue = 0;
 
-      if (stoneGood && isGoodEnabled(stoneGood)) {
+      if (
+        stoneGood &&
+        isGoodEnabled(stoneGood) &&
+        getMarketPriceRatio(operation.marketId, stoneGood) > EXTRACTION_UNSOLD_PRICE_RATIO
+      ) {
         const monthlyStone = (BASE_ANNUAL_STONE_TONS_PER_WORKER * operation.quarryWorkers * extractionFactor) / 12;
         const supplied = Markets.addMineSupply(operation.marketId, stoneGood.i, monthlyStone);
         if (supplied > 0) annualOutputTons.stone = rn(supplied * 12, 2);
         outputValue += getMarketValue(operation.marketId, stoneGood.i, supplied, stoneGood.value);
       }
 
-      if (marbleGood && isGoodEnabled(marbleGood) && operation.marbleRatio > 0) {
+      if (
+        marbleGood &&
+        isGoodEnabled(marbleGood) &&
+        operation.marbleRatio > 0 &&
+        getMarketPriceRatio(operation.marketId, marbleGood) > EXTRACTION_UNSOLD_PRICE_RATIO
+      ) {
         const monthlyMarble =
           (BASE_ANNUAL_MARBLE_TONS_PER_WORKER * operation.quarryWorkers * operation.marbleRatio * extractionFactor) /
           12;

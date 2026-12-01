@@ -187,4 +187,20 @@ describe("settleMilling", () => {
     expect(market.goods[2]).toBeUndefined();
     expect(market.foodLedger?.foodStockAge0).toBe(8);
   });
+
+  it("caps Flour stock at three months of local mill capacity", () => {
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#000",
+      goods: { 2: { stock: 2.6, price: 1.5 } },
+      foodLedger: ledger({ foodStockAge0: 8, exportable: 8 })
+    } as Market;
+    setMarkets([market]);
+    // 1 watermill -> stock cap = 3 sacks; 2.6 already held -> mills only 0.4 sack.
+    expect(settleMilling()).toBeCloseTo(0.4, 2);
+    expect(market.goods[2].stock).toBeCloseTo(3, 2);
+    // Once at cap, further milling stops.
+    expect(settleMilling()).toBe(0);
+  });
 });

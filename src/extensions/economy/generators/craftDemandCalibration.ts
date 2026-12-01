@@ -494,11 +494,12 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.7,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 0.15,
-    fixtureLotsPerMonth: 112.5,
+    // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
+    annualLotsPerPerson: 0.005,
+    fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
-    sources: ["0.15 wain/person/year"]
+    sources: ["~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"]
   },
   {
     goodName: "Glass",
@@ -583,6 +584,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     fixtureLotsPerMonth: 8.333,
     laborPointsPerLotAtDefaultRate: 0.0005,
     residualWeight: 1,
+    householdPurchase: true,
     sources: [
       "provisional: 10 kg of salted meat and fish a person a year in 0.9 t wains (urban-craft-staffing.md §10.2)",
       "0.5 person-month a wain: dressing, salting, packing at ~60 kg a day (guild-halls-and-urban-trades.md D1)"

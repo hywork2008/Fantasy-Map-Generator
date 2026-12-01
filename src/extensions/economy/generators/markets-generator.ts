@@ -173,7 +173,7 @@ import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { getPeatGood } from "./peatFuel";
 import { supplyRuralPeat } from "./peatSupply";
 import { expectedPortStorageUnitCost } from "./portWarehouses";
-import { applyPriceElasticity, relaxMarketPrice } from "./priceElasticity";
+import { applyPriceElasticity, relaxMarketPrice, roundMarketPrice } from "./priceElasticity";
 import {
   getRuralCellPopulation,
   getRuralLiveAnimalContributions,
@@ -1795,7 +1795,7 @@ export class MarketsModule {
     const good = Goods.get(goodId);
     if (!good || residentWorkforce <= 0) return 0;
     const marketGood = this.getMarketGood(market, good);
-    const pricePressure = Math.max(0.25, (marketGood.price || good.value) / Math.max(good.value, 0.001) - 0.75);
+    const pricePressure = Math.max(0, (marketGood.price || good.value) / Math.max(good.value, 0.001) - 0.75);
     return residentWorkforce * 0.1 * Math.min(1, pricePressure);
   }
 
@@ -2155,8 +2155,12 @@ export class MarketsModule {
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
         // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
         const woodDraw = good.name === "Wood" ? market.woodSupply?.smoothedDraw : undefined;
+        const yardBirdDemand =
+          good.name in HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR
+            ? (this.getTownPeople(market.i) * HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR[good.name]) / 12
+            : 0;
         // The larger, not the sum: the modelled demand already holds the rural weaving orders.
-        const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
+        const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0, yardBirdDemand);
         market.rawGoodDemand[good.i] = rn(demand, 4);
         recordAnnualDemand(market, good.i, demand);
         // Include foreign export demand in port wool pricing (without inflating domestic rawGoodDemand keep).
@@ -2311,9 +2315,8 @@ export class MarketsModule {
           population
         });
         const baseValue = good.value * priceLevel;
-        marketGood.price = rn(
-          minmax(getPriceFloor(good, baseValue), marketGood.price * multiplier, baseValue * PRICE_CEILING_FACTOR),
-          2
+        marketGood.price = roundMarketPrice(
+          minmax(getPriceFloor(good, baseValue), marketGood.price * multiplier, baseValue * PRICE_CEILING_FACTOR)
         );
       }
     }
@@ -2332,9 +2335,8 @@ export class MarketsModule {
       for (const good of getGoods().filter(isGoodEnabled)) {
         if (good.tags.includes("stapleFood") || good.tags.includes("stapleCrop") || hasSettledPrice(good)) continue;
         const marketGood = this.getMarketGood(market, good);
-        marketGood.price = rn(
-          minmax(marketGood.price * multiplier, good.value * PRICE_FLOOR_FACTOR, good.value * PRICE_CEILING_FACTOR),
-          2
+        marketGood.price = roundMarketPrice(
+          minmax(marketGood.price * multiplier, good.value * PRICE_FLOOR_FACTOR, good.value * PRICE_CEILING_FACTOR)
         );
       }
     }

@@ -59,6 +59,7 @@ import { smoothCraftWorkers } from "./craftEmployment";
 import { laborPeople, peopleToPoints } from "./craftScale";
 import { getBasicWorkersByBurg, getChildLabourEquivalent, getCraftWorkforce } from "./craftWorkforce";
 import { settleCropResiduePreparation } from "./cropResidueSettlement";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getCurryingTallow } from "./curryingTallow";
 import { ExportStaging } from "./exportStaging";
 import { isReturnedCaskDrink } from "./foodLots";
@@ -66,7 +67,9 @@ import { hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import {
   ensureContainerCirculation,
   getFoodProcessingProductionHeadroom,
+  getMarketPeople,
   getMonthlyHouseholdContainerDemand,
+  POMACE_WINE_ANNUAL_LOTS_PER_PERSON,
   recordBeerCaskFilling,
   recordFoodMarketIntake,
   recordFoodProcessingConsumption,
@@ -275,7 +278,15 @@ export function settlePomaceWineMarketProcessing(market: Market): number {
   const barrelsPerCask = recipe[barrels.i];
   const pomaceStock = market.goods[pomace.i]?.stock ?? 0;
   const barrelStock = market.goods[barrels.i]?.stock ?? 0;
-  const casks = rn(Math.min(pomaceStock / pomacePerCask, barrelStock / barrelsPerCask), 2);
+  const currentWineStock = Math.max(0, market.goods[pomaceWine.i]?.stock ?? 0);
+  // Cap Pomace Wine stock at 3 months of the market's household piquette demand (scaling with population)
+  // so wine-pressing residue does not pile up indefinitely when demand is low.
+  const marketPeople = market.rawGoodDemand !== undefined ? getMarketPeople(market) : 0;
+  const stockHeadroom =
+    marketPeople > 0
+      ? Math.max(0, Math.max(2, (marketPeople * POMACE_WINE_ANNUAL_LOTS_PER_PERSON) / 12) * 3 - currentWineStock)
+      : Infinity;
+  const casks = rn(Math.min(pomaceStock / pomacePerCask, barrelStock / barrelsPerCask, stockHeadroom), 2);
   if (casks <= 0) return 0;
 
   market.goods[pomace.i].stock = rn(Math.max(0, pomaceStock - casks * pomacePerCask), 2);
@@ -1220,6 +1231,17 @@ export class ProductionModule {
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
         }
         lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+      } else if (lots > 0) {
+        // Apply the same 3-month reserve throttle to fixture-based calibrated goods (e.g. Paper, Lime)
+        // so recipe-derived goods do not accumulate unboundedly when downstream demand is tiny.
+        const marketLots = getCalibratedMonthlyLots({
+          goodName: good.name,
+          laborPeopleBurg: marketLaborPeople,
+          port,
+          capital,
+          market
+        });
+        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
       }
       // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
       // (docs/plan/merchant-production-orders.md §2.3).
@@ -1601,9 +1623,21 @@ export class ProductionModule {
       if (workerFraction <= 1e-9) break;
 
       if (!stickyDecision || step % reevalEvery === 0) {
-        const phase2Candidates = skippedGoodIds.size
-          ? index.productiveGoods.filter(good => !skippedGoodIds.has(good.i))
-          : index.productiveGoods;
+        const priceLevel = state.market ? getMarketPriceLevel(state.market) : 1;
+        const phase2Candidates = index.productiveGoods.filter(good => {
+          if (skippedGoodIds.has(good.i)) return false;
+          // Suppress overproduction of uncalibrated manufactured goods sitting in surplus at depressed
+          // prices (priceRatio <= 0.5 and stock >= 2), where the 0.25 markup floor would otherwise
+          // keep Phase 2 manufacturing them forever.
+          if (state.market?.goods && !state.remainingCalibratedLots.has(good.i)) {
+            const marketGood = state.market.goods[good.i];
+            const stock = marketGood?.stock ?? 0;
+            const base = good.value * priceLevel;
+            const priceRatio = base > 0 && marketGood?.price ? marketGood.price / base : 1;
+            if (priceRatio <= 0.5 && stock >= 2) return false;
+          }
+          return true;
+        });
         stickyDecision = this.makeProductionDecision(
           index,
           state,

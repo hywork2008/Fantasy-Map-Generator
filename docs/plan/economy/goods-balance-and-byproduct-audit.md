@@ -5,8 +5,9 @@
 - 2026-11-30 作成（調査完了・作業指針化）。
 - 2026-12-01 更新: §4.2 の設計方式を **案3: ハイブリッド方式** で確定し、Phase 1 の詳細設計および実装・25 か月検証を完了した（[livestock-era-and-tech-hybrid.md](livestock-era-and-tech-hybrid.md) §11）。1300 年基準で獣脂供給が `123.4k→84.9k` / `125.5k→86.1k`（−31%）、腐敗が半減（−49〜−54%）、価格比が `0.32→0.49` / `0.28→0.39` へ改善した（需給はほぼ均衡したが目標帯 `0.6〜1.0` は下流の蝋燭工房資金制約により未達）。
 - 2026-12-01 更新（Phase 2 実装・レビュー対応完了）: **Phase 2（農村自家留保による市場流入圧縮・高原料比率加工品の赤字デッドロック緩和・史料用途の追加）** の実装、レビュー修正、単体テスト、および 25 か月計測を完了した。農村の自家製ディップ蝋燭（`ruralTallowCandles: "homeDip"` 既定）、高原料比率加工品の在庫不足時限定スプレッド下限、および史料用途（成牛荷車油 `oxCartGreaseTallowKg`、成牛・成馬の農耕牽引具革 `farmHarnessLeatherPerHead`、造船グリージング `shipbuildingTallowPerTar`、縮絨石鹸 `fullingSoapBarrelsPerLot`、鞴革 `bellowsLeatherPerLot`）を導入し、留保分は `farmRetention` として商品収支台帳へ記録した。`world-2201` / `world-2203` の 25 か月計測では、農村留保により市場流入が縮んだことで獣脂腐敗量が `17.0k→5.4k` / `30.7k→8.6k`（−68〜−72%）・在庫が `54.0k→13.9k` / `61.0k→15.9k` へ減少した一方、市場供給に対する腐敗率は横ばい（20%→22% / 36%→36%）、`2203` の獣脂価格比は `0.39→0.32`、m25 の金庫 0 町比率は `8.97%→10.96%` / `5.34%→8.51%` へ悪化しており、工房側の資金・支出枠制約による `Boots`・`Leather Goods` 未充足は残課題として切り分けた。
+- 2026-12-01 更新（Phase 3 実装・25 か月検証完了）: **Phase 3（その他過剰堆積・低流通商品の整理：全 5 項目）** の原因調査・実装・関連単体テスト・25 か月計測（rev2）を完了した。豆類（`Peas` / `Broad Beans`）の毎年 +50% 堆積は市場の年間作付シェア基準の作物別買付上限＋飼料比例消費により定常化（`11.0k→10.6k` / `13.5k→12.3k`）、`Chicken`（在庫 `160k〜179k → 10〜11`）・`Preserved food`（`2.8k〜3.1k → 1.5k〜1.6k`）の初期在庫滞留、`Clay`/`Brick` 逆ボトルネック（`Brick` 生産 `0 → 23.5`）、`Flour` 堆積（`16.0k → 2.7k〜2.9k`）、消費口 0 加工品・過大採掘（`Stone`, `Charcoal`, `Paper`, `Lime`, `Spinning Wheel`, `Pomace Wine`, `Dried Fruits`, `Slag`）、気候不適正出現（ブリテン地図の `Camels`/`Olives`/`Dates` → `0`）および未ゲート近代鉱産物の堆積を解消した。m25 の金庫 0 町比率も Phase 2 の `10.96%` / `8.51%` から `7.31%` / `6.18%` へ改善した。
 - 前提: [sheep-target-setting.md](../sheep-target-setting.md) で 1300 年イングランド基準の羊頭数・羊毛輸出（`woolExport: "barterAndCoin"` 既定採用）まで完了。
-- 次の作業: **Phase 3（その他過剰堆積・低流通商品の整理）** — 優先度 1 の **豆類（`Peas` / `Broad Beans`）の毎年 +50% 堆積** の原因調査・修正から着手する。
+- 次の作業: 残課題として切り分けた工房側の資金・農村町支出枠制約（`Boots`・`Leather Goods` の未充足と `Tallow` 腐敗率 22〜36%）、および `Horses`・`Resin`・`Woad`・`Chestnuts` 等の農村売れ残りフィードバック調整を検討する。
 
 ---
 
@@ -181,15 +182,34 @@
      - `phase2-rev2-2201.json`: `043107420a535465f443973807ed2ce2f88990add1ca73e9b9da1bb3d6b41dcc`
      - `phase2-rev2-2203.json`: `06855692e9d839fe7ddea6be9d8bd25f639aede59ef6d0c7b21021191defa993`
 
-### Phase 3: その他過剰堆積・低流通商品の整理（個別タスクへ切り分け）
+### Phase 3: その他過剰堆積・低流通商品の整理（実装・検証完了・2026-12-01）
 
-優先度順に独立した調査・修正タスクとして進める。
+全 5 項目の原因を特定し、実装および `world-2201` / `world-2203` の 25 か月計測（rev2）で検証を完了した。
 
-1. **豆類（`Peas` / `Broad Beans`）の毎年 +50% 堆積**: 穀物（小麦・大麦・燕麦・ライ麦）が均衡する中、豆類だけ消費が供給の半分に留まる原因（[garden-vegetables-pulses.md](../garden-vegetables-pulses.md) の残件・食料台帳での消費優先順や飼料消費）を確認。
-2. **初期在庫滞留（`Chicken` 167k・`Preserved food` 906→3,091）**: 地図生成時の初期在庫シード量と屠畜／消費の整合を確認。
-3. **極端な逆ボトルネック（`Clay` 充足率 0.5%・`Brick` 0）と製粉滞留（`Flour` 90% 堆積・`Bread` 0）**: 粘土採取の上限／需要算出と、製粉→パン消費の接続を確認。
-4. **消費口 0 の加工品と過大採掘・林産**: `Spinning Wheel`・`Paper`・`Vinegar`・`Pomace Wine`・`Dried Fruits`・`Lime` / `Slaked Lime` / `Slag`・`Stone`・`Charcoal` について、不要な工房生産の抑制または適切な消費口の接続を検討。
-5. **農村売れ残り品（`Horses` / `Camels` / `Resin` / `Madder` / `Woad` / `Chestnuts` / `Olives` 等）と未ゲート近代鉱産物（`Crude Oil` / `Silicon Ingot` / `Nickel Ingot` 等）**: バイオーム適正（ブリテン地図の駱駝・オリーブ・棗）、染料収穫倍率、近代鉱産物の採掘開始条件（時代ゲートまたは需要ゲート）を点検する。
+1. **豆類（`Peas` / `Broad Beans`）の毎年 +50% 堆積（実装済み）**:
+   - **原因**: `foodProduction.ts` が醸造穀物分（`annualBrewingGrain`）を含む買付枠を全作物一律に適用し、さらに豆類の収穫月が遅れるため非醸造の豆類が穀物専用消費（醸造・製粉・飼料・輸出）で空いた穀倉枠を埋め戻していた。また `livestockFeed.ts` の `feedGrain()` が `Oats` → `Barley` → `Peas` → `Broad Beans` の固定順で消化していた。
+   - **対策**: `foodProduction.ts` で市場の年間作付シェア（`annualCropWeightByGood`）を用い、食料・流出枠は全作物へ、醸造枠は `BREWING_GRAINS` のみへ配分した作物別目標在庫との差分で買い付けるよう修正。`livestockFeed.ts` の `feedGrain()` を在庫比例消費へ変更。
+   - **結果**: `Peas` `11.0k→10.6k` / `13.5k→12.3k`、`Broad Beans` `10.9k→10.3k` / `13.1k→11.6k`（旧 `22k〜34k → 42k〜47k` から完全定常化、価格比 `1.21` / `1.30`）。
+2. **初期在庫滞留（`Chicken` 167k・`Preserved food` 906→3,091）（実装済み）**:
+   - **原因**: `Chicken` は実人口ベースで月 167k 羽供給される一方、消費が未スケール人口（~200/月）のみで価格も未校正（`value: 1`）。`Preserved food` は `craftDemandCalibration.ts` で生産枠のみ設定され `householdPurchase: true` が欠落し、農村側 `getCellPreservedFoodExportDemand` も下限 `0.25` で押し込み続けていた。
+   - **対策**: `Chicken` の基準価格を 1300 年イングランド史料（~1.5d/羽 ≒ 肥育羊 `0.17` の 1/12）の `value: 0.015` へ校正し、`priceElasticity.ts` の `roundMarketPrice()` で低価格帯（`< 0.2`）を小数 4 桁丸めとして量子化固着を解消。`foodProcessingLedger.ts`（`drawTownYardBirdDemand`）と `markets-generator.ts`（`yardBirdDemand`）へ都市家計消費・需要を接続。`Preserved food` に `householdPurchase: true` を追加し、`getCellPreservedFoodExportDemand` の下限を `0` に変更。
+   - **結果**: `Chicken` は供給・消費 `1,604k/1,604k`・`1,474k/1,474k`、在庫 `2.0→10.9` / `7.1→9.9`。`Preserved food` は供給・消費 `9.1k/9.1k`・`7.6k/7.6k`、在庫 `1.6k→1.6k` / `1.6k→1.5k`（価格比 `0.54` / `0.57`）。
+3. **極端な逆ボトルネック（`Clay` 充足率 0.5%・`Brick` 0）と製粉滞留（`Flour` 90% 堆積・`Bread` 0）（実装済み）**:
+   - **原因**: `Ceramics` の `annualLotsPerPerson: 0.15`（1 人年 60 kg 陶器＝240 kg 粘土）が過大で Phase 1a が全粘土を独占し、`Clay` 自体も散布セルのみ（~700/年）だった。`Flour` は `settleMilling()` が在庫上限なしで毎月フル製粉していた（`Bread` は `recordCarcassAndBreadWork` で合成サービス雇用とする設計）。
+   - **対策**: `craftDemandCalibration.ts` の `Ceramics` を `0.005` wain/人・年（1 人年 2 kg・1 世帯年 10 kg）へ適正化、`goods-generator.ts` の `Clay` に湿地限定の自然採取（`biomeOutputByTag: { wetland: 0.15 }`）を追加（新町ボーナス割当 `assignBiomeProduct` からは除外して副作用を防止）。`millCapacity.ts` の `settleMilling()` に現地製粉能力 3 か月分の在庫上限（`mills * FLOUR_STOCK_CAP_MONTHS`）を導入。
+   - **結果**: `Clay` 価格比は `3.00` 天井から `2.55` / `2.24` へ低下し、`Brick` 生産が `0 → 23.5` / `23.5` へ回復（`Ceramics` は `1.4k/1.4k`・`1.6k/1.7k` で均衡）。`Flour` 在庫は `15.9k〜16.0k → 2.8k→2.9k` / `2.6k→2.7k` へ定常化。
+4. **消費口 0 の加工品と過大採掘・林産（実装済み）**:
+   - **対策**: ① `production-generator.ts` の `buildRemainingCalibratedLots` で `fixtureLotsPerMonth` 系（`Paper`, `Lime`）にも `calibratedReserveFactor` を適用、② Phase 2 で未較正の加工品かつ低価格（`P/V <= 0.5`）・在庫 `>= 2` の過剰生産を抑制、③ `settlePomaceWineMarketProcessing` の在庫上限を市場人口に応じた家計ピケット需要 3 か月分（`POMACE_WINE_ANNUAL_LOTS_PER_PERSON = 0.01`）とし、`foodProcessingLedger.ts`（`drawSecondaryPreservedFoodDemand`）へ `Pomace Wine`・`Dried Fruits` 家計消費を接続、④ `quarryOperations.ts`（`getQuarryHiringShare` は下限 `MINE_MIN_HIRING_SHARE = 0.25` のスケルトン雇用を維持して 1 年完全停止振動を防ぎつつ、月次 `produceMonth` で価格床停止）と `basicEmployment.ts` 連携による `Stone` 過大採掘抑制、⑤ `smelterOperations.ts` で価格床時の過剰 `Slag` を `smelterSupply` / `spoilage` の対で台帳記録しつつ廃棄。
+   - **結果**: `Stone` `169→891` / `629→310`（旧 `21.7k〜25.4k`、P/V `0.90` / `0.79`）、`Charcoal` `4.8k→5.0k` / `2.3k→1.9k`（P/V `0.72` / `0.61`）、`Paper` `156→163` / `135→149`、`Lime` `64→66` / `63→68`、`Spinning Wheel` `280→284` / `187→191`、`Slag` `77→89` / `73→83`、`Pomace Wine`・`Dried Fruits` 在庫 `0.0→0.0`（全量家計消費）。
+5. **農村売れ残り品と未ゲート近代鉱産物（実装済み）**:
+   - **対策**: ① `src/data/perennialCrops.ts` と `viticulture.ts` に冬期最寒月気温チェック（`minWinterTemperatureC`: `Olives` 3℃ / `Dates` 8℃）を追加し、`Madder` 面積を `0.0004 → 0.0001` ha/人へ適正化、② `husbandry.ts` で `Camels` を砂漠・遊牧ステップ（フタコブラクダ維持）または温暖乾燥（`temp >= 14`℃）へ限定、③ `goods-generator.ts` の `Chestnuts` に `demandCoverage: { food: 0.5 }` を付与、④ `mineOperations.ts` の `getMarketPriceRatio()` を `priceLevel` 考慮へ修正（注: 貨幣供給モード下の既存鉱山雇用率・製錬所売れ残り判定にも共通適用される）し、`produceMonth()` に価格床停止と近代鉱産物（`Crude Oil`, `Natural Gas`, `Nickel`/`Silicon`/`Chromium`/`Molybdenum`；史料上中世用途のある `Cinnabar` は除外）の需要 0 時 1 単位サンプル上限を導入、⑤ `smelterOperations.ts` で共有定数 `MODERN_ALLOY_COMMODITIES` の需要 0 / 売れ残り共産製錬をスキップ。
+   - **単体テスト追加**: 豆類の醸造枠非埋め戻し（`foodProduction.test.ts`）、`feedGrain` の在庫比例消費（`livestockFeed.test.ts`）、`Flour` 在庫上限（`millCapacity.test.ts`）、近代鉱産物 1 単位サンプル上限（`mineOperations.test.ts`）、採石場雇用率・価格床停止（`quarryOperations.test.ts`）、最寒月気温による除外（`viticulture.test.ts`）を追加し、関連 13 ファイル（317 テスト）および `tsc --noEmit` の全通過を確認。
+   - **結果**: ブリテン地図での `Camels`・`Olives`・`Dates` 誤出現が `0.0` / `0.0` へ解消、`Madder` 売れ残り `1.4k〜1.8k → 347` / `439`、近代鉱産物在庫は `Crude Oil` `5.8` / `0.0`・`Natural Gas` `4.5` / `0.0`・`Silicon Ingot` `5.5` / `5.8`・`Nickel Ingot` `6.8` / `9.0`・`Cinnabar` `2.1` / `0.0` へ圧縮。
+6. **マクロ副作用・全量出力（rev2）**:
+   - m25 の金庫 0 町比率（`emptyTownShareM25`）は Phase 2 の `10.96%` / `8.51%` から **`7.31%` / `6.18%`** へ改善、価格上限超過（`P/V > 3.01`）は `0` 件、`Wool`・`Tallow`・`Leather` への悪影響なし（`Boots` `228k` / `198k`、`Leather Goods` `175k` / `146k` へ微増）。
+   - 全量出力（Git 管理外 `docs/analytics/raw/phase3-20261201/`）の SHA-256:
+     - `phase3-rev2-2201.json`: `c04338fe133d20e85814e0d3503c4eb0c212739a1b224a8c39c02b4334a94512`
+     - `phase3-rev2-2203.json`: `e628b5444208d824456ee1ce2a60f803442ed67f8d5206449728b3e211720970`
 
 ---
 

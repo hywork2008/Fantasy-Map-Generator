@@ -55,6 +55,7 @@ import {
   openRuralTownBudget,
   recordRuralTownGoodsPaid
 } from "./householdWealth";
+import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
 import {
@@ -287,7 +288,7 @@ export function recordOrchardCaskFilling(
   row.replacement += Math.max(0, replacements);
 }
 
-function getMarketPeople(market: Market): number {
+export function getMarketPeople(market: Market): number {
   const world = getWorldContext();
   const urban = world.pack.burgs.reduce((total, burg) => {
     if (!burg.i || burg.removed || burg.market !== market.i) return total;
@@ -885,6 +886,78 @@ function drawHouseholdDemand(
 }
 
 /**
+ * Towns buy yard birds (e.g. Chicken) delivered to market up to their monthly per-townsperson
+ * share, matching the market intake cap in `MarketsModule.collectRuralProduction()`.
+ */
+function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | null): void {
+  const townPeople = purses
+    ? purses.towns.reduce((total, town) => total + town.people, 0)
+    : getWorldContext()
+        .pack.burgs.filter(burg => burg.i && !burg.removed && burg.market === market.i)
+        .reduce((total, burg) => total + getBurgPeople(burg.population), 0);
+  if (!(townPeople > 0)) return;
+  for (const [goodName, perTownspersonYear] of Object.entries(HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR)) {
+    const good = getGoods().find(candidate => candidate.name === goodName);
+    if (!good) continue;
+    const marketGood = market.goods[good.i];
+    const available = Math.max(0, marketGood?.stock ?? 0);
+    const demand = (townPeople * perTownspersonYear) / 12;
+    let consumed = Math.min(available, demand);
+    if (!(consumed > 0)) continue;
+    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true);
+    else releaseConsignedUnpaid(market, good.i, consumed);
+    if (!(consumed > 0)) continue;
+    if (marketGood) marketGood.stock = Math.max(0, marketGood.stock - consumed);
+    recordGoodFlow({
+      direction: "sink",
+      category: "householdFood",
+      goodId: good.i,
+      units: consumed,
+      marketId: market.i
+    });
+  }
+}
+
+/** Piquette (Pomace Wine) household cap: ~1.5 L/person/year in 150 L casks. */
+export const POMACE_WINE_ANNUAL_LOTS_PER_PERSON = 0.01;
+
+/**
+ * Secondary preserved foods (Pomace Wine / piquette and Dried Fruits) do not have dedicated
+ * per-good ledgers, so households buy available market stock up to modest per-capita caps.
+ */
+function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoodsPurses | null): void {
+  const people = purses
+    ? purses.towns.reduce((total, town) => total + town.people, purses.ruralPeople)
+    : getMarketPeople(market);
+  if (!(people > 0)) return;
+  const caps: readonly { name: string; annualLotsPerPerson: number }[] = [
+    { name: "Pomace Wine", annualLotsPerPerson: POMACE_WINE_ANNUAL_LOTS_PER_PERSON },
+    // Dried orchard fruit (apples/plums/figs): modest winter fruit supplement (~0.5 kg/person/yr in 400 kg wains).
+    { name: "Dried Fruits", annualLotsPerPerson: 0.5 / 400 }
+  ];
+  for (const { name, annualLotsPerPerson } of caps) {
+    const good = getGoods().find(candidate => candidate.name === name);
+    if (!good) continue;
+    const marketGood = market.goods[good.i];
+    const available = Math.max(0, marketGood?.stock ?? 0);
+    const demand = (people * annualLotsPerPerson) / 12;
+    let consumed = Math.min(available, demand);
+    if (!(consumed > 0)) continue;
+    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false);
+    else releaseConsignedUnpaid(market, good.i, consumed);
+    if (!(consumed > 0)) continue;
+    if (marketGood) marketGood.stock = Math.max(0, marketGood.stock - consumed);
+    recordGoodFlow({
+      direction: "sink",
+      category: "householdFood",
+      goodId: good.i,
+      units: consumed,
+      marketId: market.i
+    });
+  }
+}
+
+/**
  * Settles food households after all local processing has claimed its inputs. Milk and Grapes have
  * no cold-chain: stock remaining after same-month household purchases is recorded as spoilage and
  * removed. Cheese, Raisins, and Wine remain market stock for later months.
@@ -913,6 +986,8 @@ export function settleFoodProcessingHouseholds(): void {
       beerLedger.drinkingWaterRisk = aleDemand.drinkingWaterRisk;
     }
     drawHouseholdDemand(market, "Beer", aleDemand.monthlyDemand, purses);
+    drawTownYardBirdDemand(market, purses);
+    drawSecondaryPreservedFoodDemand(market, purses);
     rollContainerFillRate(ensureContainerCirculation(market));
     releaseSurplusContainers(market);
 

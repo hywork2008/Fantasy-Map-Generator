@@ -11,6 +11,7 @@ import {
   setMineOperations
 } from "../economyContext";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
@@ -145,10 +146,31 @@ export const MINE_MIN_HIRING_SHARE = 0.25;
  */
 export const EXTRACTION_UNSOLD_PRICE_RATIO = 0.3;
 
-/** Market price ÷ base value of a good, or 1 when the market has not priced it yet. */
+/** Modern alloy metals whose downstream consumers (stainless/alloy steel, semiconductors) are era-locked. */
+export const MODERN_ALLOY_COMMODITIES: ReadonlySet<string> = new Set(["nickel", "silicon", "chromium", "molybdenum"]);
+
+/**
+ * Commodities whose downstream consumers are era-locked (petroleum refining, modern alloy steels).
+ * Keep at most a 1-unit discovery sample in market stock when market demand is 0 so early-era
+ * worlds do not stockpile them without breaking resource-access checks (e.g. petroleumAccess).
+ * (Cinnabar is excluded: vermilion pigment and Almaden mercury gilding existed in 1300 CE.)
+ */
+export const MODERN_DEMAND_GATED_COMMODITIES = new Set<MineralCommodity>([
+  "crude oil",
+  "natural gas",
+  "nickel",
+  "silicon",
+  "chromium",
+  "molybdenum"
+]);
+
+/** Market price ÷ (base value × priceLevel) of a good, or 1 when the market has not priced it yet. */
 export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "value">): number {
-  const price = Markets.get(marketId)?.goods?.[good.i]?.price;
-  return typeof price === "number" && price > 0 && good.value > 0 ? price / good.value : 1;
+  const market = Markets.get(marketId);
+  const price = market?.goods?.[good.i]?.price;
+  const priceLevel = market ? getMarketPriceLevel(market) : 1;
+  const base = good.value * priceLevel;
+  return typeof price === "number" && price > 0 && base > 0 ? price / base : 1;
 }
 
 /**
@@ -538,15 +560,22 @@ export class MineOperationsModule {
       for (const yieldInfo of deposit.yields) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
         if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) continue;
+        if (getMarketPriceRatio(operation.marketId, good) <= EXTRACTION_UNSOLD_PRICE_RATIO) continue;
+        const market = Markets.get(operation.marketId);
+        const existingStock = market?.goods?.[good.i]?.stock ?? 0;
+        const marketDemand = market?.rawGoodDemand?.[good.i] ?? 0;
+        if (MODERN_DEMAND_GATED_COMMODITIES.has(yieldInfo.commodity) && !(marketDemand > 0) && existingStock >= 1) {
+          continue;
+        }
 
         const potentialAnnual = yieldInfo.annualCapacityTons * extractionFactor;
         // Reserves stay in tonnes; the market counts precious metals in kg (goodUnits.ts).
         const unitsPerTon = getGoodUnitsPerTon(good);
-        const supplied = Markets.addMineSupply(
-          operation.marketId,
-          good.i,
-          Math.min(yieldInfo.reserveTons, potentialAnnual / 12) * unitsPerTon
-        );
+        let requestedUnits = Math.min(yieldInfo.reserveTons, potentialAnnual / 12) * unitsPerTon;
+        if (MODERN_DEMAND_GATED_COMMODITIES.has(yieldInfo.commodity) && !(marketDemand > 0)) {
+          requestedUnits = Math.min(requestedUnits, Math.max(0, 1 - existingStock));
+        }
+        const supplied = Markets.addMineSupply(operation.marketId, good.i, requestedUnits);
         if (supplied <= 0) continue;
         outputValue += getMarketValue(operation.marketId, good.i, supplied, good.value);
         const suppliedTons = supplied / unitsPerTon;

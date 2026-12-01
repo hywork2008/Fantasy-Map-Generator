@@ -105,6 +105,10 @@ function getPerennialCandidates(world: Readonly<WorldContext>, cellId: number): 
     if (!profile) continue;
     const plan = profile.calendar ? getSeasonalCropPlan(profile.calendar, climate, irrigatedArea > 0) : undefined;
     if (plan && !plan.calendar.cropCycles) continue;
+    if (profile.minWinterTemperatureC !== undefined && climate.monthlyMeanTemperatureC.length > 0) {
+      const coldestMonthC = Math.min(...Array.from(climate.monthlyMeanTemperatureC));
+      if (coldestMonthC < profile.minWinterTemperatureC) continue;
+    }
     const temperature = plan?.growingMeanTemperatureC ?? climate.monthlyMeanTemperatureC[0];
     const suitability = getPerennialCropSuitability(profile, temperature, precipitation, soil, irrigationSupplement);
     if (suitability <= 0.1) continue;

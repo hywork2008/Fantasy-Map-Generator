@@ -265,7 +265,10 @@ function payMulture(
   }
 }
 
-/** Mills every market's tradeable grain, one Flour batch per mill. Returns Flour sacks made. */
+/** Cap Flour market stock at this many months of local mill capacity so mills do not stockpile indefinitely. */
+const FLOUR_STOCK_CAP_MONTHS = 3;
+
+/** Mills every market's tradeable grain, up to one Flour batch per mill and the market's Flour stock cap. Returns Flour sacks made. */
 export function settleMilling(): number {
   const goods = getGoods();
   const flour = goods.find(good => good.name === "Flour");
@@ -289,7 +292,11 @@ export function settleMilling(): number {
       .filter(entry => entry.mills > 0);
     const mills = millsByBurg.reduce((sum, entry) => sum + entry.mills, 0);
     if (mills <= 0) continue;
-    const drawn = drawTradeableGrain(ledger, mills * perBatch);
+    const currentFlourStock = Math.max(0, market.goods[flour.i]?.stock ?? 0);
+    const stockCap = mills * FLOUR_STOCK_CAP_MONTHS;
+    const maxBatches = Math.min(mills, Math.max(0, stockCap - currentFlourStock));
+    if (!(maxBatches > 0)) continue;
+    const drawn = drawTradeableGrain(ledger, maxBatches * perBatch);
     if (!(drawn > 0)) continue;
     payMulture(market, drawn * (market.goods[grain.i]?.price ?? grain.value), millsByBurg, mills);
     const batches = rn(drawn / perBatch, 2);

@@ -16,6 +16,7 @@ import {
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "../economyContext";
+import { BREWING_GRAINS } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
@@ -673,6 +674,7 @@ export class FoodProductionModule {
       let larderIntake = 0;
       let larderLoss = 0;
       const cropWholesale = new Map<number, number>();
+      const annualCropWeightByGood = new Map<number, number>();
       const cellWholesale: {
         cellId: number;
         wholesale: number;
@@ -777,6 +779,10 @@ export class FoodProductionModule {
         // Food Ledger keeps wheat-equivalent nutrition, while every unit also
         // retains a real crop identity for consumption and player trade.
         for (const entry of cropMix) {
+          annualCropWeightByGood.set(
+            entry.good.i,
+            (annualCropWeightByGood.get(entry.good.i) ?? 0) + annualHarvest * entry.share
+          );
           const periodShare = months.reduce(
             (sum, harvestMonth) => sum + (getCropHarvestWeight(entry.good, cellId, harvestMonth, entry.irrigated) ?? 0),
             0
@@ -826,21 +832,26 @@ export class FoodProductionModule {
       // Grain sent to other markets and spoiled in the granary over the last year also left the
       // granary. Without it the cap covered the towns and brewers alone, and every export or loss
       // came out of their next year's stock (urban-craft-staffing.md §10.12).
-      const annualPurchaseDemand = annualDemand + annualBrewingGrain + getAnnualGranaryOutflow(ledger);
+      const annualFoodAndOutflowDemand = annualDemand + getAnnualGranaryOutflow(ledger);
+      const annualPurchaseDemand = annualFoodAndOutflowDemand + annualBrewingGrain;
       ledger.brewingGrainDemand = rn(annualBrewingGrain, 2);
+      const hasFullOfferHistory = Boolean(ledger.offeredIntakeByMonth?.every(o => o >= 0));
+      const harvestProfile = hasFullOfferHistory ? undefined : marketHarvestProfiles().get(market.i);
       const storageCap = getGrainPurchaseCap(ledger, annualPurchaseDemand, months, periodMonths);
       // Until a year of offers is known, the market buys only to bridge to its next harvests by the
       // crop calendar, but keeps the grain it already holds: the start stock carries an export
       // reserve on top of the bridge, and trimming it to the bridge heaped it over the cap to rot.
-      const purchaseCap = ledger.offeredIntakeByMonth?.every(o => o >= 0)
+      const purchaseCap = hasFullOfferHistory
         ? storageCap
-        : getGrainPurchaseCap(
-            ledger,
-            annualPurchaseDemand,
-            months,
-            periodMonths,
-            marketHarvestProfiles().get(market.i)
-          );
+        : getGrainPurchaseCap(ledger, annualPurchaseDemand, months, periodMonths, harvestProfile);
+      const foodPurchaseCap = getGrainPurchaseCap(
+        ledger,
+        annualFoodAndOutflowDemand,
+        months,
+        periodMonths,
+        harvestProfile
+      );
+      const brewingPurchaseCap = Math.max(0, purchaseCap - foodPurchaseCap);
       const purchasable = Math.max(0, purchaseCap - held);
       // The parish's barn: a year of tithe at most, offered again with this harvest (lords-share.md §2.2).
       const newTithe = titheIntake;
@@ -853,20 +864,72 @@ export class FoodProductionModule {
       // The market buys this harvest first; the barn's grain, which need not be sold now, only fills
       // the room left under the cap, so it never takes a farmer's sale away.
       const freshIntake = annualMarketFoodIntake;
-      const purchaseShare = freshIntake > 0 ? Math.min(1, purchasable / freshIntake) : 0;
-      const barnRoom = Math.max(0, purchasable - freshIntake);
+      const offeredByCrop = new Map(cropWholesale);
+      const cropShareByGood = new Map<number, number>();
+      let freshBought = 0;
+      if (annualCropWeightByGood.size > 1 && freshIntake > 0 && purchasable > 0) {
+        // Allocate food+outflow storage cap across all crops by their annual market harvest share
+        // (not just the crops harvesting this month, since legumes harvest later than cool cereals),
+        // and brewing cap exclusively across brewing cereals (Barley/Wheat/Rye/Oats). Buying only
+        // each crop's deficit against its current granary stock prevents non-brewing legumes from
+        // backfilling granary space emptied by cereal-only brewing, milling, feed, or exports.
+        const goodsById = new Map(getGoods().map(g => [g.i, g]));
+        let totalAnnualWeight = 0;
+        let brewingAnnualWeight = 0;
+        for (const [goodId, weight] of annualCropWeightByGood) {
+          if (!(weight > 0)) continue;
+          totalAnnualWeight += weight;
+          const name = goodsById.get(goodId)?.name;
+          if (name && BREWING_GRAINS.has(name)) brewingAnnualWeight += weight;
+        }
+        const desiredByGood = new Map<number, number>();
+        let totalDesired = 0;
+        for (const [goodId, amount] of cropWholesale) {
+          if (!(amount > 0)) continue;
+          const name = goodsById.get(goodId)?.name;
+          const isBrewing = Boolean(name && BREWING_GRAINS.has(name));
+          const annualWeight = annualCropWeightByGood.get(goodId) ?? 0;
+          const foodTarget = totalAnnualWeight > 0 ? foodPurchaseCap * (annualWeight / totalAnnualWeight) : 0;
+          const brewingTarget =
+            isBrewing && brewingAnnualWeight > 0 ? brewingPurchaseCap * (annualWeight / brewingAnnualWeight) : 0;
+          const cropBucket = ledger.stapleCropInventories?.[goodId];
+          const cropHeld = cropBucket
+            ? (cropBucket.age0 ?? 0) + (cropBucket.age1 ?? 0) + (cropBucket.age2 ?? 0) + (cropBucket.age3 ?? 0)
+            : 0;
+          const desired = Math.min(amount, Math.max(0, foodTarget + brewingTarget - cropHeld));
+          desiredByGood.set(goodId, desired);
+          totalDesired += desired;
+        }
+        const desiredScale = totalDesired > 0 ? Math.min(1, purchasable / totalDesired) : 0;
+        for (const [goodId, amount] of cropWholesale) {
+          const bought = (desiredByGood.get(goodId) ?? 0) * desiredScale;
+          cropWholesale.set(goodId, bought);
+          cropShareByGood.set(goodId, amount > 0 ? bought / amount : 0);
+          freshBought += bought;
+        }
+      } else {
+        const uniformShare = freshIntake > 0 ? Math.min(1, purchasable / freshIntake) : 0;
+        if (uniformShare < 1)
+          for (const [goodId, amount] of cropWholesale) cropWholesale.set(goodId, amount * uniformShare);
+        for (const [goodId] of offeredByCrop) cropShareByGood.set(goodId, uniformShare);
+        freshBought = freshIntake * uniformShare;
+      }
+      const purchaseShare = freshIntake > 0 ? Math.min(1, freshBought / freshIntake) : 0;
+      const barnRoom = Math.max(0, purchasable - freshBought);
       const barn = new Map<number, number>();
       for (const [key, units] of Object.entries(ledger.parishGrainStore ?? {}))
         if (units > 0) barn.set(Number(key), units);
       delete ledger.parishGrainStore;
       const barnUnits = [...barn.values()].reduce((sum, units) => sum + units, 0);
       const barnShare = barnUnits > 0 ? Math.min(1, barnRoom / barnUnits) : 0;
-      const offeredByCrop = new Map(cropWholesale);
-      if (purchaseShare < 1)
-        for (const [goodId, amount] of cropWholesale) cropWholesale.set(goodId, amount * purchaseShare);
       // The parish's grain left unsold, by crop: this harvest's tithe and the barn's.
       const parishUnsoldByCrop = new Map<number, number>();
-      for (const [goodId, units] of titheByCrop) parishUnsoldByCrop.set(goodId, units * (1 - purchaseShare));
+      let titheFreshBought = 0;
+      for (const [goodId, units] of titheByCrop) {
+        const share = cropShareByGood.get(goodId) ?? purchaseShare;
+        parishUnsoldByCrop.set(goodId, units * (1 - share));
+        titheFreshBought += units * share;
+      }
       for (const [goodId, units] of barn) {
         parishUnsoldByCrop.set(goodId, (parishUnsoldByCrop.get(goodId) ?? 0) + units * (1 - barnShare));
         if (goodId) {
@@ -876,8 +939,8 @@ export class FoodProductionModule {
       }
       const barnSold = barnUnits * barnShare;
       annualMarketFoodIntake += barnUnits;
-      const foodProduced = rn(freshIntake * purchaseShare + barnSold, 2);
-      const titheBought = titheIntake * purchaseShare + barnSold;
+      const foodProduced = rn(freshBought + barnSold, 2);
+      const titheBought = (titheByCrop.size > 0 ? titheFreshBought : titheIntake * purchaseShare) + barnSold;
       // Only this harvest's sales: the barn's grain is stock offered again every month, and counting it
       // as a sale each time inflated the offers (docs/analytics/price-spread-20261126.md §2).
       recordOfferedIntake(ledger, months, freshIntake);

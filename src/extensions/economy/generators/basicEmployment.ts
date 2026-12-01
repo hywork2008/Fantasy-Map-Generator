@@ -25,7 +25,7 @@ import {
 import { getConstructionMacroRequiredPoints } from "./constructionJobPostings";
 import { peopleToPoints } from "./craftScale";
 import { getMineEmploymentPeople, getMineHiringShare, getMineRequiredWorkers } from "./mineOperations";
-import { getQuarryRequiredWorkers } from "./quarryOperations";
+import { getQuarryHiringShare, getQuarryRequiredWorkers } from "./quarryOperations";
 import { type BasicEmploymentSummaryRecord, buildBasicEmploymentSummary } from "./serviceEmployment";
 import { getSmelterCrewPeople, getSmelterRequiredWorkers } from "./smelterOperations";
 import { STRATEGIC_OCCUPATIONS, type StrategicOccupation } from "./strategicLaborMarketsTypes";
@@ -163,7 +163,8 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
         () => quarry.quarryWorkers,
         value => {
           quarry.quarryWorkers = value;
-        }
+        },
+        getQuarryHiringShare(quarry)
       )
     );
   }

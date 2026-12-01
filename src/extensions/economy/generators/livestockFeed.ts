@@ -463,18 +463,28 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
   let needKg = short.reduce((sum, entry) => sum + entry.kg, 0);
   if (!(needKg > 0)) return 0;
   let spent = 0;
+  // Draw fodder grains (oats, barley, peas, broad beans) proportionally to tradeable granary stock
+  // so pulses ("horse beans" / fodder peas) share in livestock feed instead of sitting behind oats.
+  const candidates: { goodId: number; spare: number; price: number }[] = [];
+  let totalSpare = 0;
   for (const name of FODDER_GRAINS) {
-    if (!(needKg > 1e-6) || !(budget - spent > 0)) break;
-    // Bought grain: only what the farms' monthly feed money pays for.
     const good = getGoods().find(row => row.name === name && isGoodEnabled(row));
     if (!good) continue;
     const spare = getTradeableStapleCropUnits(market.foodLedger, good.i) ?? 0;
     const price = market.goods[good.i]?.price ?? good.value;
     if (!(spare > 0) || !(price > 0) || !Number.isFinite(price)) continue;
-    const wanted = Math.min(spare, needKg / hayKgPerUnit, (budget - spent) / price);
-    const units = drawTradeableStapleCrop(market.foodLedger, good.i, Math.floor(wanted * 100) / 100);
+    candidates.push({ goodId: good.i, spare, price });
+    totalSpare += spare;
+  }
+  const initialNeedUnits = needKg / hayKgPerUnit;
+  for (const candidate of candidates) {
+    if (!(needKg > 1e-6) || !(budget - spent > 0) || !(totalSpare > 0)) break;
+    // Bought grain: only what the farms' monthly feed money pays for.
+    const targetShareUnits = Math.min(candidate.spare, initialNeedUnits * (candidate.spare / totalSpare));
+    const wanted = Math.min(targetShareUnits, needKg / hayKgPerUnit, (budget - spent) / candidate.price);
+    const units = drawTradeableStapleCrop(market.foodLedger, candidate.goodId, Math.floor(wanted * 100) / 100);
     if (!(units > 0)) continue;
-    const paid = debitRuralHouseholdWealth(market, rn(units * price, 2));
+    const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2));
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
     market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
     spent += paid;
@@ -487,8 +497,14 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
       entry.kg -= kg;
     }
     needKg = short.reduce((sum, entry) => sum + entry.kg, 0);
-    recordCountrysideFlow(market.i, market.centerBurgId ?? 0, good.i, units, "outbound");
-    recordGoodFlow({ direction: "sink", category: "livestockFeed", goodId: good.i, units, marketId: market.i });
+    recordCountrysideFlow(market.i, market.centerBurgId ?? 0, candidate.goodId, units, "outbound");
+    recordGoodFlow({
+      direction: "sink",
+      category: "livestockFeed",
+      goodId: candidate.goodId,
+      units,
+      marketId: market.i
+    });
   }
   return spent;
 }

@@ -38,6 +38,7 @@ import { getRuralNeedLots } from "./foodConstants";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
+import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getGrazedCarryingCapacity } from "./husbandry";
 import {
   GRAIN_FEED_HAY_EQUIVALENT,
@@ -586,5 +587,41 @@ describe("physical livestock feed budget", () => {
     expect(getRecentlyFedHerdShare(0)).toBeCloseTo(0.5);
     // Sixty sheep were kept and half of them fed: thirty can be wintered, or half the land's share.
     expect(getGrazedCarryingCapacity(0, sheep)).toBeCloseTo(Math.max(unlimited * 0.5, Math.min(unlimited, 30)), 6);
+  });
+
+  it("draws fodder grains (Oats and Peas) proportionally to tradeable granary stock", () => {
+    climate.temperatures = Array(12).fill(0);
+    setMarketSettings({ grainFeed: "fodderGrains", feedCrisisBudget: "off" });
+    const oats = { i: 51, name: "Oats", tags: ["food", "crop", "stapleCrop", "cereal"], value: 1, unit: "wain" };
+    const peas = { i: 52, name: "Peas", tags: ["food", "crop", "stapleCrop", "legume"], value: 1, unit: "wain" };
+    setGoods([...getGoods(), oats as never, peas as never]);
+    Goods.sync();
+    const market = getMarkets()[0];
+    market.foodLedger = {
+      foodStockAge0: 20,
+      foodStockAge1: 0,
+      foodStockAge2: 0,
+      foodStockAge3: 0,
+      storageOverflow: 0,
+      exportable: 20,
+      ruralHouseholdWealth: 10_000,
+      stapleCropInventories: {
+        [oats.i]: { age0: 10, age1: 0, age2: 0, age3: 0, overflow: 0 },
+        [peas.i]: { age0: 10, age1: 0, age2: 0, age3: 0, overflow: 0 }
+      }
+    } as never;
+    setRuralHouseholdFoodStock(new Float32Array([0, 0]));
+    harvestLivestockForage();
+    // Ensure no market hay so shortfall goes straight to fodder grains.
+    for (const row of Object.values(market.goods)) row.stock = 0;
+    market.goods[oats.i] = { stock: 10, price: 1 };
+    market.goods[peas.i] = { stock: 10, price: 1 };
+    settleLivestockFeed();
+
+    const oatsLeft = market.foodLedger!.stapleCropInventories![oats.i].age0;
+    const peasLeft = market.foodLedger!.stapleCropInventories![peas.i].age0;
+    expect(oatsLeft).toBeLessThan(10);
+    expect(peasLeft).toBeLessThan(10);
+    expect(Math.abs(oatsLeft - peasLeft)).toBeLessThan(0.05);
   });
 });
