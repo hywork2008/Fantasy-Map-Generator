@@ -651,11 +651,17 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
     if (!treasury) continue;
     // Salt bought on credit is owed to the works and repaid from this cash (salt-supply-calibration.md §3.4).
     const saltOwed = Object.values(treasury.saltPayables ?? {}).reduce((sum, owed) => sum + Math.max(0, owed), 0);
+    // Sold consigned craft goods owed to member towns are not market surplus.
+    const craftOwed = Object.values(treasury.craftPayables ?? {}).reduce(
+      (sum, byGood) => sum + Object.values(byGood).reduce((inner, [, worth]) => inner + Math.max(0, worth), 0),
+      0
+    );
     const reserve =
       (memberPopulation.get(market.i) ?? 0) * profile.burgTreasuryPerPopulation * surplusReserveFactor +
       getHarvestCashReserve(treasury, getSimulationMonth(), harvestReserveMonths) +
       (openAccount?.get(market.i) ?? 0) +
-      saltOwed;
+      saltOwed +
+      craftOwed;
     // Farmers are paid what they are owed from any cash, before the market keeps a reserve or
     // anyone takes a profit; with quarter-day repayment only in those months
     // (docs/plan/grain-quarter-day-payment.md).

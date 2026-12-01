@@ -147,6 +147,23 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(payout({ 7: 1e6 - 1 })).toBeLessThan(1);
     });
 
+    it("keeps the cash owed for consigned craft payables out of the market surplus payout", () => {
+      const market = setUpSplitMarket();
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
+      const payout = (craftPayables?: Record<number, Record<number, [number, number]>>) => {
+        market.marketTreasury = {
+          balance: 1e6,
+          ruralGrainPayable: 0,
+          ...(craftPayables ? { craftPayables } : {})
+        };
+        payOutMarketSurplus(() => false);
+        return 1e6 - market.marketTreasury.balance;
+      };
+      const free = payout();
+      expect(free).toBeGreaterThan(0);
+      expect(payout({ 1: { 2: [50, 1e6 - 1] } })).toBeLessThan(1);
+    });
+
     it("pays the surplus wages in the towns and the countryside by population, weighted by the setting", () => {
       const market = setUpSplitMarket();
       market.foodLedger = { ruralFoodStressQuarters: 0, urbanFoodStressQuarters: 0, ruralHouseholdWealth: 0 } as never;
