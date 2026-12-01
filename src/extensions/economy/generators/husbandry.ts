@@ -326,9 +326,14 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
   if (goatShare > 0) targets.Goats = smallStock * goatShare;
   const gridCellId = cells.g?.[cellId] ?? cellId;
   const cellTemp = world.grid?.cells?.temp?.[gridCellId];
-  // Allow desert (dromedary) and nomadic cold-steppe (Bactrian) camels; gate non-nomadic dry cells by warmth.
+  const cultureType = world.pack.cultures?.[cells.culture?.[cellId] ?? 0]?.type;
+  // Allow desert biome, Nomadic/Desert cultures (preserving steppe Bactrian camels), or warm dry cells.
   const suitedForCamels =
-    tags.includes("desert") || tags.includes("nomadic") || cellTemp === undefined || cellTemp >= 14;
+    tags.includes("desert") ||
+    cultureType === "Nomadic" ||
+    cultureType === "Desert" ||
+    cellTemp === undefined ||
+    cellTemp >= 14;
   if (suited("Camels") && suitedForCamels) targets.Camels = people * CAMELS_PER_RURAL_PERSON;
   return { targets, sheep };
 }

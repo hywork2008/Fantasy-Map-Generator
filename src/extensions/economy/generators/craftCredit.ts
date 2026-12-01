@@ -58,6 +58,12 @@ export function getCraftCreditOwed(burgId: number | undefined): number {
   return getBurgMarketLedger(burgId)?.craftCredit?.owed ?? 0;
 }
 
+/** Trailing smoothed monthly workshop spend, used as a working-capital reserve floor. */
+export function getCraftMonthlySpend(burgId: number | undefined): number {
+  if (!burgId) return 0;
+  return Math.max(0, getBurgMarketLedger(burgId)?.craftCredit?.monthlySpend ?? 0);
+}
+
 /** Cash the market holds beyond what it owes the farms, the salt works and the towns' consignments. */
 export function getMarketLendableCash(market: Market | undefined): number {
   const treasury = market?.marketTreasury;

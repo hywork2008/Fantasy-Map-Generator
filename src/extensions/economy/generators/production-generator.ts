@@ -46,7 +46,7 @@ import {
   ConstructionOperations,
   getConstructionProductivityMultiplier
 } from "./constructionEmployment";
-import { drawCraftCredit, recordCraftIncome, recordCraftSpend } from "./craftCredit";
+import { drawCraftCredit, getCraftMonthlySpend, recordCraftIncome, recordCraftSpend } from "./craftCredit";
 import {
   calibratedReserveFactor,
   domainShare,
@@ -2434,10 +2434,13 @@ export class ProductionModule {
       }
       sortedCandidates.sort((a, b) => a.costPerCoverage - b.costPerCoverage);
 
+      // Keep 1 month of trailing craft working capital in burg.treasury for non-food categories
+      // so utilities/construction/luxury purchases do not drain workshops to 0 (food always stays unrestricted).
+      const craftReserve = DEMAND_PRIORITY[categoryIndex] === "food" ? 0 : getCraftMonthlySpend(burg.i);
       for (const { candidate } of sortedCandidates) {
         if (shortage <= 0.001) break;
 
-        const budget = burg.treasury || 0;
+        const budget = Math.max(0, (burg.treasury || 0) - craftReserve);
         if (budget <= 0.01) break;
 
         const units = shortage / candidate.coverageWeight;
