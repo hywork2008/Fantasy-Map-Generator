@@ -11,8 +11,6 @@
  */
 import { measureTickStep, measureTickStepAsync } from "../../hostUtils";
 
-export type SettlementRunMode = "sync" | "preparing";
-
 export interface SettlementStep<C> {
   /** What the step does, named after the call it makes. Unique within its list. */
   readonly id: string;
@@ -23,8 +21,6 @@ export interface SettlementStep<C> {
   readonly run: (context: C) => void;
   /** Yielding variant for the Preparing economy pass. Returns false when cancelled. */
   readonly runAsync?: (context: C) => Promise<boolean>;
-  /** false: not run in the Preparing economy pass (kept as found; see the step's comment). */
-  readonly preparing?: false;
   /** Preparing economy pass: stop here (return false) when the pass has been cancelled. */
   readonly cancelCheckBefore?: true;
 }
@@ -68,8 +64,7 @@ async function tracedAsync<T>(context: SettlementRunContext, id: string, fn: () 
   }
 }
 
-function shouldRun<C extends SettlementRunContext>(step: SettlementStep<C>, context: C, mode: SettlementRunMode) {
-  if (mode === "preparing" && step.preparing === false) return false;
+function shouldRun<C extends SettlementRunContext>(step: SettlementStep<C>, context: C) {
   if (step.when && !step.when(context)) {
     if (context.trace) console.log(`[Preparing economy] ${step.id}: skipped`);
     return false;
@@ -80,17 +75,16 @@ function shouldRun<C extends SettlementRunContext>(step: SettlementStep<C>, cont
 /** Runs the entries in order, synchronously. */
 export function runSettlementSteps<C extends SettlementRunContext>(
   entries: readonly SettlementEntry<C>[],
-  context: C,
-  mode: SettlementRunMode = "sync"
+  context: C
 ): void {
   for (const entry of entries) {
     if (isGroup(entry)) {
-      const run = () => runSettlementSteps(entry.steps, context, mode);
+      const run = () => runSettlementSteps(entry.steps, context);
       if (entry.tick) measureTickStep(entry.tick, run);
       else run();
       continue;
     }
-    if (!shouldRun(entry, context, mode)) continue;
+    if (!shouldRun(entry, context)) continue;
     const run = () => traced(context, entry.id, () => entry.run(context));
     if (entry.tick) measureTickStep(entry.tick, run);
     else run();
@@ -113,17 +107,17 @@ export async function runSettlementStepsIncrementally<C extends SettlementRunCon
   for (const entry of entries) {
     if (isGroup(entry)) {
       if (!hasAsyncStep(entry)) {
-        runSettlementSteps([entry], context, "preparing");
+        runSettlementSteps([entry], context);
         continue;
       }
       if (!(await runSettlementStepsIncrementally(entry.steps, context))) return false;
       continue;
     }
     if (entry.cancelCheckBefore && context.isCancelled?.()) return false;
-    if (!shouldRun(entry, context, "preparing")) continue;
+    if (!shouldRun(entry, context)) continue;
     const runAsync = entry.runAsync;
     if (!runAsync) {
-      runSettlementSteps([entry], context, "preparing");
+      runSettlementSteps([entry], context);
       continue;
     }
     const run = () => tracedAsync(context, entry.id, () => runAsync(context));

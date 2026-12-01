@@ -3361,10 +3361,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           { id: "settleFoodProcessingHouseholds", run: () => settleFoodProcessingHouseholds() },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
           // The town and the state buy the nails and horseshoes their works wear out (same §7.5).
-          // `preparing: false` keeps the Preparing economy pass as it was: its hand-copied finish never had these
-          // two steps (2026-12-02, docs/plan/economy/advance-time-economy-pipeline.md Phase 1 — to be decided).
-          { id: "settleIronwareHouseholds", preparing: false, run: () => settleIronwareHouseholds() },
-          { id: "settleIronwareBuyers", preparing: false, run: () => settleIronwareBuyers() },
+          { id: "settleIronwareHouseholds", run: () => settleIronwareHouseholds() },
+          { id: "settleIronwareBuyers", run: () => settleIronwareBuyers() },
           {
             id: "recordCarcassAndBreadWork",
             run: c => c.production.recordCarcassAndBreadWork(built(c), c.slaughter!)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCTION_CYCLE_STEPS } from "./generators/production-generator";
-import { listSettlementStepIds, type SettlementEntry } from "./generators/settlementSteps";
+import { listSettlementStepIds } from "./generators/settlementSteps";
 import { MONTHLY_SETTLEMENT_STEPS } from "./monthlySettlement";
 
 // The one order of a month's settlement (docs/plan/economy/advance-time-economy-pipeline.md Phase 1).
@@ -98,16 +98,6 @@ const PRODUCTION_ORDER = [
   "finishCycle/syncLedgers/setCraftDomainEmploymentRecords"
 ];
 
-function preparingSkipped<C>(entries: readonly SettlementEntry<C>[], prefix = ""): string[] {
-  return entries.flatMap(entry =>
-    "steps" in entry
-      ? preparingSkipped(entry.steps, `${prefix}${entry.id}/`)
-      : entry.preparing === false
-        ? [`${prefix}${entry.id}`]
-        : []
-  );
-}
-
 describe("monthly settlement order", () => {
   it("runs the month's steps in the settled order", () => {
     expect(listSettlementStepIds(MONTHLY_SETTLEMENT_STEPS)).toEqual(MONTHLY_ORDER);
@@ -119,14 +109,5 @@ describe("monthly settlement order", () => {
 
   it("gives every step a unique id", () => {
     for (const ids of [MONTHLY_ORDER, PRODUCTION_ORDER]) expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  // The Preparing economy pass's finish never ran the ironware households and buyers (kept as found).
-  it("leaves out of the Preparing economy pass only the ironware settlement", () => {
-    expect(preparingSkipped(MONTHLY_SETTLEMENT_STEPS)).toEqual([]);
-    expect(preparingSkipped(PRODUCTION_CYCLE_STEPS)).toEqual([
-      "finishCycle/syncLedgers/settleIronwareHouseholds",
-      "finishCycle/syncLedgers/settleIronwareBuyers"
-    ]);
   });
 });
