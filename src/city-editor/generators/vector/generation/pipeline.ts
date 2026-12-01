@@ -663,6 +663,34 @@ const PORT_PULLBACK_METERS = 40;
  * the free land, so an end closer to it (an approach run down to the bank beside a bridge) is moved back along the
  * road to its first sample that keeps it, within PORT_PULLBACK_METERS; the stub beyond stays the road's own.
  */
+/** The roads joined end to end (an end within a metre of the other road) to `reached`, these included. */
+function joinedRoads(reached: VectorPath[], roads: VectorPath[]): Set<string> {
+  const joined = new Set(reached.map(r => r.id)),
+    lines = new Map(roads.map(r => [r.id, samplePath(r).map(s => s.point)]));
+  const meets = (p: Point, line: Point[]) => line.slice(1).some((b, i) => pointSegmentDistance(p, line[i], b) <= 1);
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const road of roads) {
+      if (joined.has(road.id)) continue;
+      const line = lines.get(road.id)!,
+        ends = [line[0], line.at(-1)!];
+      if (
+        [...joined].some(
+          id =>
+            ends.some(p => meets(p, lines.get(id)!)) ||
+            lines
+              .get(id)!
+              .filter((_, k, l) => k === 0 || k === l.length - 1)
+              .some(p => meets(p, line))
+        )
+      ) {
+        joined.add(road.id);
+        grown = true;
+      }
+    }
+  }
+  return joined;
+}
 function portClearOfEdges(road: VectorPath, end: CurveAnchor, free: VectorPolygon[], clearance: number): CurveAnchor {
   const edgeGap = (p: Point) => {
     let gap = Infinity;
@@ -1449,7 +1477,8 @@ function skeleton(
   const free = freeLand(doc);
   if (!containsRegion(free, center)) throw new Error("site-center-blocked");
   const ports: Point[] = [[...center]],
-    bindings: CurveAnchor[][] = [[]];
+    bindings: CurveAnchor[][] = [[]],
+    portRoads: (VectorPath | undefined)[] = [undefined];
   for (const road of Object.values(doc.paths).filter(
     p => p.role === "road" && !pathIsClosed(p) && !extended.has(p.id)
   )) {
@@ -1461,6 +1490,7 @@ function skeleton(
       const port = portClearOfEdges(road, a, free, settings.roadWidthMeters / 2 + settings.clearanceMeters + 0.011);
       ports.push(evaluateAnchor(road, port));
       bindings.push([port]);
+      portRoads.push(road);
     }
   }
   const required = ports.length;
@@ -1523,6 +1553,13 @@ function skeleton(
     required
   );
   timed("road-search");
+  // A road whose end meets a road the search did reach (a fixed bridge's approach where FMG's road ends, on the edge
+  // of the town's land) is joined to the town by that road, though no way of its own reaches its end.
+  const joined = joinedRoads(
+    portRoads.filter((r, i): r is VectorPath => !!r && !route.unreachable.includes(i)),
+    Object.values(doc.paths).filter(p => p.role === "road")
+  );
+  route.unreachable = route.unreachable.filter(i => !(i < required && portRoads[i] && joined.has(portRoads[i]!.id)));
   if (route.unreachable.some(i => i < required)) {
     const castleSite = doc.regions[CASTLE_SITE_ID];
     throw castleSite

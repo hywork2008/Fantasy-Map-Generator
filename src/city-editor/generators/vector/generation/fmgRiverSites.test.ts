@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
+import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
+import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
+import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
+import { regionsOverlap } from "../geometry/regions";
+import { pathSurface } from "../geometry/surfaces";
+import { allVectorWater } from "../geometry/water";
+import { generateVectorSkeleton } from "./pipeline";
+
+/** The skeleton CE generates when the FMG city is handed over to the meshless editor. */
+function skeleton(share: unknown) {
+  const { source, task } = meshlessHandoffRequest(JSON.stringify(share));
+  return generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true }).document;
+}
+
+describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)", () => {
+  it("draws a kilometre-wide river whose centreline lies beyond the window from its town-side bank", () => {
+    // Hrimaro: river 173 is 2 km wide; only its bank, 114 m from the town, reaches the window. Its river port had
+    // no water at all (harbor-no-sea).
+    const doc = skeleton(hrimaro);
+    expect(doc.site?.water.some(w => w.riverPathId?.startsWith("fmg-river:173:bank:"))).toBe(true);
+    expect(doc.environment?.harbor).toBeDefined();
+  });
+
+  it("reaches a fixed bridge whose approach lies on the edge of the town's land along FMG's road", () => {
+    // Meyask: FMG's road ends where the bridge's approach starts, at the edge of the town's land; the street
+    // search could not reach that end of its own (fixed-port-unreachable).
+    const doc = skeleton(meyask);
+    expect(Object.keys(doc.connections.bridges).some(id => id.startsWith("fmg-bridge:"))).toBe(true);
+  });
+
+  it("ends a road FMG runs into a surveyed river with no crossing at the bank", () => {
+    // Tinay: FMG's road runs on along the river's water with no crossing certified (unbridged-road).
+    const doc = skeleton(tinay),
+      road = doc.paths["fmg-road:4:4"];
+    expect(road).toBeDefined();
+    expect(regionsOverlap([pathSurface(road)], allVectorWater(doc), 1e-5)).toBe(false);
+  });
+});

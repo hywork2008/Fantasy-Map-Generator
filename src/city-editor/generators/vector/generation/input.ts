@@ -11,7 +11,7 @@ import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument, VectorPath, VectorSegment } from "../../../types/vector/document";
 import type { VectorPolygon, VectorSite } from "../../../types/vector/generation";
 import { closeCorridor } from "../../generation/skeleton/vector";
-import { azimuthToVec, nearestOnPolyline, segmentsIntersect } from "../../geom";
+import { azimuthToVec, nearestOnPolyline, segmentsIntersect, sideOfPolyline } from "../../geom";
 import { makeRng } from "../../prng";
 import { gentleRiverCourse } from "../../site/synthSite";
 import { createVectorDocument } from "../document";
@@ -49,6 +49,25 @@ function withoutRepeats(points: Point[], widths?: number[]): { points: Point[]; 
   }
   return { points: kept.map(i => points[i]), widths: widths ? kept.map(i => widths[i]) : [] };
 }
+/** A line moved sideways, to its left for a positive distance. */
+function offsetLine(points: Point[], distance: number): Point[] {
+  const normals = points.slice(1).map((b, i): Point => {
+    const a = points[i],
+      length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+  });
+  return points.map((p, i): Point => {
+    const a = normals[Math.max(0, i - 1)],
+      b = normals[Math.min(normals.length - 1, i)],
+      n = Math.hypot(a[0] + b[0], a[1] + b[1]) || 1,
+      m: Point = [(a[0] + b[0]) / n, (a[1] + b[1]) / n],
+      // A mitre: each edge keeps its distance across the bend.
+      reach = distance / Math.max(0.25, m[0] * a[0] + m[1] * a[1]);
+    return [p[0] + m[0] * reach, p[1] + m[1] * reach];
+  });
+}
+/** How far either side of FMG's crossing a road may meet the river it bridges. */
+const CROSSING_MARGIN_METERS = 20;
 const importedPath = (id: string, role: VectorPath["role"], points: Point[], width: number): VectorPath => ({
   id,
   role,
@@ -354,6 +373,42 @@ export function vectorInputFromDescriptor(
           });
       }
   }
+  // A kilometre-wide river can show only its town-side bank in the window, its centreline lying beyond it (FMG clips
+  // the course away): its water is its surveyed water, else drawn from that bank as the mesh editor draws it
+  // (`buildChannels`). Its path runs half the river's width beyond the bank, so the river port has its river.
+  for (const river of d.rivers) {
+    if (
+      river.snappedToBank ||
+      river.segments.some(s => s.points.length >= 2) ||
+      Object.keys(doc.paths).some(id => id.startsWith(`fmg-river:${river.riverId}:`))
+    )
+      continue;
+    const surveyed = fixed?.rivers.find(r => r.id === river.riverId && r.rings.length);
+    const banks = [...river.leftBankSegments, ...river.rightBankSegments]
+      .map(line => withoutRepeats(line.map(copy)).points)
+      .filter(line => line.length >= 2);
+    for (const [k, bank] of banks.entries()) {
+      // The water lies on the bank's far side from the town.
+      const side = Math.sign(sideOfPolyline([0, 0], bank)) || (river.cityBank === "left" ? 1 : -1),
+        id = `fmg-river:${river.riverId}:bank:${k}`;
+      // Its water is drawn from the polygon. Moved a kilometre off a bending bank, the course would loop on itself:
+      // where it does, the course runs along the bank's chord instead.
+      const course = offsetLine(bank, (-side * river.widthMeters) / 2),
+        chord = offsetLine([bank[0], bank.at(-1)!], (-side * river.widthMeters) / 2),
+        path = importedPath(id, "river", course, river.widthMeters);
+      doc.paths[id] = surfaceHolds(path) ? path : importedPath(id, "river", chord, river.widthMeters);
+      site.water.push({
+        id: `water:${id}`,
+        riverPathId: id,
+        // Surveyed water is the river's own; else the band from the bank across the river's width.
+        polygons: [
+          surveyed
+            ? { outer: surveyed.rings[0].map(copy), holes: surveyed.rings.slice(1).map(r => r.map(copy)) }
+            : { outer: [...bank, ...offsetLine(bank, -side * river.widthMeters).reverse()], holes: [] }
+        ]
+      });
+    }
+  }
   for (const obstacle of fixed?.obstacles ?? [])
     site.water.push({
       id: `fmg-water:${obstacle.id}`,
@@ -412,29 +467,52 @@ export function vectorInputFromDescriptor(
       const wet = (p: Point) => containsRegion(channel, p),
         cut = roadToFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
       if (!cut) continue;
-      doc.paths[id] = importedPath(id, "road", cut, path.width.leftMeters + path.width.rightMeters);
+      doc.paths[id] = importedRoad(id, cut, path.width.leftMeters + path.width.rightMeters);
       // The road goes on beyond the river from where the ferry lands on the far bank (P9g-3), as the mesh editor
       // draws its river connection's far road.
       const far = roadFromFerryLanding(road.path.map(copy), path.width.leftMeters, wet, site.center);
-      if (far)
-        doc.paths[`${id}:far`] = importedPath(`${id}:far`, "road", far, path.width.leftMeters + path.width.rightMeters);
+      if (far) doc.paths[`${id}:far`] = importedRoad(`${id}:far`, far, path.width.leftMeters + path.width.rightMeters);
     }
   }
   // A land road FMG drew straight across the sea or a lake to its next node ends on the town's shore: nothing
   // bridges open water, and a road left running into it would hold the whole town back (`unbridged-road`).
-  const coast = site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons);
-  if (coast.length)
-    for (const path of Object.values(doc.paths)) {
-      if (path.role !== "road" || !/^fmg-(road|branch):/.test(path.id)) continue;
-      if (!regionsOverlap(regionBoolean([pathSurface(path)], site.domain, "intersection"), coast, 1e-5)) continue;
-      const cut = roadToFerryLanding(
-        samplePath(path).map(s => s.point),
-        path.width.leftMeters,
-        p => containsRegion(coast, p),
-        site.center
-      );
-      if (cut && cut.length >= 2) doc.paths[path.id] = importedRoad(path.id, cut, path.width.leftMeters * 2);
-    }
+  const endAtShore = (water: VectorPolygon[]) => {
+    if (water.length)
+      for (const path of Object.values(doc.paths)) {
+        if (path.role !== "road" || !/^fmg-(road|branch):/.test(path.id)) continue;
+        if (!regionsOverlap(regionBoolean([pathSurface(path)], site.domain, "intersection"), water, 1e-5)) continue;
+        const cut = roadToFerryLanding(
+          samplePath(path).map(s => s.point),
+          path.width.leftMeters,
+          p => containsRegion(water, p),
+          site.center
+        );
+        if (cut && cut.length >= 2) doc.paths[path.id] = importedRoad(path.id, cut, path.width.leftMeters * 2);
+      }
+  };
+  endAtShore(site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons));
+  // So does a road into a surveyed river where FMG certified no crossing (its bridges come as fixed crossings below):
+  // a river FMG's road runs along, or one too wide or skewed for the period, has no bridge, as at the bank of a ferry.
+  // The water at FMG's own crossings is left out: a road meeting its bridge reaches the water under the deck.
+  if (fixed)
+    endAtShore(
+      regionBoolean(
+        site.water
+          .filter(w => fixed.rivers.some(r => r.rings.length && w.riverPathId?.startsWith(`fmg-river:${r.id}:`)))
+          .flatMap(w => w.polygons),
+        fixed.crossings.map(c =>
+          pathSurface(
+            importedPath(
+              "crossing-probe",
+              "road",
+              [c.approachA, c.deckA, c.deckB, c.approachB].map(copy),
+              fixed.roadWidthMeters + CROSSING_MARGIN_METERS * 2
+            )
+          )
+        ),
+        "difference"
+      )
+    );
   // Fixed deck and approaches are copied, not refitted to the derived river band or a city mesh.
   for (const crossing of fixed?.crossings ?? []) {
     const roadId = `fmg-crossing:${crossing.id}`,
