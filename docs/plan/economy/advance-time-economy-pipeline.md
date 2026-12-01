@@ -8,7 +8,9 @@
 
 **計画（未着手）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
 
-**Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。次は Phase 1。
+**Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。
+
+**Phase 1 完了（2026-12-02）。** 月次決済を [monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS` に、生産の 1 サイクルを [production-generator.ts](../../../src/extensions/economy/generators/production-generator.ts) の `PRODUCTION_CYCLE_STEPS`（`startCycle`・`burgLoop`・`finishCycle`）に、今の順序と `measureTickStep` の段名のまま移した。段の一覧を回す仕組みは [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts)。同期の実行と Preparing economy の分けて回す実行は同じ一覧を歩く（手で写した `finishProductionCycleIncrementally` は無くした）。順序のテストは [monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)。基準値とのビット一致: 2201・2203 とも初期状態と 25 か月の全ハッシュが一致（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §4）。Preparing economy の実行で鉄器の家計・買い手の 2 段が回らない元からの違いは `preparing: false` で残した（§8 の 4）。次は Phase 2。
 
 ---
 
@@ -234,3 +236,4 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 1. §2.4 A が実在した場合、臨時の決済（`producerRefresh`）で回す段をどこまでにするか（Phase 2）。
 2. Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。
 3. Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。
+4. Preparing economy（読み込み時の分けて回す生産）の `finishCycle` は、元から `settleIronwareHouseholds`・`settleIronwareBuyers` を回していなかった（手で写した版の書き漏れと思われる）。Phase 1 は数値同値のため `preparing: false` で残した。揃える（2 段を回す）か、意図として残すか。

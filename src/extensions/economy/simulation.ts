@@ -6,7 +6,6 @@ import { isRepairAtVersion, markRepairAtVersion } from "../../simulation/loadRep
 import { prepareMasterReference } from "../../simulation/masterReference";
 import { uiPreferencesStore } from "../../state/uiPreferencesStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
-import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
 import { buildWorldRoster } from "../characters/roster/build";
 import {
   FAST_ADVANCE_COARSE_GATE_DAYS,
@@ -26,7 +25,7 @@ import {
   isShipbuildingStrategicProcurementDemand,
   isShipbuildingSurplusShipRequest
 } from "../hostTypes";
-import { measureTickStep, measureTickStepAsync, rn, TIME } from "../hostUtils";
+import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
 import {
@@ -85,7 +84,6 @@ import {
   resignConstructionJob,
   tickConstructionHiring
 } from "./generators/constructionHire";
-import { settleCraftCredit } from "./generators/craftCredit";
 import { DamSites } from "./generators/damSites";
 import { Dams } from "./generators/dams";
 import {
@@ -197,12 +195,7 @@ import {
   settleMonthlyHeating
 } from "./generators/heating";
 import { HospitalInstallations } from "./generators/hospitalInstallations";
-import {
-  payOutMarketSurplus,
-  payStateHouseholds,
-  spendRuralHouseholdsInTowns,
-  spendUrbanHouseholdSurplus
-} from "./generators/householdWealth";
+import { payStateHouseholds } from "./generators/householdWealth";
 import type { IncrementalBatchOptions } from "./generators/incrementalBatching";
 import { IndustrialTechInvestment } from "./generators/industrialTechInvestment";
 import { InnFacilities } from "./generators/innFacilities";
@@ -226,7 +219,6 @@ import { MartialDisciplineKnowledge } from "./generators/martialDisciplineKnowle
 import { MartialIndividualMastery } from "./generators/martialIndividualMastery";
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
-import { MerchantTradeCapital } from "./generators/merchantTradeCapital";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
@@ -260,7 +252,7 @@ import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { migrateSaltworksOwnership } from "./generators/saltOwnership";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
-import { clearPrepaidStapleBills, recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
+import { clearPrepaidStapleBills, recordStapleBillPaid } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
@@ -298,7 +290,6 @@ import {
   tickCullHiring
 } from "./generators/threatCullHire";
 import { clearCullHireState, rebuildCullJobPostings, tickCullJobBoard } from "./generators/threatCullJobPostings";
-import { payTownWorks } from "./generators/townWorks";
 import { TradeAnimation } from "./generators/trade-animation";
 import { assignedTradeHeading } from "./generators/tradeHeadings";
 import { TradeSecurity } from "./generators/tradeSecurity";
@@ -318,6 +309,7 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
+import { runMonthlySettlement } from "./monthlySettlement";
 import { ECONOMY_TICK_SYSTEM_IDS, ECONOMY_TICK_TOPIC_CONTRACTS, type EconomyTickSystemId } from "./tickSystemIds";
 
 export const ECONOMY_EXTENSION_ID = "economy";
@@ -934,55 +926,13 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         throw new Error("economy.production.settle does not accept a payload");
       }
 
-      measureTickStep("production:produce", () =>
-        Production.produce(skipFoodConsumption ? value.livestockFeedPeriod : undefined)
+      // The steps and their order: MONTHLY_SETTLEMENT_STEPS (monthlySettlement.ts). A payload marks the
+      // settlement owed for a calendar month, whose food economy.foodCalendar has already settled.
+      runMonthlySettlement(
+        skipFoodConsumption ? "calendarMonth" : "producerRefresh",
+        skipFoodConsumption ? value.livestockFeedPeriod : undefined,
+        { synchronizePlayerCommerce, requestMetallurgMaterials }
       );
-      measureTickStep("production:householdHeating", () => settleMonthlyHeating());
-      measureTickStep("production:summerHides", () => spoilSummerHides());
-      measureTickStep("production:forestGlasshouses", () => settleForestGlasshouses());
-      // Completed forge Goods are transferred from market stock to the queue before the next
-      // planning pass refreshes maintenance and consumable demand.
-      measureTickStep("production:metallurgFulfillment", () => MetallurgWork.fulfillFromMarkets());
-      measureTickStep("production:metallurgWork", () => MetallurgWork.settleMonthly());
-      measureTickStep("production:metallurgProcurement", requestMetallurgMaterials);
-      measureTickStep("production:metallurgForecast", () => MetallurgWork.refreshMaterialForecasts());
-      measureTickStep("production:innStays", () => InnStays.settleMonthly());
-      if (!skipFoodConsumption) {
-        measureTickStep("production:foodConsumption", () => settleMonthlyFoodConsumption());
-      }
-      measureTickStep("production:householdSpending", () => spendUrbanHouseholdSurplus());
-      measureTickStep("production:ruralSpending", () => spendRuralHouseholdsInTowns());
-      // Settle consigned craft goods sold during this cycle's demand steps before craft-credit
-      // repayment and market surplus payout, sharing cash pro-rata with rural payables due now
-      // so workshops recover working capital without starving farm repayments.
-      measureTickStep("production:craftConsignmentsPostDemand", () =>
-        Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
-      );
-      measureTickStep("production:craftCredit", () => settleCraftCredit());
-      const creditCharacter = (characterId: number, amount: number) => {
-        const merchant = hasCharactersContext()
-          ? getSimulationCharacters().find(c => c.i === characterId && !c.dead)
-          : undefined;
-        if (!merchant) return false;
-        merchant.wealth = rn((merchant.wealth || 0) + amount, 2);
-        return true;
-      };
-      // Houses ask investors for what they lacked, and give idle capital back
-      // (long-distance-merchant-reach-capital.md §5.2). Only on a month's settlement (its food was
-      // settled by the food calendar), not on one a producer change asked for between months.
-      if (skipFoodConsumption)
-        measureTickStep("production:tradeCapital", () => MerchantTradeCapital.settleCapitalAccounts(creditCharacter));
-      measureTickStep("production:marketPayout", () => payOutMarketSurplus(creditCharacter));
-      measureTickStep("production:townWorks", () => payTownWorks());
-      measureTickStep("production:taxes", () => Taxes.collectTaxes());
-      // Once a month, after the month's money has moved (docs/plan/market-founding-viability.md §3.2).
-      if (skipFoodConsumption)
-        measureTickStep("production:marketDissolution", () => {
-          if (Markets.dissolveUnviableMarkets().length && MineOperations.reanchorOperations())
-            SmelterOperations.generate();
-        });
-      measureTickStep("production:stateSummaries", () => refreshStateEconomySummaries());
-      measureTickStep("production:playerCommerce", () => synchronizePlayerCommerce());
       return { changed: true };
     }
   });
