@@ -56,18 +56,30 @@ const ring = (outer: Point[]): VectorPolygon => ({
  * as its roadside strips are. Returns the reach the harbour's shores may lie within; the document is unchanged when
  * there is nothing to add.
  */
-export function raiseVectorPortLand(doc: VectorCityDocument): {
+export function raiseVectorPortLand(
+  doc: VectorCityDocument,
+  /**
+   * The pipeline's last try, where the harbour could not be raised on the first port quarter nor on the town's own
+   * shore: the quays join an open town's land with no seam between (its edge can run too near the shore for a quay
+   * before it), a town whose wall stops at the shore takes a port quarter beside the wall, and a village's quayside
+   * runs along the shore rather than square to the village on a point where the shore turns.
+   */
+  fallback = false
+): {
   document: VectorCityDocument;
   reachMeters?: number;
 } {
   try {
-    return raise(doc);
+    return raise(doc, fallback);
   } catch {
     // A polygon operation that fails on the shore leaves the town without its port quarter, not without a skeleton.
     return { document: doc };
   }
 }
-function raise(doc: VectorCityDocument): {
+function raise(
+  doc: VectorCityDocument,
+  fallback: boolean
+): {
   document: VectorCityDocument;
   reachMeters?: number;
 } {
@@ -82,9 +94,12 @@ function raise(doc: VectorCityDocument): {
     wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")),
     // A village has no town ring (its tofts line its roads), but its harbour road and quays are laid as a town's.
     village = doc.context.requestedSettings?.plotFabric === "burgage-village",
+    // So is a town whose wall stops at the shore (its waterfront unwalled): its quays lie beside the wall, reached
+    // from a road outside it.
+    openWall = fallback && !wall && townWallPaths(doc).some(p => !pathIsClosed(p)),
     town = wall
       ? samplePath(wall).map(s => s.point)
-      : (openTownRing(doc) ?? (village ? (site.edge ?? site.domain)[0]?.outer : undefined)),
+      : (openTownRing(doc) ?? (village || openWall ? (site.edge ?? site.domain)[0]?.outer : undefined)),
     walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(p => samplePath(p).map(s => s.point)),
@@ -114,7 +129,7 @@ function raise(doc: VectorCityDocument): {
     if (own && !village) return;
     // The quayside's shore: the nearest point of the shore. A village's roads and precincts can already take that
     // stretch where its roads meet at the water: it moves to the nearest free stretch.
-    const candidates: { shore: Point; d: number; inland?: Point }[] = [];
+    const candidates: { shore: Point; d: number; inland?: Point; corner?: boolean }[] = [];
     for (const [a, b] of edges) {
       const dx = b[0] - a[0],
         dy = b[1] - a[1],
@@ -124,7 +139,8 @@ function raise(doc: VectorCityDocument): {
         p: Point = [a[0] + dx * t, a[1] + dy * t];
       candidates.push({
         shore: p,
-        d: Math.hypot(p[0] - hub[0], p[1] - hub[1])
+        d: Math.hypot(p[0] - hub[0], p[1] - hub[1]),
+        corner: t === 0 || t === 1
       });
       if (length < 1) continue;
       // Inland is off the water: a village's land is only its centre, so a farther shore is not on it yet.
@@ -176,10 +192,17 @@ function raise(doc: VectorCityDocument): {
       // A village's roads, precincts or castle can take the nearest stretch, or bar every way to it: the next free
       // stretches are tried in turn.
       options = (() => {
-        if (!village) return [nearest];
+        if (!village && !openWall) return [nearest];
         const regions = taken(),
           open = candidates.filter(c => c.inland && c.d <= PORT_REACH_METERS && free(c, regions));
-        return [...(free(nearest, regions) || !open.length ? [nearest] : []), ...open].slice(0, VILLAGE_QUAYSIDE_TRIES);
+        // On the last try, a quayside squared to the village on a point of the shore where it turns (a tongue of water
+        // reaching toward it) meets the water only at that point: the stretches along the shore come first.
+        const corner = fallback && nearest.corner,
+          first = (free(nearest, regions) && !corner) || !open.length;
+        return [...(first ? [nearest] : []), ...open, ...(!first && corner ? [nearest] : [])].slice(
+          0,
+          VILLAGE_QUAYSIDE_TRIES
+        );
       })();
     for (const chosen of options) if (layQuayside(chosen)) break;
     function layQuayside(chosen: { shore: Point; d: number; inland?: Point }): boolean {
@@ -319,7 +342,7 @@ function raise(doc: VectorCityDocument): {
             ? roadThrough(gate ? [gate.point, gate.crossing, end] : [from.point, end])
             : undefined;
       // A village's nearest street can lead its harbour road across its churchyard or castle: the nearest that does not.
-      if (!road && village && !gate)
+      if (!road && (village || openWall) && !gate)
         for (const s of starts.slice(1, VILLAGE_ROAD_STARTS)) {
           if (crosses(s.point, end)) continue;
           road = roadThrough([s.point, end]);
@@ -366,11 +389,12 @@ function raise(doc: VectorCityDocument): {
   });
   if (!quaysides.length) return { document: doc };
   const own = site.edge ?? site.domain,
-    // A village's quays join its land: it has no town edge for a seam to mark.
+    // A village's quays join its land: it has no town edge for a seam to mark. Nor has the unwalled waterfront of a
+    // town whose wall stops at the shore, and an open town's edge too near the shore leaves no room for a quay.
     keepOff = (berm: number) =>
       wall
         ? [{ outer: town, holes: [] }, ...wallBerm(town, berm)]
-        : village
+        : village || fallback
           ? []
           : own.flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]),
     cut = (pieces: VectorPolygon[], berm: number) =>

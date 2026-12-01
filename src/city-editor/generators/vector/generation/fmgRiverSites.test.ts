@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
+import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
 import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
+import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import { regionsOverlap } from "../geometry/regions";
@@ -42,6 +45,21 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
   it("keeps a harbour whose shore land the polygon kernel rounds a hair past the navigation land", () => {
     // Marenay: a shore's land stood out of the navigation land by 2e-5 m² (harbor:land-and-access).
     const doc = skeleton(marenay);
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+  });
+
+  // The port quarter's last try (`raiseVectorPortLand` with `fallback`), where the first and the town's own shore
+  // gave no harbour.
+  it.each([
+    // Myolicea: the town's edge runs 9 m short of the shore; a seam between them left no room for a quay.
+    ["Myolicea", myolicea],
+    // Eigenesvog: its wall stops at the shore, so it had no town outline for a port quarter.
+    ["Eigenesvog", eigenesvog],
+    // Hrafjorni: the shore turns toward the village; a quayside square to it touched the water at the point only.
+    ["Hrafjorni", hrafjorni]
+  ])("gives %s's port a harbour on the port quarter's last try", (_, share) => {
+    const doc = skeleton(share);
     expect(doc.environment?.harbor).toBeDefined();
     expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });

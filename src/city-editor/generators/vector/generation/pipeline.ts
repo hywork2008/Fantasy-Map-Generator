@@ -1740,8 +1740,17 @@ function skeleton(
     // Where no harbour can be raised with it, the town's own shore is tried without it.
     const landward = doc,
       port = raiseVectorPortLand(doc),
-      tries = port.document === landward ? [port] : [port, { document: landward, reachMeters: undefined }];
-    for (const tried of tries) {
+      tries: (() => { document: VectorCityDocument; reachMeters?: number } | undefined)[] =
+        port.document === landward ? [() => port] : [() => port, () => ({ document: landward })];
+    // Last, a port quarter laid as a fallback (`raiseVectorPortLand`): where the town's edge runs too near the shore,
+    // its wall stops at the shore, or the shore turns before a village.
+    tries.push(() => {
+      const fallback = raiseVectorPortLand(landward, true);
+      return fallback.document === landward ? undefined : fallback;
+    });
+    for (const next of tries) {
+      const tried = next();
+      if (!tried) continue;
       const avoid: Point[] = [];
       let failure = "harbor-geometry";
       doc = tried.document;
