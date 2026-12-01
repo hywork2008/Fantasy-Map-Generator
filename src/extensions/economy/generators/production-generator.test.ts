@@ -15,6 +15,7 @@ import {
   initEconomyContext,
   setBurgMarketLedgers,
   setGoods,
+  setMarketCellColumn,
   setMarkets
 } from "../economyContext";
 import { setEconomyCalibrationState } from "../store/economyCalibrationState";
@@ -27,7 +28,8 @@ import type { Market } from "./marketTypes";
 import {
   isGoodManufacturableInState,
   ProductionModule,
-  settlePomaceWineMarketProcessing
+  settlePomaceWineMarketProcessing,
+  solveRuralBudgetScale
 } from "./production-generator";
 import type { ProductionConstraint, ProductionCycleDiagnostic } from "./productionDiagnostics";
 import type { MfgRecord, ProductionRecord } from "./productionRecordTypes";
@@ -1174,6 +1176,93 @@ describe("commission employment", () => {
     module.recordServiceEmployment(cycle, 1, "textiles", 0.2);
     expect(cycle.craftWorkersByBurg.get(1)).toBe(smoothCraftWorkers(1, 2.3, 1000));
     expect(cycle.craftDomainWorkersByKey.get("1:textiles")).toBe(smoothCraftWorkers(0.25, 0.8, 1000));
+    clearEconomyContext();
+  });
+});
+
+describe("solveRuralBudgetScale", () => {
+  it("returns 1 when stock-capped demand fits in openBudget even if raw demand exceeds it", () => {
+    const scale = solveRuralBudgetScale(1600, [
+      { wantedUnits: 100, availableStock: 200, unitPrice: 10 },
+      { wantedUnits: 100, availableStock: 50, unitPrice: 10 }
+    ]);
+    expect(scale).toBe(1);
+  });
+
+  it("water-fills remaining budget onto uncapped goods when a scarce good hits its stock ceiling", () => {
+    // Max buyable is 1000 + 500 = 1500 > 1200. Scarce good takes 500 (50 units), leaving 700 / 1000 = 0.7.
+    const scale = solveRuralBudgetScale(1200, [
+      { wantedUnits: 100, availableStock: 200, unitPrice: 10 },
+      { wantedUnits: 100, availableStock: 50, unitPrice: 10 }
+    ]);
+    expect(scale).toBeCloseTo(0.7, 8);
+    expect(
+      solveRuralBudgetScale(800, [
+        { wantedUnits: 100, availableStock: 200, unitPrice: 10 },
+        { wantedUnits: 100, availableStock: 50, unitPrice: 10 }
+      ])
+    ).toBeCloseTo(0.4, 8);
+    expect(solveRuralBudgetScale(0, [{ wantedUnits: 100, availableStock: 200, unitPrice: 10 }])).toBe(0);
+  });
+
+  it("does not under-buy abundant Boots when scarce Leather Goods stock is shared across burgs", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.urbanization = 1;
+    worldContext.pack.cells = { i: [0, 1], h: [0, 25], pop: [0, 90], state: [0, 1] } as unknown as PackedGraph["cells"];
+    const burgs: Burg[] = [
+      { i: 0 } as unknown as Burg,
+      { i: 1, market: 1, population: 5, treasury: 5000, cell: 1 } as unknown as Burg,
+      { i: 2, market: 1, population: 5, treasury: 5000, cell: 1 } as unknown as Burg
+    ];
+    worldContext.pack.burgs = burgs;
+    setMarketCellColumn(Uint16Array.from([0, 1]));
+
+    const boots: Good = { i: 1, name: "Boots", value: 1, tags: [], unit: "pair", icon: "", color: "" };
+    const leatherGoods: Good = { i: 2, name: "Leather Goods", value: 1, tags: [], unit: "roll", icon: "", color: "" };
+    setGoods([boots, leatherGoods]);
+    Goods.sync();
+
+    // Rural people = 90,000 -> ~375 Boots/mo and ~375 Leather Goods/mo across both burgs (~187.5 each).
+    // Boots has abundant stock (1000); Leather Goods has only 60 (scarce, shared across both burgs).
+    // At price 1 (customerBuyPrice ~1.1), total rural buyable bill is ~(375 + ~18) * 1.1 ~= 432,
+    // while raw un-decremented bill across both burgs would be ~(375 + 120) * 1.1 ~= 545.
+    // Give openBudget = 500 (budget = 500 / 0.7): old code shrunk scale < 1 and under-bought Boots.
+    const openBudgetTarget = 500;
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: {
+        1: { stock: 1000, price: 1 },
+        2: { stock: 60, price: 1 }
+      },
+      marketTreasury: { balance: 10000, ruralGrainPayable: 0 },
+      foodLedger: {
+        ruralFoodStressQuarters: 0,
+        urbanFoodStressQuarters: 0,
+        ruralHouseholdWealth: 10000,
+        ruralTownBudget: openBudgetTarget / 0.7,
+        ruralTownGoodsPaid: 0
+      }
+    } as unknown as Market;
+    setMarkets([market]);
+    Markets.sync();
+
+    const module = new ProductionModule() as unknown as {
+      fillBurgsDemand(sortedBurgs: Burg[], index: unknown): void;
+    };
+    module.fillBurgsDemand([burgs[1], burgs[2]], {
+      goods: [boots, leatherGoods],
+      demandCoverageByGood: [],
+      demandGoodsByCategory: Array.from({ length: 10 }, () => [])
+    });
+
+    // Both urban (~41.67) and rural (~375) Boots demand (~416.67) should be fully bought without scaling down.
+    expect(1000 - market.goods[1].stock).toBeGreaterThan(410);
+    // Scarce Leather Goods stock should be completely cleared (<= 0.01 left).
+    expect(market.goods[2].stock).toBeLessThanOrEqual(0.05);
     clearEconomyContext();
   });
 });

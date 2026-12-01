@@ -381,6 +381,50 @@ function withNewContainers<T extends { goodId: number; amount: number }>(
   );
 }
 
+export type RuralBudgetDemandEntry = {
+  wantedUnits: number;
+  availableStock: number;
+  unitPrice: number;
+};
+
+/**
+ * Water-filling scale factor in [0, 1] for countryside calibrated purchases in one market:
+ * solves sum_g min(availableStock_g, scale * wantedUnits_g) * unitPrice_g = openBudget.
+ * Goods whose scaled demand exceeds remaining stock take their full available stock and release
+ * their unspendable demand back to the remaining budget, preventing scarce goods from depressing
+ * the scale of abundant goods and leaving openRuralTownBudget unspent.
+ */
+export function solveRuralBudgetScale(openBudget: number, entries: readonly RuralBudgetDemandEntry[]): number {
+  if (!(openBudget > 0)) return 0;
+  const active = entries.filter(entry => entry.wantedUnits > 0 && entry.availableStock > 0.01 && entry.unitPrice > 0);
+  if (!active.length) return 1;
+  const maxBuyableBill = active.reduce(
+    (sum, entry) => sum + Math.min(entry.availableStock, entry.wantedUnits) * entry.unitPrice,
+    0
+  );
+  if (maxBuyableBill <= openBudget) return 1;
+
+  let remainingBudget = openBudget;
+  const uncapped = new Set(active);
+  let scale = 1;
+  while (uncapped.size > 0) {
+    let uncappedBill = 0;
+    for (const entry of uncapped) uncappedBill += entry.wantedUnits * entry.unitPrice;
+    if (!(uncappedBill > 0)) return 0;
+    scale = Math.min(1, remainingBudget / uncappedBill);
+    let cappedAny = false;
+    for (const entry of [...uncapped]) {
+      if (scale * entry.wantedUnits > entry.availableStock) {
+        remainingBudget = Math.max(0, remainingBudget - entry.availableStock * entry.unitPrice);
+        uncapped.delete(entry);
+        cappedAny = true;
+      }
+    }
+    if (!cappedAny) break;
+  }
+  return scale;
+}
+
 export class ProductionModule {
   /** Burg population points per market, counted once a production cycle. */
   private urbanPopulationByMarket: Map<number, number> | null = null;
@@ -988,23 +1032,30 @@ export class ProductionModule {
     const calibratedPurchases = getEconomyCalibrationState().applyCalibration
       ? index.goods.filter(good => getGoodDemandCalibration(good.name)?.householdPurchase)
       : [];
-    // Precompute each market's total wanted rural bill across all towns and countryside goods
-    // (Boots, Candles, Leather Goods) so a tight openRuralTownBudget is shared proportionally
-    // instead of letting the first town / first catalogue good exhaust 100% of it.
+    // Precompute each market's water-filling rural budget scale across all towns and countryside
+    // goods (Boots, Candles, Leather Goods), tracking remaining market stock after towns' own
+    // purchases so scarce goods never over-count stock across burgs and leave openBudget unspent.
     const ruralBudgetScaleByMarket = new Map<number, number>();
     if (calibratedPurchases.length) {
       const rate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
-      const wantedBillByMarket = new Map<number, number>();
+      const remainingStockByMarket = new Map<number, Map<number, number>>();
+      const ruralDemandByMarket = new Map<number, Map<number, { wantedUnits: number; wantedBill: number }>>();
       for (const burg of sortedBurgs) {
         if (!burg.i || burg.removed || !burg.market) continue;
         const market = Markets.get(burg.market);
         if (!market) continue;
         const laborPeopleBurg = laborPeople(rn(burg.population || 0, 2), rate);
+        let remainingTreasury = burg.treasury || 0;
+        let marketStocks = remainingStockByMarket.get(market.i);
+        if (!marketStocks) {
+          marketStocks = new Map<number, number>();
+          remainingStockByMarket.set(market.i, marketStocks);
+        }
         for (const good of calibratedPurchases) {
-          if (!isCountrysideGood(good.name)) continue;
           const marketGood = market.goods[good.i];
-          const stock = marketGood?.stock ?? 0;
-          if (!(stock > 0.01)) continue;
+          if (!marketStocks.has(good.i)) marketStocks.set(good.i, Math.max(0, marketGood?.stock ?? 0));
+          const stock = marketStocks.get(good.i) ?? 0;
+          if (!(stock > 0.01) || !marketGood) continue;
           const units = getCalibratedMonthlyLots({
             goodName: good.name,
             laborPeopleBurg,
@@ -1013,19 +1064,47 @@ export class ProductionModule {
             market
           });
           if (!(units > 0.001)) continue;
-          const ruralShare = 1 - 1 / getMarketBuyerFactor(market);
-          const ruralUnits = Math.min(stock, units * ruralShare);
-          if (!(ruralUnits > 0.001)) continue;
-          const price = Markets.customerBuyPrice(marketGood.price, market.centerBurgId, good.i);
+          const price = Markets.customerBuyPrice(marketGood.price, burg.i, good.i);
           if (!(price > 0)) continue;
-          wantedBillByMarket.set(market.i, (wantedBillByMarket.get(market.i) ?? 0) + ruralUnits * price);
+          const ruralShare = isCountrysideGood(good.name) ? 1 - 1 / getMarketBuyerFactor(market) : 0;
+          const ruralUnits = units * ruralShare;
+          const urbanUnits = units - ruralUnits;
+          if (remainingTreasury > 0.01 && urbanUnits > 0.001) {
+            const urbanBought = rn(Math.min(urbanUnits, stock, remainingTreasury / price), 2);
+            if (urbanBought >= 0.01) {
+              marketStocks.set(good.i, rn(Math.max(0, stock - urbanBought), 2));
+              remainingTreasury = rn(Math.max(0, remainingTreasury - urbanBought * price), 2);
+            }
+          }
+          if (!(ruralUnits > 0.001)) continue;
+          let goodDemands = ruralDemandByMarket.get(market.i);
+          if (!goodDemands) {
+            goodDemands = new Map();
+            ruralDemandByMarket.set(market.i, goodDemands);
+          }
+          const row = goodDemands.get(good.i) ?? { wantedUnits: 0, wantedBill: 0 };
+          row.wantedUnits += ruralUnits;
+          row.wantedBill += ruralUnits * price;
+          goodDemands.set(good.i, row);
         }
       }
-      for (const [marketId, wantedBill] of wantedBillByMarket) {
+      for (const [marketId, goodDemands] of ruralDemandByMarket) {
         const market = Markets.get(marketId);
-        if (!market || !(wantedBill > 0)) continue;
-        const openBudget = openRuralTownBudget(market);
-        ruralBudgetScaleByMarket.set(marketId, wantedBill > openBudget ? openBudget / wantedBill : 1);
+        if (!market) continue;
+        const marketStocks = remainingStockByMarket.get(marketId);
+        const entries: RuralBudgetDemandEntry[] = [];
+        for (const [goodId, row] of goodDemands) {
+          const availableStock = marketStocks?.get(goodId) ?? 0;
+          if (row.wantedUnits > 0 && row.wantedBill > 0 && availableStock > 0.01) {
+            entries.push({
+              wantedUnits: row.wantedUnits,
+              availableStock,
+              unitPrice: row.wantedBill / row.wantedUnits
+            });
+          }
+        }
+        if (!entries.length) continue;
+        ruralBudgetScaleByMarket.set(marketId, solveRuralBudgetScale(openRuralTownBudget(market), entries));
       }
     }
     for (const burg of sortedBurgs) {
@@ -2441,12 +2520,13 @@ export class ProductionModule {
         if (ruralUnits > 0.001 && (market.goods[good.i]?.stock ?? 0) > 0.01) {
           const openBudget = openRuralTownBudget(market);
           const availableStock = market.goods[good.i]?.stock ?? 0;
-          const itemPrice = Markets.customerBuyPrice(market.goods[good.i].price, market.centerBurgId, good.i);
-          const cappedUnits = Math.min(availableStock, ruralUnits);
+          const itemPrice = Markets.customerBuyPrice(market.goods[good.i].price, burg.i, good.i);
+          const targetUnits = Math.min(
+            availableStock,
+            ruralBudgetScale < 1 ? ruralUnits * ruralBudgetScale : ruralUnits
+          );
           const ruralBudget =
-            ruralBudgetScale < 1 && itemPrice > 0
-              ? Math.min(openBudget, rn(cappedUnits * itemPrice * ruralBudgetScale, 2))
-              : openBudget;
+            ruralBudgetScale < 1 && itemPrice > 0 ? Math.min(openBudget, rn(targetUnits * itemPrice, 2)) : openBudget;
           if (!(ruralBudget > 0.01)) continue;
           const deal = Markets.buy({
             burg,
