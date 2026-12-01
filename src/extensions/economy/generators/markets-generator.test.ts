@@ -1604,6 +1604,39 @@ describe("MarketsModule", () => {
       expect(market.marketTreasury!.craftPayables?.[1]).toBeUndefined();
     });
 
+    it("shares limited market cash pro-rata with due rural payables when requested", () => {
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 0: { stock: 0, price: 10 } },
+        marketTreasury: {
+          balance: 60,
+          ruralGrainPayable: 0,
+          ruralGoodsPayable: 80,
+          craftPayables: { 1: { 0: [4, 40] } }
+        }
+      };
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market, market];
+      setMarkets([market]);
+      const burg: Burg = { i: 1, market: 1, treasury: 0 } as unknown as Burg;
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
+
+      // Cash (60) < craft (40) + rural (80) = 120 -> craft gets 60 * 40/120 = 20, leaving 40 for farms.
+      marketsModule.settleCraftConsignments({ shareCashWithRuralPayables: true });
+      expect(burg.treasury).toBeCloseTo(20, 2);
+      expect(market.marketTreasury!.balance).toBeCloseTo(40, 2);
+      expect(market.marketTreasury!.craftPayables?.[1]?.[0]?.[1]).toBeCloseTo(20, 2);
+
+      // When cash covers both remaining payables (20 + 80 = 100), craft is paid in full.
+      market.marketTreasury!.balance = 120;
+      marketsModule.settleCraftConsignments({ shareCashWithRuralPayables: true });
+      expect(burg.treasury).toBeCloseTo(40, 2);
+      expect(market.marketTreasury!.balance).toBeCloseTo(100, 2);
+      expect(market.marketTreasury!.craftPayables?.[1]).toBeUndefined();
+    });
+
     it("sync() should rebuild the id index so get() resolves markets after a load", () => {
       const market3: Market = { i: 3, centerBurgId: 30, color: "#fff", goods: {} };
       const market7: Market = { i: 7, centerBurgId: 70, color: "#fff", goods: {} };

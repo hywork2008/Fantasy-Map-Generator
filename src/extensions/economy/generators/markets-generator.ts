@@ -4,7 +4,11 @@ import FlatQueue from "flatqueue";
 import { deliverConversionTimber } from "../../../generators/landUse";
 import { getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { getMarketGenerationSpacing, getMarketSettings } from "../../../simulation/marketSettings";
+import {
+  getMarketGenerationSpacing,
+  getMarketSettings,
+  isGrainRepaymentMonth
+} from "../../../simulation/marketSettings";
 import { optionsStore } from "../../hostCore";
 import type { Burg, ShipGoodName, ShipGoodStock } from "../../hostTypes";
 import {
@@ -2692,8 +2696,10 @@ export class MarketsModule {
    * sold, and its worth is owed to the towns; the market pays what it owes from its cash before it
    * buys anything new this cycle, as a sale with its sales tax. Run before the procurement budgets.
    */
-  settleCraftConsignments(): void {
+  settleCraftConsignments(options?: { shareCashWithRuralPayables?: boolean }): void {
     const burgs = this.worldContext.pack.burgs;
+    const shareWithRural = Boolean(options?.shareCashWithRuralPayables);
+    const repayGrainNow = shareWithRural && isGrainRepaymentMonth(getSimulationMonth());
     for (const market of getMarkets()) {
       const treasury = market.marketTreasury;
       if (!treasury?.craftConsigned && !treasury?.craftPayables) continue;
@@ -2729,8 +2735,17 @@ export class MarketsModule {
         if (!burg?.i || burg.removed) delete payables[+burgIdStr];
         else for (const [, owed] of Object.entries(byGood)) total += owed[1];
       }
-      const cash = Math.max(0, treasury.balance);
-      if (!(total > 0) || !(cash > 0)) continue;
+      const rawCash = Math.max(0, treasury.balance);
+      if (!(total > 0) || !(rawCash > 0)) continue;
+      const ruralDue = shareWithRural
+        ? (repayGrainNow ? Math.max(0, treasury.ruralGrainPayable ?? 0) : 0) +
+          Math.max(0, treasury.ruralHayPayable ?? 0) +
+          Math.max(0, treasury.ruralGoodsPayable ?? 0)
+        : 0;
+      // When market cash cannot cover both craft payables and rural payables due in the same month,
+      // split available cash pro-rata so neither creditor starves the other.
+      const cash = ruralDue > 0 && rawCash < total + ruralDue ? rn(rawCash * (total / (total + ruralDue)), 2) : rawCash;
+      if (!(cash > 0)) continue;
       const scale = Math.min(1, cash / total);
       const deals = getDeals();
       for (const [burgIdStr, byGood] of Object.entries(payables)) {

@@ -953,8 +953,11 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       measureTickStep("production:householdSpending", () => spendUrbanHouseholdSurplus());
       measureTickStep("production:ruralSpending", () => spendRuralHouseholdsInTowns());
       // Settle consigned craft goods sold during this cycle's demand steps before craft-credit
-      // repayment and market surplus payout so workshops recover working capital in the same month.
-      measureTickStep("production:craftConsignmentsPostDemand", () => Markets.settleCraftConsignments());
+      // repayment and market surplus payout, sharing cash pro-rata with rural payables due now
+      // so workshops recover working capital without starving farm repayments.
+      measureTickStep("production:craftConsignmentsPostDemand", () =>
+        Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
+      );
       measureTickStep("production:craftCredit", () => settleCraftCredit());
       const creditCharacter = (characterId: number, amount: number) => {
         const merchant = hasCharactersContext()
