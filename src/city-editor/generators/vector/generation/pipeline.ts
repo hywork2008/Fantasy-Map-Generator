@@ -953,8 +953,9 @@ function skeleton(
       innerScale = Math.sqrt(inner?.share ?? 1);
     wallSides = sides;
     const attempts: { rotation: number; scale: number }[] = [];
-    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too. */
-    const resized: { rotation: number; scale: number }[] = [];
+    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too: found only
+     * then, as testing them is as costly as testing every turn. */
+    let resized: () => { rotation: number; scale: number }[] = () => [];
     // A wall holding a share of the town (P9h-3) takes in the civic centre, as the old-town wall does: it grows from
     // the share's size until it clears the plaza, church and churchyard, at most to the whole town's.
     const wallShareScales =
@@ -996,11 +997,28 @@ function skeleton(
     // mesh editor's harbour wards lie outside the wall on the shore cells.
     const seaRings = doc.site!.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
       seaClearance = settings.port && seaWater && !openCoast && vectorPortWater(doc)() ? SEA_WALL_QUAYSIDE_METERS : 6;
+    // The sea's edges near the town, for the distance tests every outline makes (a coast ring can run for tens of
+    // kilometres): a point inside `seaReach` of the centre is nearer an edge kept than `SEA_NEAR_MARGIN` to any other.
+    const seaReach = Math.max(half, halfY) * 2,
+      SEA_NEAR_MARGIN = seaClearance + 2,
+      nearSea = seaRings
+        .flatMap(w => [w.outer, ...w.holes])
+        .flatMap(r => r.map((a, i): [Point, Point] => [a, r[(i + 1) % r.length]]))
+        .filter(([a, b]) =>
+          [0, 1].every(
+            k =>
+              Math.max(a[k], b[k]) >= center[k] - seaReach - SEA_NEAR_MARGIN &&
+              Math.min(a[k], b[k]) <= center[k] + seaReach + SEA_NEAR_MARGIN
+          )
+        ),
+      /** Whether `p` lies within `gap` (at most `SEA_NEAR_MARGIN`) of the sea's edge. */
+      nearSeaEdge = (p: Point, gap: number) =>
+        Math.abs(p[0] - center[0]) <= seaReach && Math.abs(p[1] - center[1]) <= seaReach
+          ? nearSea.some(([a, b]) => distanceToSegment(p, a, b) < gap)
+          : seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < gap));
     const clearOfSea = (ring: Point[]): Point[] => {
       if (!seaRings.length) return ring;
-      const wet = (p: Point) =>
-        containsRegion(seaRings, p) ||
-        seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < seaClearance));
+      const wet = (p: Point) => containsRegion(seaRings, p) || nearSeaEdge(p, seaClearance);
       const dense = densify([...ring, ring[0]], 4);
       if (!dense.some(wet)) return ring;
       const pulled = dense.map(p => {
@@ -1044,9 +1062,7 @@ function skeleton(
     const opened = (ring: Point[]): Point[] | undefined => {
       const dense = densify([...ring, ring[0]], 4).slice(0, -1),
         n = dense.length,
-        seaside = dense.map(p =>
-          seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < seaClearance + 1.5))
-        );
+        seaside = dense.map(p => nearSeaEdge(p, seaClearance + 1.5));
       if (!seaside.some(Boolean) || seaside.every(Boolean)) return undefined;
       // The longest run of the line along the sea, walked from a dry point so no run is split across the seam.
       const startAt = seaside.findIndex(w => !w);
@@ -1217,14 +1233,15 @@ function skeleton(
       // Last, drawn further in or out: a fixed FMG bridge lying across the wall's band at every size above is left
       // outside the town, or taken inside it. Only outlines clear of every road, river and deck are tried; a moat
       // is dropped before the wall is resized.
-      if (!wallShareScales)
-        resized.push(
-          ...[0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
+      if (!wallShareScales) {
+        let found: { rotation: number; scale: number }[] | undefined;
+        resized = () =>
+          (found ??= [0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
             Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale })).filter(({ rotation }) =>
               steepEnough(wallPath(outerSource(rotation, scale)))
             )
-          )
-        );
+          ));
+      }
     }
     // A preset outline cannot turn; eased in or out a little it meets a river or road that grazes it (a meandering
     // river can run along it) at a steeper angle (docs/plan/ce-outskirts-workshop-sizes.md §8.23).
@@ -1243,12 +1260,15 @@ function skeleton(
         diagnostics.push({ code: "town-moat-unplaced", entityId: TOWN_MOAT_ID, severity: "warning" });
       // A bastioned town's roads enter through its curtains where any turn allows it; otherwise through a bastion,
       // whose ground then stays open (`reserveVectorBastions`).
-      const outlines = withMoat ? attempts : [...attempts, ...resized],
-        tries =
-          shape === "bastioned"
-            ? [true, false].flatMap(curtainGates => outlines.map(a => ({ ...a, curtainGates })))
-            : outlines.map(a => ({ ...a, curtainGates: false }));
-      for (const { rotation, scale: outerScale, curtainGates } of tries) {
+      function* outlines() {
+        yield* attempts;
+        if (!withMoat) yield* resized();
+      }
+      function* tries() {
+        for (const curtainGates of shape === "bastioned" ? [true, false] : [false])
+          for (const a of outlines()) yield { ...a, curtainGates };
+      }
+      for (const { rotation, scale: outerScale, curtainGates } of tries()) {
         try {
           const tried = new Set(extended);
           let next = structuredClone(start);
