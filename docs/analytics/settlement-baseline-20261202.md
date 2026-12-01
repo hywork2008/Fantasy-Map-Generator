@@ -1,0 +1,57 @@
+# 経済決済の基準値とお金の保存の確認（2026-12-02）
+
+[advance-time-economy-pipeline.md](../plan/economy/advance-time-economy-pipeline.md) Phase 0 の 1（基準値）と 4（お金の保存の確認）。
+
+- コード: `725547e35`。地図・設定: [20261201-balance.md](../plan/economy/20261201-balance.md) と同じ（`sheep-birth-20261130/maps/s2201-k2.8-opt2`・`s2203-k2.8-opt2`、25 か月、平和、襲撃なし、`harvestVariability: 0` ほか）。
+- 手順: [run.sh](settlement-baseline-20261202/run.sh)、[probe.mts](settlement-baseline-20261202/probe.mts)、[compare.py](settlement-baseline-20261202/compare.py)。結果は `raw/settlement-baseline-20261202/`。
+- 3 本同時（M4、1 本 2〜2.6 GB、25 か月で約 20 分）。
+
+## 1. 基準値
+
+`baseline-2201.json`・`baseline-2203.json`。毎月、次を持つ。
+
+- 世界のハッシュ（`hashArchiveBytes(host.saveArchive())`、golden checkpoint と同じ。区分ごとのハッシュ付き）
+- お金の持ち主ごとの合計と、借り（未払い・債務・取引の税）の合計
+- 国・町・町の家計・市場ごとの残高と未払い、領主の財布
+- 商品収支台帳の月の区間（品ごとの期首・期末・出入り・`accountingGap`）
+- 段ごとのお金の出入り（§2）
+
+**決定的であることを確かめた**: 2201 を 2 回走らせた出力はバイト単位で同じだった（25 か月すべてのハッシュが一致）。観測を足した版（`dealtax-2201.json`、13 か月）も基準値とすべて一致し、観測が世界を変えないことも確かめた。
+
+使い方（Phase 1 以降）: 同じ `run.sh` の行で候補のコードを走らせ、`compare.py <baseline.json> <candidate.json>` で比べる。「数値同値」の段階は exit 0（全月一致）が完了条件。ずれた時は、最初にずれた月・ハッシュの区分・動いた口座を出す。
+
+**基準値はコード `725547e35` のもの。** Phase 1 を始める前に校正の変更が入ったら、Phase 1 の直前のコードで取り直す。
+
+## 2. お金の保存
+
+`scripts/lib/observeViews.mts` の `createMoneyFlowRecorder` と同じ方法で、お金の持ち主の合計の変化を、その時に走っていた一番内側の `measureTickStep` の段に付けた。持ち主の間で動いただけなら段の合計は 0、0 でなければその段でお金が生まれたか消えた。持ち主は observeViews の 12 種から、借りである `marketPayable`（農村への穀物の未払い）を除き、漏れていた国の信用プール（`state.creditPoolBalance`）を足した。荷に付いた預かり金（`escrowAmount`・`lockedCapital`）は市場の `tradeEscrow`・`tradeCapitalLocked` の内訳なので足していない。
+
+### 2.1 取引の税は時間差で、取りこぼしはほぼ無い
+
+取引の税は、売りの段で売り手の受け取りから差し引かれ、月末の `production:taxes` で国庫に入る。段ごとに見ると、売りの段で消えて税の段で生まれたように見える。取引の税（取引の一覧の `tax + importTax` の合計）を借りとして足すと（`dealtax-2201.json`）、世界との取引（`globalTrade`）と委託精算の段の差はぴったり 0 になった。毎月作られた税と、翌月の初めに一覧から消える税はほぼ一致する（差は最大で約 70）。
+
+### 2.2 残る「生まれた・消えた」（2201、13 か月、取引の税を借りとして足した後）
+
+| 段 | 差 | 中身 | 分類 |
+| --- | ---: | --- | --- |
+| `economy:annualPlants` | −18,579 | 薬局・実験工房・病院など約 20 の施設が、設立費と維持費を国庫から引き、誰にも払わない（[chemMedCommon.ts:167](../../src/extensions/economy/generators/chemMedCommon.ts#L167) `debitTreasury`） | **消える** |
+| `money:mint` | +11,471 | 鋳造 | 外部（正当） |
+| `production:pricesAndLabor` | −3,955 | 輸送資産（荷車・船）の注文。材料を市場自身の在庫から取り出し、代金を市場の金庫（足りなければ商会資本）から引いて、どこにも払わない（[transportAssetOrders.ts:585-607](../../src/extensions/economy/generators/transportAssetOrders.ts#L585-L607)）。工賃は注文に取り置かれ、後で町の家計へ払われる | **消える（要確認）** |
+| `money:coinWear` | −1,709 | 貨幣の摩耗 | 外部（正当） |
+| `taxes:fiscalEvents` | +1,570 | 国の財政の出来事（借入など） | 外部（正当、未確認） |
+| `(other)` | −1,280 | 1 月 1 日だけ、計測の段の外で国庫から切りのいい額（2 年目は −640）。2 枚の地図で同じ額。港の整備費（[portDevelopment.ts:80](../../src/generators/portDevelopment.ts#L80)、国庫から引き誰にも払わない）の可能性が高い（未確認） | **消える（要確認）** |
+| `production:burgLoop` | +450 | 町ごとのループ。取引の税の分を除いても生まれている | 不明 |
+| `shipbuilding` | +259 | 造船 | 不明 |
+
+25 か月（取引の税を足す前）の合計: 2201 はお金の総量が +4,344、2203 は +32,938。差の大部分は鋳造（+3.5 万・+5.8 万）と施設の支払い（−2.5 万・−2.0 万）。
+
+### 2.3 商品
+
+商品収支台帳の `accountingGap`（記録されなかった在庫の変化）は、**主食の穀物と塩だけ**で起きる（2201、25 か月の月ごとの絶対値の合計: Grain 163 万、Wheat 77 万、Barley 40 万、Oats 34 万、Salt 24 万、Rye 13 万、Peas・Broad Beans 各 5 万）。それ以外の品は丸め程度（10 単位未満）。主食の生産・消費・穀物の裁定取引（`foodProduction.ts`・`foodLedgerConsumption.ts`・`grainArbitrage.ts`）は `recordGoodFlow` を呼ばず、食料の台帳が別に持つ。塩は一部だけ記録している。計上の誤りではなく、台帳の対象外。
+
+## 3. 結論
+
+- 基準値は決定的で、Phase 1 以降の「数値同値」の確認に使える。
+- お金は、正当な外部とのやり取りの他に、**誰にも払わずに消える支払い**が少なくとも 2 つある（施設の費用、輸送資産の注文の材料費）。港の整備費も同じ形の可能性が高い。どれも二重計上ではなく、受け取る側の無い支払い。直すと数値が変わるので、リファクタリング（数値同値）とは分けて、校正の課題として扱う。
+- `production:burgLoop` +450・`shipbuilding` +259 の出どころは未確認。Phase 3（振替関数）で関数ごとに分かれれば特定できる。
+- 主食と塩は商品収支台帳の対象外。Phase 4（在庫移動関数）で台帳に入れるかを決める。
