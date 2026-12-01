@@ -16,6 +16,7 @@ import {
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { BREWING_GRAINS } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -570,7 +571,7 @@ export class FoodProductionModule {
     if (producedThisQuarter <= 0) return;
 
     const paidFromBalance = Math.min(Math.max(0, treasury.balance), cost);
-    treasury.balance = rn(treasury.balance - paidFromBalance, 2);
+    postMarketCash(treasury, -paidFromBalance, "food.farmgate");
     treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable + (cost - paidFromBalance), 2);
     // The parish's tithe grain was bought with the families' (lordsDues.ts): its part of the price is
     // paid now to the parish purse, and its part of the credit is repaid to it later.

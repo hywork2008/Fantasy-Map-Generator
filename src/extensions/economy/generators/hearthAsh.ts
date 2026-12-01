@@ -7,6 +7,7 @@
  */
 
 import { rn } from "../../hostUtils";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Good } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
@@ -74,7 +75,7 @@ export function settleHearthAsh(market: Market, ash: Good | undefined, woodByBur
   recordGoodFlow({ direction: "source", category: "hearthAsh", goodId: ash.i, units: sacks, marketId: market.i });
   const paid = rn(sacks * price, 4);
   if (treasury && paid > 0) {
-    treasury.balance = rn(treasury.balance - paid, 4);
+    postMarketCash(treasury, -paid, "hearthAsh.purchase", 4);
     for (const [burgId, units] of woodByBurg) {
       if (units > 0) creditHouseholdWealth(burgId, rn((paid * units) / woodLots, 4));
     }

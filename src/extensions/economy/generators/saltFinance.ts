@@ -1,5 +1,6 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
@@ -71,7 +72,7 @@ export function repaySaltPayables(market: Market, operations: readonly Saltworks
 }
 function creditMarket(market: Market, amount: number): void {
   market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-  market.marketTreasury.balance += amount;
+  postMarketCash(market.marketTreasury, amount, "salt.finance", null);
 }
 export function saltOwnerCash(operation: Saltworks): number {
   return Math.max(0, getSaltOwnerAccount(operation)?.balance ?? 0);

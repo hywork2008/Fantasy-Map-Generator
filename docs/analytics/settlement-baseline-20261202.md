@@ -71,3 +71,7 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 6. Phase 3 の 1 束目の確認（2026-12-02）
 
 市場の金庫の書き込み 10 ファイルを [accounts.ts](../../src/extensions/economy/generators/accounts.ts) の `postMarketCash` / `setMarketCash` に移したコードを、`run.sh` と同じ地図・設定・25 か月で走らせ、`phase3a-2201.json`・`phase3a-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。台帳は付けずに走らせた（普段の実行と同じ経路）。
+
+## 7. Phase 3 の 2 束目の確認（2026-12-02）
+
+市場の金庫の書き込みをさらに 10 ファイル `postMarketCash` に移したコード（丸めない足し算は `digits: null`）を、同じ地図・設定・25 か月で走らせ、`phase3b-2201.json`・`phase3b-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。

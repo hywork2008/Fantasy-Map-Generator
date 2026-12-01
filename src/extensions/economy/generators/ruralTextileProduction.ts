@@ -1,7 +1,6 @@
 /** Rural families buy fiber or cloth and use their reserved handcraft labor for their own needs. */
 
 import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
 import {
   getFarmLaborRequired,
   getGoods,
@@ -35,6 +34,8 @@ export type {
   RuralBeddingDiagnostic,
   RuralTextileProduction
 } from "./ruralTextileProductionTypes";
+
+import { postMarketCash } from "./accounts";
 
 function getLaborCapacity(market: Market): number {
   const world = getWorldContext();
@@ -392,7 +393,7 @@ function runRuralTextileProduction(
       });
     }
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-    market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
+    postMarketCash(market.marketTreasury, paid, "ruralTextile.sale");
     if (chain.weavesCloth) {
       // Only the bought wool is a draw on the market; the families' own clip never stood in its stock.
       if (paidInput > 0)

@@ -49,6 +49,8 @@ export {
   PEOPLE_PER_TEXTILE_MARKET_LOT
 } from "./textileHouseholdPolicy";
 
+import { postMarketCash } from "./accounts";
+
 export const INITIAL_TEXTILE_WORK_MONTHS = 3;
 export const MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER = 1.05;
 
@@ -397,7 +399,7 @@ function settleHouseholdTextiles(
       row.stock = Math.max(0, row.stock - units);
       market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
       const treasury = market.marketTreasury;
-      treasury.balance = rn(treasury.balance + paid, 2);
+      postMarketCash(treasury, paid, "household.textiles");
       consumed += units;
       spending += paid;
       if (buyer.rural) ruralConsumption += units;

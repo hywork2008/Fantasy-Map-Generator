@@ -1,6 +1,7 @@
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getDeals, getGoods, getMarkets } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { isGoodEnabled } from "./goods-generator";
 import { type GoodFlowCategory, recordGoodFlow } from "./goodsBalanceLedger";
@@ -97,9 +98,7 @@ export function buyMarketGoods(
   // A Burg purchase is the Market's cash receipt. Without this counterpart, a Market
   // could pay producers but never replenish the purchasing power required next cycle.
   const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-  treasury.balance = exactUnits
-    ? treasury.balance + actualUnits * unitPrice
-    : rn(treasury.balance + actualUnits * unitPrice, 2);
+  postMarketCash(treasury, actualUnits * unitPrice, "market.burgPurchase", exactUnits ? null : 2);
   market.marketTreasury = treasury;
   recordGoodFlow({
     direction: "sink",

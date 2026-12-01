@@ -30,6 +30,10 @@ describe("market cash", () => {
         postMarketCash(received, amount, "test", digits);
         expect(Object.is(received.balance, rn(balance + amount, digits))).toBe(true);
       }
+      const unrounded = treasury(balance);
+      postMarketCash(unrounded, amount, "test", null);
+      expect(Object.is(unrounded.balance, balance + amount)).toBe(true);
+      expect(Object.is(rn(balance + amount, 2), Math.round((balance + amount) * 100) / 100)).toBe(true);
     }
   });
 

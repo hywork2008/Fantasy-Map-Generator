@@ -6,8 +6,9 @@
  * the files that still write a balance directly and must only shrink.
  *
  * The functions keep each call site's arithmetic exactly (the refactor must not change a number):
- * - postMarketCash(t, delta, channel, digits) writes rn(balance + delta, digits). A site that wrote
- *   rn(balance - x, d) passes -x: IEEE subtraction is addition of the negation, so the result is the same bit for bit.
+ * - postMarketCash(t, delta, channel, digits) writes rn(balance + delta, digits), or balance + delta with digits null.
+ *   A site that wrote rn(balance - x, d) passes -x: IEEE subtraction is addition of the negation, so the result is
+ *   the same bit for bit. Math.round(x * 100) / 100 is rn(x, 2).
  * - setMarketCash(t, next, channel) writes a value the site computed itself, for writes that are not one rounded
  *   addition (a clamp at zero, two terms added in a set order, no rounding).
  *
@@ -39,10 +40,18 @@ export function setMoneyLedger(next: MoneyLedger | null): void {
   ledger = next;
 }
 
-/** Adds `delta` (negative pays out) to a market's cash: balance = rn(balance + delta, digits). Returns the balance. */
-export function postMarketCash(treasury: MarketTreasury, delta: number, channel: string, digits = 2): number {
+/**
+ * Adds `delta` (negative pays out) to a market's cash: balance = rn(balance + delta, digits), unrounded when digits
+ * is null. Returns the balance.
+ */
+export function postMarketCash(
+  treasury: MarketTreasury,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
   const before = treasury.balance;
-  const after = rn(before + delta, digits);
+  const after = digits === null ? before + delta : rn(before + delta, digits);
   treasury.balance = after;
   if (ledger) ledger.post("market", channel, after - before);
   return after;

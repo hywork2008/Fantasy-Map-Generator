@@ -11,6 +11,7 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getOrCreateMarketGoodProductionTotals, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { isMoneySupplyEnabled } from "./currencySufficiency";
@@ -495,7 +496,7 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
         }
       } else {
         const treasury = s.port.market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-        treasury.balance = rn(treasury.balance + s.coinValue, 2);
+        postMarketCash(treasury, s.coinValue, "byproductExport.coin");
         s.port.market.marketTreasury = treasury;
       }
       total += s.coinValue;

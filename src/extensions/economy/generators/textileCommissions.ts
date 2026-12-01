@@ -7,6 +7,7 @@ import {
   getSimulationYear,
   getStrategicLaborMarkets
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { laborPointsForLots } from "./craftDemandCalibration";
 import { isGoodEnabled } from "./goods-generator";
@@ -160,7 +161,7 @@ function runTextileCommissions(
       cash = Math.max(0, cash - bill);
       if (!estimate) {
         market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-        market.marketTreasury.balance = rn(market.marketTreasury.balance + material, 2);
+        postMarketCash(market.marketTreasury, material, "textileCommission.material");
         creditHouseholdWealth(worker.burgId, fee);
       }
       const inputUnits = made * inputPerLot;

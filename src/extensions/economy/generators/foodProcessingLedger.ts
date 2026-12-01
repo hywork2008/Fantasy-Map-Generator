@@ -15,6 +15,7 @@ import {
   getWorldContext,
   recordCumulativeCellFoodProcessing
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import {
   getAleDemandMultiplier,
@@ -812,7 +813,7 @@ export function payForHouseholdGoods(
     });
   if (paid > 0) {
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-    market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
+    postMarketCash(market.marketTreasury, paid, "foodProcessing.ruralPurchase");
   }
   // Every purse paid its share (to the cent): they take it all.
   return short ? Math.min(units, paid / price) : units;
