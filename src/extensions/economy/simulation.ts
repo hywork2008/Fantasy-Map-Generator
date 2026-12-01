@@ -1970,6 +1970,9 @@ function register(api: SimulationExtensionAPI): () => void {
     Goods.sync();
     Markets.sync();
     clearStateFiscalReports();
+    // Like the fiscal reports: the Treasury Overview shows the loaded world's first settlement,
+    // not the previous world's last one (collectTaxes() no longer runs on load).
+    clearTreasuryAllocationSnapshots();
     const migratedGoodsCatalog = runGoodsCatalogMigrations();
     Caravans.discardFreshCargo();
     Caravans.refreshLoadingPolicies();
@@ -2807,11 +2810,15 @@ function register(api: SimulationExtensionAPI): () => void {
     if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
       SmelterOperations.generate();
     }
-    if (getWorldContext().options.gunpowderEraEnabled === false) refreshEconomyForGunpowderEra(api);
-    // Backfill sales/poll tax rates and recompute treasury for maps saved before this feature existed.
-    // Both calls are idempotent/cheap, so re-running them on every load is safe.
+    // No refreshEconomyForGunpowderEra() here: it regenerates every market (treasury, stock, payables
+    // and consignments are discarded) and runs a production cycle, so calling it on each load reset the
+    // saved economy (docs/analytics/settlement-audit-20261202.md §B). Gunpowder goods are gated live by
+    // isGoodEnabled(); the regeneration runs only when the setting is toggled (fmg:gunpowder-era-changed).
+    // Backfill sales/poll tax rates for maps saved before this feature existed (keeps set rates).
+    // Not Taxes.collectTaxes(): it is the month's whole state fiscal settlement (income, stipends,
+    // living costs, military upkeep, discontent), so running it on each load paid out one extra
+    // month every time (docs/analytics/settlement-audit-20261202.md §B).
     Taxes.defineTaxRates();
-    Taxes.collectTaxes();
     if (!getMintLedgers().length && getMarkets().length) Minting.generate();
     if (!getMilitaryResourceLedgers().length && getMarkets().length) MilitaryResources.generate();
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();

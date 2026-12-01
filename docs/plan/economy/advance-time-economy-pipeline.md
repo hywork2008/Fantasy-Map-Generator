@@ -1,0 +1,234 @@
+# Advance Time の経済処理を一本の決済パイプラインにまとめる（リファクタリング計画）
+
+- 作成日: 2026-12-02
+- 対象ブランチの時点: `feature/goods-balance-2`（`5e9b6e580`）
+- 関連: [economy-coupling-audit.md](../economy-coupling-audit.md)（T1〜T3 実装済み）、[advance-time-loop-reduction.md](../advance-time-loop-reduction.md)、[market-goods-settlement.md](../market-goods-settlement.md)、[20261201-balance.md](20261201-balance.md)
+
+## 状態
+
+**計画（未着手）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
+
+---
+
+## 1. 目的
+
+校正のたびにレビューで二重計上・取りこぼしが見つかる。原因は個々の式ではなく、**「いつ・どこで・何回」お金と品が動くかがコードを読んでも一か所で分からない**ことにある。Advance Time で時間を進めた時の経済処理を次の形にする。
+
+1. 1 か月の経済決済は**1 つの段の一覧**（順序・各段が動かす口座と在庫）として読める。
+2. お金の移動は**振替関数 1 つ**を通り、品の移動は**在庫移動関数 1 つ**を通る。どちらも記録（台帳）と一体なので、記録漏れ・二重記録が構造的に起きない。
+3. 決済の終わりに**保存則**（お金と品の出入りの合計＝残高の変化）を自動で確かめ、計測はその決済報告を読むだけにする。
+
+**ゲームの数値は変えない**（§5 で「数値同値」と書いた段階）。数値が変わる段階は分けて、計測とユーザーの判断を通す。
+
+---
+
+## 2. 現状の問題（調査結果）
+
+### 2.1 1 か月の決済が 3 層・3 ファイルに分かれている
+
+Advance Time の 1 日 ＝ 1 tick（P2-5 の不変条件、[advance-time-loop-reduction.md](../advance-time-loop-reduction.md) §2.1）。経済の月次決済は、その tick の中と後に次の順で散らばる。
+
+| 層 | 場所 | 中身 |
+| --- | --- | --- |
+| ① tick system | [simulation.ts:2724](../../../src/extensions/economy/simulation.ts#L2724) `economy.foodCalendar` | 暦月をまたいだ数だけ: 食料消費 → 主食代の記録 → 食料生産 → 穀物の裁定取引、四半期ごとに盗賊・非食用需要。最後に「生産決済が N 回分たまった」と記録して microtask を予約 |
+| ② 予約の消化 | [simulation.ts:2092](../../../src/extensions/economy/simulation.ts#L2092) `drainProductionSettlement`（day finalizer または microtask） | たまった回数、`production.settle` コマンドを発行。食料消費を ① で済ませた回数を `foodSettlementsAlreadyApplied` で差し引く |
+| ③ コマンド本体 | [simulation.ts:913](../../../src/extensions/economy/simulation.ts#L913) `production.settle` | `Production.produce()` → 暖房 → 金属工房 → 宿 → （食料消費）→ 家計支出 → 農村の町での支出 → 委託精算 → 工房信用 → 商会資本 → 市場余剰払出 → 町の公共事業 → 税 → 市場解散 → 集計 |
+| ④ その中 | [production-generator.ts:468](../../../src/extensions/economy/generators/production-generator.ts#L468) `Production.produce()` | 開始処理（約 40 段: 農村生産・鉱山・塩・冬の屠畜・鋳造・価格・**委託精算**・購買予算・製粉・領主の取り分…）→ 町ごとのループ（売上・ギルド・工房利益）→ 終了処理 |
+
+月次の順序を知るには `simulation.ts` の 2 か所と `production-generator.ts` の開始処理を並べて読む必要がある。年次処理は別の tick system 群（`economy.annual*`、`settleAnnualOnce` 44 か所）にある。
+
+### 2.2 同じ精算を複数の場所から呼んでいる
+
+| 処理 | 呼び出し位置 | 二重を防ぐ仕組み |
+| --- | --- | --- |
+| `settleMonthlyFoodConsumption` | ① [simulation.ts:2737](../../../src/extensions/economy/simulation.ts#L2737) と ③ [simulation.ts:951](../../../src/extensions/economy/simulation.ts#L951) | `skipFoodConsumption` フラグと `foodSettlementsAlreadyApplied` カウンタ |
+| `Markets.settleCraftConsignments` | ④ 開始処理 [production-generator.ts:676](../../../src/extensions/economy/generators/production-generator.ts#L676) と ③ 需要の後 [simulation.ts:959](../../../src/extensions/economy/simulation.ts#L959) | 無し（月 2 回が仕様）。S1b の按分を両方に入れ忘れ、S1b-rev2 で直した（[20261201-balance.md](20261201-balance.md) §1.7） |
+| `Taxes.collectTaxes` | ③、再生成、初期生成、**マップ読み込み時** [simulation.ts:2814](../../../src/extensions/economy/simulation.ts#L2814) | コメントは「冪等」だが、前サイクルの `deals` の税を国庫へ足す実装（§2.4 B） |
+| `MetallurgWork.settleMonthly` | simulation.ts の 8 か所 | 呼び出し側の文脈任せ |
+
+`skipFoodConsumption` は名前と違い「暦月の決済か、生産者の変更による臨時の決済か」も兼ねており、商会資本の精算と市場解散の有無もこのフラグで決まる（[simulation.ts:968-983](../../../src/extensions/economy/simulation.ts#L968-L983)）。1 つのフラグが 3 つの意味を持つ。
+
+### 2.3 お金と品の書き込みが散らばり、記録が任意
+
+| 対象 | 直接代入の数 |
+| --- | ---: |
+| `burg.treasury` / `state.treasury` など `.treasury` | 153 か所 / 56 ファイル |
+| `marketTreasury.balance` | 77 か所 / 38 ファイル |
+| `.wealth`（人物・家計） | 42 か所 / 21 ファイル |
+| 市場の在庫 `.stock` | 100 か所 / 45 ファイル |
+| 未払い（`craftPayables`・`ruralGrainPayable`・`ruralGoodsPayable`・`saltPayables` 等） | 35 ファイル |
+
+- 品の方には `recordGoodFlow` と `accountingGap`（記録されなかった在庫変化）がある（[goodsBalanceLedger.ts](../../../src/extensions/economy/generators/goodsBalanceLedger.ts)）。しかし記録は書き込み側が自分で呼ぶ約束で、呼び忘れも二度呼びも防げない。
+- お金の方には台帳が無い。[auditMarketTreasuryFlows.mts](../../../scripts/auditMarketTreasuryFlows.mts) は「市場の金庫には借方の関数が 1 つも無い」ので、`balance` にアクセサを被せてスタックトレースから呼び出し元を推定している。
+- 未払いの弁済順位（委託・農村の穀物/干し草/品・塩・商会・掛け）が、`markets-generator.ts`・`payOutMarketSurplus`・`saltFinance.ts` などに分かれている。
+
+### 2.4 二重決済の 2 つの疑い（2026-12-02 確認済み）
+
+コードを読んで見つけた、二重計上になり得る経路。確認の結果は [settlement-audit-20261202](../../analytics/settlement-audit-20261202.md):
+
+- **A は今は起きない。** 昇格を出す 2 か所（村の昇格・フロンティアの入植）がどちらも 1 月 1 日だけに動き、その日は必ず暦月の決済があるので 1 回にまとまる。月の途中に予約する処理が足されると起きる形は残る。
+- **B は起きている（ブラウザでの読み込みだけ。ヘッドレス計測には影響なし）。** 税の再計上どころではなく、火薬時代 off の地図では `refreshEconomyForGunpowderEra` が読み込みのたびに市場を作り直し（金庫・在庫・未払いを捨てる）、生産を 1 か月分回す。`collectTaxes` は国の月の財政を丸ごと回す関数で、読み込みごとに国庫が通常の月の 2〜3 倍減る。
+
+以下は確認前に書いた疑いの記述。
+
+- **A. 月の途中の臨時決済が 1 か月分を丸ごと回す。** 村が町に昇格すると（`fmg:settlement-promoted`、[simulation.ts:2134](../../../src/extensions/economy/simulation.ts#L2134)）`markProductionDirty()` と `scheduleProductionSettlement()` が呼ばれる。その日に暦月の決済が無いと、`drainProductionSettlement` は `times = max(0, dirty ? 1 : 0) = 1` で payload 無しの `production.settle` を発行し、**生産・食料消費・家計支出・税・余剰払出を 1 か月分**余計に回す。昇格が Advance Time 中に起きる頻度と、月あたりの `production:settle` 回数を数える。
+- **B. 読み込みのたびに前月分の税をもう一度取る。** `deals` は経済スライスとしてセーブされ（[extensionStateSlices.ts:45](../../../src/runtime/extensionStateSlices.ts#L45)）、次の生産サイクルの最初まで消えない。`fmg:map-layers-reinitialized` は `Taxes.collectTaxes()` を呼び、これは `deals` の `tax` を国庫と市場通行税口座へ足す（[taxes-generator.ts:203-232](../../../src/extensions/economy/generators/taxes-generator.ts#L203-L232)）。計測は読み込みから始まるので、全計測の 1 か月目の国庫に乗っている可能性がある。
+
+### 2.5 計測が内部の値を直接読む
+
+`docs/analytics/` の計測スクリプトは `.mts` 235 本・`.py` 80 本あり、少なくとも 74 本が `marketTreasury`・`craftPayables` などの内部の値を直接読む。単位（量か値打ちか。例: バスケットの `byGood` は値打ちで、`sinks` / `ruralIn` は［量, 値打ち］）と「どの時点の残高か」を毎回書き手が決めるため、計測側でも二重計上・取り違えが起きる。
+
+### 2.6 時を数える方法が混在
+
+暦月をまたいだ数（`calendarMonthsCrossed`）、経過日数の繰り越し（`cadencePhase` 9 種）、年の一度きり（`settleAnnualOnce` 44 か所）、`effectiveDays` 比例（12 モジュール）、Fast-Forward の粗いゲート。それぞれ正しいが、新しい処理を足す人がどれを使うべきかの決まりが無い。
+
+---
+
+## 3. 守る不変条件
+
+1. **P2-5**: Advance Day×30 と Advance Month×1 が同じ状態・tickCount・RNG 消費・イベントを作る。日＝1 tick は変えない。
+2. **RNG**: 生産決済は `runWithSimulationRandom("economy.productionSettlement", …)` の独立ストリームを使い続ける。段の並べ替えで RNG の消費順を変えない（変える段階は「数値が変わる」に分類）。
+3. **数値同値**: 「数値同値」の段階は、`world-2201` / `world-2203` の 25 か月計測（キャラバン襲撃 off で決定的）で、月ごとの市場・町・国・家計の残高と商品収支台帳が**ビット一致**すること。丸め（`rn(…, 2)`）の位置と順序も変えない。
+4. **セーブ互換**: 保存形式を変える段階は移行（load repair）を付ける。
+5. **性能**: `npm run perf:advance-year` で悪化 5% 以内。振替関数は町ごとのループの中でも呼ばれるので、割り当てを増やさない形にする。
+
+---
+
+## 4. 目標の形
+
+### 4.1 月次決済パイプライン（`monthlySettlement.ts`）
+
+[tickSystemIds.ts](../../../src/extensions/economy/tickSystemIds.ts) と同じ考え方で、月次決済の段を一覧として 1 つのモジュールに置く。
+
+```ts
+export const MONTHLY_SETTLEMENT_STEPS = [
+  { id: "food.consumption", run: settleMonthlyFoodConsumption, moves: ["granary", "householdWallet"] },
+  { id: "food.production", … },
+  { id: "rural.collect", … },
+  …
+  { id: "payables.midMonth", run: settlePayables("midMonth"), moves: ["marketTreasury", "burgTreasury", "ruralWallet"] },
+  { id: "taxes", … }
+] as const satisfies readonly SettlementStep[];
+```
+
+- 段の順序は今の実行順そのまま（Phase 1 は並べ直すだけ）。
+- `moves` は各段が動かしてよい口座・在庫の宣言。テストで「宣言外の口座を動かしたら失敗」にできる（Phase 3 以降、振替関数が段 ID を知るので検査できる）。
+- 決済の入口は 1 つ: `runMonthlySettlement({ month, kind })`。
+
+### 4.2 決済の種類を型で分ける
+
+| `kind` | いつ | 回す段 |
+| --- | --- | --- |
+| `calendarMonth` | 暦月をまたいだ時 | 全段 |
+| `producerRefresh` | 町の昇格・市場領域の変化など | 価格・割り当て・指標の再計算だけ（**期間の量を動かす段は回さない**。§2.4 A の結果を見てユーザーが決める） |
+| `regenerate` / `initial` | 生成・再生成 | 今の再生成手順（別一覧） |
+| `fastForward` | Fast-Forward | 今の `applyFastForwardEconomySettlement` |
+
+`skipFoodConsumption` と `foodSettlementsAlreadyApplied` は無くす。
+
+### 4.3 振替関数と口座
+
+```ts
+type AccountRef =
+  | { kind: "burg"; id: number } | { kind: "market"; id: number } | { kind: "state"; id: number }
+  | { kind: "urbanHousehold"; burgId: number } | { kind: "ruralHousehold"; marketId: number }
+  | { kind: "character"; id: number } | { kind: "guild"; id: number } | { kind: "external"; channel: string };
+
+transfer(from: AccountRef, to: AccountRef, amount: Coin, channel: string): Coin; // 実際に動いた額を返す
+```
+
+- 残高を直接書くのは口座モジュールだけ。他は `transfer` を通る。
+- 鋳造・輸出入・消滅は `external` 口座との振替として表す。これで「`external` 以外の口座の合計の変化 ＝ `external` との純振替」が月ごとに確かめられる（保存則）。
+- 段 ID とチャネルごとの合計が自動で集まるので、`auditMarketTreasuryFlows.mts` のスタックトレース推定は不要になる。
+- `Coin` と `Units` は branded type にし、量と値打ちの取り違えを型で止める。
+
+### 4.4 未払い（債権）台帳
+
+`craftPayables`・`ruralGrainPayable`・`ruralHayPayable`・`ruralGoodsPayable`・`saltPayables`・商会未払・`openAccount` を、市場ごとの 1 つの債権台帳にまとめ、弁済順位と按分の規則を 1 関数 `settlePayables(market, phase)` に置く。月初と月中で同じ規則を別々に書く必要が無くなる（S1b-rev2 の取りこぼしの型）。
+
+### 4.5 在庫移動関数
+
+`moveGoods(market, goodId, units, flow: GoodFlowCategory)` で在庫の変更と `recordGoodFlow` を一体にする。`accountingGap` は常に 0 になり、0 でなければテストが落ちる。
+
+### 4.6 決済報告（計測の正本）
+
+月次決済の終わりに `MonthlySettlementReport` を作る: 口座種別ごとの期首・期末残高、段×チャネルの振替合計、債権台帳の期首・期末、商品収支（既存の goods ledger）、保存則の残差。`npm run sim` がこれを標準で書き出し、分析スクリプトは報告を読むだけにする。
+
+---
+
+## 5. 段階
+
+| 段階 | 内容 | 数値 | 規模の目安 |
+| --- | --- | --- | --- |
+| **0** | 計測の土台と疑いの確認 | 変えない | 小 |
+| **1** | 月次決済を段の一覧へ移す | 同値 | 中 |
+| **2** | 決済の種類を型で分ける | §2.4 A 次第 | 小〜中 |
+| **3** | 振替関数・口座・債権台帳 | 同値 | 大（ファイル群ごとに分割） |
+| **4** | 在庫移動関数 | 同値 | 大（同上） |
+| **5** | 決済報告と計測スクリプトの移行 | 変えない | 中 |
+| **6** | 食料暦をパイプラインへ入れる・時の数え方の決まり | 変わる | 中 |
+
+### Phase 0: 計測の土台と疑いの確認（振る舞いは変えない）
+
+1. **基準値の取得**: 今の HEAD で `world-2201` / `world-2203` を 25 か月、キャラバン襲撃 off で回し、月ごとの全口座残高・債権・商品収支を JSON で保存する（以後の「数値同値」の比較元）。2 枚は同時に走らせる。
+2. **決済回数の数え上げ**: `production:settle` の月あたり回数と `kind`（暦月か臨時か）を数える計測を足す → §2.4 A の頻度。
+3. **読み込み時の税**: 読み込み直後の `collectTaxes` の前後で国庫と通行税口座の差を記録 → §2.4 B の有無と大きさ。
+4. **お金の保存則チェッカー（暫定）**: `auditMarketTreasuryFlows.mts` のアクセサ方式を町・国・家計にも広げ、テストから呼べる形にする。今の残差を記録する（0 でない箇所が既存の計上漏れの一覧になる）。
+5. 2・3 が不具合と分かったら、このリファクタリングを待たずに個別の修正として直し、[settled-questions.md](../settled-questions.md) か本書に記録する。
+
+完了条件: 基準値 JSON、回数と残差の表、A・B の結論。
+
+### Phase 1: 月次決済を段の一覧へ移す（数値同値）
+
+1. `production.settle` の本体（[simulation.ts:938-984](../../../src/extensions/economy/simulation.ts#L938-L984)）と `Production.startProductionCycle` / `finishProductionCycle` の段を、`monthlySettlement.ts` の一覧へ**今の順序のまま**移す。町ごとのループは 1 つの段として残す。
+2. §2.2 の重複呼び出しを一覧上で並べ、各重複に「なぜ 2 回か」を段の注記として書く（委託精算の月初・月中など）。理由が無いものは Phase 2 の候補に回す。
+3. 段の順序テスト（`tickSystemOrder.test.ts` と同じ形）を足す。
+4. Phase 0 の基準値とビット一致を確認する。
+
+### Phase 2: 決済の種類を型で分ける
+
+1. `runMonthlySettlement({ kind })` を入口にし、`skipFoodConsumption` / `foodSettlementsAlreadyApplied` を消す。この時点では `calendarMonth` の段を今と同じにする（同値）。
+2. `producerRefresh` で何を回すかは Phase 0 の A の結果を見て**ユーザーが決める**。期間の量を動かす段を外すなら数値が変わるので、25 か月計測で比べて記録する。
+
+### Phase 3: 振替関数・口座・債権台帳（数値同値、分割して進める）
+
+1. `accounts.ts`（口座の読み書き）と `transfer()` を作る。丸めは今と同じ `rn(…, 2)` を同じ側に掛ける。
+2. 移す順: 市場金庫（77 か所）→ 町の金庫 → 国庫 → 家計・人物。1 PR あたり 5〜10 ファイル程度。各 PR で基準値とビット一致を確かめる。
+3. 直接代入を禁じる検査（`npm run lint` に足す grep 検査、移行済みファイルの許可リスト方式）を最初の PR で入れ、許可リストを毎 PR で減らす。
+4. 債権台帳（§4.4）は市場金庫の移行の後。保存形式が変わるので load repair を付ける。
+5. 移行が終わったら保存則テストを `vitest` に入れる（短い期間・小さい地図）。
+
+### Phase 4: 在庫移動関数（数値同値、分割して進める）
+
+Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す。最後に `accountingGap ≠ 0` をテストで失敗にする。
+
+### Phase 5: 決済報告と計測スクリプトの移行
+
+1. `MonthlySettlementReport`（§4.6）を作り、`npm run sim` と `balance-history` コントローラから書き出す。
+2. 次の校正作業から、新しい分析は報告を読む形で書く。古い `docs/analytics/*/probe.mts` は書き換えない（記録として残す）。
+
+### Phase 6: 食料暦をパイプラインへ入れる・時の数え方の決まり（数値が変わる）
+
+1. ① の食料消費・食料生産・穀物裁定を月次決済の段にし、tick system は暦月の数を数えるだけにする。今は食料が tick の中、生産が tick の後なので、同じ日の他の system（造船・人口など）から見える順序が変わる。**数値が変わるので、25 か月計測で比べてユーザーの判断を通す。**
+2. 新しい処理を足す時の決まりを本書と [advance-time.md](../../simulation/advance-time.md) に書く: 月次は段の一覧へ、年次は `settleAnnualOnce`、日次は `effectiveDays` 比例。`cadence.every` と `currentDay === 1` は使わない。
+
+---
+
+## 6. やらないこと
+
+- 日＝1 tick の廃止や、Advance Month を 1 回の呼び出しにまとめること（P2-5、[advance-time-loop-reduction.md](../advance-time-loop-reduction.md) §2）。
+- 経済の式・係数・ゲームデザインの変更（Phase 2 と 6 の、計測を通した変更を除く）。
+- Nobility・人口動態・軍事の tick。
+- `economyContext` の可変グローバルの解消（coupling-audit T3）。振替関数が口座の書き込みを 1 か所に集めるので、T3 の一部はここで進むが、全体は扱わない。
+
+## 7. 進め方
+
+- 校正（[20261201-balance.md](20261201-balance.md) の課題）と同じブランチで混ぜない。今の作業をコミットした後、`feature/economy-settlement-pipeline` を切る。Phase 0 の A・B の修正だけは校正ブランチに先に入れてよい。
+- 数値同値の段階は、基準値とのビット一致を PR ごとの完了条件にする。ずれたら、その PR の中で原因を特定してから進む（ずれを許容して先へ行かない）。
+- 計測は 2 枚同時に走らせる（M4 専用機）。
+
+## 8. ユーザーの判断が要る点
+
+1. §2.4 A が実在した場合、臨時の決済（`producerRefresh`）で回す段をどこまでにするか（Phase 2）。
+2. Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。
+3. Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。
