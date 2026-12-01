@@ -2693,8 +2693,11 @@ export class MarketsModule {
 
   /**
    * Consigned goods sell first. What of each good's consigned units is no longer in stock has
-   * sold, and its worth is owed to the towns; the market pays what it owes from its cash before it
-   * buys anything new this cycle, as a sale with its sales tax. Run before the procurement budgets.
+   * sold, and its worth is owed to the towns; the market pays what it owes from its cash as a sale
+   * with its sales tax. Runs twice per cycle: at cycle start (before procurement budgets) and
+   * after demand/household steps (before craft-credit settlement and market surplus payout). When
+   * `shareCashWithRuralPayables` is set, limited cash is split pro-rata with rural payables due
+   * this month.
    */
   settleCraftConsignments(options?: { shareCashWithRuralPayables?: boolean }): void {
     const burgs = this.worldContext.pack.burgs;
@@ -2742,8 +2745,10 @@ export class MarketsModule {
           Math.max(0, treasury.ruralHayPayable ?? 0) +
           Math.max(0, treasury.ruralGoodsPayable ?? 0)
         : 0;
-      // When market cash cannot cover both craft payables and rural payables due in the same month,
-      // split available cash pro-rata so neither creditor starves the other.
+      // When market cash cannot cover both craft payables and rural payables due in the same month
+      // (quarter-day grain, hay, and rural goods), split available cash pro-rata so neither
+      // creditor starves the other. Non-rural payables (saltPayables, merchant trade payables,
+      // openAccount) retain their existing lower priority relative to consignment settlement.
       const cash = ruralDue > 0 && rawCash < total + ruralDue ? rn(rawCash * (total / (total + ruralDue)), 2) : rawCash;
       if (!(cash > 0)) continue;
       const scale = Math.min(1, cash / total);

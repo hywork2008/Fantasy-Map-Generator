@@ -669,9 +669,13 @@ export class ProductionModule {
     measureTickStep("production:merchantPurchaseCapital", () =>
       this.timed("MerchantTradeCapital.ensureAllMarkets", () => MerchantTradeCapital.ensureAllMarkets())
     );
-    // What a market owes its towns for consigned goods that have sold comes before new purchases.
+    // What a market owes its towns for consigned goods that have sold comes before new purchases,
+    // shared pro-rata with rural payables due this month so carryover craft payables never drain
+    // quarter-day grain or farm-good repayments ahead of payOutMarketSurplus().
     measureTickStep("production:craftConsignments", () =>
-      this.timed("Markets.settleCraftConsignments", () => Markets.settleCraftConsignments())
+      this.timed("Markets.settleCraftConsignments", () =>
+        Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
+      )
     );
     const saleBudgetByBurg = this.timed("allocateMarketProcurementBudgets", () =>
       allocateMarketProcurementBudgets(sortedBurgs, getMarkets())
@@ -1035,6 +1039,9 @@ export class ProductionModule {
     // Precompute each market's water-filling rural budget scale across all towns and countryside
     // goods (Boots, Candles, Leather Goods), tracking remaining market stock after towns' own
     // purchases so scarce goods never over-count stock across burgs and leave openBudget unspent.
+    // Note: this pre-pass is an approximation (it deducts all burgs' urban purchases upfront and
+    // ignores later category-demand stock draws and intra-loop price moves); openRuralTownBudget()
+    // still enforces the exact remaining budget ceiling on each individual purchase.
     const ruralBudgetScaleByMarket = new Map<number, number>();
     if (calibratedPurchases.length) {
       const rate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;

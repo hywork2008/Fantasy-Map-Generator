@@ -1262,7 +1262,7 @@ describe("solveRuralBudgetScale", () => {
     // Both urban (~41.67) and rural (~375) Boots demand (~416.67) should be fully bought without scaling down.
     expect(1000 - market.goods[1].stock).toBeGreaterThan(410);
     // Scarce Leather Goods stock should be completely cleared (<= 0.01 left).
-    expect(market.goods[2].stock).toBeLessThanOrEqual(0.05);
+    expect(market.goods[2].stock).toBeLessThanOrEqual(0.01);
     clearEconomyContext();
   });
 });
