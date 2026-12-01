@@ -26,7 +26,7 @@ import { featureReservations } from "../environmentState";
 import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "../geometry/curves";
 import { pathIntersections } from "../geometry/intersections";
 import { bridgeGeometry, distance, gateOpening, nearestRoadAnchor, unit, widthAt } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionContains, regionsOverlap } from "../geometry/regions";
 import { compactRing, offsetRing } from "../geometry/routing";
 import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
@@ -1011,6 +1011,8 @@ function skeleton(
               Math.min(a[k], b[k]) <= center[k] + seaReach + SEA_NEAR_MARGIN
           )
         ),
+      // The same crossing test as `containsRegion`, visiting only the edges at the point's height.
+      inSea = seaRings.map(regionContains),
       /** Whether `p` lies within `gap` (at most `SEA_NEAR_MARGIN`) of the sea's edge. */
       nearSeaEdge = (p: Point, gap: number) =>
         Math.abs(p[0] - center[0]) <= seaReach && Math.abs(p[1] - center[1]) <= seaReach
@@ -1018,7 +1020,7 @@ function skeleton(
           : seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < gap));
     const clearOfSea = (ring: Point[]): Point[] => {
       if (!seaRings.length) return ring;
-      const wet = (p: Point) => containsRegion(seaRings, p) || nearSeaEdge(p, seaClearance);
+      const wet = (p: Point) => inSea.some(contains => contains(p)) || nearSeaEdge(p, seaClearance);
       const dense = densify([...ring, ring[0]], 4);
       if (!dense.some(wet)) return ring;
       const pulled = dense.map(p => {
