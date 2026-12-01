@@ -63,6 +63,7 @@ describe("settleSlaughter", () => {
       tallow: 0.06,
       tallowKept: 0,
       leather: 1,
+      leatherKept: 0,
       rennet: 0,
       meat: 0,
       meatSold: 0,
@@ -96,6 +97,34 @@ describe("settleSlaughter", () => {
     expect(result.tallowKept).toBe(0.13);
     expect(result.tallow).toBe(4.75);
     expect(stall.goods[2].stock).toBe(4.62);
+    delete fauna["0:Sheep"];
+    delete fauna["1:Horses"];
+  });
+  it("keeps ox-cart grease tallow and agricultural draft harness leather for grown oxen and horses", () => {
+    setGoods([
+      { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 1 },
+      { i: 2, name: "Tallow", tags: ["fuel"], value: 2 },
+      { i: 3, name: "Leather", tags: ["clothing"], value: 0.16 }
+    ] as Good[]);
+    setMarketCellColumn(Uint16Array.from([1, 1]));
+    const fauna = getOrCreateFaunaStockTable()!;
+    // 600 grown cattle: oxCartGrease = 600 * 0.15 / 12 / 108 = 0.0694 bbl tallow
+    // 600 grown cattle + 600 grown horses = 1200 draft heads: farmHarnessLeather = 1200 * 0.02 / 12 = 2 hides
+    fauna["0:Cattle"] = { young: 200, breeding: 500, old: 100 } as never;
+    fauna["1:Horses"] = { young: 100, breeding: 500, old: 100 } as never;
+    const stall = market({ 1: { stock: 100, price: 1 } });
+    setMarkets([stall]);
+
+    const result = settleSlaughter();
+    // Horse cart grease: 600 * 1 / 12 / 108 = 0.4630; ox cart grease: 0.0694 -> total 0.5324 -> 0.53
+    expect(result.tallowKept).toBe(0.53);
+    expect(result.leather).toBe(100);
+    expect(result.leatherKept).toBe(2);
+    expect(stall.goods[3].stock).toBe(98);
+    // Farm-retained hides still need tanning, so leatherByMarket counts all 100 slaughtered hides.
+    expect(result.leatherByMarket.get(stall.i)).toBe(100);
+    delete fauna["0:Cattle"];
+    delete fauna["1:Horses"];
   });
   it("recovers rennet only from explicitly eligible calves, without consuming extra cattle or rounding it away", () => {
     const cattle = { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 5 } as Good;
@@ -108,6 +137,7 @@ describe("settleSlaughter", () => {
     expect(result).toEqual({
       heads: 2,
       leather: 2,
+      leatherKept: 0,
       tallow: 0,
       tallowKept: 0,
       rennet: 1 / 240,

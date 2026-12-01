@@ -143,6 +143,15 @@ export const CANDLE_DEMAND_MODES = ["everyone", "townsOnly"] as const;
 export type CandleDemandMode = (typeof CANDLE_DEMAND_MODES)[number];
 
 /**
+ * Where rural households make their tallow candles when `candleDemand` is `everyone`:
+ * `homeDip` farms retain tallow from their own slaughter and dip candles at home (no town purse or
+ * rural town-budget contention); `townWorkshop` buys them through the market's town chandlers
+ * (docs/plan/economy/goods-balance-and-byproduct-audit.md §5 Phase 2).
+ */
+export const RURAL_TALLOW_CANDLES_MODES = ["homeDip", "townWorkshop"] as const;
+export type RuralTallowCandlesMode = (typeof RURAL_TALLOW_CANDLES_MODES)[number];
+
+/**
  * Work in a lot of Boots: `perDay` about a pair a shoemaker a day; `legacy` a pair a month, as
  * before (docs/plan/footwear-capacity.md §5.1).
  */
@@ -431,6 +440,16 @@ export type MarketSettings = {
   sheepSalveTallowKg: number;
   /** Kilograms of tallow a year the farms keep from their slaughter to grease the carts of a horse; 0 none. */
   cartGreaseTallowKg: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter per grown head of cattle (breeding + old) for ox-cart, plow and mill grease; 0 none. */
+  oxCartGreaseTallowKg: number;
+  /** Cattle hides a year the farms keep from their slaughter per grown head of cattle or horse (breeding + old) for agricultural draft harness and repair; 0 none. */
+  farmHarnessLeatherPerHead: number;
+  /** Barrels of market tallow optionally consumed per barrel of shipbuilding tar for hull graving and launchway grease; 0 none. */
+  shipbuildingTallowPerTar: number;
+  /** Barrels of soft soap optionally consumed per lot of woolen cloth or blankets for scouring and fulling; 0 none. */
+  fullingSoapBarrelsPerLot: number;
+  /** Cattle hides optionally consumed per lot of forged ironware (0.4x for iron/steel smelting) for forge and furnace bellows; 0 none. */
+  bellowsLeatherPerLot: number;
   /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
   byproductPriceStockMonths: number;
   /**
@@ -639,6 +658,8 @@ export type MarketSettings = {
   /** Months of a Guild Master's stipend a guild keeps before it spends the rest. */
   guildReserveMonths: number;
   candleDemand: CandleDemandMode;
+  /** Where rural households make tallow candles when `candleDemand` is `everyone`. */
+  ruralTallowCandles: RuralTallowCandlesMode;
   /** Kilograms of candles a person burns a year, with `candleDemand` everyone. */
   candleKgPerPerson: number;
   /** Kilograms of wax candles a person's parish burns a year, with `candleDemand` everyone. */
@@ -778,6 +799,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   tallowLiveWeightShare: 0.029,
   sheepSalveTallowKg: 0.03,
   cartGreaseTallowKg: 1,
+  oxCartGreaseTallowKg: 0.15,
+  farmHarnessLeatherPerHead: 0.02,
+  shipbuildingTallowPerTar: 0.5,
+  fullingSoapBarrelsPerLot: 0.02,
+  bellowsLeatherPerLot: 0.05,
   byproductPriceStockMonths: 6,
   urbanHouseholdReserveMonths: 6,
   byproductExport: "staple",
@@ -851,6 +877,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   guildSpendRate: 0.08,
   guildReserveMonths: 1,
   candleDemand: "everyone",
+  ruralTallowCandles: "homeDip",
   candleKgPerPerson: 1,
   waxCandleKgPerPerson: 0.05,
   ruralChandlersPerThousand: 0.5,
@@ -932,6 +959,11 @@ export const MARKET_SETTING_LIMITS = {
   tallowLiveWeightShare: { min: 0, max: 0.06, step: 0.001 },
   sheepSalveTallowKg: { min: 0, max: 0.2, step: 0.01 },
   cartGreaseTallowKg: { min: 0, max: 5, step: 0.1 },
+  oxCartGreaseTallowKg: { min: 0, max: 2, step: 0.05 },
+  farmHarnessLeatherPerHead: { min: 0, max: 0.2, step: 0.01 },
+  shipbuildingTallowPerTar: { min: 0, max: 3, step: 0.1 },
+  fullingSoapBarrelsPerLot: { min: 0, max: 0.2, step: 0.005 },
+  bellowsLeatherPerLot: { min: 0, max: 0.5, step: 0.01 },
   byproductPriceStockMonths: { min: 1, max: 24, step: 1 },
   urbanHouseholdReserveMonths: { min: 0, max: 12, step: 0.5 },
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
@@ -1154,6 +1186,11 @@ const candleDemandMode = (value: unknown): CandleDemandMode =>
   CANDLE_DEMAND_MODES.includes(value as CandleDemandMode)
     ? (value as CandleDemandMode)
     : DEFAULT_MARKET_SETTINGS.candleDemand;
+
+const ruralTallowCandlesMode = (value: unknown): RuralTallowCandlesMode =>
+  RURAL_TALLOW_CANDLES_MODES.includes(value as RuralTallowCandlesMode)
+    ? (value as RuralTallowCandlesMode)
+    : DEFAULT_MARKET_SETTINGS.ruralTallowCandles;
 
 const bootsLaborMode = (value: unknown): BootsLaborMode =>
   BOOTS_LABOR_MODES.includes(value as BootsLaborMode) ? (value as BootsLaborMode) : DEFAULT_MARKET_SETTINGS.bootsLabor;
@@ -1415,6 +1452,11 @@ function readMarketSettings(stored: string | null): MarketSettings {
     tallowLiveWeightShare: clamp("tallowLiveWeightShare", parsed.tallowLiveWeightShare),
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", parsed.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", parsed.cartGreaseTallowKg),
+    oxCartGreaseTallowKg: clamp("oxCartGreaseTallowKg", parsed.oxCartGreaseTallowKg),
+    farmHarnessLeatherPerHead: clamp("farmHarnessLeatherPerHead", parsed.farmHarnessLeatherPerHead),
+    shipbuildingTallowPerTar: clamp("shipbuildingTallowPerTar", parsed.shipbuildingTallowPerTar),
+    fullingSoapBarrelsPerLot: clamp("fullingSoapBarrelsPerLot", parsed.fullingSoapBarrelsPerLot),
+    bellowsLeatherPerLot: clamp("bellowsLeatherPerLot", parsed.bellowsLeatherPerLot),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", parsed.byproductPriceStockMonths),
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", parsed.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
@@ -1491,6 +1533,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     guildSpendRate: clamp("guildSpendRate", parsed.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", parsed.guildReserveMonths),
     candleDemand: candleDemandMode(parsed.candleDemand),
+    ruralTallowCandles: ruralTallowCandlesMode(parsed.ruralTallowCandles),
     candleKgPerPerson: clamp("candleKgPerPerson", parsed.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", parsed.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", parsed.ruralChandlersPerThousand),
@@ -1607,6 +1650,11 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     tallowLiveWeightShare: clamp("tallowLiveWeightShare", next.tallowLiveWeightShare),
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", next.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", next.cartGreaseTallowKg),
+    oxCartGreaseTallowKg: clamp("oxCartGreaseTallowKg", next.oxCartGreaseTallowKg),
+    farmHarnessLeatherPerHead: clamp("farmHarnessLeatherPerHead", next.farmHarnessLeatherPerHead),
+    shipbuildingTallowPerTar: clamp("shipbuildingTallowPerTar", next.shipbuildingTallowPerTar),
+    fullingSoapBarrelsPerLot: clamp("fullingSoapBarrelsPerLot", next.fullingSoapBarrelsPerLot),
+    bellowsLeatherPerLot: clamp("bellowsLeatherPerLot", next.bellowsLeatherPerLot),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", next.byproductPriceStockMonths),
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", next.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(next.byproductExport),
@@ -1680,6 +1728,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     guildSpendRate: clamp("guildSpendRate", next.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", next.guildReserveMonths),
     candleDemand: candleDemandMode(next.candleDemand),
+    ruralTallowCandles: ruralTallowCandlesMode(next.ruralTallowCandles),
     candleKgPerPerson: clamp("candleKgPerPerson", next.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", next.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", next.ruralChandlersPerThousand),

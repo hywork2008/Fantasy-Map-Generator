@@ -136,6 +136,9 @@ import {
   isStockPricedByproduct,
   LAPLACE_PRICE_SMOOTHING,
   MARKET_MARGIN,
+  NARROW_MARGIN_MARKUP_SHARE,
+  NARROW_MARGIN_MATERIAL_SHARE,
+  NARROW_MARGIN_TOLL_BUFFER,
   PRICE_CEILING_FACTOR,
   PRICE_FLOOR_FACTOR,
   SLAUGHTER_BYPRODUCTS
@@ -2250,7 +2253,22 @@ export class MarketsModule {
         const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (marketGood.stock + LAPLACE_PRICE_SMOOTHING);
         const demandMarkup = baseMarkup * minmax(supplyRatio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR);
 
-        const demandPrice = avgMarketCost + demandMarkup;
+        // Narrow-margin crafts (avgBaseCost / value >= NARROW_MARGIN_MATERIAL_SHARE, e.g. Leather
+        // Goods and Tallow Candles) can deadlock below the market round-trip spread + sales toll
+        // when stock is short. Lift targetPrice only while stock < demand, keeping the standard
+        // ceiling and relaxMarketPrice smoothing intact.
+        const isNarrowMarginShortage =
+          avgMarketCost > 0 &&
+          good.value > 0 &&
+          avgBaseCost / good.value >= NARROW_MARGIN_MATERIAL_SHARE &&
+          demand > 0 &&
+          marketGood.stock < demand;
+        const roundTripBreakEven = isNarrowMarginShortage
+          ? avgMarketCost * ((1 + MARKET_MARGIN) / Math.max(0.1, 1 - MARKET_MARGIN)) * NARROW_MARGIN_TOLL_BUFFER
+          : 0;
+        const demandPrice = isNarrowMarginShortage
+          ? Math.max(avgMarketCost + demandMarkup, roundTripBreakEven + demandMarkup * NARROW_MARGIN_MARKUP_SHARE)
+          : avgMarketCost + demandMarkup;
         const baseValue = good.value * priceLevel;
         const targetPrice = minmax(demandPrice, baseValue * PRICE_FLOOR_FACTOR, baseValue * PRICE_CEILING_FACTOR);
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
@@ -2792,11 +2810,35 @@ export class MarketsModule {
     if (Object.keys(missing).length) return { status: "insufficientMaterials", missing };
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
+    let tarUsed = 0;
     for (const { good, amount, stock } of required) {
       stock.stock = rn(Math.max(0, stock.stock - amount), 2);
       if (!isPricedByHouseholdDemand(good) && !hasSettledPrice(good))
         stock.price = rn(this.applyMarketPressure(good.value, stock.price, amount), 2);
       recordGoodFlow({ direction: "sink", category: "shipbuilding", goodId: good.i, units: amount, marketId });
+      if (good.name === "Tar") tarUsed += amount;
+    }
+    // Historical graving / hull-tallowing and launchway grease (Exchequer K.R. shipbuilding accounts):
+    // consumes available market Tallow alongside Tar without ever blocking shipyard progress.
+    const tallowPerTar = getMarketSettings().shipbuildingTallowPerTar;
+    if (tarUsed > 0 && tallowPerTar > 0) {
+      const tallowGood = getGoods().find(candidate => candidate.name === "Tallow" && isGoodEnabled(candidate));
+      const tallowRow = tallowGood ? market.goods[tallowGood.i] : undefined;
+      const tallowWanted = rn(tarUsed * tallowPerTar, 2);
+      const tallowUsed =
+        tallowGood && tallowRow && tallowRow.stock > 0 ? rn(Math.min(tallowRow.stock, tallowWanted), 2) : 0;
+      if (tallowGood && tallowRow && tallowUsed > 0) {
+        tallowRow.stock = rn(Math.max(0, tallowRow.stock - tallowUsed), 2);
+        if (!isPricedByHouseholdDemand(tallowGood) && !hasSettledPrice(tallowGood))
+          tallowRow.price = rn(this.applyMarketPressure(tallowGood.value, tallowRow.price, tallowUsed), 2);
+        recordGoodFlow({
+          direction: "sink",
+          category: "shipbuilding",
+          goodId: tallowGood.i,
+          units: tallowUsed,
+          marketId
+        });
+      }
     }
 
     return { status: "fulfilled" };

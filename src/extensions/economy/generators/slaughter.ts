@@ -33,13 +33,15 @@ import { getMarketPriceLevel } from "./currencySufficiency";
 import { getTownNeedLots } from "./foodConstants";
 import { getMarketClimate, recordFoodMarketIntake } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
+import { isRuralTallowCandlesHomeDip } from "./footwearDemand";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth } from "./householdWealth";
-import { getLivestockBodyProfile } from "./livestockBodyPolicy";
+import { getEffectiveCandleKgPerPerson, getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
+import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
 
@@ -67,29 +69,78 @@ function tallowKgPerHead(animal: string, stateId: number, marketId: number): num
 
 /**
  * Tallow units a month each market's farms keep from their own slaughter before the rest goes to the
- * market: the scab salve of their sheep and the grease of the carts their horses draw
- * (docs/plan/tallow-supply-and-farm-uses.md §3). The farms rendered and used it themselves.
+ * market: the scab salve of their sheep, the grease of the carts their horses and oxen draw
+ * (docs/plan/tallow-supply-and-farm-uses.md §3), and — when `ruralTallowCandles` is `homeDip` — the
+ * tallow rural households dip into candles at home (docs/plan/economy/goods-balance-and-byproduct-audit.md §5 Phase 2).
  */
 function getFarmTallowNeed(): Map<number, number> {
   const need = new Map<number, number>();
-  const { sheepSalveTallowKg, cartGreaseTallowKg } = getMarketSettings();
-  if (!(sheepSalveTallowKg > 0) && !(cartGreaseTallowKg > 0)) return need;
+  const { sheepSalveTallowKg, cartGreaseTallowKg, oxCartGreaseTallowKg } = getMarketSettings();
+  const homeDipCandles = isRuralTallowCandlesHomeDip();
+  const candleKgPerPerson = homeDipCandles ? getEffectiveCandleKgPerPerson() : 0;
+  if (sheepSalveTallowKg > 0 || cartGreaseTallowKg > 0 || oxCartGreaseTallowKg > 0) {
+    const table = getOrCreateFaunaStockTable();
+    if (table) {
+      const column = getMarketCellColumn();
+      for (const [key, cohorts] of Object.entries(table)) {
+        const split = key.indexOf(":");
+        const species = key.slice(split + 1);
+        const kgPerHead =
+          species === "Sheep"
+            ? sheepSalveTallowKg
+            : species === "Horses"
+              ? cartGreaseTallowKg
+              : species === "Cattle"
+                ? oxCartGreaseTallowKg
+                : 0;
+        if (!(kgPerHead > 0) || !cohorts) continue;
+        // Salve every sheep and lamb; only grown horses and oxen draw carts and plows.
+        const heads =
+          species === "Sheep"
+            ? (cohorts.young ?? 0) + (cohorts.breeding ?? 0) + (cohorts.old ?? 0)
+            : (cohorts.breeding ?? 0) + (cohorts.old ?? 0);
+        const marketId = column[Number(key.slice(0, split))];
+        if (!marketId || !(heads > 0)) continue;
+        need.set(marketId, (need.get(marketId) ?? 0) + (heads * kgPerHead) / 12 / GOOD_MEASURES.Tallow.kg);
+      }
+    }
+  }
+  if (candleKgPerPerson > 0) {
+    const world = getWorldContext();
+    if (world?.pack?.cells?.i) {
+      for (const market of getMarkets()) {
+        const ruralPeople = getMarketRuralPopulation(world, market.i);
+        if (!(ruralPeople > 0)) continue;
+        need.set(
+          market.i,
+          (need.get(market.i) ?? 0) + (ruralPeople * candleKgPerPerson) / 12 / GOOD_MEASURES.Tallow.kg
+        );
+      }
+    }
+  }
+  return need;
+}
+
+/**
+ * Cattle hides (Leather rolls) a month each market's farms keep from their own slaughter for
+ * agricultural draft harnesses (ox yokes, collars, traces) and cobbling repair
+ * (docs/plan/economy/goods-balance-and-byproduct-audit.md §3.2, §5 Phase 2).
+ */
+function getFarmLeatherNeed(): Map<number, number> {
+  const need = new Map<number, number>();
+  const hidesPerHeadYear = getMarketSettings().farmHarnessLeatherPerHead;
+  if (!(hidesPerHeadYear > 0)) return need;
   const table = getOrCreateFaunaStockTable();
   if (!table) return need;
   const column = getMarketCellColumn();
   for (const [key, cohorts] of Object.entries(table)) {
     const split = key.indexOf(":");
     const species = key.slice(split + 1);
-    const kgPerHead = species === "Sheep" ? sheepSalveTallowKg : species === "Horses" ? cartGreaseTallowKg : 0;
-    if (!(kgPerHead > 0) || !cohorts) continue;
-    // Salve every sheep and lamb; only grown horses draw a cart.
-    const heads =
-      species === "Sheep"
-        ? (cohorts.young ?? 0) + (cohorts.breeding ?? 0) + (cohorts.old ?? 0)
-        : (cohorts.breeding ?? 0) + (cohorts.old ?? 0);
+    if ((species !== "Cattle" && species !== "Horses") || !cohorts) continue;
+    const heads = (cohorts.breeding ?? 0) + (cohorts.old ?? 0);
     const marketId = column[Number(key.slice(0, split))];
     if (!marketId || !(heads > 0)) continue;
-    need.set(marketId, (need.get(marketId) ?? 0) + (heads * kgPerHead) / 12 / GOOD_MEASURES.Tallow.kg);
+    need.set(marketId, (need.get(marketId) ?? 0) + (heads * hidesPerHeadYear) / 12);
   }
   return need;
 }
@@ -97,9 +148,11 @@ function getFarmTallowNeed(): Map<number, number> {
 export interface SlaughterResult {
   heads: number;
   tallow: number;
-  /** Tallow units the farms kept for their sheep salve and cart grease (not credited to the markets). */
+  /** Tallow units the farms kept for sheep salve, cart grease, and home-dipped candles (not credited to markets). */
   tallowKept: number;
   leather: number;
+  /** Leather rolls the farms kept for agricultural draft harnesses and repair (not credited to markets). */
+  leatherKept: number;
   rennet: number;
   /** Wains of Meat the carcasses gave, and the part the towns bought. */
   meat: number;
@@ -162,6 +215,28 @@ function payFarmgate(market: Market, good: Good, units: number): void {
   creditRuralHouseholdWealth(market, paid);
 }
 
+function recordFarmRetention(market: Market, good: Good, units: number): void {
+  if (!(units > 0) || !isGoodEnabled(good)) return;
+  // Record matched source/sink flows so farm-retained byproducts appear in the goods balance
+  // ledger without altering market stock or creating an accounting gap.
+  recordGoodFlow({
+    direction: "source",
+    category: "farmRetention",
+    goodId: good.i,
+    units,
+    marketId: market.i,
+    burgId: market.centerBurgId
+  });
+  recordGoodFlow({
+    direction: "sink",
+    category: "farmRetention",
+    goodId: good.i,
+    units,
+    marketId: market.i,
+    burgId: market.centerBurgId
+  });
+}
+
 function credit(market: Market, good: Good, units: number): void {
   if (!(units > 0) || !isGoodEnabled(good)) return;
   const row = market.goods[good.i] ?? { stock: 0, price: good.value };
@@ -209,6 +284,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
     tallow: 0,
     tallowKept: 0,
     leather: 0,
+    leatherKept: 0,
     rennet: 0,
     meat: 0,
     meatSold: 0,
@@ -225,10 +301,12 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
+  const farmLeatherNeed = leather ? getFarmLeatherNeed() : new Map<number, number>();
   const burgs = getWorldContext().pack.burgs ?? [];
   for (const market of getMarkets()) {
     let meatKg = 0;
     let marketTallow = 0;
+    let marketLeather = 0;
     const carcass = leanFactors.get(market.i) ?? 1;
     const stateId = burgs[market.centerBurgId]?.state ?? 0;
     for (const animal of animals) {
@@ -258,19 +336,27 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
           ? rennetBarrelsFromCalfAbomasa(Math.min(heads, eligibleCalves))
           : 0;
       marketTallow += tallowUnits;
-      if (leather) credit(market, leather, leatherUnits);
+      marketLeather += leatherUnits;
       if (rennet) credit(market, rennet, rennetUnits);
       result.heads = rn(result.heads + heads, 2);
       result.tallow = rn(result.tallow + tallowUnits, 2);
       result.leather = rn(result.leather + leatherUnits, 2);
-      if (leatherUnits > 0)
-        result.leatherByMarket.set(market.i, (result.leatherByMarket.get(market.i) ?? 0) + leatherUnits);
       result.rennet += rennetUnits;
       meatKg += heads * getLivestockBodyProfile(animal.name, stateId, market.i).edibleMeatKg * carcass;
+    }
+    if (leather && marketLeather > 0) {
+      const kept = rn(Math.min(marketLeather, farmLeatherNeed.get(market.i) ?? 0), 2);
+      const credited = rn(marketLeather - kept, 2);
+      result.leatherKept = rn(result.leatherKept + kept, 2);
+      recordFarmRetention(market, leather, kept);
+      credit(market, leather, credited);
+      // Farm-retained hides still need tanning, so count all slaughtered hides for tanner work.
+      result.leatherByMarket.set(market.i, (result.leatherByMarket.get(market.i) ?? 0) + marketLeather);
     }
     if (tallow && marketTallow > 0) {
       const kept = rn(Math.min(marketTallow, farmTallowNeed.get(market.i) ?? 0), 2);
       result.tallowKept = rn(result.tallowKept + kept, 2);
+      recordFarmRetention(market, tallow, kept);
       credit(market, tallow, rn(marketTallow - kept, 2));
     }
     if (meat && meatKg > 0) {

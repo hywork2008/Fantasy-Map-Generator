@@ -37,7 +37,8 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
   fodderValue: "historical",
   grainTownRelief: "off",
   grainChurchAlms: "parish",
-  harvestTithe: "on"
+  harvestTithe: "on",
+  ruralTallowCandles: "homeDip"
 };
 
 export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> = {

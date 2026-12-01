@@ -37,6 +37,7 @@ import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from ".
 import { settleArmsTheft } from "./armsTheft";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
+import { getByproductAuxNeeds } from "./byproductAuxUses";
 import { settleByproductExport } from "./byproductExport";
 import { Caravans } from "./caravans";
 import { CELL_FOOD_PRESERVATION_LABOR_SHARE } from "./cellFoodRescue";
@@ -1953,6 +1954,22 @@ export class ProductionModule {
       if (deal && deal.units > 0) {
         remainingBudget = Math.max(0, remainingBudget - deal.units * deal.price);
         plans.push({ ingredientId: dressing.tallow.i, amount: deal.units, fromInventory: 0, deal });
+      }
+    }
+    // Historical auxiliary byproduct uses (fulling Soap for woolens, bellows Leather for forges/smelters):
+    // bought as far as stock and remaining budget allow, and never stop the primary craft.
+    for (const aux of getByproductAuxNeeds(good.name, actualYield)) {
+      if (!(remainingBudget > 1e-9)) break;
+      const deal = Markets.buy({
+        burg: state.burg,
+        good: aux.good,
+        units: aux.units,
+        budget: remainingBudget,
+        flow: { category: "recipeInput", guildDomain: domain, relatedGoodId: good.i }
+      });
+      if (deal && deal.units > 0) {
+        remainingBudget = Math.max(0, remainingBudget - deal.units * deal.price);
+        plans.push({ ingredientId: aux.good.i, amount: deal.units, fromInventory: 0, deal });
       }
     }
 
