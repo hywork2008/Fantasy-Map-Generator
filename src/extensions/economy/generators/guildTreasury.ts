@@ -257,7 +257,7 @@ export class GuildTreasuryModule {
       const amount = rn((entry.treasury - reserve) * settings.guildSpendRate, 2);
       if (!(amount > 0)) continue;
       postGuildCash(entry, -amount, "guild.spend");
-      creditHouseholdWealth(burg.i, amount);
+      creditHouseholdWealth(burg.i, amount, "guild.spend");
       spent += amount;
     }
     if (spent > 0) setGuildKnowledgeStocks(stocks);

@@ -597,7 +597,7 @@ export class FoodProductionModule {
     // the ruralGrainPayable remainder is an IOU settleUrbanRevenue() credits later, once retail
     // sales repay it.
     if (titheDue > 0) creditTitheGrainSale(market, titheDue, tithePaid);
-    creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid, 2));
+    creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid, 2), "food.farmgate");
   }
 
   /**

@@ -156,13 +156,13 @@ function runTextileCommissions(
       }
       if (!(material > 0) || !(fee > 0)) continue;
       const bill = rn(material + fee, 2);
-      if (!estimate && debitRuralHouseholdWealth(market, bill) < bill - 1e-9)
+      if (!estimate && debitRuralHouseholdWealth(market, bill, "textile.commission") < bill - 1e-9)
         throw new Error("Textile commission cash changed during settlement");
       cash = Math.max(0, cash - bill);
       if (!estimate) {
         market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
         postMarketCash(market.marketTreasury, material, "textileCommission.material");
-        creditHouseholdWealth(worker.burgId, fee);
+        creditHouseholdWealth(worker.burgId, fee, "textile.commission");
       }
       const inputUnits = made * inputPerLot;
       const work = made * workPerLot;

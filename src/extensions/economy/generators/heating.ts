@@ -372,7 +372,7 @@ export function settleMonthlyHeating(): void {
       const share = wantedTotal > 0 ? Math.min(1, stock / wantedTotal) : 0;
       needs.forEach((need, index) => {
         const units = drawFuel(market, fuel.goodId, wanted[index] * share);
-        const paid = debitHouseholdWealth(need.burgId, rn(units * fuel.price, 2));
+        const paid = debitHouseholdWealth(need.burgId, rn(units * fuel.price, 2), "heating.fuel");
         purses[index] = Math.max(0, purses[index] - paid);
         recordCountrysideFlow(market.i, need.burgId, fuel.goodId, units, "inbound");
         heatLeftByBurg[index] = Math.max(0, heatLeftByBurg[index] - units * fuel.heatPerUnit);
@@ -390,7 +390,7 @@ export function settleMonthlyHeating(): void {
       const heatLeft = heatLeftByBurg[index];
       const coalAffordable = coalPrice > 0 ? getHouseholdWealth(need.burgId) / coalPrice : Infinity;
       const coalUnits = drawFuel(market, coal?.i, Math.min(heatLeft / COAL_HEAT_PER_UNIT, coalAffordable));
-      const coalPaid = debitHouseholdWealth(need.burgId, rn(coalUnits * coalPrice, 2));
+      const coalPaid = debitHouseholdWealth(need.burgId, rn(coalUnits * coalPrice, 2), "heating.coal");
       const unmet = Math.max(0, heatLeft - coalUnits * COAL_HEAT_PER_UNIT);
       // Cooking comes first: the shortfall falls on heating.
       const unheated = Math.min(need.heat, unmet);
@@ -402,7 +402,7 @@ export function settleMonthlyHeating(): void {
     });
     // A market without a food ledger has no rural purse yet; its merchants keep the Wood money too.
     const ruralRevenue = market.foodLedger ? woodRevenue : 0;
-    creditRuralHouseholdWealth(market, rn(ruralRevenue, 2));
+    creditRuralHouseholdWealth(market, rn(ruralRevenue, 2), "heating.ruralFuel");
     const merchantRevenue = coalRevenue + woodRevenue - ruralRevenue;
     if (merchantRevenue > 0) {
       const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };

@@ -126,7 +126,7 @@ export function settleExtractionPayment(args: {
   };
   if (args.royaltyAccount && royalty > 0) args.royaltyAccount.change(royalty);
   else credit(royaltyHolder, royalty);
-  creditHouseholdWealth(burg.i, wages);
+  creditHouseholdWealth(burg.i, wages, "extraction.wages");
   credit(getExtractionOperator(liveState), profit);
   return { paid, royalty, wages, profit };
 }

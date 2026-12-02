@@ -1788,7 +1788,7 @@ export class ProductionModule {
         postBurgCash(state.burg, -wageBill, "craft.wages");
         recordCraftSpend(state.burg.i, wageBill);
       }
-      creditHouseholdWealth(state.burg.i, wageBill);
+      creditHouseholdWealth(state.burg.i, wageBill, "craft.wages");
     }
 
     state.inventory[good.i] = (state.inventory[good.i] || 0) + produced;
@@ -1824,7 +1824,7 @@ export class ProductionModule {
           postBurgCash(state.burg, -reuseBill, "craft.reuse");
           recordCraftSpend(state.burg.i, reuseBill);
         }
-        creditHouseholdWealth(state.burg.i, reuseBill);
+        creditHouseholdWealth(state.burg.i, reuseBill, "craft.reuse");
       }
     }
     if (good.name === "Wine" || good.name === "Beer" || isReturnedCaskDrink(good.name)) {
@@ -2165,7 +2165,7 @@ export class ProductionModule {
           });
           if (!deal) continue;
           records.push({ dealId: deal.i });
-          const paid = debitRuralHouseholdWealth(market, rn(deal.units * deal.price, 2));
+          const paid = debitRuralHouseholdWealth(market, rn(deal.units * deal.price, 2), "burg.demandPurchase");
           recordRuralTownGoodsPaid(market, paid);
         }
       }

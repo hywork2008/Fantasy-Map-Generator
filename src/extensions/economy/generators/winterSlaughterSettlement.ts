@@ -10,7 +10,7 @@ import {
   getOrCreateLivestockFeedTable,
   getWorldContext
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, setRuralHouseholdCash } from "./accounts";
 import { getCropResidueForecast } from "./cropResidues";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { SALT_KILOGRAMS_PER_BAG } from "./goodMeasureCatalog";
@@ -183,7 +183,11 @@ export function settleWinterSlaughter(): void {
     if (salt && account.saltUsed > 0) market.goods[salt.i].stock = account.saltKg / SALT_KILOGRAMS_PER_BAG;
     if (wood && account.woodUsed > 0) market.goods[wood.i].stock = account.woodKg / WOOD_KG_PER_LOT;
     if (account.spent > 0) {
-      market.foodLedger!.ruralHouseholdWealth = Math.round((account.wallet - account.spent) * 100) / 100;
+      setRuralHouseholdCash(
+        market.foodLedger!,
+        Math.round((account.wallet - account.spent) * 100) / 100,
+        "winterSlaughter.ruralPurchase"
+      );
       market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
       postMarketCash(market.marketTreasury, account.spent, "winterSlaughter.ruralPurchase");
     }

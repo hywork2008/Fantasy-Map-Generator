@@ -274,7 +274,7 @@ export function settleForestGlasshouses(): void {
     if (!(lots > 0)) continue;
 
     const sandUnits = rn(lots * sandPerLot, 4);
-    const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2));
+    const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2), "glass.sand");
     sandRow.stock = rn(Math.max(0, sandRow.stock - sandUnits), 4);
     postMarketCash(treasury, sandPaid, "forestGlass.sand");
     recordGoodFlow({
@@ -291,7 +291,7 @@ export function settleForestGlasshouses(): void {
     recordGoodFlow({ direction: "source", category: "forestGlass", goodId: glass.i, units: lots, marketId: market.i });
     const glassPaid = rn(Math.min(treasury.balance, lots * glassPrice), 2);
     postMarketCash(treasury, -glassPaid, "forestGlass.glass");
-    creditRuralHouseholdWealth(market, glassPaid);
+    creditRuralHouseholdWealth(market, glassPaid, "glass.sales");
     ledger.lots = lots;
     ledger.cumulativeLots = rn(ledger.cumulativeLots + lots, 4);
     if (!founding) ledger.yearLots = rn((ledger.yearLots ?? 0) + lots, 4);

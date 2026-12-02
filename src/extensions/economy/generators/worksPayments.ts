@@ -63,8 +63,9 @@ function creditMarket(marketId: number | undefined, amount: number): boolean {
 export function payBurgWorks(burg: Burg, cost: number): void {
   if (!(cost > 0)) return;
   const wages = rn(cost * WORKS_LABOUR_SHARE, 2);
-  creditHouseholdWealth(burg.i, wages);
-  if (!creditMarket(burg.market, rn(cost - wages, 2))) creditHouseholdWealth(burg.i, rn(cost - wages, 2));
+  creditHouseholdWealth(burg.i, wages, "works.wages");
+  if (!creditMarket(burg.market, rn(cost - wages, 2)))
+    creditHouseholdWealth(burg.i, rn(cost - wages, 2), "works.materials");
 }
 
 /**

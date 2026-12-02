@@ -1933,7 +1933,7 @@ export class MarketsModule {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
       if (cash > 0) {
         postMarketCash(treasury, -cash, "rural.goodsPurchase");
-        creditRuralHouseholdWealth(market, cash);
+        creditRuralHouseholdWealth(market, cash, "rural.goodsPurchase");
       }
       if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
     }

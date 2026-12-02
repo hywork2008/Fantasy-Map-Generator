@@ -94,7 +94,7 @@ export function paySaltInputs(
   workers.forEach((worker, index) => {
     const amount =
       index === workers.length - 1 ? cents(wages - paid) : Math.min(cents(wages - paid), cents(wages * worker.share));
-    creditHouseholdWealth(worker.burgId, amount);
+    creditHouseholdWealth(worker.burgId, amount, "salt.inputs");
     paid = cents(paid + amount);
   });
   operation.monthlyWagesPaid = cents((operation.monthlyWagesPaid ?? 0) + wages);
@@ -155,7 +155,7 @@ export function paySaltWholesale(
     operation.monthlyWholesaleReceived = cents((operation.monthlyWholesaleReceived ?? 0) + goods);
   }
   // The explicit Salt carrier uses the same local-household recipient as ordinary freight.
-  creditHouseholdWealth(from.centerBurgId, freight);
+  creditHouseholdWealth(from.centerBurgId, freight, "salt.wholesaleFreight");
   operation.monthlyFreightPaid = cents((operation.monthlyFreightPaid ?? 0) + freight);
   return { goods, freight };
 }
@@ -228,10 +228,12 @@ export function buyHouseholdSalt(
     buy(
       ((burg.population ?? 0) * rate * Math.max(1, world.urbanization ?? 1)) / people,
       getHouseholdWealth(burg.i),
-      amount => debitHouseholdWealth(burg.i, amount)
+      amount => debitHouseholdWealth(burg.i, amount, "salt.householdBuy")
     );
   if (ruralPeople > 0)
-    buy(ruralPeople / people, getRuralHouseholdWealth(market), amount => debitRuralHouseholdWealth(market, amount));
+    buy(ruralPeople / people, getRuralHouseholdWealth(market), amount =>
+      debitRuralHouseholdWealth(market, amount, "salt.householdBuy")
+    );
   creditMarket(market, cents(paid - tax));
   const receipt = collectSaltTax(stateId, tax);
   return { bags, paid, tax: receipt.tax, farm: receipt.farm, smuggled, legal, affordabilityGap };

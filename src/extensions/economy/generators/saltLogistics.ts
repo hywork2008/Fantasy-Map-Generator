@@ -108,7 +108,7 @@ function statePopulation(stateId: number): number {
 function repayRuralSaltReceivable(market: Market, allowance: number): number {
   const owed = market.marketTreasury?.ruralSaltReceivable ?? 0;
   if (!(owed > 0) || !market.marketTreasury) return 0;
-  const paid = debitRuralHouseholdWealth(market, Math.min(owed, allowance));
+  const paid = debitRuralHouseholdWealth(market, Math.min(owed, allowance), "salt.ruralReceivable");
   market.marketTreasury.ruralSaltReceivable = rn(owed - paid, 2);
   postMarketCash(market.marketTreasury, paid, "salt.ruralReceivable", null);
   return paid;
@@ -916,7 +916,11 @@ export class SaltLogisticsModule {
           (livestockAllowance + livestockCredit) / Math.max(0.0001, destinationGood.price)
         );
         const livestockBill = saltInvoice(livestockLimit * destinationGood.price);
-        const paid = debitRuralHouseholdWealth(demand.market, Math.min(livestockBill, livestockAllowance));
+        const paid = debitRuralHouseholdWealth(
+          demand.market,
+          Math.min(livestockBill, livestockAllowance),
+          "salt.livestock"
+        );
         const owed = Math.min(livestockCredit, Math.max(0, livestockBill - paid));
         const livestock = livestockBill > 0 ? (livestockLimit * (paid + owed)) / livestockBill : 0;
         livestockAllowanceByMarket.set(demand.market.i, Math.max(0, livestockAllowance - paid));

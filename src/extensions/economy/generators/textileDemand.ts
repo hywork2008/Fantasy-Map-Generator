@@ -247,14 +247,14 @@ function getTextileBuyers(market: Market): TextileBuyer[] {
       populationLots: actualUrbanPopulation(burg) / PEOPLE_PER_TEXTILE_MARKET_LOT,
       budget: Math.floor(getHouseholdWealth(burg.i) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
       rural: false,
-      debit: amount => debitHouseholdWealth(burg.i, amount)
+      debit: amount => debitHouseholdWealth(burg.i, amount, "textile.householdBuy")
     }));
   buyers.push({
     burgId: null,
     populationLots: actualRuralPopulation(market.i) / PEOPLE_PER_TEXTILE_MARKET_LOT,
     budget: Math.floor(getRuralHouseholdWealth(market) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
     rural: true,
-    debit: amount => debitRuralHouseholdWealth(market, amount)
+    debit: amount => debitRuralHouseholdWealth(market, amount, "textile.householdBuy")
   });
   return buyers.filter(buyer => buyer.populationLots > 0);
 }

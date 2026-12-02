@@ -804,8 +804,8 @@ export class TransportAssetOrdersModule {
     const wage = rn(Math.min(order.reservedWages ?? 0, workPoints * (order.wagePerWorkPoint ?? 0)), 2);
     if (wage > 0) {
       order.reservedWages = rn((order.reservedWages ?? 0) - wage, 2);
-      if (burgId === null) creditRuralHouseholdWealth(getMarketById(order.marketId), wage);
-      else creditHouseholdWealth(burgId, wage);
+      if (burgId === null) creditRuralHouseholdWealth(getMarketById(order.marketId), wage, "transport.wages");
+      else creditHouseholdWealth(burgId, wage, "transport.wages");
     }
     const blueprint = getBlueprint(order.blueprintId);
     const completed = Math.min(order.quantity, Math.floor(order.workPoints / blueprint.requiredWorkPoints));

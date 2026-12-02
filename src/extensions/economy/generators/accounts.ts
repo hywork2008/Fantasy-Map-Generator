@@ -29,6 +29,11 @@
  *   account: the write goes to the account in cents (writeBoundCharacterCash) and posts once under the caller's
  *   channel. A write to `wealth` outside these functions (the Characters extension, which does not depend on the
  *   economy) still reaches a bound account and posts as `character.wealth`.
+ * - postUrbanHouseholdCash / setUrbanHouseholdCash write a town's household purse (`BurgMarketLedger.householdWealth`)
+ *   and postRuralHouseholdCash / setRuralHouseholdCash a market's farm households' purse
+ *   (`FoodLedger.ruralHouseholdWealth`), with the same rounding as a town and the same rule for a missing purse.
+ *   Most callers go through burgMarketLedgers.ts's credit/debitHouseholdWealth and householdWealth.ts's
+ *   credit/debitRuralHouseholdWealth, which take the channel.
  *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
@@ -41,6 +46,12 @@ import type { PersonalCashAccount } from "./personalCashLedger";
 
 /** A state's treasury holder. Narrower than State so a caller typed `{ i, treasury? }` can pay too. */
 type StateTreasury = Pick<State, "treasury">;
+
+/** A town's household purse holder (BurgMarketLedger). */
+type UrbanHouseholdPurse = { householdWealth?: number };
+
+/** A market's farm households' purse holder (FoodLedger). */
+type RuralHouseholdPurse = { ruralHouseholdWealth?: number };
 
 /** A Character's money holder. Narrower than Character so a caller typed `{ wealth? }` can pay too. */
 type CharacterCash = { wealth?: number };
@@ -193,6 +204,56 @@ export function setPersonalCash(account: PersonalCashAccount, cents: number, cha
 /** Reports a change of a role pool's cash in cents, which personalCashLedger.ts's range arithmetic wrote. */
 export function postPersonalPoolCash(cents: number, channel: string): void {
   if (ledger && cents) ledger.post("character", channel, cents / 100);
+}
+
+/**
+ * Adds `delta` (negative pays out) to a town's household purse: rn(purse + delta, digits), unrounded when digits is
+ * null. A missing purse counts as 0. Returns the purse.
+ */
+export function postUrbanHouseholdCash(
+  purse: UrbanHouseholdPurse,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = purse.householdWealth || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  purse.householdWealth = after;
+  if (ledger) ledger.post("urbanHousehold", channel, after - before);
+  return after;
+}
+
+/** Sets a town's household purse to a value the caller computed (a missing purse counts as 0). Returns it. */
+export function setUrbanHouseholdCash(purse: UrbanHouseholdPurse, next: number, channel: string): number {
+  const before = purse.householdWealth || 0;
+  purse.householdWealth = next;
+  if (ledger) ledger.post("urbanHousehold", channel, next - before);
+  return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a market's farm households' purse: rn(purse + delta, digits), unrounded when
+ * digits is null. A missing purse counts as 0. Returns the purse.
+ */
+export function postRuralHouseholdCash(
+  purse: RuralHouseholdPurse,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = purse.ruralHouseholdWealth || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  purse.ruralHouseholdWealth = after;
+  if (ledger) ledger.post("ruralHousehold", channel, after - before);
+  return after;
+}
+
+/** Sets a market's farm households' purse to a value the caller computed (a missing purse counts as 0). Returns it. */
+export function setRuralHouseholdCash(purse: RuralHouseholdPurse, next: number, channel: string): number {
+  const before = purse.ruralHouseholdWealth || 0;
+  purse.ruralHouseholdWealth = next;
+  if (ledger) ledger.post("ruralHousehold", channel, next - before);
+  return next;
 }
 
 /** Channel of the postCharacterCash / setCharacterCash call running now, for the bound accessor's write. */

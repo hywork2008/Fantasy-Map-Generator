@@ -395,7 +395,7 @@ function spendableWorkingCapital(market: Market, treasury: MarketTreasury): numb
 
 function payFreight(market: Market, treasury: MarketTreasury, freight: number): void {
   if (!(freight > UNIT_EPSILON)) return;
-  if (market.centerBurgId) creditHouseholdWealth(market.centerBurgId, freight);
+  if (market.centerBurgId) creditHouseholdWealth(market.centerBurgId, freight, "trade.freight");
   else postMarketCash(treasury, freight, "trade.freight");
 }
 
@@ -607,7 +607,7 @@ export class MerchantTradeCapitalModule {
       ownerTreasury.tradeWorkingCapital = rn((ownerTreasury.tradeWorkingCapital ?? 0) + toHouse, 2);
       settlementStats.portStorageToHouses += toHouse;
     }
-    creditHouseholdWealth(portBurgId, paid - toHouse);
+    creditHouseholdWealth(portBurgId, paid - toHouse, "trade.portStorage");
     settlementStats.portStorageFees += paid;
     settlementStats.portStorageUnpaid += amount - paid;
   }
@@ -623,7 +623,7 @@ export class MerchantTradeCapitalModule {
     const cost = rn(Math.max(0, amount), 2);
     if (spendableWorkingCapital(market, treasury) + UNIT_EPSILON < cost) return false;
     treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) - cost, 2);
-    creditHouseholdWealth(portBurgId, cost);
+    creditHouseholdWealth(portBurgId, cost, "trade.portWarehouse");
     settlementStats.portWarehouseBuilt += cost;
     return true;
   }

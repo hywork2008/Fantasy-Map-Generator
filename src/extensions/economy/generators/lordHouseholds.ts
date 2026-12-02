@@ -166,7 +166,7 @@ export function spendLordPurses(): LordSpendingResult {
     let onGoods = 0;
     for (const line of lines) onGoods += buyGoods(burg, line.goods, budget * line.share);
     const cash = rn(Math.max(0, budget - onGoods), 2);
-    creditHouseholdWealth(burg.i, cash);
+    creditHouseholdWealth(burg.i, cash, "lord.spending");
     purses[key] = rn(balance - onGoods - cash, 2);
     result.spent += onGoods + cash;
     result.goods += onGoods;

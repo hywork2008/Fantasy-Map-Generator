@@ -8,13 +8,17 @@ import {
   postMarketCash,
   postPersonalCash,
   postPersonalPoolCash,
+  postRuralHouseholdCash,
   postStateCash,
+  postUrbanHouseholdCash,
   setBurgCash,
   setCharacterCash,
   setGuildCash,
   setMarketCash,
   setPersonalCash,
+  setRuralHouseholdCash,
   setStateCash,
+  setUrbanHouseholdCash,
   startMoneyFlowTotals,
   transferMarketCash,
   writeBoundCharacterCash
@@ -219,6 +223,28 @@ describe("character cash", () => {
       const byChannel = flows.totals.byStep.get("-");
       expect(byChannel?.get("stipend.manager")?.get("character")).toBe(2.5);
       expect(byChannel?.get("character.wealth")?.get("character")).toBe(-2.5);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("household purses", () => {
+  it("rounds like a town and posts as urban and rural households", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const town: { householdWealth?: number } = {};
+      const farms: { ruralHouseholdWealth?: number } = {};
+      postUrbanHouseholdCash(town, 4.006, "craft.wages");
+      expect(town.householdWealth).toBe(4.01);
+      setUrbanHouseholdCash(town, 1, "food.urbanRetail");
+      postRuralHouseholdCash(farms, 2.5, "food.farmgate");
+      setRuralHouseholdCash(farms, 0, "lords.rent");
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("craft.wages")?.get("urbanHousehold")).toBe(4.01);
+      expect(byChannel?.get("food.urbanRetail")?.get("urbanHousehold")).toBeCloseTo(-3.01, 9);
+      expect(byChannel?.get("food.farmgate")?.get("ruralHousehold")).toBe(2.5);
+      expect(byChannel?.get("lords.rent")?.get("ruralHousehold")).toBe(-2.5);
     } finally {
       flows.stop();
     }

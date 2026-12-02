@@ -47,7 +47,7 @@ export function payTownWorks(): number {
     const wages = rn(Math.min(shortfall, spendable), 2);
     if (!(wages > 0)) continue;
     postBurgCash(burg, -wages, "town.works");
-    creditHouseholdWealth(burg.i, wages);
+    creditHouseholdWealth(burg.i, wages, "townWorks.wages");
     paid += wages;
   }
   return rn(paid, 2);

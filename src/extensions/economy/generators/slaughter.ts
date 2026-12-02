@@ -213,7 +213,7 @@ function payFarmgate(market: Market, good: Good, units: number): void {
   const paid = rn(Math.min(Math.max(0, treasury.balance), units * price * FARMGATE_PRICE_SHARE), 2);
   if (!(paid > 0)) return;
   postMarketCash(treasury, -paid, "slaughter.farmgate");
-  creditRuralHouseholdWealth(market, paid);
+  creditRuralHouseholdWealth(market, paid, "slaughter.farmgate");
 }
 
 function recordFarmRetention(market: Market, good: Good, units: number): void {
@@ -431,7 +431,7 @@ function sellMeat(
     const stapleBill = (people[index] * townNeedLots * staplePrice) / 12;
     const budget = Math.max(0, getHouseholdWealth(burg.i) - stapleBill) * MEAT_HOUSEHOLD_CASH_SHARE;
     const buy = Math.min(wanted[index] * offered, budget / price);
-    const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2)) : 0;
+    const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2), "slaughter.meat") : 0;
     if (!(paid > 0)) return;
     const bought = paid / price;
     sold += bought;
@@ -459,7 +459,7 @@ function sellMeat(
   if (revenue > 0) {
     // A market without a farm purse yet keeps the whole price, as for heating Wood (heating.ts).
     const farmers = market.foodLedger ? rn(revenue * FARMGATE_PRICE_SHARE, 2) : 0;
-    creditRuralHouseholdWealth(market, farmers);
+    creditRuralHouseholdWealth(market, farmers, "slaughter.meat");
     const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
     setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
     market.marketTreasury = treasury;

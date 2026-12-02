@@ -110,3 +110,7 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 14. Phase 3 の 8 束目の確認（2026-12-02）
 
 経済の中の人物のお金（`character.wealth`）の書き込みを `postCharacterCash` / `setCharacterCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3h-2201.json`・`phase3h-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+## 15. Phase 3 の 9 束目の確認（2026-12-02）
+
+町と農村の家計（`householdWealth`・`ruralHouseholdWealth`）の書き込みを `post/setUrbanHouseholdCash`・`post/setRuralHouseholdCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3i-2201.json`・`phase3i-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。同じ束で移した開始時の倍率合わせ（`startMoney`、新しい地図を作る時だけ回る）は、保存した地図を読む計測の経路を通らない。`x *= s` を `x * s` を書く形にしただけなので、値は同じ。

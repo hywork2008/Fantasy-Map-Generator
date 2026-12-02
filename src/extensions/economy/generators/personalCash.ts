@@ -24,6 +24,7 @@ import {
   setMarketCash,
   setPersonalCash,
   setStateCash,
+  setUrbanHouseholdCash,
   writeBoundCharacterCash
 } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
@@ -312,7 +313,7 @@ export function initializeRosterCash(roster: WorldRoster): void {
     if (balance < payment.amount) throw Error("Initial personal cash funding changed");
     return { wallet, balance: (balance - payment.amount + payment.refund) / 100 };
   });
-  for (const { wallet, balance } of wallets) wallet.householdWealth = balance;
+  for (const { wallet, balance } of wallets) setUrbanHouseholdCash(wallet, balance, "personalCash.init");
   // Preserve account object identity: Character accessors may already be bound to it.
   for (const [id, account] of Object.entries(s.accounts)) Object.assign(current.accounts[id], account);
   for (const [id, cents] of credits) postPersonalCash(current.accounts[id], cents, "personalCash.init");
@@ -348,7 +349,7 @@ function ensureCurrentPools(roster: WorldRoster): void {
 function receiveHousehold(amount: number, channel: string, burgId?: number, stateId = 0): void {
   if (amount <= 0) return;
   if (burgId && getWorldContext().pack.burgs.some(b => b?.i === burgId && !b.removed)) {
-    creditHouseholdWealth(burgId, amount / 100);
+    creditHouseholdWealth(burgId, amount / 100, "personalCash.living");
     return;
   }
   const s = ledger(),
@@ -663,7 +664,7 @@ export function applyLegacyCashCorrection(token: string): void {
   if (preview.token !== token) throw Error("Correction preview changed. Review current balances again.");
   const rows = JSON.parse(token) as { id: string; burgId: number; amount: number }[];
   for (const row of rows) {
-    const paid = minor(debitHouseholdWealth(row.burgId, row.amount / 100));
+    const paid = minor(debitHouseholdWealth(row.burgId, row.amount / 100, "personalCash.legacyCorrection"));
     if (paid !== row.amount) throw Error("Correction funding changed");
     const account = ledger().accounts[row.id];
     postPersonalCash(account, paid, "personalCash.legacyCorrection");

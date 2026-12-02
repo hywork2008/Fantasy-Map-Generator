@@ -472,7 +472,10 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       const alms = spendParishAlms(market, rn(Math.min(almsUnits, Math.max(0, satisfied - ownUnits)) * retailPrice, 2));
       almsLeft = rn(almsLeft - alms, 2);
       observation.churchAlms += alms;
-      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2)) + townPaid + alms;
+      const paid =
+        debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2), "food.urbanRetail") +
+        townPaid +
+        alms;
       urbanRevenue += paid;
       observation.urbanNeed += needed;
       observation.urbanSupplied += satisfied;
@@ -490,7 +493,11 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       // Lodgers are mostly people of the surrounding countryside in town for the market, carting or
       // a pilgrimage: their meals are paid from the market's rural purse, as far as it holds. They
       // used to be paid with money from nowhere (docs/plan/initial-wealth-calibration.md §8).
-      const lodgerPaid = debitRuralHouseholdWealth(market, rn(temporaryDraw.satisfied * retailPrice, 2));
+      const lodgerPaid = debitRuralHouseholdWealth(
+        market,
+        rn(temporaryDraw.satisfied * retailPrice, 2),
+        "food.lodgers"
+      );
       urbanRevenue += lodgerPaid;
       burgFood.set(burgId, {
         needed: needed + temporaryDraw.needed,
@@ -503,7 +510,11 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     // Farm families whose own larder ran out buy the rest from the market, as far as their purse
     // allows (docs/plan/initial-wealth-calibration.md §5.2). What they cannot pay is still supplied,
     // as before; only the paid part reaches the market and repays its farmgate debt.
-    observation.ruralPaid = debitRuralHouseholdWealth(market, rn(ruralSettlement.fromMarket * retailPrice, 2));
+    observation.ruralPaid = debitRuralHouseholdWealth(
+      market,
+      rn(ruralSettlement.fromMarket * retailPrice, 2),
+      "food.ruralRetail"
+    );
     urbanRevenue += observation.ruralPaid;
     ledger.monthlyConsumption = observation;
     updateUnpaidGrainShare(ledger, observation);

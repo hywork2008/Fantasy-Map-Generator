@@ -77,7 +77,7 @@ export function settleHearthAsh(market: Market, ash: Good | undefined, woodByBur
   if (treasury && paid > 0) {
     postMarketCash(treasury, -paid, "hearthAsh.purchase", 4);
     for (const [burgId, units] of woodByBurg) {
-      if (units > 0) creditHouseholdWealth(burgId, rn((paid * units) / woodLots, 4));
+      if (units > 0) creditHouseholdWealth(burgId, rn((paid * units) / woodLots, 4), "ash.purchase");
     }
   }
   ledger.collected = sacks;

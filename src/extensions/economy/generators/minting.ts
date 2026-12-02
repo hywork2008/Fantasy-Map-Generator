@@ -8,7 +8,7 @@ import {
   getWorldContext,
   setMintLedgers
 } from "../economyContext";
-import { postMarketCash, postStateCash, setMarketCash } from "./accounts";
+import { postMarketCash, postStateCash, setMarketCash, setRuralHouseholdCash, setUrbanHouseholdCash } from "./accounts";
 import {
   getCurrencySufficiency,
   INITIAL_MONTHS_OF_CURRENCY,
@@ -275,14 +275,14 @@ export class MintingModule {
       const ledger = market.foodLedger;
       if (ledger?.ruralHouseholdWealth && ledger.ruralHouseholdWealth > 0) {
         const amount = rn(ledger.ruralHouseholdWealth * share, 2);
-        ledger.ruralHouseholdWealth = rn(ledger.ruralHouseholdWealth - amount, 2);
+        setRuralHouseholdCash(ledger, rn(ledger.ruralHouseholdWealth - amount, 2), "minting.bullionShare");
         record(stateId, amount);
       }
     }
     for (const ledger of getBurgMarketLedgers()) {
       if (!(ledger.householdWealth && ledger.householdWealth > 0)) continue;
       const amount = rn(ledger.householdWealth * share, 2);
-      ledger.householdWealth = rn(ledger.householdWealth - amount, 2);
+      setUrbanHouseholdCash(ledger, rn(ledger.householdWealth - amount, 2), "minting.bullionShare");
       record(pack.burgs[ledger.burgId]?.state, amount);
     }
     return lost;

@@ -144,7 +144,7 @@ function payWorkshopProfit(burg: Burg, ledger: CraftCreditLedger, share: number)
   const amount = rn(Math.min(carry * share, spare), 2);
   if (!(amount > 0)) return 0;
   postBurgCash(burg, -amount, "craftCredit.repay");
-  creditHouseholdWealth(burg.i!, amount);
+  creditHouseholdWealth(burg.i!, amount, "craft.workshopProfit");
   ledger.profitCarry = rn(carry - amount, 2);
   return amount;
 }

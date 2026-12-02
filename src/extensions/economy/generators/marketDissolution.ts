@@ -22,7 +22,7 @@ import {
   setMerchantTransportLedgers,
   setStrategicLaborMarkets
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, setRuralHouseholdCash } from "./accounts";
 import type { Caravan, Market, MarketTreasury } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";
 
@@ -260,8 +260,12 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
     else into.foodLedger = from.foodLedger;
     const wallet = from.foodLedger.ruralHouseholdWealth ?? 0;
     if (into.foodLedger !== from.foodLedger && wallet > 0) {
-      into.foodLedger.ruralHouseholdWealth = rn((into.foodLedger.ruralHouseholdWealth ?? 0) + wallet, 2);
-      from.foodLedger.ruralHouseholdWealth = 0;
+      setRuralHouseholdCash(
+        into.foodLedger,
+        rn((into.foodLedger.ruralHouseholdWealth ?? 0) + wallet, 2),
+        "market.dissolution"
+      );
+      setRuralHouseholdCash(from.foodLedger, 0, "market.dissolution");
     }
   }
 

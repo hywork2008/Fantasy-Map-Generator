@@ -4,15 +4,18 @@
  * listed below still write one directly, with the number of such lines. The lists must only shrink: a new direct
  * write, a file not on the list, or a stale count (the file was migrated) fails.
  *
- * Grep, not types: it sees `x.balance = …`, `+=`, `-=` on one line, not a write through an object literal or spread.
+ * Grep, not types: it sees `x.balance = …`, `+=`, `-=`, `*=`, `/=` on one line, not a write through an object literal or
+ * spread.
  * - `.balance`: market cash and personal cash accounts are all migrated. MarketTreasury.balance is readonly, so the
  *   type checker guards market cash too.
  * - `.treasury`: town, state and domain guild treasuries are all migrated. technologyProgress.ts writes a signal
- *   named treasury, not money, and stays listed.
+ *   named treasury, not money, and stays listed. startMoney.ts scales a guild chapter's treasury, which nothing
+ *   else writes yet, and stays listed.
  * - `.wealth`: a Character's money in the Economy extension is all migrated. The Characters extension does not
  *   depend on the economy, so its theft and bribe writes (characterSimulationHooks.ts) stay listed; with the economy
  *   on they reach the personal cash account through the bound accessor and post as `character.wealth`.
  *   backstoryProfile.ts writes a commitment weight named wealth, not money.
+ * - `.householdWealth` / `.ruralHouseholdWealth`: town and farm household purses are all migrated.
  */
 import fs from "fs";
 import path from "path";
@@ -30,23 +33,38 @@ const RULES: Rule[] = [
   {
     field: "balance",
     roots: ["src/extensions/economy"],
-    pattern: /\.balance\s*(=[^=]|\+=|-=)/,
+    pattern: /\.balance\s*(=[^=]|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "treasury",
     roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
-    pattern: /\.treasury\s*(=[^=]|\+=|-=)/,
-    notMigrated: new Map([["src/generators/technologyProgress.ts", 1]])
+    pattern: /\.treasury\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map([
+      ["src/extensions/economy/generators/startMoney.ts", 1],
+      ["src/generators/technologyProgress.ts", 1]
+    ])
   },
   {
     field: "wealth",
     roots: ["src/extensions/economy", "src/extensions/characters"],
-    pattern: /\.wealth\s*(=[^=]|\+=|-=)/,
+    pattern: /\.wealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/characters/backstoryProfile.ts", 3],
       ["src/extensions/characters/characterSimulationHooks.ts", 4]
     ])
+  },
+  {
+    field: "householdWealth",
+    roots: ["src/extensions/economy"],
+    pattern: /\.householdWealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map()
+  },
+  {
+    field: "ruralHouseholdWealth",
+    roots: ["src/extensions/economy"],
+    pattern: /\.ruralHouseholdWealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map()
   }
 ];
 

@@ -1695,7 +1695,7 @@ export function settleBurgWaterInvestment(args: {
     product: burg.product ?? 0
   });
   // The cleaning tax is paid by the town's households; it used to be credited from nowhere.
-  const taxRevenue = debitHouseholdWealth(burg.i, assessedCleaningTax);
+  const taxRevenue = debitHouseholdWealth(burg.i, assessedCleaningTax, "water.cleaningTax");
   if (taxRevenue > 0) postBurgCash(burg, taxRevenue, "water.cleaningTax");
 
   // ── Maintenance (separate budget from construction; can use cleaning tax) ─

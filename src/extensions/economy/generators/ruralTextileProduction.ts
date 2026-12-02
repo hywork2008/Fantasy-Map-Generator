@@ -351,7 +351,7 @@ function runRuralTextileProduction(
       }
       return { units: 0, cost: 0 };
     }
-    const paid = !(cost > 0) ? 0 : estimate ? cost : debitRuralHouseholdWealth(market, cost);
+    const paid = !(cost > 0) ? 0 : estimate ? cost : debitRuralHouseholdWealth(market, cost, "textile.ruralInputs");
     // With a dye, a short debit makes the same fraction of the products: own wool, bought wool and dye alike.
     const paidShare = dye ? (cost > 0 ? Math.min(1, paid / cost) : 1) : 1;
     const paidInput = dye ? boughtInput * paidShare : paid > 0 ? paid / inputPrice(chain) : 0;

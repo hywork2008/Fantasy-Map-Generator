@@ -283,7 +283,7 @@ export function harvestLivestockForage(): void {
       treasury.ruralHayConsignedLots = (treasury.ruralHayConsignedLots ?? 0) + boughtKg / FODDER_DM_KG_PER_LOT;
     else {
       postMarketCash(treasury, -bill, "hay.purchase");
-      creditRuralHouseholdWealth(market, bill);
+      creditRuralHouseholdWealth(market, bill, "livestock.forage");
     }
     stock.stock += boughtKg / FODDER_DM_KG_PER_LOT;
     stock.price = getFodderClearingPrice(market, stock.stock);
@@ -386,7 +386,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
       Math.min(budget, (need / FODDER_DM_KG_PER_LOT) * stock.price, Math.max(0, stock.stock) * stock.price) * 100 + 1e-9
     ) / 100;
   if (!(cost > 0)) return 0;
-  const paid = debitRuralHouseholdWealth(market, cost);
+  const paid = debitRuralHouseholdWealth(market, cost, "livestock.feed");
   const kg = (paid / stock.price) * FODDER_DM_KG_PER_LOT;
   stock.stock = Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT);
   market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
@@ -401,7 +401,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
     treasury.ruralHayConsignedLots = consigned - farmLots;
     proceeds = rn((paid * farmLots) / soldLots, 2);
     postMarketCash(treasury, -proceeds, "hay.consignmentProceeds");
-    creditRuralHouseholdWealth(market, proceeds);
+    creditRuralHouseholdWealth(market, proceeds, "livestock.feed");
   }
   // Hay a save bought on credit at a fixed price is still owed.
   repayRuralHay(market, rn(paid - proceeds, 2));
@@ -485,7 +485,7 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
     const wanted = Math.min(targetShareUnits, needKg / hayKgPerUnit, (budget - spent) / candidate.price);
     const units = drawTradeableStapleCrop(market.foodLedger, candidate.goodId, Math.floor(wanted * 100) / 100);
     if (!(units > 0)) continue;
-    const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2));
+    const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2), "livestock.grain");
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
     postMarketCash(market.marketTreasury, paid, "feed.stapleSale");
     spent += paid;

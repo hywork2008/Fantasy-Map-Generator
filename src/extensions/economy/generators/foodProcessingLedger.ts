@@ -802,12 +802,12 @@ export function payForHouseholdGoods(
   for (const town of purses.towns) {
     if (!(town.people > 0)) continue;
     town.spendable -= charge(rn((bill * town.people) / people, 2), town.spendable, amount =>
-      debitHouseholdWealth(town.id, amount)
+      debitHouseholdWealth(town.id, amount, "foodProcessing.householdBuy")
     );
   }
   if (rural > 0)
     purses.rural -= charge(rn((bill * rural) / people, 2), purses.rural, amount => {
-      const debited = debitRuralHouseholdWealth(market, amount);
+      const debited = debitRuralHouseholdWealth(market, amount, "foodProcessing.householdBuy");
       recordRuralTownGoodsPaid(market, debited);
       return debited;
     });

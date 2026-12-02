@@ -23,6 +23,7 @@ import { rn } from "../../hostUtils";
 import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { setRuralHouseholdCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
@@ -148,7 +149,7 @@ export function repayRuralGrainPayable(market: Market, repay: number): void {
   treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
   if (treasury.titheGrainPayable !== undefined) treasury.titheGrainPayable = rn(titheOwed - toParish, 2);
   if (toParish > 0) creditTitheGrainSale(market, 0, toParish);
-  creditRuralHouseholdWealth(market, rn(repay - toParish, 2));
+  creditRuralHouseholdWealth(market, rn(repay - toParish, 2), "rural.grainRepay");
 }
 
 /** Adds this period's grain harvest value to the market's tithe base (the tithe in cash). */
@@ -252,8 +253,8 @@ export function settleLordsDues(): LordsDuesResult {
     const rentDue = rn(income * settings.lordsRentIncomeShare, 2);
     result.titheDue += titheDue;
     result.rentDue += rentDue;
-    const tithe = debitRuralHouseholdWealth(market, titheDue);
-    const rent = debitRuralHouseholdWealth(market, rentDue);
+    const tithe = debitRuralHouseholdWealth(market, titheDue, "lords.tithe");
+    const rent = debitRuralHouseholdWealth(market, rentDue, "lords.rent");
     if (!(tithe > 0) && !(rent > 0)) continue;
 
     let paid = 0;
@@ -281,7 +282,8 @@ export function settleLordsDues(): LordsDuesResult {
     // Rounding by cell leaves a few pennies; they go to the last payee rather than vanish.
     const remainder = rn(rent - paid, 2);
     if (remainder > 0 && lastPayee) pay(lastPayee[0], lastPayee[1], remainder);
-    else if (remainder > 0) ledger.ruralHouseholdWealth = rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2);
+    else if (remainder > 0)
+      setRuralHouseholdCash(ledger, rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2), "lords.rent");
 
     // The parish clergy and the religious houses holding the parish took the tithe into local barns
     // and spent it locally: it goes to the market's parish purse (lordHouseholds.ts spends it).

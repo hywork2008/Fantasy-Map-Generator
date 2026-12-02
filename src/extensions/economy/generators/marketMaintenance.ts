@@ -30,7 +30,8 @@ export function settleMarketMaintenance(): void {
     setMarketCash(treasury, rn(Math.max(0, treasury.balance - paid), 2), "market.maintenance");
     market.marketTreasury = treasury;
     if (paid > 0) {
-      for (const burg of towns) creditHouseholdWealth(burg.i, rn((paid * (burg.population ?? 0)) / population, 2));
+      for (const burg of towns)
+        creditHouseholdWealth(burg.i, rn((paid * (burg.population ?? 0)) / population, 2), "market.maintenance");
     }
 
     const paymentRatio = paid / due;
