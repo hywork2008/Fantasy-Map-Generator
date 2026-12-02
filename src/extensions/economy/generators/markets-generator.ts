@@ -4,11 +4,7 @@ import FlatQueue from "flatqueue";
 import { deliverConversionTimber } from "../../../generators/landUse";
 import { getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import {
-  getMarketGenerationSpacing,
-  getMarketSettings,
-  isGrainRepaymentMonth
-} from "../../../simulation/marketSettings";
+import { getMarketGenerationSpacing, getMarketSettings } from "../../../simulation/marketSettings";
 import { optionsStore } from "../../hostCore";
 import type { Burg, ShipGoodName, ShipGoodStock } from "../../hostTypes";
 import {
@@ -175,6 +171,7 @@ import {
 } from "./merchantTradeCapital";
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
+import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
 import { getPeatGood } from "./peatFuel";
 import { supplyRuralPeat } from "./peatSupply";
 import { expectedPortStorageUnitCost } from "./portWarehouses";
@@ -1935,7 +1932,8 @@ export class MarketsModule {
         postMarketCash(treasury, -cash, "rural.goodsPurchase");
         creditRuralHouseholdWealth(market, cash, "rural.goodsPurchase");
       }
-      if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
+      if (owed > cash)
+        writeClaim(treasury, "ruralGoods", rn((readClaim(treasury, "ruralGoods") ?? 0) + owed - cash, 2));
     }
     return bought;
   }
@@ -2705,12 +2703,10 @@ export class MarketsModule {
   settleCraftConsignments(options?: { shareCashWithRuralPayables?: boolean }): void {
     const burgs = this.worldContext.pack.burgs;
     const shareWithRural = Boolean(options?.shareCashWithRuralPayables);
-    const repayGrainNow = shareWithRural && isGrainRepaymentMonth(getSimulationMonth());
     for (const market of getMarkets()) {
       const treasury = market.marketTreasury;
-      if (!treasury?.craftConsigned && !treasury?.craftPayables) continue;
-      treasury.craftPayables ??= {};
-      const payables = treasury.craftPayables;
+      if (!treasury || (!treasury.craftConsigned && !craftClaims(treasury))) continue;
+      ensureCraftClaims(treasury);
       for (const [goodIdStr, byBurg] of Object.entries(treasury.craftConsigned ?? {})) {
         const goodId = +goodIdStr;
         const rows = Object.entries(byBurg);
@@ -2723,10 +2719,7 @@ export class MarketsModule {
         if (!(sold > 0)) continue;
         const share = sold / consigned;
         for (const [burgIdStr, row] of rows) {
-          const byGood = payables[+burgIdStr] ?? {};
-          payables[+burgIdStr] = byGood;
-          const owed = byGood[goodId] ?? [0, 0];
-          byGood[goodId] = [owed[0] + row[0] * share, rn(owed[1] + row[1] * share, 2)];
+          addCraftClaim(treasury, +burgIdStr, goodId, row[0] * share, row[1] * share);
           row[0] -= row[0] * share;
           row[1] = rn(row[1] * (1 - share), 2);
           if (!(row[0] > 1e-9)) delete byBurg[+burgIdStr];
@@ -2734,36 +2727,13 @@ export class MarketsModule {
         if (!Object.keys(byBurg).length) delete treasury.craftConsigned![goodId];
       }
 
-      let total = 0;
-      for (const [burgIdStr, byGood] of Object.entries(payables)) {
-        const burg = burgs[+burgIdStr];
-        // A town that is gone is owed nothing.
-        if (!burg?.i || burg.removed) delete payables[+burgIdStr];
-        else for (const [, owed] of Object.entries(byGood)) total += owed[1];
-      }
-      const rawCash = Math.max(0, treasury.balance);
-      if (!(total > 0) || !(rawCash > 0)) continue;
-      const ruralDue = shareWithRural
-        ? (repayGrainNow ? Math.max(0, treasury.ruralGrainPayable ?? 0) : 0) +
-          Math.max(0, treasury.ruralHayPayable ?? 0) +
-          Math.max(0, treasury.ruralGoodsPayable ?? 0)
-        : 0;
-      // When market cash cannot cover both craft payables and rural payables due in the same month
-      // (quarter-day grain, hay, and rural goods), split available cash pro-rata so neither
-      // creditor starves the other. Non-rural payables (saltPayables, merchant trade payables,
-      // openAccount) retain their existing lower priority relative to consignment settlement.
-      const cash = ruralDue > 0 && rawCash < total + ruralDue ? rn(rawCash * (total / (total + ruralDue)), 2) : rawCash;
-      if (!(cash > 0)) continue;
-      const scale = Math.min(1, cash / total);
       const deals = getDeals();
-      for (const [burgIdStr, byGood] of Object.entries(payables)) {
-        const burg = burgs[+burgIdStr];
-        const taxRate = this.getCraftSaleToll(burg);
-        for (const [goodIdStr, owed] of Object.entries(byGood)) {
-          const pay = rn(owed[1] * scale, 2);
-          if (!(pay > 0) || !(owed[0] > 0)) continue;
-          const units = owed[0] * scale;
-          const tax = rn(pay * taxRate, 2);
+      settlePayables(market, {
+        phase: "craftConsignment",
+        shareWithRural,
+        burgs,
+        payTown: (burg, goodId, pay, units) => {
+          const tax = rn(pay * this.getCraftSaleToll(burg), 2);
           setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
           setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
           recordCraftIncome(burg.i, pay - tax);
@@ -2773,17 +2743,13 @@ export class MarketsModule {
             sellerType: "burg",
             buyer: market.i,
             buyerType: "market",
-            good: +goodIdStr,
+            good: goodId,
             units: rn(units, 2),
             price: rn(pay / units, 2),
             tax
           });
-          owed[0] -= units;
-          owed[1] = rn(owed[1] - pay, 2);
-          if (!(owed[1] > 0)) delete byGood[+goodIdStr];
         }
-        if (!Object.keys(byGood).length) delete payables[+burgIdStr];
-      }
+      });
     }
   }
 

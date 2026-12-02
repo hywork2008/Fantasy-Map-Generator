@@ -11,6 +11,7 @@
  * or the towns for their consigned goods. After the month's income, the purse repays what it holds
  * above two months of that spending. Money only moves between the market's cash and the purse.
  */
+
 import { getCraftCreditMonths } from "../../../simulation/craftCreditSettings";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
@@ -20,6 +21,7 @@ import { postBurgCash, postMarketCash } from "./accounts";
 import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";
 import type { Market } from "./marketTypes";
+import { sumClaims } from "./payables";
 
 /** Weight of the latest month in the running monthly craft spending. */
 const CRAFT_SPEND_SMOOTHING = 1 / 6;
@@ -69,13 +71,7 @@ export function getCraftMonthlySpend(burgId: number | undefined): number {
 export function getMarketLendableCash(market: Market | undefined): number {
   const treasury = market?.marketTreasury;
   if (!treasury) return 0;
-  let owed =
-    Math.max(0, treasury.ruralGrainPayable ?? 0) +
-    Math.max(0, treasury.ruralHayPayable ?? 0) +
-    Math.max(0, treasury.ruralGoodsPayable ?? 0);
-  for (const value of Object.values(treasury.saltPayables ?? {})) owed += Math.max(0, value);
-  for (const byGood of Object.values(treasury.craftPayables ?? {}))
-    for (const [, worth] of Object.values(byGood)) owed += Math.max(0, worth);
+  const owed = sumClaims(treasury, ["ruralGrain", "ruralHay", "ruralGoods", "salt", "craft"]);
   return Math.max(0, treasury.balance - owed);
 }
 

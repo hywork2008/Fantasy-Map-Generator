@@ -10,6 +10,7 @@
  * freight, rent and taxes are the same as the other goods' trade, but no cart, hull or house capital
  * is taken (a first stage, §9.3).
  */
+
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
@@ -21,6 +22,7 @@ import { getStapleFoodGood } from "./foodProduction";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import type { Good } from "./goodsGeneratorTypes";
 import type { FoodLedger, Market } from "./marketTypes";
+import { claimsBy, sumClaims, writeKeyedClaim } from "./payables";
 
 export interface GrainTradeQuote {
   durationDays: number;
@@ -112,7 +114,7 @@ function consignmentRoom(importer: Market, importerPrice: number, months: number
 }
 
 function merchantGrainCredit(importer: Market, importerPrice: number, months: number): number {
-  const owed = Object.values(importer.marketTreasury?.tradePayables ?? {}).reduce((sum, v) => sum + Math.max(0, v), 0);
+  const owed = sumClaims(importer.marketTreasury, ["trade"]);
   if (getMarketSettings().grainMerchantCreditBasis === "need") {
     const need = importer.foodLedger?.staplePriceTerms?.yearSupplyNeed ?? 0;
     return Math.max(0, (months * need * importerPrice) / 12 - owed);
@@ -226,10 +228,13 @@ export function settleGrainArbitrage(context: GrainArbitrageContext): GrainArbit
       transferMarketCash(buyer, seller, paid, "grain.arbitrage");
       const owed = rn(payment - paid, 2);
       if (owed > 0) {
-        buyer.tradePayables ??= {};
-        buyer.tradePayables[exporter.i] = rn((buyer.tradePayables[exporter.i] ?? 0) + owed, 2);
-        buyer.grainTradePayables ??= {};
-        buyer.grainTradePayables[exporter.i] = rn((buyer.grainTradePayables[exporter.i] ?? 0) + owed, 2);
+        writeKeyedClaim(buyer, "trade", exporter.i, rn((claimsBy(buyer, "trade")?.[exporter.i] ?? 0) + owed, 2));
+        writeKeyedClaim(
+          buyer,
+          "grainTrade",
+          exporter.i,
+          rn((claimsBy(buyer, "grainTrade")?.[exporter.i] ?? 0) + owed, 2)
+        );
       }
     }
     receiveFoodImport(to, cargo.i, delivered, delivered > 0 ? rn(payment / delivered, 2) : 0);

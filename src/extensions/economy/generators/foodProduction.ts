@@ -37,6 +37,7 @@ import { recordFarmgateCost } from "./harvestCashReserve";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { accrueHarvestTithe, creditTitheGrainSale, HARVEST_TITHE_SHARE, isTitheInKind } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
+import { accrueFarmgateCredit } from "./payables";
 import { getCellHarvestWeights, getCropHarvestWeight, getCurrentCropMix } from "./production-utils";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { getRuralGrainDietShare } from "./ruralDiet";
@@ -572,24 +573,19 @@ export class FoodProductionModule {
 
     const paidFromBalance = Math.min(Math.max(0, treasury.balance), cost);
     postMarketCash(treasury, -paidFromBalance, "food.farmgate");
-    treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable + (cost - paidFromBalance), 2);
     // The parish's tithe grain was bought with the families' (lordsDues.ts): its part of the price is
     // paid now to the parish purse, and its part of the credit is repaid to it later.
     const titheShare = titheBought > 0 ? Math.min(1, titheBought / producedThisQuarter) : 0;
     const titheDue = rn(titheBought * farmgateUnitCost, 2);
     const tithePaid = rn(paidFromBalance * titheShare, 2);
     const titheOwed = rn(titheDue - tithePaid, 2);
-    if (titheOwed > 0) treasury.titheGrainPayable = rn((treasury.titheGrainPayable ?? 0) + titheOwed, 2);
-    // Grain on credit that has not sold within about a year (given to penniless farm families,
-    // milled, spoiled) is no longer owed: the debt is a claim, not money, and without this cap it
-    // grew without bound (docs/plan/initial-wealth-calibration.md §5.2).
-    const payableCap = rn(annualUrbanDemand * farmgateUnitCost * FARMGATE_PAYABLE_YEARS, 2);
-    if (treasury.ruralGrainPayable > payableCap) {
-      // The written-off credit falls on the parish and the families by their shares of it.
-      if (treasury.titheGrainPayable)
-        treasury.titheGrainPayable = rn((treasury.titheGrainPayable * payableCap) / treasury.ruralGrainPayable, 2);
-      treasury.ruralGrainPayable = payableCap;
-    }
+    // What was not paid is owed to the farms, capped at about a year's sales (payables.ts).
+    accrueFarmgateCredit(
+      treasury,
+      cost - paidFromBalance,
+      titheOwed,
+      rn(annualUrbanDemand * farmgateUnitCost * FARMGATE_PAYABLE_YEARS, 2)
+    );
     market.marketTreasury = treasury;
 
     // L2 Phase 2 (docs/plan/economy-coupling-audit.md): this payment used to vanish once it left

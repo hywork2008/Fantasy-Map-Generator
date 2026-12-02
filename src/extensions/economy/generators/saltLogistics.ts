@@ -21,11 +21,11 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getOpenAccountCommitments } from "./merchantTradeCapital";
+import { readClaim, settlePayables, writeClaim } from "./payables";
 import {
   buyHouseholdSalt,
   paySaltWholesale,
   priceSalt,
-  repaySaltPayables,
   SALT_LIVESTOCK_CREDIT_MONTHS,
   saltCreditRoom,
   saltFreightPerBag,
@@ -106,12 +106,7 @@ function statePopulation(stateId: number): number {
 
 /** Rural households first pay down the livestock salt they owe, from the month's allowance. */
 function repayRuralSaltReceivable(market: Market, allowance: number): number {
-  const owed = market.marketTreasury?.ruralSaltReceivable ?? 0;
-  if (!(owed > 0) || !market.marketTreasury) return 0;
-  const paid = debitRuralHouseholdWealth(market, Math.min(owed, allowance), "salt.ruralReceivable");
-  market.marketTreasury.ruralSaltReceivable = rn(owed - paid, 2);
-  postMarketCash(market.marketTreasury, paid, "salt.ruralReceivable", null);
-  return paid;
+  return settlePayables(market, { phase: "ruralSaltReceivable", allowance });
 }
 
 const SALTWORK_ANNUAL_CAPACITY_BAGS = 900;
@@ -524,11 +519,11 @@ export class SaltLogisticsModule {
     }
     // The debt itself is not spent cash: repay from free cash before it is set aside.
     for (const market of getMarkets())
-      repaySaltPayables(
-        market,
+      settlePayables(market, {
+        phase: "salt",
         operations,
-        Math.max(0, saltMarketCash(market, committedCash) + saltPayable(market) - 0.02)
-      );
+        cash: Math.max(0, saltMarketCash(market, committedCash) + saltPayable(market) - 0.02)
+      });
     const advanced = advanceShipments(getSaltShipments(), marketsById, salt.i, salt.value);
     const shipments: SaltShipment[] = [...advanced.inTransit, ...advanced.delivered];
     let nextShipmentId = shipments.reduce((maximum, shipment) => Math.max(maximum, shipment.i), 0) + 1;
@@ -627,7 +622,7 @@ export class SaltLogisticsModule {
         Math.max(
           0,
           (livestockNeedBagsById.get(market.i) ?? 0) * price * SALT_LIVESTOCK_CREDIT_MONTHS -
-            (market.marketTreasury?.ruralSaltReceivable ?? 0)
+            (readClaim(market.marketTreasury, "ruralSaltReceivable") ?? 0)
         )
       );
     }
@@ -929,9 +924,10 @@ export class SaltLogisticsModule {
         demand.market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
         postMarketCash(demand.market.marketTreasury, paid, "salt.livestockSale", null);
         if (owed > 0)
-          demand.market.marketTreasury.ruralSaltReceivable = rn(
-            (demand.market.marketTreasury.ruralSaltReceivable ?? 0) + owed,
-            2
+          writeClaim(
+            demand.market.marketTreasury,
+            "ruralSaltReceivable",
+            rn((readClaim(demand.market.marketTreasury, "ruralSaltReceivable") ?? 0) + owed, 2)
           );
         destinationGood.stock = rn(destinationGood.stock - livestock, 4);
         livestockSupplied += livestock;

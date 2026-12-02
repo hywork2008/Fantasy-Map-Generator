@@ -26,12 +26,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
-import {
-  creditRuralHouseholdWealth,
-  debitRuralHouseholdWealth,
-  getRuralHouseholdWealth,
-  repayRuralHay
-} from "./householdWealth";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import {
   calculateHusbandryDemand,
   getArableWinterFodderKg,
@@ -56,6 +51,7 @@ import {
 import { livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
+import { settlePayables } from "./payables";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
 import { getWoolOutput } from "./woolProduction";
 
@@ -404,7 +400,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
     creditRuralHouseholdWealth(market, proceeds, "livestock.feed");
   }
   // Hay a save bought on credit at a fixed price is still owed.
-  repayRuralHay(market, rn(paid - proceeds, 2));
+  settlePayables(market, { phase: "fodderSale", amount: rn(paid - proceeds, 2) });
   for (const entry of entries) {
     const row = table[entry.cell];
     row.hayKg += (kg * entry.kg) / need;

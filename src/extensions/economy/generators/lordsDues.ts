@@ -24,7 +24,7 @@ import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
 import { postLordPurseCash, setRuralHouseholdCash } from "./accounts";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
+import { debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
 
@@ -134,22 +134,6 @@ export function getReservedParishAlms(purseKey: string): number {
   if (kind !== "parish") return 0;
   const market = getMarkets().find(m => m.i === Number(idText));
   return market ? getParishAlms(market) : 0;
-}
-
-/**
- * Repays `repay` of the market's grain credit: the parish's part, by its share of what is owed, to
- * the parish purse, the rest to the farm families.
- */
-export function repayRuralGrainPayable(market: Market, repay: number): void {
-  const treasury = market.marketTreasury;
-  if (!treasury || !(repay > 0)) return;
-  const owed = Math.max(0, treasury.ruralGrainPayable);
-  const titheOwed = Math.min(Math.max(0, treasury.titheGrainPayable ?? 0), owed);
-  const toParish = owed > 0 ? rn(Math.min(titheOwed, (repay * titheOwed) / owed), 2) : 0;
-  treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
-  if (treasury.titheGrainPayable !== undefined) treasury.titheGrainPayable = rn(titheOwed - toParish, 2);
-  if (toParish > 0) creditTitheGrainSale(market, 0, toParish);
-  creditRuralHouseholdWealth(market, rn(repay - toParish, 2), "rural.grainRepay");
 }
 
 /** Adds this period's grain harvest value to the market's tithe base (the tithe in cash). */

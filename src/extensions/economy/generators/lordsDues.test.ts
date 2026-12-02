@@ -5,8 +5,9 @@ import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import type { NobleHolding } from "../../nobility/holdings/types";
 import { clearEconomyContext, initEconomyContext, setMarketCellColumn, setMarkets } from "../economyContext";
 import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
-import { accrueHarvestTithe, creditTitheGrainSale, repayRuralGrainPayable, settleLordsDues } from "./lordsDues";
+import { accrueHarvestTithe, creditTitheGrainSale, settleLordsDues } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
+import { repayRuralGrainPayable } from "./payables";
 import { getLordPurses } from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];

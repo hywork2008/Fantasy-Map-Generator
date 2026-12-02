@@ -1,6 +1,6 @@
 import { getGrainRation } from "../../../generators/grainRation";
 import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import {
@@ -22,9 +22,9 @@ import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
-import { getParishAlms, repayRuralGrainPayable, rollParishAlms, spendParishAlms } from "./lordsDues";
+import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
-import { getGrainTradeOwed, repayGrainTradePayables } from "./merchantTradeCapital";
+import { settlePayables } from "./payables";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
@@ -720,22 +720,5 @@ function payConsignedGrain(market: Market, stockBefore: number, stockAfter: numb
 }
 
 function settleUrbanRevenue(market: Market, revenue: number): void {
-  if (revenue <= 0) return;
-  const treasury = market.marketTreasury ?? {
-    balance: 0,
-    ruralGrainPayable: 0
-  };
-
-  const merchantOwed = getMarketSettings().grainDebtRepayment === "shared" ? getGrainTradeOwed(treasury) : 0;
-  const farmOwed = Math.max(0, treasury.ruralGrainPayable);
-  const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
-  const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
-  postMarketCash(treasury, revenue - repayment, "food.stapleSale");
-  market.marketTreasury = treasury;
-  if (merchantShare > 0) repayGrainTradePayables(market, rn(revenue * merchantShare, 2));
-
-  // L2 Phase 2: repaying the rural IOU is the deferred half of the farmgate payment finally
-  // reaching farmers' own wallet (docs/plan/economy-coupling-audit.md); the parish's tithe grain
-  // part goes to its purse.
-  repayRuralGrainPayable(market, repayment);
+  settlePayables(market, { phase: "stapleSale", revenue });
 }

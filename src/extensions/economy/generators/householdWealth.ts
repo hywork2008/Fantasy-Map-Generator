@@ -16,7 +16,7 @@
  */
 
 import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import {
@@ -32,7 +32,6 @@ import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { getHarvestCashReserve } from "./harvestCashReserve";
 import { getBurgAverageMonthlyFuelCost } from "./heating";
-import { repayRuralGrainPayable } from "./lordsDues";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import {
@@ -41,6 +40,7 @@ import {
   MARKET_TRADE_INVEST_SHARE,
   MerchantTradeCapital
 } from "./merchantTradeCapital";
+import { craftClaims, settlePayables, sumClaims } from "./payables";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 /**
@@ -602,30 +602,6 @@ function payMarketWages(
   return true;
 }
 
-/** Pays the farms up to `amount` of the hay the market owes them; returns what it paid. */
-export function repayRuralHay(market: Market, amount: number): number {
-  const treasury = market.marketTreasury;
-  if (!treasury?.ruralHayPayable) return 0;
-  const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralHayPayable), 2);
-  if (!(repay > 0)) return 0;
-  treasury.ruralHayPayable = rn(treasury.ruralHayPayable - repay, 2);
-  postMarketCash(treasury, -repay, "rural.hayPayable");
-  creditRuralHouseholdWealth(market, repay, "rural.hayRepay");
-  return repay;
-}
-
-/** Pays the farms up to `amount` of the rural goods the market owes them; returns what it paid. */
-export function repayRuralGoods(market: Market, amount: number): number {
-  const treasury = market.marketTreasury;
-  if (!treasury?.ruralGoodsPayable) return 0;
-  const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralGoodsPayable), 2);
-  if (!(repay > 0)) return 0;
-  treasury.ruralGoodsPayable = rn(treasury.ruralGoodsPayable - repay, 2);
-  postMarketCash(treasury, -repay, "rural.goodsPayable");
-  creditRuralHouseholdWealth(market, repay, "rural.goodsRepay");
-  return repay;
-}
-
 /** Share of a market's cash above its reserve paid out each month. */
 export const MARKET_SURPLUS_PAYOUT_SHARE = 0.2;
 
@@ -653,17 +629,16 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
   const ruralPopulation = getRuralPopulationByMarket(getMarketCellColumn());
   const { surplusRuralWeight, surplusReserveFactor, harvestReserveMonths, merchantProfitShare, merchantProfitUse } =
     getMarketSettings();
-  const repayGrainNow = isGrainRepaymentMonth(getSimulationMonth());
-  let paid = 0;
+  const total = { paid: 0 };
   // Open-account cargo on its way is paid for on arrival; that cash is not surplus (§12).
   const openAccount = isLongDistanceTradeEnabled() ? getOpenAccountCommitments() : null;
   for (const market of getMarkets()) {
     const treasury = market.marketTreasury;
     if (!treasury) continue;
     // Salt bought on credit is owed to the works and repaid from this cash (salt-supply-calibration.md §3.4).
-    const saltOwed = Object.values(treasury.saltPayables ?? {}).reduce((sum, owed) => sum + Math.max(0, owed), 0);
+    const saltOwed = sumClaims(treasury, ["salt"]);
     // Sold consigned craft goods owed to member towns are not market surplus.
-    const craftOwed = Object.values(treasury.craftPayables ?? {}).reduce(
+    const craftOwed = Object.values(craftClaims(treasury) ?? {}).reduce(
       (sum, byGood) => sum + Object.values(byGood).reduce((inner, [, worth]) => inner + Math.max(0, worth), 0),
       0
     );
@@ -673,23 +648,8 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
       (openAccount?.get(market.i) ?? 0) +
       saltOwed +
       craftOwed;
-    // Farmers are paid what they are owed from any cash, before the market keeps a reserve or
-    // anyone takes a profit; with quarter-day repayment only in those months
-    // (docs/plan/grain-quarter-day-payment.md).
-    const repay = repayGrainNow
-      ? rn(Math.min(Math.max(0, treasury.balance), Math.max(0, treasury.ruralGrainPayable)), 2)
-      : 0;
-    if (repay > 0) {
-      postMarketCash(treasury, -repay, "rural.grainPayable");
-      repayRuralGrainPayable(market, repay);
-      paid = rn(paid + repay, 2);
-    }
-    // And for the hay it bought on credit, from cash the Fodder sales alone did not repay (army orders).
-    paid = rn(paid + repayRuralHay(market, Number.POSITIVE_INFINITY), 2);
-    // Then for the wool, honey and fibres it bought on credit (rural-goods-farmgate-payment.md §3.1).
-    paid = rn(paid + repayRuralGoods(market, Number.POSITIVE_INFINITY), 2);
-    // Then the houses whose cargo it bought on credit (long-distance-merchant-reach-capital.md §5.1).
-    MerchantTradeCapital.repayPayables(market);
+    // The farms, then the merchant houses, are repaid before the market keeps a reserve (payables.ts).
+    settlePayables(market, { phase: "surplusPayout", total });
     const excess = treasury.balance - reserve;
     if (!(excess > 0)) continue;
     // Part of the cash above the reserve goes into the market's own house while it is short of
@@ -728,11 +688,11 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
     ) {
       if (!(profit > 0)) continue;
       postMarketCash(treasury, -profit, "market.surplusPayout");
-      paid = rn(paid + profit, 2);
+      total.paid = rn(total.paid + profit, 2);
       continue;
     }
     postMarketCash(treasury, -payout, "market.surplusPayout");
-    paid = rn(paid + payout, 2);
+    total.paid = rn(total.paid + payout, 2);
   }
-  return paid;
+  return total.paid;
 }

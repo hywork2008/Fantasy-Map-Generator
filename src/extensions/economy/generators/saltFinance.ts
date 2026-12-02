@@ -6,6 +6,7 @@ import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySuff
 import type { Good } from "./goods-generator";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { claimsBy, readClaim, sumClaims, writeKeyedClaim } from "./payables";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltOwnerAccount } from "./saltOwnership";
 import { collectSaltTax, saltSmugglingShare } from "./saltPolicy";
@@ -19,9 +20,9 @@ export function saltMarketCash(market: Market, committed: ReadonlyMap<number, nu
   return Math.max(
     0,
     (t?.balance ?? 0) -
-      (t?.ruralGrainPayable ?? 0) -
+      (readClaim(t, "ruralGrain") ?? 0) -
       (committed.get(market.i) ?? 0) -
-      Object.values(t?.tradePayables ?? {}).reduce((sum, value) => sum + Math.max(0, value), 0) -
+      sumClaims(t, ["trade"]) -
       saltPayable(market)
   );
 }
@@ -37,7 +38,7 @@ export function saltCreditMonths(): number {
 /** Months of their Salt need a market lets the herds take on account, repaid from the month's allowance. */
 export const SALT_LIVESTOCK_CREDIT_MONTHS = 3;
 export function saltPayable(market: Market): number {
-  return Object.values(market.marketTreasury?.saltPayables ?? {}).reduce((sum, value) => sum + Math.max(0, value), 0);
+  return sumClaims(market.marketTreasury, ["salt"]);
 }
 /**
  * Credit left for a month whose provision costs `monthlyProvisionCost` landed. A market split between
@@ -46,29 +47,6 @@ export function saltPayable(market: Market): number {
  */
 export function saltCreditRoom(market: Market, monthlyProvisionCost: number, share = 1): number {
   return Math.max(0, monthlyProvisionCost * saltCreditMonths() - saltPayable(market) * share);
-}
-/** Repay Salt credit from free cash, oldest saltworks id first; a vanished works' credit lapses. */
-export function repaySaltPayables(market: Market, operations: readonly Saltworks[], cash: number): number {
-  const payables = market.marketTreasury?.saltPayables;
-  if (!payables) return 0;
-  let repaid = 0;
-  for (const id of Object.keys(payables).sort((a, b) => Number(a) - Number(b))) {
-    const operation = operations.find(o => o.i === Number(id));
-    const account = operation ? getSaltOwnerAccount(operation) : null;
-    if (!account) {
-      delete payables[id];
-      continue;
-    }
-    const pay = cents(Math.min(payables[id], Math.max(0, cash - repaid)));
-    if (!(pay > 0)) continue;
-    creditMarket(market, -pay);
-    account.change(pay);
-    repaid = cents(repaid + pay);
-    payables[id] = cents(payables[id] - pay);
-    if (!(payables[id] > 0)) delete payables[id];
-  }
-  if (!Object.keys(payables).length) delete market.marketTreasury!.saltPayables;
-  return repaid;
 }
 function creditMarket(market: Market, amount: number): void {
   market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
@@ -147,8 +125,12 @@ export function paySaltWholesale(
     const owed = cents(Math.max(0, goods + freight - Math.max(0, cash)));
     if (owed > 0) {
       creditMarket(to, owed);
-      to.marketTreasury!.saltPayables ??= {};
-      to.marketTreasury!.saltPayables[operation.i] = cents((to.marketTreasury!.saltPayables[operation.i] ?? 0) + owed);
+      writeKeyedClaim(
+        to.marketTreasury!,
+        "salt",
+        operation.i,
+        cents((claimsBy(to.marketTreasury, "salt")?.[operation.i] ?? 0) + owed)
+      );
     }
     account!.change(goods + freight - owed);
     account!.change(-freight);

@@ -24,6 +24,15 @@ import {
 } from "../economyContext";
 import { postMarketCash, postTradeCapital, postTradeEscrow, setRuralHouseholdCash } from "./accounts";
 import type { Caravan, Market, MarketTreasury } from "./marketTypes";
+import {
+  claimsBy,
+  dropKeyedClaim,
+  mergeClaims,
+  mergeCraftClaims,
+  readClaim,
+  writeClaim,
+  writeKeyedClaim
+} from "./payables";
 import { transferStapleCropShare } from "./stapleCropInventory";
 
 /** Rural purse per rural population point. */
@@ -147,21 +156,14 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
   const target = into.marketTreasury;
   // The dissolved market's treasury is dropped with it, so only the absorbing side is posted.
   postMarketCash(target, from.balance, "market.dissolution");
-  target.ruralGrainPayable = rn(target.ruralGrainPayable + from.ruralGrainPayable, 2);
-  if (from.titheGrainPayable)
-    target.titheGrainPayable = rn((target.titheGrainPayable ?? 0) + from.titheGrainPayable, 2);
-  if (from.ruralHayPayable) target.ruralHayPayable = rn((target.ruralHayPayable ?? 0) + from.ruralHayPayable, 2);
-  if (from.ruralGoodsPayable)
-    target.ruralGoodsPayable = rn((target.ruralGoodsPayable ?? 0) + from.ruralGoodsPayable, 2);
+  mergeClaims(from, target);
   if (from.ruralHayConsignedLots)
     target.ruralHayConsignedLots = (target.ruralHayConsignedLots ?? 0) + from.ruralHayConsignedLots;
   // The absorbing market holds the dissolved one's consigned town goods and owes what it owed.
-  for (const key of ["craftConsigned", "craftPayables"] as const) {
-    const source = from[key];
-    if (!source) continue;
-    const table = target[key] ?? {};
-    target[key] = table;
-    for (const [outer, rows] of Object.entries(source)) {
+  if (from.craftConsigned) {
+    target.craftConsigned ??= {};
+    const table = target.craftConsigned;
+    for (const [outer, rows] of Object.entries(from.craftConsigned)) {
       const into = table[+outer] ?? {};
       table[+outer] = into;
       for (const [inner, row] of Object.entries(rows)) {
@@ -170,22 +172,19 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
       }
     }
   }
+  mergeCraftClaims(from, target);
   if (from.tradeWorkingCapital) postTradeCapital(target, from.tradeWorkingCapital, "market.dissolution");
   if (from.tradeEscrow) postTradeEscrow(target, from.tradeEscrow, "market.dissolution");
   if (from.tradeCapitalLocked) {
     target.tradeCapitalLocked = rn((target.tradeCapitalLocked ?? 0) + from.tradeCapitalLocked, 2);
     target.tradeCapitalPaid ||= from.tradeCapitalPaid;
   }
-  if (from.ruralSaltReceivable)
-    target.ruralSaltReceivable = rn((target.ruralSaltReceivable ?? 0) + from.ruralSaltReceivable, 2);
-  if (from.saltPayables) {
-    target.saltPayables ??= {};
-    addRecord(target.saltPayables, from.saltPayables);
-  }
-  if (from.tradePayables) {
-    target.tradePayables ??= {};
-    addRecord(target.tradePayables, from.tradePayables);
-  }
+  const receivable = readClaim(from, "ruralSaltReceivable");
+  if (receivable)
+    writeClaim(target, "ruralSaltReceivable", rn((readClaim(target, "ruralSaltReceivable") ?? 0) + receivable, 2));
+  for (const kind of ["salt", "trade"] as const)
+    for (const [key, value] of Object.entries(claimsBy(from, kind) ?? {}))
+      writeKeyedClaim(target, kind, key, rn((claimsBy(target, kind)?.[key] ?? 0) + value, 2));
   const account = from.tradeCapitalAccount;
   if (account) {
     target.tradeCapitalAccount ??= {
@@ -220,14 +219,14 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
   if (from.gardenFlaxStock) into.gardenFlaxStock = (into.gardenFlaxStock ?? 0) + from.gardenFlaxStock;
   if (from.homeWoolStock) into.homeWoolStock = (into.homeWoolStock ?? 0) + from.homeWoolStock;
   // What `into` and `from` owed each other is now owed to itself.
-  delete into.marketTreasury?.tradePayables?.[String(from.i)];
-  delete into.marketTreasury?.tradePayables?.[String(into.i)];
+  dropKeyedClaim(into.marketTreasury, "trade", from.i);
+  dropKeyedClaim(into.marketTreasury, "trade", into.i);
   for (const market of getMarkets()) {
-    const payables = market.marketTreasury?.tradePayables;
+    const payables = claimsBy(market.marketTreasury, "trade");
     const owed = payables?.[String(from.i)];
     if (!payables || market === from || market === into || owed === undefined) continue;
-    payables[String(into.i)] = rn((payables[String(into.i)] ?? 0) + owed, 2);
-    delete payables[String(from.i)];
+    writeKeyedClaim(market.marketTreasury!, "trade", into.i, rn((payables[String(into.i)] ?? 0) + owed, 2));
+    dropKeyedClaim(market.marketTreasury, "trade", from.i);
   }
 
   for (const [goodId, row] of Object.entries(from.goods)) {

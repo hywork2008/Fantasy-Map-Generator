@@ -22,6 +22,9 @@
  * - `.tradeWorkingCapital` / `.tradeEscrow`: the merchants' trading capital and escrow are all migrated.
  * - A lord's purse, written through a variable named `purses` (`purses[key] =`, the name every caller uses for
  *   getLordPurses()): all migrated. heating.ts names its town household purses `purses` too and stays listed.
+ * - A market's claims (§4.4: the farms' grain, tithe, hay and goods credit, the salt works', merchant houses' and
+ *   towns' credit, the farms' salt debt): only payables.ts writes them (`.ruralGrainPayable =`, `.tradePayables[k] =`,
+ *   `delete x.saltPayables`, …). Creating an empty treasury with `ruralGrainPayable: 0` is not a write.
  */
 import fs from "fs";
 import path from "path";
@@ -33,7 +36,12 @@ interface Rule {
   roots: string[];
   pattern: RegExp;
   notMigrated: Map<string, number>;
+  /** The one file besides accounts.ts that owns this field's writes. */
+  owner?: string;
 }
+
+const CLAIM_FIELDS =
+  "ruralGrainPayable|titheGrainPayable|ruralHayPayable|ruralGoodsPayable|ruralSaltReceivable|saltPayables|tradePayables|grainTradePayables|craftPayables";
 
 const RULES: Rule[] = [
   {
@@ -101,6 +109,15 @@ const RULES: Rule[] = [
     roots: ["src/extensions/economy"],
     pattern: /\bpurses\[[^\]]+\]\s*(=[^=]|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([["src/extensions/economy/generators/heating.ts", 1]])
+  },
+  {
+    field: "claims",
+    roots: ["src/extensions/economy"],
+    pattern: new RegExp(
+      `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})!?(\\[[^\\]]+\\])?\\s*(=[^=]|\\+=|-=|\\*=|\\/=|\\?\\?=))`
+    ),
+    notMigrated: new Map(),
+    owner: "src/extensions/economy/generators/payables.ts"
   }
 ];
 
@@ -119,17 +136,17 @@ for (const rule of RULES) {
   const seen = new Set<string>();
   for (const file of rule.roots.flatMap(listSources)) {
     const rel = file.split(path.sep).join("/");
-    if (rel === ACCOUNTS) continue;
+    if (rel === ACCOUNTS || rel === rule.owner) continue;
     const lines = fs.readFileSync(file, "utf8").split("\n");
     const hits = lines.flatMap((line, i) => (rule.pattern.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : []));
     const allowed = rule.notMigrated.get(rel);
     if (allowed !== undefined) seen.add(rel);
     if (!hits.length && allowed === undefined) continue;
     if (allowed === undefined) {
-      problems.push(`${rel}: direct .${rule.field} write; use accounts.ts`, ...hits.map(h => `  ${h}`));
+      problems.push(`${rel}: direct .${rule.field} write; use ${rule.owner ?? "accounts.ts"}`, ...hits.map(h => `  ${h}`));
     } else if (hits.length > allowed) {
       problems.push(
-        `${rel}: ${hits.length} direct .${rule.field} writes, ${allowed} allowed; use accounts.ts`,
+        `${rel}: ${hits.length} direct .${rule.field} writes, ${allowed} allowed; use ${rule.owner ?? "accounts.ts"}`,
         ...hits.map(h => `  ${h}`)
       );
     } else if (hits.length < allowed) {
