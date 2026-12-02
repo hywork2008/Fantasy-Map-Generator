@@ -108,7 +108,7 @@ import { settleIronwareBuyers } from "./ironwareBuyers";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
-import { livestockFeedMonth, withLivestockFeedPeriod } from "./livestockFeedState";
+import { livestockFeedMonth } from "./livestockFeedState";
 import { spendLordPurses } from "./lordHouseholds";
 import { settleLordsDues } from "./lordsDues";
 import { isLuxuryValueDemandEnabled, luxuryTierWeights } from "./luxuryDemand";
@@ -465,24 +465,22 @@ export class ProductionModule {
     return Math.min(getMarketSettings().craftSaleToll, this.getSalesTax(burg));
   }
 
-  produce(feedPeriod?: number): void {
-    withLivestockFeedPeriod(feedPeriod, () =>
-      withTextileDemandCycleCache(() => {
-        TIME && console.time("generateProduction");
-        try {
-          runSettlementSteps(PRODUCTION_CYCLE_STEPS, newProductionCycleContext(this));
-        } finally {
-          TIME && console.timeEnd("generateProduction");
-        }
-      })
-    );
+  produce(): void {
+    withTextileDemandCycleCache(() => {
+      TIME && console.time("generateProduction");
+      try {
+        runSettlementSteps(PRODUCTION_CYCLE_STEPS, newProductionCycleContext(this));
+      } finally {
+        TIME && console.timeEnd("generateProduction");
+      }
+    });
   }
 
   /**
    * The same production cycle as produce() — the same PRODUCTION_CYCLE_STEPS — but releases the main thread
    * between burg batches and through global trade and caravan spawning, so a newly generated map remains
    * interactive while economy data is prepared. Logs each step's wall time. As before, it runs without
-   * produce()'s livestock feed period and textile demand cache.
+   * produce()'s textile demand cache.
    */
   async produceIncrementally({
     isCancelled = () => false,

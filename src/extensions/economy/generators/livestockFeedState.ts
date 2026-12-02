@@ -16,6 +16,7 @@ registerContextFallbackReset(() => {
   activeFeedPeriod = undefined;
 });
 
+/** Tests settle a given feed period with this; the simulation uses the month's own (scheduleLivestockFeedPeriods). */
 export function withLivestockFeedPeriod<T>(period: number | undefined, run: () => T): T {
   const previous = activeFeedPeriod;
   activeFeedPeriod = period ?? previous;

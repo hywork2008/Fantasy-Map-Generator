@@ -107,9 +107,27 @@ tick フック（森林回復・造船・軍事シミュレーション等）が
 | 拡張 | フック内容 | ファイル |
 | :--- | :--- | :--- |
 | Shipbuilding | `runLoggingTick`（伐採量計上） → `runShipyardTick`（造船キュー進行・技術ポイント蓄積） → `checkForeignInterference`（外国干渉フレーバーログ） → `refreshShipyardsOverviewIfOpen()`。マップ再描画は tick 内の `draw*` ではなく `writer.markChanged(extension.*)` → RenderCoordinator → `registerDrawLayerHook`（P2-12）。全て `effectiveDeltaYears` を使用。 | `src/extensions/shipbuilding/index.ts` |
-| Economy | `registerSimulationSystem("economy.tick")`: 森林回復、農業・技術投資、キャラバン、四半期食料、建設 `produceMonth` 経路、年次雇用、**妊娠ストックは demography 側 birth-floor provider が所有**（economy.tick は provider 有効時 mutation しない）。詳細は [urban-housing-system.md](../plan/urban-housing-system.md)。 | `src/extensions/economy/index.tsx` |
+| Economy | `registerSimulationSystem("economy.tick")`: 森林回復、農業・技術投資、キャラバン、年次雇用、暦月をまたいだ数の記録（`economy.foodCalendar`）。月の食料・生産・税は tick でなく月次決済 `production.settle` の段（[monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts)、§6.1）、**妊娠ストックは demography 側 birth-floor provider が所有**（economy.tick は provider 有効時 mutation しない）。詳細は [urban-housing-system.md](../plan/urban-housing-system.md)。 | `src/extensions/economy/index.tsx` |
 | Nobility | `Characters.advanceAge` → `assignOfficers`/`assignProvinceLords` → （月初）`Mobilization.conscript` → `Espionage.generate()` → `Military.updateDynamic()` → `advanceAllRegimentMovement()` → `refreshCharactersOverviewIfOpen()`。`autonomous` では月初の `StrategicPlanner.evaluatePlans()`、戦略目標の生成・緊張進行・包囲、小競り合い、戦略目標への進軍、進軍中の占領・略奪も実行する。`playerDirected` では `State.conflictAuthorizations` に保存されたユーザー認可済みの国家ペアに限って同じ紛争経路を実行する。認可のない国家間では経済・人口・人物・徴募の時間進行だけが進む。 | `src/extensions/nobility/index.tsx` |
 | Military | 直接の tick フックは**持たない**（core generatorのため、代わりにNobility拡張のtick hookから `Military.updateDynamic()`/`advanceAllRegimentMovement()` が呼ばれる）。`fmg:shipbuilding-ship-completed` イベント経由で `navalTechBonus.ts` にボーナスが蓄積されるのみで、実際に艦隊数へ反映するには `Military.generate()` の**手動**再実行（`bordersChanged`時にNobility拡張が呼ぶか、Toolsの regenerate ボタン）が必要。 |
+
+### 6.1 経済の新しい処理を足す時の決まり（時の数え方）
+
+経済の処理は、周期ごとに置き場所と数え方が決まっている
+（[advance-time-economy-pipeline.md](../plan/economy/advance-time-economy-pipeline.md) Phase 6）。
+
+| 周期 | 置き場所 | 数え方 |
+| :--- | :--- | :--- |
+| 月次 | [monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS`（生産の中なら `PRODUCTION_CYCLE_STEPS`）に段を足し、[monthlySettlement.test.ts](../../src/extensions/economy/monthlySettlement.test.ts) の順序の一覧も直す | 1 回の決済 = 1 暦月。決済する月は段に渡る `month`（1〜12）を使う（生産の段では `livestockFeedMonth()`）。Advance の終わった日の `currentMonth` は使わない |
+| 四半期 | 同じ一覧の段に `when`（`month % 3 === 0`）を付ける | 同上 |
+| 年次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の年次の system の中 | `settleAnnualOnce(ANNUAL_GATE.…)`（[annualGates.ts](../../src/extensions/economy/context/annualGates.ts)）。保存されるので、読み込み直しても年に 1 回 |
+| 日次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の日次の system の中 | 経過日数 `effectiveDays` に比例させる。途中の端数は `cadencePhase`（保存される）に持つ |
+
+- `cadence.every` を周期に使わない（登録に要る値は常に `{ every: 1 }`）。数えるのは暦日でなく `advanceTime()` の呼び出し回数で、1 回で何日進んだかによって年あたりの回数が変わる。
+- `currentDay === 1` は使わない。まとめて進めて 1 日を通り過ぎると、その月の処理が抜ける。月をまたいだ数は `SimulationStepContext.calendarMonthsCrossed` で分かる。core の人口動態と Nobility には今もこの書き方が残っている（歴史モードの刻みは必ず 1 日に止まるようにして合わせている）。経済には増やさない。
+- 月次の処理を tick system の中に直接書かない。決済（`production.settle`）は、月をまたいだ日の全 system（造船・政治・軍事・finalize）が終わった後に回る。
+- 食料の段（群 `foodCalendar`）の乱数は `economy.foodCalendar` の系列、その後の段は `economy.productionSettlement` の系列を使う。
+- Fast-Forward では食料の段だけを月ごとに本当に回し、残りの月次の段は `applyFastForwardEconomySettlement()` に替わる。月次の段を足したら、Fast-Forward で要るかを決める。
 
 ## 7. 決定性（シード再現性）
 

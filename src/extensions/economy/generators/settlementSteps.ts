@@ -28,6 +28,8 @@ export interface SettlementStep<C> {
 export interface SettlementGroup<C> {
   readonly id: string;
   readonly tick?: string;
+  /** Runs the group's steps inside something, e.g. a random stream of their own. Synchronous groups only. */
+  readonly around?: (run: () => void) => void;
   readonly steps: readonly SettlementEntry<C>[];
 }
 
@@ -79,7 +81,9 @@ export function runSettlementSteps<C extends SettlementRunContext>(
 ): void {
   for (const entry of entries) {
     if (isGroup(entry)) {
-      const run = () => runSettlementSteps(entry.steps, context);
+      const runSteps = () => runSettlementSteps(entry.steps, context);
+      const around = entry.around;
+      const run = around ? () => around(runSteps) : runSteps;
       if (entry.tick) measureTickStep(entry.tick, run);
       else run();
       continue;

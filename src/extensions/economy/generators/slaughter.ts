@@ -175,12 +175,12 @@ export const MEAT_HOUSEHOLD_CASH_SHARE = 0.1;
 
 /**
  * Calendar months whose staple bill households have paid ahead of their production settlement.
- * The food calendar settles consumption first and queues production after it (simulation.ts), so
- * those settlements must not hold the bill back a second time. Session state, like the queue.
+ * The month's food is settled before its production (monthlySettlement.ts), so
+ * that production must not hold the bill back a second time. 0 outside a settlement.
  */
 let prepaidStapleMonths = 0;
 
-/** The food calendar paid a month's staple bill; its production settlement is still queued. */
+/** The food calendar paid a month's staple bill; its production is still to run. */
 export function recordStapleBillPaid(): void {
   prepaidStapleMonths++;
 }
