@@ -173,7 +173,7 @@ export function collectSaltTax(stateId: number, amount: number): { tax: number; 
   const opening = state.treasury ?? 0;
   setStateCash(state, opening + tax - farm, "salt.taxFarm");
   if (farm > 0) {
-    market!.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market!.marketTreasury ??= { balance: 0 };
     routeTaxFarmProceeds(state, farm);
   }
   recordStateFiscalReport({

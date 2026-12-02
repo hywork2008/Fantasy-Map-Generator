@@ -95,7 +95,7 @@ describe("port warehouses", () => {
   it("has the port market's house pay for the building and take its share of the rent (T6)", () => {
     simulationContext.worldSettings = { "fmg-long-distance-trade": "on" };
     try {
-      const treasury = { balance: 0, ruralGrainPayable: 0, tradeWorkingCapital: 0, tradeCapitalPaid: true };
+      const treasury = { balance: 0, tradeWorkingCapital: 0, tradeCapitalPaid: true };
       (worldContext.pack.markets as unknown as { marketTreasury?: unknown }[])[0].marketTreasury = treasury;
       const trade = (months: number) => {
         for (let month = 0; month < months; month++) {

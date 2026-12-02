@@ -208,7 +208,7 @@ function wagePerWorkPoint(market: Market): number {
 }
 
 function getMarketTreasury(market: NonNullable<ReturnType<typeof getMarketById>>) {
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   market.marketTreasury = treasury;
   return treasury;
 }

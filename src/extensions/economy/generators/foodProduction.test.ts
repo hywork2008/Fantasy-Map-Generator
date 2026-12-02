@@ -155,7 +155,7 @@ describe("FoodProduction", () => {
     // With no starting merchant capital, the farmgate cost accrues entirely as rural debt.
     expect(market1.marketTreasury).toBeDefined();
     expect(market1.marketTreasury.balance).toBe(0);
-    expect(market1.marketTreasury.ruralGrainPayable).toBeGreaterThan(0);
+    expect(market1.marketTreasury.claims?.ruralGrain).toBeGreaterThan(0);
   });
 
   it("does not count the brewers' grain as the eaters' stock when sizing imports", () => {
@@ -650,7 +650,7 @@ describe("FoodProduction", () => {
         ruralSevereDeficitQuarters: 0,
         urbanSevereDeficitQuarters: 0
       },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     };
     mockWorldContext = {
       populationRate: 1000,

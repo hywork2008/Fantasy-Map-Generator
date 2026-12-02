@@ -812,7 +812,7 @@ export function payForHouseholdGoods(
       return debited;
     });
   if (paid > 0) {
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market.marketTreasury ??= { balance: 0 };
     postMarketCash(market.marketTreasury, paid, "foodProcessing.ruralPurchase");
   }
   // Every purse paid its share (to the cent): they take it all.

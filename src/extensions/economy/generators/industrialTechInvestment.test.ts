@@ -43,7 +43,7 @@ describe("IndustrialTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     setMineralDeposits([

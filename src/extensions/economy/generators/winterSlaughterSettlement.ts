@@ -188,7 +188,7 @@ export function settleWinterSlaughter(): void {
         Math.round((account.wallet - account.spent) * 100) / 100,
         "winterSlaughter.ruralPurchase"
       );
-      market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+      market.marketTreasury ??= { balance: 0 };
       postMarketCash(market.marketTreasury, account.spent, "winterSlaughter.ruralPurchase");
     }
   }

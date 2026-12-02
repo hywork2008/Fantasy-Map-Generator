@@ -1126,14 +1126,12 @@ describe("port transfer (port-freight-queue-and-warehouses.md §10.19)", () => {
       const [origin, port] = getMarkets();
       origin.marketTreasury = {
         balance: 5000,
-        ruralGrainPayable: 0,
         tradeWorkingCapital: 1000,
         tradeCapitalLocked: 3000,
         tradeCapitalPaid: true
       };
       port.marketTreasury = {
         balance: 5000,
-        ruralGrainPayable: 0,
         tradeWorkingCapital: 100,
         tradeCapitalLocked: 0,
         tradeCapitalPaid: true

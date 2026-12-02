@@ -205,7 +205,7 @@ export function setRuralHouseholdWealthFlowObserver(observer: RuralHouseholdWeal
 
 /**
  * Credits a Market's rural household wallet — the farmgate payment's immediate cash portion
- * (foodProduction.ts's `settleFarmgatePayment`) and, later, its deferred `ruralGrainPayable` IOU
+ * (foodProduction.ts's `settleFarmgatePayment`) and, later, its deferred grain credit (`claims.ruralGrain`, payables.ts)
  * once urban retail revenue repays it (foodLedgerConsumption.ts's `settleUrbanRevenue`).
  */
 export function creditRuralHouseholdWealth(market: Market | undefined, amount: number, channel: string): void {

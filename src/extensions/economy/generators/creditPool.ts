@@ -184,7 +184,7 @@ export function routeTaxFarmProceeds(state: State, amount: number): TaxFarmRoute
 
   const market = resolveCapitalMarket(state);
   if (market && remainder > 0) {
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     market.marketTreasury = treasury;
     const toMarket = rn(remainder * (1 - TAX_FARM_MANAGER_SKIM_SHARE), 2);
     const toManager = rn(remainder - toMarket, 2);

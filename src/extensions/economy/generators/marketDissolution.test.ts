@@ -72,32 +72,26 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
       goods: { 0: { stock: 10, price: 1, costBasis: 2 }, 1: { stock: 3, price: 5 } },
       marketTreasury: {
         balance: 7,
-        ruralGrainPayable: 4,
-        saltPayables: { 9: 6 },
-        ruralSaltReceivable: 2,
-        ruralHayConsignedLots: 1.5,
-        tradePayables: { 1: 3, 3: 5 }
+        claims: { ruralGrain: 4, salt: { 9: 6 }, ruralSaltReceivable: 2, trade: { 1: 3, 3: 5 } },
+        ruralHayConsignedLots: 1.5
       }
     });
     const into = market(1, 60, {
       goods: { 0: { stock: 30, price: 2, costBasis: 1 } },
-      marketTreasury: { balance: 10, ruralGrainPayable: 1, saltPayables: { 9: 1 }, tradePayables: { 2: 8 } }
+      marketTreasury: { balance: 10, claims: { ruralGrain: 1, salt: { 9: 1 }, trade: { 2: 8 } } }
     });
-    const other = market(3, 0, { marketTreasury: { balance: 0, ruralGrainPayable: 0, tradePayables: { 2: 4 } } });
+    const other = market(3, 0, { marketTreasury: { balance: 0, claims: { trade: { 2: 4 } } } });
     setMarkets([into, from, other]);
 
     absorbMarketHoldings(from, into);
 
     expect(into.marketTreasury).toMatchObject({
       balance: 17,
-      ruralGrainPayable: 5,
-      saltPayables: { 9: 7 },
-      ruralSaltReceivable: 2,
-      ruralHayConsignedLots: 1.5,
       // Owed between the two markets is owed to itself; the debt to market 3 stays.
-      tradePayables: { 3: 5 }
+      claims: { ruralGrain: 5, salt: { 9: 7 }, ruralSaltReceivable: 2, trade: { 3: 5 } },
+      ruralHayConsignedLots: 1.5
     });
-    expect(other.marketTreasury!.tradePayables).toEqual({ 1: 4 });
+    expect(other.marketTreasury!.claims?.trade).toEqual({ 1: 4 });
     expect(into.goods[0]).toEqual({ stock: 40, price: 2, costBasis: 1.25 });
     expect(into.goods[1]).toEqual({ stock: 3, price: 5 });
     expect(into.foodLedger!.ruralHouseholdWealth).toBe(100);

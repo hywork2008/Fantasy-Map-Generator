@@ -83,7 +83,7 @@ describe("player commerce", () => {
       color: "#fff",
       managerCharacterId: 2,
       goods: { 1: { stock: 100, price: 10 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     };
     setMarkets([market]);
     syncMarketMerchantPortfolios();
@@ -260,7 +260,7 @@ describe("player commerce", () => {
           ruralSevereDeficitQuarters: 0,
           urbanSevereDeficitQuarters: 0
         },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       }
     ]);
     syncMarketMerchantPortfolios();

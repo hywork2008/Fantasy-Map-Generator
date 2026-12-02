@@ -35,7 +35,7 @@ import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import type { MarketTreasury } from "./marketTypes";
 import type { PersonalCashAccount } from "./personalCashLedger";
 
-const treasury = (balance: number): MarketTreasury => ({ balance, ruralGrainPayable: 0 });
+const treasury = (balance: number): MarketTreasury => ({ balance });
 
 describe("market cash", () => {
   let stop: (() => void) | undefined;
@@ -270,7 +270,7 @@ describe("state purses and merchants' capital", () => {
       postDepartmentCash(balances, "ecclesiastica", 1.234, "revenue.tithe");
       expect(balances.ecclesiastica).toBe(1.23);
       setDepartmentCash(balances, "marshalcy", 2, "treasury.departments");
-      const treasury = { balance: 0, ruralGrainPayable: 0 } as MarketTreasury;
+      const treasury = { balance: 0 } as MarketTreasury;
       postTradeCapital(treasury, 4, "tradeCapital.cashToWorking");
       setTradeCapital(treasury, 1, "tradeCapital.lock");
       postTradeEscrow(treasury, 0.004, "trade.escrow", null);

@@ -217,7 +217,7 @@ describe("GuildTreasuryModule", () => {
           centerBurgId: 1,
           color: "#111",
           goods: {},
-          marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 100 }
         }
       ]);
       Markets.sync();
@@ -247,7 +247,7 @@ describe("GuildTreasuryModule", () => {
           centerBurgId: 1,
           color: "#111",
           goods: {},
-          marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 100 }
         }
       ]);
       Markets.sync();
@@ -275,7 +275,7 @@ describe("GuildTreasuryModule", () => {
           centerBurgId: 1,
           color: "#111",
           goods: {},
-          marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 100 }
         }
       ]);
       Markets.sync();
@@ -297,9 +297,7 @@ describe("GuildTreasuryModule", () => {
         treasury: 1
       } as unknown as PackedGraph["burgs"][number];
       worldContext.pack.burgs = [undefined, burg] as unknown as PackedGraph["burgs"];
-      setMarkets([
-        { i: 1, centerBurgId: 1, color: "#111", goods: {}, marketTreasury: { balance: 0, ruralGrainPayable: 0 } }
-      ]);
+      setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: {}, marketTreasury: { balance: 0 } }]);
       Markets.sync();
 
       GuildTreasury.payoutStrugglingBurg(burg);

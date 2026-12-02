@@ -53,7 +53,7 @@ export function getRoadCashCost(state: Pick<State, "form">, cost: number): numbe
 function creditMarket(marketId: number | undefined, amount: number): boolean {
   const market = marketId ? Markets.get(marketId) : undefined;
   if (!market || !(amount > 0)) return false;
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   postMarketCash(treasury, amount, "works.payment");
   market.marketTreasury = treasury;
   return true;

@@ -97,7 +97,7 @@ function setUpWorld(): void {
       centerBurgId: 1,
       color: "#111",
       goods: {},
-      marketTreasury: { balance: 1e8, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 1e8 },
       foodLedger: { ruralHouseholdWealth: 1e8 }
     },
     {
@@ -105,7 +105,7 @@ function setUpWorld(): void {
       centerBurgId: 2,
       color: "#222",
       goods: {},
-      marketTreasury: { balance: 1e8, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 1e8 },
       foodLedger: { ruralHouseholdWealth: 1e8 }
     }
   ] as unknown as Market[]);
@@ -590,7 +590,7 @@ describe("SaltLogisticsModule", () => {
 
   it("lets each state of a shared market count only its share of the market's salt debt", () => {
     const market = getMarkets()[0];
-    market.marketTreasury = { balance: 0, ruralGrainPayable: 0, saltPayables: { 1: 90 } };
+    market.marketTreasury = { balance: 0, claims: { salt: { 1: 90 } } };
     // Each of two equal states buys 20 a month: 60 of room each, against one market debt of 90.
     expect(saltCreditRoom(market, 20)).toBe(0);
     expect(saltCreditRoom(market, 20, 0.5)).toBe(15);
@@ -869,7 +869,7 @@ describe("SaltLogisticsModule", () => {
 
   it("sells a market Salt on credit up to saltCreditMonths of its provision, less what it owes", () => {
     const market = getMarkets()[0];
-    market.marketTreasury!.saltPayables = { 1: 4 };
+    market.marketTreasury!.claims = { ...market.marketTreasury!.claims, salt: { 1: 4 } };
     expect(saltCreditRoom(market, 10)).toBe(26);
     setMarketSettings({ saltCreditMonths: 7 });
     expect(saltCreditRoom(market, 10)).toBe(66);
@@ -1043,13 +1043,13 @@ describe("SaltLogisticsModule", () => {
     expect(paid).toBeGreaterThan(0);
     expect(paid).toBeLessThanOrEqual(1000 * SALT_LIVESTOCK_CASH_SHARE + 0.01);
     expect(ledgers.every(row => row.monthlyUnmetLivestockBags < 1e-6)).toBe(true);
-    const owed = market.marketTreasury!.ruralSaltReceivable!;
+    const owed = market.marketTreasury!.claims!.ruralSaltReceivable!;
     const supplied = ledgers.reduce((sum, row) => sum + row.monthlyLivestockSuppliedBags, 0);
     expect(owed).toBeCloseTo(supplied * market.goods[1].price - paid, 1);
     // Next month the allowance repays the debt before buying more.
     market.foodLedger!.ruralHouseholdWealth = 1000;
     SaltLogistics.settleMonth();
-    expect(market.marketTreasury!.ruralSaltReceivable!).toBeLessThan(owed + supplied * market.goods[1].price);
+    expect(market.marketTreasury!.claims!.ruralSaltReceivable!).toBeLessThan(owed + supplied * market.goods[1].price);
   });
 
   it("uses horse fauna heads without applying the market lot conversion", () => {

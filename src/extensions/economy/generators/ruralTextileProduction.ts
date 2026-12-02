@@ -392,7 +392,7 @@ function runRuralTextileProduction(
         relatedGoodId: cloth.i
       });
     }
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market.marketTreasury ??= { balance: 0 };
     postMarketCash(market.marketTreasury, paid, "ruralTextile.sale");
     if (chain.weavesCloth) {
       // Only the bought wool is a draw on the market; the families' own clip never stood in its stock.

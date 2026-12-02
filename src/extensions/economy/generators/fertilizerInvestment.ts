@@ -67,7 +67,7 @@ export class FertilizerInvestmentModule {
       }
 
       const requestedUnits = cultivatedHectares * TARGET_FERTILIZER_PER_HECTARE;
-      const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+      const treasury = market.marketTreasury ?? { balance: 0 };
       const budget = Math.max(0, treasury.balance) * FERTILIZER_BUDGET_SHARE_OF_TREASURY;
 
       const { units: purchasedUnits, cost } = Markets.consumeForMarketInvestment(

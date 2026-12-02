@@ -289,7 +289,7 @@ export class GuildTreasuryModule {
 
       const market = Markets.get(burg.market);
       if (market) {
-        const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+        const treasury = market.marketTreasury ?? { balance: 0 };
         postMarketCash(treasury, marketShare, "guild.surplusShare");
         market.marketTreasury = treasury;
       } else {

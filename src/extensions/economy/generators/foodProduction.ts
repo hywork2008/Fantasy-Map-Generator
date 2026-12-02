@@ -471,7 +471,6 @@ export class FoodProductionModule {
       const tradeShare = minimumTradeShare + Math.random() * (maximumTradeShare - minimumTradeShare);
       market.marketTreasury = {
         balance: rn(burgTreasurySum * treasuryShare, 2),
-        ruralGrainPayable: 0,
         tradeWorkingCapital: rn(burgTreasurySum * tradeShare, 2),
         tradeCapitalLocked: 0
       };
@@ -564,8 +563,7 @@ export class FoodProductionModule {
   ): void {
     const cost = producedThisQuarter > 0 ? rn(producedThisQuarter * farmgateUnitCost, 2) : 0;
     const treasury = market.marketTreasury ?? {
-      balance: 0,
-      ruralGrainPayable: 0
+      balance: 0
     };
     recordFarmgateCost(treasury, months, cost);
     market.marketTreasury = treasury;
@@ -590,7 +588,7 @@ export class FoodProductionModule {
 
     // L2 Phase 2 (docs/plan/economy-coupling-audit.md): this payment used to vanish once it left
     // the market's treasury. Only the cash portion actually paid this cycle reaches farmers now —
-    // the ruralGrainPayable remainder is an IOU settleUrbanRevenue() credits later, once retail
+    // the remainder, owed as grain credit (payables.ts), is an IOU settleUrbanRevenue() credits later, once retail
     // sales repay it.
     if (titheDue > 0) creditTitheGrainSale(market, titheDue, tithePaid);
     creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid, 2), "food.farmgate");

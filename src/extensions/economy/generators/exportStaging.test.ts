@@ -169,7 +169,6 @@ describe("ExportStaging warehouse", () => {
     const market = getMarketById(1)!;
     market.marketTreasury = {
       balance: 100,
-      ruralGrainPayable: 0,
       tradeWorkingCapital: 200,
       tradeCapitalLocked: 0
     };
@@ -195,7 +194,7 @@ describe("ExportStaging warehouse", () => {
     // below the random destCount/lineCount pick's [2, 20) floor, always the binding constraint
     // regardless of Math.random(), which stays unmocked here.
     origin.goods[HEAD_GOOD.i] = { stock: 4, price: 3 };
-    origin.marketTreasury = { balance: 0, ruralGrainPayable: 0, tradeWorkingCapital: 1000, tradeCapitalLocked: 0 };
+    origin.marketTreasury = { balance: 0, tradeWorkingCapital: 1000, tradeCapitalLocked: 0 };
 
     ExportStaging.seedInheritedExportWarehouseIfNeeded();
 
@@ -208,7 +207,7 @@ describe("ExportStaging warehouse", () => {
     worldContext.pack.goods = [HEAD_GOOD];
     const origin = getMarketById(1)!;
     origin.goods[HEAD_GOOD.i] = { stock: 40, price: 3 };
-    origin.marketTreasury = { balance: 0, ruralGrainPayable: 0, tradeWorkingCapital: 1000, tradeCapitalLocked: 0 };
+    origin.marketTreasury = { balance: 0, tradeWorkingCapital: 1000, tradeCapitalLocked: 0 };
 
     ExportStaging.seedInheritedExportWarehouseIfNeeded(() => null);
     expect(getExportStagingLots()).toHaveLength(0);
@@ -224,7 +223,6 @@ describe("ExportStaging warehouse", () => {
     const market = getMarketById(1)!;
     market.marketTreasury = {
       balance: 0,
-      ruralGrainPayable: 0,
       tradeWorkingCapital: 20,
       tradeCapitalLocked: 0
     };

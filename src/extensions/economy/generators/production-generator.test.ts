@@ -1238,7 +1238,7 @@ describe("solveRuralBudgetScale", () => {
         1: { stock: 1000, price: 1 },
         2: { stock: 60, price: 1 }
       },
-      marketTreasury: { balance: 10000, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 10000 },
       foodLedger: {
         ruralFoodStressQuarters: 0,
         urbanFoodStressQuarters: 0,

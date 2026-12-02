@@ -397,7 +397,7 @@ function settleHouseholdTextiles(
       if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
         undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
       row.stock = Math.max(0, row.stock - units);
-      market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+      market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
       postMarketCash(treasury, paid, "household.textiles");
       consumed += units;

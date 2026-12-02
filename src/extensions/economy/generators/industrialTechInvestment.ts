@@ -92,7 +92,7 @@ export class IndustrialTechInvestmentModule {
     adoptionRate: number
   ): number {
     const market = getMarketById(marketId);
-    const treasury = market?.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market?.marketTreasury ?? { balance: 0 };
     const budget = Math.max(0, treasury.balance) * budgetShare;
 
     const { units, cost } = Markets.consumeForMarketInvestment(marketId, toolsGoodId, requestedUnits, budget);

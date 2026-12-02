@@ -23,8 +23,9 @@
  * - A lord's purse, written through a variable named `purses` (`purses[key] =`, the name every caller uses for
  *   getLordPurses()): all migrated. heating.ts names its town household purses `purses` too and stays listed.
  * - A market's claims (§4.4: the farms' grain, tithe, hay and goods credit, the salt works', merchant houses' and
- *   towns' credit, the farms' salt debt): only payables.ts writes them (`.ruralGrainPayable =`, `.tradePayables[k] =`,
- *   `delete x.saltPayables`, …). Creating an empty treasury with `ruralGrainPayable: 0` is not a write.
+ *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only payables.ts writes them
+ *   (`.claims.salt[k] =`, `.claims ??=`, `delete x.claims…`, and the fields saves held them in before,
+ *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …).
  */
 import fs from "fs";
 import path from "path";
@@ -41,7 +42,7 @@ interface Rule {
 }
 
 const CLAIM_FIELDS =
-  "ruralGrainPayable|titheGrainPayable|ruralHayPayable|ruralGoodsPayable|ruralSaltReceivable|saltPayables|tradePayables|grainTradePayables|craftPayables";
+  "claims|ruralGrainPayable|titheGrainPayable|ruralHayPayable|ruralGoodsPayable|ruralSaltReceivable|saltPayables|tradePayables|grainTradePayables|craftPayables";
 
 const RULES: Rule[] = [
   {
@@ -114,7 +115,7 @@ const RULES: Rule[] = [
     field: "claims",
     roots: ["src/extensions/economy"],
     pattern: new RegExp(
-      `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})!?(\\[[^\\]]+\\])?\\s*(=[^=]|\\+=|-=|\\*=|\\/=|\\?\\?=))`
+      `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=[^=]|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
     notMigrated: new Map(),
     owner: "src/extensions/economy/generators/payables.ts"

@@ -385,7 +385,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   const paid = debitRuralHouseholdWealth(market, cost, "livestock.feed");
   const kg = (paid / stock.price) * FODDER_DM_KG_PER_LOT;
   stock.stock = Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT);
-  market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+  market.marketTreasury ??= { balance: 0 };
   const treasury = market.marketTreasury;
   postMarketCash(treasury, paid, "fodder.sale");
   // The farms' consigned hay sells first, and what it fetches is theirs.
@@ -482,7 +482,7 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
     const units = drawTradeableStapleCrop(market.foodLedger, candidate.goodId, Math.floor(wanted * 100) / 100);
     if (!(units > 0)) continue;
     const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2), "livestock.grain");
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market.marketTreasury ??= { balance: 0 };
     postMarketCash(market.marketTreasury, paid, "feed.stapleSale");
     spent += paid;
     const fedKg = units * hayKgPerUnit;

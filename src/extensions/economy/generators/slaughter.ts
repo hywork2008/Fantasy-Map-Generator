@@ -460,7 +460,7 @@ function sellMeat(
     // A market without a farm purse yet keeps the whole price, as for heating Wood (heating.ts).
     const farmers = market.foodLedger ? rn(revenue * FARMGATE_PRICE_SHARE, 2) : 0;
     creditRuralHouseholdWealth(market, farmers, "slaughter.meat");
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
     market.marketTreasury = treasury;
   }

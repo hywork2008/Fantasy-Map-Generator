@@ -41,7 +41,7 @@ describe("transport asset orders", () => {
             3: { stock: 20, price: 5 },
             6: { stock: 20, price: 3 }
           },
-          marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 100 }
         }
       ]
     } as unknown as PackedGraph;
@@ -237,7 +237,7 @@ describe("transport asset orders", () => {
       centerBurgId: 2,
       color: "#111",
       goods: { 1: { stock: 0, price: 2 }, 3: { stock: 0, price: 5 }, 6: { stock: 0, price: 3 } },
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 100 }
     } as unknown as PackedGraph["markets"][number]);
     MerchantTransportAssets.addAvailableLandAssets(1, "cart", 3);
     const cartsAt = (marketId: number) =>
@@ -289,7 +289,7 @@ describe("transport asset orders", () => {
   });
 
   it("lets the shipping house pay for a craft when the market's purse is short", () => {
-    worldContext.pack.markets[0].marketTreasury = { balance: 4, ruralGrainPayable: 0, tradeWorkingCapital: 50 };
+    worldContext.pack.markets[0].marketTreasury = { balance: 4, tradeWorkingCapital: 50 };
     const order = TransportAssetOrders.createOrder({ marketId: 1, blueprintId: "cart", quantity: 1 });
 
     TransportAssetOrders.beginProductionCycle();

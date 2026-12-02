@@ -49,7 +49,7 @@ export function saltCreditRoom(market: Market, monthlyProvisionCost: number, sha
   return Math.max(0, monthlyProvisionCost * saltCreditMonths() - saltPayable(market) * share);
 }
 function creditMarket(market: Market, amount: number): void {
-  market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+  market.marketTreasury ??= { balance: 0 };
   postMarketCash(market.marketTreasury, amount, "salt.finance", null);
 }
 export function saltOwnerCash(operation: Saltworks): number {

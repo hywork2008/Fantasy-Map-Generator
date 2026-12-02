@@ -160,7 +160,7 @@ function runTextileCommissions(
         throw new Error("Textile commission cash changed during settlement");
       cash = Math.max(0, cash - bill);
       if (!estimate) {
-        market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+        market.marketTreasury ??= { balance: 0 };
         postMarketCash(market.marketTreasury, material, "textileCommission.material");
         creditHouseholdWealth(worker.burgId, fee, "textile.commission");
       }

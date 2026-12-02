@@ -106,9 +106,9 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
 
   it("repays the market's grain credit to the parish and the families by their shares of it", () => {
     const { market } = setUp({ form: "Monarchy" });
-    market.marketTreasury = { balance: 0, ruralGrainPayable: 400, titheGrainPayable: 100 };
+    market.marketTreasury = { balance: 0, claims: { ruralGrain: 400, titheGrain: 100 } };
     repayRuralGrainPayable(market, 200);
-    expect(market.marketTreasury).toMatchObject({ ruralGrainPayable: 200, titheGrainPayable: 50 });
+    expect(market.marketTreasury).toMatchObject({ claims: { ruralGrain: 200, titheGrain: 50 } });
     expect(getLordPurses()["parish:1"]).toBe(50);
     expect(getRuralHouseholdWealth(market)).toBe(1150);
     expect(settleLordsDues()).toMatchObject({ tithe: 50 });

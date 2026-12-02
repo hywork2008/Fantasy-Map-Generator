@@ -276,7 +276,7 @@ export function executePlayerMarketTrade(args: {
   const merchant = resolveCharacter(quote.merchantId)!;
   const ledgerBackedStapleCrop = good.tags.includes("stapleCrop") && isLedgerBackedStapleCrop(market, good.i);
   const state = getWorldContext().pack.states[burg.state ?? 0];
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   market.marketTreasury = treasury;
 
   if (quote.direction === "buy") {

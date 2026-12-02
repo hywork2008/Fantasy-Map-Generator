@@ -66,6 +66,22 @@ function stocks(): Stocks {
   out.stateCreditPool = creditPool;
   return out;
 }
+// A market's claims: one `claims` record (payables.ts) or, in code from before it, separate MarketTreasury fields.
+const LEGACY_CLAIM_FIELDS: Record<string, string> = {
+  ruralGrain: "ruralGrainPayable",
+  titheGrain: "titheGrainPayable",
+  ruralHay: "ruralHayPayable",
+  ruralGoods: "ruralGoodsPayable",
+  craft: "craftPayables",
+  salt: "saltPayables",
+  trade: "tradePayables",
+  grainTrade: "grainTradePayables",
+  ruralSaltReceivable: "ruralSaltReceivable"
+};
+function claim(t: Record<string, unknown>, kind: string): unknown {
+  const record = t.claims as Record<string, unknown> | undefined;
+  return record ? record[kind] : t[LEGACY_CLAIM_FIELDS[kind]];
+}
 function claims(): Stocks {
   const out: Stocks = {
     ruralGrainPayable: 0,
@@ -84,12 +100,12 @@ function claims(): Stocks {
   for (const m of getMarkets()) {
     const t = m.marketTreasury as Record<string, unknown> | undefined;
     if (!t) continue;
-    out.ruralGrainPayable += Number(t.ruralGrainPayable ?? 0);
-    out.ruralHayPayable += Number(t.ruralHayPayable ?? 0);
-    out.ruralGoodsPayable += Number(t.ruralGoodsPayable ?? 0);
-    out.titheGrainPayable += Number(t.titheGrainPayable ?? 0);
-    for (const v of Object.values((t.craftPayables ?? {}) as Record<string, unknown>)) out.craftPayables += sumNumbers(v);
-    for (const v of Object.values((t.tradePayables ?? {}) as Record<string, number>)) out.tradePayables += v;
+    out.ruralGrainPayable += Number(claim(t, "ruralGrain") ?? 0);
+    out.ruralHayPayable += Number(claim(t, "ruralHay") ?? 0);
+    out.ruralGoodsPayable += Number(claim(t, "ruralGoods") ?? 0);
+    out.titheGrainPayable += Number(claim(t, "titheGrain") ?? 0);
+    for (const v of Object.values((claim(t, "craft") ?? {}) as Record<string, unknown>)) out.craftPayables += sumNumbers(v);
+    for (const v of Object.values((claim(t, "trade") ?? {}) as Record<string, number>)) out.tradePayables += v;
   }
   for (const st of getWorldContext().pack.states) {
     if (!st?.i || st.removed) continue;
@@ -178,9 +194,9 @@ function accounts() {
       balance: Number(t.balance ?? 0),
       tradeEscrow: Number(t.tradeEscrow ?? 0),
       tradeWorkingCapital: Number(t.tradeWorkingCapital ?? 0),
-      ruralGrainPayable: Number(t.ruralGrainPayable ?? 0),
-      ruralHayPayable: Number(t.ruralHayPayable ?? 0),
-      ruralGoodsPayable: Number(t.ruralGoodsPayable ?? 0),
+      ruralGrainPayable: Number(claim(t, "ruralGrain") ?? 0),
+      ruralHayPayable: Number(claim(t, "ruralHay") ?? 0),
+      ruralGoodsPayable: Number(claim(t, "ruralGoods") ?? 0),
       ruralHouseholdWealth: m.foodLedger?.ruralHouseholdWealth ?? 0,
       stock
     };
@@ -202,9 +218,34 @@ function goodsInterval() {
     }));
 }
 
+/**
+ * The world hash, with each market's claims laid out as before the one `claims` record (settlement-baseline §19), so
+ * the digest compares with baselines taken before it: the farms' grain credit always present (0 when absent), every
+ * other claim present when the record has it. The hash sorts keys, so only the fields matter. Each treasury is put
+ * back as it was, keys in the same order.
+ */
 async function worldHash() {
-  const report = await hashArchiveBytes(await host.saveArchive());
-  return { digest: report.digest, sections: report.sections };
+  const restore: (() => void)[] = [];
+  for (const m of getMarkets()) {
+    const t = m.marketTreasury as unknown as Record<string, unknown> | undefined;
+    if (!t || (!("claims" in t) && "ruralGrainPayable" in t)) continue;
+    const entries = Object.entries(t);
+    const record = (t.claims ?? {}) as Record<string, unknown>;
+    delete t.claims;
+    t.ruralGrainPayable = record.ruralGrain ?? 0;
+    for (const [kind, field] of Object.entries(LEGACY_CLAIM_FIELDS))
+      if (kind !== "ruralGrain" && record[kind] !== undefined) t[field] = record[kind];
+    restore.push(() => {
+      for (const key of Object.keys(t)) delete t[key];
+      for (const [key, value] of entries) t[key] = value;
+    });
+  }
+  try {
+    const report = await hashArchiveBytes(await host.saveArchive());
+    return { digest: report.digest, sections: report.sections };
+  } finally {
+    for (const undo of restore) undo();
+  }
 }
 
 const startHash = await worldHash();

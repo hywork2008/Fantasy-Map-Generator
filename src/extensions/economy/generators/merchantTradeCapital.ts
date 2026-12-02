@@ -263,7 +263,6 @@ const UNIT_EPSILON = 0.000001;
 function emptyTreasury(): MarketTreasury {
   return {
     balance: 0,
-    ruralGrainPayable: 0,
     tradeWorkingCapital: 0,
     tradeCapitalLocked: 0
   };
@@ -425,7 +424,6 @@ export class MerchantTradeCapitalModule {
         const sum = seedStartTreasuries(market);
         market.marketTreasury = normalizeTreasury({
           balance: rn(sum * grainShare, 2),
-          ruralGrainPayable: 0,
           tradeWorkingCapital: rn(sum * tradeShare, 2),
           tradeCapitalLocked: 0
         });
@@ -440,7 +438,6 @@ export class MerchantTradeCapitalModule {
       const tradeWorkingCapital = rn(moved * tradeFraction, 2);
       const opened: MarketTreasury = {
         balance: 0,
-        ruralGrainPayable: 0,
         tradeWorkingCapital: 0,
         tradeCapitalLocked: 0
       };
@@ -769,7 +766,7 @@ export class MerchantTradeCapitalModule {
 
   /**
    * A market pays what it owes for arrived cargo out of its cash, oldest creditor first by id.
-   * Returns the amount paid (§5.1; like the farmers' `ruralGrainPayable`).
+   * Returns the amount paid (§5.1; like the farms' grain credit).
    */
   repayPayables(market: Market): number {
     const treasury = market.marketTreasury;

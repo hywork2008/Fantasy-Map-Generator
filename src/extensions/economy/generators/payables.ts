@@ -23,7 +23,7 @@ import { getSimulationMonth } from "../economyContext";
 import { postMarketCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { creditTitheGrainSale } from "./lordsDues";
-import type { Market, MarketTreasury } from "./marketTypes";
+import type { Market, MarketClaims, MarketTreasury } from "./marketTypes";
 import { getGrainTradeOwed, MerchantTradeCapital, repayGrainTradePayables } from "./merchantTradeCapital";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltOwnerAccount } from "./saltOwnership";
@@ -34,34 +34,22 @@ export type ScalarClaim = "ruralGrain" | "titheGrain" | "ruralHay" | "ruralGoods
 export type KeyedClaim = "salt" | "trade" | "grainTrade";
 /** [units, worth] of one good a town consigned and the market sold. */
 export type CraftClaimRow = [number, number];
-export type CraftClaims = Record<number, Record<number, CraftClaimRow>>;
+export type CraftClaims = NonNullable<MarketClaims["craft"]>;
 
-const SCALAR_FIELD = {
-  ruralGrain: "ruralGrainPayable",
-  titheGrain: "titheGrainPayable",
-  ruralHay: "ruralHayPayable",
-  ruralGoods: "ruralGoodsPayable",
-  ruralSaltReceivable: "ruralSaltReceivable"
-} as const satisfies Record<ScalarClaim, keyof MarketTreasury>;
+const open = (treasury: MarketTreasury): MarketClaims => {
+  treasury.claims ??= {};
+  return treasury.claims;
+};
 
-const KEYED_FIELD = {
-  salt: "saltPayables",
-  trade: "tradePayables",
-  grainTrade: "grainTradePayables"
-} as const satisfies Record<KeyedClaim, keyof MarketTreasury>;
-
-type ClaimStore = Partial<Record<(typeof SCALAR_FIELD)[ScalarClaim], number>> &
-  Partial<Record<(typeof KEYED_FIELD)[KeyedClaim], Record<string, number>>> & { craftPayables?: CraftClaims };
-
-const store = (treasury: MarketTreasury) => treasury as unknown as ClaimStore;
-
-/** The claim as stored (undefined when the market never held one). */
+/** The claim (undefined when the market never held one; the farms' grain credit reads as 0). */
 export function readClaim(treasury: MarketTreasury | undefined, kind: ScalarClaim): number | undefined {
-  return treasury ? store(treasury)[SCALAR_FIELD[kind]] : undefined;
+  if (!treasury) return undefined;
+  const value = treasury.claims?.[kind];
+  return kind === "ruralGrain" ? (value ?? 0) : value;
 }
 
 export function writeClaim(treasury: MarketTreasury, kind: ScalarClaim, value: number): void {
-  store(treasury)[SCALAR_FIELD[kind]] = value;
+  open(treasury)[kind] = value;
 }
 
 /** The claims per creditor (undefined when there are none). Write them with writeKeyedClaim / dropKeyedClaim. */
@@ -69,37 +57,35 @@ export function claimsBy(
   treasury: MarketTreasury | undefined,
   kind: KeyedClaim
 ): Readonly<Record<string, number>> | undefined {
-  return treasury ? store(treasury)[KEYED_FIELD[kind]] : undefined;
+  return treasury?.claims?.[kind];
 }
 
 /** Sets what is owed to one creditor, creating the record when there is none. */
 export function writeKeyedClaim(treasury: MarketTreasury, kind: KeyedClaim, key: string | number, value: number): void {
-  const field = KEYED_FIELD[kind];
-  const claims = store(treasury);
-  claims[field] ??= {};
-  claims[field]![key] = value;
+  const claims = open(treasury);
+  claims[kind] ??= {};
+  claims[kind][key] = value;
 }
 
 /** Removes one creditor's claim (the record stays, empty or not; pruneKeyedClaims removes it). */
 export function dropKeyedClaim(treasury: MarketTreasury | undefined, kind: KeyedClaim, key: string | number): void {
-  if (treasury) delete store(treasury)[KEYED_FIELD[kind]]?.[key];
+  if (treasury?.claims?.[kind]) delete treasury.claims[kind][key];
 }
 
 /** Removes the record when no creditor is left in it. */
 export function pruneKeyedClaims(treasury: MarketTreasury, kind: KeyedClaim): void {
-  const claims = store(treasury);
-  const record = claims[KEYED_FIELD[kind]];
-  if (record && !Object.keys(record).length) delete claims[KEYED_FIELD[kind]];
+  const record = treasury.claims?.[kind];
+  if (record && !Object.keys(record).length) delete treasury.claims![kind];
 }
 
 /** The towns' consignment claims (undefined when there are none). */
 export function craftClaims(treasury: MarketTreasury | undefined): Readonly<CraftClaims> | undefined {
-  return treasury ? store(treasury).craftPayables : undefined;
+  return treasury?.claims?.craft;
 }
 
 /** Opens the towns' consignment claims, empty when there are none. */
 export function ensureCraftClaims(treasury: MarketTreasury): void {
-  store(treasury).craftPayables ??= {};
+  open(treasury).craft ??= {};
 }
 
 /** A town is owed `units` more of a sold consignment, worth `worth`. */
@@ -110,10 +96,10 @@ export function addCraftClaim(
   units: number,
   worth: number
 ): void {
-  const claims = store(treasury);
-  claims.craftPayables ??= {};
-  const byGood = claims.craftPayables[burgId] ?? {};
-  claims.craftPayables[burgId] = byGood;
+  const claims = open(treasury);
+  claims.craft ??= {};
+  const byGood = claims.craft[burgId] ?? {};
+  claims.craft[burgId] = byGood;
   const owed = byGood[goodId] ?? [0, 0];
   byGood[goodId] = [owed[0] + units, rn(owed[1] + worth, 2)];
 }
@@ -122,9 +108,9 @@ export function addCraftClaim(
 export function mergeCraftClaims(from: MarketTreasury, target: MarketTreasury): void {
   const source = craftClaims(from);
   if (!source) return;
-  const claims = store(target);
-  claims.craftPayables ??= {};
-  const table = claims.craftPayables;
+  const claims = open(target);
+  claims.craft ??= {};
+  const table = claims.craft;
   for (const [outer, rows] of Object.entries(source)) {
     const into = table[+outer] ?? {};
     table[+outer] = into;
@@ -133,6 +119,41 @@ export function mergeCraftClaims(from: MarketTreasury, target: MarketTreasury): 
       into[+inner] = [held[0] + row[0], rn(held[1] + row[1], 2)];
     }
   }
+}
+
+/** Where saves from before MarketClaims held each claim on the MarketTreasury. */
+const LEGACY_FIELDS = {
+  ruralGrainPayable: "ruralGrain",
+  titheGrainPayable: "titheGrain",
+  ruralHayPayable: "ruralHay",
+  ruralGoodsPayable: "ruralGoods",
+  craftPayables: "craft",
+  saltPayables: "salt",
+  tradePayables: "trade",
+  grainTradePayables: "grainTrade",
+  ruralSaltReceivable: "ruralSaltReceivable"
+} as const satisfies Record<string, keyof MarketClaims>;
+
+/**
+ * Load repair: moves a save's claims from the separate MarketTreasury fields into `claims`. Idempotent (a treasury
+ * without the old fields is left as it is), so it runs on every load and needs no version mark. An unpaid farmgate
+ * grain credit of 0 is not kept: it reads as 0 when absent.
+ */
+export function migrateLegacyClaims(treasury: MarketTreasury): void {
+  const legacy = treasury as unknown as Record<string, unknown>;
+  for (const [field, kind] of Object.entries(LEGACY_FIELDS)) {
+    if (!(field in legacy)) continue;
+    const value = legacy[field];
+    delete legacy[field];
+    if (value === undefined || (kind === "ruralGrain" && value === 0) || treasury.claims?.[kind] !== undefined)
+      continue;
+    (open(treasury) as Record<string, unknown>)[kind] = value;
+  }
+}
+
+/** The load repair for every market (economy `fmg:world-loaded`). */
+export function migrateAllLegacyClaims(markets: readonly Market[]): void {
+  for (const market of markets) if (market.marketTreasury) migrateLegacyClaims(market.marketTreasury);
 }
 
 /** Owed per kind, each creditor counted at no less than 0. */
@@ -144,7 +165,7 @@ function owed(treasury: MarketTreasury | undefined, kind: ScalarClaim | KeyedCla
       for (const [, worth] of Object.values(byGood)) out.push(Math.max(0, worth));
     return out;
   }
-  if (kind in KEYED_FIELD)
+  if (kind === "salt" || kind === "trade" || kind === "grainTrade")
     return Object.values(claimsBy(treasury, kind as KeyedClaim) ?? {}).map(value => Math.max(0, value));
   return [Math.max(0, readClaim(treasury, kind as ScalarClaim) ?? 0)];
 }
@@ -296,10 +317,7 @@ function settleSurplusPayout(market: Market, total: { paid: number }): number {
  */
 function settleStapleSale(market: Market, revenue: number): number {
   if (revenue <= 0) return 0;
-  const treasury = market.marketTreasury ?? {
-    balance: 0,
-    ruralGrainPayable: 0
-  };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   const merchantOwed = getMarketSettings().grainDebtRepayment === "shared" ? getGrainTradeOwed(treasury) : 0;
   const farmOwed = Math.max(0, readClaim(treasury, "ruralGrain")!);
   const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
@@ -324,9 +342,9 @@ function settleCraftConsignment(
   payTown: (burg: Burg, goodId: number, pay: number, units: number) => void
 ): number {
   const treasury = market.marketTreasury!;
-  const claims = store(treasury);
-  claims.craftPayables ??= {};
-  const payables = claims.craftPayables;
+  const claims = open(treasury);
+  claims.craft ??= {};
+  const payables = claims.craft;
   let total = 0;
   for (const [burgIdStr, byGood] of Object.entries(payables)) {
     const burg = burgs[+burgIdStr];

@@ -921,7 +921,7 @@ export class SaltLogisticsModule {
         livestockAllowanceByMarket.set(demand.market.i, Math.max(0, livestockAllowance - paid));
         livestockCreditRoomByMarket.set(demand.market.i, Math.max(0, livestockCredit - owed));
         livestockPaid += paid;
-        demand.market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+        demand.market.marketTreasury ??= { balance: 0 };
         postMarketCash(demand.market.marketTreasury, paid, "salt.livestockSale", null);
         if (owed > 0)
           writeClaim(

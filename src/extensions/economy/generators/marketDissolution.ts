@@ -152,7 +152,7 @@ const addRecord = (into: Record<string, number>, from: Record<string, number> | 
 };
 
 function mergeTreasury(from: MarketTreasury, into: Market): void {
-  into.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+  into.marketTreasury ??= { balance: 0 };
   const target = into.marketTreasury;
   // The dissolved market's treasury is dropped with it, so only the absorbing side is posted.
   postMarketCash(target, from.balance, "market.dissolution");

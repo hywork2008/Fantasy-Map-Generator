@@ -60,7 +60,7 @@ describe("FertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [FERTILIZER_ID]: { stock: 100, price: 20 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -82,7 +82,7 @@ describe("FertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [FERTILIZER_ID]: { stock: 100, price: 20 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -102,7 +102,7 @@ describe("FertilizerInvestmentModule", () => {
         color: "#111",
         goods: { [FERTILIZER_ID]: { stock: 100, price: 20 } },
         // Too little treasury to fund the full requested coverage this year.
-        marketTreasury: { balance: 0.5, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0.5 }
       }
     ]);
     Markets.sync();
@@ -123,7 +123,7 @@ describe("FertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [FERTILIZER_ID]: { stock: 100, price: 20 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 1000 },
         fertilizerStock: 0.5
       }
     ]);
@@ -143,7 +143,7 @@ describe("FertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [FERTILIZER_ID]: { stock: 100, price: 20 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 1000 },
         agTechStock: 0.3
       }
     ]);

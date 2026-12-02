@@ -137,7 +137,7 @@ describe("physical livestock feed budget", () => {
         color: "",
         goods: { [good("Fodder").i]: { stock: 0, price: 1 } },
         foodLedger: { ruralHouseholdWealth: 10_000 } as FoodLedger,
-        marketTreasury: { balance: 10_000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 10_000 }
       }
     ]);
     Markets.sync();
@@ -347,7 +347,7 @@ describe("physical livestock feed budget", () => {
     const consigned = market.marketTreasury!.ruralHayConsignedLots!;
     expect(consigned).toBeGreaterThan(0);
     expect(market.marketTreasury!.balance).toBe(balance);
-    expect(market.marketTreasury!.ruralHayPayable ?? 0).toBe(0);
+    expect(market.marketTreasury!.claims?.ruralHay ?? 0).toBe(0);
   });
 
   it("pays cash for the cut when set, as far as the market holds", () => {
@@ -357,7 +357,7 @@ describe("physical livestock feed budget", () => {
       market.foodLedger!.fodderAnnualUseLots = 3;
       harvestLivestockForage();
       expect(rows()[0].revenue + rows()[1].revenue).toBeGreaterThan(0);
-      expect(market.marketTreasury!.ruralHayPayable ?? 0).toBe(0);
+      expect(market.marketTreasury!.claims?.ruralHay ?? 0).toBe(0);
       expect(market.marketTreasury!.balance).toBeCloseTo(10_000 - rows()[0].revenue - rows()[1].revenue, 2);
     } finally {
       setMarketSettings({ hayPayment: "onCredit" });

@@ -54,7 +54,7 @@ describe("lord households (docs/plan/lords-share.md §2.3)", () => {
         [CANDLES]: { stock: 1, price: 2 },
         [FURS]: { stock: 1000, price: 2 }
       },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     } as unknown as Market;
     setMarkets([market]);
     Goods.sync();

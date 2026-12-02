@@ -137,7 +137,7 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       const market = setUpSplitMarket();
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
       const payout = (saltPayables?: Record<string, number>) => {
-        market.marketTreasury = { balance: 1e6, ruralGrainPayable: 0, ...(saltPayables ? { saltPayables } : {}) };
+        market.marketTreasury = { balance: 1e6, ...(saltPayables ? { claims: { salt: saltPayables } } : {}) };
         payOutMarketSurplus(() => false);
         return 1e6 - market.marketTreasury.balance;
       };
@@ -153,8 +153,7 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       const payout = (craftPayables?: Record<number, Record<number, [number, number]>>) => {
         market.marketTreasury = {
           balance: 1e6,
-          ruralGrainPayable: 0,
-          ...(craftPayables ? { craftPayables } : {})
+          ...(craftPayables ? { claims: { craft: craftPayables } } : {})
         };
         payOutMarketSurplus(() => false);
         return 1e6 - market.marketTreasury.balance;
@@ -170,7 +169,7 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
       const pay = (weight: number) => {
         setMarketSettings({ surplusRuralWeight: weight });
-        market.marketTreasury = { balance: 1e6, ruralGrainPayable: 0 };
+        market.marketTreasury = { balance: 1e6 };
         market.foodLedger!.ruralHouseholdWealth = 0;
         const town = getHouseholdWealth(1);
         payOutMarketSurplus(() => false);

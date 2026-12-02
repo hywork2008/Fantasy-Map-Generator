@@ -405,7 +405,7 @@ export function settleMonthlyHeating(): void {
     creditRuralHouseholdWealth(market, rn(ruralRevenue, 2), "heating.ruralFuel");
     const merchantRevenue = coalRevenue + woodRevenue - ruralRevenue;
     if (merchantRevenue > 0) {
-      const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+      const treasury = market.marketTreasury ?? { balance: 0 };
       postMarketCash(treasury, merchantRevenue, "heating.merchantRevenue");
       market.marketTreasury = treasury;
     }

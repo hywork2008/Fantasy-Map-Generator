@@ -24,7 +24,7 @@ export function settleMarketMaintenance(): void {
     const due = rn(population * profile.marketMaintenancePerPopulation, 2);
     if (!(due > 0)) continue;
 
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     const paid = Math.min(Math.max(0, treasury.balance), due);
     // A negative balance is cleared to zero here (money from nowhere); the ledger shows it under this channel.
     setMarketCash(treasury, rn(Math.max(0, treasury.balance - paid), 2), "market.maintenance");

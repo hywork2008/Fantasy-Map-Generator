@@ -74,7 +74,7 @@ describe("resolveFoodImportNetwork", () => {
         centerBurgId: 1,
         color: "",
         goods: { 1: { stock: 100, price: 1 } },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 0 },
         foodLedger: ledger({ exportable: 100, foodStockAge0: 100, foodStockAge0UnitCost: 1 })
       };
       const importer = {
@@ -82,7 +82,7 @@ describe("resolveFoodImportNetwork", () => {
         centerBurgId: 2,
         color: "",
         goods: {},
-        marketTreasury: { balance: 60, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 60 },
         foodLedger: ledger({ importNeed: 40 })
       };
       vi.mocked(getMarkets).mockReturnValue([supplier, importer] as never);
@@ -133,7 +133,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 1,
       color: "",
       goods: { 1: { stock: 100, price: 1 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0 },
       foodLedger: ledger({ exportable: 100, brewingReserve: 80, foodStockAge0: 100, foodStockAge0UnitCost: 1 })
     };
     const importer = {
@@ -141,7 +141,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 2,
       color: "",
       goods: {},
-      marketTreasury: { balance: 60, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 60 },
       foodLedger: ledger({ importNeed: 40 })
     };
     vi.mocked(getMarkets).mockReturnValue([supplier, importer] as never);
@@ -276,7 +276,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 1,
       color: "",
       goods: { 1: { stock: 100, price: 1 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0 },
       foodLedger: ledger({
         exportable: 100,
         foodStockAge0: 100,
@@ -291,7 +291,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 2,
       color: "",
       goods: { 1: { stock: 0, price: 4 } },
-      marketTreasury: { balance: 30, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 30 },
       foodLedger: ledger({ importNeed: 50 })
     };
     vi.mocked(getMarkets).mockReturnValue([supplier, importer] as never);
@@ -339,7 +339,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 1,
       color: "",
       goods: { 1: { stock: 1000, price: 1 }, 2: { stock: 0, price: 1 }, 3: { stock: 5000, price: 1 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0 },
       foodLedger: {
         ...ledger({ exportable: 100, foodStockAge0: 100, storageOverflow: 500 }),
         stapleCropInventories: { 1: crop(0, 500), 2: crop(100) }
@@ -350,7 +350,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 2,
       color: "",
       goods: {},
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 100 },
       foodLedger: {
         ...ledger({ importNeed: 40, foodStockAge0: 5 }),
         stapleCropInventories: { 1: crop(5) } as Record<number, ReturnType<typeof crop>>
@@ -382,7 +382,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 1,
       color: "",
       goods: { 1: { stock: 100, price: 10 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0 },
       foodLedger: ledger({ exportable: 100, foodStockAge0: 100, foodStockAge0UnitCost: 10 })
     };
     const importer = {
@@ -390,7 +390,7 @@ describe("resolveFoodImportNetwork", () => {
       centerBurgId: 2,
       color: "",
       goods: {},
-      marketTreasury: { balance: 0.01, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0.01 },
       foodLedger: ledger({ importNeed: 40 })
     };
     vi.mocked(getMarkets).mockReturnValue([supplier, importer] as never);

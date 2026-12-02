@@ -727,7 +727,7 @@ export class MarketsModule {
     marketGood.stock = rn(Math.max(0, marketGood.stock - units), 4);
     recordGoodFlow({ direction: "sink", category: "marketInvestment", goodId, units, marketId });
     // The market sold the goods: the buyer's money reaches its cash (docs/plan/money-supply-mint.md §4.2).
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     postMarketCash(treasury, cost, "market.investmentSale");
     market.marketTreasury = treasury;
     return { units, cost };
@@ -2574,7 +2574,7 @@ export class MarketsModule {
 
     const marketGood = this.getMarketGood(market, good);
     const price = this.customerSellPrice(marketGood.price, burg.i, good.i);
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     // General-goods sales are actual wholesale purchases. A Market cannot create a
     // producer's revenue merely by accepting inventory: it needs cash on hand first.
     // `budget` additionally prevents an earlier Burg from consuming another Burg's
@@ -2681,7 +2681,7 @@ export class MarketsModule {
     const price = this.customerSellPrice(marketGood.price, burg.i, good.i);
     const actualUnits = exactUnits ? units : rn(units, 2);
     if (!(price > 0) || actualUnits < (exactUnits ? 1e-12 : 0.01)) return 0;
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market.marketTreasury ??= { balance: 0 };
     const treasury = market.marketTreasury;
     treasury.craftConsigned ??= {};
     const byBurg = treasury.craftConsigned[good.i] ?? {};

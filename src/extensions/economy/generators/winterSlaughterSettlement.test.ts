@@ -112,7 +112,7 @@ describe("physical winter preparation settlement", () => {
           [goods("Fodder").i]: { stock: 0, price: 1 }
         },
         foodLedger: { ruralHouseholdWealth: 1000 } as never,
-        marketTreasury: { balance: 500, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 500 }
       }
     ]);
     for (const cell of [0, 1]) getOrCreateFaunaStockTable()![`${cell}:Sheep`] = { young: 30, breeding: 40, old: 20 };

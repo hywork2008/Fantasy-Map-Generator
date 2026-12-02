@@ -1,4 +1,5 @@
 import { getCropResidueState } from "../../src/extensions/economy/context/cropResidues";
+import { claimsBy, readClaim } from "../../src/extensions/economy/generators/payables";
 import { observeFoodSystem } from "../../src/extensions/economy/generators/foodObservation";
 import { getWinterSlaughterState } from "../../src/extensions/economy/context/winterSlaughter";
 import { getMarketCellColumn, type CumulativeCellFoodFlow } from "../../src/extensions/economy/context/cellTables";
@@ -418,7 +419,7 @@ export function createObserveViews(getWorld: () => WorldContext, clock: () => Ob
       ? getMarkets().map(m => ({
           id: m.i,
           balance: r3(m.marketTreasury?.balance ?? 0),
-          payable: r3(m.marketTreasury?.ruralGrainPayable ?? 0),
+          payable: r3(readClaim(m.marketTreasury, "ruralGrain") ?? 0),
           tradeCapital: r3((m.marketTreasury?.tradeWorkingCapital ?? 0) + (m.marketTreasury?.tradeCapitalLocked ?? 0)),
           ruralHouseholds: r3(m.foodLedger?.ruralHouseholdWealth ?? 0),
           urbanFoodStressQuarters: m.foodLedger?.urbanFoodStressQuarters ?? 0,
@@ -845,7 +846,7 @@ export function createObserveViews(getWorld: () => WorldContext, clock: () => Ob
     // Inter-market cargo payments (docs/plan/long-distance-merchant-reach-capital.md §5.1, §7.2).
     const settlement = takeTradeSettlementStats();
     const payablesOutstanding = getMarkets().reduce(
-      (sum, m) => sum + Object.values(m.marketTreasury?.tradePayables ?? {}).reduce((a, b) => a + b, 0),
+      (sum, m) => sum + Object.values(claimsBy(m.marketTreasury, "trade") ?? {}).reduce((a, b) => a + b, 0),
       0
     );
     return {
@@ -1052,7 +1053,7 @@ function moneyTotals(world: WorldContext): MoneyTotals {
     for (const c of getGuildChapters() as { treasury?: number }[]) totals.guilds += c.treasury ?? 0;
     for (const m of getMarkets()) {
       totals.marketBalance += (m.marketTreasury?.balance ?? 0) + (m.marketTreasury?.tradeEscrow ?? 0);
-      totals.marketPayable += m.marketTreasury?.ruralGrainPayable ?? 0;
+      totals.marketPayable += readClaim(m.marketTreasury, "ruralGrain") ?? 0;
       totals.tradeCapital += getTradeCapitalMoney(m.marketTreasury);
       totals.ruralHouseholds += m.foodLedger?.ruralHouseholdWealth ?? 0;
     }

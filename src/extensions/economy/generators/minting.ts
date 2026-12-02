@@ -238,7 +238,7 @@ export class MintingModule {
         // The sellers of the bullion are paid in new coin; the mint's fee goes to the treasury.
         const seigniorage = rn(minted * SEIGNIORAGE_RATE, 2);
         postStateCash(state, seigniorage, "mint.seigniorage");
-        const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+        const treasury = market.marketTreasury ?? { balance: 0 };
         setMarketCash(treasury, rn(treasury.balance + minted - seigniorage, 2), "minting.coin");
         market.marketTreasury = treasury;
         ledger.lastMintedValue = rn(ledger.lastMintedValue + minted, 2);

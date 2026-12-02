@@ -32,7 +32,7 @@ describe("navyTrade", () => {
       i: 1,
       centerBurgId: 1,
       goods: { 1: { stock: 1000, price: 2 }, 2: { stock: 5000, price: 1 }, 3: { stock: 0, price: 20 } },
-      marketTreasury: { balance: 500, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 500 }
     } as unknown as Market;
     setMarkets([market]);
   });

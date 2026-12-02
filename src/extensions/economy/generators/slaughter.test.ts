@@ -166,7 +166,7 @@ describe("settleSlaughter", () => {
     ] as Good[]);
     const stall = market({ 2: { stock: 2, price: 5 }, 7: { stock: 0, price: 3 } });
     stall.foodLedger = { ruralHouseholdWealth: 0 } as Market["foodLedger"];
-    stall.marketTreasury = { balance: 100, ruralGrainPayable: 0 };
+    stall.marketTreasury = { balance: 100 };
     setMarkets([stall]);
     settleSlaughter();
     expect(stall.goods[7].stock).toBe(2);

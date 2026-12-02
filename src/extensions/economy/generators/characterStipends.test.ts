@@ -317,7 +317,7 @@ describe("characterStipends", () => {
           goods: {},
           managerCharacterId: 50,
           rivalCharacterIds: [51],
-          marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 100 }
         }
       ]);
 
@@ -338,7 +338,7 @@ describe("characterStipends", () => {
           color: "",
           goods: {},
           managerCharacterId: 50,
-          marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+          marketTreasury: { balance: 0 }
         }
       ]);
 

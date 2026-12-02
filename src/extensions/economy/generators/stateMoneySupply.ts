@@ -10,7 +10,7 @@ import { poolBalance } from "./personalCashLedger";
  * household wallets and guild treasuries (by the town's state); market cash and merchant working
  * capital (by the market's centre town); rural household wallets (split by political ownership of
  * the market's farm cells); characters' wealth (by their state). A market's unpaid farmgate IOU
- * (`ruralGrainPayable`) is a debt, not cash, and the credit pool is a lending limit, not cash.
+ * (`claims.ruralGrain`) is a debt, not cash, and the credit pool is a lending limit, not cash.
  */
 
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";

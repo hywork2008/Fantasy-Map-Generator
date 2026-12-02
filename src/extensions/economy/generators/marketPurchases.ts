@@ -97,7 +97,7 @@ export function buyMarketGoods(
       : rn(Math.max(0, marketGood.stock - actualUnits), 2);
   // A Burg purchase is the Market's cash receipt. Without this counterpart, a Market
   // could pay producers but never replenish the purchasing power required next cycle.
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   postMarketCash(treasury, actualUnits * unitPrice, "market.burgPurchase", exactUnits ? null : 2);
   market.marketTreasury = treasury;
   recordGoodFlow({

@@ -232,6 +232,7 @@ import { NitrogenFertilizerInvestment } from "./generators/nitrogenFertilizerInv
 import { OilRefineryPlants } from "./generators/oilRefineryPlants";
 import { buyOutfitterPiece } from "./generators/outfitterShop";
 import { OverseasRelations } from "./generators/overseasRelations";
+import { migrateAllLegacyClaims } from "./generators/payables";
 import { initializeRosterCash, registerPersonalCash } from "./generators/personalCash";
 import { PhosphateFertilizerPlants } from "./generators/phosphateFertilizerPlants";
 import { clearPlayerMarketCommerce, executePlayerMarketTrade } from "./generators/playerCommerce";
@@ -1890,6 +1891,8 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     scheduleLivestockFeedPeriods(0);
     migrateSaltworksOwnership();
+    // Saves from before the one claims record per market (payables.ts).
+    migrateAllLegacyClaims(getMarkets());
     Goods.sync();
     Markets.sync();
     clearStateFiscalReports();
@@ -2684,6 +2687,7 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:map-layers-reinitialized", () => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     migrateSaltworksOwnership();
+    migrateAllLegacyClaims(getMarkets());
     Goods.sync();
     Markets.sync();
     const migratedGoodsCatalog = runGoodsCatalogMigrations();

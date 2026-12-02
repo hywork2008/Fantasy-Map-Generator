@@ -495,7 +495,7 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
           });
         }
       } else {
-        const treasury = s.port.market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+        const treasury = s.port.market.marketTreasury ?? { balance: 0 };
         postMarketCash(treasury, s.coinValue, "byproductExport.coin");
         s.port.market.marketTreasury = treasury;
       }
