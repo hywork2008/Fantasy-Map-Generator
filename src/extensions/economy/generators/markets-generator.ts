@@ -117,6 +117,7 @@ import {
   handOverTrade,
   hasMarketTrafficInFlight,
   marketTrafficInFlight,
+  reportMarketHoldingsGone,
   updateLowRuralWealthMonths
 } from "./marketDissolution";
 import {
@@ -2447,6 +2448,8 @@ export class MarketsModule {
     const centerBurg = (this.worldContext.pack.burgs as Burg[])[market.centerBurgId];
     if (centerBurg) centerBurg.plaza = 0;
 
+    // Its money and goods are dropped with it, not handed over (dissolveMarket does that).
+    reportMarketHoldingsGone(market, "market.removed");
     markets.splice(marketIndex, 1);
     setDeals([]);
     this.invalidateTradeRouteCache();

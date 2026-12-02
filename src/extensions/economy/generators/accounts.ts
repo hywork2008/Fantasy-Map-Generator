@@ -240,6 +240,18 @@ export function reportGuildCashGone(guild: GuildKnowledgeStock, channel: string)
   if (ledger && held) ledger.post("guild", channel, -held);
 }
 
+/**
+ * Reports a market's cash, trading capital and escrow that leave its treasury without a write: the market is dropped
+ * from the list with its treasury (dissolved, its money posted to the absorbing market, or removed). Nothing is
+ * written.
+ */
+export function reportMarketTreasuryGone(treasury: MarketTreasury | undefined, channel: string): void {
+  if (!ledger || !treasury) return;
+  if (treasury.balance) ledger.post("market", channel, -treasury.balance);
+  if (treasury.tradeWorkingCapital) ledger.post("tradeCapital", channel, -treasury.tradeWorkingCapital);
+  if (treasury.tradeEscrow) ledger.post("tradeEscrow", channel, -treasury.tradeEscrow);
+}
+
 /** Adds `cents` (an integer, negative pays out) to a personal cash account. Returns the balance in cents. */
 export function postPersonalCash(account: PersonalCashAccount, cents: number, channel: string): number {
   account.balance += cents;
