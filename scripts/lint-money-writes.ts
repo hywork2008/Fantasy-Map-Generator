@@ -42,9 +42,11 @@ import path from "path";
 
 const ACCOUNTS = "src/extensions/economy/generators/accounts.ts";
 
+/** Searched for every field: wherever simulation code can reach the economy's money and goods. */
+const ROOTS = ["src/extensions", "src/generators", "src/io", "src/simulation"];
+
 interface Rule {
   field: string;
-  roots: string[];
   pattern: RegExp;
   notMigrated: Map<string, number>;
   /** The one file besides accounts.ts that owns this field's writes. */
@@ -57,13 +59,11 @@ const CLAIM_FIELDS =
 const RULES: Rule[] = [
   {
     field: "balance",
-    roots: ["src/extensions/economy"],
     pattern: /\.balance\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "treasury",
-    roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
     pattern: /\.treasury\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/startMoney.ts", 1],
@@ -72,7 +72,6 @@ const RULES: Rule[] = [
   },
   {
     field: "wealth",
-    roots: ["src/extensions/economy", "src/extensions/characters"],
     pattern: /\.wealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/characters/backstoryProfile.ts", 3],
@@ -81,49 +80,41 @@ const RULES: Rule[] = [
   },
   {
     field: "householdWealth",
-    roots: ["src/extensions/economy"],
     pattern: /\.householdWealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "ruralHouseholdWealth",
-    roots: ["src/extensions/economy"],
     pattern: /\.ruralHouseholdWealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "householdPurse",
-    roots: ["src/extensions/economy", "src/extensions/nobility"],
     pattern: /\.householdPurse\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "departmentBalances",
-    roots: ["src/extensions/economy", "src/extensions/nobility"],
     pattern: /(\.departmentBalances!?(\.[A-Za-z]+|\[[^\]]+\])?|\bbalances(\.[A-Za-z]+|\[[^\]]+\]))\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([["src/extensions/economy/generators/treasuryAllocation.ts", 2]])
   },
   {
     field: "tradeWorkingCapital",
-    roots: ["src/extensions/economy"],
     pattern: /\.tradeWorkingCapital\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "tradeEscrow",
-    roots: ["src/extensions/economy"],
     pattern: /\.tradeEscrow\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "lordPurses",
-    roots: ["src/extensions/economy"],
     pattern: /\bpurses\[[^\]]+\]\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([["src/extensions/economy/generators/heating.ts", 1]])
   },
   {
     field: "claims",
-    roots: ["src/extensions/economy"],
     pattern: new RegExp(
       `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
@@ -132,7 +123,6 @@ const RULES: Rule[] = [
   },
   {
     field: "stock",
-    roots: ["src/extensions/economy"],
     pattern: /\.stock\s*(=(?!=)|\+=|-=|\*=|\/=|\?\?=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/academyKnowledge.ts", 1],
@@ -147,14 +137,12 @@ const RULES: Rule[] = [
     // A whole row put in place with stock in it (`goods[id] = { stock: x, … }`, or a literal over several lines) moves
     // stock without a `.stock` write; replaceStockRow posts it. A new row of 0 stock moves none.
     field: "stock row",
-    roots: ["src/extensions/economy"],
     pattern: /goods\[[^\]]+\]\s*(=(?!=)|\?\?=)\s*\{\s*(stock:(?!\s*0\s*[,}])|$)/,
     notMigrated: new Map(),
     owner: "src/extensions/economy/generators/stockMoves.ts"
   },
   {
     field: "granary",
-    roots: ["src/extensions/economy"],
     pattern: /(\.(foodStockAge[0-3]|storageOverflow|age[0-3]|overflow)|\[age\])\s*(=(?!=)|\+=|-=|\*=|\/=|\?\?=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/armsTheft.ts", 2],
@@ -180,12 +168,13 @@ function listSources(dir: string): string[] {
   });
 }
 
+const sources = ROOTS.flatMap(listSources);
 const problems: string[] = [];
 let remaining = 0;
 let remainingFiles = 0;
 for (const rule of RULES) {
   const seen = new Set<string>();
-  for (const file of rule.roots.flatMap(listSources)) {
+  for (const file of sources) {
     const rel = file.split(path.sep).join("/");
     if (rel === ACCOUNTS || rel === rule.owner) continue;
     const lines = fs.readFileSync(file, "utf8").split("\n");
