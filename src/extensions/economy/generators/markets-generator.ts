@@ -2853,7 +2853,11 @@ export class MarketsModule {
     // Named crops travel between Food Ledgers with the staple (foodImportNetwork.ts); their market
     // rows are only views of those lots (foodCoLoad.ts syncStapleCropMarketRows), and a generic deal
     // would move a view without the grain (docs/plan/urban-craft-staffing.md §10.6).
-    const goods = getGoods().filter(good => isGoodEnabled(good) && !good.tags.includes("stapleCrop"));
+    // The staple food's row (Grain) is the same kind of view, of the part of the granary that may leave it: a generic
+    // deal shipped it without the grain (settlement-baseline-20261202 §24.1).
+    const goods = getGoods().filter(
+      good => isGoodEnabled(good) && !good.tags.includes("stapleCrop") && !good.tags.includes("stapleFood")
+    );
     const luxuryValueDemand = isLuxuryValueDemandEnabled();
     const fullConsumerDemandFactors = this.collectConsumerDemand(goods);
     // With the value demand on, luxuries are asked for by the towns' budgets instead of per head.

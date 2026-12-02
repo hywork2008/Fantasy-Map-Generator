@@ -26,6 +26,8 @@
 
 **Phase 4 の 5 束目（2026-12-02、Phase 4 の終わり）。** 穀倉への書き込みを在庫の台帳に通した。書き込みは約 60 か所あり、作物ロットと、それを合計した集計欄（作物ロットを持つ穀倉では写し）の二重の帳簿、作物ロットが初めてできたときの数え方の切り替え（集計欄から作物へ）、年齢の繰り上げが絡む。1 行ずつ出すと主食として出すか作物として出すかを箇所ごとに決めることになるので、穀倉に書く関数ごとに中身を [granaryMoves.ts](../../../src/extensions/economy/generators/granaryMoves.ts) の `trackGranary(穀倉, チャネル, …)` で包んだ。台帳が付いているときだけ、前後の `granaryStock` を比べて差を「穀倉」の動きとして出す。収支の定義（負の欄を 0 として数える規則、作物への切り替え）と台帳が必ず一致し、関数の中身は変えない（元の関数は名前に `Now` を付けて残し、同じ名前と引数の包み関数を前に置いた）。包んだ関数の中から包んだ関数を呼ぶときは外側だけが数える。包んだのは 18 の関数（食べた量 `granary.eaten`、収穫 `granary.harvest`、四半期の繰り上げと腐敗 `granary.quarter`、貯蔵の上限 `granary.storageCap`、売る分の引き出し `granary.tradeableDraw`、製粉 `granary.milling`、相乗りの出荷と到着 `granary.export`・`granary.arrival`、市場の間の移し `granary.transfer`、集計欄の同期 `granary.mirror` など）と、作物ロットを初めて作るところ。開始時の穀倉の作り直しと市場の解散は `reportGranary` で「なくなった」「来た」を出す。台帳（stockMoves.ts の `StockLedger.post`）には市場の行か穀倉か（`store`）を足し、期間の収支は主食と作物に穀倉の動きを、それ以外に市場の行の動きを足す。保存則のテストは穀倉の側（品目ごとの `granaryStock` の合計の変化と穀倉の動きの一致）と、主食を含めた全品目の `accountingGap` = 0 を見る。食べた量を一時的に台帳から外すと落ちる（作物 −7,622）ことも確かめた。検査には穀倉の欄の規則（`granary`）を足し、今書いているファイルを件数つきで一覧にした（どの関数の中かは grep では分からないので、新しいファイルや行は確かめてから一覧に足す）。2201・2203 の 25 か月で、全品目の `accountingGap` がどの月も 0。ビット一致と、写しの行の調べで見つかった穀物の交易の問題は [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §24。
 
+**穀物の一般の交易を外した（2026-12-02〜03）。** 5 束目の写しの行の調べで、一般の交易が主食の要約の穀物を、穀倉を動かさずに運んでいた（25 か月で 7〜9 万単位）。ユーザーの決定で、作物と同じく一般の交易の品目から外した（[grain-phantom-trade-20261202](../../analytics/grain-phantom-trade-20261202.md)、[settled-questions](../settled-questions.md)）。数値が変わる直しなので、Phase 5 から先の数値同値の確認は新しい基準値 `baseline2-$N.json` と比べる（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §25）。
+
 ---
 
 ## 1. 目的

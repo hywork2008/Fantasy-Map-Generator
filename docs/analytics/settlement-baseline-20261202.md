@@ -208,3 +208,18 @@ probe.mts の品物の期間の収支は、`gap` に今までの意味の値（`
 相乗り（小麦）は穀倉からも引き、穀倉にも入れているので問題ない（行の動きは写しの同期の一部）。問題は穀物の一般の交易。一般の交易の品目（markets-generator.ts の `buildGlobalTradeContext`）は作物（`stapleCrop`）を外していて、注記に「作物の行は穀倉のロットの写しで、一般の取引は穀物を伴わずに写しだけを動かす」とある。ところが主食の要約の穀物（`stapleFood`）は外していない。出荷の準備（`bookFromRetail`）は穀物の行から引くだけで穀倉を減らさず、隊商の到着は到着地の穀物の行に足すだけで穀倉に入れない。どちらも次の写しの書き換え（`syncStapleFoodMarketStock`）で消える。
 
 したがって、一般の交易で運ばれる穀物は、出発地の穀倉からは減らず、到着地の穀倉にも届かない。動くのは商人の代金と利益、税、運び賃、輸送の枠だけ。2201 の 2 か月で約 2.5 万単位で、穀倉どうしの本当の運び（`food:grainArbitrage`、同じ期間に約 1.3 千）の約 20 倍。数値を変える直しなので、この束では直していない。
+
+## 25. 穀物を一般の交易から外した後の基準値（2026-12-03）
+
+§24.1 の穀物の一般の交易を、ユーザーの決定で外した（2026-12-02、[grain-phantom-trade-20261202](grain-phantom-trade-20261202.md)、[settled-questions](../plan/settled-questions.md)）。数値が変わる直しなので、ここから先の「数値同値」の作り直しは新しい基準値 `baseline2-2201.json`・`baseline2-2203.json` と比べる（同じ地図・設定・25 か月、probe.mts は同じ）。
+
+- 元の基準値（`baseline-$N.json`）との比較: `compare.py` は 2 枚とも 1 か月目から違う（exit 1）。違いは町の金庫（2201 −862、2203 −666）や人物のお金などで、どれも穀物の取引の分。
+- 25 か月のどの月でも、主食を含む全品目で期間の収支の `accountingGap`（probe.mts の `unposted`）が 0。
+- 経済と人物のテストの失敗一覧は 5 束目と同じ。結果が揺れる `guildSuccession` の 1 件は今回は通った側。
+
+比べ方:
+
+```
+python3 docs/analytics/settlement-baseline-20261202/compare.py docs/analytics/raw/settlement-baseline-20261202/baseline2-$N.json <候補>.json
+```
+
