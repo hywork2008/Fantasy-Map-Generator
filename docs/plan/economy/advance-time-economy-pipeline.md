@@ -279,3 +279,35 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 3. ~~Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。~~ → 全モジュールまで（2026-12-02 決定）。Phase 3 は既にお金の欄を全部移していた。Phase 4 は市場の在庫の書き込み 100 か所を全部 stockMoves.ts に移し、最後に在庫の保存則をテストで見張る。
 4. ~~Preparing economy の `finishCycle` で `settleIronwareHouseholds`・`settleIronwareBuyers` を回すか~~ → 回す（2026-12-02 決定）。生成の生産の時点で町の家計・農村の財布・町の金庫・国庫は既にある（家計は最初に読んだ時に入る）。同じ財布の家計の食品・織物の段は元から回っていた。
 5. ~~衰えて一覧から外れるギルドの会館の金庫（チャネル `guild.hallDecayed`、2201・2203 の 25 か月で年明けに 190〜350）を、今のように消すか、町の金庫など誰かに移すか。~~ → 同じ町で技術の値が一番大きいギルドに合流させ、無ければ町の領主（市場の権利の持ち主）に戻す（2026-12-03 決定）。[guildKnowledge.ts](../../../src/extensions/economy/generators/guildKnowledge.ts) の `passOnDecayedHallTreasury`。数値が変わったので、ここから先の数値同値の確認は `guildhall-$N.json` と比べる（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §27）。
+
+## 9. 次の校正フェーズへ持ち越すもの: 決済の中の `getSimulationMonth()`（2026-12-03 決定）
+
+ブランチのレビューで見つかった。直すと数値が変わるので、このブランチでは直さず、次の校正フェーズで直す（ユーザーの判断）。
+
+**問題。** 月次決済は月をまたいだ日に回るので、N 月分の決済の時点で `getSimulationMonth()` は N+1 を返す。[advance-time.md](../../simulation/advance-time.md) §6.1 の「決済する月は段に渡る `month` を使う」に合わない箇所が、移す前のコードのまま残っている。
+
+**`livestockFeedMonth()` も決済する月を返さない。** sim-golden を 1 日ずつ 3 か月進めて、段の中で読んだ値（2026-12-03）:
+
+| 決済する月（`month`） | `getSimulationMonth()` | 食料の段の最初の `livestockFeedMonth()` | `Production.produce` の `livestockFeedMonth()` |
+| ---: | ---: | ---: | ---: |
+| 1 | 2 | 1 | 2 |
+| 2 | 3 | 2 | 3 |
+| 3 | 4 | 3 | 4 |
+
+飼料の期間は食料の段の終わりに 1 つ進むので、生産の段では翌月を指す。つまり今の生産は、飼料・牧草・農村の労働・作物の季節とも翌月で動き、食料の段の収穫だけが決済する月で動いている。レビューの修正案の「`livestockFeedPeriod()` に揃える」だけでは、1 か月のずれは直らない。
+
+**お金の返済と給与（レビューの指摘）**
+
+- [payables.ts](../../../src/extensions/economy/generators/payables.ts) の `settleSurplusPayout`・`settleStapleSale`・`settleCraftConsignment` の `isGrainRepaymentMonth(getSimulationMonth())`。1 日ずつ進めると、四半期の返済は 2・5・8・11 月分の決済（3・6・9・12 月 1 日）で起きる。数か月分の決済が 1 回で回る時（Fast-Forward の食料の段、まとめた `advanceTime`）は、どの月も終わった日の月で判定される。まとめて 1 年進めて 1 月に終わると、その間の `settleStapleSale` の四半期の返済は 1 度も起きない。
+- [personalCash.ts](../../../src/extensions/economy/generators/personalCash.ts) の `settleRosterCash` の二重実行よけの鍵 `年:月`。数か月分の決済が 1 回で回ると、2 か月目から飛ばされる。
+
+**同じ読み方をしている、ほかの候補（レビュー対応の時に検索で見つけた。決済の中から呼ばれるか、どの月を指すべきかは 1 つずつ確かめる）**
+
+- 余剰の払い出しの収穫の備え: [householdWealth.ts](../../../src/extensions/economy/generators/householdWealth.ts) の `getHarvestCashReserve`。過去の農家からの買い入れを書く側の月の数え方と、一緒に直す。
+- 季節: [production-utils.ts](../../../src/extensions/economy/generators/production-utils.ts)（作物）、[dairy.ts](../../../src/extensions/economy/generators/dairy.ts)（搾乳期）、[heating.ts](../../../src/extensions/economy/generators/heating.ts)（気温）、[slaughter.ts](../../../src/extensions/economy/generators/slaughter.ts)（夏の皮）、[saltProduction.ts](../../../src/extensions/economy/generators/saltProduction.ts)（天日塩）、[foodProcessingLedger.ts](../../../src/extensions/economy/generators/foodProcessingLedger.ts)（干しぶどう、倉の気候）、[millCapacity.ts](../../../src/extensions/economy/generators/millCapacity.ts)（風車）、[markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（農村の産出）。
+- 月の鍵: [goodsAnnualBalance.ts](../../../src/extensions/economy/generators/goodsAnnualBalance.ts)、[metallurgWork.ts](../../../src/extensions/economy/generators/metallurgWork.ts)、[innStays.ts](../../../src/extensions/economy/generators/innStays.ts)、[urbanCraftCapacity.ts](../../../src/extensions/economy/generators/urbanCraftCapacity.ts)。書く側と読む側が同じ数え方なら 1 か月ずつ進める限り害は無い。片側だけ変えない。
+
+**直す時の手順**
+
+1. 決済する月（段の `month`）と年を、生産の段からも読める関数を 1 つ作り、上の箇所が同じものを読むようにする。年の境（12 月分の決済は 1 月 1 日）で年も 1 つ戻す。飼料の期間（`livestockFeedPeriod()`）をこの月に合わせるか、今のまま翌月とするかを先に決める。合わせるなら、飼料・牧草・農村の労働の季節も 1 か月動く。
+2. 返済、給与、季節を分けて直し、それぞれ 2201・2203 の 25 か月を `navywage-$N.json` と比べる。返済の月は [grain-quarter-day-payment.md](../grain-quarter-day-payment.md) の計測をやり直して確かめる。
