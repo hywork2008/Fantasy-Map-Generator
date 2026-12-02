@@ -1,5 +1,6 @@
 import type { Character } from "../../characters/characterTypes";
 import { rn } from "../../hostUtils";
+import { postGuildCash } from "./accounts";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { nominal } from "./moneyScale";
 import { preserveGuildPrivateEstate } from "./personalCash";
@@ -49,7 +50,7 @@ export function settleGuildMasterEstate(
   }
 
   const revertedToGuild = guild ? rn(estate * GUILD_MASTER_GUILD_REVERSION_SHARE, 2) : 0;
-  if (guild && revertedToGuild > 0) guild.treasury = rn((guild.treasury || 0) + revertedToGuild, 2);
+  if (guild && revertedToGuild > 0) postGuildCash(guild, revertedToGuild, "guild.masterEstate");
   preserveGuildPrivateEstate(deceasedMaster, rn(estate - revertedToGuild, 2));
   return {
     inheritedBySuccessor: 0,
@@ -72,7 +73,7 @@ export function seedGuildMasterStartingAssets(master: Character, guild: GuildKno
   const amount = rn(Math.min(guild.treasury, desired), 2);
   if (!(amount > 0)) return 0;
 
-  guild.treasury = rn(guild.treasury - amount, 2);
+  postGuildCash(guild, -amount, "guild.masterSeed");
   master.wealth = rn((master.wealth || 0) + amount, 2);
   return amount;
 }

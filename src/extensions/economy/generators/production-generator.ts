@@ -1953,7 +1953,7 @@ export class ProductionModule {
         const unitCost = state.market.goods[goodId]?.costBasis ?? 0;
         const margin = Math.max(0, revenue - unitCost * deal.units);
         guildShare = rn(margin * GUILD_PROFIT_SHARE, 2);
-        GuildTreasury.creditGuildTreasury(state.burg.i!, domain, guildShare);
+        GuildTreasury.creditGuildTreasury(state.burg.i!, domain, guildShare, "guild.profitShare");
         GuildTreasury.recordWorkshopMargin(state.burg.i!, domain, margin);
         phaseRevenue += revenue - guildShare;
       } else {

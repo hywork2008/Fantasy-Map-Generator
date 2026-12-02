@@ -5,12 +5,10 @@
  * write, a file not on the list, or a stale count (the file was migrated) fails.
  *
  * Grep, not types: it sees `x.balance = …`, `+=`, `-=` on one line, not a write through an object literal or spread.
- * - `.balance`: market cash is all migrated and MarketTreasury.balance is readonly, so the type checker guards it
- *   too. The files left write personal cash accounts (personalCash.ts), the next account kind to move.
- * - `.treasury`: town and state treasuries (`burg.treasury`, `state.treasury`) are all migrated. The files left
- *   write guild treasuries, the next account kind to move; grep cannot tell them from a town or a state, so a new
- *   write in a listed file shows only as a higher count. technologyProgress.ts writes a signal named treasury,
- *   not money, and stays listed.
+ * - `.balance`: market cash and personal cash accounts are all migrated. MarketTreasury.balance is readonly, so the
+ *   type checker guards market cash too.
+ * - `.treasury`: town, state and domain guild treasuries are all migrated. technologyProgress.ts writes a signal
+ *   named treasury, not money, and stays listed.
  */
 import fs from "fs";
 import path from "path";
@@ -29,22 +27,13 @@ const RULES: Rule[] = [
     field: "balance",
     roots: ["src/extensions/economy"],
     pattern: /\.balance\s*(=[^=]|\+=|-=)/,
-    notMigrated: new Map([
-      ["src/extensions/economy/generators/personalCash.ts", 12],
-      ["src/extensions/economy/generators/personalCashLedger.ts", 2]
-    ])
+    notMigrated: new Map()
   },
   {
     field: "treasury",
     roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
     pattern: /\.treasury\s*(=[^=]|\+=|-=)/,
-    notMigrated: new Map([
-      ["src/extensions/economy/generators/characterStipends.ts", 2],
-      ["src/extensions/economy/generators/guildMasterAssets.ts", 2],
-      ["src/extensions/economy/generators/guildTreasury.ts", 3],
-      ["src/extensions/economy/generators/personalCash.ts", 1],
-      ["src/generators/technologyProgress.ts", 1]
-    ])
+    notMigrated: new Map([["src/generators/technologyProgress.ts", 1]])
   }
 ];
 

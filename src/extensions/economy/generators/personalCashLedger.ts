@@ -1,3 +1,5 @@
+import { postPersonalCash } from "./accounts";
+
 /** Serializable cash records. Character.wealth is a compatibility projection, never another wallet. */
 export interface PersonalCashAccount {
   id: string;
@@ -98,8 +100,8 @@ export function transferPersonalCash(
   }
   if (from.balance < amount) throw Error("Insufficient personal cash");
   if (!Number.isSafeInteger(to.balance + amount)) throw Error("Cash transfer exceeds safe precision");
-  from.balance -= amount;
-  to.balance += amount;
+  postPersonalCash(from, -amount, "personalCash.transfer");
+  postPersonalCash(to, amount, "personalCash.transfer");
   state.transactions[key] = { from: from.id, to: to.id, amount };
 }
 export function validatePersonalCash(value: unknown): asserts value is PersonalCashState {

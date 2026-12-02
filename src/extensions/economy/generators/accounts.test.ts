@@ -3,15 +3,22 @@ import type { Burg } from "../../hostTypes";
 import { measureTickStep, rn } from "../../hostUtils";
 import {
   postBurgCash,
+  postGuildCash,
   postMarketCash,
+  postPersonalCash,
+  postPersonalPoolCash,
   postStateCash,
   setBurgCash,
+  setGuildCash,
   setMarketCash,
+  setPersonalCash,
   setStateCash,
   startMoneyFlowTotals,
   transferMarketCash
 } from "./accounts";
+import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import type { MarketTreasury } from "./marketTypes";
+import type { PersonalCashAccount } from "./personalCashLedger";
 
 const treasury = (balance: number): MarketTreasury => ({ balance, ruralGrainPayable: 0 });
 
@@ -121,6 +128,51 @@ describe("state treasury", () => {
       const byChannel = flows.totals.byStep.get("-");
       expect(byChannel?.get("navy.import")?.get("state")).toBe(rn(1.23456, 4));
       expect(byChannel?.get("load.repair")?.get("state")).toBeCloseTo(-(rn(1.23456, 4) - 0.5), 9);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("guild treasury", () => {
+  it("rounds like a town and posts as a guild", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const guild: GuildKnowledgeStock = { burgId: 1, domain: "metallurgy", stock: 0, treasury: 0 };
+      postGuildCash(guild, 3.336, "guild.profitShare");
+      expect(guild.treasury).toBe(3.34);
+      postGuildCash(guild, -1, "guild.masterStipend");
+      expect(setGuildCash(guild, 0, "personalCash.guildPurse")).toBe(0);
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("guild.profitShare")?.get("guild")).toBe(3.34);
+      expect(byChannel?.get("personalCash.guildPurse")?.get("guild")).toBeCloseTo(-2.34, 9);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("personal cash", () => {
+  it("adds whole cents exactly and posts money as a character", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const account: PersonalCashAccount = {
+        id: "person:a",
+        stateId: 1,
+        balance: 0,
+        status: "active",
+        managed: true,
+        initialized: true
+      };
+      expect(postPersonalCash(account, 250, "personalCash.wage")).toBe(250);
+      postPersonalCash(account, -75, "personalCash.living");
+      expect(account.balance).toBe(175);
+      setPersonalCash(account, 0, "personalCash.cancel");
+      postPersonalPoolCash(-40, "personalCash.poolToAccount");
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("personalCash.wage")?.get("character")).toBe(2.5);
+      expect(byChannel?.get("personalCash.cancel")?.get("character")).toBe(-1.75);
+      expect(byChannel?.get("personalCash.poolToAccount")?.get("character")).toBe(-0.4);
     } finally {
       flows.stop();
     }

@@ -10,11 +10,11 @@ import {
   setGuildKnowledgeStocks,
   settleAnnualOnce
 } from "../economyContext";
-import { postBurgCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
+import { postBurgCash, postGuildCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";
 import { getEconomyStartProfile } from "./economyStartMode";
-import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
+import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { seedGuildMasterStartingAssets } from "./guildMasterAssets";
 import { findMaster } from "./guildSuccession";
 import { Markets } from "./markets-generator";
@@ -91,18 +91,20 @@ export class GuildTreasuryModule {
    * (stock=0) if this domain has never accumulated technique there yet — capital and technique
    * accumulate independently (§3.1).
    */
-  creditGuildTreasury(burgId: number, domain: CraftKnowledgeDomain, amount: number): void {
+  creditGuildTreasury(burgId: number, domain: CraftKnowledgeDomain, amount: number, channel: string): void {
     if (!burgId || !(amount > 0)) return;
 
     const stocks = getGuildKnowledgeStocks();
     const entry = stocks.find(candidate => candidate.burgId === burgId && candidate.domain === domain);
     if (entry) {
-      entry.treasury = rn((entry.treasury || 0) + amount, 2);
+      postGuildCash(entry, amount, channel);
       setGuildKnowledgeStocks(stocks);
       return;
     }
 
-    setGuildKnowledgeStocks([...stocks, { burgId, domain, stock: 0, treasury: rn(amount, 2) }]);
+    const created: GuildKnowledgeStock = { burgId, domain, stock: 0, treasury: 0 };
+    postGuildCash(created, amount, channel);
+    setGuildKnowledgeStocks([...stocks, created]);
   }
 
   /**
@@ -124,7 +126,7 @@ export class GuildTreasuryModule {
     // A master seated on a running workshop needs no minted bootstrap: only the cash float from the
     // guild's own treasury below (docs/plan/guild-master-workshop.md).
     const workshop = getMarketSettings().guildMasterIncome === "workshop";
-    if (!workshop) this.creditGuildTreasury(burgId, domain, nominal(GUILD_MASTER_STIPEND) * cycles);
+    if (!workshop) this.creditGuildTreasury(burgId, domain, nominal(GUILD_MASTER_STIPEND) * cycles, "guild.masterSeed");
 
     const guild = getGuildKnowledgeStocks().find(entry => entry.burgId === burgId && entry.domain === domain);
     const master = findMaster(getWorldContext().pack.characters ?? [], burgId, domain);
@@ -172,7 +174,7 @@ export class GuildTreasuryModule {
       const payout = rn(Math.min(entry.treasury * GUILD_PAYOUT_RATE, shortfall), 2);
       if (payout <= 0) continue;
 
-      entry.treasury = rn(entry.treasury - payout, 2);
+      postGuildCash(entry, -payout, "guild.poorRelief");
       postBurgCash(burg, payout, "guild.poorRelief");
       shortfall -= payout;
       changed = true;
@@ -254,7 +256,7 @@ export class GuildTreasuryModule {
       if (entry.burgId !== burg.i || !(entry.treasury > reserve)) continue;
       const amount = rn((entry.treasury - reserve) * settings.guildSpendRate, 2);
       if (!(amount > 0)) continue;
-      entry.treasury = rn(entry.treasury - amount, 2);
+      postGuildCash(entry, -amount, "guild.spend");
       creditHouseholdWealth(burg.i, amount);
       spent += amount;
     }

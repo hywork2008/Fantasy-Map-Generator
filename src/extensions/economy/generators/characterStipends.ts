@@ -14,7 +14,7 @@ import {
   isEconomyContextReady,
   setGuildKnowledgeStocks
 } from "../economyContext";
-import { postBurgCash, postMarketCash } from "./accounts";
+import { postBurgCash, postGuildCash, postMarketCash } from "./accounts";
 import { findApprentices, findMaster } from "./guildSuccession";
 import { nominal } from "./moneyScale";
 import { raceHoardBonus } from "./raceWealthBias";
@@ -222,7 +222,7 @@ export function payGuildStipends(): void {
     const masterAmount =
       getMarketSettings().guildMasterIncome === "workshop" ? 0 : computeGuildMasterStipend(entry.treasury);
     if (masterAmount > 0) {
-      entry.treasury = rn(entry.treasury - masterAmount, 2);
+      postGuildCash(entry, -masterAmount, "guild.masterStipend");
       master.wealth = rn((master.wealth || 0) + masterAmount, 2);
       if (entry.domain === "metallurgy") {
         SmithingWorkshopAccounting.recordMasterWage(entry.burgId, master.i, masterAmount);
@@ -235,7 +235,7 @@ export function payGuildStipends(): void {
       const apprenticeAmount = computeApprenticePocketMoney(entry.treasury, master, apprentice);
       if (!(apprenticeAmount > 0)) continue;
 
-      entry.treasury = rn(entry.treasury - apprenticeAmount, 2);
+      postGuildCash(entry, -apprenticeAmount, "guild.apprenticePay");
       apprentice.wealth = rn((apprentice.wealth || 0) + apprenticeAmount, 2);
       changed = true;
     }

@@ -18,12 +18,21 @@
  * - postStateCash / setStateCash do the same for a state's treasury (`state.treasury`), with the same rule for a
  *   missing treasury. A foreign creditor, a bond buyer, a conqueror and a salt importer are states too.
  *
+ * - postGuildCash / setGuildCash do the same for a domain guild's private treasury (`GuildKnowledgeStock.treasury`),
+ *   with the same rule for a missing treasury.
+ * - postPersonalCash / setPersonalCash write a personal cash account (`PersonalCashAccount.balance`), which counts
+ *   whole cents: the delta is an integer, so the sum is exact and needs no rounding. The ledger gets the change in
+ *   money (cents / 100). A role's not yet appointed people hold their cash in a pool written by the range arithmetic
+ *   of personalCashLedger.ts; postPersonalPoolCash reports that change, which the range code computes itself.
+ *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
  */
 import type { Burg, State } from "../../hostTypes";
 import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
+import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import type { MarketTreasury } from "./marketTypes";
+import type { PersonalCashAccount } from "./personalCashLedger";
 
 /** A state's treasury holder. Narrower than State so a caller typed `{ i, treasury? }` can pay too. */
 type StateTreasury = Pick<State, "treasury">;
@@ -131,6 +140,51 @@ export function setStateCash(state: StateTreasury, next: number, channel: string
   state.treasury = next;
   if (ledger) ledger.post("state", channel, next - before);
   return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a domain guild's treasury: rn(treasury + delta, digits), unrounded when digits
+ * is null. A missing treasury counts as 0. Returns the treasury.
+ */
+export function postGuildCash(
+  guild: GuildKnowledgeStock,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = guild.treasury || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  guild.treasury = after;
+  if (ledger) ledger.post("guild", channel, after - before);
+  return after;
+}
+
+/** Sets a domain guild's treasury to a value the caller computed from it (a missing one counts as 0). Returns it. */
+export function setGuildCash(guild: GuildKnowledgeStock, next: number, channel: string): number {
+  const before = guild.treasury || 0;
+  guild.treasury = next;
+  if (ledger) ledger.post("guild", channel, next - before);
+  return next;
+}
+
+/** Adds `cents` (an integer, negative pays out) to a personal cash account. Returns the balance in cents. */
+export function postPersonalCash(account: PersonalCashAccount, cents: number, channel: string): number {
+  account.balance += cents;
+  if (ledger) ledger.post("character", channel, cents / 100);
+  return account.balance;
+}
+
+/** Sets a personal cash account to `cents` (an integer). Returns it. */
+export function setPersonalCash(account: PersonalCashAccount, cents: number, channel: string): number {
+  const before = account.balance;
+  account.balance = cents;
+  if (ledger) ledger.post("character", channel, (cents - before) / 100);
+  return cents;
+}
+
+/** Reports a change of a role pool's cash in cents, which personalCashLedger.ts's range arithmetic wrote. */
+export function postPersonalPoolCash(cents: number, channel: string): void {
+  if (ledger && cents) ledger.post("character", channel, cents / 100);
 }
 
 export interface MoneyFlowTotals {
