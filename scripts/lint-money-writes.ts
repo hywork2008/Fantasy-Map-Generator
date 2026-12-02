@@ -9,6 +9,10 @@
  *   type checker guards market cash too.
  * - `.treasury`: town, state and domain guild treasuries are all migrated. technologyProgress.ts writes a signal
  *   named treasury, not money, and stays listed.
+ * - `.wealth`: a Character's money in the Economy extension is all migrated. The Characters extension does not
+ *   depend on the economy, so its theft and bribe writes (characterSimulationHooks.ts) stay listed; with the economy
+ *   on they reach the personal cash account through the bound accessor and post as `character.wealth`.
+ *   backstoryProfile.ts writes a commitment weight named wealth, not money.
  */
 import fs from "fs";
 import path from "path";
@@ -34,6 +38,15 @@ const RULES: Rule[] = [
     roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
     pattern: /\.treasury\s*(=[^=]|\+=|-=)/,
     notMigrated: new Map([["src/generators/technologyProgress.ts", 1]])
+  },
+  {
+    field: "wealth",
+    roots: ["src/extensions/economy", "src/extensions/characters"],
+    pattern: /\.wealth\s*(=[^=]|\+=|-=)/,
+    notMigrated: new Map([
+      ["src/extensions/characters/backstoryProfile.ts", 3],
+      ["src/extensions/characters/characterSimulationHooks.ts", 4]
+    ])
   }
 ];
 

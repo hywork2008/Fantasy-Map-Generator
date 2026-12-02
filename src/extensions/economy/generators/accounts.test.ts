@@ -3,18 +3,21 @@ import type { Burg } from "../../hostTypes";
 import { measureTickStep, rn } from "../../hostUtils";
 import {
   postBurgCash,
+  postCharacterCash,
   postGuildCash,
   postMarketCash,
   postPersonalCash,
   postPersonalPoolCash,
   postStateCash,
   setBurgCash,
+  setCharacterCash,
   setGuildCash,
   setMarketCash,
   setPersonalCash,
   setStateCash,
   startMoneyFlowTotals,
-  transferMarketCash
+  transferMarketCash,
+  writeBoundCharacterCash
 } from "./accounts";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import type { MarketTreasury } from "./marketTypes";
@@ -173,6 +176,49 @@ describe("personal cash", () => {
       expect(byChannel?.get("personalCash.wage")?.get("character")).toBe(2.5);
       expect(byChannel?.get("personalCash.cancel")?.get("character")).toBe(-1.75);
       expect(byChannel?.get("personalCash.poolToAccount")?.get("character")).toBe(-0.4);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("character cash", () => {
+  it("posts a plain wealth field once under the caller's channel", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const person: { wealth?: number } = {};
+      expect(postCharacterCash(person, 1.005, "stipend.rival")).toBe(rn(1.005, 2));
+      setCharacterCash(person, 0, "debt.coupSeizure");
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("stipend.rival")?.get("character")).toBe(rn(1.005, 2));
+      expect(byChannel?.get("debt.coupSeizure")?.get("character")).toBe(-rn(1.005, 2));
+    } finally {
+      flows.stop();
+    }
+  });
+
+  it("posts a bound account once, under the caller's channel, and a bare write as character.wealth", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const account: PersonalCashAccount = {
+        id: "person:b",
+        stateId: 1,
+        balance: 100,
+        status: "active",
+        managed: true,
+        initialized: true
+      };
+      const person = {} as { wealth?: number };
+      Object.defineProperty(person, "wealth", {
+        get: () => account.balance / 100,
+        set: (value: number) => writeBoundCharacterCash(account, Math.round(value * 100))
+      });
+      expect(postCharacterCash(person, 2.5, "stipend.manager")).toBe(3.5);
+      expect(account.balance).toBe(350);
+      person.wealth = 1;
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("stipend.manager")?.get("character")).toBe(2.5);
+      expect(byChannel?.get("character.wealth")?.get("character")).toBe(-2.5);
     } finally {
       flows.stop();
     }

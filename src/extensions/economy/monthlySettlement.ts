@@ -9,7 +9,7 @@
  * Fast-Forward replaces this list with applyFastForwardEconomySettlement() (simulation.ts).
  */
 import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
-import { rn } from "../hostUtils";
+import { postCharacterCash } from "./generators/accounts";
 import { settleCraftCredit } from "./generators/craftCredit";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
 import { settleMonthlyHeating } from "./generators/heating";
@@ -88,7 +88,7 @@ function creditMerchant(characterId: number, amount: number): boolean {
     ? getSimulationCharacters().find(c => c.i === characterId && !c.dead)
     : undefined;
   if (!merchant) return false;
-  merchant.wealth = rn((merchant.wealth || 0) + amount, 2);
+  postCharacterCash(merchant, amount, "settlement.merchant");
   return true;
 }
 

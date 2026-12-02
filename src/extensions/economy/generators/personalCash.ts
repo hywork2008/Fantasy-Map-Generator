@@ -23,7 +23,8 @@ import {
   setGuildCash,
   setMarketCash,
   setPersonalCash,
-  setStateCash
+  setStateCash,
+  writeBoundCharacterCash
 } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
@@ -81,7 +82,7 @@ function bind(character: Character, account: PersonalCashAccount): void {
     configurable: true,
     get: () => account.balance / 100,
     set: (value: number) => {
-      setPersonalCash(account, minor(value), "character.wealth");
+      writeBoundCharacterCash(account, minor(value));
     }
   });
   bindings.set(character, account);

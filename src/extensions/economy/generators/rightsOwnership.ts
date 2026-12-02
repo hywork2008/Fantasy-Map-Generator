@@ -24,7 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
-import { postBurgCash, postStateCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -137,7 +137,7 @@ function personAccount(person: { wealth?: number }): RightOwnerAccount {
   return {
     balance: person.wealth ?? 0,
     change: delta => {
-      person.wealth = (person.wealth ?? 0) + delta;
+      postCharacterCash(person, delta, "rights.owner", null);
     }
   };
 }

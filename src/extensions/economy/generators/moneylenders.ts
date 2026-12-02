@@ -2,7 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { Character, CharacterRole } from "../../characters/characterTypes";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
-import { setStateCash } from "./accounts";
+import { postCharacterCash, setStateCash } from "./accounts";
 import { payToCreditPool, resolveCapitalMarket } from "./creditPool";
 import { DEBT_DEFAULT_RATE_PENALTY } from "./debtDefault";
 
@@ -252,7 +252,7 @@ export function splitCreditorPayout(
     if (!(share > 0)) continue;
     const character = characters.find(c => c.i === member.characterId && !c.dead);
     if (!character) continue;
-    character.wealth = rn((character.wealth || 0) + share, 2);
+    postCharacterCash(character, share, "credit.creditorPayout");
     perLender.push({ characterId: member.characterId, amount: share });
     distributed = rn(distributed + share, 2);
   }

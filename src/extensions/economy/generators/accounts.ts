@@ -24,6 +24,11 @@
  *   whole cents: the delta is an integer, so the sum is exact and needs no rounding. The ledger gets the change in
  *   money (cents / 100). A role's not yet appointed people hold their cash in a pool written by the range arithmetic
  *   of personalCashLedger.ts; postPersonalPoolCash reports that change, which the range code computes itself.
+ * - postCharacterCash / setCharacterCash write a Character's money (`character.wealth`), with the same rounding as a
+ *   town. A Character bound to a personal cash account (personalCash.ts) has `wealth` as an accessor onto the
+ *   account: the write goes to the account in cents (writeBoundCharacterCash) and posts once under the caller's
+ *   channel. A write to `wealth` outside these functions (the Characters extension, which does not depend on the
+ *   economy) still reaches a bound account and posts as `character.wealth`.
  *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
@@ -36,6 +41,9 @@ import type { PersonalCashAccount } from "./personalCashLedger";
 
 /** A state's treasury holder. Narrower than State so a caller typed `{ i, treasury? }` can pay too. */
 type StateTreasury = Pick<State, "treasury">;
+
+/** A Character's money holder. Narrower than Character so a caller typed `{ wealth? }` can pay too. */
+type CharacterCash = { wealth?: number };
 
 /** The one place a market's balance is written (MarketTreasury.balance is readonly everywhere else). */
 type WritableTreasury = { balance: number };
@@ -185,6 +193,48 @@ export function setPersonalCash(account: PersonalCashAccount, cents: number, cha
 /** Reports a change of a role pool's cash in cents, which personalCashLedger.ts's range arithmetic wrote. */
 export function postPersonalPoolCash(cents: number, channel: string): void {
   if (ledger && cents) ledger.post("character", channel, cents / 100);
+}
+
+/** Channel of the postCharacterCash / setCharacterCash call running now, for the bound accessor's write. */
+let characterChannel: string | null = null;
+let characterPosted = false;
+
+function writeCharacterCash(character: CharacterCash, before: number, next: number, channel: string): number {
+  characterChannel = channel;
+  characterPosted = false;
+  try {
+    character.wealth = next;
+  } finally {
+    characterChannel = null;
+  }
+  const after = character.wealth || 0;
+  if (ledger && !characterPosted) ledger.post("character", channel, after - before);
+  return after;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a Character's money: rn(wealth + delta, digits), unrounded when digits is
+ * null. A missing wealth counts as 0. Returns the wealth.
+ */
+export function postCharacterCash(
+  character: CharacterCash,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = character.wealth || 0;
+  return writeCharacterCash(character, before, digits === null ? before + delta : rn(before + delta, digits), channel);
+}
+
+/** Sets a Character's money to a value the caller computed (a missing wealth counts as 0). Returns the wealth. */
+export function setCharacterCash(character: CharacterCash, next: number, channel: string): number {
+  return writeCharacterCash(character, character.wealth || 0, next, channel);
+}
+
+/** The write of a bound `Character.wealth` accessor (personalCash.ts): sets the account to `cents`. */
+export function writeBoundCharacterCash(account: PersonalCashAccount, cents: number): void {
+  setPersonalCash(account, cents, characterChannel ?? "character.wealth");
+  characterPosted = true;
 }
 
 export interface MoneyFlowTotals {

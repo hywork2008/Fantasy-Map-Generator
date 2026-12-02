@@ -22,7 +22,7 @@ import {
   setCullHireApplications,
   setCullJobPostings
 } from "../economyContext";
-import { postStateCash } from "./accounts";
+import { postCharacterCash, postStateCash, setCharacterCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -491,7 +491,7 @@ function payCullBounty(contract: CullActiveContract, character: Character, outco
   }
   const paid = rn(Math.min(targetPay, alreadyEscrowed + extraPaid), 2);
   if (paid > 0) {
-    character.wealth = rn((character.wealth || 0) + paid, 2);
+    postCharacterCash(character, paid, "cull.bounty");
   }
 }
 
@@ -499,7 +499,11 @@ function applyInjury(character: Character): void {
   const cooldowns = { ...getCullCooldowns() };
   cooldowns[String(character.i)] = getSimulationOrdinalDay() + CULL_INJURY_COOLDOWN_DAYS;
   setCullCooldowns(cooldowns);
-  character.wealth = rn(Math.max(0, (character.wealth || 0) - nominal(CULL_INJURY_WEALTH_LOSS)), 2);
+  setCharacterCash(
+    character,
+    rn(Math.max(0, (character.wealth || 0) - nominal(CULL_INJURY_WEALTH_LOSS)), 2),
+    "cull.injury"
+  );
 }
 
 function runAnonymousCullRound(): void {

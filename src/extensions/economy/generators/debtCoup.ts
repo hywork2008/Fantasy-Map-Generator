@@ -5,7 +5,7 @@ import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
 import { getRulerId, setRulerId } from "../../nobility/nobilityContext";
-import { postStateCash } from "./accounts";
+import { postStateCash, setCharacterCash } from "./accounts";
 import { applyCoupAftermath } from "./coupAftermath";
 import { findLivingOfficeHolder } from "./treasuryAllocation";
 
@@ -150,7 +150,7 @@ export function tryDebtCoup(state: State): DebtCoupResult {
   const wealth = oldRuler.wealth || 0;
   if (wealth > 0) {
     seized = rn(wealth * DEBT_COUP_WEALTH_SEIZE_SHARE, 2);
-    oldRuler.wealth = rn(wealth - seized, 2);
+    setCharacterCash(oldRuler, rn(wealth - seized, 2), "debt.coupSeizure");
     postStateCash(state, seized, "debt.coupSeizure");
   }
 

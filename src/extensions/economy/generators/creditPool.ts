@@ -2,7 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
-import { postBurgCash, postMarketCash, setMarketCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postMarketCash, setMarketCash } from "./accounts";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";
 
@@ -195,7 +195,7 @@ export function routeTaxFarmProceeds(state: State, amount: number): TaxFarmRoute
     if (toManager > 0 && market.managerCharacterId && hasCharactersContext()) {
       const manager = getCharacters().find(c => c.i === market.managerCharacterId && !c.dead);
       if (manager) {
-        manager.wealth = (manager.wealth || 0) + toManager;
+        postCharacterCash(manager, toManager, "taxFarm.toManager", null);
         result.toManager = toManager;
         remainder = 0;
       } else {

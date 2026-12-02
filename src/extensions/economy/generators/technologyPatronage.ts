@@ -17,7 +17,7 @@ import {
   setExperimentalWorkshops,
   setPatronageDeposits
 } from "../economyContext";
-import { postStateCash } from "./accounts";
+import { postCharacterCash, postStateCash } from "./accounts";
 import { findGood } from "./chemMedCommon";
 import { nominal } from "./moneyScale";
 import type { PatronageDeposit } from "./technologyBiasTypes";
@@ -78,7 +78,7 @@ function debitPayer(
     return { ok: true, message: "" };
   }
   if ((character.wealth ?? 0) < gold) return { ok: false, message: "Not enough personal wealth." };
-  character.wealth = rn((character.wealth ?? 0) - gold, 2);
+  postCharacterCash(character, -gold, "technology.patronage");
   return { ok: true, message: "" };
 }
 

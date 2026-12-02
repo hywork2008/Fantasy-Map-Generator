@@ -106,3 +106,7 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 13. Phase 3 の 7 束目の確認（2026-12-02）
 
 ギルドの金庫（`postGuildCash` / `setGuildCash`）と人物の現金口座（`postPersonalCash` / `setPersonalCash`、役職の溜めは `postPersonalPoolCash`）の書き込みを移したコードを、同じ地図・設定・25 か月で走らせ、`phase3g-2201.json`・`phase3g-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+## 14. Phase 3 の 8 束目の確認（2026-12-02）
+
+経済の中の人物のお金（`character.wealth`）の書き込みを `postCharacterCash` / `setCharacterCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3h-2201.json`・`phase3h-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。

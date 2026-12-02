@@ -2,6 +2,7 @@ import { simEvents } from "../../../simulation/events";
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { setCharacterCash } from "./accounts";
 import { peekCreditPoolBalance } from "./creditPool";
 import type { DebtServiceUpdate } from "./debtDefault";
 import { resolveMoneylenderSyndicate } from "./moneylenders";
@@ -80,7 +81,7 @@ export function applyDebtDefaultConsequences(
       if (!(wealth > 0)) continue;
       const cut = rn(wealth * DEBT_DEFAULT_MERCHANT_WEALTH_HAIRCUT, 2);
       if (!(cut > 0)) continue;
-      character.wealth = rn(wealth - cut, 2);
+      setCharacterCash(character, rn(wealth - cut, 2), "debt.merchantHaircut");
       result.merchantHaircutTotal = rn(result.merchantHaircutTotal + cut, 2);
     }
   }

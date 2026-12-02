@@ -13,7 +13,7 @@ import {
   setNextPlayerMarketTransactionId,
   setPlayerMarketTransactions
 } from "../economyContext";
-import { postMarketCash, postStateCash, setMarketCash } from "./accounts";
+import { postCharacterCash, postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
 import { Goods, isGoodEnabled } from "./goods-generator";
@@ -311,8 +311,8 @@ export function executePlayerMarketTrade(args: {
     character.inventory ??= {};
     character.inventory[good.i] = (character.inventory[good.i] ?? 0) + units;
     updateInventoryCostBasis(character.i, good.i, units, "buy", quote.totalPaid / units, character.inventory[good.i]);
-    character.wealth = rn((character.wealth ?? 0) - quote.totalPaid, 2);
-    merchant.wealth = rn((merchant.wealth ?? 0) + merchantProfit, 2);
+    postCharacterCash(character, -quote.totalPaid, "player.buy");
+    postCharacterCash(merchant, merchantProfit, "player.buy");
     setMarketCash(treasury, rn(treasury.balance + quote.goodsValue - merchantProfit, 2), "player.buy");
     if (!ledgerBackedStapleCrop) market.goods[good.i].stock = rn(Math.max(0, market.goods[good.i].stock - units), 2);
     if (!ledgerBackedStapleCrop)
@@ -341,7 +341,7 @@ export function executePlayerMarketTrade(args: {
     character.inventory![good.i] = rn(ownerOpeningUnits - units, 2);
     if (!(character.inventory![good.i] > 0)) delete character.inventory![good.i];
     updateInventoryCostBasis(character.i, good.i, units, "sell", quote.unitPrice, character.inventory![good.i] ?? 0);
-    character.wealth = rn((character.wealth ?? 0) + quote.totalPaid, 2);
+    postCharacterCash(character, quote.totalPaid, "player.sell");
     postMarketCash(treasury, -quote.goodsValue, "player.sell");
     if (ledgerBackedStapleCrop) {
       returnTradeableStapleCrop(market.foodLedger!, good.i, units, quote.unitPrice);

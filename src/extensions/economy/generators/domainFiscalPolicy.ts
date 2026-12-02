@@ -2,7 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
-import { postStateCash, setBurgCash } from "./accounts";
+import { postCharacterCash, postStateCash, setBurgCash } from "./accounts";
 import { applyFortificationQualityOnWorks } from "./fortificationMastery";
 
 /**
@@ -206,7 +206,7 @@ export function applyDomainPolicyToBurg(
       result.remittedToState = paidRemit;
     }
     if (paidPersonal > 0 && lordWealthTarget) {
-      lordWealthTarget.wealth = rn((lordWealthTarget.wealth || 0) + paidPersonal, 2);
+      postCharacterCash(lordWealthTarget, paidPersonal, "domain.lordPersonal");
       result.toLordPersonal = paidPersonal;
     }
     return result;

@@ -4,7 +4,7 @@ import { stateHasEnemy } from "../../hostCore";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
-import { postStateCash, setStateCash } from "./accounts";
+import { postCharacterCash, postStateCash, setStateCash } from "./accounts";
 import { ensureDepartmentBalances } from "./treasuryAllocation";
 
 /**
@@ -117,7 +117,7 @@ export function applyFormRevenueMix(
         plunderToRuler = rn(Math.min(desired, available), 2);
         if (plunderToRuler > 0) {
           setStateCash(state, rn(available - plunderToRuler, 2), "revenue.plunderToRuler");
-          ruler.wealth = rn((ruler.wealth || 0) + plunderToRuler, 2);
+          postCharacterCash(ruler, plunderToRuler, "revenue.plunderToRuler");
         }
       }
     }

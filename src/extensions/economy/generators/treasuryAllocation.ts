@@ -11,7 +11,7 @@ import {
   regimentQualifiesForDedicatedOfficer
 } from "../../nobility/generators/officerAssignment";
 import { getRulerId } from "../../nobility/nobilityContext";
-import { postStateCash, setStateCash } from "./accounts";
+import { postCharacterCash, postStateCash, setStateCash } from "./accounts";
 import type { DepartmentBaselineAllocation } from "./departmentAllocationTypes";
 import { payStateHouseholds } from "./householdWealth";
 import { getRegimentMilitaryUpkeep, getStateMilitaryUpkeep } from "./militaryLogistics";
@@ -374,7 +374,7 @@ export function payRulerHouseholdStipend(state: State, domesticIncome: number): 
   if (!(paid > 0)) return 0;
 
   state.householdPurse = rn(purse - paid, 2);
-  ruler.wealth = rn((ruler.wealth || 0) + paid, 2);
+  postCharacterCash(ruler, paid, "stipend.ruler");
   return paid;
 }
 
@@ -628,7 +628,7 @@ export function payCentralOfficeStipends(state: State, breakdown: TreasuryAlloca
     if (!(paid > 0)) continue;
 
     balances[departmentKey] = rn(available - paid, 2);
-    holder.wealth = rn((holder.wealth || 0) + paid, 2);
+    postCharacterCash(holder, paid, "stipend.centralOffice");
     totalPaid = rn(totalPaid + paid, 2);
   }
   return totalPaid;
@@ -746,7 +746,7 @@ export function payFieldCommanderStipends(state: State): number {
     const { paid } = drawFromMarshalcyThenTreasury(state, amount);
     if (!(paid > 0)) continue;
 
-    commander.wealth = rn((commander.wealth || 0) + paid, 2);
+    postCharacterCash(commander, paid, "stipend.fieldCommander");
     totalPaid = rn(totalPaid + paid, 2);
   }
   return totalPaid;

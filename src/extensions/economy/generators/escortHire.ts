@@ -20,7 +20,7 @@ import {
   setEscortCooldowns,
   setEscortHireApplications
 } from "../economyContext";
-import { postStateCash } from "./accounts";
+import { postCharacterCash, postStateCash, setCharacterCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -492,7 +492,7 @@ function payEscortFee(contract: EscortActiveContract, character: Character, outc
   }
   const paid = rn(Math.min(targetPay, alreadyEscrowed + extraPaid), 2);
   if (paid > 0) {
-    character.wealth = rn((character.wealth || 0) + paid, 2);
+    postCharacterCash(character, paid, "escort.fee");
   }
 }
 
@@ -500,7 +500,11 @@ function applyInjury(character: Character): void {
   const cooldowns = { ...getEscortCooldowns() };
   cooldowns[String(character.i)] = getSimulationOrdinalDay() + ESCORT_INJURY_COOLDOWN_DAYS;
   setEscortCooldowns(cooldowns);
-  character.wealth = rn(Math.max(0, (character.wealth || 0) - nominal(ESCORT_INJURY_WEALTH_LOSS)), 2);
+  setCharacterCash(
+    character,
+    rn(Math.max(0, (character.wealth || 0) - nominal(ESCORT_INJURY_WEALTH_LOSS)), 2),
+    "escort.injury"
+  );
 }
 
 function runAnonymousEscortRound(): void {

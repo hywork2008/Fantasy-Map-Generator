@@ -10,7 +10,7 @@ import {
   setGuildKnowledgeStocks,
   settleAnnualOnce
 } from "../economyContext";
-import { postBurgCash, postGuildCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postGuildCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -240,7 +240,7 @@ export class GuildTreasuryModule {
       const amount = rn(Math.min(Math.max(0, burg.treasury || 0), margin * settings.guildMasterWorkshopShare), 2);
       if (!(amount > 0)) continue;
       postBurgCash(burg, -amount, "guild.masterWorkshop");
-      master.wealth = rn((master.wealth || 0) + amount, 2);
+      postCharacterCash(master, amount, "guild.masterWorkshop");
       paid += amount;
     }
     return rn(paid, 2);
