@@ -204,6 +204,52 @@ describe("GuildKnowledgeModule", () => {
     expect(combinedStock).toBeGreaterThanOrEqual(smelterOnlyStock ?? 0);
   });
 
+  describe("a hall that decays away (advance-time-economy-pipeline.md §8 item 5)", () => {
+    const fading = () => ({ burgId: 1, domain: "leather" as const, stock: 0.001, treasury: 100 });
+    const guild = (domain: string) =>
+      getGuildKnowledgeStocks().find(entry => entry.burgId === 1 && entry.domain === domain);
+
+    it("passes its treasury to the town's guild with the most technique", () => {
+      setGuildKnowledgeStocks([
+        fading(),
+        { burgId: 1, domain: "woodworking", stock: 0.2, treasury: 5 },
+        { burgId: 1, domain: "textiles", stock: 0.4, treasury: 10 }
+      ]);
+      setCraftDomainEmploymentRecords([
+        { burgId: 1, domain: "woodworking", workers: 1 },
+        { burgId: 1, domain: "textiles", workers: 1 }
+      ]);
+
+      GuildKnowledge.settleAnnual();
+
+      expect(guild("leather")).toBeUndefined();
+      expect(guild("textiles")?.treasury).toBe(110);
+      expect(guild("woodworking")?.treasury).toBe(5);
+    });
+
+    it("with no other guild in the town, gives it back to the town's lord (the town itself in a republic)", () => {
+      worldContext.pack = {
+        ...worldContext.pack,
+        states: [{ i: 0 }, { i: 1, form: "Republic", capital: 2 }],
+        burgs: [{ i: 0 }, { i: 1, cell: 0, x: 0, y: 0, market: 1, state: 1, treasury: 7 }]
+      } as unknown as PackedGraph;
+      setGuildKnowledgeStocks([fading()]);
+
+      GuildKnowledge.settleAnnual();
+
+      expect(guild("leather")).toBeUndefined();
+      expect(worldContext.pack.burgs[1].treasury).toBe(107);
+    });
+
+    it("with neither, the money leaves the economy", () => {
+      setGuildKnowledgeStocks([fading()]);
+
+      GuildKnowledge.settleAnnual();
+
+      expect(getGuildKnowledgeStocks()).toEqual([]);
+    });
+  });
+
   describe("applyMasterlessGuildPenalty()", () => {
     it("cuts a Burg's tracked stock by GUILD_MASTERLESS_DEATH_PENALTY", () => {
       setGuildKnowledgeStocks([{ burgId: 1, domain: "metallurgy", stock: 0.8, treasury: 0 }]);
