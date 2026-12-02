@@ -1,6 +1,7 @@
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postStateCash, setStateCash } from "./accounts";
 import { peekCreditPoolBalance } from "./creditPool";
 import { nominal } from "./moneyScale";
 
@@ -144,8 +145,8 @@ export function issueForeignDebt(state: State, amount = nominal(FOREIGN_DEBT_ISS
     return { ok: false, amount: 0, error: "Creditor cannot fund this loan" };
   }
 
-  creditor.treasury = rn(creditorCash - want, 2);
-  state.treasury = rn((state.treasury || 0) + want, 2);
+  setStateCash(creditor, rn(creditorCash - want, 2), "foreignDebt.lend");
+  postStateCash(state, want, "foreignDebt.lend");
 
   const rate = rn(
     FOREIGN_DEBT_BASE_INTEREST * (state.form === "Republic" ? 0.95 : state.form === "Theocracy" ? 1.1 : 1),
@@ -207,11 +208,11 @@ export function serviceForeignDebt(state: State): ForeignDebtServiceResult {
       const cash = state.treasury || 0;
       const paidInterest = rn(Math.min(interestDue, cash), 2);
       if (paidInterest > 0) {
-        state.treasury = rn(cash - paidInterest, 2);
+        setStateCash(state, rn(cash - paidInterest, 2), "foreignDebt.interest");
         interestPaid = rn(interestPaid + paidInterest, 2);
         const creditor = pack.states?.[loan.creditorStateId];
         if (creditor?.i) {
-          creditor.treasury = rn((creditor.treasury || 0) + paidInterest, 2);
+          postStateCash(creditor, paidInterest, "foreignDebt.interest");
         }
       }
       // Capitalize unpaid interest onto principal (thin).
@@ -223,12 +224,12 @@ export function serviceForeignDebt(state: State): ForeignDebtServiceResult {
       if (surplus > 20 && principal > 0) {
         const repay = rn(Math.min(surplus - 20, principal, 10), 2);
         if (repay > 0) {
-          state.treasury = rn(surplus - repay, 2);
+          setStateCash(state, rn(surplus - repay, 2), "foreignDebt.repay");
           principal = rn(principal - repay, 2);
           principalRepaid = rn(principalRepaid + repay, 2);
           const creditor = pack.states?.[loan.creditorStateId];
           if (creditor?.i) {
-            creditor.treasury = rn((creditor.treasury || 0) + repay, 2);
+            postStateCash(creditor, repay, "foreignDebt.repay");
           }
         }
       }
@@ -344,8 +345,8 @@ export function issueBondMarketDebt(
     return { ok: false, amount: 0, error: "Underwriter cannot fund this issue" };
   }
 
-  underwriter.treasury = rn(creditorCash - want, 2);
-  state.treasury = rn((state.treasury || 0) + want, 2);
+  setStateCash(underwriter, rn(creditorCash - want, 2), "foreignDebt.underwrite");
+  postStateCash(state, want, "foreignDebt.underwrite");
 
   const rate = rn(FOREIGN_DEBT_BASE_INTEREST * BOND_MARKET_RATE_MULT, 4);
   const loans = state.foreignLoans ? [...state.foreignLoans] : [];

@@ -12,7 +12,7 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext, isEconomyContextReady } from "../economyContext";
-import { postBurgCash, postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { Markets } from "./markets-generator";
@@ -121,7 +121,7 @@ export function settleExtractionPayment(args: {
 
   const credit = (holder: ExtractionHolder, amount: number) => {
     if (!(amount > 0)) return;
-    if (holder === "state" && liveState) liveState.treasury = rn((liveState.treasury ?? 0) + amount, 2);
+    if (holder === "state" && liveState) postStateCash(liveState, amount, "extraction.rent");
     else postBurgCash(burg, amount, "extraction.rent");
   };
   if (args.royaltyAccount && royalty > 0) args.royaltyAccount.change(royalty);

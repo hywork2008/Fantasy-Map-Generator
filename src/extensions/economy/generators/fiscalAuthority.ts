@@ -5,7 +5,7 @@ import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
 import { getWorldContext } from "../economyContext";
-import { postBurgCash } from "./accounts";
+import { postBurgCash, postStateCash, setStateCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";
 import { creditPoolCanLend, peekCreditPoolBalance } from "./creditPool";
@@ -462,7 +462,7 @@ export function seizePublicTreasuryToPersonal(state: State, characterId: number,
   const paid = rn(Math.min(amount, publicBal, nominal(PUBLIC_SEIZE_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Public treasury is empty" };
 
-  state.treasury = rn(publicBal - paid, 2);
+  setStateCash(state, rn(publicBal - paid, 2), "fiscal.publicSpend");
   character.wealth = rn((character.wealth || 0) + paid, 2);
   return { ok: true, paid };
 }
@@ -528,7 +528,7 @@ export function remitDomainToStateTreasury(characterId: number, amount: number):
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
 
   postBurgCash(burg, -paid, "domain.remitAction");
-  state.treasury = rn((state.treasury || 0) + paid, 2);
+  postStateCash(state, paid, "domain.remitAction");
   return { ok: true, paid };
 }
 

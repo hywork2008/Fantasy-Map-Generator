@@ -11,7 +11,7 @@
 
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, postStateCash } from "./accounts";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { spendInBurg } from "./householdWealth";
@@ -96,7 +96,7 @@ export function settleNavyVoyageTrade(
   }
   exported = rn(exported, 4);
   if (!(exported > 0)) return none;
-  state.treasury = rn((state.treasury ?? 0) - exported, 4);
+  postStateCash(state, -exported, "navy.export", 4);
   postMarketCash(market.marketTreasury, exported, "navy.export", 4);
 
   // Import: luxuries, the dearest at home first (under the value demand, the shortfall found above),
@@ -125,7 +125,7 @@ export function settleNavyVoyageTrade(
     });
     market.goods[target.good.i] = row;
     postMarketCash(market.marketTreasury, -imported, "navy.import", 4);
-    state.treasury = rn((state.treasury ?? 0) + imported, 4);
+    postStateCash(state, imported, "navy.import", 4);
   }
   return { exported, imported, profit: rn(imported - exported, 4) };
 }
@@ -137,6 +137,6 @@ export function payNavyCrew(stateId: number, homeBurgId: number, crew: number, d
   if (!state?.i || state.removed) return 0;
   const wage = rn(Math.min(crew * NAVY_CREW_WAGE_PER_YEAR * deltaYears, Math.max(0, state.treasury ?? 0)), 4);
   if (!(wage > 0) || !spendInBurg(homeBurgId, wage)) return 0;
-  state.treasury = rn((state.treasury ?? 0) - wage, 4);
+  postStateCash(state, -wage, "navy.wages", 4);
   return wage;
 }

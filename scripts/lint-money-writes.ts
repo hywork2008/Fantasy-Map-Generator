@@ -7,9 +7,10 @@
  * Grep, not types: it sees `x.balance = …`, `+=`, `-=` on one line, not a write through an object literal or spread.
  * - `.balance`: market cash is all migrated and MarketTreasury.balance is readonly, so the type checker guards it
  *   too. The files left write personal cash accounts (personalCash.ts), the next account kind to move.
- * - `.treasury`: town treasuries (`burg.treasury`) are all migrated. The files left write state treasuries, guild
- *   treasuries and foreign creditors' treasuries; grep cannot tell them from a town, so a new town write in a
- *   listed file shows only as a higher count. technologyProgress.ts writes a signal named treasury, not money.
+ * - `.treasury`: town and state treasuries (`burg.treasury`, `state.treasury`) are all migrated. The files left
+ *   write guild treasuries, the next account kind to move; grep cannot tell them from a town or a state, so a new
+ *   write in a listed file shows only as a higher count. technologyProgress.ts writes a signal named treasury,
+ *   not money, and stays listed.
  */
 import fs from "fs";
 import path from "path";
@@ -38,59 +39,11 @@ const RULES: Rule[] = [
     roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
     pattern: /\.treasury\s*(=[^=]|\+=|-=)/,
     notMigrated: new Map([
-      ["src/extensions/economy/generators/agTechInvestment.ts", 1],
-      ["src/extensions/economy/generators/bondMarket.ts", 2],
       ["src/extensions/economy/generators/characterStipends.ts", 2],
-      ["src/extensions/economy/generators/chemMedCommon.ts", 1],
-      ["src/extensions/economy/generators/civilAdministration.ts", 1],
-      ["src/extensions/economy/generators/climateDisasters.ts", 1],
-      ["src/extensions/economy/generators/conquestDisruption.ts", 2],
-      ["src/extensions/economy/generators/debtCoup.ts", 1],
-      ["src/extensions/economy/generators/domainFiscalPolicy.ts", 1],
-      ["src/extensions/economy/generators/escortHire.ts", 3],
-      ["src/extensions/economy/generators/extractionPayments.ts", 1],
-      ["src/extensions/economy/generators/fastAdvanceEconomy.ts", 1],
-      ["src/extensions/economy/generators/fiscalAuthority.ts", 2],
-      ["src/extensions/economy/generators/fiscalEvents.ts", 5],
-      ["src/extensions/economy/generators/foreignDebt.ts", 8],
-      ["src/extensions/economy/generators/foreignDebtDiplomacy.ts", 4],
-      ["src/extensions/economy/generators/greatLibrary.ts", 2],
       ["src/extensions/economy/generators/guildMasterAssets.ts", 2],
-      ["src/extensions/economy/generators/guildTreasury.ts", 4],
-      ["src/extensions/economy/generators/ironwareBuyers.ts", 1],
-      ["src/extensions/economy/generators/legitimacyWar.ts", 1],
-      ["src/extensions/economy/generators/minting.ts", 2],
-      ["src/extensions/economy/generators/moneylenders.ts", 2],
-      ["src/extensions/economy/generators/navyTrade.ts", 3],
-      ["src/extensions/economy/generators/overseasRelations.ts", 3],
-      ["src/extensions/economy/generators/personalCash.ts", 2],
-      ["src/extensions/economy/generators/playerCommerce.ts", 1],
-      ["src/extensions/economy/generators/production-generator.ts", 3],
-      ["src/extensions/economy/generators/publicDebtActions.ts", 2],
-      ["src/extensions/economy/generators/regionalWaterAuthority.ts", 3],
-      ["src/extensions/economy/generators/revenueMix.ts", 3],
-      ["src/extensions/economy/generators/rightsOwnership.ts", 1],
-      ["src/extensions/economy/generators/saltFinance.ts", 6],
-      ["src/extensions/economy/generators/saltOwnership.ts", 1],
-      ["src/extensions/economy/generators/saltPolicy.ts", 1],
-      ["src/extensions/economy/generators/smelterOperations.ts", 1],
-      ["src/extensions/economy/generators/stateSecretKnowledge.ts", 1],
-      ["src/extensions/economy/generators/strategicProcurement.ts", 1],
-      ["src/extensions/economy/generators/taxes-generator.ts", 8],
-      ["src/extensions/economy/generators/technologyPatronage.ts", 1],
-      ["src/extensions/economy/generators/threatCullHire.ts", 3],
-      ["src/extensions/economy/generators/tradeSanctions.ts", 1],
-      ["src/extensions/economy/generators/tradeSecurity.ts", 1],
-      ["src/extensions/economy/generators/treasuryAllocation.ts", 5],
-      ["src/extensions/economy/generators/urbanWaterSystem.ts", 1],
-      ["src/extensions/economy/ui/components/StatesEditorTreasuryTab.tsx", 1],
-      ["src/extensions/nobility/generators/characterLifecycle.ts", 1],
-      ["src/generators/fastAdvance/historyStubFunding.ts", 1],
-      ["src/generators/frontierGovernance.ts", 1],
-      ["src/generators/portDevelopment.ts", 1],
-      ["src/generators/technologyProgress.ts", 1],
-      ["src/generators/wildernessEcology.ts", 2],
-      ["src/io/auto-update.ts", 2]
+      ["src/extensions/economy/generators/guildTreasury.ts", 3],
+      ["src/extensions/economy/generators/personalCash.ts", 1],
+      ["src/generators/technologyProgress.ts", 1]
     ])
   }
 ];

@@ -4,6 +4,7 @@ import type { Character, TitleHolding } from "../../characters/characterTypes";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId, setRulerId } from "../../nobility/nobilityContext";
+import { setStateCash } from "./accounts";
 import { appendCouncilLog } from "./councilSession";
 import { nominal } from "./moneyScale";
 
@@ -148,7 +149,7 @@ export function tickLegitimacyWar(state: State): LegitimacyWarTickResult {
   const cash = state.treasury || 0;
   const drain = rn(Math.min(nominal(LEGIT_WAR_TREASURY_DRAIN), cash), 2);
   if (drain > 0) {
-    state.treasury = rn(cash - drain, 2);
+    setStateCash(state, rn(cash - drain, 2), "war.legitimacyDrain");
     result.treasuryDrained = drain;
   }
   state.militaryDiscontent = rn(Math.min(200, discontent + LEGIT_WAR_DISCONTENT_GAIN), 2);

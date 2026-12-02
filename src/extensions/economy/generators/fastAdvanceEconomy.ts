@@ -4,7 +4,7 @@ import type { RNGService } from "../../../utils/probabilityUtils";
 import { isHistoryModeRunActive } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
-import { setBurgCash } from "./accounts";
+import { setBurgCash, setStateCash } from "./accounts";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -69,7 +69,7 @@ export function applyFastForwardEconomySettlement(
   const { pack } = getWorldContext();
   for (const state of pack.states ?? []) {
     if (!state?.i || state.removed) continue;
-    state.treasury = Math.max(0, rn((state.treasury ?? 0) * treasuryFactor, 2));
+    setStateCash(state, Math.max(0, rn((state.treasury ?? 0) * treasuryFactor, 2)), "fastForward.treasuryScale");
   }
   for (const burg of pack.burgs ?? []) {
     if (!burg?.i || burg.removed) continue;

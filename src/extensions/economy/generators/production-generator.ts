@@ -235,7 +235,7 @@ export type {
   ProductionRecord
 } from "./productionRecordTypes";
 
-import { postBurgCash } from "./accounts";
+import { postBurgCash, setStateCash } from "./accounts";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 const BONUS_URBAN_PRODUCTION = 1;
@@ -1761,9 +1761,13 @@ export class ProductionModule {
         materialCost += marketCost;
         state.ingredientCosts += marketCost;
         if (fundingState)
-          fundingState.treasury = physicalRecipe
-            ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
-            : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2);
+          setStateCash(
+            fundingState,
+            physicalRecipe
+              ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
+              : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2),
+            "craft.ingredients"
+          );
         else postBurgCash(state.burg, -marketCost, "craft.ingredients", physicalRecipe ? null : 2);
         recordCraftSpend(state.burg.i, marketCost);
       }
@@ -1778,7 +1782,8 @@ export class ProductionModule {
 
     const wageBill = rn(laborUsed * wageRate, 2);
     if (wageBill > 0) {
-      if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2);
+      if (fundingState)
+        setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2), "craft.wages");
       else {
         postBurgCash(state.burg, -wageBill, "craft.wages");
         recordCraftSpend(state.burg.i, wageBill);
@@ -1813,7 +1818,8 @@ export class ProductionModule {
       // Washing and mending the empties is the brewer's work, paid to the town's households.
       const reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
       if (reuseBill > 0) {
-        if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2);
+        if (fundingState)
+          setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2), "craft.reuse");
         else {
           postBurgCash(state.burg, -reuseBill, "craft.reuse");
           recordCraftSpend(state.burg.i, reuseBill);

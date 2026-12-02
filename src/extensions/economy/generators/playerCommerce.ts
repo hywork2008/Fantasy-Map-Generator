@@ -13,7 +13,7 @@ import {
   setNextPlayerMarketTransactionId,
   setPlayerMarketTransactions
 } from "../economyContext";
-import { postMarketCash, setMarketCash } from "./accounts";
+import { postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
 import { Goods, isGoodEnabled } from "./goods-generator";
@@ -365,7 +365,7 @@ export function executePlayerMarketTrade(args: {
       });
     Markets.applyPlayerTradePressure(market, good, -units);
   }
-  if (state) state.treasury = rn((state.treasury ?? 0) + quote.salesTax, 2);
+  if (state) postStateCash(state, quote.salesTax, "player.salesTax");
 
   const id = Math.max(1, getNextPlayerMarketTransactionId());
   setNextPlayerMarketTransactionId(id + 1);

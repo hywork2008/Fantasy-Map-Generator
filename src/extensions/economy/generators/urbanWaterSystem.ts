@@ -33,7 +33,7 @@ import {
   setUrbanWaterSystems
 } from "../economyContext";
 import { getAcademyBonus } from "./academyKnowledge";
-import { postBurgCash } from "./accounts";
+import { postBurgCash, setStateCash } from "./accounts";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
 import { electricityCoverageForMarket } from "./chemMedCommon";
 import { computeNaturalFloodRisk } from "./floodHazard";
@@ -2042,7 +2042,7 @@ function applyPollutionDiplomacy(systems: UrbanWaterSystem[]): UrbanWaterSystem[
     edges,
     getStateTreasury: id => states[id]?.treasury ?? 0,
     setStateTreasury: (id, value) => {
-      if (states[id]?.i) states[id].treasury = value;
+      if (states[id]?.i) setStateCash(states[id], value, "water.restore");
     },
     getBurgProduct: id => burgs[id]?.product ?? 0,
     getBurgPeople: id => {

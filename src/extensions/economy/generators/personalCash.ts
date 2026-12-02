@@ -16,7 +16,7 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
-import { setBurgCash, setMarketCash } from "./accounts";
+import { setBurgCash, setMarketCash, setStateCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   LIVING_COST_BY_TIER,
@@ -479,7 +479,7 @@ export function settleRosterCash(): void {
           const paid = minor(marshal + treasury) - minor(value),
             first = Math.min(minor(marshal), paid);
           if (state.departmentBalances) state.departmentBalances.marshalcy = (minor(marshal) - first) / 100;
-          state.treasury = (minor(treasury) - (paid - first)) / 100;
+          setStateCash(state, (minor(treasury) - (paid - first)) / 100, "personalCash.statePurse");
         }
       };
     else if (role.purposes?.includes("guildHead") && guild)

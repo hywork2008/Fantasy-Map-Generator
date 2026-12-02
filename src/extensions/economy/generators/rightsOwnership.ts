@@ -24,7 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
-import { postBurgCash } from "./accounts";
+import { postBurgCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -83,10 +83,10 @@ function liveHolding(holdingId: number): NobleHolding | undefined {
 export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightOwnerAccount | null {
   const state = liveState(stateId);
   if (!state || !Number.isSafeInteger(owner.id) || owner.id <= 0) return null;
-  const treasury = (target: { treasury?: number }): RightOwnerAccount => ({
+  const treasury = (target: State): RightOwnerAccount => ({
     balance: target.treasury ?? 0,
     change: delta => {
-      target.treasury = (target.treasury ?? 0) + delta;
+      postStateCash(target, delta, "rights.owner", null);
     }
   });
   const burgAccount = (burg: Burg): RightOwnerAccount => ({

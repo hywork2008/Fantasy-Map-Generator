@@ -17,6 +17,7 @@ import {
   setExperimentalWorkshops,
   setPatronageDeposits
 } from "../economyContext";
+import { postStateCash } from "./accounts";
 import { findGood } from "./chemMedCommon";
 import { nominal } from "./moneyScale";
 import type { PatronageDeposit } from "./technologyBiasTypes";
@@ -73,7 +74,7 @@ function debitPayer(
     const state = getWorldContext().pack.states?.[burgStateId];
     if (!state?.i || state.removed) return { ok: false, message: "State treasury not found." };
     if ((state.treasury ?? 0) < gold) return { ok: false, message: "Not enough treasury." };
-    state.treasury = rn((state.treasury ?? 0) - gold, 2);
+    postStateCash(state, -gold, "tech.patronage");
     return { ok: true, message: "" };
   }
   if ((character.wealth ?? 0) < gold) return { ok: false, message: "Not enough personal wealth." };

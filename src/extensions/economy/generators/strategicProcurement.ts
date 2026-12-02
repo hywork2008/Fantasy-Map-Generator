@@ -17,7 +17,7 @@ import {
   setStrategicGoodsPolicies,
   setStrategicProcurementOrders
 } from "../economyContext";
-import { postBurgCash } from "./accounts";
+import { postBurgCash, setStateCash } from "./accounts";
 import { Caravans } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
@@ -399,7 +399,7 @@ export class StrategicProcurementModule {
       sourceGood.stock = rn(Math.max(0, sourceGood.stock - units), 2);
       markRetailInventoryDirty(source.i);
       const state = this.worldContext.pack.states[stateId];
-      if (state) state.treasury = rn(Math.max(0, treasury - totalCost), 2);
+      if (state) setStateCash(state, rn(Math.max(0, treasury - totalCost), 2), "procurement.strategic");
       registerStrategicProcurementExpense(stateId, totalCost);
       const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
       if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");

@@ -1,6 +1,7 @@
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postStateCash } from "./accounts";
 
 /**
  * Multi-ledger PR-15 — thin trade sanctions / tariffs while foreign debt is in default.
@@ -94,7 +95,7 @@ export function applyTradeSanctionToIncome(state: State, grossIncome: number): n
         for (const id of ids) {
           const creditor = pack.states?.[id];
           if (creditor?.i && each > 0) {
-            creditor.treasury = rn((creditor.treasury || 0) + each, 2);
+            postStateCash(creditor, each, "sanctions.creditorShare");
           }
         }
       }

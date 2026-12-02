@@ -4,8 +4,10 @@ import { measureTickStep, rn } from "../../hostUtils";
 import {
   postBurgCash,
   postMarketCash,
+  postStateCash,
   setBurgCash,
   setMarketCash,
+  setStateCash,
   startMoneyFlowTotals,
   transferMarketCash
 } from "./accounts";
@@ -100,6 +102,25 @@ describe("town treasury", () => {
       const byKind = flows.totals.byStep.get("-");
       expect(byKind?.get("town.works")?.get("burg")).toBeCloseTo(7.5, 9);
       expect(byKind?.get("burg.seed")?.get("burg")).toBeCloseTo(-7.5001, 9);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("state treasury", () => {
+  it("rounds at the digits given, counts a missing treasury as 0, and posts as a state", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const state: { treasury?: number } = {};
+      postStateCash(state, 1.23456, "navy.import", 4);
+      expect(state.treasury).toBe(rn(1.23456, 4));
+      postStateCash(state, -0.5, "navy.wages", 4);
+      expect(state.treasury).toBe(rn(rn(1.23456, 4) - 0.5, 4));
+      expect(setStateCash(state, 0, "load.repair")).toBe(0);
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("navy.import")?.get("state")).toBe(rn(1.23456, 4));
+      expect(byChannel?.get("load.repair")?.get("state")).toBeCloseTo(-(rn(1.23456, 4) - 0.5), 9);
     } finally {
       flows.stop();
     }

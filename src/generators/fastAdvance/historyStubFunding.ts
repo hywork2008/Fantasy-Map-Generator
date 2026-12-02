@@ -28,7 +28,7 @@
  * eats a realm's treasury and eventually stops its expansion, without any separate "collapse"
  * rule needing to exist.
  */
-import { setBurgCash } from "../../extensions/economy/generators/accounts";
+import { setBurgCash, setStateCash } from "../../extensions/economy/generators/accounts";
 import type { PackedGraph } from "../../types/PackedGraph";
 import type { StubFundingConfig } from "./historyModeProfiles";
 
@@ -104,7 +104,7 @@ export function applyHistoryStubFunding(
 
     const next = Math.max(floor, balance);
     result.netStateChange += next - (state.treasury ?? 0);
-    state.treasury = next;
+    setStateCash(state, next, "history.stubFunding");
     result.statesFunded += 1;
   }
 

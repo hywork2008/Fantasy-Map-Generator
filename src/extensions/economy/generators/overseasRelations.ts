@@ -31,6 +31,7 @@ import {
   setOverseasExpeditions,
   setOverseasRelationLedgers
 } from "../economyContext";
+import { postStateCash, setStateCash } from "./accounts";
 import { getDefaultGoodTradeProfile, isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import type { TransportAllocation } from "./marketTypes";
@@ -254,14 +255,14 @@ function debitStateTreasury(stateId: number, amount: number): boolean {
   const state = getWorldContext().pack.states?.[stateId];
   if (!state?.i || state.removed || amount <= 0) return false;
   if ((state.treasury ?? 0) < amount) return false;
-  state.treasury = rn((state.treasury ?? 0) - amount, 2);
+  postStateCash(state, -amount, "overseas.pay");
   return true;
 }
 
 function creditStateTreasury(stateId: number, amount: number): void {
   const state = getWorldContext().pack.states?.[stateId];
   if (!state?.i || state.removed || amount <= 0) return;
-  state.treasury = rn((state.treasury ?? 0) + amount, 2);
+  postStateCash(state, amount, "overseas.receive");
 }
 
 function isSeaPortBurg(
@@ -927,7 +928,7 @@ class OverseasRelationsModule {
       const garrisonUnitUpkeep = nominal(COLONY_GARRISON_UPKEEP_PER_UNIT);
       const requestedUpkeep = required * garrisonUnitUpkeep;
       const paidUpkeep = Math.min(Math.max(0, state.treasury ?? 0), requestedUpkeep);
-      state.treasury = rn(Math.max(0, (state.treasury ?? 0) - paidUpkeep), 2);
+      setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - paidUpkeep), 2), "overseas.upkeep");
       ledger.colonyGarrisonFunded = rn(paidUpkeep / garrisonUnitUpkeep, 2);
       if ((ledger.colonyGarrisonFunded ?? 0) + 1e-6 < required) ledger.monthsUnderfunded += 1;
       else ledger.monthsUnderfunded = 0;

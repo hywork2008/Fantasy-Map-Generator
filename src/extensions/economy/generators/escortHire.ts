@@ -20,6 +20,7 @@ import {
   setEscortCooldowns,
   setEscortHireApplications
 } from "../economyContext";
+import { postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -229,7 +230,7 @@ function disposeContract(
   if (contract.characterId != null && contract.escrow > 0 && disposition === "refund_half") {
     const state = getWorldContext().pack.states?.[contract.stateId];
     if (state?.i) {
-      state.treasury = rn((state.treasury ?? 0) + contract.escrow * 0.5, 2);
+      postStateCash(state, contract.escrow * 0.5, "escort.refund");
     }
   }
   if (contract.characterId != null) {
@@ -287,7 +288,7 @@ function acceptApplication(app: EscortHireApplication, overshootDays = 0): void 
     Math.max(0, (state.treasury ?? 0) - nominal(ESCORT_TREASURY_RESERVE))
   );
   if (escrowAmount < posting.feePartial * 0.5) return;
-  state.treasury = rn((state.treasury ?? 0) - escrowAmount, 2);
+  postStateCash(state, -escrowAmount, "escort.escrow");
 
   const contracts = getEscortActiveContracts().filter(c => c.characterId !== app.characterId);
   const contract: EscortActiveContract = {
@@ -487,7 +488,7 @@ function payEscortFee(contract: EscortActiveContract, character: Character, outc
   const available = Math.max(0, (state.treasury ?? 0) - nominal(ESCORT_TREASURY_RESERVE));
   const extraPaid = Math.min(extraWanted, available);
   if (extraPaid > 0) {
-    state.treasury = rn((state.treasury ?? 0) - extraPaid, 2);
+    postStateCash(state, -extraPaid, "escort.extraPay");
   }
   const paid = rn(Math.min(targetPay, alreadyEscrowed + extraPaid), 2);
   if (paid > 0) {

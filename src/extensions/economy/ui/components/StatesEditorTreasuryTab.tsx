@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { State } from "../../../hostTypes";
 import { formatPrice, rn } from "../../../hostUtils";
 import { getTradeSecurityLedgers, getWorldContext } from "../../economyContext";
+import { setStateCash } from "../../generators/accounts";
 import { TradeSecurity } from "../../generators/tradeSecurity";
 import {
   clampDepartmentBudgetMultiplier,
@@ -264,7 +265,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                       style={{ width: "6em" }}
                       value={rn(s.treasury || 0, 2)}
                       onChange={e => {
-                        s.treasury = rn(Number(e.target.value), 2);
+                        setStateCash(s, rn(Number(e.target.value), 2), "ui.statesEditor");
                         rerender();
                       }}
                     />

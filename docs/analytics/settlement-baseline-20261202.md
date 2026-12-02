@@ -98,3 +98,7 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 11. Phase 3 の 5 束目の確認（2026-12-02）
 
 町の金庫（`burg.treasury`）の書き込みを `postBurgCash` / `setBurgCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3e-2201.json`・`phase3e-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。core の `historyStubFunding`（歴史モードの早送りだけが通る）は計測の開始後に移したので、この計測には入っていない。計測の経路は通らない。
+
+## 12. Phase 3 の 6 束目の確認（2026-12-02）
+
+国庫（`state.treasury`）の書き込みを `postStateCash` / `setStateCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3f-2201.json`・`phase3f-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。

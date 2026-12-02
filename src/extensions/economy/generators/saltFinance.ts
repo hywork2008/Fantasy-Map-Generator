@@ -1,6 +1,6 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, postStateCash, setStateCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
@@ -133,16 +133,16 @@ export function paySaltWholesale(
   // The retail market finances the importing state's purchase atomically; no new fiscal credit.
   if (importerId !== operation.stateId) {
     const importer = states[importerId];
-    importer.treasury = (importer.treasury ?? 0) + goods + freight;
-    importer.treasury -= goods + freight;
+    setStateCash(importer, (importer.treasury ?? 0) + goods + freight, "salt.importFinance");
+    postStateCash(importer, -(goods + freight), "salt.importFinance", null);
   }
-  exporter.treasury = (exporter.treasury ?? 0) + goods + freight;
+  setStateCash(exporter, (exporter.treasury ?? 0) + goods + freight, "salt.exportFinance");
   if (!fresh) {
-    exporter.treasury -= goods;
+    postStateCash(exporter, -goods, "salt.exportFinance", null);
     creditMarket(from, goods);
-    exporter.treasury -= freight;
+    postStateCash(exporter, -freight, "salt.exportFinance", null);
   } else {
-    exporter.treasury -= goods + freight;
+    postStateCash(exporter, -(goods + freight), "salt.exportFinance", null);
     // What the market cannot pay now is owed to the works; the owner advances the carrier's freight.
     const owed = cents(Math.max(0, goods + freight - Math.max(0, cash)));
     if (owed > 0) {

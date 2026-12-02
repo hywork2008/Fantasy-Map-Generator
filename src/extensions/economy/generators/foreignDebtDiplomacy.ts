@@ -1,6 +1,7 @@
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postStateCash, setStateCash } from "./accounts";
 import { improveRelation, worsenRelation } from "./diplomacyRelations";
 import type { ForeignLoan } from "./foreignDebt";
 import { FOREIGN_DEBT_BASE_INTEREST, refreshForeignDebtTotalIfPresent } from "./foreignDebt";
@@ -72,11 +73,11 @@ export function serviceForeignDebtWithDiplomacy(state: State): ForeignDebtDiplom
       const fullyPaid = !(interestDue > 0) || paidInterest + 0.005 >= interestDue;
 
       if (paidInterest > 0) {
-        state.treasury = rn(cash - paidInterest, 2);
+        setStateCash(state, rn(cash - paidInterest, 2), "foreignDebt.interest");
         interestPaid = rn(interestPaid + paidInterest, 2);
         const creditor = pack.states?.[loan.creditorStateId];
         if (creditor?.i) {
-          creditor.treasury = rn((creditor.treasury || 0) + paidInterest, 2);
+          postStateCash(creditor, paidInterest, "foreignDebt.interest");
         }
       }
 
@@ -130,12 +131,12 @@ export function serviceForeignDebtWithDiplomacy(state: State): ForeignDebtDiplom
       if (surplus > 20 && principal > 0) {
         const repay = rn(Math.min(surplus - 20, principal, 10), 2);
         if (repay > 0) {
-          state.treasury = rn(surplus - repay, 2);
+          setStateCash(state, rn(surplus - repay, 2), "foreignDebt.repay");
           principal = rn(principal - repay, 2);
           principalRepaid = rn(principalRepaid + repay, 2);
           const creditor = pack.states?.[loan.creditorStateId];
           if (creditor?.i) {
-            creditor.treasury = rn((creditor.treasury || 0) + repay, 2);
+            postStateCash(creditor, repay, "foreignDebt.repay");
           }
         }
       }

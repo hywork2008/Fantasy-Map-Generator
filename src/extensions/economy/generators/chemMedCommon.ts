@@ -6,6 +6,7 @@
 import { isFastAdvanceRunActive } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { postStateCash } from "./accounts";
 import type { ChemistryFailureReason } from "./chemistryTypes";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
@@ -174,7 +175,7 @@ export function debitTreasury(stateId: number, amount: number): boolean {
   // Returning true keeps facilities founded/active (their non-treasury work still runs).
   if (isFastAdvanceRunActive()) return true;
   if ((state.treasury ?? 0) < amount) return false;
-  state.treasury = rn((state.treasury ?? 0) - amount, 2);
+  postStateCash(state, -amount, "chemMed.spend");
   return true;
 }
 

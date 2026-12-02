@@ -8,6 +8,7 @@ import {
   type SimulationContext
 } from "../context/simulationContext";
 import type { WorldContext } from "../context/worldContext";
+import { setStateCash } from "../extensions/economy/generators/accounts";
 import { getWorldMoneyScale } from "../utils/moneyScale";
 import type { RNGService } from "../utils/probabilityUtils";
 import { getCellPrecipitation, getCellWaterAccess, getWellCapacityBonus } from "./cellWaterAccess";
@@ -31,8 +32,8 @@ export function setFrontierSpendingPayee(payee: FrontierSpendingPayee | null): v
 /** Takes up to `amount` from the treasury and pays it to the State's people. Returns what was spent. */
 export function spendFrontierTreasury(state: { i: number; treasury?: number }, amount: number): number {
   const before = state.treasury ?? 0;
-  state.treasury = Math.max(0, before - Math.max(0, amount));
-  const spent = Math.max(0, before - state.treasury);
+  const after = setStateCash(state, Math.max(0, before - Math.max(0, amount)), "frontier.spend");
+  const spent = Math.max(0, before - after);
   if (spent > 0) spendingPayee?.(state.i, spent);
   return spent;
 }

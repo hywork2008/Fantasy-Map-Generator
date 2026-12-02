@@ -10,7 +10,7 @@ import {
   setGuildKnowledgeStocks,
   settleAnnualOnce
 } from "../economyContext";
-import { postBurgCash, postMarketCash, setBurgCash } from "./accounts";
+import { postBurgCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -297,7 +297,7 @@ export class GuildTreasuryModule {
 
       const state = burg.state ? states[burg.state] : undefined;
       if (state?.i) {
-        state.treasury = rn((state.treasury || 0) + stateShare, 2);
+        postStateCash(state, stateShare, "guild.surplusShare");
       } else {
         // Neutral/unowned Burg has no State treasury to receive it — keep it with the Burg.
         postBurgCash(burg, stateShare, "guild.surplusShare");

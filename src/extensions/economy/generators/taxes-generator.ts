@@ -3,6 +3,7 @@ import type { Burg } from "../../hostTypes";
 import { gauss, measureTickStep, rn, TIME } from "../../hostUtils";
 import { getDeals, getSimulationContext, getSimulationYear, getWorldContext } from "../economyContext";
 import { getAcademyBonus } from "./academyKnowledge";
+import { postStateCash, setStateCash } from "./accounts";
 import { settleAllBurgDiscontent } from "./burgDiscontent";
 import { updateDiplomaticReliability } from "./chanceryDiplomacy";
 import { applyCharacterLivingCosts } from "./characterLivingCosts";
@@ -159,7 +160,7 @@ export class TaxesModule {
         state.pollTax = rn(gauss(pollTax, pollTax * 0.15, pollTax * 0.5, pollTax * 1.5, 4), 2);
         const population = (state.rural || 0) + (state.urban || 0);
         const profile = getEconomyStartProfile(this.worldContext.options);
-        state.treasury = rn(population * profile.stateTreasuryPerPopulation, 2);
+        setStateCash(state, rn(population * profile.stateTreasuryPerPopulation, 2), "state.seed");
       }
 
       if (state.importDuty === undefined) {
@@ -215,7 +216,7 @@ export class TaxesModule {
       if (deal.tax && sellerStateId && sellerState) {
         // PR-15: foreign-debt sanctions haircut deal-tax receipts.
         const keptTax = applyTradeSanctionToIncome(sellerState, deal.tax);
-        sellerState.treasury = rn((sellerState.treasury || 0) + keptTax, 2);
+        postStateCash(sellerState, keptTax, "tax.dealTax");
         salesTaxByState.set(sellerStateId, rn((salesTaxByState.get(sellerStateId) ?? 0) + keptTax, 2));
       }
 
@@ -228,7 +229,7 @@ export class TaxesModule {
       const buyerState = buyerStateId ? states[buyerStateId] : undefined;
       if (deal.importTax && buyerStateId && buyerState) {
         const keptDuty = applyTradeSanctionToIncome(buyerState, deal.importTax);
-        buyerState.treasury = rn((buyerState.treasury || 0) + keptDuty, 2);
+        postStateCash(buyerState, keptDuty, "tax.dealDuty");
         importDutyByState.set(buyerStateId, rn((importDutyByState.get(buyerStateId) ?? 0) + keptDuty, 2));
       }
     }
@@ -309,9 +310,13 @@ export class TaxesModule {
       const voyageKept = applyTradeSanctionToIncome(state, voyageIncome);
       const rawDomesticIncome = pollTaxRevenue + voyageKept;
       // Credit L2 first so multi-ledger household purse (L2→L1) can draw this cycle's revenue.
-      state.treasury = rn((state.treasury || 0) + rawDomesticIncome, 2);
+      postStateCash(state, rawDomesticIncome, "tax.domesticIncome");
       if (frontierSettlementSubsidyTotal > 0) {
-        state.treasury = rn(Math.max(0, (state.treasury || 0) - frontierSettlementSubsidyTotal), 2);
+        setStateCash(
+          state,
+          rn(Math.max(0, (state.treasury || 0) - frontierSettlementSubsidyTotal), 2),
+          "tax.frontierSubsidy"
+        );
       }
       // Courts, scribes, tax farmers, messengers, and routine local administration consume
       // ordinary peace-time income before it becomes discretionary Treasury growth. This is
@@ -382,7 +387,7 @@ export class TaxesModule {
       let paidProcurement = 0;
       if (procurementExpense > 0) {
         paidProcurement = Math.min(procurementExpense, state.treasury || 0);
-        state.treasury = rn(Math.max(0, (state.treasury || 0) - procurementExpense), 2);
+        setStateCash(state, rn(Math.max(0, (state.treasury || 0) - procurementExpense), 2), "tax.procurement");
       }
 
       // Province lords are paid from their own seated Burg's treasury, not state.treasury
@@ -410,7 +415,7 @@ export class TaxesModule {
         const spend = rn(surplus * STATE_SURPLUS_SPEND_SHARE, 2);
         measureTickStep("taxes:publicSpending", () => {
           if (payStateHouseholds(state.i, spend) > 0) {
-            state.treasury = rn((state.treasury || 0) - spend, 2);
+            postStateCash(state, -spend, "tax.spend");
             publicSpending = spend;
           }
         });
@@ -511,7 +516,7 @@ export class TaxesModule {
       const voyageIncome = _voyageIncomeByState.get(state.i) ?? 0;
       const procurementExpense = _strategicProcurementExpenseByState.get(state.i) ?? 0;
       if (!voyageIncome && !procurementExpense) continue;
-      state.treasury = rn(Math.max(0, (state.treasury || 0) + voyageIncome - procurementExpense), 2);
+      setStateCash(state, rn(Math.max(0, (state.treasury || 0) + voyageIncome - procurementExpense), 2), "tax.voyage");
     }
 
     _voyageIncomeByState.clear();

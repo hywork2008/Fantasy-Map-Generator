@@ -11,6 +11,7 @@ import {
   regimentQualifiesForDedicatedOfficer
 } from "../../nobility/generators/officerAssignment";
 import { getRulerId } from "../../nobility/nobilityContext";
+import { postStateCash, setStateCash } from "./accounts";
 import type { DepartmentBaselineAllocation } from "./departmentAllocationTypes";
 import { payStateHouseholds } from "./householdWealth";
 import { getRegimentMilitaryUpkeep, getStateMilitaryUpkeep } from "./militaryLogistics";
@@ -350,7 +351,7 @@ export function creditHouseholdPurse(state: State, domesticIncome: number): numb
   const moved = rn(Math.min(desired, available), 2);
   if (!(moved > 0)) return 0;
 
-  state.treasury = rn(available - moved, 2);
+  setStateCash(state, rn(available - moved, 2), "treasury.departments");
   state.householdPurse = rn((state.householdPurse || 0) + moved, 2);
   return moved;
 }
@@ -483,7 +484,7 @@ export function creditDepartmentBalances(state: State, nominal: DepartmentBalanc
     balances.marshalcy = rn(Math.max(0, (balances.marshalcy || 0) - excess), 2);
     moved = available;
   }
-  state.treasury = rn(available - moved, 2);
+  setStateCash(state, rn(available - moved, 2), "treasury.departments");
   return moved;
 }
 
@@ -545,7 +546,7 @@ export function capDepartmentBalances(state: State, nominal: DepartmentBalances)
     remitted = rn(remitted + excess, 2);
   }
   if (remitted > 0) {
-    state.treasury = rn((state.treasury || 0) + remitted, 2);
+    postStateCash(state, remitted, "treasury.departmentRemit");
   }
   return remitted;
 }
@@ -699,7 +700,7 @@ export function drawFromMarshalcyThenTreasury(state: State, amount: number): Mar
   const treasuryAvail = Math.max(0, state.treasury || 0);
   const fromTreasury = rn(Math.min(remaining, treasuryAvail), 2);
   if (fromTreasury > 0) {
-    state.treasury = rn(treasuryAvail - fromTreasury, 2);
+    setStateCash(state, rn(treasuryAvail - fromTreasury, 2), "treasury.departments");
   }
 
   return { fromMarshalcy, fromTreasury, paid: rn(fromMarshalcy + fromTreasury, 2) };
@@ -936,7 +937,7 @@ function creditHouseholdPurseFromNominal(state: State, desired: number): number 
   const available = state.treasury || 0;
   const moved = rn(Math.min(desired, available), 2);
   if (!(moved > 0)) return 0;
-  state.treasury = rn(available - moved, 2);
+  setStateCash(state, rn(available - moved, 2), "treasury.departments");
   state.householdPurse = rn((state.householdPurse || 0) + moved, 2);
   return moved;
 }

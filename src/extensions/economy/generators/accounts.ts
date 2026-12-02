@@ -15,13 +15,18 @@
  * - postBurgCash / setBurgCash do the same for a town's treasury (`burg.treasury`). A missing treasury counts as 0
  *   (`burg.treasury || 0`). Sites wrote `?? 0`, `|| 0` or nothing; the three differ only when the treasury is NaN
  *   or missing where the site assumed it set, a state already broken, which now reads as 0.
+ * - postStateCash / setStateCash do the same for a state's treasury (`state.treasury`), with the same rule for a
+ *   missing treasury. A foreign creditor, a bond buyer, a conqueror and a salt importer are states too.
  *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
  */
-import type { Burg } from "../../hostTypes";
+import type { Burg, State } from "../../hostTypes";
 import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
 import type { MarketTreasury } from "./marketTypes";
+
+/** A state's treasury holder. Narrower than State so a caller typed `{ i, treasury? }` can pay too. */
+type StateTreasury = Pick<State, "treasury">;
 
 /** The one place a market's balance is written (MarketTreasury.balance is readonly everywhere else). */
 type WritableTreasury = { balance: number };
@@ -105,6 +110,26 @@ export function setBurgCash(burg: Burg, next: number, channel: string): number {
   const before = burg.treasury || 0;
   burg.treasury = next;
   if (ledger) ledger.post("burg", channel, next - before);
+  return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a state's treasury: rn(treasury + delta, digits), unrounded when digits is
+ * null. A missing treasury counts as 0. Returns the treasury.
+ */
+export function postStateCash(state: StateTreasury, delta: number, channel: string, digits: number | null = 2): number {
+  const before = state.treasury || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  state.treasury = after;
+  if (ledger) ledger.post("state", channel, after - before);
+  return after;
+}
+
+/** Sets a state's treasury to a value the caller computed from it (a missing treasury counts as 0). Returns it. */
+export function setStateCash(state: StateTreasury, next: number, channel: string): number {
+  const before = state.treasury || 0;
+  state.treasury = next;
+  if (ledger) ledger.post("state", channel, next - before);
   return next;
 }
 

@@ -8,7 +8,7 @@ import {
   getWorldContext,
   setMintLedgers
 } from "../economyContext";
-import { postMarketCash, setMarketCash } from "./accounts";
+import { postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import {
   getCurrencySufficiency,
   INITIAL_MONTHS_OF_CURRENCY,
@@ -173,7 +173,7 @@ export class MintingModule {
       // counted as the same wealth three times.
       const seigniorage = rn(ledger.lastMintedValue * SEIGNIORAGE_RATE, 2);
       ledger.lastSeigniorage = seigniorage;
-      state.treasury = rn((state.treasury || 0) + seigniorage, 2);
+      postStateCash(state, seigniorage, "mint.seigniorage");
     }
   }
 
@@ -237,7 +237,7 @@ export class MintingModule {
         if (!(minted > 0)) continue;
         // The sellers of the bullion are paid in new coin; the mint's fee goes to the treasury.
         const seigniorage = rn(minted * SEIGNIORAGE_RATE, 2);
-        state.treasury = rn((state.treasury || 0) + seigniorage, 2);
+        postStateCash(state, seigniorage, "mint.seigniorage");
         const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
         setMarketCash(treasury, rn(treasury.balance + minted - seigniorage, 2), "minting.coin");
         market.marketTreasury = treasury;

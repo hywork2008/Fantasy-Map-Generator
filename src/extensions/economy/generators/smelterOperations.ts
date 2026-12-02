@@ -25,6 +25,7 @@ export {
   SMELTER_EMPLOYMENT_PEOPLE_PER_ANNUAL_TON
 } from "./smelterOperationsTypes";
 
+import { setStateCash } from "./accounts";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
@@ -436,7 +437,7 @@ export class SmelterOperationsModule {
       securityInvestment;
     const treasury = Math.max(0, state.treasury ?? 0);
     const paidUpkeep = Math.min(treasury, requestedUpkeep);
-    state.treasury = rn(treasury - paidUpkeep, 2);
+    setStateCash(state, rn(treasury - paidUpkeep, 2), "smelter.upkeep");
     smelter.lastSecurityUpkeep = rn(paidUpkeep, 2);
     return requestedUpkeep > 0 ? securityInvestment * (paidUpkeep / requestedUpkeep) : 0;
   }

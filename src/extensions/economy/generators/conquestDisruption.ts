@@ -1,7 +1,7 @@
 import { minmax, rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
 import { applyConquestDisruptionToAcademies } from "./academyKnowledge";
-import { setBurgCash } from "./accounts";
+import { postStateCash, setBurgCash } from "./accounts";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { applyGreatLibraryConquestDisruption } from "./greatLibrary";
 import { applyConquestDisruptionToGuilds } from "./guildKnowledge";
@@ -74,7 +74,7 @@ export function applyConquestPhysicalLoot(burgId: number, disciplineMultiplier =
     const destroyed = rn(treasury * destroyRate, 2);
     setBurgCash(burg, rn(Math.max(0, treasury - confiscated - destroyed), 2), "conquest.disruption");
     if (confiscated > 0 && conqueror?.i) {
-      conqueror.treasury = rn((conqueror.treasury || 0) + confiscated, 2);
+      postStateCash(conqueror, confiscated, "conquest.disruption");
     }
   }
 
@@ -100,6 +100,6 @@ export function applyConquestPhysicalLoot(burgId: number, disciplineMultiplier =
     });
   }
   if (confiscatedValue > 0 && conqueror?.i) {
-    conqueror.treasury = rn((conqueror.treasury || 0) + rn(confiscatedValue, 2), 2);
+    postStateCash(conqueror, rn(confiscatedValue, 2), "conquest.disruption");
   }
 }

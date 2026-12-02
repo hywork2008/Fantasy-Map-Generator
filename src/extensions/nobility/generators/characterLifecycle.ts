@@ -52,6 +52,7 @@ import { buildWorldRoster } from "../../characters/roster/build";
 import { EXPERTISE_TASKS, evaluateExpertise, specializationScore } from "../../characters/specializations";
 import { calculateCharacterTraits } from "../../characters/utils/personalityUtils";
 import { isEconomyContextReady } from "../../economy/economyContext";
+import { setStateCash } from "../../economy/generators/accounts";
 import { ensureFortificationSkill, FortificationMastery } from "../../economy/generators/fortificationMastery";
 import type { Province, State } from "../../hostTypes";
 import { P, rand, TIME } from "../../hostUtils";
@@ -971,7 +972,7 @@ function processCharacterCorruption(deltaYears: number): void {
       get: stateId => pack.states[stateId]?.treasury ?? 0,
       set: (stateId, value) => {
         const state = pack.states[stateId];
-        if (state) state.treasury = value;
+        if (state) setStateCash(state, value, "character.statePurse");
       }
     });
   }

@@ -1,6 +1,6 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
-import { setBurgCash } from "./accounts";
+import { setBurgCash, setStateCash } from "./accounts";
 import { payStateHouseholds, spendInBurg } from "./householdWealth";
 
 /**
@@ -149,9 +149,13 @@ export function applyCivilAdministrationUpkeep(
 
   if (breakdown.totalFromTreasury > 0) {
     const before = Math.max(0, state.treasury || 0);
-    state.treasury = rn(Math.max(0, (state.treasury || 0) - breakdown.totalFromTreasury), 2);
+    const after = setStateCash(
+      state,
+      rn(Math.max(0, (state.treasury || 0) - breakdown.totalFromTreasury), 2),
+      "admin.state"
+    );
     // Courts, scribes, tax farmers and messengers are people paid in the State's towns.
-    payStateHouseholds(state.i, rn(before - state.treasury, 2));
+    payStateHouseholds(state.i, rn(before - after, 2));
   }
 
   return breakdown;

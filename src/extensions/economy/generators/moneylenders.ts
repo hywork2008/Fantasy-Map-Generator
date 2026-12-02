@@ -2,6 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { Character, CharacterRole } from "../../characters/characterTypes";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { setStateCash } from "./accounts";
 import { payToCreditPool, resolveCapitalMarket } from "./creditPool";
 import { DEBT_DEFAULT_RATE_PENALTY } from "./debtDefault";
 
@@ -179,14 +180,14 @@ export function negotiateDebtInterestRate(state: State, direction: 1 | -1): Rate
     if (hardness > 40 && syndicate.members.length > 0) {
       // Still take a half bribe as a failed attempt cost.
       const failCost = rn(DEBT_RATE_NEGOTIATE_BRIBE / 2, 2);
-      state.treasury = rn(cash - failCost, 2);
+      setStateCash(state, rn(cash - failCost, 2), "moneylender.failCost");
       return {
         ok: false,
         error: "Creditors refuse cheaper terms (high greed / weak assembly).",
         bribePaid: failCost
       };
     }
-    state.treasury = rn(cash - DEBT_RATE_NEGOTIATE_BRIBE, 2);
+    setStateCash(state, rn(cash - DEBT_RATE_NEGOTIATE_BRIBE, 2), "moneylender.bribe");
     bribePaid = DEBT_RATE_NEGOTIATE_BRIBE;
     // Bribe: personal cut to syndicate, remainder into institutional pool.
     const payout = splitCreditorPayout(state, bribePaid);
