@@ -83,3 +83,18 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 9. Phase 3 の 4 束目の確認（2026-12-02）
 
 市場の金庫の書き込みを全部 accounts.ts に移し、`MarketTreasury.balance` を readonly にしたコードを、同じ地図・設定・25 か月で走らせ、`phase3d-2201.json`・`phase3d-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+## 10. Phase 3 の性能（2026-12-02）
+
+計画 §5 の完了条件 5（`npm run perf:advance-year` で悪化 5% 以内）を、市場の金庫を全部移した時点で測った。比べる相手は Phase 3 の前（Phase 2 のコミット `c2cc801d9`）。別の作業ツリーで開発サーバーを立て（5174 番）、今のコード（5173 番）と交互に 5 回ずつ、既定の引数（Characters + Economy、seed `advance-year-perf`、366 日、市場 90）で回した。台帳は付けていない（普段の実行と同じ経路）。
+
+| | 1 | 2 | 3 | 4 | 5 | 中央値 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phase 2（`c2cc801d9`） | 14508 | 14610 | 14490 | 14542 | 14831 | **14542 ms** |
+| Phase 3 の 4 束目 | 14418 | 14437 | 14563 | 14577 | 14625 | **14563 ms** |
+
+差は中央値で +0.14%。各回のばらつき（約 ±1%）より小さく、悪化は見えない。段ごとの中央値も `production:settle` +0.2%、`production:produce` +0.1%、`production:startCycle` +1.1% で、どれも回ごとの揺れの幅に収まる（`production:burgLoop` −3.9% など減った段もある）。
+
+## 11. Phase 3 の 5 束目の確認（2026-12-02）
+
+町の金庫（`burg.treasury`）の書き込みを `postBurgCash` / `setBurgCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3e-2201.json`・`phase3e-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。core の `historyStubFunding`（歴史モードの早送りだけが通る）は計測の開始後に移したので、この計測には入っていない。計測の経路は通らない。

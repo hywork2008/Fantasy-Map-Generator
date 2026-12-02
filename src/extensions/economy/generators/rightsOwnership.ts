@@ -24,6 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
+import { postBurgCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -88,6 +89,12 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
       target.treasury = (target.treasury ?? 0) + delta;
     }
   });
+  const burgAccount = (burg: Burg): RightOwnerAccount => ({
+    balance: burg.treasury ?? 0,
+    change: delta => {
+      postBurgCash(burg, delta, "rights.owner", null);
+    }
+  });
   if (owner.kind === "state") return owner.id === stateId ? treasury(state) : null;
   if (owner.kind === "church") {
     if (owner.id !== stateId) return null;
@@ -102,7 +109,7 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
   }
   if (owner.kind === "burg") {
     const burg = liveBurg(owner.id);
-    return burg && burg.state === stateId ? treasury(burg) : null;
+    return burg && burg.state === stateId ? burgAccount(burg) : null;
   }
   if (owner.kind === "private") {
     const person = people().find(c => c.i === owner.id && !c.dead && c.state === stateId);
@@ -117,7 +124,7 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
   if (holding.holderKind === "crown") return treasury(state);
   if (holding.holderKind === "commune") {
     const burg = holding.seatBurgId ? liveBurg(holding.seatBurgId) : undefined;
-    if (burg) return treasury(burg);
+    if (burg) return burgAccount(burg);
   }
   if (holding.holderCharacterId !== undefined) {
     const person = people().find(c => c.i === holding.holderCharacterId && !c.dead);

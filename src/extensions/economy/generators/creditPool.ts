@@ -2,7 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
-import { postMarketCash, setMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash, setMarketCash } from "./accounts";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";
 
@@ -217,7 +217,7 @@ export function routeTaxFarmProceeds(state: State, amount: number): TaxFarmRoute
       const { pack } = getWorldContext();
       const burg = pack.burgs?.[state.capital];
       if (burg && !burg.removed) {
-        burg.treasury = (burg.treasury || 0) + remainder;
+        postBurgCash(burg, remainder, "credit.poolRemainder", null);
         result.toBurg = remainder;
         remainder = 0;
       }

@@ -235,6 +235,7 @@ export type {
   ProductionRecord
 } from "./productionRecordTypes";
 
+import { postBurgCash } from "./accounts";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 const BONUS_URBAN_PRODUCTION = 1;
@@ -570,7 +571,7 @@ export class ProductionModule {
     advanceViticultureAllocationShares(burg.i, market);
 
     const phaseRevenue = this.sellInventoryToMarket(state, cycle.saleBudgetByBurg);
-    burg.treasury = rn((burg.treasury || 0) + phaseRevenue, 2);
+    postBurgCash(burg, phaseRevenue, "craft.sales");
     recordCraftIncome(burg.i, phaseRevenue);
     burg.product = rn(Math.max(0, phaseRevenue - state.ingredientCosts), 2);
     // Gives a treasury=0 Burg with no local resource a recovery chance even without new product
@@ -1763,10 +1764,7 @@ export class ProductionModule {
           fundingState.treasury = physicalRecipe
             ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
             : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2);
-        else
-          state.burg.treasury = physicalRecipe
-            ? (state.burg.treasury || 0) - marketCost
-            : rn((state.burg.treasury || 0) - marketCost, 2);
+        else postBurgCash(state.burg, -marketCost, "craft.ingredients", physicalRecipe ? null : 2);
         recordCraftSpend(state.burg.i, marketCost);
       }
       recipe.push({ goodId: ingredientId, units: physicalRecipe ? amount : rn(amount, 2) });
@@ -1782,7 +1780,7 @@ export class ProductionModule {
     if (wageBill > 0) {
       if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2);
       else {
-        state.burg.treasury = rn((state.burg.treasury || 0) - wageBill, 2);
+        postBurgCash(state.burg, -wageBill, "craft.wages");
         recordCraftSpend(state.burg.i, wageBill);
       }
       creditHouseholdWealth(state.burg.i, wageBill);
@@ -1817,7 +1815,7 @@ export class ProductionModule {
       if (reuseBill > 0) {
         if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2);
         else {
-          state.burg.treasury = rn((state.burg.treasury || 0) - reuseBill, 2);
+          postBurgCash(state.burg, -reuseBill, "craft.reuse");
           recordCraftSpend(state.burg.i, reuseBill);
         }
         creditHouseholdWealth(state.burg.i, reuseBill);
@@ -2137,7 +2135,7 @@ export class ProductionModule {
           const deal = Markets.buy({ burg, good, units: units - ruralUnits, budget, flow: { category: "burgDemand" } });
           if (deal) {
             records.push({ dealId: deal.i });
-            burg.treasury = rn((burg.treasury || 0) - deal.units * deal.price, 2);
+            postBurgCash(burg, -(deal.units * deal.price), "burg.demandPurchase");
             addCoverage(good.i, deal.units);
           }
         }
@@ -2203,7 +2201,7 @@ export class ProductionModule {
 
         records.push({ dealId: deal.i });
         const totalCost = deal.units * deal.price;
-        burg.treasury = rn((burg.treasury || 0) - totalCost, 2);
+        postBurgCash(burg, -totalCost, "burg.demandPurchase");
         addCoverage(candidate.goodId, deal.units);
 
         shortage = Math.max(0, demandTargets[categoryIndex] - demandCoverage[categoryIndex]);

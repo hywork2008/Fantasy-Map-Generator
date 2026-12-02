@@ -1,5 +1,6 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { setBurgCash } from "./accounts";
 import { payStateHouseholds, spendInBurg } from "./householdWealth";
 
 /**
@@ -124,7 +125,7 @@ export function applyCivilAdministrationUpkeep(
       const available = Math.max(0, burg.treasury || 0);
       const paid = rn(Math.min(desired, available), 2);
       if (!(paid > 0)) continue;
-      burg.treasury = rn(available - paid, 2);
+      setBurgCash(burg, rn(available - paid, 2), "admin.burgLocal");
       burgLocalAdministrationPaid = rn(burgLocalAdministrationPaid + paid, 2);
       // The town's own clerks and watchmen are paid in the town.
       spendInBurg(burg.i, paid);

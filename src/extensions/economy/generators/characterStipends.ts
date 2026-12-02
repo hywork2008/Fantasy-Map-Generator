@@ -14,7 +14,7 @@ import {
   isEconomyContextReady,
   setGuildKnowledgeStocks
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { findApprentices, findMaster } from "./guildSuccession";
 import { nominal } from "./moneyScale";
 import { raceHoardBonus } from "./raceWealthBias";
@@ -195,7 +195,7 @@ export function payProvinceLordStipends(state: Pick<State, "i">): void {
     const amount = computeProvinceLordStipend(burg.treasury);
     if (!(amount > 0)) continue;
 
-    burg.treasury = rn(burg.treasury - amount, 2);
+    postBurgCash(burg, -amount, "stipend.provinceLord");
     lord.wealth = rn((lord.wealth || 0) + amount, 2);
   }
 }

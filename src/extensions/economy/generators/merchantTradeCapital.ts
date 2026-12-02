@@ -11,7 +11,7 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getCaravans, getExportStagingLots, getMarkets, getWorldContext } from "../economyContext";
-import { postMarketCash, transferMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash, setBurgCash, transferMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -269,7 +269,8 @@ function burgTreasurySum(market: Market): number {
 function seedStartTreasuries(market: Market): number {
   const profile = getEconomyStartProfile(getWorldContext().options);
   for (const burg of memberBurgs(market)) {
-    if (!burg.treasury) burg.treasury = rn((burg.population ?? 0) * profile.burgTreasuryPerPopulation, 2);
+    if (!burg.treasury)
+      setBurgCash(burg, rn((burg.population ?? 0) * profile.burgTreasuryPerPopulation, 2), "burg.seed");
   }
   return burgTreasurySum(market);
 }
@@ -288,7 +289,7 @@ function drawFromMemberTreasuries(market: Market, amount: number): number {
   for (const burg of burgs) {
     const take = rn(Math.max(0, burg.treasury ?? 0) * share, 2);
     if (!(take > 0)) continue;
-    burg.treasury = rn((burg.treasury ?? 0) - take, 2);
+    postBurgCash(burg, -take, "trade.burgCapital");
     moved += take;
   }
   return rn(moved, 2);

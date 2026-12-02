@@ -5,6 +5,7 @@ import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
 import { getWorldContext } from "../economyContext";
+import { postBurgCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";
 import { creditPoolCanLend, peekCreditPoolBalance } from "./creditPool";
@@ -492,7 +493,7 @@ export function spendDomainTreasury(characterId: number, amount: number): Fiscal
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_SPEND_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
 
-  burg.treasury = rn((burg.treasury || 0) - paid, 2);
+  postBurgCash(burg, -paid, "domain.spendAction");
   return { ok: true, paid };
 }
 
@@ -526,7 +527,7 @@ export function remitDomainToStateTreasury(characterId: number, amount: number):
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_REMIT_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
 
-  burg.treasury = rn((burg.treasury || 0) - paid, 2);
+  postBurgCash(burg, -paid, "domain.remitAction");
   state.treasury = rn((state.treasury || 0) + paid, 2);
   return { ok: true, paid };
 }

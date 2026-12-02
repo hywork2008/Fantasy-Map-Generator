@@ -4,6 +4,7 @@ import type { RNGService } from "../../../utils/probabilityUtils";
 import { isHistoryModeRunActive } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
+import { setBurgCash } from "./accounts";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -72,6 +73,6 @@ export function applyFastForwardEconomySettlement(
   }
   for (const burg of pack.burgs ?? []) {
     if (!burg?.i || burg.removed) continue;
-    burg.treasury = Math.max(0, rn((burg.treasury ?? 0) * treasuryFactor, 2));
+    setBurgCash(burg, Math.max(0, rn((burg.treasury ?? 0) * treasuryFactor, 2)), "fastForward.treasuryScale");
   }
 }

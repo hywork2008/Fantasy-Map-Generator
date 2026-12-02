@@ -16,7 +16,7 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
-import { setMarketCash } from "./accounts";
+import { setBurgCash, setMarketCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   LIVING_COST_BY_TIER,
@@ -502,7 +502,7 @@ export function settleRosterCash(): void {
         source = {
           get: () => burg.treasury || 0,
           set: value => {
-            burg.treasury = value;
+            setBurgCash(burg, value, "personalCash.burgPurse");
           }
         };
     }

@@ -26,7 +26,7 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
@@ -450,7 +450,7 @@ export function spendUrbanHouseholdSurplus(): number {
     if (!(excess > 0)) continue;
     const amount = debitHouseholdWealth(burg.i, rn(excess * URBAN_HOUSEHOLD_SPEND_SHARE, 2));
     if (!(amount > 0)) continue;
-    burg.treasury = rn((burg.treasury ?? 0) + amount, 2);
+    postBurgCash(burg, amount, "household.urbanSpend");
     spent += amount;
   }
   return rn(spent, 2);
@@ -561,7 +561,7 @@ export function spendRuralHouseholdsInTowns(): number {
     for (const burg of towns) {
       const share = (amount * (burg.population ?? 0)) / population;
       const dues = rn(share * RURAL_TOWN_SPEND_DUES_SHARE, 2);
-      burg.treasury = rn((burg.treasury ?? 0) + dues, 2);
+      postBurgCash(burg, dues, "household.ruralTownDues");
       creditHouseholdWealth(burg.i, rn(share - dues, 2));
     }
     spent = rn(spent + amount, 2);

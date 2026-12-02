@@ -16,7 +16,7 @@ import {
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, setBurgCash } from "./accounts";
 import { BREWING_GRAINS } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -457,7 +457,7 @@ export class FoodProductionModule {
       // to 0 as well.
       for (const burg of marketBurgs) {
         if (!burg.treasury) {
-          burg.treasury = rn((burg.population ?? 0) * economyProfile.burgTreasuryPerPopulation, 2);
+          setBurgCash(burg, rn((burg.population ?? 0) * economyProfile.burgTreasuryPerPopulation, 2), "burg.seed");
         }
       }
 

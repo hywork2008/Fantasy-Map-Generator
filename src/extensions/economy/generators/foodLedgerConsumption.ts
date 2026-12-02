@@ -11,7 +11,7 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -467,7 +467,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       urbanDrawn += satisfied;
       const relieved = Math.min(satisfied, reliefUnits);
       const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
-      if (townPaid > 0) burg.treasury = rn((burg.treasury ?? 0) - townPaid, 2);
+      if (townPaid > 0) postBurgCash(burg, -townPaid, "food.townRelief");
       observation.townRelief += townPaid;
       const alms = spendParishAlms(market, rn(Math.min(almsUnits, Math.max(0, satisfied - ownUnits)) * retailPrice, 2));
       almsLeft = rn(almsLeft - alms, 2);

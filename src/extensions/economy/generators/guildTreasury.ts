@@ -10,7 +10,7 @@ import {
   setGuildKnowledgeStocks,
   settleAnnualOnce
 } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash, setBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -173,7 +173,7 @@ export class GuildTreasuryModule {
       if (payout <= 0) continue;
 
       entry.treasury = rn(entry.treasury - payout, 2);
-      burg.treasury = rn((burg.treasury || 0) + payout, 2);
+      postBurgCash(burg, payout, "guild.poorRelief");
       shortfall -= payout;
       changed = true;
     }
@@ -189,7 +189,7 @@ export class GuildTreasuryModule {
         const payout = rn(Math.min(poolBalance * MARKET_POOR_RELIEF_RATE, shortfall), 2);
         if (payout > 0) {
           postMarketCash(market.marketTreasury, -payout, "guild.poorRelief");
-          burg.treasury = rn((burg.treasury || 0) + payout, 2);
+          postBurgCash(burg, payout, "guild.poorRelief");
         }
       }
     }
@@ -237,7 +237,7 @@ export class GuildTreasuryModule {
       if (!master) continue;
       const amount = rn(Math.min(Math.max(0, burg.treasury || 0), margin * settings.guildMasterWorkshopShare), 2);
       if (!(amount > 0)) continue;
-      burg.treasury = rn((burg.treasury || 0) - amount, 2);
+      postBurgCash(burg, -amount, "guild.masterWorkshop");
       master.wealth = rn((master.wealth || 0) + amount, 2);
       paid += amount;
     }
@@ -280,7 +280,7 @@ export class GuildTreasuryModule {
       const surplus = (burg.treasury || 0) - comfortable;
       if (surplus <= 0.01) continue;
 
-      burg.treasury = rn(comfortable, 2);
+      setBurgCash(burg, rn(comfortable, 2), "guild.surplusShare");
       const profile = getEconomyStartProfile(getWorldContext().options);
       const marketShare = rn(surplus * (1 - profile.stateRemittanceShare), 2);
       const stateShare = rn(surplus - marketShare, 2);
@@ -292,7 +292,7 @@ export class GuildTreasuryModule {
         market.marketTreasury = treasury;
       } else {
         // No Market to receive it — keep it with the Burg rather than discard it.
-        burg.treasury = rn(burg.treasury + marketShare, 2);
+        postBurgCash(burg, marketShare, "guild.surplusShare");
       }
 
       const state = burg.state ? states[burg.state] : undefined;
@@ -300,7 +300,7 @@ export class GuildTreasuryModule {
         state.treasury = rn((state.treasury || 0) + stateShare, 2);
       } else {
         // Neutral/unowned Burg has no State treasury to receive it — keep it with the Burg.
-        burg.treasury = rn(burg.treasury + stateShare, 2);
+        postBurgCash(burg, stateShare, "guild.surplusShare");
       }
     }
 

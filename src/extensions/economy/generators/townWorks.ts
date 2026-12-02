@@ -1,6 +1,7 @@
 import { getGrainRation } from "../../../generators/grainRation";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { postBurgCash } from "./accounts";
 import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getTownNeedLots } from "./foodConstants";
 import { getStapleFoodGood } from "./foodProduction";
@@ -45,7 +46,7 @@ export function payTownWorks(): number {
     const spendable = ((burg.treasury ?? 0) - reserve) * TOWN_WORKS_TREASURY_SHARE;
     const wages = rn(Math.min(shortfall, spendable), 2);
     if (!(wages > 0)) continue;
-    burg.treasury = rn((burg.treasury ?? 0) - wages, 2);
+    postBurgCash(burg, -wages, "town.works");
     creditHouseholdWealth(burg.i, wages);
     paid += wages;
   }

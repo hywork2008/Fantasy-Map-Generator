@@ -1,5 +1,6 @@
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import { getSaltworks, getWorldContext } from "../economyContext";
+import { postBurgCash } from "./accounts";
 import { getRightOwnerAccount, getRightOwnerOptions } from "./rightsOwnership";
 import type { Saltworks, SaltworksOwner } from "./saltLogisticsTypes";
 
@@ -58,7 +59,7 @@ export function getSaltOwnerAccount(
       return {
         balance: burg.treasury ?? 0,
         change: delta => {
-          burg.treasury = (burg.treasury ?? 0) + delta;
+          postBurgCash(burg, delta, "salt.owner", null);
         }
       };
   }

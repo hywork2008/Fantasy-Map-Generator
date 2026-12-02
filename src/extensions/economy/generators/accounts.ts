@@ -12,9 +12,14 @@
  * - setMarketCash(t, next, channel) writes a value the site computed itself, for writes that are not one rounded
  *   addition (a clamp at zero, two terms added in a set order, no rounding).
  *
+ * - postBurgCash / setBurgCash do the same for a town's treasury (`burg.treasury`). A missing treasury counts as 0
+ *   (`burg.treasury || 0`). Sites wrote `?? 0`, `|| 0` or nothing; the three differ only when the treasury is NaN
+ *   or missing where the site assumed it set, a state already broken, which now reads as 0.
+ *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
  */
+import type { Burg } from "../../hostTypes";
 import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
 import type { MarketTreasury } from "./marketTypes";
 
@@ -83,6 +88,26 @@ export function setMarketCash(treasury: MarketTreasury, next: number, channel: s
   return next;
 }
 
+/**
+ * Adds `delta` (negative pays out) to a town's treasury: rn(treasury + delta, digits), unrounded when digits is
+ * null. A missing treasury counts as 0. Returns the treasury.
+ */
+export function postBurgCash(burg: Burg, delta: number, channel: string, digits: number | null = 2): number {
+  const before = burg.treasury || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  burg.treasury = after;
+  if (ledger) ledger.post("burg", channel, after - before);
+  return after;
+}
+
+/** Sets a town's treasury to a value the caller computed from it (a missing treasury counts as 0). Returns it. */
+export function setBurgCash(burg: Burg, next: number, channel: string): number {
+  const before = burg.treasury || 0;
+  burg.treasury = next;
+  if (ledger) ledger.post("burg", channel, next - before);
+  return next;
+}
+
 export interface MoneyFlowTotals {
   /** step label → channel → account kind → summed change. Step "-" is a change made outside any measured step. */
   readonly byStep: Map<string, Map<string, Map<AccountKind, number>>>;
@@ -92,7 +117,10 @@ export interface MoneyFlowTotals {
  * A ledger that sums the changes by step, channel and account kind. It follows the step labels through the tick
  * profiler's observer slot, so it cannot run together with another observer (the money-flow recorder).
  */
-export function startMoneyFlowTotals(): { readonly totals: MoneyFlowTotals; stop(): void } {
+export function startMoneyFlowTotals(): {
+  readonly totals: MoneyFlowTotals;
+  stop(): void;
+} {
   const byStep: MoneyFlowTotals["byStep"] = new Map();
   const steps: string[] = [];
   const observer: TickStepObserver = {

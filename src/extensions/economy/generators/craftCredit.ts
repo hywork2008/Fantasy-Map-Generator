@@ -16,7 +16,7 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";
 import type { Market } from "./marketTypes";
@@ -95,7 +95,7 @@ export function drawCraftCredit(burg: Burg): number {
   const lent = rn(Math.min(want, room, getMarketLendableCash(market)), 2);
   if (!(lent > 0.01) || !market?.marketTreasury) return 0;
   postMarketCash(market.marketTreasury, -lent, "craftCredit.lend");
-  burg.treasury = rn((burg.treasury ?? 0) + lent, 2);
+  postBurgCash(burg, lent, "craftCredit.lend");
   ledger.owed = rn(ledger.owed + lent, 2);
   return lent;
 }
@@ -121,7 +121,7 @@ export function settleCraftCredit(): number {
       const amount = rn(Math.min(ledger.owed, spare), 2);
       const treasury = marketOf(burg)?.marketTreasury;
       if (amount > 0 && treasury) {
-        burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
+        postBurgCash(burg, -amount, "craftCredit.repay");
         postMarketCash(treasury, amount, "craftCredit.repay");
         ledger.owed = rn(ledger.owed - amount, 2);
         repaid += amount;
@@ -143,7 +143,7 @@ function payWorkshopProfit(burg: Burg, ledger: CraftCreditLedger, share: number)
   const spare = (burg.treasury ?? 0) - CRAFT_CREDIT_REPAY_ABOVE_MONTHS * ledger.monthlySpend;
   const amount = rn(Math.min(carry * share, spare), 2);
   if (!(amount > 0)) return 0;
-  burg.treasury = rn((burg.treasury ?? 0) - amount, 2);
+  postBurgCash(burg, -amount, "craftCredit.repay");
   creditHouseholdWealth(burg.i!, amount);
   ledger.profitCarry = rn(carry - amount, 2);
   return amount;

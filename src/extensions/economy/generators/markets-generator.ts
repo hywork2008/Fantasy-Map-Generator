@@ -42,7 +42,7 @@ import {
   setStrategicLaborMarkets
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
-import { postMarketCash, setMarketCash } from "./accounts";
+import { postMarketCash, setBurgCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExport";
@@ -2765,7 +2765,7 @@ export class MarketsModule {
           const units = owed[0] * scale;
           const tax = rn(pay * taxRate, 2);
           setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
-          burg.treasury = rn((burg.treasury ?? 0) + pay - tax, 2);
+          setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
           recordCraftIncome(burg.i, pay - tax);
           deals.push({
             i: deals.length,

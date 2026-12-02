@@ -45,6 +45,7 @@ import {
   setRegionalWaterSchemes,
   settleAnnualOnce
 } from "../economyContext";
+import { setBurgCash } from "./accounts";
 import { getComfortableTreasuryLevel } from "./guildTreasury";
 import { payStateHouseholds } from "./householdWealth";
 import { nominal } from "./moneyScale";
@@ -352,7 +353,7 @@ function collectCapitalContributions(
       Math.min(remaining, liquid - cushion, liquid * REGIONAL_SCHEME_BURG_BUDGET_SHARE * affinitySpeed)
     );
     if (spend > 0) {
-      burg.treasury = rn(liquid - spend, 2);
+      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
       payBurgWorks(burg, spend);
       scheme.capitalContributionByParty[key] = rn(already + spend, 2);
     }
@@ -411,7 +412,7 @@ function collectOperationsContributions(
     const cushion = getComfortableTreasuryLevel(burg) * 0.1;
     const spend = Math.max(0, Math.min(target, liquid - cushion, liquid * REGIONAL_SCHEME_BURG_BUDGET_SHARE));
     if (spend > 0) {
-      burg.treasury = rn(liquid - spend, 2);
+      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
       payBurgWorks(burg, spend);
       raised += spend;
     }

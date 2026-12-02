@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
+import type { Burg } from "../../hostTypes";
 import { measureTickStep, rn } from "../../hostUtils";
-import { postMarketCash, setMarketCash, startMoneyFlowTotals, transferMarketCash } from "./accounts";
+import {
+  postBurgCash,
+  postMarketCash,
+  setBurgCash,
+  setMarketCash,
+  startMoneyFlowTotals,
+  transferMarketCash
+} from "./accounts";
 import type { MarketTreasury } from "./marketTypes";
 
 const treasury = (balance: number): MarketTreasury => ({ balance, ruralGrainPayable: 0 });
@@ -74,5 +82,26 @@ describe("market cash", () => {
     postMarketCash(t, 1, "after");
     expect(flows.totals.byStep.size).toBe(0);
     expect(t.balance).toBe(6);
+  });
+});
+
+describe("town treasury", () => {
+  it("counts a missing treasury as 0, rounds like the market, and posts as a burg", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const burg = { i: 1 } as Burg;
+      postBurgCash(burg, 10.004, "town.works");
+      expect(burg.treasury).toBe(10);
+      postBurgCash(burg, -2.5, "town.works");
+      expect(burg.treasury).toBe(rn(10 - 2.5, 2));
+      postBurgCash(burg, 0.0001, "salt.owner", null);
+      expect(burg.treasury).toBe(7.5 + 0.0001);
+      setBurgCash(burg, 0, "burg.seed");
+      const byKind = flows.totals.byStep.get("-");
+      expect(byKind?.get("town.works")?.get("burg")).toBeCloseTo(7.5, 9);
+      expect(byKind?.get("burg.seed")?.get("burg")).toBeCloseTo(-7.5001, 9);
+    } finally {
+      flows.stop();
+    }
   });
 });
