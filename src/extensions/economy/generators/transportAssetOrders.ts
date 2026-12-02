@@ -13,6 +13,7 @@ import {
   setTransportAssetOrders
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, laborPeople, peopleToPoints } from "./craftScale";
@@ -421,11 +422,11 @@ export class TransportAssetOrdersModule {
 
       const paid = rn(price * sold, 2);
       const fromPurse = Math.min(Math.max(0, treasury.balance), paid);
-      treasury.balance = rn(treasury.balance - fromPurse, 2);
+      postMarketCash(treasury, -fromPurse, "transportOrder.purchase");
       if (paid - fromPurse > 0)
         treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (paid - fromPurse)), 2);
       const sellerTreasury = getMarketTreasury(seller);
-      sellerTreasury.balance = rn(sellerTreasury.balance + paid, 2);
+      postMarketCash(sellerTreasury, paid, "transportOrder.purchase");
 
       let remaining = sold;
       for (const order of wanting.toSorted((left, right) => right.id - left.id)) {
@@ -602,7 +603,7 @@ export class TransportAssetOrdersModule {
         });
       }
     const fromPurse = Math.min(Math.max(0, treasury.balance), totalCost);
-    treasury.balance = rn(treasury.balance - fromPurse, 2);
+    postMarketCash(treasury, -fromPurse, "transportOrder.materials");
     if (totalCost - fromPurse > 0)
       treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (totalCost - fromPurse)), 2);
     order.reservedMaterials = best.materials;
@@ -789,7 +790,7 @@ export class TransportAssetOrdersModule {
     const market = getMarketById(order.marketId);
     if (!(left > 0) || !market) return;
     const treasury = getMarketTreasury(market);
-    treasury.balance = rn(treasury.balance + left, 2);
+    postMarketCash(treasury, left, "transportOrder.wageRefund");
   }
 
   /** `burgId` null is village work, outside any guild. */

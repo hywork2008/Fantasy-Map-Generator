@@ -42,6 +42,7 @@ import {
   setStrategicLaborMarkets
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { postMarketCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExport";
@@ -730,7 +731,7 @@ export class MarketsModule {
     recordGoodFlow({ direction: "sink", category: "marketInvestment", goodId, units, marketId });
     // The market sold the goods: the buyer's money reaches its cash (docs/plan/money-supply-mint.md §4.2).
     const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-    treasury.balance = rn(treasury.balance + cost, 2);
+    postMarketCash(treasury, cost, "market.investmentSale");
     market.marketTreasury = treasury;
     return { units, cost };
   }
@@ -1931,7 +1932,7 @@ export class MarketsModule {
     if (treasury && owed > 0) {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
       if (cash > 0) {
-        treasury.balance = rn(treasury.balance - cash, 2);
+        postMarketCash(treasury, -cash, "rural.goodsPurchase");
         creditRuralHouseholdWealth(market, cash);
       }
       if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
@@ -2586,9 +2587,11 @@ export class MarketsModule {
     if (actualUnits < (exactUnits ? 1e-12 : 0.01)) return null;
     const grossRevenue = exactUnits ? actualUnits * price : rn(actualUnits * price, 2);
     const tax = exactUnits ? actualUnits * price * taxRate : rn(actualUnits * price * taxRate, 2);
-    treasury.balance = exactUnits
-      ? Math.max(0, treasury.balance - grossRevenue)
-      : rn(Math.max(0, treasury.balance - grossRevenue), 2);
+    setMarketCash(
+      treasury,
+      exactUnits ? Math.max(0, treasury.balance - grossRevenue) : rn(Math.max(0, treasury.balance - grossRevenue), 2),
+      "market.burgSale"
+    );
     market.marketTreasury = treasury;
     const deals = getDeals();
     const deal: Deal = {
@@ -2761,7 +2764,7 @@ export class MarketsModule {
           if (!(pay > 0) || !(owed[0] > 0)) continue;
           const units = owed[0] * scale;
           const tax = rn(pay * taxRate, 2);
-          treasury.balance = rn(Math.max(0, treasury.balance - pay), 2);
+          setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
           burg.treasury = rn((burg.treasury ?? 0) + pay - tax, 2);
           recordCraftIncome(burg.i, pay - tax);
           deals.push({

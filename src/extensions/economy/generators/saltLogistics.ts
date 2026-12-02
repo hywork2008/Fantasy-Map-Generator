@@ -15,6 +15,7 @@ import {
   setSaltworks,
   setStateSaltLedgers
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
@@ -109,7 +110,7 @@ function repayRuralSaltReceivable(market: Market, allowance: number): number {
   if (!(owed > 0) || !market.marketTreasury) return 0;
   const paid = debitRuralHouseholdWealth(market, Math.min(owed, allowance));
   market.marketTreasury.ruralSaltReceivable = rn(owed - paid, 2);
-  market.marketTreasury.balance += paid;
+  postMarketCash(market.marketTreasury, paid, "salt.ruralReceivable", null);
   return paid;
 }
 
@@ -922,7 +923,7 @@ export class SaltLogisticsModule {
         livestockCreditRoomByMarket.set(demand.market.i, Math.max(0, livestockCredit - owed));
         livestockPaid += paid;
         demand.market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-        demand.market.marketTreasury.balance += paid;
+        postMarketCash(demand.market.marketTreasury, paid, "salt.livestockSale", null);
         if (owed > 0)
           demand.market.marketTreasury.ruralSaltReceivable = rn(
             (demand.market.marketTreasury.ruralSaltReceivable ?? 0) + owed,

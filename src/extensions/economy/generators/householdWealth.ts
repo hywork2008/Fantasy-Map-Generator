@@ -26,6 +26,7 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
@@ -598,7 +599,7 @@ export function repayRuralHay(market: Market, amount: number): number {
   const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralHayPayable), 2);
   if (!(repay > 0)) return 0;
   treasury.ruralHayPayable = rn(treasury.ruralHayPayable - repay, 2);
-  treasury.balance = rn(treasury.balance - repay, 2);
+  postMarketCash(treasury, -repay, "rural.hayPayable");
   creditRuralHouseholdWealth(market, repay);
   return repay;
 }
@@ -610,7 +611,7 @@ export function repayRuralGoods(market: Market, amount: number): number {
   const repay = rn(Math.min(Math.max(0, amount), Math.max(0, treasury.balance), treasury.ruralGoodsPayable), 2);
   if (!(repay > 0)) return 0;
   treasury.ruralGoodsPayable = rn(treasury.ruralGoodsPayable - repay, 2);
-  treasury.balance = rn(treasury.balance - repay, 2);
+  postMarketCash(treasury, -repay, "rural.goodsPayable");
   creditRuralHouseholdWealth(market, repay);
   return repay;
 }
@@ -669,7 +670,7 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
       ? rn(Math.min(Math.max(0, treasury.balance), Math.max(0, treasury.ruralGrainPayable)), 2)
       : 0;
     if (repay > 0) {
-      treasury.balance = rn(treasury.balance - repay, 2);
+      postMarketCash(treasury, -repay, "rural.grainPayable");
       repayRuralGrainPayable(market, repay);
       paid = rn(paid + repay, 2);
     }
@@ -716,11 +717,11 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
       )
     ) {
       if (!(profit > 0)) continue;
-      treasury.balance = rn(treasury.balance - profit, 2);
+      postMarketCash(treasury, -profit, "market.surplusPayout");
       paid = rn(paid + profit, 2);
       continue;
     }
-    treasury.balance = rn(treasury.balance - payout, 2);
+    postMarketCash(treasury, -payout, "market.surplusPayout");
     paid = rn(paid + payout, 2);
   }
   return paid;

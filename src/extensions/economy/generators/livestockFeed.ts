@@ -14,6 +14,7 @@ import {
   getOrCreateLivestockFeedTable,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -281,7 +282,7 @@ export function harvestLivestockForage(): void {
     if (onCredit)
       treasury.ruralHayConsignedLots = (treasury.ruralHayConsignedLots ?? 0) + boughtKg / FODDER_DM_KG_PER_LOT;
     else {
-      treasury.balance = rn(treasury.balance - bill, 2);
+      postMarketCash(treasury, -bill, "hay.purchase");
       creditRuralHouseholdWealth(market, bill);
     }
     stock.stock += boughtKg / FODDER_DM_KG_PER_LOT;
@@ -390,7 +391,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   stock.stock = Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT);
   market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
   const treasury = market.marketTreasury;
-  treasury.balance = rn(treasury.balance + paid, 2);
+  postMarketCash(treasury, paid, "fodder.sale");
   // The farms' consigned hay sells first, and what it fetches is theirs.
   const soldLots = kg / FODDER_DM_KG_PER_LOT;
   const consigned = Math.min(treasury.ruralHayConsignedLots ?? 0, stock.stock + soldLots);
@@ -399,7 +400,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   if (farmLots > 0) {
     treasury.ruralHayConsignedLots = consigned - farmLots;
     proceeds = rn((paid * farmLots) / soldLots, 2);
-    treasury.balance = rn(treasury.balance - proceeds, 2);
+    postMarketCash(treasury, -proceeds, "hay.consignmentProceeds");
     creditRuralHouseholdWealth(market, proceeds);
   }
   // Hay a save bought on credit at a fixed price is still owed.
@@ -486,7 +487,7 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
     if (!(units > 0)) continue;
     const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2));
     market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-    market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
+    postMarketCash(market.marketTreasury, paid, "feed.stapleSale");
     spent += paid;
     const fedKg = units * hayKgPerUnit;
     for (const entry of short) {

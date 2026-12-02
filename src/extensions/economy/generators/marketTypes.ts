@@ -392,8 +392,8 @@ export type ReturnableContainerLedger = {
 };
 
 export interface MarketTreasury {
-  /** Liquid purchasing power used to pay rural Grain producers. */
-  balance: number;
+  /** Liquid purchasing power used to pay rural Grain producers. Written only through accounts.ts. */
+  readonly balance: number;
   /** Aggregate unpaid farmgate debt owed to rural Grain producers when balance was insufficient. */
   ruralGrainPayable: number;
   /** The parishes' tithe grain within `ruralGrainPayable`, repaid to the parish purse (lordsDues.ts). */

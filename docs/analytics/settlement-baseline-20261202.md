@@ -79,3 +79,7 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 8. Phase 3 の 3 束目の確認（2026-12-02）
 
 市場の金庫の書き込みをさらに 10 ファイル移したコード（2 つの市場の間の支払いは `transferMarketCash`）を、同じ地図・設定・25 か月で走らせ、`phase3c-2201.json`・`phase3c-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+## 9. Phase 3 の 4 束目の確認（2026-12-02）
+
+市場の金庫の書き込みを全部 accounts.ts に移し、`MarketTreasury.balance` を readonly にしたコードを、同じ地図・設定・25 か月で走らせ、`phase3d-2201.json`・`phase3d-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。

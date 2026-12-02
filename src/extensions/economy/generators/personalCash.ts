@@ -16,6 +16,7 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
+import { setMarketCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   LIVING_COST_BY_TIER,
@@ -492,7 +493,7 @@ export function settleRosterCash(): void {
       source = {
         get: () => market.marketTreasury!.balance || 0,
         set: value => {
-          market.marketTreasury!.balance = value;
+          setMarketCash(market.marketTreasury!, value, "personalCash.marketPurse");
         }
       };
     else if (pool.burgId) {

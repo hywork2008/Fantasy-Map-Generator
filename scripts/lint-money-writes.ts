@@ -5,7 +5,8 @@
  * or a stale count (the file was migrated) fails.
  *
  * Grep, not types: it sees `x.balance = …`, `+=`, `-=` on one line, not a balance set through an object literal or
- * spread. When the last market-cash write has moved, MarketTreasury.balance becomes readonly and the type checker takes over.
+ * spread. Market cash is all migrated and MarketTreasury.balance is readonly, so the type checker guards it too; the
+ * files left below write personal cash accounts (personalCash.ts), the next account kind to move.
  */
 import fs from "fs";
 import path from "path";
@@ -15,17 +16,8 @@ const ACCOUNTS = "src/extensions/economy/generators/accounts.ts";
 const DIRECT_WRITE = /\.balance\s*(=[^=]|\+=|-=)/;
 
 const NOT_MIGRATED = new Map<string, number>([
-  ["src/extensions/economy/generators/creditPool.ts", 5],
-  ["src/extensions/economy/generators/foodLedgerConsumption.ts", 2],
-  ["src/extensions/economy/generators/householdWealth.ts", 5],
-  ["src/extensions/economy/generators/livestockFeed.ts", 4],
-  ["src/extensions/economy/generators/marketDissolution.ts", 1],
-  ["src/extensions/economy/generators/markets-generator.ts", 4],
-  ["src/extensions/economy/generators/merchantTradeCapital.ts", 15],
-  ["src/extensions/economy/generators/personalCash.ts", 13],
+  ["src/extensions/economy/generators/personalCash.ts", 12],
   ["src/extensions/economy/generators/personalCashLedger.ts", 2],
-  ["src/extensions/economy/generators/saltLogistics.ts", 2],
-  ["src/extensions/economy/generators/transportAssetOrders.ts", 4],
 ]);
 
 function listSources(dir: string): string[] {

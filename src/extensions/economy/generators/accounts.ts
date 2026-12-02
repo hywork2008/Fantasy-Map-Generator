@@ -18,6 +18,9 @@
 import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
 import type { MarketTreasury } from "./marketTypes";
 
+/** The one place a market's balance is written (MarketTreasury.balance is readonly everywhere else). */
+type WritableTreasury = { balance: number };
+
 export type AccountKind =
   | "market"
   | "burg"
@@ -52,7 +55,7 @@ export function postMarketCash(
 ): number {
   const before = treasury.balance;
   const after = digits === null ? before + delta : rn(before + delta, digits);
-  treasury.balance = after;
+  (treasury as WritableTreasury).balance = after;
   if (ledger) ledger.post("market", channel, after - before);
   return after;
 }
@@ -72,10 +75,10 @@ export function transferMarketCash(
   postMarketCash(to, amount, channel, digits);
 }
 
-/** Sets a market's cash to a value the caller computed from it. Returns the balance. */
+/** Sets a market's cash to a value the caller computed from it (a missing balance counts as 0). Returns the balance. */
 export function setMarketCash(treasury: MarketTreasury, next: number, channel: string): number {
-  const before = treasury.balance;
-  treasury.balance = next;
+  const before = treasury.balance || 0;
+  (treasury as WritableTreasury).balance = next;
   if (ledger) ledger.post("market", channel, next - before);
   return next;
 }

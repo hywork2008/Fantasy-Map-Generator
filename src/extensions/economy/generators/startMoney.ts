@@ -8,6 +8,7 @@ import { normalizeStartMoneyScale } from "../../../utils/moneyScale";
 import { getWorldContext } from "../context/economyApi";
 import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge";
 import { getBurgMarketLedgers, getMarkets } from "../context/trade";
+import { setMarketCash } from "./accounts";
 
 /**
  * Multiplies every holder's coin by `scale`: state treasuries, purses and departments, town treasuries
@@ -33,7 +34,7 @@ export function scaleHeldMoney(scale: number): void {
   for (const market of getMarkets()) {
     const treasury = market.marketTreasury;
     if (treasury) {
-      treasury.balance *= scale;
+      setMarketCash(treasury, treasury.balance * scale, "startMoney.scale");
       if (treasury.tradeEscrow) treasury.tradeEscrow *= scale;
       if (treasury.tradeWorkingCapital) {
         // The locked part is already promised to cargo in flight.

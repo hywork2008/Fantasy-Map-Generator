@@ -22,6 +22,7 @@ import {
   setMerchantTransportLedgers,
   setStrategicLaborMarkets
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import type { Caravan, Market, MarketTreasury } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";
 
@@ -144,7 +145,8 @@ const addRecord = (into: Record<string, number>, from: Record<string, number> | 
 function mergeTreasury(from: MarketTreasury, into: Market): void {
   into.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
   const target = into.marketTreasury;
-  target.balance = rn(target.balance + from.balance, 2);
+  // The dissolved market's treasury is dropped with it, so only the absorbing side is posted.
+  postMarketCash(target, from.balance, "market.dissolution");
   target.ruralGrainPayable = rn(target.ruralGrainPayable + from.ruralGrainPayable, 2);
   if (from.titheGrainPayable)
     target.titheGrainPayable = rn((target.titheGrainPayable ?? 0) + from.titheGrainPayable, 2);

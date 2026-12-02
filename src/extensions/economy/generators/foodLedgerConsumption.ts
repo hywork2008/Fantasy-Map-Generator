@@ -11,6 +11,7 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -695,7 +696,7 @@ function payConsignedGrain(market: Market, stockBefore: number, stockAfter: numb
     const amount = rn(toPay * part, 2);
     const creditor = getMarkets().find(m => m.i === Number(id))?.marketTreasury;
     if (creditor && amount > 0) {
-      creditor.balance = rn(creditor.balance + amount, 2);
+      postMarketCash(creditor, amount, "food.consignmentRepay");
       paid += amount;
     }
     const units = rn(left * part, 2);
@@ -718,7 +719,7 @@ function settleUrbanRevenue(market: Market, revenue: number): void {
   const farmOwed = Math.max(0, treasury.ruralGrainPayable);
   const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
   const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
-  treasury.balance = rn(treasury.balance + (revenue - repayment), 2);
+  postMarketCash(treasury, revenue - repayment, "food.stapleSale");
   market.marketTreasury = treasury;
   if (merchantShare > 0) repayGrainTradePayables(market, rn(revenue * merchantShare, 2));
 
