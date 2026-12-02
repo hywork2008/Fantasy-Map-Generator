@@ -23,6 +23,7 @@ import {
   setStrategicLaborMarkets
 } from "../economyContext";
 import { postMarketCash, postTradeCapital, postTradeEscrow, setRuralHouseholdCash } from "./accounts";
+import { reportGranary } from "./granaryMoves";
 import type { Caravan, Market, MarketTreasury } from "./marketTypes";
 import {
   claimsBy,
@@ -258,8 +259,11 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
   for (const field of STOCK_FIELDS) if (from[field]) into[field] = (into[field] ?? 0) + (from[field] ?? 0);
 
   if (from.foodLedger) {
-    if (into.foodLedger) transferStapleCropShare(from.foodLedger, into.foodLedger, 1);
-    else into.foodLedger = from.foodLedger;
+    if (into.foodLedger) {
+      transferStapleCropShare(from.foodLedger, into.foodLedger, 1);
+      // What the lots' transfer leaves (the overflow, an aggregate-only granary) goes with the dissolved market.
+      reportGranary(from.foodLedger, "market.dissolution", "gone");
+    } else into.foodLedger = from.foodLedger;
     const wallet = from.foodLedger.ruralHouseholdWealth ?? 0;
     if (into.foodLedger !== from.foodLedger && wallet > 0) {
       setRuralHouseholdCash(

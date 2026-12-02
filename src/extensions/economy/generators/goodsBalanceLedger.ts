@@ -83,7 +83,7 @@ export interface GoodBalanceInterval {
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
   readonly lordHousehold: number;
-  /** The stock change the stock moves posted (stockMoves.ts), the granary copies left out. */
+  /** The stock change the stock moves posted: the granaries' moves for the staples, the rows' for the rest. */
   readonly postedChange: number;
   /** Positive means stock left without a stock move: opening + posted - closing. */
   readonly accountingGap: number;
@@ -101,13 +101,26 @@ type ActiveInterval = {
 let activeInterval: ActiveInterval | null = null;
 let detachStockLedger: (() => void) | null = null;
 
-// A staple row's copy of its granary: not a move of the granary stock the interval counts.
-const GRANARY_COPY_CHANNEL = "food.granarySync";
+/** The staple food and the staple crops: the interval counts them in the granaries, not in their market rows. */
+function granaryGoodIds(): Set<number> {
+  return new Set(
+    getGoods()
+      .filter(good => good.tags?.includes("stapleFood") || good.tags?.includes("stapleCrop"))
+      .map(good => good.i)
+  );
+}
 
 function attachStockLedger(): void {
+  let granaryGoods = granaryGoodIds();
   detachStockLedger ??= addStockLedger({
-    post(goodId, channel, delta) {
-      if (!activeInterval || channel === GRANARY_COPY_CHANNEL) return;
+    post(goodId, _channel, delta, store) {
+      if (!activeInterval) return;
+      // A staple's market row only copies its granary: the granary's own moves count for it.
+      if ((store === "granary") !== granaryGoods.has(goodId)) {
+        // A Good added since the interval began (the goods list is loaded once per map).
+        granaryGoods = granaryGoodIds();
+        if ((store === "granary") !== granaryGoods.has(goodId)) return;
+      }
       activeInterval.posted.set(goodId, (activeInterval.posted.get(goodId) ?? 0) + delta);
     }
   });

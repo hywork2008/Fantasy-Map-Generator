@@ -22,9 +22,15 @@ import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils"
 /** A market's row of one Good (`market.goods[goodId]`), or a row about to be put there. */
 export type StockRow = { stock: number };
 
-/** Receives every change of a market's goods stock while attached. Must not change the world. */
+/**
+ * Where a posted change happened: a market's row of a Good, or a market's granary (the staple food and the staple
+ * crops it holds, counted as `granaryStock` reads them; granaryMoves.ts posts them).
+ */
+export type StockStore = "market" | "granary";
+
+/** Receives every change of a market's goods stock and granary while attached. Must not change the world. */
 export interface StockLedger {
-  post(goodId: number, channel: string, delta: number): void;
+  post(goodId: number, channel: string, delta: number, store: StockStore): void;
 }
 
 let ledger: StockLedger | null = null;
@@ -37,8 +43,8 @@ function rebuild(): void {
   attached =
     all.length > 1
       ? {
-          post(goodId, channel, delta) {
-            for (const each of all) each.post(goodId, channel, delta);
+          post(goodId, channel, delta, store) {
+            for (const each of all) each.post(goodId, channel, delta, store);
           }
         }
       : (all[0] ?? null);
@@ -71,7 +77,7 @@ export function postStock(
   const before = row.stock;
   const after = digits === null ? before + delta : rn(before + delta, digits);
   row.stock = after;
-  if (attached) attached.post(goodId, channel, after - before);
+  if (attached) attached.post(goodId, channel, after - before, "market");
   return after;
 }
 
@@ -79,7 +85,7 @@ export function postStock(
 export function setStock(row: StockRow, goodId: number, next: number, channel: string): number {
   const before = row.stock || 0;
   row.stock = next;
-  if (attached) attached.post(goodId, channel, next - before);
+  if (attached) attached.post(goodId, channel, next - before, "market");
   return next;
 }
 
@@ -95,7 +101,7 @@ export function replaceStockRow<R extends StockRow>(
 ): R {
   const before = goods[goodId]?.stock || 0;
   goods[goodId] = row;
-  if (attached) attached.post(goodId, channel, (row.stock || 0) - before);
+  if (attached) attached.post(goodId, channel, (row.stock || 0) - before, "market");
   return row;
 }
 
@@ -104,12 +110,23 @@ export function replaceStockRow<R extends StockRow>(
  * once their stock has been posted to the absorbing one. Nothing is written.
  */
 export function reportStockGone(goodId: number, units: number, channel: string): void {
-  if (attached && units) attached.post(goodId, channel, -units);
+  if (attached && units) attached.post(goodId, channel, -units, "market");
 }
 
-/** A ledger's totals: by `measureTickStep` label, then channel, then Good. */
+/** True while a ledger listens: a granary move measures its change only then (granaryMoves.ts). */
+export function isStockLedgerAttached(): boolean {
+  return attached !== null;
+}
+
+/** Posts a change of a granary's stock of a Good (granaryMoves.ts measures it). */
+export function postGranaryChange(goodId: number, channel: string, delta: number): void {
+  if (attached && delta) attached.post(goodId, channel, delta, "granary");
+}
+
+/** A ledger's totals: by `measureTickStep` label, then channel, then Good; the markets' rows and the granaries apart. */
 export interface StockMoveTotals {
   readonly byStep: Map<string, Map<string, Map<number, number>>>;
+  readonly granaryByStep: Map<string, Map<string, Map<number, number>>>;
 }
 
 /** Attaches a ledger that adds up every move by step, channel and Good until stop(). */
@@ -118,6 +135,7 @@ export function startStockMoveTotals(): {
   stop(): void;
 } {
   const byStep: StockMoveTotals["byStep"] = new Map();
+  const granaryByStep: StockMoveTotals["granaryByStep"] = new Map();
   const steps: string[] = [];
   const observer: TickStepObserver = {
     enter: label => void steps.push(label),
@@ -125,12 +143,13 @@ export function startStockMoveTotals(): {
   };
   setTickStepObserver(observer);
   setStockLedger({
-    post(goodId, channel, delta) {
+    post(goodId, channel, delta, store) {
       const step = steps.length ? steps[steps.length - 1] : "-";
-      let byChannel = byStep.get(step);
+      const into = store === "granary" ? granaryByStep : byStep;
+      let byChannel = into.get(step);
       if (!byChannel) {
         byChannel = new Map();
-        byStep.set(step, byChannel);
+        into.set(step, byChannel);
       }
       let byGood = byChannel.get(channel);
       if (!byGood) {
@@ -141,7 +160,7 @@ export function startStockMoveTotals(): {
     }
   });
   return {
-    totals: { byStep },
+    totals: { byStep, granaryByStep },
     stop() {
       setStockLedger(null);
       setTickStepObserver(null);

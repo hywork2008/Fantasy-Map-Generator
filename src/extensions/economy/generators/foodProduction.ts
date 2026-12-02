@@ -33,6 +33,7 @@ import {
   getStorageClimateLossMultiplier,
   OVERFLOW_QUARTERLY_LOSS
 } from "./grainStorage";
+import { reportGranary, trackGranary } from "./granaryMoves";
 import { recordFarmgateCost } from "./harvestCashReserve";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { accrueHarvestTithe, creditTitheGrainSale, HARVEST_TITHE_SHARE, isTitheInKind } from "./lordsDues";
@@ -436,6 +437,8 @@ export class FoodProductionModule {
       const initialStock = bucketSeed * 2;
       const importTarget = annualDemand * (IMPORT_TARGET_MONTHS / 12);
 
+      // The granary is set up anew: what an earlier one held leaves, what this one is seeded with arrives.
+      reportGranary(market.foodLedger, "start.granarySeed", "gone");
       market.foodLedger = {
         ...emptyFoodLedger(),
         foodStockAge0: bucketSeed,
@@ -446,13 +449,16 @@ export class FoodProductionModule {
         importNeed: rn(Math.max(0, importTarget - initialStock), 2),
         targetStock: rn(importTarget, 2)
       };
-      if (wheatGood) {
-        const wheat = getStapleCropInventory(market.foodLedger, wheatGood.i);
-        wheat.age0 = bucketSeed;
-        wheat.age1 = bucketSeed;
-        wheat.age0UnitCost = farmgateCost;
-        wheat.age1UnitCost = farmgateCost;
-      }
+      reportGranary(market.foodLedger, "start.granarySeed", "arrived");
+      const seeded = market.foodLedger;
+      if (wheatGood)
+        trackGranary(seeded, "start.granarySeed", () => {
+          const wheat = getStapleCropInventory(seeded, wheatGood.i);
+          wheat.age0 = bucketSeed;
+          wheat.age1 = bucketSeed;
+          wheat.age0UnitCost = farmgateCost;
+          wheat.age1UnitCost = farmgateCost;
+        });
 
       // Seed each Burg's own working capital first: burgTreasurySum below would otherwise always be
       // 0 on a fresh map (no production cycle has run yet), collapsing the Market's derived capital
@@ -505,6 +511,17 @@ export class FoodProductionModule {
     farmgateUnitCost: number,
     loss: QuarterlyStorageLoss
   ): number {
+    return trackGranary(ledger, "granary.quarter", () =>
+      this.advanceQuarterlyStockNow(ledger, producedThisQuarter, farmgateUnitCost, loss)
+    );
+  }
+
+  private advanceQuarterlyStockNow(
+    ledger: FoodLedger,
+    producedThisQuarter: number,
+    farmgateUnitCost: number,
+    loss: QuarterlyStorageLoss
+  ): number {
     const kept = (units: number, share: number) => rn(Math.max(0, units) * (1 - share), 2);
     const before =
       Math.max(0, ledger.storageOverflow) +
@@ -534,6 +551,10 @@ export class FoodProductionModule {
 
   /** Caps total stock at `cap`, trimming the oldest bucket first into overflow. */
   private applyStorageCap(ledger: FoodLedger, cap: number): void {
+    trackGranary(ledger, "granary.storageCap", () => this.applyStorageCapNow(ledger, cap));
+  }
+
+  private applyStorageCapNow(ledger: FoodLedger, cap: number): void {
     let excess = ledger.foodStockAge0 + ledger.foodStockAge1 + ledger.foodStockAge2 + (ledger.foodStockAge3 ?? 0) - cap;
     if (excess <= 0) return;
 
@@ -1025,7 +1046,9 @@ export class FoodProductionModule {
           const inventory = getStapleCropInventory(ledger, goodId);
           const produced = cropWholesale.get(goodId) ?? 0;
           if (storageLoss) {
-            const cropSpoiled = advanceStapleCropInventoryQuarterly(inventory, produced, farmgateUnitCost, storageLoss);
+            const cropSpoiled = trackGranary(ledger, "granary.quarter", () =>
+              advanceStapleCropInventoryQuarterly(inventory, produced, farmgateUnitCost, storageLoss)
+            );
             recordAnnualGranaryFlow(market, goodId, "sink", "spoilage", cropSpoiled);
             spoiled += cropSpoiled;
           } else creditStapleCropHarvest(ledger, goodId, produced, farmgateUnitCost);
@@ -1133,6 +1156,10 @@ export class FoodProductionModule {
   }
 
   private creditAggregateHarvest(ledger: FoodLedger, units: number, unitCost: number): void {
+    trackGranary(ledger, "granary.harvest", () => this.creditAggregateHarvestNow(ledger, units, unitCost));
+  }
+
+  private creditAggregateHarvestNow(ledger: FoodLedger, units: number, unitCost: number): void {
     if (!(units > 0)) return;
     const previous = Math.max(0, ledger.foodStockAge0);
     const next = previous + units;

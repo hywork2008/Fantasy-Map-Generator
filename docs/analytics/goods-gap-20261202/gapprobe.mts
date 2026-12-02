@@ -52,7 +52,8 @@ setGoodFlowObserver(flow => {
 
 let posted = new Map<number, number>();
 setStockLedger({
-  post(goodId, _channel, delta) {
+  post(goodId, _channel, delta, store) {
+    if (store !== "market") return;
     posted.set(goodId, (posted.get(goodId) ?? 0) + delta);
   }
 });

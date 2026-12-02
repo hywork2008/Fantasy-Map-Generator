@@ -20,6 +20,7 @@ import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { getHarvestBridgeReserve } from "./grainStorage";
+import { trackGranary } from "./granaryMoves";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
@@ -175,6 +176,10 @@ function dailyNeedPerPerson(): number {
 
 /** Draws up to `amount` from the ledger's stock, oldest bucket first. Returns the amount actually drawn. */
 function drawFromLedgerFifo(ledger: FoodLedger, amount: number): number {
+  return trackGranary(ledger, "granary.eaten", () => drawFromLedgerFifoNow(ledger, amount));
+}
+
+function drawFromLedgerFifoNow(ledger: FoodLedger, amount: number): number {
   if (amount <= 0) return 0;
   if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) {
     return drawStapleCropFood(ledger, amount);

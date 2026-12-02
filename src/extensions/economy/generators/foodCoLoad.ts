@@ -16,6 +16,7 @@ import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { isFreshFoodGood } from "./goods-generator";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
+import { trackGranary } from "./granaryMoves";
 import type { Caravan, FoodLedger, Market } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
 import {
@@ -95,6 +96,10 @@ export function foodDeliveredShare(
  * aggregate-only Food Ledgers) fall back to the shared bucket set below.
  */
 export function drawFoodForExport(ledger: FoodLedger, goodId: number, amount: number): FoodDrawResult {
+  return trackGranary(ledger, "granary.export", () => drawFoodForExportNow(ledger, goodId, amount));
+}
+
+function drawFoodForExportNow(ledger: FoodLedger, goodId: number, amount: number): FoodDrawResult {
   const drawn =
     ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length
       ? drawStapleCropForTransport(ledger, goodId, amount)
@@ -183,6 +188,10 @@ function drawAggregateFoodForExport(ledger: FoodLedger, amount: number): FoodDra
 
 /** Credit staple food into Age0 with weighted-average unit cost (aggregate-only ledgers). */
 export function creditFoodStockAge0(ledger: FoodLedger, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.arrival", () => creditFoodStockAge0Now(ledger, units, unitCost));
+}
+
+function creditFoodStockAge0Now(ledger: FoodLedger, units: number, unitCost: number): void {
   if (!(units > UNIT_EPSILON)) return;
   const prev = ledger.foodStockAge0;
   const prevCost = ledger.foodStockAge0UnitCost;
@@ -199,6 +208,10 @@ export function creditFoodStockAge0(ledger: FoodLedger, units: number, unitCost:
  * would overwrite. Falls back to the aggregate-only bucket for legacy Food Ledgers.
  */
 function creditStapleFood(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.arrival", () => creditStapleFoodNow(ledger, goodId, units, unitCost));
+}
+
+function creditStapleFoodNow(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
   if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) {
     creditStapleCropHarvest(ledger, goodId, units, unitCost);
     refreshLegacyFoodLedgerTotals(ledger);

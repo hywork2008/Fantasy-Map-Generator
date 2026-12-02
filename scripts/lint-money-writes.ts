@@ -28,7 +28,14 @@
  *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …).
  * - `.stock` (Phase 4, §4.5): a market's goods stock goes through stockMoves.ts (postStock / setStock). The files
  *   listed still write it directly. Some of them write a `stock` that is not goods: a guild's, an academy's or the
- *   technology's knowledge (a share from 0 to 1), and stay listed until that is told apart.
+ *   technology's knowledge (a share from 0 to 1), and stay listed until that is told apart. textileCommissions.ts
+ *   writes an estimate's preview copy, which is no market stock. A whole row put in place with stock in it goes
+ *   through replaceStockRow.
+ * - A granary's stock (`.foodStockAge0`–`3`, `.storageOverflow`, a crop lot's `.age0`–`3` / `.overflow` / `[age]`):
+ *   written only inside a function that runs in granaryMoves.ts's trackGranary. Grep cannot see that, so the files
+ *   that write granaries are listed with their counts, and a new file or line fails until it is checked and listed.
+ *   armsTheft.ts, faunaPopulation.ts, livestockLots.ts, slaughterTransactions.ts and marketDissolution.ts's
+ *   lines write the age buckets of weapons, herds and carcasses, not granaries.
  */
 import fs from "fs";
 import path from "path";
@@ -144,6 +151,24 @@ const RULES: Rule[] = [
     pattern: /goods\[[^\]]+\]\s*(=(?!=)|\?\?=)\s*\{\s*(stock:(?!\s*0\s*[,}])|$)/,
     notMigrated: new Map(),
     owner: "src/extensions/economy/generators/stockMoves.ts"
+  },
+  {
+    field: "granary",
+    roots: ["src/extensions/economy"],
+    pattern: /(\.(foodStockAge[0-3]|storageOverflow|age[0-3]|overflow)|\[age\])\s*(=(?!=)|\+=|-=|\*=|\/=|\?\?=)/,
+    notMigrated: new Map([
+      ["src/extensions/economy/generators/armsTheft.ts", 2],
+      ["src/extensions/economy/generators/faunaPopulation.ts", 2],
+      ["src/extensions/economy/generators/foodCoLoad.ts", 5],
+      ["src/extensions/economy/generators/foodLedgerConsumption.ts", 4],
+      ["src/extensions/economy/generators/foodProduction.ts", 13],
+      ["src/extensions/economy/generators/livestockLots.ts", 2],
+      ["src/extensions/economy/generators/marketDissolution.ts", 1],
+      ["src/extensions/economy/generators/millCapacity.ts", 2],
+      ["src/extensions/economy/generators/slaughterTransactions.ts", 1],
+      ["src/extensions/economy/generators/stapleCropInventory.ts", 27]
+    ]),
+    owner: "src/extensions/economy/generators/granaryMoves.ts (trackGranary)"
   }
 ];
 

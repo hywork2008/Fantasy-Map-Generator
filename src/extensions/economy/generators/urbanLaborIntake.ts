@@ -17,6 +17,7 @@ import {
 } from "../economyContext";
 import { getDiscontentOutflowRate } from "./burgDiscontent";
 import { GROSS_FOOD_NEED } from "./foodConstants";
+import { trackGranary } from "./granaryMoves";
 import { InnStays } from "./innStays";
 import type { FoodLedger } from "./marketTypes";
 import type {
@@ -420,6 +421,10 @@ function distanceTo(origin: readonly [number, number], burg: Pick<Burg, "x" | "y
 
 /** Deducts up to `amount` from one randomly chosen non-empty age bucket; returns the amount taken. */
 function raidRandomFoodStockBucket(ledger: FoodLedger, amount: number, rng: UrbanLaborRandom): number {
+  return trackGranary(ledger, "granary.raid", () => raidRandomFoodStockBucketNow(ledger, amount, rng));
+}
+
+function raidRandomFoodStockBucketNow(ledger: FoodLedger, amount: number, rng: UrbanLaborRandom): number {
   if (amount <= 0) return 0;
   const nonEmptyKeys = FOOD_STOCK_AGE_KEYS.filter(key => (ledger[key] ?? 0) > 0);
   if (!nonEmptyKeys.length) return 0;

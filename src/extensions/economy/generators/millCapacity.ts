@@ -36,6 +36,7 @@ import { recordFoodMarketIntake, recordFoodProcessingConsumption } from "./foodP
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import { trackGranary } from "./granaryMoves";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getTownRightAccount } from "./rightsOwnership";
 import { drawTradeableStapleCrop } from "./stapleCropInventory";
@@ -185,6 +186,10 @@ export function grainPerFlourBatch(flour: Good, grain: Good): number {
  * never more than `exportable` from those buckets.
  */
 export function drawTradeableGrain(ledger: FoodLedger, units: number): number {
+  return trackGranary(ledger, "granary.milling", () => drawTradeableGrainNow(ledger, units));
+}
+
+function drawTradeableGrainNow(ledger: FoodLedger, units: number): number {
   if (!(units > 0)) return 0;
   const crops = ledger.stapleCropInventories;
   const cropIds = crops

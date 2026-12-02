@@ -188,3 +188,23 @@ probe.mts の品物の期間の収支は、`gap` に今までの意味の値（`
 | そら豆 | 26,667 | 24,040 | 2,627 |
 
 これは穀倉への書き込み（食べる量、腐敗、収穫など）をまだ在庫の台帳に通していないためで、次の束で埋める。穀物は作物ロットを持つ市場では在庫を作物に付けるので期首・期末とも 0 で、出ているのは、写しの書き換え（`food.granarySync`）以外のチャネルで穀物の行に出た量。どのチャネルかは次の束で穀倉と合わせて調べる。
+
+## 24. Phase 4 の 5 束目の確認と、写しの行を動かす交易（2026-12-02）
+
+穀倉に書く関数を `trackGranary` で包み、台帳に市場の行と穀倉の区別を足したコードで、`phase4f-2201.json`・`phase4f-2203.json` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。経済と人物のテストの失敗一覧は 4 束目と全く同じ（352 行）。`simulation/stockMoves.node.test.ts`（市場の行と穀倉の両方の保存則、主食を含む全品目の `accountingGap` = 0）は通る。両方の地図の 25 か月で、probe.mts の品物の `unposted`（期間の収支の `accountingGap`）は全品目・全月で 0（小数 3 桁）。
+
+### 24.1 穀物の写しの行を一般の交易が動かしている
+
+4 束目で、穀物の行（主食の要約の品目。作物ロットを持つ市場では穀倉の売ってよい分の写し）が写しの書き換え以外のチャネルで動いていた。どのチャネルかを [staplerows.mts](goods-gap-20261202/staplerows.mts) で測った（2201 の 2 か月、`docs/analytics/raw/goods-gap-20261202/staplerows-2201-m2.json`）。
+
+| 段 | チャネル | 品目 | 2 か月の量 |
+|---|---|---|---:|
+| `economy:caravanMovement` | `caravan.arrival`（隊商の到着で到着地の行へ） | 穀物 | +27,297 |
+| `production:globalTrade` | `export.staging`（出荷の準備で出発地の行から） | 穀物 | −24,649 |
+| `production:spawnCaravans` | `food.coLoadDeparture` | 小麦 | −8,642 |
+| `economy:caravanMovement` | `food.coLoadArrival` | 小麦 | +4,925 |
+| ほか 3 つ | | | 約 210 |
+
+相乗り（小麦）は穀倉からも引き、穀倉にも入れているので問題ない（行の動きは写しの同期の一部）。問題は穀物の一般の交易。一般の交易の品目（markets-generator.ts の `buildGlobalTradeContext`）は作物（`stapleCrop`）を外していて、注記に「作物の行は穀倉のロットの写しで、一般の取引は穀物を伴わずに写しだけを動かす」とある。ところが主食の要約の穀物（`stapleFood`）は外していない。出荷の準備（`bookFromRetail`）は穀物の行から引くだけで穀倉を減らさず、隊商の到着は到着地の穀物の行に足すだけで穀倉に入れない。どちらも次の写しの書き換え（`syncStapleFoodMarketStock`）で消える。
+
+したがって、一般の交易で運ばれる穀物は、出発地の穀倉からは減らず、到着地の穀倉にも届かない。動くのは商人の代金と利益、税、運び賃、輸送の枠だけ。2201 の 2 か月で約 2.5 万単位で、穀倉どうしの本当の運び（`food:grainArbitrage`、同じ期間に約 1.3 千）の約 20 倍。数値を変える直しなので、この束では直していない。
