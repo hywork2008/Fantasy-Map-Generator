@@ -24,10 +24,12 @@ it("measures the golden fixture's harbours, lanes, roads and crossings", async (
   // Route 68 ends on its town's cell centre, 18 km from the town: the drawn leg crosses land.
   expect(counts.laneCrossesLand).toBe(4);
   expect(result.details.laneCrossesLand).toContainEqual(expect.objectContaining({ route: 68, ends: [43, 58] }));
-  // Crossings are planned on FMG's polyline centreline; the physical water follows the curve.
-  expect(counts.crossings).toBe(96);
-  expect(counts.crossingsOffPhysicalWater).toBe(41);
-  expect(result.details.crossingsOffPhysicalWater.length).toBe(5);
+  // Loading this fixture regenerates its routes. Crossings now lie on the drawn (curved) centreline,
+  // so every bridge stands on the physical river water (H2; on the polyline it was 41 of 96), and
+  // none lies off the drawn coast.
+  expect(counts.crossings).toBe(101);
+  expect(counts.crossingsOffPhysicalWater).toBe(0);
+  expect(counts.crossingsInSea).toBe(0);
   expect(result.notYetMeasurable).toEqual(["routeNotAtGate", "radiusOverflow"]);
   // H2: both off-cell sea quays lie on the drawn shore of the adjacent water cell.
   expect(result.harbourQuayScope).toBe("cellAndAdjacentWater");

@@ -109,9 +109,10 @@ export function routeCrossingChecks(
       river && road
         ? round((Math.asin(Math.min(1, Math.abs(river[0] * road[0] + river[1] * road[1]))) * 180) / Math.PI, 1)
         : null;
-    let inSea = world.pack.cells.h[crossing.cellId] < 20;
-    if (!inSea && onLand) inSea = !onLand(crossing.point[0], crossing.point[1]);
-    else if (!inSea) {
+    // The drawn coast decides (it may bulge past the cell edge either way); without a drawn-land
+    // test, a water cell or a point off the coast sampled around it.
+    let inSea = onLand ? !onLand(crossing.point[0], crossing.point[1]) : world.pack.cells.h[crossing.cellId] < 20;
+    if (!inSea && !onLand) {
       const shore = drawnShoreNearBurg(
         world,
         { cell: crossing.cellId, x: crossing.point[0], y: crossing.point[1] } as Burg,

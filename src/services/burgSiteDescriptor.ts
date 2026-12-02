@@ -79,6 +79,7 @@ import {
 } from "./convergingWorldRiverRoads";
 import { exportFixedBurgCrossings } from "./fixedBurgCrossings";
 import { RegionalRiverGeometry, regionalRiverGeometry } from "./regionalRiverGeometry";
+import { cutRiverAtCoast } from "./riverCoastCut";
 import { footprintTouchesWater } from "./riverPhysicalGeometry";
 import { resolveRiverRouteCrossings } from "./riverRouteCrossings";
 import { settlementGeometrySession } from "./settlementGeometrySession";
@@ -693,7 +694,8 @@ function localRiverPoints(
 ): WeightedPoint[] | null {
   if (!river.cells?.length) return null;
   const validPoints = river.points && river.points.length === river.cells.length ? river.points : null;
-  const meandered = Rivers.addMeandering(river.cells, validPoints);
+  // Same river end as the physical geometry: at the drawn coast on maps with riverMouthAtCoast.
+  const meandered = cutRiverAtCoast(worldContext, river as River, Rivers.addMeandering(river.cells, validPoints));
   if (meandered.length < 2) return null;
   const banks = Rivers.getRiverBanks(meandered, river.widthFactor ?? 1, river.sourceWidth ?? 0.1);
   return meandered.map(([x, y], index) => {

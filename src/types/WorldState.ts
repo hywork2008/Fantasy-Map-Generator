@@ -205,6 +205,13 @@ export interface WorldOptions {
    */
   harbourQuayScope?: HarbourQuayScope;
   /**
+   * Rivers end at the drawn coast (docs/plan/fmg-harbour-model.md G2, stage H2): the physical
+   * river polygon, its road crossings and City Editor's banks stop where the drawn centreline
+   * leaves the land for the sea. Set on every new map; absent on maps generated before it,
+   * which keep their river geometry unchanged.
+   */
+  riverMouthAtCoast?: boolean;
+  /**
    * Georeference of an Earth-region template (Japan, Britain, ...), stored at generation so a
    * loaded map can turn map pixels back into longitude/latitude for local real-DEM terrain.
    * Absent for procedural templates and for maps generated before it existed.
