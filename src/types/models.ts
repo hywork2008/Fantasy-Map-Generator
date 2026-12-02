@@ -361,6 +361,8 @@ export interface Burg {
    * the town is never moved again, and its waterfront is checked against this radius.
    */
   siteRadiusMeters?: number;
+  /** The provisional population (people) `siteRadiusMeters` was reserved from, before × the factor. */
+  sitePopulation?: number;
   /** Set when this port fails the waterfront check (src/services/waterfrontSettlement.ts):
    * FMG placement must be fixed; City Editor never moves the water to the town. */
   waterfrontCheck?: { status: "failed"; issues: import("./waterfrontSettlement").WaterfrontIssue[] };

@@ -40,7 +40,7 @@ export function expandSeeds(seeds) {
 }
 
 /** The request without its seed; part of the cache key. */
-const requestKey = ({ cells, lab, filter, include }) => JSON.stringify({ cells, lab, filter, include });
+const requestKey = ({ cells, lab, filter, include, options }) => JSON.stringify({ cells, lab, filter, include, options });
 
 export function createLabJobs({ pool, log = () => {}, cacheDir = join(root, ".cache/lab"), version = codeVersion() }) {
   mkdirSync(cacheDir, { recursive: true });
@@ -109,13 +109,13 @@ export function createLabJobs({ pool, log = () => {}, cacheDir = join(root, ".ca
   }
 
   function create(body) {
-    const { seeds, cells, lab, filter, include, timeoutMs, cache = true } = body ?? {};
+    const { seeds, cells, lab, filter, include, timeoutMs, options, cache = true } = body ?? {};
     if (include?.includes("fmg")) throw Object.assign(new Error('batch jobs do not return "fmg"; use /api/lab/generate'), { status: 400 });
     const job = {
       id: randomUUID().slice(0, 8),
       status: "running",
       seeds: expandSeeds(seeds),
-      request: { cells, lab, filter, include, timeoutMs },
+      request: { cells, lab, filter, include, timeoutMs, options },
       useCache: cache !== false,
       done: 0,
       cached: 0,

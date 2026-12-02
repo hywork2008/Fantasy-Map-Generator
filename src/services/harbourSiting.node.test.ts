@@ -39,10 +39,10 @@ it("sites a pinned-coast harbour town for its reserved radius inside its own cel
     const [a, b] = shared.map(v => pack.vertices.p[v]);
     const edge: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const population = (burg.population ?? 0) * world.populationRate * world.urbanization;
-    const radius = reservationRadiusMeters(pack, burg, population);
-    // Rres is the radius of the provisional population × the reservation factor.
-    expect(radius).toBeGreaterThanOrEqual(burgCityRadiusMeters(pack, burg, world.populationRate, world.urbanization));
-    expect(HARBOUR_RESERVATION_FACTOR).toBe(1.25);
+    const radius = reservationRadiusMeters(pack, burg, population, 100);
+    // Rres is the radius of the provisional population × initial population % × the reservation factor.
+    expect(HARBOUR_RESERVATION_FACTOR).toBe(2.5);
+    expect(reservationRadiusMeters(pack, burg, population, 40)).toBeLessThan(radius);
     const sited = sitedShoreTown(world, burg.cell, haven, edge, radius, scale, new Map());
     expect(sited, `burg ${burg.i}`).not.toBeNull();
     expect(sited!.quay).toEqual(edge);

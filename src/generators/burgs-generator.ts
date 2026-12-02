@@ -145,6 +145,11 @@ class BurgModule {
   private geometrySession?: SettlementGeometrySession;
   /** Part of shiftSteps now running; fmg:perf attributes each async step to it. */
   private shiftPhase = "prepare";
+  /**
+   * Harbour model (H3): provisional population at or above which an estuary town that cannot reach
+   * both waters keeps its sea port (the upper third of this pass's port candidates; capitals always).
+   */
+  private largePortPopulation = Infinity;
   /** Positions of already placed river sites, taken before port promotion moves the burg to the coast. */
   private reservedRiverSites = new Map<number, Point>();
 
@@ -270,6 +275,14 @@ class BurgModule {
 
       this.shiftPhase = "ports";
       const candidatesByWater = this.collectPortCandidates(burgs);
+      if (harbourModel) {
+        // Medieval estuaries: the large town keeps the sea, a small one the river (§16.4).
+        const people = [...candidatesByWater.values()]
+          .flat()
+          .map(c => this.provisionalPopulation(c.burg))
+          .sort((a, b) => b - a);
+        this.largePortPopulation = people.length ? people[Math.ceil(people.length / 3) - 1] : Infinity;
+      }
       for (const candidates of candidatesByWater.values()) {
         if (!candidates.length) continue;
         const lockedLakePorts = candidates[0].waterKind === "lake" ? this.getLockedLakePorts(candidates[0].haven) : [];
@@ -779,6 +792,24 @@ class BurgModule {
     burg.y = y;
   }
 
+  /**
+   * The people a town is sited for before roads and the final population exist: the same estimate
+   * the river search reserves (settlement score / 5, × 1.5 for a capital), scaled to people.
+   * Harbour-model maps record it (`burg.sitePopulation`).
+   */
+  private provisionalPopulation(burg: Burg): number {
+    const world = this.worldContext;
+    const { cells } = world.pack;
+    const base = cells.capacity ? this.getSettlementScore(burg.cell, cells.s?.[burg.cell] ?? 0) / 5 : 0;
+    const population = (burg.population ?? base * (burg.capital ? 1.5 : 1)) * world.populationRate * world.urbanization;
+    return Number.isFinite(population) ? population : 50;
+  }
+
+  /** Harbour model: a capital or an upper-third town keeps its sea port when it cannot have both. */
+  private prefersSeaPort(burg: Burg): boolean {
+    return Boolean(burg.capital) || this.provisionalPopulation(burg) >= this.largePortPopulation;
+  }
+
   /** Harbour model (H3): a sea or lake harbour town sited for its reserved radius (harbourSiting). */
   private sitedHarbourTown(burg: Burg, haven: number): Point | null {
     const world = this.worldContext;
@@ -786,11 +817,8 @@ class BurgModule {
     const edge = this.getSharedEdgeMidpoint(burg.cell, haven);
     const metersPerMapUnit = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
     if (!edge || !(metersPerMapUnit > 0)) return null;
-    const radius = reservationRadiusMeters(
-      pack,
-      burg,
-      (burg.population ?? 0) * world.populationRate * world.urbanization
-    );
+    const people = this.provisionalPopulation(burg);
+    const radius = reservationRadiusMeters(pack, burg, people, optionsStore.getState().initialPopulationSaturation);
     if (this.shoreShapesFeatures !== pack.features) {
       this.shoreShapes.clear();
       this.shoreShapesFeatures = pack.features;
@@ -798,6 +826,7 @@ class BurgModule {
     const sited = sitedShoreTown(world, burg.cell, haven, edge, radius, metersPerMapUnit, this.shoreShapes);
     if (!sited) return null;
     burg.siteRadiusMeters = radius;
+    burg.sitePopulation = people;
     return sited.point;
   }
 
@@ -1062,7 +1091,8 @@ class BurgModule {
       ? reservationRadiusMeters(
           pack,
           burg ?? ({ cell: cellId, culture: cells.culture?.[cellId] } as Burg),
-          Number.isFinite(population) ? population : 50
+          Number.isFinite(population) ? population : 50,
+          optionsStore.getState().initialPopulationSaturation
         )
       : occupancyRadiusMeters(
           Number.isFinite(population) ? population : 50,
@@ -1293,20 +1323,47 @@ class BurgModule {
     // No jointly supported site: preserve a valid existing reservation. For a
     // new town, retain ordinary river placement rather than inventing a coast.
     if (!("site" in result)) {
+      // Harbour model: an estuary town that cannot reach both waters from its own cell keeps the sea
+      // when it is large (a capital or an upper-third town), else the river (§16.4). A river site
+      // that still reaches the coast keeps both; only a large town away from the coast gives up the
+      // river.
+      const large = Boolean(shore && harbourModel && burg && !burgOverride && this.prefersSeaPort(burg));
+      const reachesCoast = (point: RiverPoint) => Boolean(shore?.accepts(point));
+      const seaInstead = (): Point | null => {
+        const haven = cells.haven[cellId];
+        const sea = burg && haven ? this.sitedHarbourTown(burg, haven) : null;
+        if (!sea || !burg) return null;
+        burg.riverPort = false;
+        delete burg.riverPlacement;
+        delete burg.riverSiteStatus;
+        return sea;
+      };
       // Port promotion may already have moved `source` to the coast; the town stays on its reservation.
-      if (shore && burg?.riverPlacement && burg.riverSiteStatus?.status === "placed")
-        return (burg.i && !burgOverride && this.reservedRiverSites.get(burg.i)) || source;
+      if (shore && burg?.riverPlacement && burg.riverSiteStatus?.status === "placed") {
+        const reserved = (burg.i && !burgOverride && this.reservedRiverSites.get(burg.i)) || source;
+        if (!large || burg.riverPlacement.coastConstrained || reachesCoast([reserved[0] * scale, reserved[1] * scale]))
+          return reserved;
+      }
+      let fallback: { site: RiverSettlementSite } | { reason: string } | null = null;
       if (shore) {
         // Nearest supported bank to the coast, not to the old town position.
-        const fallback = yield* findRiverSettlementSiteSteps({
+        fallback = yield* findRiverSettlementSiteSteps({
           ...search,
           origin: originMeters
         });
-        if ("site" in fallback)
+        if ("site" in fallback && (!large || reachesCoast(fallback.site.point)))
           return (
             this.adoptRiverSite(fallback.site, terrain, burg, river.i, scale, false) ?? unresolved("missing-terrain")
           );
       }
+      if (large) {
+        const sea = seaInstead();
+        if (sea) return sea;
+      }
+      if (fallback && "site" in fallback)
+        return (
+          this.adoptRiverSite(fallback.site, terrain, burg, river.i, scale, false) ?? unresolved("missing-terrain")
+        );
       return unresolved(result.reason);
     }
     return this.adoptRiverSite(result.site, terrain, burg, river.i, scale, !!shore) ?? unresolved("missing-terrain");
@@ -1344,6 +1401,7 @@ class BurgModule {
       if (harbourModelEnabled(this.worldContext)) {
         const [a, b] = site.footprint;
         burg.siteRadiusMeters = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+        burg.sitePopulation = this.provisionalPopulation(burg);
       }
     }
     // Keep full precision: rounding a tested footprint would invalidate its dry reservation.

@@ -2,7 +2,8 @@
  * Harbour siting, stage H3 (docs/plan/fmg-harbour-model.md §4.1, §5 G3–G5).
  *
  * On maps generated with `options.harbourModel`, a waterfront town is sited once, inside its own
- * cell, for a reserved radius Rres (its provisional population × HARBOUR_RESERVATION_FACTOR):
+ * cell, for a reserved radius Rres (its provisional population × initial population % ×
+ * HARBOUR_RESERVATION_FACTOR):
  *
  * - a sea or lake harbour town stands Rres − min(20 m, Rres/4) inland of the drawn shore at its
  *   haven edge (the quay strip of `settledShorePort`), on the drawn land of its own cell;
@@ -25,23 +26,37 @@ type Point = [number, number];
 type World = Readonly<WorldContext>;
 
 /**
- * Final over provisional population allowance (docs/plan/waterfront-town-proximity.md §4.1): the
- * reserved radius is that of 1.25 × the provisional population until River-Port Lab measures it.
+ * Final over provisional population allowance, calibrated with River-Port Lab (2026-12-03,
+ * docs/plan/fmg-harbour-model.md §16.5): the provisional population (settlement score / 5) does not
+ * include the initial population % (`initialPopulationSaturation`), while the final population
+ * scales with it. Normalised by that %, final / provisional is 1.12 at the median and 2.58 at the
+ * 80th percentile at every % from 20 to 100. Rres is the radius of
+ * provisional × % × HARBOUR_RESERVATION_FACTOR, so 80% of towns stay inside their reservation.
  */
-export const HARBOUR_RESERVATION_FACTOR = 1.25;
+export const HARBOUR_RESERVATION_FACTOR = 2.5;
 
 export function harbourModelEnabled(world: Pick<WorldContext, "options">): boolean {
   return world.options?.harbourModel === true;
 }
 
-/** Rres for a town of `population` people (already scaled by populationRate × urbanization). */
+/**
+ * Rres for a town of `population` provisional people (settlement score / 5 × populationRate ×
+ * urbanization), at the map's initial population % (Options → Generation; 0–100).
+ */
 export function reservationRadiusMeters(
   pack: World["pack"],
   burg: Pick<Burg, "cell" | "culture" | "walls" | "citadel">,
-  population: number
+  population: number,
+  initialPopulationPercent: number
 ): number {
   const people = Number.isFinite(population) && population > 0 ? population : 50;
-  return occupancyRadiusMeters(people * HARBOUR_RESERVATION_FACTOR, burgLotOccupancy(pack, burg as Burg), burg);
+  const share =
+    Number.isFinite(initialPopulationPercent) && initialPopulationPercent > 0 ? initialPopulationPercent / 100 : 1;
+  return occupancyRadiusMeters(
+    Math.max(50, people * share * HARBOUR_RESERVATION_FACTOR),
+    burgLotOccupancy(pack, burg as Burg),
+    burg
+  );
 }
 
 function insideRing(p: readonly number[], ring: readonly (readonly number[])[]): boolean {

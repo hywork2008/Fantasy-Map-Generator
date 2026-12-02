@@ -7,7 +7,7 @@ import { getGenerationProfile } from "../../generators/generationProfiler";
 import { prepareWorldArchive } from "../../io/save";
 import { generationProgressStore } from "../../store/generationProgressState";
 import { useOptionsState } from "../../store/optionsState";
-import { lock } from "../../utils/domUtils";
+import { lock, locked, unlock } from "../../utils/domUtils";
 import { scopeTargetCells } from "../../utils/mapScope";
 import { DEFAULT_LAB_OPTIONS, type RiverPortLabOptions, setLabOptions } from "./labOptions";
 import { extractLabSample, type LabSampleFilter, type LabSampleInclude } from "./labSample";
@@ -21,6 +21,8 @@ export interface LabGenerateRequest {
   filter?: LabSampleFilter;
   include?: LabSampleInclude[];
   timeoutMs?: number;
+  /** Generation options locked for this map (calibration runs), e.g. initialPopulationSaturation. */
+  options?: { initialPopulationSaturation?: number };
 }
 
 /** regenerateMap's cooldown (250 ms) plus a margin. */
@@ -87,6 +89,12 @@ export async function generateLabMap(request: LabGenerateRequest, regenerate: Re
   // A fresh page (fmg:small) starts from "standard" for every seed, and so does each lab map.
   lock("initialSettlementPattern", "standard");
   options.setOptions({ initialSettlementPattern: "standard" });
+  // Calibration runs fix the initial population %; other runs keep the page's (randomized) value.
+  const saturation = request.options?.initialPopulationSaturation;
+  if (saturation !== undefined && Number.isFinite(saturation)) {
+    lock("initialPopulationSaturation", String(saturation));
+    options.setOptions({ initialPopulationSaturation: saturation });
+  } else if (locked("initialPopulationSaturation")) unlock("initialPopulationSaturation");
   setLabOptions({ ...structuredClone(DEFAULT_LAB_OPTIONS), enabled: true, ...request.lab });
   generationProgressStore.setState({ autoRun: true });
 

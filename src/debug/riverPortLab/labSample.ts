@@ -214,6 +214,8 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
         name: burg.name,
         cell: burg.cell,
         population: burg.population,
+        sitePopulation: burg.sitePopulation ?? null,
+        siteRadiusMeters: burg.siteRadiusMeters ?? null,
         port: Boolean(burg.port),
         capital: Boolean(burg.capital),
         siteKindIntended: intended,
@@ -244,6 +246,9 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
       riverCount: pack.rivers?.length ?? 0,
       burgCount: liveBurgs().length,
       historicalPeriod: worldContext.options.historicalPeriod ?? null,
+      initialPopulationSaturation: useOptionsState.getState().initialPopulationSaturation,
+      populationRate: worldContext.populationRate,
+      urbanization: worldContext.urbanization,
       bridgeViolations: bridgeData
         ? summarizeBridges(bridgeData.bridges, "landConnections")
         : include.includes("descriptor")

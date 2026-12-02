@@ -18,7 +18,7 @@ export const LAB_PRESETS = {
 
 const usage = `Usage: npm run lab:collect -- --out run.ndjson [--server http://127.0.0.1:8787] [--seeds 1..500 | --seeds 1,2,3]
          [--preset ${Object.keys(LAB_PRESETS).join("|")}] [--lab '{"riverDensity":5}'] [--cells 500]
-         [--filter '{"all":true}'] [--include descriptor] [--no-cache] [--token T]`;
+         [--filter '{"all":true}'] [--include descriptor] [--options '{"initialPopulationSaturation":60}'] [--no-cache] [--token T]`;
 const args = process.argv.slice(2);
 const log = message => console.error(`[lab:collect] ${message}`);
 
@@ -41,6 +41,7 @@ function parse() {
     else if (flag === "--cells") options.cells = Number(value(flag));
     else if (flag === "--filter") options.filter = JSON.parse(value(flag));
     else if (flag === "--include") options.include = value(flag).split(",");
+    else if (flag === "--options") options.options = JSON.parse(value(flag));
     else if (flag === "--out") options.out = resolve(value(flag));
     else if (flag === "--token") options.token = value(flag);
     else if (flag === "--no-cache") options.cache = false;
@@ -71,6 +72,7 @@ async function main() {
         lab: { ...preset.lab, ...options.lab },
         filter: options.filter ?? preset.filter,
         include: options.include,
+        options: options.options,
         cache: options.cache
       })
     })
