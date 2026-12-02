@@ -34,6 +34,7 @@ import { Markets } from "./generators/markets-generator";
 import { MerchantTradeCapital } from "./generators/merchantTradeCapital";
 import { MetallurgWork } from "./generators/metallurgWork";
 import { MineOperations } from "./generators/mineOperations";
+import { settleNavyWageArrears } from "./generators/navyTrade";
 import { Production } from "./generators/production-generator";
 import {
   runSettlementSteps,
@@ -205,6 +206,8 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
   { id: "payOutMarketSurplus", tick: "production:marketPayout", run: () => payOutMarketSurplus(creditMerchant) },
   { id: "payTownWorks", tick: "production:townWorks", run: () => payTownWorks() },
   { id: "Taxes.collectTaxes", tick: "production:taxes", run: () => Taxes.collectTaxes() },
+  // The treasury holds the month's revenue now (docs/plan/economy/navy-wage-rounding.md).
+  { id: "settleNavyWageArrears", tick: "production:navyWageArrears", run: () => settleNavyWageArrears() },
   // Once a month, after the month's money has moved (docs/plan/market-founding-viability.md §3.2).
   {
     id: "Markets.dissolveUnviableMarkets",

@@ -6,7 +6,7 @@
 
 ## 状態
 
-**進行中（Phase 5 まで完了。Phase 6 は実装と計測まで終わり、数値の変化を受け入れるかのユーザーの判断待ち、§8 の 2）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
+**完了（Phase 0〜6、2026-12-03）。** Phase 6 の数値の変化は、同日ユーザーが受け入れた（§8 の 2）。 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
 
 **Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。
 
@@ -30,7 +30,9 @@
 
 **Phase 5 完了（2026-12-03）。** 決済報告 `MonthlySettlementReport` を [settlementReport.ts](../../../src/extensions/economy/generators/settlementReport.ts) に置いた。1 回の `production.settle` ごとに 1 本で、期間は前の決済の終わり（記録を始めた時点）から今回の決済の終わりまで（食料暦の tick と日々の段も入る）。中身は、口座種別ごとのお金の期首・期末・台帳に出た額・残差（期末 − 期首 − 台帳）、段×チャネル×口座種別の動き、債権の種類ごとの期首・期末（市場の債権と国の公債・外債）、品目ごとの在庫の期首・期末・台帳・残差（期間の収支と同じ数え方で、主食と作物は穀倉）、段×チャネル×品目×置き場（市場の行・穀倉）の動き、残差の最大値（`conservation`）。お金はコイン、品物は単位で、同じ欄に混ぜない。期間を閉じるのは `production.settle` の終わりの `closeSettlementPeriod(request)` で、記録していない時は何もしない。書き出しは `npm run sim -- <map> --settlement-reports f.ndjson`（1 行 1 本）と、Balance History の「決済報告（NDJSON）をダウンロード」（地図の準備ができた時点から記録）。§4.6 の「`npm run sim` が標準で書き出す」は、書き出す先のファイルを指定するオプションにした（記録の重さは sim-golden の 3 か月で約 11 秒のうちばらつきの内）。段名の観測（`tickProfiler`）とお金の台帳は 1 枠しかなかったので、在庫の台帳と同じ「追加の聞き手」（`addTickStepObserver`・`addMoneyLedger`）を足し、`--money-flows` や probe 自身の記録器と並べて付けられるようにした。記録してもビット一致は変わらない（2201・2203 の 25 か月、[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §26）。本物の地図の 25 か月で、年明けの期間にだけギルドの金庫の残差（−190〜−350）が出た。年次のギルドの更新（[guildKnowledge.ts](../../../src/extensions/economy/generators/guildKnowledge.ts)）が、働き手のいなくなった会館を技術の衰えで一覧から外す時、金庫の残高ごと捨てていた（書き込みが無いので台帳に出なかった。Phase 3 の保存則のテストは 2 か月で年をまたがない）。数値は変えず、`reportGuildCashGone`（チャネル `guild.hallDecayed`）で消えた額を台帳に出すようにした。このお金の行き先は、同日のユーザーの決定で、同じ町のギルドへの合流か町の領主へ戻すことにした（§8 の 5）。新しい分析は報告を読む形で書く（下の Phase 5 の節）。古い `docs/analytics/*/probe.mts` は書き換えない（基準値の probe だけ、`FMG_SETTLEMENT_REPORTS` で報告を一緒に記録できるようにした）。
 
-**Phase 6 実装と計測（2026-12-03、受け入れはユーザーの判断待ち）。** 食料消費・食料生産・穀物裁定・四半期の段・家畜ロットの整理を、`MONTHLY_SETTLEMENT_STEPS` の先頭の群 `foodCalendar` に移した。tick の `economy.foodCalendar` は、またいだ暦月を記録して決済を予約するだけ。食料の段の乱数は今までと同じ系列 `economy.foodCalendar`（群の `around`）。`production.settle` の要求に決済する月（`month`、Fast-Forward は `firstMonth`）を載せ、飼料の期間は食料の段の終わりに 1 か月ずつ進める（要求の `livestockFeedPeriod` は無くした）。Fast-Forward は食料の段だけを月ごとに本当に回し、残りを今の `applyFastForwardEconomySettlement` に替える。時の数え方の決まりは [advance-time.md](../../simulation/advance-time.md) §6.1。計測（[settlement-phase6-20261203](../../analytics/settlement-phase6-20261203.md)）: 変わるのは主に、海軍の賃金 1 日分（月に約 30〜36 コイン）が食料の支払いより先に町の家計へ届くこと。25 か月目の差は口座ごとに数 % だが、変更前のコードで家計 1 つに最初だけ 30 コインの差を付けた対照と同じ規模。受け入れたら、ここから先の基準値は `phase6-$N.json`。
+**Phase 6 完了（2026-12-03、数値の変化はユーザーが受け入れ）。** 食料消費・食料生産・穀物裁定・四半期の段・家畜ロットの整理を、`MONTHLY_SETTLEMENT_STEPS` の先頭の群 `foodCalendar` に移した。tick の `economy.foodCalendar` は、またいだ暦月を記録して決済を予約するだけ。食料の段の乱数は今までと同じ系列 `economy.foodCalendar`（群の `around`）。`production.settle` の要求に決済する月（`month`、Fast-Forward は `firstMonth`）を載せ、飼料の期間は食料の段の終わりに 1 か月ずつ進める（要求の `livestockFeedPeriod` は無くした）。Fast-Forward は食料の段だけを月ごとに本当に回し、残りを今の `applyFastForwardEconomySettlement` に替える。時の数え方の決まりは [advance-time.md](../../simulation/advance-time.md) §6.1。計測（[settlement-phase6-20261203](../../analytics/settlement-phase6-20261203.md)）: 変わるのは主に、海軍の賃金 1 日分（月に約 30〜36 コイン）が食料の支払いより先に町の家計へ届くこと。25 か月目の差は口座ごとに数 % だが、変更前のコードで家計 1 つに最初だけ 30 コインの差を付けた対照と同じ規模。ここから先の基準値は `phase6-$N.json`。計測で見つかった海軍の賃金の丸めは [navy-wage-rounding.md](navy-wage-rounding.md) で直した（2026-12-03。そこから先の基準値は `navywage-$N.json`）。
+
+**次の作り直し（2026-12-03、ユーザーの方針）。** 行き先の辿れない支払いは、この計画のような作り直しを何回か繰り返して、全部洗い出す。今見えている候補は [navy-wage-rounding.md](navy-wage-rounding.md) §8 と [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §2.2。
 
 ---
 
@@ -273,7 +275,7 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 ## 8. ユーザーの判断が要る点
 
 1. ~~§2.4 A が実在した場合、臨時の決済（`producerRefresh`）で回す段をどこまでにするか（Phase 2）~~ → 臨時の決済を無くす（2026-12-02 決定）。生産者の変更は次の暦月の決済を待つ。
-2. Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。→ 実装と計測は済み（[settlement-phase6-20261203](../../analytics/settlement-phase6-20261203.md)）、判断待ち（2026-12-03）。
+2. ~~Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。~~ → 受け入れる（2026-12-03 決定、[settlement-phase6-20261203](../../analytics/settlement-phase6-20261203.md)）。基準値は `phase6-$N.json`（海軍の賃金を直した後は `navywage-$N.json`）。
 3. ~~Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。~~ → 全モジュールまで（2026-12-02 決定）。Phase 3 は既にお金の欄を全部移していた。Phase 4 は市場の在庫の書き込み 100 か所を全部 stockMoves.ts に移し、最後に在庫の保存則をテストで見張る。
 4. ~~Preparing economy の `finishCycle` で `settleIronwareHouseholds`・`settleIronwareBuyers` を回すか~~ → 回す（2026-12-02 決定）。生成の生産の時点で町の家計・農村の財布・町の金庫・国庫は既にある（家計は最初に読んだ時に入る）。同じ財布の家計の食品・織物の段は元から回っていた。
 5. ~~衰えて一覧から外れるギルドの会館の金庫（チャネル `guild.hallDecayed`、2201・2203 の 25 か月で年明けに 190〜350）を、今のように消すか、町の金庫など誰かに移すか。~~ → 同じ町で技術の値が一番大きいギルドに合流させ、無ければ町の領主（市場の権利の持ち主）に戻す（2026-12-03 決定）。[guildKnowledge.ts](../../../src/extensions/economy/generators/guildKnowledge.ts) の `passOnDecayedHallTreasury`。数値が変わったので、ここから先の数値同値の確認は `guildhall-$N.json` と比べる（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §27）。

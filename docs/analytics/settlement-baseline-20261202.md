@@ -242,4 +242,8 @@ python3 docs/analytics/settlement-baseline-20261202/compare.py docs/analytics/ra
 
 ## 28. Phase 6 の計測（2026-12-03）
 
-食料暦を月次決済に入れたコードの 25 か月を `phase6-2201.json`・`phase6-2203.json` に置いた。数値が変わる段階で、`guildhall-$N.json` とは 1 か月目から違う（0.05 コイン以下）。差の出どころと、変更前のコードに小さな差を付けた対照との比較は [settlement-phase6-20261203](settlement-phase6-20261203.md)。ユーザーが受け入れたら、ここから先の「数値同値」はこれと比べる。
+食料暦を月次決済に入れたコードの 25 か月を `phase6-2201.json`・`phase6-2203.json` に置いた。数値が変わる段階で、`guildhall-$N.json` とは 1 か月目から違う（0.05 コイン以下）。差の出どころと、変更前のコードに小さな差を付けた対照との比較は [settlement-phase6-20261203](settlement-phase6-20261203.md)。2026-12-03 にユーザーが受け入れた。ここから先の「数値同値」はこれと比べる。
+
+## 29. 海軍の賃金を直した後の基準値（2026-12-03）
+
+海軍の賃金の丸めを直し、払えない分を未払いとして残すコードの 25 か月を `navywage-2201.json`・`navywage-2203.json`（報告は `navywage-reports-$N.ndjson`）に置いた。ここから先の「数値同値」はこれと比べる。計測は [navy-wage-rounding](../plan/economy/navy-wage-rounding.md) §6。

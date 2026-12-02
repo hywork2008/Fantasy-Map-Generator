@@ -34,6 +34,12 @@ it("changes each account kind's money by exactly what its ledger received", asyn
       return [kind, Math.round((after[key] - before[key] - posted[kind]) * 1e4) / 1e4 || 0];
     })
   );
+  // Both sides of the crews' wages post under one channel and move by the same amount (navy-wage-rounding.md).
+  const wages: Record<string, number> = {};
+  for (const channels of flows.totals.byStep.values())
+    for (const [kind, delta] of channels.get("navy.wages") ?? []) wages[kind] = (wages[kind] ?? 0) + delta;
+  expect(wages.urbanHousehold).toBeGreaterThan(0);
+  expect(wages.urbanHousehold + wages.state).toBeCloseTo(0, 6);
   // The ledger saw money move at all, and every kind's change is fully accounted for.
   expect(Object.values(posted).some(delta => Math.abs(delta) > 1)).toBe(true);
   expect(unposted).toEqual(Object.fromEntries(Object.keys(after).map(kind => [kind, 0])));

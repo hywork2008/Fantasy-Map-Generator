@@ -21,7 +21,9 @@
  * addTickStepObserver), so a script's own recorder keeps working. Recording reads the world and never writes it.
  * Not recording, closeSettlementPeriod() does nothing.
  */
+
 import { addTickStepObserver } from "../../hostUtils";
+import { listNavyWagesOwed } from "../context/navyWages";
 import {
   getGoods,
   getMarkets,
@@ -78,11 +80,15 @@ export interface GoodStockRow {
 }
 
 /**
- * What the markets owe and are owed, summed over the markets, in coin, plus the States' debts. `titheGrain` is part
+ * What the markets owe and are owed, summed over the markets, in coin, plus the States' debts and the crew wages
+ * they owe (`navyWages`, cents below a payment included). `titheGrain` is part
  * of `ruralGrain` and `grainTrade` part of `trade`; `ruralSaltReceivable` is owed to the markets by the farms. Each
  * amount is summed as stored (a negative claim stays negative).
  */
-export type ClaimTotals = Record<ScalarClaim | KeyedClaim | "craft" | "statePublicDebt" | "stateForeignDebt", number>;
+export type ClaimTotals = Record<
+  ScalarClaim | KeyedClaim | "craft" | "statePublicDebt" | "stateForeignDebt" | "navyWages",
+  number
+>;
 
 export interface MonthlySettlementReport {
   readonly schemaVersion: typeof SETTLEMENT_REPORT_SCHEMA_VERSION;
@@ -119,7 +125,14 @@ const finite = (value: unknown): number => (typeof value === "number" && Number.
 
 export function readClaimTotals(): ClaimTotals {
   const out = {} as ClaimTotals;
-  for (const kind of [...SCALAR_CLAIMS, ...KEYED_CLAIMS, "craft", "statePublicDebt", "stateForeignDebt"] as const)
+  for (const kind of [
+    ...SCALAR_CLAIMS,
+    ...KEYED_CLAIMS,
+    "craft",
+    "statePublicDebt",
+    "stateForeignDebt",
+    "navyWages"
+  ] as const)
     out[kind] = 0;
   for (const market of getMarkets()) {
     const treasury = market.marketTreasury;
@@ -135,6 +148,7 @@ export function readClaimTotals(): ClaimTotals {
     out.statePublicDebt += finite(state.publicDebt);
     out.stateForeignDebt += finite(state.foreignDebt);
   }
+  for (const { owed } of listNavyWagesOwed()) out.navyWages += finite(owed);
   return out;
 }
 

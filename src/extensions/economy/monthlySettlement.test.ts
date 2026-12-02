@@ -32,6 +32,7 @@ const MONTHLY_ORDER = [
   "payOutMarketSurplus",
   "payTownWorks",
   "Taxes.collectTaxes",
+  "settleNavyWageArrears",
   "Markets.dissolveUnviableMarkets",
   "refreshStateEconomySummaries",
   "synchronizePlayerCommerce"

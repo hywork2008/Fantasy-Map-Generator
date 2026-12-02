@@ -6,15 +6,18 @@
  * - The treasury buys export goods from the ship's home-port market (money stays in the economy).
  * - The goods leave; the ship returns with luxuries, which that market buys at a markup.
  * - The treasury keeps the markup. Domestic goods out, foreign luxuries in, no money from nowhere.
- * - Crew wages are a separate charge on the treasury, paid into the home port's households.
+ * - Crew wages are a separate charge on the treasury, paid into the home port's households; what cannot be paid
+ *   stays owed.
  */
 
+import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { getNavyWagesOwed, listNavyWagesOwed, setNavyWagesOwed } from "../context/navyWages";
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
 import { postMarketCash, postStateCash } from "./accounts";
+import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
-import { spendInBurg } from "./householdWealth";
 import { isLuxuryValueDemandEnabled, largestLuxuryShortfall, luxuryBudgetByMarketTier } from "./luxuryDemand";
 import { isLuxuryDemandGood, luxuryTierOf } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
@@ -131,13 +134,49 @@ export function settleNavyVoyageTrade(
   return { exported, imported, profit: rn(imported - exported, 4) };
 }
 
-/** Crew wages for one ship: from the treasury into the home port's households. Returns the amount paid. */
+const getLiveState = (stateId: number) => {
+  const state = getWorldContext().pack.states?.[stateId];
+  return state?.i && !state.removed ? state : undefined;
+};
+const getLiveBurg = (burgId: number) => {
+  const burg = getWorldContext().pack.burgs?.[burgId];
+  return burg?.i && !burg.removed ? burg : undefined;
+};
+
+/**
+ * Pays what the State owes the port's crews, as far as its treasury goes, in whole cents: both sides move by the same
+ * amount, whatever each rounds to. The rest stays owed. Returns the amount paid.
+ */
+function payOwedWages(state: State, burgId: number, owed: number): number {
+  const toCents = (coin: number) => Math.floor(Math.max(0, coin) * 100 + 1e-6);
+  const paid = Math.min(toCents(owed), toCents(state.treasury ?? 0)) / 100;
+  setNavyWagesOwed(state.i, burgId, Math.max(0, owed - paid));
+  if (!(paid > 0)) return 0;
+  postStateCash(state, -paid, "navy.wages", 4);
+  creditHouseholdWealth(burgId, paid, "navy.wages");
+  return paid;
+}
+
+/**
+ * Crew wages for one ship: from the treasury into the home port's households, with what was owed before. Cents and
+ * whatever the treasury cannot pay stay owed (docs/plan/economy/navy-wage-rounding.md). Returns the amount paid.
+ */
 export function payNavyCrew(stateId: number, homeBurgId: number, crew: number, deltaYears: number): number {
   if (!isEconomyContextReady() || !(crew > 0) || !(deltaYears > 0)) return 0;
-  const state = getWorldContext().pack.states?.[stateId];
-  if (!state?.i || state.removed) return 0;
-  const wage = rn(Math.min(crew * NAVY_CREW_WAGE_PER_YEAR * deltaYears, Math.max(0, state.treasury ?? 0)), 4);
-  if (!(wage > 0) || !spendInBurg(homeBurgId, wage)) return 0;
-  postStateCash(state, -wage, "navy.wages", 4);
-  return wage;
+  const state = getLiveState(stateId);
+  if (!state || !getLiveBurg(homeBurgId)) return 0;
+  const wage = crew * NAVY_CREW_WAGE_PER_YEAR * deltaYears;
+  return payOwedWages(state, homeBurgId, getNavyWagesOwed(stateId, homeBurgId) + wage);
+}
+
+/**
+ * Monthly: pays the wages still owed, also to ports whose ships are gone and so get no daily payroll, and drops what
+ * a vanished State or port leaves behind (no money has moved for it).
+ */
+export function settleNavyWageArrears(): void {
+  for (const { stateId, burgId, owed } of listNavyWagesOwed()) {
+    const state = getLiveState(stateId);
+    if (state && getLiveBurg(burgId)) payOwedWages(state, burgId, owed);
+    else setNavyWagesOwed(stateId, burgId, 0);
+  }
 }

@@ -566,6 +566,19 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
       }
     }
   }
+  if (slice.navyWagesOwed !== undefined) {
+    const owed = slice.navyWagesOwed;
+    if (typeof owed !== "object" || owed === null || Array.isArray(owed)) {
+      throw new Error("Archive simulation.extensions.economy.navyWagesOwed must be a record");
+    }
+    for (const [key, value] of Object.entries(owed as Record<string, unknown>)) {
+      if (!/^\d+:\d+$/.test(key) || typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+        throw new Error(
+          `Archive simulation.extensions.economy.navyWagesOwed.${key} must be a finite non-negative number by "state:burg"`
+        );
+      }
+    }
+  }
   if (slice.innFacilitiesLastSettledYear !== undefined) {
     const year = slice.innFacilitiesLastSettledYear;
     if (typeof year !== "number" || !Number.isFinite(year)) {

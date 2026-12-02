@@ -27,6 +27,7 @@ import {
 } from "../hostTypes";
 import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
+import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
 import {
   ANNUAL_GATE,
@@ -952,6 +953,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (value.target === "economy") {
         InnFacilities.generate();
         InnStays.clear();
+        clearNavyWagesOwed();
         UrbanWater.generate();
         // Phase 3 (docs/plan/modern-urban-water-treatment-and-governance.md §9, §14): no scheme
         // survives a regenerate, same as UrbanWater.generate() just above.
@@ -1388,6 +1390,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();
       clearMerchantHullOwnerships();
+      clearNavyWagesOwed();
       if (world.pack.cells?.i) {
         setGoodCellColumn(new Uint16Array(world.pack.cells.i.length));
         setMarketCellColumn(new Uint16Array(world.pack.cells.i.length));
