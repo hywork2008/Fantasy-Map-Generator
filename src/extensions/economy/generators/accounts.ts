@@ -92,11 +92,38 @@ export interface MoneyLedger {
   post(kind: AccountKind, channel: string, delta: number): void;
 }
 
+// Every attached ledger: the one slot (setMoneyLedger) and the listeners (addMoneyLedger), combined; null when none,
+// so a post in normal play is the arithmetic.
 let ledger: MoneyLedger | null = null;
+let slot: MoneyLedger | null = null;
+const listeners = new Set<MoneyLedger>();
 
-/** Attaches a ledger (or detaches with null). */
+function rebuild(): void {
+  const all = [...(slot ? [slot] : []), ...listeners];
+  ledger =
+    all.length > 1
+      ? {
+          post(kind, channel, delta) {
+            for (const each of all) each.post(kind, channel, delta);
+          }
+        }
+      : (all[0] ?? null);
+}
+
+/** Attaches a ledger (or detaches with null). Ledgers added with addMoneyLedger stay. */
 export function setMoneyLedger(next: MoneyLedger | null): void {
-  ledger = next;
+  slot = next;
+  rebuild();
+}
+
+/** Adds a ledger alongside the slot (the monthly settlement report); returns its removal. */
+export function addMoneyLedger(listener: MoneyLedger): () => void {
+  listeners.add(listener);
+  rebuild();
+  return () => {
+    listeners.delete(listener);
+    rebuild();
+  };
 }
 
 /**
@@ -202,6 +229,15 @@ export function setGuildCash(guild: GuildKnowledgeStock, next: number, channel: 
   guild.treasury = next;
   if (ledger) ledger.post("guild", channel, next - before);
   return next;
+}
+
+/**
+ * Reports a guild's treasury that leaves the economy without a write: the guild is dropped from the list with its
+ * money still in it (guildKnowledge.ts, a hall decayed away). Nothing is written.
+ */
+export function reportGuildCashGone(guild: GuildKnowledgeStock, channel: string): void {
+  const held = guild.treasury || 0;
+  if (ledger && held) ledger.post("guild", channel, -held);
 }
 
 /** Adds `cents` (an integer, negative pays out) to a personal cash account. Returns the balance in cents. */

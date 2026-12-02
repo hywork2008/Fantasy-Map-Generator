@@ -9,6 +9,7 @@ import {
   settleAnnualOnce
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { reportGuildCashGone } from "./accounts";
 import { guildSaturationPoints, peopleToPoints } from "./craftScale";
 import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { GUILD_SITE_KNOWLEDGE_CAP_PEOPLE, getSmelterEmploymentPeople } from "./smelterOperationsTypes";
@@ -138,6 +139,8 @@ export class GuildKnowledgeModule {
     for (const orphan of remaining.values()) {
       const stock = rn(applyKnowledgeEwma(orphan.stock, 0, GUILD_DECAY_RATE), 4);
       if (stock > MIN_TRACKED_STOCK) next.push({ ...orphan, stock });
+      // The hall is dropped with whatever its treasury held: that money leaves the economy.
+      else reportGuildCashGone(orphan, "guild.hallDecayed");
     }
 
     setGuildKnowledgeStocks(next);

@@ -1,5 +1,6 @@
 export { measureGenerationStep } from "../generators/generationProfiler";
 export {
+  addTickStepObserver,
   measureTickStep,
   measureTickStepAsync,
   setTickStepObserver,

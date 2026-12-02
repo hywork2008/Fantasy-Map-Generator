@@ -6,7 +6,7 @@
 
 ## 状態
 
-**進行中（Phase 2 まで完了、Phase 3 の途中：市場の金庫は移行済み）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
+**進行中（Phase 5 まで完了。残るのは Phase 6）。** 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
 
 **Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。
 
@@ -27,6 +27,8 @@
 **Phase 4 の 5 束目（2026-12-02、Phase 4 の終わり）。** 穀倉への書き込みを在庫の台帳に通した。書き込みは約 60 か所あり、作物ロットと、それを合計した集計欄（作物ロットを持つ穀倉では写し）の二重の帳簿、作物ロットが初めてできたときの数え方の切り替え（集計欄から作物へ）、年齢の繰り上げが絡む。1 行ずつ出すと主食として出すか作物として出すかを箇所ごとに決めることになるので、穀倉に書く関数ごとに中身を [granaryMoves.ts](../../../src/extensions/economy/generators/granaryMoves.ts) の `trackGranary(穀倉, チャネル, …)` で包んだ。台帳が付いているときだけ、前後の `granaryStock` を比べて差を「穀倉」の動きとして出す。収支の定義（負の欄を 0 として数える規則、作物への切り替え）と台帳が必ず一致し、関数の中身は変えない（元の関数は名前に `Now` を付けて残し、同じ名前と引数の包み関数を前に置いた）。包んだ関数の中から包んだ関数を呼ぶときは外側だけが数える。包んだのは 18 の関数（食べた量 `granary.eaten`、収穫 `granary.harvest`、四半期の繰り上げと腐敗 `granary.quarter`、貯蔵の上限 `granary.storageCap`、売る分の引き出し `granary.tradeableDraw`、製粉 `granary.milling`、相乗りの出荷と到着 `granary.export`・`granary.arrival`、市場の間の移し `granary.transfer`、集計欄の同期 `granary.mirror` など）と、作物ロットを初めて作るところ。開始時の穀倉の作り直しと市場の解散は `reportGranary` で「なくなった」「来た」を出す。台帳（stockMoves.ts の `StockLedger.post`）には市場の行か穀倉か（`store`）を足し、期間の収支は主食と作物に穀倉の動きを、それ以外に市場の行の動きを足す。保存則のテストは穀倉の側（品目ごとの `granaryStock` の合計の変化と穀倉の動きの一致）と、主食を含めた全品目の `accountingGap` = 0 を見る。食べた量を一時的に台帳から外すと落ちる（作物 −7,622）ことも確かめた。検査には穀倉の欄の規則（`granary`）を足し、今書いているファイルを件数つきで一覧にした（どの関数の中かは grep では分からないので、新しいファイルや行は確かめてから一覧に足す）。2201・2203 の 25 か月で、全品目の `accountingGap` がどの月も 0。ビット一致と、写しの行の調べで見つかった穀物の交易の問題は [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §24。
 
 **穀物の一般の交易を外した（2026-12-02〜03）。** 5 束目の写しの行の調べで、一般の交易が主食の要約の穀物を、穀倉を動かさずに運んでいた（25 か月で 7〜9 万単位）。ユーザーの決定で、作物と同じく一般の交易の品目から外した（[grain-phantom-trade-20261202](../../analytics/grain-phantom-trade-20261202.md)、[settled-questions](../settled-questions.md)）。数値が変わる直しなので、Phase 5 から先の数値同値の確認は新しい基準値 `baseline2-$N.json` と比べる（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §25）。
+
+**Phase 5 完了（2026-12-03）。** 決済報告 `MonthlySettlementReport` を [settlementReport.ts](../../../src/extensions/economy/generators/settlementReport.ts) に置いた。1 回の `production.settle` ごとに 1 本で、期間は前の決済の終わり（記録を始めた時点）から今回の決済の終わりまで（食料暦の tick と日々の段も入る）。中身は、口座種別ごとのお金の期首・期末・台帳に出た額・残差（期末 − 期首 − 台帳）、段×チャネル×口座種別の動き、債権の種類ごとの期首・期末（市場の債権と国の公債・外債）、品目ごとの在庫の期首・期末・台帳・残差（期間の収支と同じ数え方で、主食と作物は穀倉）、段×チャネル×品目×置き場（市場の行・穀倉）の動き、残差の最大値（`conservation`）。お金はコイン、品物は単位で、同じ欄に混ぜない。期間を閉じるのは `production.settle` の終わりの `closeSettlementPeriod(request)` で、記録していない時は何もしない。書き出しは `npm run sim -- <map> --settlement-reports f.ndjson`（1 行 1 本）と、Balance History の「決済報告（NDJSON）をダウンロード」（地図の準備ができた時点から記録）。§4.6 の「`npm run sim` が標準で書き出す」は、書き出す先のファイルを指定するオプションにした（記録の重さは sim-golden の 3 か月で約 11 秒のうちばらつきの内）。段名の観測（`tickProfiler`）とお金の台帳は 1 枠しかなかったので、在庫の台帳と同じ「追加の聞き手」（`addTickStepObserver`・`addMoneyLedger`）を足し、`--money-flows` や probe 自身の記録器と並べて付けられるようにした。記録してもビット一致は変わらない（2201・2203 の 25 か月、[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §26）。本物の地図の 25 か月で、年明けの期間にだけギルドの金庫の残差（−190〜−350）が出た。年次のギルドの更新（[guildKnowledge.ts](../../../src/extensions/economy/generators/guildKnowledge.ts)）が、働き手のいなくなった会館を技術の衰えで一覧から外す時、金庫の残高ごと捨てていた（書き込みが無いので台帳に出なかった。Phase 3 の保存則のテストは 2 か月で年をまたがない）。数値は変えず、`reportGuildCashGone`（チャネル `guild.hallDecayed`）で消えた額を台帳に出すようにした。このお金をどこかへ移すかは数値が変わるので、校正の課題として分ける。新しい分析は報告を読む形で書く（下の Phase 5 の節）。古い `docs/analytics/*/probe.mts` は書き換えない（基準値の probe だけ、`FMG_SETTLEMENT_REPORTS` で報告を一緒に記録できるようにした）。
 
 ---
 
@@ -227,6 +229,15 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 1. `MonthlySettlementReport`（§4.6）を作り、`npm run sim` と `balance-history` コントローラから書き出す。
 2. 次の校正作業から、新しい分析は報告を読む形で書く。古い `docs/analytics/*/probe.mts` は書き換えない（記録として残す）。
 
+報告の読み方（2026-12-03 実装）:
+
+- 出し方: `npm run sim -- <map.fmg> --months N --settlement-reports out.ndjson`（`--sample-every-months` と一緒でもよい）。自前の probe では `startSettlementReports(report => …)` を地図の読み込みの後に呼ぶ。
+- 1 行が 1 回の決済。`kind` は `calendarMonth`（`months` = 1）か `fastForward`（`months` = まとめて決済した月数）。`start` と `end` は前の行の `end` と次の行の `start` がつながる。
+- お金: `money.opening` / `closing` / `posted` / `residual` は口座種別（`market`・`burg`・`state`・`urbanHousehold`・`ruralHousehold`・`character`・`guild`・`statePurse`・`department`・`tradeCapital`・`tradeEscrow`・`lordPurse`）ごとのコイン。`money.flows` の `{ step, channel, kind, amount }` は、`measureTickStep` の段名・チャネル・口座種別ごとの合計（負は払い出し）。同じ動きの両側は別のチャネル名のことが多いので、チャネルごとの合計は 0 にならない。
+- 債権: `claims.opening` / `closing`。`titheGrain` は `ruralGrain` の内、`grainTrade` は `trade` の内、`ruralSaltReceivable` は農家が市場に負う額。`craft` は委託品の代金（値打ち）。
+- 品物: `goods.stocks` の `{ goodId, good, store, opening, posted, closing, residual }` は単位。主食と作物は穀倉（`store: "granary"`）、他は市場の行。`goods.flows` の `{ step, channel, goodId, store, units }` は両方の置き場の動きを全部持ち、主食の市場の行の写しの書き換え（`food.granarySync`）も入る（`goods.stocks` の `posted` には数えない）。
+- `conservation.money` / `goods` は残差の絶対値の最大。0 でなければ、台帳を通らない書き込みがある（直接書き込みの検査とテストが見張っているので、出たら不具合）。
+
 ### Phase 6: 食料暦をパイプラインへ入れる・時の数え方の決まり（数値が変わる）
 
 1. ① の食料消費・食料生産・穀物裁定を月次決済の段にし、tick system は暦月の数を数えるだけにする。今は食料が tick の中、生産が tick の後なので、同じ日の他の system（造船・人口など）から見える順序が変わる。**数値が変わるので、25 か月計測で比べてユーザーの判断を通す。**
@@ -253,3 +264,4 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 2. Phase 6 の食料暦の統合で数値が変わることを受け入れるか、やらないか。
 3. ~~Phase 3・4 を全モジュールまで進めるか、金庫と債権台帳（二重計上が実際に出ている所）までで止めるか。~~ → 全モジュールまで（2026-12-02 決定）。Phase 3 は既にお金の欄を全部移していた。Phase 4 は市場の在庫の書き込み 100 か所を全部 stockMoves.ts に移し、最後に在庫の保存則をテストで見張る。
 4. ~~Preparing economy の `finishCycle` で `settleIronwareHouseholds`・`settleIronwareBuyers` を回すか~~ → 回す（2026-12-02 決定）。生成の生産の時点で町の家計・農村の財布・町の金庫・国庫は既にある（家計は最初に読んだ時に入る）。同じ財布の家計の食品・織物の段は元から回っていた。
+5. 衰えて一覧から外れるギルドの会館の金庫（チャネル `guild.hallDecayed`、2201・2203 の 25 か月で年明けに 190〜350）を、今のように消すか、町の金庫など誰かに移すか。数値が変わるので校正の課題（Phase 5 で見つけた）。

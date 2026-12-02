@@ -10,6 +10,9 @@
  *     `src/generators/timeEngine.ts`) — one row per completed Advance Day/Month/Year action
  *     (button click or `window.fmg.actions.advanceTime()` call), not per calendar day — see that
  *     event's doc-comment for why.
+ *
+ * From the map-ready point it also records a `MonthlySettlementReport` per economy settlement
+ * (generators/settlementReport.ts), downloadable as NDJSON.
  */
 
 import { downloadFile, getFileName } from "../../hostUi";
@@ -22,6 +25,7 @@ import {
   closeGoodsBalanceInterval,
   type GoodBalanceInterval
 } from "../generators/goodsBalanceLedger";
+import { startSettlementReports } from "../generators/settlementReport";
 import { useBalanceHistoryState } from "../store/balanceHistoryState";
 import { csvDocument } from "./economyCsv";
 
@@ -32,6 +36,7 @@ export function recordInitialBalanceSnapshot(): void {
   const snapshot = captureBalanceSnapshot("Initial Generation");
   useBalanceHistoryState.getState().addSnapshot(snapshot);
   beginGoodsBalanceInterval(snapshot);
+  startSettlementReports(report => useBalanceHistoryState.getState().addSettlementReport(report));
 }
 
 /** Records one row for a just-completed Advance Time action. */
@@ -119,6 +124,14 @@ export function downloadBalanceHistoryCsv(): void {
 
   const csv = csvDocument(headers, rows);
   downloadFile(csv, `${getFileName("BalanceHistory")}.csv`);
+}
+
+/** Downloads the session's settlement reports, one JSON object per line (the same lines `npm run sim -- --settlement-reports` writes). */
+export function downloadSettlementReports(): void {
+  const reports = useBalanceHistoryState.getState().settlementReports;
+  if (!reports.length) return;
+  const lines = reports.map(report => JSON.stringify(report)).join("\n");
+  downloadFile(`${lines}\n`, `${getFileName("SettlementReports")}.ndjson`, "application/x-ndjson");
 }
 
 function formatPoint(point: { year: number; month: number; day: number; tickCount: number }): string {

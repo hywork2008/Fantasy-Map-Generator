@@ -101,8 +101,11 @@ type ActiveInterval = {
 let activeInterval: ActiveInterval | null = null;
 let detachStockLedger: (() => void) | null = null;
 
-/** The staple food and the staple crops: the interval counts them in the granaries, not in their market rows. */
-function granaryGoodIds(): Set<number> {
+/**
+ * The staple food and the staple crops: the interval counts them in the granaries, not in their market rows (a
+ * market without a granary in its row). The monthly settlement report counts them the same way.
+ */
+export function granaryGoodIds(): Set<number> {
   return new Set(
     getGoods()
       .filter(good => good.tags?.includes("stapleFood") || good.tags?.includes("stapleCrop"))
@@ -141,7 +144,8 @@ function copyPoint(point: GoodsBalancePoint): GoodsBalancePoint {
   return { year: point.year, month: point.month, day: point.day, tickCount: point.tickCount };
 }
 
-function currentStocks(): Map<number, number> {
+/** Every enabled Good's stock, the staple food and crops in the granaries (granaryGoodIds). */
+export function currentStocks(): Map<number, number> {
   const goods = getGoods().filter(isGoodEnabled);
   const stocks = new Map<number, number>(goods.map(good => [good.i, 0]));
   const granaryGoods = new Set(

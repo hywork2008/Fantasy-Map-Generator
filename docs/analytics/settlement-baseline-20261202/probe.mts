@@ -11,9 +11,12 @@
  *
  *   FMG_SETTINGS='{...}' FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off \
  *     npx tsx docs/analytics/settlement-baseline-20261202/probe.mts <map.fmg> <out.json> [months=25]
+ *
+ * FMG_SETTLEMENT_REPORTS=<f.ndjson> also records the monthly settlement reports (Phase 5) while the probe runs, which
+ * must not change any month's world digest.
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
 import { createMoneyFlowRecorder } from "../../../scripts/lib/observeViews.mts";
 import { getBurgMarketLedgers } from "../../../src/extensions/economy/context/trade";
@@ -24,6 +27,7 @@ import {
 } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
 import { getLordPurses } from "../../../src/extensions/economy/generators/rightsOwnership";
 import { getDeals, getMarkets } from "../../../src/extensions/economy/context/trade";
+import { startSettlementReports } from "../../../src/extensions/economy/generators/settlementReport";
 import { setTickStepObserver } from "../../../src/generators/tickProfiler";
 import { advanceWorld, createNodeSimulationHost } from "../../../src/simulation/adapters/node";
 import { hashArchiveBytes } from "../../../src/simulation/goldenHash";
@@ -251,6 +255,11 @@ async function worldHash() {
 }
 
 const startHash = await worldHash();
+const reportFile = process.env.FMG_SETTLEMENT_REPORTS;
+if (reportFile) {
+  writeFileSync(reportFile, "");
+  startSettlementReports(report => appendFileSync(reportFile, `${JSON.stringify(report)}\n`));
+}
 beginGoodsBalanceInterval(point());
 lastStocks = stocks();
 lastClaims = claims();

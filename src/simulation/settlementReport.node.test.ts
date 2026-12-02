@@ -1,0 +1,50 @@
+// @vitest-environment node
+/**
+ * The monthly settlement report (docs/plan/economy/advance-time-economy-pipeline.md Phase 5, §4.6): over real months,
+ * one report per settlement, the periods follow each other, and every account kind's and Good's change is what the
+ * ledgers posted (residual 0). The report records alongside another money ledger and step observer.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, it } from "vitest";
+import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import {
+  type MonthlySettlementReport,
+  startSettlementReports
+} from "../extensions/economy/generators/settlementReport";
+import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
+
+it("reports each settlement with its money and goods fully posted", async () => {
+  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  const reports: MonthlySettlementReport[] = [];
+  const stop = startSettlementReports(report => reports.push(report));
+  // A script's own ledger and step observer in the slots, as `npm run sim -- --money-flows` would have.
+  const other = startMoneyFlowTotals();
+  try {
+    await advanceWorld(host, { months: 2 });
+  } finally {
+    other.stop();
+    stop();
+  }
+
+  expect(reports.map(report => report.kind)).toEqual(["calendarMonth", "calendarMonth"]);
+  expect(reports[1].start).toEqual(reports[0].end);
+  expect(reports[0].money.opening).not.toEqual(reports[0].money.closing);
+  for (const report of reports) {
+    expect(report.money.flows.length).toBeGreaterThan(0);
+    expect(report.goods.flows.length).toBeGreaterThan(0);
+    // Each kind's opening carries on from the last closing, and the residuals are rounding at most.
+    expect(report.conservation.money).toBeLessThan(1e-6);
+    expect(report.conservation.goods).toBeLessThan(1e-6);
+    // The per-step flows add up to the posted totals.
+    for (const kind of Object.keys(report.money.posted) as (keyof typeof report.money.posted)[]) {
+      const sum = report.money.flows.filter(row => row.kind === kind).reduce((total, row) => total + row.amount, 0);
+      expect(sum).toBeCloseTo(report.money.posted[kind], 6);
+    }
+  }
+  // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
+  expect(other.totals.byStep.size).toBeGreaterThan(1);
+  host.dispose();
+}, 300_000);

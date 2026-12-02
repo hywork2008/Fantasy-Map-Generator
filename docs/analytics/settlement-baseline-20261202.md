@@ -223,3 +223,11 @@ probe.mts の品物の期間の収支は、`gap` に今までの意味の値（`
 python3 docs/analytics/settlement-baseline-20261202/compare.py docs/analytics/raw/settlement-baseline-20261202/baseline2-$N.json <候補>.json
 ```
 
+## 26. Phase 5 の確認（2026-12-03）
+
+決済報告（`MonthlySettlementReport`、[settlementReport.ts](../../src/extensions/economy/generators/settlementReport.ts)）のコードで、probe.mts に `FMG_SETTLEMENT_REPORTS` を付けて報告を一緒に記録し、同じ地図・設定・25 か月を `phase5-2201.json`・`phase5-2203.json` に置いた（報告は `phase5-reports-$N.ndjson`）。`compare.py` は `baseline2-$N.json` と比べて 2 枚とも `identical: start and 25 months`（exit 0）。数値同値で、報告を記録しても世界は変わらない。
+
+- 報告は 2 枚とも 25 本（全部 `calendarMonth`）。期間は 1300-1-1 から 1302-2-1 まで切れ目なくつながる。
+- 1 回目の実行では、年明けの期間（12 本目と 24 本目）にだけギルドの金庫の残差が出た（2201 −332.22・−190.15、2203 −310.79・−350.47）。年次のギルドの更新が、技術が衰えた会館を金庫の残高ごと一覧から外していた。数値は変えず、消えた額を `reportGuildCashGone`（チャネル `guild.hallDecayed`）で台帳に出すようにした。
+- 直した後の 2 回目の実行（上の json と ndjson はこちら）で、`guild.hallDecayed` は上と同じ額、残差の最大は お金 1.6e-9、品物 7.2e-10（どちらも浮動小数点のくず）。
+

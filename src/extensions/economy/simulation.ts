@@ -252,6 +252,7 @@ import {
 import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { migrateSaltworksOwnership } from "./generators/saltOwnership";
+import { closeSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
 import { clearPrepaidStapleBills, recordStapleBillPaid } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
@@ -902,11 +903,14 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         );
         measureTickStep("production:stateSummaries", () => refreshStateEconomySummaries());
         measureTickStep("production:playerCommerce", () => synchronizePlayerCommerce());
+        closeSettlementPeriod(request);
         return { changed: true };
       }
 
       // The steps and their order: MONTHLY_SETTLEMENT_STEPS (monthlySettlement.ts).
       runMonthlySettlement(request, { synchronizePlayerCommerce, requestMetallurgMaterials });
+      // The settlement report's period ends here (generators/settlementReport.ts; nothing while not recording).
+      closeSettlementPeriod(request);
       return { changed: true };
     }
   });
