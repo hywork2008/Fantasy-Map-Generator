@@ -268,8 +268,9 @@ describe("player commerce", () => {
     const snapshot = getCharacterMarketSnapshot(1);
     expect(snapshot?.rows.map(row => row.goodName)).toEqual(["Wheat"]);
     expect(snapshot?.rows[0]?.availableStock).toBe(5);
-    expect(getAllStockData()[1]).toMatchObject({ total: 5 });
-    expect(getAllStockData()[2]).toMatchObject({ total: 5 });
+    // The stock totals show what the granary holds (both years), not the part that may leave it.
+    expect(getAllStockData()[1]).toMatchObject({ total: 10 });
+    expect(getAllStockData()[2]).toMatchObject({ total: 10 });
     expect(quotePlayerMarketTrade({ characterId: 1, goodId: 1, units: 1, direction: "buy" })).toMatchObject({
       ok: false,
       message: "Grain is a food-ledger summary; buy a named staple crop instead."
@@ -284,12 +285,12 @@ describe("player commerce", () => {
     expect(market.goods[1]?.stock).toBe(3);
     expect(getBurgRetailInventories().every(inventory => inventory.goods[1] === undefined)).toBe(true);
     expect(getAllStockData()[1]).toMatchObject({
-      total: 3,
-      sources: [expect.objectContaining({ type: "market", id: 1, stock: 3 })]
+      total: 8,
+      sources: [expect.objectContaining({ type: "market", id: 1, stock: 8 })]
     });
     expect(getAllStockData()[2]).toMatchObject({
-      total: 3,
-      sources: [expect.objectContaining({ type: "market", id: 1, stock: 3 })]
+      total: 8,
+      sources: [expect.objectContaining({ type: "market", id: 1, stock: 8 })]
     });
   });
 

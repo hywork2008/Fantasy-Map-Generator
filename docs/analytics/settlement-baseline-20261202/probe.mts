@@ -214,7 +214,9 @@ function goodsInterval() {
       closing: r3(i.closingStock),
       sources: r3(i.totalSources),
       sinks: r3(i.totalSinks),
-      gap: r3(i.accountingGap)
+      // The change no recorded flow explains, as before Phase 4; `unposted` is the change no stock move posted.
+      gap: r3(i.unrecordedFlow ?? i.accountingGap),
+      unposted: r3(i.accountingGap)
     }));
 }
 

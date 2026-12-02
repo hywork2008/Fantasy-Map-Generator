@@ -180,7 +180,9 @@ export function downloadGoodsBalanceHistoryCsv(): void {
     "Stock Change",
     "Net Flow",
     "Net Flow / Day",
+    "Posted Change",
     "Accounting Gap",
+    "Unrecorded Flow",
     "Warning"
   ];
   const rows = intervals.map(interval => [
@@ -222,7 +224,9 @@ export function downloadGoodsBalanceHistoryCsv(): void {
     rn(interval.stockChange, 2),
     rn(interval.totalSources - interval.totalSinks, 2),
     interval.elapsedDays > 0 ? rn((interval.totalSources - interval.totalSinks) / interval.elapsedDays, 4) : "",
+    rn(interval.postedChange, 2),
     rn(interval.accountingGap, 2),
+    rn(interval.unrecordedFlow, 2),
     balanceWarning(interval)
   ]);
   downloadFile(csvDocument(headers, rows), `${getFileName("GoodsBalanceHistory")}.csv`);

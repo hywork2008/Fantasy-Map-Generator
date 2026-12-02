@@ -2,8 +2,9 @@
  * The markets' goods stock moves (docs/plan/economy/advance-time-economy-pipeline.md §4.5, Phase 4).
  *
  * Every write of a market's goods stock (`market.goods[goodId].stock`) goes through a function here, so a change of
- * stock is one call that a ledger can see. The migration runs a few files at a time; `npm run lint:money-writes`
- * lists the files that still write `.stock` directly and must only shrink.
+ * stock is one call that a ledger can see. `npm run lint:money-writes` fails on a direct `.stock` write or a row put
+ * in place with stock in it; simulation/stockMoves.node.test.ts checks over real months that each Good's stock
+ * changes by exactly what was posted.
  *
  * The functions keep each call site's arithmetic exactly (the refactor must not change a number), like accounts.ts:
  * - postStock(row, goodId, delta, channel, digits) writes rn(stock + delta, digits), or stock + delta with digits
@@ -11,9 +12,10 @@
  * - setStock(row, goodId, next, channel) writes a value the site computed itself (a clamp, a copy of the granary).
  *
  * They do not replace recordGoodFlow: a site that records a flow keeps that call, which also feeds the annual
- * balance, the livestock lots and the raw goods' demand. With no ledger attached (normal play) a post is only the
- * arithmetic. A ledger (measurement, tests) receives each change as `after - before` with the Good, the channel, and
- * the `measureTickStep` label it ran under.
+ * balance, the livestock lots and the raw goods' demand. With no ledger attached a post is only the arithmetic. A
+ * ledger receives each change as `after - before` with the Good and the channel: the measurement ledger
+ * (setStockLedger; startStockMoveTotals adds the `measureTickStep` label) and the goods balance interval
+ * (addStockLedger), which posts its `accountingGap` from it.
  */
 import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
 
@@ -26,10 +28,36 @@ export interface StockLedger {
 }
 
 let ledger: StockLedger | null = null;
+const listeners = new Set<StockLedger>();
+// Every attached ledger, rebuilt on attach and detach; null when none, so a post in normal play is the arithmetic.
+let attached: StockLedger | null = null;
 
-/** Attaches a ledger (or detaches with null). */
+function rebuild(): void {
+  const all = [...(ledger ? [ledger] : []), ...listeners];
+  attached =
+    all.length > 1
+      ? {
+          post(goodId, channel, delta) {
+            for (const each of all) each.post(goodId, channel, delta);
+          }
+        }
+      : (all[0] ?? null);
+}
+
+/** Attaches the measurement ledger (or detaches it with null). Listeners added with addStockLedger stay. */
 export function setStockLedger(next: StockLedger | null): void {
   ledger = next;
+  rebuild();
+}
+
+/** Adds a ledger alongside the measurement one (the goods balance interval); returns its removal. */
+export function addStockLedger(listener: StockLedger): () => void {
+  listeners.add(listener);
+  rebuild();
+  return () => {
+    listeners.delete(listener);
+    rebuild();
+  };
 }
 
 /** Adds `delta` (negative takes out) to a row's stock: rn(stock + delta, digits), unrounded when digits is null. */
@@ -43,7 +71,7 @@ export function postStock(
   const before = row.stock;
   const after = digits === null ? before + delta : rn(before + delta, digits);
   row.stock = after;
-  if (ledger) ledger.post(goodId, channel, after - before);
+  if (attached) attached.post(goodId, channel, after - before);
   return after;
 }
 
@@ -51,7 +79,7 @@ export function postStock(
 export function setStock(row: StockRow, goodId: number, next: number, channel: string): number {
   const before = row.stock || 0;
   row.stock = next;
-  if (ledger) ledger.post(goodId, channel, next - before);
+  if (attached) attached.post(goodId, channel, next - before);
   return next;
 }
 
@@ -67,7 +95,7 @@ export function replaceStockRow<R extends StockRow>(
 ): R {
   const before = goods[goodId]?.stock || 0;
   goods[goodId] = row;
-  if (ledger) ledger.post(goodId, channel, (row.stock || 0) - before);
+  if (attached) attached.post(goodId, channel, (row.stock || 0) - before);
   return row;
 }
 
@@ -76,7 +104,7 @@ export function replaceStockRow<R extends StockRow>(
  * once their stock has been posted to the absorbing one. Nothing is written.
  */
 export function reportStockGone(goodId: number, units: number, channel: string): void {
-  if (ledger && units) ledger.post(goodId, channel, -units);
+  if (attached && units) attached.post(goodId, channel, -units);
 }
 
 /** A ledger's totals: by `measureTickStep` label, then channel, then Good. */
