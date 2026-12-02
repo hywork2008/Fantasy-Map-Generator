@@ -1181,6 +1181,7 @@ function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
   worldContext.options.portCoastPlacement = useOptionsState.getState().portCoastPlacement;
   worldContext.options.harbourQuayScope = useOptionsState.getState().harbourQuayScope;
   worldContext.options.riverMouthAtCoast = true;
+  worldContext.options.harbourModel = true;
   worldContext.options.biomeRegionProfile = useOptionsState.getState().biomeRegionProfile;
   worldContext.options.volcanicSoilStrength = useOptionsState.getState().volcanicSoilStrength;
   worldContext.options.climateVariability = buildClimateVariabilityOptions(

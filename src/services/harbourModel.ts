@@ -22,7 +22,7 @@ import type { HarbourQuayScope } from "../types/WorldState";
 import type { FractalizedShape } from "../utils/coastlineFractal";
 import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { burgCityRadiusMeters, drawnShoreNearBurg, waterfrontIssues } from "./waterfrontSettlement";
+import { drawnShoreNearBurg, waterfrontIssues, waterfrontRadiusMeters } from "./waterfrontSettlement";
 
 type Point = [number, number];
 type World = Readonly<WorldContext>;
@@ -90,8 +90,7 @@ export function deriveHarbours(world: World, unit: string, options: DeriveHarbou
   const metres = mapUnitMeters(world.distanceScale, unit);
   const scope = options.quayScope ?? harbourQuayScope(world.options);
   const shapes = options.shapes ?? new Map();
-  const radiusOf =
-    options.radiusMeters ?? ((b: Burg) => burgCityRadiusMeters(pack, b, world.populationRate, world.urbanization));
+  const radiusOf = options.radiusMeters ?? ((b: Burg) => waterfrontRadiusMeters(world, b));
   const harbours: Harbour[] = [];
 
   for (const burg of pack.burgs) {

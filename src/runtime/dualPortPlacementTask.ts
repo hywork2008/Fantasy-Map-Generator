@@ -13,13 +13,13 @@ import {
 } from "../services/relocatedBurgRoutes";
 import { SettlementGeometrySession } from "../services/settlementGeometrySession";
 import {
-  burgCityRadiusMeters,
   describeWaterfrontIssue,
   drawnShoreNearBurg,
   settledRiverSite,
   settledShorePort,
   type WaterfrontIssue,
-  waterfrontIssues
+  waterfrontIssues,
+  waterfrontRadiusMeters
 } from "../services/waterfrontSettlement";
 import { generateWorldLandConnections } from "../services/worldLandConnectionRuntime";
 import { simEvents } from "../simulation/events";
@@ -74,6 +74,14 @@ export async function repairDualPortPlacements(context: MapReadyTaskContext): Pr
   await yieldToHost();
   await yieldToHost();
   if (!current()) return;
+  // Harbour-model maps sited their waterfront towns once, inside their own cells, for a reserved
+  // radius (docs/plan/fmg-harbour-model.md H7): nothing moves them or relinks their roads; the
+  // waterfront is only checked.
+  if (world.options.harbourModel) {
+    const scale = mapUnitMeters(world.distanceScale, unit);
+    reportWaterfront(world, scale, new Map(), b => waterfrontRadiusMeters(world, b));
+    return;
+  }
   const session = new SettlementGeometrySession();
   if (candidates.length && !(await drain(session.prepareSteps(world, unit)))) return;
   const proposals: { before: Burg; after: Burg }[] = [];
@@ -113,7 +121,7 @@ export async function repairDualPortPlacements(context: MapReadyTaskContext): Pr
   const scale = mapUnitMeters(world.distanceScale, unit);
   const shapes = new Map<number, FractalizedShape | null>();
   const byId = new Map(proposals.map(p => [p.after.i!, p]));
-  const radius = (b: Burg) => burgCityRadiusMeters(pack, b, world.populationRate, world.urbanization);
+  const radius = (b: Burg) => waterfrontRadiusMeters(world, b);
   for (const live of pack.burgs) {
     if (!live?.i || live.removed || live.lock) continue;
     if (pack.routes.some(route => route.lock && route.points.some(p => samePosition(p, live)))) continue;

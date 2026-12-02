@@ -168,6 +168,8 @@ export interface PackedGraph {
    * before that `services/harbourModel.ts` derives them read-only from the port flags.
    */
   harbours?: import("./harbour").Harbour[];
+  /** Debug record of the last harbour-model port check at generation (services/harbourSiting.ts). */
+  harbourSiting?: import("../services/harbourSiting").HarbourSettlement;
   religions: Religion[];
   zones: Zone[];
   markers: Marker[];

@@ -354,6 +354,13 @@ export interface Burg {
     accessFootprintMeters?: [number, number][];
   };
   riverSiteStatus?: { riverId: number; status: "placed" | "unresolved"; reason?: string };
+  /**
+   * Reserved town radius Rres (docs/plan/fmg-harbour-model.md §4.1), on maps with
+   * `options.harbourModel`: the waterfront town was sited for this radius, from its provisional
+   * population × HARBOUR_RESERVATION_FACTOR. The final population only shrinks the town inside it;
+   * the town is never moved again, and its waterfront is checked against this radius.
+   */
+  siteRadiusMeters?: number;
   /** Set when this port fails the waterfront check (src/services/waterfrontSettlement.ts):
    * FMG placement must be fixed; City Editor never moves the water to the town. */
   waterfrontCheck?: { status: "failed"; issues: import("./waterfrontSettlement").WaterfrontIssue[] };

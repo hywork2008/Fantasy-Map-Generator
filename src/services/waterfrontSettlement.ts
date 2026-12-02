@@ -28,6 +28,18 @@ export function burgCityRadiusMeters(
   return occupancyRadiusMeters(population, burgLotOccupancy(pack, burg), burg);
 }
 
+/**
+ * The radius a town's waterfront is judged against: its reserved radius on harbour-model maps
+ * (`burg.siteRadiusMeters`, docs/plan/fmg-harbour-model.md §4.1), else the City Editor radius.
+ */
+export function waterfrontRadiusMeters(
+  world: Pick<WorldContext, "pack" | "populationRate" | "urbanization" | "options">,
+  burg: Burg
+): number {
+  if (world.options?.harbourModel && burg.siteRadiusMeters && burg.siteRadiusMeters > 0) return burg.siteRadiusMeters;
+  return burgCityRadiusMeters(world.pack, burg, world.populationRate, world.urbanization);
+}
+
 function insideRing(p: readonly number[], ring: readonly (readonly number[])[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

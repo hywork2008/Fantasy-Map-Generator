@@ -212,6 +212,13 @@ export interface WorldOptions {
    */
   riverMouthAtCoast?: boolean;
   /**
+   * Harbour model siting (docs/plan/fmg-harbour-model.md G3–G5, stage H3): waterfront towns are
+   * sited once for a reserved radius inside their own cell, a port that has no quay in reach is
+   * dropped, and nothing moves the towns after generation. Set on every new map; absent on maps
+   * generated before it, which keep the legacy placement and load repair.
+   */
+  harbourModel?: boolean;
+  /**
    * Georeference of an Earth-region template (Japan, Britain, ...), stored at generation so a
    * loaded map can turn map pixels back into longitude/latitude for local real-DEM terrain.
    * Absent for procedural templates and for maps generated before it existed.

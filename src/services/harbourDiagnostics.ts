@@ -26,7 +26,12 @@ import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
 import { SettlementGeometrySession } from "./settlementGeometrySession";
 import { siteWithinHomeCell } from "./settlementSiteBounds";
-import { burgCityRadiusMeters, drawnShoreNearBurg, WATERFRONT_SHORE_GAP_METERS } from "./waterfrontSettlement";
+import {
+  burgCityRadiusMeters,
+  drawnShoreNearBurg,
+  WATERFRONT_SHORE_GAP_METERS,
+  waterfrontRadiusMeters
+} from "./waterfrontSettlement";
 
 type Point = [number, number];
 type World = Readonly<WorldContext>;
@@ -322,9 +327,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
   const metres = mapUnitMeters(world.distanceScale, unit);
   const shapes: Shapes = new Map();
   const burgs = liveBurgs(world);
-  const radius = new Map(
-    burgs.map(b => [b.i!, burgCityRadiusMeters(pack, b, world.populationRate, world.urbanization)])
-  );
+  const radius = new Map(burgs.map(b => [b.i!, waterfrontRadiusMeters(world, b)]));
   const radiusOf = (b: Burg) => radius.get(b.i!) ?? 0;
   const land = new DrawnLand(world, metres, shapes);
   const keep = <T>(list: T[], row: T) => {

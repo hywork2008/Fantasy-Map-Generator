@@ -23,6 +23,13 @@ import { bindSimulationBurg } from "../runtime/simulationBurgState";
 import { countBurgRoadLegs } from "../services/burgSiteDescriptor";
 import { updateAllBurgWaterAccess, updateBurgWaterAccess } from "../services/burgWaterAccess";
 import { dualPortHaven, dualPortShore } from "../services/dualPortShore";
+import { cellAtPoint } from "../services/harbourModel";
+import {
+  harbourModelEnabled,
+  reservationRadiusMeters,
+  settleHarbourPorts,
+  sitedShoreTown
+} from "../services/harbourSiting";
 import { lakePortCapacity, MIN_LAKE_PORTS } from "../services/lakePorts";
 import { drawnShorePortPosition, pinnedShorePortPosition } from "../services/portShorePosition";
 import { RegionalRiverGeometry } from "../services/regionalRiverGeometry";
@@ -250,8 +257,15 @@ class BurgModule {
     }
     try {
       yield* this.geometrySession.prepareSteps(this.worldContext, optionsStore.getState().distanceUnit);
+      const harbourModel = harbourModelEnabled(this.worldContext);
       for (const burg of burgs) {
-        if (burg.i && !burg.lock) delete burg.port;
+        if (!burg.i || burg.lock) continue;
+        delete burg.port;
+        // Harbour-model frontage drops (settleHarbourPorts) belong to the previous pass.
+        if (harbourModel) {
+          delete burg.seaPort;
+          delete burg.riverPort;
+        }
       }
 
       this.shiftPhase = "ports";
@@ -287,6 +301,21 @@ class BurgModule {
 
       this.shiftPhase = "water-access";
       updateAllBurgWaterAccess(this.worldContext.pack);
+      // A river site kept from an earlier pass was reserved for that pass's radius: the town's
+      // reserved radius is its footprint's, whichever pass placed it.
+      if (harbourModel)
+        for (const burg of burgs) {
+          const footprint = burg.i && burg.riverSiteStatus?.status === "placed" && burg.riverPlacement?.footprintMeters;
+          if (footprint && footprint.length === 4)
+            burg.siteRadiusMeters =
+              Math.hypot(footprint[1][0] - footprint[0][0], footprint[1][1] - footprint[0][1]) / 2;
+        }
+      // Harbour model (H3): a frontage without a quay in reach is dropped; nothing moves the town.
+      if (harbourModel)
+        this.worldContext.pack.harbourSiting = settleHarbourPorts(
+          this.worldContext,
+          optionsStore.getState().distanceUnit
+        );
       this.landmassPortBurgIds.clear();
     } finally {
       this.geometrySession = undefined;
@@ -735,12 +764,41 @@ class BurgModule {
       burg.y = y;
       return;
     }
+    if (haven !== null && harbourModelEnabled(this.worldContext)) {
+      const sited = this.sitedHarbourTown(burg, haven);
+      if (sited) {
+        [burg.x, burg.y] = sited;
+        return;
+      }
+    }
     const [x, y] =
       haven !== null
         ? this.getCloseToEdgePoint(burg.cell, haven)
         : yield* this.shiftTowardsRiverBankSteps(burg.cell, riversById);
     burg.x = x;
     burg.y = y;
+  }
+
+  /** Harbour model (H3): a sea or lake harbour town sited for its reserved radius (harbourSiting). */
+  private sitedHarbourTown(burg: Burg, haven: number): Point | null {
+    const world = this.worldContext;
+    const { pack } = world;
+    const edge = this.getSharedEdgeMidpoint(burg.cell, haven);
+    const metersPerMapUnit = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+    if (!edge || !(metersPerMapUnit > 0)) return null;
+    const radius = reservationRadiusMeters(
+      pack,
+      burg,
+      (burg.population ?? 0) * world.populationRate * world.urbanization
+    );
+    if (this.shoreShapesFeatures !== pack.features) {
+      this.shoreShapes.clear();
+      this.shoreShapesFeatures = pack.features;
+    }
+    const sited = sitedShoreTown(world, burg.cell, haven, edge, radius, metersPerMapUnit, this.shoreShapes);
+    if (!sited) return null;
+    burg.siteRadiusMeters = radius;
+    return sited.point;
   }
 
   /**
@@ -997,11 +1055,20 @@ class BurgModule {
       (burg?.population ?? base * (burg?.capital ? 1.5 : 1)) * world.populationRate * world.urbanization;
     // Reserve the town City Editor will draw (Lot occupancy guide), so the bank
     // gap is not the difference between two radius models.
-    const radius = occupancyRadiusMeters(
-      Number.isFinite(population) ? population : 50,
-      burgLotOccupancy(pack, burg ?? ({ cell: cellId, culture: cells.culture?.[cellId] } as Burg)),
-      burg ?? {}
-    );
+    // Harbour model (H3): reserve Rres, the provisional population × HARBOUR_RESERVATION_FACTOR,
+    // and keep the town's centre inside its own cell (H1).
+    const harbourModel = harbourModelEnabled(world);
+    const radius = harbourModel
+      ? reservationRadiusMeters(
+          pack,
+          burg ?? ({ cell: cellId, culture: cells.culture?.[cellId] } as Burg),
+          Number.isFinite(population) ? population : 50
+        )
+      : occupancyRadiusMeters(
+          Number.isFinite(population) ? population : 50,
+          burgLotOccupancy(pack, burg ?? ({ cell: cellId, culture: cells.culture?.[cellId] } as Burg)),
+          burg ?? {}
+        );
     const polygon = (cells.v?.[cellId] ?? []).map(v => pack.vertices.p[v]);
     if (polygon.length < 3) return unresolved("missing-terrain");
     let maxMove = Math.max(radius * 3, ...polygon.map(p => Math.hypot(p[0] - source[0], p[1] - source[1]) * scale * 2));
@@ -1069,6 +1136,7 @@ class BurgModule {
       maxCandidates: 128,
       otherWater,
       supports: (footprint: readonly RiverPoint[], access: readonly RiverPoint[], point: RiverPoint) => {
+        if (harbourModel && cellAtPoint(world, point[0] / scale, point[1] / scale, cellId) !== cellId) return false;
         if (
           narrowed &&
           (!insideSurvey(point, populationWindowMeters(radius) / 2) ||
@@ -1272,6 +1340,11 @@ class BurgModule {
         accessFootprintMeters: site.accessFootprint.map(p => [p[0], p[1]])
       };
       burg.riverSiteStatus = { riverId, status: "placed" };
+      // Harbour model (H3): the reserved radius the site was searched for (half the footprint side).
+      if (harbourModelEnabled(this.worldContext)) {
+        const [a, b] = site.footprint;
+        burg.siteRadiusMeters = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+      }
     }
     // Keep full precision: rounding a tested footprint would invalidate its dry reservation.
     return point;
