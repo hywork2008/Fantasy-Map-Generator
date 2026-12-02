@@ -23,7 +23,7 @@ import { rn } from "../../hostUtils";
 import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
-import { setRuralHouseholdCash } from "./accounts";
+import { postLordPurseCash, setRuralHouseholdCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
@@ -77,7 +77,7 @@ export function creditTitheGrainSale(market: Market, due: number, paid: number):
  */
 function creditParishPurse(market: Market, amount: number): void {
   const purses = getLordPurses();
-  purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + amount, 2);
+  postLordPurseCash(purses, parishPurseKey(market.i), amount, "lords.tithe");
   const { grainChurchAlms, churchAlmsShare } = getMarketSettings();
   if (grainChurchAlms !== "parish" || !(churchAlmsShare > 0) || !market.foodLedger) return;
   market.foodLedger.parishAlmsPending = rn((market.foodLedger.parishAlmsPending ?? 0) + amount * churchAlmsShare, 2);
@@ -114,7 +114,7 @@ export function spendParishAlms(market: Market, amount: number): number {
   if (!(paid > 0) || !market.foodLedger) return 0;
   const purses = getLordPurses();
   const key = parishPurseKey(market.i);
-  purses[key] = rn((purses[key] ?? 0) - paid, 2);
+  postLordPurseCash(purses, key, -paid, "parish.alms");
   const slots = almsSlots(market);
   const newest = ((((market.foodLedger.parishAlmsMonth ?? 1) - 1) % 12) + 12) % 12;
   let left = paid;

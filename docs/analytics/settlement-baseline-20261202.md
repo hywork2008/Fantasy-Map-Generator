@@ -118,3 +118,9 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 16. Phase 3 の 10 束目の確認（2026-12-02）
 
 君主の家政の財布・部局の財布・商家の運転資金と預かり金の書き込みを accounts.ts に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3j-2201.json`・`phase3j-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+## 17. Phase 3 の保存則の検査（2026-12-02）
+
+領主・州・教区の財布の書き込みを `postLordPurseCash` / `setLordPurseCash` に移したコードを、同じ地図・設定・25 か月で走らせ、`phase3k-2201.json`・`phase3k-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+`readMoneyBalances` で `tests/fixtures/sim-golden.fmg` を 3 か月、1 か月ごとに口座種別の残高の変化と台帳の合計を比べると、12 種別すべてで差は 0.0001 未満だった（vitest の `moneyAccounts.node.test.ts` は同じ比較を 2 か月で行う）。§2 では国の信用プール（`creditPoolBalance`）を持ち主に数えたが、これは貸出枠で、硬貨は首都の市場の金庫に入っている（貸し借りのたびに両方を同じ額だけ書く）。§2 の段ごとの「生まれた・消えた」のうち信用プールの分は、硬貨の二重計上だった。

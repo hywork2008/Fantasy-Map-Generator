@@ -41,6 +41,9 @@
  *   (`MarketTreasury.tradeWorkingCapital`), and postTradeEscrow / setTradeEscrow / dropTradeEscrow the cash a buying
  *   market's merchants put up for cargo on the way (`MarketTreasury.tradeEscrow`). Capital locked in cargo
  *   (`tradeCapitalLocked`) is not cash and has no account.
+ * - postLordPurseCash / setLordPurseCash write an undetailed lord's, province's or parish's purse
+ *   (rightsOwnership.ts getLordPurses()[key]). A State's credit pool (`creditPoolBalance`) is the lenders' limit, not
+ *   coin (the coin is the capital market's cash, written alongside), and has no account.
  *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
@@ -81,6 +84,7 @@ export type AccountKind =
   | "department"
   | "tradeCapital"
   | "tradeEscrow"
+  | "lordPurse"
   | "external";
 
 /** Receives every change of an account's money while attached. Must not change the world. */
@@ -381,6 +385,32 @@ export function dropTradeEscrow(treasury: MarketTreasury, channel: string): void
   const before = treasury.tradeEscrow || 0;
   delete treasury.tradeEscrow;
   if (ledger && before) ledger.post("tradeEscrow", channel, -before);
+}
+
+/**
+ * Adds `delta` (negative pays out) to a lord's purse: rn(purse + delta, digits), unrounded when digits is null. A
+ * missing purse counts as 0. Returns the purse.
+ */
+export function postLordPurseCash(
+  purses: Record<string, number>,
+  key: string,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = purses[key] || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  purses[key] = after;
+  if (ledger) ledger.post("lordPurse", channel, after - before);
+  return after;
+}
+
+/** Sets a lord's purse to a value the caller computed (a missing purse counts as 0). Returns it. */
+export function setLordPurseCash(purses: Record<string, number>, key: string, next: number, channel: string): number {
+  const before = purses[key] || 0;
+  purses[key] = next;
+  if (ledger) ledger.post("lordPurse", channel, next - before);
+  return next;
 }
 
 /** Channel of the postCharacterCash / setCharacterCash call running now, for the bound accessor's write. */

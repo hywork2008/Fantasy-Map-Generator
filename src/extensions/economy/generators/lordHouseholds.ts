@@ -19,6 +19,7 @@ import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { setLordPurseCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
@@ -167,7 +168,7 @@ export function spendLordPurses(): LordSpendingResult {
     for (const line of lines) onGoods += buyGoods(burg, line.goods, budget * line.share);
     const cash = rn(Math.max(0, budget - onGoods), 2);
     creditHouseholdWealth(burg.i, cash, "lord.spending");
-    purses[key] = rn(balance - onGoods - cash, 2);
+    setLordPurseCash(purses, key, rn(balance - onGoods - cash, 2), "lord.spending");
     result.spent += onGoods + cash;
     result.goods += onGoods;
     result.cash += cash;

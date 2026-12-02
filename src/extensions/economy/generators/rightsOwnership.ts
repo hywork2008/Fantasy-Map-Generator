@@ -24,7 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
-import { postBurgCash, postCharacterCash, postDepartmentCash, postStateCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postDepartmentCash, postLordPurseCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -70,7 +70,7 @@ function purseAccount(key: string): RightOwnerAccount {
   return {
     balance: purses[key] ?? 0,
     change: delta => {
-      purses[key] = (purses[key] ?? 0) + delta;
+      postLordPurseCash(purses, key, delta, "rights.owner", null);
     }
   };
 }

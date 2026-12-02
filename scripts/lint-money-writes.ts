@@ -20,6 +20,8 @@
  *   (`balances.x =`, `balances[key] =`, the name every caller uses): a ruler's purse and the departments are all
  *   migrated. treasuryAllocation.ts's ensureDepartmentBalances creates zero purses and stays listed.
  * - `.tradeWorkingCapital` / `.tradeEscrow`: the merchants' trading capital and escrow are all migrated.
+ * - A lord's purse, written through a variable named `purses` (`purses[key] =`, the name every caller uses for
+ *   getLordPurses()): all migrated. heating.ts names its town household purses `purses` too and stays listed.
  */
 import fs from "fs";
 import path from "path";
@@ -93,6 +95,12 @@ const RULES: Rule[] = [
     roots: ["src/extensions/economy"],
     pattern: /\.tradeEscrow\s*(=[^=]|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
+  },
+  {
+    field: "lordPurses",
+    roots: ["src/extensions/economy"],
+    pattern: /\bpurses\[[^\]]+\]\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map([["src/extensions/economy/generators/heating.ts", 1]])
   }
 ];
 
