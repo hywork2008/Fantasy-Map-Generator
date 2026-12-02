@@ -97,6 +97,7 @@ import { initiateAutosave } from "./io/save";
 import { getBurgGroupMinZoom } from "./renderers/burgZoom";
 import { renderGroupCOAs } from "./renderers/draw-emblems";
 import { refreshLabeledContourLabels, refreshVisibleLabeledContourPaths } from "./renderers/draw-heightmap";
+import { drawnRiverZoom } from "./renderers/draw-rivers";
 import {
   BiomesRenderer,
   BordersRenderer,
@@ -169,6 +170,7 @@ import { dampenBurgLabelSize, dampenStateLabelSize } from "./utils/labelZoomScal
 import { layerIsOn } from "./utils/layerUtils";
 import { scopedMapSize, scopedStatesNumber } from "./utils/mapScope";
 import { getElementById } from "./utils/nodeUtils";
+import { riverDrawZoom } from "./utils/riverShape";
 import { cleanupData } from "./versioning";
 
 const UINT16_MAX = _TMP.UINT16_MAX;
@@ -997,6 +999,14 @@ export function invokeActiveZooming() {
   if (layerIsOn("toggleRulers")) {
     const size = rn((10 / scale ** 0.3) * 2, 2);
     viewContext.ruler.selectAll("text").attr("font-size", size);
+  }
+
+  // Rivers narrow on screen toward their physical width as the map zooms in (riverDrawOffset,
+  // docs/plan/fmg-harbour-model.md §6.4). SVG paths are redrawn when the river zoom level changes;
+  // WebGL rebuilds its river layer from the same level in the update below.
+  if (viewContext.renderMode === "svg" && layerIsOn("toggleRivers")) {
+    const drawn = drawnRiverZoom(viewContext);
+    if (drawn !== null && drawn !== riverDrawZoom(scale)) RiversRenderer.render(worldContext, viewContext, appServices);
   }
 
   // WebGL labels read their base size directly from data-size (not the SVG font-size attribute

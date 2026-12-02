@@ -20,6 +20,7 @@ import { LavaFlows } from "../../../generators/lavaFlows";
 import { createPrecipitationDisplayReader } from "../../../generators/precipitationDisplay";
 import { Rivers } from "../../../generators/river-generator";
 import { Routes } from "../../../generators/routes-generator";
+import { cutRiverAtCoast } from "../../../services/riverCoastCut";
 import { useOptionsState } from "../../../store/optionsState";
 import type {
   Burg,
@@ -1250,20 +1251,23 @@ export function buildRiverPaths(
 export function buildRiverPolygons(
   worldContext: Readonly<WorldContext>,
   focusScope: FocusScope | null,
-  baseColor: Color = colorToRgba("#3f75a2", "#3f75a2")
+  baseColor: Color = colorToRgba("#3f75a2", "#3f75a2"),
+  /** Drawn width level (riverDrawZoom); the banks lie at riverDrawOffset for it. */
+  drawZoom = 1
 ): DeckRiverPolygon[] {
   return (worldContext.pack.rivers ?? []).flatMap(river => {
     if (river.cells.length < 2 || (focusScope && !river.cells.some(cell => isCellInScope(focusScope, cell)))) return [];
 
     const resolvedPoints = river.points && river.points.length === river.cells.length ? river.points : null;
-    let points = Rivers.addMeandering(river.cells, resolvedPoints);
+    // On maps with riverMouthAtCoast the river ends at the drawn coast, as its physical water does.
+    let points = cutRiverAtCoast(worldContext, river, Rivers.addMeandering(river.cells, resolvedPoints));
     if (points.length >= 3) {
       const sampled = sampleCatmullRomPolyline(points as unknown as [number, number][], 0.1, false, 0.5);
       points = interpolateRiverWidths(points, sampled);
     }
     if (points.length < 2) return [];
 
-    const banks = Rivers.getRiverBanks(points, river.widthFactor, river.sourceWidth);
+    const banks = Rivers.getRiverBanks(points, river.widthFactor, river.sourceWidth, drawZoom);
     const maxWidth = Math.max(...banks.widths, 0.0001);
     const maxFlux = Math.max(...banks.fluxes, 0.0001);
     const polygons: DeckRiverPolygon[] = [];

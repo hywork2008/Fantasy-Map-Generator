@@ -58,3 +58,20 @@ export function riverDisplayOffset(input: {
 export function physicalRiverWidth(offset: number): number {
   return rn(pow(offset / 1.5, 1.8), 2);
 }
+
+/**
+ * Drawn half-width at a zoom (docs/plan/fmg-harbour-model.md §6.4, stage H2b): the larger of the
+ * physical half-width and the display half-width kept at its zoom-1 thickness on screen. At zoom 1
+ * the river looks as before; zooming in, it narrows on screen toward its physical width, where the
+ * towns, roads and bridges placed against that water lie. Zoom below 1 draws as zoom 1.
+ */
+export function riverDrawOffset(displayOffset: number, zoom: number): number {
+  const z = Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
+  return Math.max(physicalRiverWidth(displayOffset) / 2, displayOffset / z);
+}
+
+/** Zoom levels rivers are redrawn at: quarter octaves (each step ×1.19), so panning never redraws. */
+export function riverDrawZoom(scale: number): number {
+  if (!Number.isFinite(scale) || scale <= 1) return 1;
+  return pow(2, Math.round(Math.log2(scale) * 4) / 4);
+}

@@ -16,6 +16,7 @@ import { findCell, getSegmentId, rand, rn } from "../utils";
 import { EditorBus } from "../utils/editorBus";
 import { getPackPolygon } from "../utils/graphUtils";
 import { layerIsOn } from "../utils/layerUtils";
+import { riverDrawZoom } from "../utils/riverShape";
 import { openElevationProfile } from "./elevation-profile";
 import { toggleCells, toggleRivers } from "./layers";
 import { editNotes } from "./notes-editor";
@@ -129,7 +130,12 @@ function redrawRiver(): void {
 
   view.lineGen.curve(curveCatmullRom.alpha(0.1));
   const meanderedPoints = GenerationPipeline.Rivers.addMeandering(river.cells, river.points);
-  const path = GenerationPipeline.Rivers.getRiverPath(meanderedPoints, river.widthFactor, river.sourceWidth);
+  const path = GenerationPipeline.Rivers.getRiverPath(
+    meanderedPoints,
+    river.widthFactor,
+    river.sourceWidth,
+    riverDrawZoom(viewContext.scale)
+  );
   selectedRiverPath?.setAttribute("d", path);
 
   updateRiverData();
