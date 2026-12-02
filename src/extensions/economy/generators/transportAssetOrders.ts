@@ -27,6 +27,7 @@ import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Caravan, Market, MerchantLandAssetBalance, TransportAssetOrder } from "./marketTypes";
 import { getUncommittedTradeCapital } from "./merchantTradeCapital";
 import { computeLandFleetNeedCounts, MerchantTransportAssets, RIVER_BARGE_WOOD_UNITS } from "./merchantTransportAssets";
+import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";
 
@@ -282,7 +283,7 @@ export class TransportAssetOrdersModule {
         const id = +goodId;
         const row = market.goods[id];
         if (row) {
-          row.stock = rn(row.stock + units, 4);
+          postStock(row, id, units, "transport.cancelReturn", 4);
           recordGoodFlow({
             direction: "source",
             category: "importArrival",
@@ -595,7 +596,7 @@ export class TransportAssetOrdersModule {
     const totalCost = costs.reduce((sum, item) => sum + item.cost, 0) + wages;
     for (const item of costs)
       if (item.row) {
-        item.row.stock = rn(Math.max(0, item.row.stock - item.units), 4);
+        setStock(item.row, item.goodId, rn(Math.max(0, item.row.stock - item.units), 4), "transport.materials");
         recordGoodFlow({
           direction: "sink",
           category: "marketInvestment",
@@ -774,7 +775,7 @@ export class TransportAssetOrdersModule {
       const heads = entry?.draftAnimalHeads ?? 0;
       if (!(heads > 0)) continue;
       const row = market.goods[horses.i] ?? { stock: 0, price: horses.value };
-      row.stock = rn(row.stock + heads, 4);
+      postStock(row, horses.i, heads, "transport.draftAnimalReturn", 4);
       market.goods[horses.i] = row;
       recordGoodFlow({
         direction: "source",

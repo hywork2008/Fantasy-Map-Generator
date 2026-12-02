@@ -20,6 +20,8 @@
 
 **Phase 4 の 2 束目（2026-12-02）。** 記録の付いている大きなファイル 5 つ（markets-generator・production-generator・foodProcessingLedger・byproductExport・slaughter）の 32 行を移した。チャネルは、例えば鉱山の産出 `mine.supply`、町の産物の受け入れ `burg.receive`、農村の産物の受け入れ `rural.harvest`、加工の原料 `processing.recipeInput`、生鮮の腐敗 `food.freshSpoilage`、羊毛の輸出 `export.wool`、屠畜の頭数 `slaughter.heads`。その途中で検査の穴を見つけた。`marketGood.stock =` で行が終わり、右辺が次の行に続く書き込みは、`=[^=]` の正規表現に一致しない。農村の産物を市場に入れる本線（`production:rural` の羊 +191 万頭の出どころ）がこの形だった。検査の全規則（お金・債権・在庫）の `=[^=]` を `=(?!=)` に直した。新しく引っかかった行はほかに無かった。もう一つ、`market.goods[id] = { stock: … }` と行ごと置き換える書き込みは `.stock` の規則にかからない（exportStaging・guildTreasury・shipbuildingInitialStock・merchantTransportAssets）。これは最後の束で移し、検査にもその形を足す。残りは 27 ファイル・40 行（知識の 5 行を含む）。2201 の 2 か月で在庫の台帳を通らない変化は 607 万 → 42 万単位、段は 25 → 19。ビット一致は [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §21。
 
+**Phase 4 の 3 束目（2026-12-02）。** 残りの品物の書き込みを全部移した（22 ファイル・35 行。市場在庫の消費、暖房、隊商の到着、輸出の準備と小売への戻し、衣料の購入、農村の織物、飼い葉、武器の盗難、征服の没収、製粉、海軍の交易、森のガラス、炉の灰、冬の屠畜、葬儀、輸送具の注文など）。`.stock` の規則に残るのは、ギルド・学院・技術の知識の 5 行（品物でない）と、織物の委託の見積もりが写しの行に書く 1 行だけ。後者は見積もりの写しが市場在庫でないので台帳に出さず、清算のときだけ `setStock` を通す小さな関数にまとめた。行ごと置き換える書き込み（`goods[id] = { stock: x, … }`）は `.stock` の規則にかからないので、stockMoves.ts に `replaceStockRow`（古い行の在庫を引き、新しい行の在庫を足して台帳に出す）を足して、ギルドの開業の材料、造船の開始時の在庫、開始時の主食の写しの 3 か所に使った。輸出の小売への戻しと川船の解体の 2 か所は、0 の行を置いてから `postStock` する形にした。検査には「在庫の入った行を丸ごと置く」形の規則（`stock row`）を足した。`stock: 0` の新しい行は数えない。2201 の 2 か月で、在庫の台帳を通らない変化（`unposted`）は全段で 0 になった。`recordGoodFlow` で説明できない変化は、主食の写し（穀物・小麦）、輸送中の塩、丸めのくず（段あたり 2.4 単位以下）だけ。ビット一致は [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §22。残るのは在庫の保存則のテストと `accountingGap` の付け替え。
+
 ---
 
 ## 1. 目的

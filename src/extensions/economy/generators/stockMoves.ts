@@ -56,6 +56,22 @@ export function setStock(row: StockRow, goodId: number, next: number, channel: s
 }
 
 /**
+ * Puts `row` in place of a market's row of a Good (dropping the old row and its fields, as a site that writes
+ * `goods[id] = { stock, price }` does) and posts the new stock less the old. Returns the row.
+ */
+export function replaceStockRow<R extends StockRow>(
+  goods: Record<number, R>,
+  goodId: number,
+  row: R,
+  channel: string
+): R {
+  const before = goods[goodId]?.stock || 0;
+  goods[goodId] = row;
+  if (ledger) ledger.post(goodId, channel, (row.stock || 0) - before);
+  return row;
+}
+
+/**
  * Reports stock that leaves the markets' rows without a write: a dissolved market's rows, dropped with the market
  * once their stock has been posted to the absorbing one. Nothing is written.
  */

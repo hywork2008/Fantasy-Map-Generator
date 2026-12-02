@@ -18,6 +18,7 @@ import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdW
 import type { Market } from "./marketTypes";
 import { getRuralTextileChains, type RuralTextileChain } from "./ruralTextileChains";
 import type { HomeTextileRouteDiagnostic, RuralTextileProduction } from "./ruralTextileProductionTypes";
+import { setStock } from "./stockMoves";
 import { getBeddingCashBudget, getLinenWardrobeShare, getUndyedWoolWardrobeShare } from "./textileHouseholdPolicy";
 import {
   CLOTH_LOTS_PER_GARMENT,
@@ -380,9 +381,9 @@ function runRuralTextileProduction(
     }
     market.homeWoolStock = ownWool;
     recordAnnualGranaryFlow(market, ownSpent > 0 ? input.i : undefined, "sink", "recipeInput", ownSpent);
-    inputRow!.stock = Math.max(0, inputRow!.stock - paidInput);
+    setStock(inputRow!, input.i, Math.max(0, inputRow!.stock - paidInput), "textile.ruralInput");
     if (dye && dyeRow && dyeUsed > 0) {
-      dyeRow.stock = Math.max(0, dyeRow.stock - dyeUsed);
+      setStock(dyeRow, dye.i, Math.max(0, dyeRow.stock - dyeUsed), "textile.ruralDye");
       recordGoodFlow({
         direction: "sink",
         category: "recipeInput",

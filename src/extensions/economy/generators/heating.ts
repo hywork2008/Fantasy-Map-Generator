@@ -31,6 +31,7 @@ import { settleHearthAsh } from "./hearthAsh";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import type { HeatingLedger, Market } from "./marketTypes";
 import { fuelPriceShares, getPeatGood, PEAT_HEAT_PER_BALE } from "./peatFuel";
+import { setStock } from "./stockMoves";
 
 /** Key that ties rural production's monthly Wood record to the same month's heating. */
 export function getWoodSupplyMonthKey(): number {
@@ -213,7 +214,7 @@ function drawFuel(market: Market, goodId: number | undefined, requested: number)
   const row = market.goods[goodId];
   if (!row || row.stock <= 0) return 0;
   const consumed = Math.min(requested, Math.max(0, row.stock));
-  row.stock = rn(Math.max(0, row.stock - consumed), 4);
+  setStock(row, goodId, rn(Math.max(0, row.stock - consumed), 4), "heating.fuel");
   return consumed;
 }
 

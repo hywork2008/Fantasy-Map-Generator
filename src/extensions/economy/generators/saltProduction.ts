@@ -16,6 +16,7 @@ import { paySaltInputs, saltInvoice, saltOwnerCash } from "./saltFinance";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltworksOperator } from "./saltOwnership";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
+import { setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 /** Explicit planning assumptions, not universal historical yields. See salt-logistics.md. */
@@ -179,7 +180,7 @@ export function createSaltProductionBudget() {
       operation.monthlyLaborHours =
         (operation.monthlyLaborHours ?? 0) + points * rate * SALT_PRODUCTION_POLICY.hoursPerWorkerMonth;
       for (const { fuel, units } of burned) {
-        fuel.row.stock = Math.max(0, fuel.row.stock - units);
+        setStock(fuel.row, fuel.goodId, Math.max(0, fuel.row.stock - units), "salt.fuel");
         // Fuel use stays counted in Wood piles of heat.
         operation.monthlyFuelWoodUnits = (operation.monthlyFuelWoodUnits ?? 0) + units * fuel.heatPerUnit;
         recordGoodFlow({

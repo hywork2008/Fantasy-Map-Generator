@@ -39,6 +39,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getTownRightAccount } from "./rightsOwnership";
 import { drawTradeableStapleCrop } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 
 export interface MillCounts {
   wind: number;
@@ -224,7 +225,7 @@ export function drawTradeableGrain(ledger: FoodLedger, units: number): number {
 function creditOutput(market: Market, good: Good, units: number, burgId: number | undefined): void {
   const row = market.goods[good.i] ?? { stock: 0, price: good.value };
   market.goods[good.i] = row;
-  row.stock = rn(row.stock + units, 2);
+  postStock(row, good.i, units, "mill.output", 2);
   recordGoodFlow({
     direction: "source",
     category: "burgCraft",
@@ -303,7 +304,7 @@ export function settleMilling(): number {
     const batches = rn(drawn / perBatch, 2);
     const grainRow = market.goods[grain.i] ?? { stock: 0, price: grain.value };
     market.goods[grain.i] = grainRow;
-    grainRow.stock = rn(Math.max(0, ledger.exportable), 2);
+    setStock(grainRow, grain.i, rn(Math.max(0, ledger.exportable), 2), "food.granarySync");
     recordGoodFlow({
       direction: "sink",
       category: "recipeInput",

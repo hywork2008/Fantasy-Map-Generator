@@ -1,4 +1,5 @@
 /** Rural households own paid materials and receive private products; cities earn only the processing fee. */
+
 import { rn } from "../../hostUtils";
 import {
   getGoods,
@@ -16,6 +17,7 @@ import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdW
 import type { Market } from "./marketTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
 import type { RuralTextileProduction } from "./ruralTextileProduction";
+import { setStock } from "./stockMoves";
 import { getManufactureWageRate } from "./strategicLaborMarkets";
 import { getSubsistenceWage } from "./subsistenceWage";
 import type { TextileCommissionLedger } from "./textileCommissionTypes";
@@ -86,6 +88,12 @@ function runTextileCommissions(
         stock: Math.max(0, row.stock - (home.inputOrders?.[goodId] ?? 0))
       });
     return estimate ? previewStocks.get(goodId) : row;
+  };
+  // An estimate takes from its preview copies, which are no market stock: only a settlement posts to the stock ledger.
+  const takeStock = (row: { stock: number }, goodId: number, units: number) => {
+    const next = Math.max(0, row.stock - units);
+    if (estimate) row.stock = next;
+    else setStock(row, goodId, next, "textile.commission");
   };
   let cash = Math.max(
     0,
@@ -166,9 +174,9 @@ function runTextileCommissions(
       }
       const inputUnits = made * inputPerLot;
       const work = made * workPerLot;
-      stock.stock = Math.max(0, stock.stock - inputUnits);
+      takeStock(stock, chain.input.i, inputUnits);
       const dyeUnits = made * dyePerLot;
-      if (dyeStock && dyeUnits > 0) dyeStock.stock = Math.max(0, dyeStock.stock - dyeUnits);
+      if (dyeStock && chain.dye && dyeUnits > 0) takeStock(dyeStock, chain.dye.i, dyeUnits);
       worker.chargedPoints += work;
       worker.unusedPoints = Math.max(0, worker.unusedPoints - work);
       worker.textilePoints += work;

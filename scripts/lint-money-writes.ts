@@ -129,33 +129,20 @@ const RULES: Rule[] = [
     pattern: /\.stock\s*(=(?!=)|\+=|-=|\*=|\/=|\?\?=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/academyKnowledge.ts", 1],
-      ["src/extensions/economy/generators/armsTheft.ts", 1],
-      ["src/extensions/economy/generators/caravans.ts", 1],
-      ["src/extensions/economy/generators/conquestDisruption.ts", 1],
-      ["src/extensions/economy/generators/exportStaging.ts", 2],
-      ["src/extensions/economy/generators/forestGlasshouses.ts", 2],
-      ["src/extensions/economy/generators/funeralGoodsConsumption.ts", 1],
       ["src/extensions/economy/generators/greatLibrary.ts", 1],
       ["src/extensions/economy/generators/guildKnowledge.ts", 2],
-      ["src/extensions/economy/generators/hearthAsh.ts", 1],
-      ["src/extensions/economy/generators/heating.ts", 1],
-      ["src/extensions/economy/generators/ironwareHouseholds.ts", 1],
-      ["src/extensions/economy/generators/livestockFeed.ts", 2],
-      ["src/extensions/economy/generators/marketPurchases.ts", 1],
-      ["src/extensions/economy/generators/marketStockConsumption.ts", 1],
-      ["src/extensions/economy/generators/merchantTransportAssets.ts", 1],
-      ["src/extensions/economy/generators/metallurgWork.ts", 2],
-      ["src/extensions/economy/generators/millCapacity.ts", 2],
-      ["src/extensions/economy/generators/navyTrade.ts", 2],
-      ["src/extensions/economy/generators/playerCommerce.ts", 2],
-      ["src/extensions/economy/generators/ruralTextileProduction.ts", 2],
-      ["src/extensions/economy/generators/saltProduction.ts", 1],
       ["src/extensions/economy/generators/technologyInstruct.ts", 1],
-      ["src/extensions/economy/generators/textileCommissions.ts", 2],
-      ["src/extensions/economy/generators/textileDemand.ts", 1],
-      ["src/extensions/economy/generators/transportAssetOrders.ts", 3],
-      ["src/extensions/economy/generators/winterSlaughterSettlement.ts", 2]
+      ["src/extensions/economy/generators/textileCommissions.ts", 1]
     ]),
+    owner: "src/extensions/economy/generators/stockMoves.ts"
+  },
+  {
+    // A whole row put in place with stock in it (`goods[id] = { stock: x, … }`, or a literal over several lines) moves
+    // stock without a `.stock` write; replaceStockRow posts it. A new row of 0 stock moves none.
+    field: "stock row",
+    roots: ["src/extensions/economy"],
+    pattern: /goods\[[^\]]+\]\s*(=(?!=)|\?\?=)\s*\{\s*(stock:(?!\s*0\s*[,}])|$)/,
+    notMigrated: new Map(),
     owner: "src/extensions/economy/generators/stockMoves.ts"
   }
 ];

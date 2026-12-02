@@ -29,6 +29,7 @@ import {
 } from "./retailInventory";
 import type { CharacterInventoryCostBasis, PlayerMarketTransaction } from "./retailInventoryTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits, returnTradeableStapleCrop } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 
 export interface PlayerMarketQuote {
   characterId: number;
@@ -314,7 +315,8 @@ export function executePlayerMarketTrade(args: {
     postCharacterCash(character, -quote.totalPaid, "player.buy");
     postCharacterCash(merchant, merchantProfit, "player.buy");
     setMarketCash(treasury, rn(treasury.balance + quote.goodsValue - merchantProfit, 2), "player.buy");
-    if (!ledgerBackedStapleCrop) market.goods[good.i].stock = rn(Math.max(0, market.goods[good.i].stock - units), 2);
+    if (!ledgerBackedStapleCrop)
+      setStock(market.goods[good.i], good.i, rn(Math.max(0, market.goods[good.i].stock - units), 2), "player.buy");
     if (!ledgerBackedStapleCrop)
       recordGoodFlow({
         direction: "sink",
@@ -349,7 +351,7 @@ export function executePlayerMarketTrade(args: {
       syncStapleFoodSummary(market);
     } else {
       addWholesaleGoodStock(quote.burgId, market.i, good.i, units);
-      market.goods[good.i].stock = rn(market.goods[good.i].stock + units, 2);
+      postStock(market.goods[good.i], good.i, units, "player.sell", 2);
     }
     if (!ledgerBackedStapleCrop)
       recordGoodFlow({

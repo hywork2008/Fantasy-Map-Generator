@@ -15,6 +15,7 @@ import {
   type RuralTextileProduction,
   settleRuralTextileProduction
 } from "./ruralTextileProduction";
+import { setStock } from "./stockMoves";
 import { estimateTextileCommissions, settleTextileCommissions } from "./textileCommissions";
 import {
   BEDDING_HOUSEHOLD_SIZE,
@@ -396,7 +397,7 @@ function settleHouseholdTextiles(
         linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
       if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
         undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
-      row.stock = Math.max(0, row.stock - units);
+      setStock(row, good.i, Math.max(0, row.stock - units), "textile.householdPurchase");
       market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
       postMarketCash(treasury, paid, "household.textiles");

@@ -23,6 +23,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { postStock, setStock } from "./stockMoves";
 
 /** Solid cubic metres of wood one Wood unit holds (`WOOD_M3_PER_UNIT`). */
 const WOOD_FM_PER_UNIT = 10;
@@ -275,7 +276,7 @@ export function settleForestGlasshouses(): void {
 
     const sandUnits = rn(lots * sandPerLot, 4);
     const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2), "glass.sand");
-    sandRow.stock = rn(Math.max(0, sandRow.stock - sandUnits), 4);
+    setStock(sandRow, sand.i, rn(Math.max(0, sandRow.stock - sandUnits), 4), "forestGlass.sand");
     postMarketCash(treasury, sandPaid, "forestGlass.sand");
     recordGoodFlow({
       direction: "sink",
@@ -286,7 +287,7 @@ export function settleForestGlasshouses(): void {
       relatedGoodId: glass.i
     });
 
-    row.stock = rn(row.stock + lots, 4);
+    postStock(row, glass.i, lots, "forestGlass.output", 4);
     market.goods[glass.i] = row;
     recordGoodFlow({ direction: "source", category: "forestGlass", goodId: glass.i, units: lots, marketId: market.i });
     const glassPaid = rn(Math.min(treasury.balance, lots * glassPrice), 2);

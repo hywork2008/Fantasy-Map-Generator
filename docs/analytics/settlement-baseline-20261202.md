@@ -154,3 +154,20 @@ markets-generator・production-generator・foodProcessingLedger・byproductExpor
 | `production:globalTrade` | 38,352 | 穀物 −24,649、鶏 −7,326 |
 
 どれも、まだ移していないファイル（市場在庫の消費、暖房、隊商、輸出の準備、織物など）の書き込み。
+
+## 22. Phase 4 の 3 束目の確認（2026-12-02）
+
+残りの品物の在庫の書き込み（22 ファイル・35 行と、行ごと置き換える 5 か所）を移したコードで、`phase4d-2201.json`・`phase4d-2203.json` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。経済と人物のテストの失敗一覧は 2 束目と同じで、結果が揺れる `guildSuccession` の 1 件がこの回は通った分だけ短い。
+
+2201 の 2 か月の記録漏れは `docs/analytics/raw/goods-gap-20261202/gap-2201-m2-4d.json`。在庫の台帳を通らない変化（`unposted`）は全段で 0。`recordGoodFlow` で説明できない変化（`rows`）は 21 段・86 万単位で、中身は次のとおり。
+
+| 段 | 2 か月の絶対値 | 中身 |
+|---|---:|---|
+| `food:consumption` | 477,289 | 主食の写し（小麦 +333,438、穀物 +55,692） |
+| `food:production` | 298,068 | 主食の写し（穀物 −149,073、小麦 −148,995） |
+| `production:burgLoop` | 41,668 | 主食の写し（穀物 −41,499） |
+| `production:saltLogistics` | 27,563 | 輸送中の塩 |
+| `production:spawnCaravans`・`economy:caravanMovement`・`food:grainArbitrage` | 14,955 | 穀物の相乗りと裁定の主食 |
+| ほか 14 段 | 5 | 丸めのくず（段あたり 2.4 単位以下） |
+
+在庫の台帳はこれらをチャネルごとに全部説明している（主食の写しは `food.granarySync`、塩は `salt.dispatch`・`salt.arrival`）。

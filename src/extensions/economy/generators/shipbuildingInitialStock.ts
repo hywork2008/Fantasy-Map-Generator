@@ -3,6 +3,7 @@ import { SHIPBUILDING_MATERIAL_IDS } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
 import type { Market } from "./marketTypes";
+import { replaceStockRow } from "./stockMoves";
 
 /**
  * New-map initial stock warm-up for state-owned shipyards
@@ -181,7 +182,12 @@ export function seedShipbuildingInitialStock(demands: readonly ShipbuildingStrat
       const targetStock = annualDemand * (days / 365);
       const existing = market.goods[good.i];
       if (!existing || existing.stock < targetStock) {
-        market.goods[good.i] = { stock: rn(targetStock, 2), price: existing?.price ?? good.value };
+        replaceStockRow(
+          market.goods,
+          good.i,
+          { stock: rn(targetStock, 2), price: existing?.price ?? good.value },
+          "start.shipbuildingStock"
+        );
       }
 
       if (accessScore >= ABUNDANT_ACCESS_SCORE_THRESHOLD) {

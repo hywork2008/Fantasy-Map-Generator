@@ -3,12 +3,14 @@
  * Core funeral processing writes pending demand; this module is the Economy-side sink. Pyre and
  * coffin wood the market lacks is felled in the cell's own forest (docs/plan/farm-labour-calibration.md §23).
  */
+
 import type { FuneralMaterialDemand } from "../../hostCore";
 import { takePendingFuneralMaterials } from "../../hostCore";
 import { getGoods, getMarketById, getMarketCellColumn } from "../economyContext";
 import { harvestWood } from "./forestStock";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";
+import { setStock } from "./stockMoves";
 
 const WOOD_NAMES = ["Wood"];
 const STONE_NAMES = ["Stone"];
@@ -30,7 +32,7 @@ function debitStock(market: Market, goodId: number | undefined, amount: number):
   if (!slot) return 0;
   const taken = Math.min(Math.max(0, slot.stock), amount);
   if (taken <= 0) return 0;
-  slot.stock = Math.max(0, slot.stock - taken);
+  setStock(slot, goodId, Math.max(0, slot.stock - taken), "funeral.goods");
   recordGoodFlow({ direction: "sink", category: "funeral", goodId, units: taken, marketId: market.i });
   return taken;
 }

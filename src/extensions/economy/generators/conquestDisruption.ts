@@ -5,6 +5,7 @@ import { postStateCash, setBurgCash } from "./accounts";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { applyGreatLibraryConquestDisruption } from "./greatLibrary";
 import { applyConquestDisruptionToGuilds } from "./guildKnowledge";
+import { setStock } from "./stockMoves";
 
 /** Share of treasury and market stock taken at discipline 1 (no commander bonus). */
 export const CONQUEST_BASE_LOOT_SHARE = 0.35;
@@ -89,7 +90,7 @@ export function applyConquestPhysicalLoot(burgId: number, disciplineMultiplier =
     const unitValue = row.price > 0 ? row.price : (goodsById.get(+id)?.value ?? 0);
     confiscatedValue += taken * CONQUEST_CONFISCATE_FRACTION * unitValue;
     const openingStock = row.stock;
-    row.stock = rn(Math.max(0, row.stock - taken), 2);
+    setStock(row, +id, rn(Math.max(0, row.stock - taken), 2), "conquest.confiscation");
     recordGoodFlow({
       direction: "sink",
       category: "theft",

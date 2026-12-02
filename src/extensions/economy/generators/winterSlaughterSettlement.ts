@@ -24,6 +24,7 @@ import { livestockFeedPeriod } from "./livestockFeedState";
 import type { Market } from "./marketTypes";
 import { getModifiers } from "./production-utils";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
+import { setStock } from "./stockMoves";
 import { createWinterSlaughterState, settleWinterSlaughterCell } from "./winterSlaughter";
 import { EXPERIMENTAL_CARCASS_PROFILES, WINTER_SLAUGHTER_POLICY as policy } from "./winterSlaughterPolicy";
 import { WOOD_KG_PER_LOT } from "./woodRecipeContracts";
@@ -180,8 +181,10 @@ export function settleWinterSlaughter(): void {
   for (const { key, herd } of changes) herds[key] = herd;
   for (const account of accounts.values()) {
     const { market } = account;
-    if (salt && account.saltUsed > 0) market.goods[salt.i].stock = account.saltKg / SALT_KILOGRAMS_PER_BAG;
-    if (wood && account.woodUsed > 0) market.goods[wood.i].stock = account.woodKg / WOOD_KG_PER_LOT;
+    if (salt && account.saltUsed > 0)
+      setStock(market.goods[salt.i], salt.i, account.saltKg / SALT_KILOGRAMS_PER_BAG, "winterSlaughter.salt");
+    if (wood && account.woodUsed > 0)
+      setStock(market.goods[wood.i], wood.i, account.woodKg / WOOD_KG_PER_LOT, "winterSlaughter.wood");
     if (account.spent > 0) {
       setRuralHouseholdCash(
         market.foodLedger!,

@@ -33,6 +33,7 @@ import type {
 } from "./metallurgWorkTypes";
 import { MilitaryResources } from "./militaryResources";
 import { isAtPort } from "./seaRoutePorts";
+import { postStock, setStock } from "./stockMoves";
 
 export interface MetallurgProductionDemand {
   goodId: number;
@@ -630,9 +631,9 @@ export class MetallurgWorkModule {
         if (!sourceGood) continue;
         const transferred = rn(Math.min(remaining, sourceGood.stock / 3), 4);
         if (transferred <= 0) continue;
-        sourceGood.stock = rn(Math.max(0, sourceGood.stock - transferred), 4);
+        setStock(sourceGood, demand.goodId, rn(Math.max(0, sourceGood.stock - transferred), 4), "metallurg.transfer");
         const destinationGood = destination.goods[demand.goodId] ?? { stock: 0, price: sourceGood.price };
-        destinationGood.stock = rn(destinationGood.stock + transferred, 4);
+        postStock(destinationGood, demand.goodId, transferred, "metallurg.transfer", 4);
         destination.goods[demand.goodId] = destinationGood;
         recordGoodFlow({
           direction: "transfer",

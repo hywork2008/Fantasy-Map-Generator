@@ -19,6 +19,7 @@ import { seedGuildMasterStartingAssets } from "./guildMasterAssets";
 import { findMaster } from "./guildSuccession";
 import { Markets } from "./markets-generator";
 import { nominal } from "./moneyScale";
+import { replaceStockRow } from "./stockMoves";
 
 /**
  * Domain's most representative raw/base craft good, seeded into a brand-new guild's home Burg
@@ -149,7 +150,12 @@ export class GuildTreasuryModule {
     const targetStock = rn(NEW_GUILD_MATERIAL_UNITS_PER_CYCLE * cycles, 2);
     const existing = market.goods[good.i];
     if (!existing || existing.stock < targetStock) {
-      market.goods[good.i] = { stock: targetStock, price: existing?.price ?? good.value };
+      replaceStockRow(
+        market.goods,
+        good.i,
+        { stock: targetStock, price: existing?.price ?? good.value },
+        "guild.seedMaterial"
+      );
     }
   }
 

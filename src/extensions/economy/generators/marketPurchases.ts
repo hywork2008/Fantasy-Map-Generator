@@ -11,6 +11,7 @@ import { getFodderClearingPrice } from "./livestockFeed";
 import { applyMarketPressure, customerBuyPrice, hasSettledPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import type { Deal, Market } from "./marketTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
+import { setStock } from "./stockMoves";
 
 export type MarketPurchaseOptions = {
   burg: Burg;
@@ -92,9 +93,12 @@ export function buyMarketGoods(
     const staple = getGoods().find(candidate => candidate.tags.includes("stapleFood"));
     if (staple) syncStapleFoodMarketStock(market, staple.i, staple.value);
   } else
-    marketGood.stock = exactUnits
-      ? Math.max(0, marketGood.stock - actualUnits)
-      : rn(Math.max(0, marketGood.stock - actualUnits), 2);
+    setStock(
+      marketGood,
+      good.i,
+      exactUnits ? Math.max(0, marketGood.stock - actualUnits) : rn(Math.max(0, marketGood.stock - actualUnits), 2),
+      "burg.purchase"
+    );
   // A Burg purchase is the Market's cash receipt. Without this counterpart, a Market
   // could pay producers but never replenish the purchasing power required next cycle.
   const treasury = market.marketTreasury ?? { balance: 0 };

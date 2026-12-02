@@ -19,6 +19,7 @@ import { isLuxuryValueDemandEnabled, largestLuxuryShortfall, luxuryBudgetByMarke
 import { isLuxuryDemandGood, luxuryTierOf } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";
+import { postStock } from "./stockMoves";
 
 /** Goods value a ship of one build point trades per year (sloop 10 pt → 160). */
 export const NAVY_TRADE_VALUE_PER_BUILD_POINT_PER_YEAR = 16;
@@ -89,7 +90,7 @@ export function settleNavyVoyageTrade(
     if (!(budget > 1e-6)) break;
     const units = Math.min(row.stock * EXPORT_STOCK_SHARE, budget / row.price);
     if (!(units > 0)) continue;
-    row.stock = rn(row.stock - units, 4);
+    postStock(row, good!.i, -units, "navy.export", 4);
     recordGoodFlow({ direction: "sink", category: "navyExport", goodId: good!.i, units, marketId: market.i });
     exported += units * row.price;
     budget -= units * row.price;
@@ -115,7 +116,7 @@ export function settleNavyVoyageTrade(
       4
     );
     const row = market.goods[target.good.i] ?? { stock: 0, price: target.price };
-    row.stock = rn(row.stock + imported / target.price, 4);
+    postStock(row, target.good.i, imported / target.price, "navy.import", 4);
     recordGoodFlow({
       direction: "source",
       category: "navyImport",

@@ -53,6 +53,7 @@ import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 import { getWoolOutput } from "./woolProduction";
 
 function getCellFeedBySpecies(cellId: number): Readonly<Record<string, number>> {
@@ -281,7 +282,7 @@ export function harvestLivestockForage(): void {
       postMarketCash(treasury, -bill, "hay.purchase");
       creditRuralHouseholdWealth(market, bill, "livestock.forage");
     }
-    stock.stock += boughtKg / FODDER_DM_KG_PER_LOT;
+    postStock(stock, fodder.i, boughtKg / FODDER_DM_KG_PER_LOT, "hay.purchase", null);
     stock.price = getFodderClearingPrice(market, stock.stock);
     recordCountrysideFlow(market.i, market.centerBurgId ?? 0, fodder.i, boughtKg / FODDER_DM_KG_PER_LOT, "inbound");
     recordGoodFlow({
@@ -384,7 +385,7 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   if (!(cost > 0)) return 0;
   const paid = debitRuralHouseholdWealth(market, cost, "livestock.feed");
   const kg = (paid / stock.price) * FODDER_DM_KG_PER_LOT;
-  stock.stock = Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT);
+  setStock(stock, fodder.i, Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT), "livestock.feed");
   market.marketTreasury ??= { balance: 0 };
   const treasury = market.marketTreasury;
   postMarketCash(treasury, paid, "fodder.sale");

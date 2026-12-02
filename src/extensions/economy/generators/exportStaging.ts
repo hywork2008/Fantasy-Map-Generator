@@ -26,6 +26,7 @@ import { splitLivestockCargo } from "./livestockLots";
 import type { ExportStagingLot, TradePaymentTerms } from "./marketTypes";
 import { isLongDistanceTradeEnabled, MerchantTradeCapital, recordStaleLotCancelled } from "./merchantTradeCapital";
 import { isSeaClosed } from "./seaSeason";
+import { postStock, setStock } from "./stockMoves";
 import { TradeLogisticsSettings } from "./tradeLogisticsSettings";
 
 const UNIT_EPSILON = 0.000001;
@@ -185,7 +186,7 @@ export class ExportStagingModule {
     }
 
     const livestockCargoIds: string[] = [];
-    row.stock = rn(Math.max(0, row.stock - units), 2);
+    setStock(row, input.goodId, rn(Math.max(0, row.stock - units), 2), "export.staging");
     recordGoodFlow({
       direction: "sink",
       category: "exportDeparture",
@@ -300,9 +301,9 @@ export class ExportStagingModule {
     if (!(units > UNIT_EPSILON)) return;
     const market = getMarketById(marketId);
     if (!market) return;
-    const row = market.goods[goodId];
-    if (!row) market.goods[goodId] = { stock: rn(units, 2), price: 0 };
-    else row.stock = rn(row.stock + units, 2);
+    const row = market.goods[goodId] ?? { stock: 0, price: 0 };
+    market.goods[goodId] = row;
+    postStock(row, goodId, units, "export.returnToRetail", 2);
     recordGoodFlow({ direction: "source", category: "importArrival", goodId, units, marketId, livestockCargoIds });
   }
 

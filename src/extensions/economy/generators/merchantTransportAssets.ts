@@ -41,6 +41,7 @@ import type {
 } from "./marketTypes";
 import { seaDepartureMarketId, stageSegments } from "./seaRoutePorts";
 import { isSeaClosed } from "./seaSeason";
+import { postStock } from "./stockMoves";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";
 
 const MAINTENANCE_RECOVERY_DAYS = 30;
@@ -131,9 +132,9 @@ function salvageRiverBarges(marketId: number | undefined, barges: number): void 
   const wood = getGoods().find(good => good.name === "Wood");
   if (!market || !wood) return;
   const units = barges * RIVER_BARGE_WOOD_UNITS * RIVER_BARGE_SALVAGE_WOOD_SHARE;
-  const row = market.goods[wood.i];
-  if (row) row.stock += units;
-  else market.goods[wood.i] = { stock: units, price: wood.value };
+  const row = market.goods[wood.i] ?? { stock: 0, price: wood.value };
+  market.goods[wood.i] = row;
+  postStock(row, wood.i, units, "transport.bargeSalvage", null);
   recordGoodFlow({ direction: "source", category: "vesselSalvage", goodId: wood.i, units, marketId });
 }
 

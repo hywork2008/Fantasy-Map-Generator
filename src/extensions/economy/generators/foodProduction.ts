@@ -50,7 +50,7 @@ import {
   type QuarterlyStorageLoss,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
-import { setStock } from "./stockMoves";
+import { replaceStockRow, setStock } from "./stockMoves";
 
 export { GROSS_FOOD_NEED } from "./foodConstants";
 
@@ -484,10 +484,12 @@ export class FoodProductionModule {
       if (stapleFoodGood) {
         // Grain remains a Food Ledger summary for overview/price displays. Player-facing
         // trade resolves the named crop lots above instead of this aggregate projection.
-        market.goods[stapleFoodGood.i] = {
-          stock: market.foodLedger.exportable,
-          price: startingPrice
-        };
+        replaceStockRow(
+          market.goods,
+          stapleFoodGood.i,
+          { stock: market.foodLedger.exportable, price: startingPrice },
+          "food.granarySync"
+        );
       }
     }
   }
