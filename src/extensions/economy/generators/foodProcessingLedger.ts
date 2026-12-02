@@ -72,6 +72,7 @@ import {
   returnDrunkContainers,
   rollContainerFillRate
 } from "./returnableContainers";
+import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getMonthlyTownSoapDemand, isTownSoapGood, SOFT_SOAP, WHITE_SOAP } from "./townSoap";
 
@@ -452,7 +453,7 @@ function spoilStoredCheese(market: Market): void {
   const rate = Math.min(1, getMarketSettings().cheeseStorageLossPerMonth * getMarketStoreClimateFactor(market));
   const lost = stock * rate;
   if (!(lost > 0)) return;
-  market.goods[good.i].stock = stock - lost;
+  setStock(market.goods[good.i], good.i, stock - lost, "food.cheeseSpoilage");
   ledger.spoilage += lost;
   recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: lost, marketId: market.i });
 }
@@ -472,7 +473,7 @@ function spoilStoredRaisins(market: Market): void {
   const cap = getMeanMonthlyRaisinDemand(market) * GRAPE_TARGETS.raisinsReserveMonths;
   const lost = stock - Math.min(kept, cap);
   if (!(lost > 0)) return;
-  market.goods[good.i].stock = stock - lost;
+  setStock(market.goods[good.i], good.i, stock - lost, "food.raisinSpoilage");
   ledger.spoilage += lost;
   recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: lost, marketId: market.i });
 }
@@ -671,7 +672,7 @@ function releaseSurplusContainers(market: Market): void {
     const surplus = empties - target;
     circulation.empties[container] = target;
     circulation.released[container] = (circulation.released[container] ?? 0) + surplus;
-    row.stock += surplus;
+    postStock(row, good.i, surplus, "food.containerRelease", null);
     recordGoodFlow({
       direction: "source",
       category: "containerReturn",
@@ -848,7 +849,7 @@ function drawHouseholdDemand(
     );
   // Taken without payment, the towns' consigned goods bring in nothing to pay them with.
   else if (consumed > 0) releaseConsignedUnpaid(market, good.i, consumed);
-  if (marketGood) marketGood.stock = Math.max(0, marketGood.stock - consumed);
+  if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.householdDraw");
   if (consumed > 0) {
     recordGoodFlow({
       direction: "sink",
@@ -908,7 +909,7 @@ function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | n
     if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true);
     else releaseConsignedUnpaid(market, good.i, consumed);
     if (!(consumed > 0)) continue;
-    if (marketGood) marketGood.stock = Math.max(0, marketGood.stock - consumed);
+    if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.yardBirds");
     recordGoodFlow({
       direction: "sink",
       category: "householdFood",
@@ -947,7 +948,7 @@ function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoods
     if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false);
     else releaseConsignedUnpaid(market, good.i, consumed);
     if (!(consumed > 0)) continue;
-    if (marketGood) marketGood.stock = Math.max(0, marketGood.stock - consumed);
+    if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.secondaryPreserved");
     recordGoodFlow({
       direction: "sink",
       category: "householdFood",
@@ -998,7 +999,7 @@ export function settleFoodProcessingHouseholds(): void {
       if (!good || !ledger) continue;
       const remaining = Math.max(0, market.goods[good.i]?.stock ?? 0);
       if (remaining <= 0) continue;
-      market.goods[good.i].stock = 0;
+      setStock(market.goods[good.i], good.i, 0, "food.freshSpoilage");
       ledger.spoilage += remaining;
       recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: remaining, marketId: market.i });
     }
@@ -1013,7 +1014,7 @@ export function settleFoodProcessingHouseholds(): void {
       if (!isFreshFoodGood(good) || good.name === "Milk" || good.name === "Grapes") continue;
       const remaining = Math.max(0, market.goods[good.i]?.stock ?? 0);
       if (remaining <= 0) continue;
-      market.goods[good.i].stock = 0;
+      setStock(market.goods[good.i], good.i, 0, "food.freshSpoilage");
       recordGoodFlow({ direction: "sink", category: "spoilage", goodId: good.i, units: remaining, marketId: market.i });
     }
 

@@ -194,6 +194,7 @@ import {
 } from "./returnableContainers";
 import { seaDeparturePortBurgId } from "./seaRoutePorts";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
+import { postStock, setStock } from "./stockMoves";
 import {
   getMarketTextileDemandProfile,
   getTextileMarketOrders,
@@ -578,7 +579,7 @@ export class MarketsModule {
     const marketGood = good ? market.goods[good.i] : undefined;
     if (!good || !marketGood || !isGoodEnabled(good)) return "missingGood";
 
-    marketGood.stock = rn(marketGood.stock + 1, 2);
+    postStock(marketGood, good.i, 1, "shipbuilding.surplusHull", 2);
     recordGoodFlow({ direction: "source", category: "burgCraft", goodId: good.i, units: 1, marketId });
     return "fulfilled";
   }
@@ -595,7 +596,7 @@ export class MarketsModule {
     if (!market || !good || !isGoodEnabled(good) || amount <= 0) return 0;
     const supplied = rn(amount, 4);
     const marketGood = this.getMarketGood(market, good);
-    marketGood.stock = rn(marketGood.stock + supplied, 4);
+    postStock(marketGood, goodId, supplied, "mine.supply", 4);
     recordGoodFlow({ direction: "source", category, goodId, units: supplied, marketId });
     return supplied;
   }
@@ -640,7 +641,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock * 0.2), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "mint.draw");
     recordGoodFlow({ direction: "sink", category: "minting", goodId, units: consumed, marketId });
     return consumed;
   }
@@ -656,7 +657,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "military.draw");
     recordGoodFlow({ direction: "sink", category: "military", goodId, units: consumed, marketId });
     return consumed;
   }
@@ -678,7 +679,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "metallurg.draw");
     recordGoodFlow({ direction: "sink", category, goodId, units: consumed, marketId });
     return consumed;
   }
@@ -724,7 +725,7 @@ export class MarketsModule {
     if (units <= 0) return { units: 0, cost: 0 };
 
     const cost = rn(units * price, 2);
-    marketGood.stock = rn(Math.max(0, marketGood.stock - units), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - units), 4), "market.investment");
     recordGoodFlow({ direction: "sink", category: "marketInvestment", goodId, units, marketId });
     // The market sold the goods: the buyer's money reaches its cash (docs/plan/money-supply-mint.md §4.2).
     const treasury = market.marketTreasury ?? { balance: 0 };
@@ -1637,7 +1638,12 @@ export class MarketsModule {
             const units = amount * outcome.exportOutputUnits;
             // The plan was bounded by this shared market stock. Debit it immediately, before
             // another source cell or urban processor can claim the same repair material.
-            market.goods[ingredient.i].stock = Math.max(0, market.goods[ingredient.i].stock - units);
+            setStock(
+              market.goods[ingredient.i],
+              ingredient.i,
+              Math.max(0, market.goods[ingredient.i].stock - units),
+              "processing.recipeInput"
+            );
             recordGoodFlow({
               direction: "sink",
               category: "recipeInput",
@@ -1659,7 +1665,7 @@ export class MarketsModule {
               );
               const extra = Math.min(draw.extra, Math.max(0, market.goods[ingredient.i].stock));
               if (extra > 0) {
-                market.goods[ingredient.i].stock -= extra;
+                postStock(market.goods[ingredient.i], ingredient.i, -extra, "processing.recipeInput", null);
                 recordGoodFlow({
                   direction: "sink",
                   category: "recipeInput",
@@ -1827,10 +1833,13 @@ export class MarketsModule {
         : amount;
     if (resolvedAmount <= 0) return;
 
-    marketGood.stock =
-      isOrchardDrink(good.name) || good.tags.includes("liveAnimal")
-        ? marketGood.stock + resolvedAmount
-        : rn(marketGood.stock + resolvedAmount, 2);
+    postStock(
+      marketGood,
+      good.i,
+      resolvedAmount,
+      "rural.harvest",
+      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
+    );
     recordGoodFlow({
       direction: "source",
       category: "ruralHarvest",
@@ -1964,7 +1973,7 @@ export class MarketsModule {
         units: marketGood.stock - keep,
         marketId: market.i
       });
-      marketGood.stock = keep;
+      setStock(marketGood, good.i, keep, "rural.farmReturn");
     }
     const room = Math.max(0, keep - Math.max(0, marketGood.stock));
     const taken = Math.min(offered, room);
@@ -2621,7 +2630,12 @@ export class MarketsModule {
     actualUnits: number,
     exactUnits: boolean
   ): void {
-    marketGood.stock = exactUnits ? marketGood.stock + actualUnits : rn(marketGood.stock + actualUnits, 2);
+    setStock(
+      marketGood,
+      good.i,
+      exactUnits ? marketGood.stock + actualUnits : rn(marketGood.stock + actualUnits, 2),
+      "burg.receive"
+    );
     recordGoodFlow({
       direction: "source",
       category: "burgCraft",
@@ -2803,7 +2817,7 @@ export class MarketsModule {
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
     let tarUsed = 0;
     for (const { good, amount, stock } of required) {
-      stock.stock = rn(Math.max(0, stock.stock - amount), 2);
+      setStock(stock, good.i, rn(Math.max(0, stock.stock - amount), 2), "shipbuilding.materials");
       if (!isPricedByHouseholdDemand(good) && !hasSettledPrice(good))
         stock.price = rn(this.applyMarketPressure(good.value, stock.price, amount), 2);
       recordGoodFlow({ direction: "sink", category: "shipbuilding", goodId: good.i, units: amount, marketId });
@@ -2819,7 +2833,7 @@ export class MarketsModule {
       const tallowUsed =
         tallowGood && tallowRow && tallowRow.stock > 0 ? rn(Math.min(tallowRow.stock, tallowWanted), 2) : 0;
       if (tallowGood && tallowRow && tallowUsed > 0) {
-        tallowRow.stock = rn(Math.max(0, tallowRow.stock - tallowUsed), 2);
+        setStock(tallowRow, tallowGood.i, rn(Math.max(0, tallowRow.stock - tallowUsed), 2), "shipbuilding.tallow");
         if (!isPricedByHouseholdDemand(tallowGood) && !hasSettledPrice(tallowGood))
           tallowRow.price = rn(this.applyMarketPressure(tallowGood.value, tallowRow.price, tallowUsed), 2);
         recordGoodFlow({

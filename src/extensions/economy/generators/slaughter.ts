@@ -45,6 +45,7 @@ import { getMarketLeanCarcassFactors } from "./livestockFeedState";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
+import { setStock } from "./stockMoves";
 
 /**
  * Heads that give one roll (a hide) of Leather when the catalogue's Leather has no recipe: a hide is
@@ -244,7 +245,7 @@ function credit(market: Market, good: Good, units: number): void {
   market.goods[good.i] = row;
   // A calf yields only 1/240 barrel. Preserve small byproduct quantities in stock and counters.
   const quantity = (value: number) => (good.name === "Rennet" ? value : rn(value, 2));
-  row.stock = quantity(row.stock + units);
+  setStock(row, good.i, quantity(row.stock + units), "slaughter.credit");
   recordGoodFlow({
     direction: "source",
     category: "burgCraft",
@@ -319,7 +320,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       const row = market.goods[animal.i];
       const heads = row?.stock ?? 0;
       if (!(heads > 0.001)) continue;
-      row!.stock = 0;
+      setStock(row!, animal.i, 0, "slaughter.heads");
       recordGoodFlow({
         direction: "sink",
         category: "recipeInput",
@@ -505,7 +506,7 @@ export function spoilSummerHides(): number {
     if (!(stock > 0) || !isHideSummerMonth(month, getMarketClimate(market)?.latitude)) continue;
     const units = rn(stock * rate, 2);
     if (!(units > 0)) continue;
-    market.goods[leather.i].stock = rn(stock - units, 2);
+    setStock(market.goods[leather.i], leather.i, rn(stock - units, 2), "slaughter.hideSpoilage");
     recordGoodFlow({ direction: "sink", category: "spoilage", goodId: leather.i, units, marketId: market.i });
     lost += units;
   }

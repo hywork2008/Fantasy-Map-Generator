@@ -51,13 +51,13 @@ const RULES: Rule[] = [
   {
     field: "balance",
     roots: ["src/extensions/economy"],
-    pattern: /\.balance\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.balance\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "treasury",
     roots: ["src/extensions/economy", "src/extensions/nobility", "src/generators", "src/io"],
-    pattern: /\.treasury\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.treasury\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/startMoney.ts", 1],
       ["src/generators/technologyProgress.ts", 1]
@@ -66,7 +66,7 @@ const RULES: Rule[] = [
   {
     field: "wealth",
     roots: ["src/extensions/economy", "src/extensions/characters"],
-    pattern: /\.wealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.wealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/characters/backstoryProfile.ts", 3],
       ["src/extensions/characters/characterSimulationHooks.ts", 4]
@@ -75,50 +75,50 @@ const RULES: Rule[] = [
   {
     field: "householdWealth",
     roots: ["src/extensions/economy"],
-    pattern: /\.householdWealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.householdWealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "ruralHouseholdWealth",
     roots: ["src/extensions/economy"],
-    pattern: /\.ruralHouseholdWealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.ruralHouseholdWealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "householdPurse",
     roots: ["src/extensions/economy", "src/extensions/nobility"],
-    pattern: /\.householdPurse\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.householdPurse\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "departmentBalances",
     roots: ["src/extensions/economy", "src/extensions/nobility"],
-    pattern: /(\.departmentBalances!?(\.[A-Za-z]+|\[[^\]]+\])?|\bbalances(\.[A-Za-z]+|\[[^\]]+\]))\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /(\.departmentBalances!?(\.[A-Za-z]+|\[[^\]]+\])?|\bbalances(\.[A-Za-z]+|\[[^\]]+\]))\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([["src/extensions/economy/generators/treasuryAllocation.ts", 2]])
   },
   {
     field: "tradeWorkingCapital",
     roots: ["src/extensions/economy"],
-    pattern: /\.tradeWorkingCapital\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.tradeWorkingCapital\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "tradeEscrow",
     roots: ["src/extensions/economy"],
-    pattern: /\.tradeEscrow\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\.tradeEscrow\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   },
   {
     field: "lordPurses",
     roots: ["src/extensions/economy"],
-    pattern: /\bpurses\[[^\]]+\]\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    pattern: /\bpurses\[[^\]]+\]\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([["src/extensions/economy/generators/heating.ts", 1]])
   },
   {
     field: "claims",
     roots: ["src/extensions/economy"],
     pattern: new RegExp(
-      `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=[^=]|\\+=|-=|\\*=|\\/=|\\?\\?=))`
+      `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
     notMigrated: new Map(),
     owner: "src/extensions/economy/generators/payables.ts"
@@ -126,15 +126,13 @@ const RULES: Rule[] = [
   {
     field: "stock",
     roots: ["src/extensions/economy"],
-    pattern: /\.stock\s*(=[^=]|\+=|-=|\*=|\/=|\?\?=)/,
+    pattern: /\.stock\s*(=(?!=)|\+=|-=|\*=|\/=|\?\?=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/academyKnowledge.ts", 1],
       ["src/extensions/economy/generators/armsTheft.ts", 1],
-      ["src/extensions/economy/generators/byproductExport.ts", 5],
       ["src/extensions/economy/generators/caravans.ts", 1],
       ["src/extensions/economy/generators/conquestDisruption.ts", 1],
       ["src/extensions/economy/generators/exportStaging.ts", 2],
-      ["src/extensions/economy/generators/foodProcessingLedger.ts", 8],
       ["src/extensions/economy/generators/forestGlasshouses.ts", 2],
       ["src/extensions/economy/generators/funeralGoodsConsumption.ts", 1],
       ["src/extensions/economy/generators/greatLibrary.ts", 1],
@@ -145,16 +143,13 @@ const RULES: Rule[] = [
       ["src/extensions/economy/generators/livestockFeed.ts", 2],
       ["src/extensions/economy/generators/marketPurchases.ts", 1],
       ["src/extensions/economy/generators/marketStockConsumption.ts", 1],
-      ["src/extensions/economy/generators/markets-generator.ts", 12],
       ["src/extensions/economy/generators/merchantTransportAssets.ts", 1],
       ["src/extensions/economy/generators/metallurgWork.ts", 2],
       ["src/extensions/economy/generators/millCapacity.ts", 2],
       ["src/extensions/economy/generators/navyTrade.ts", 2],
       ["src/extensions/economy/generators/playerCommerce.ts", 2],
-      ["src/extensions/economy/generators/production-generator.ts", 4],
       ["src/extensions/economy/generators/ruralTextileProduction.ts", 2],
       ["src/extensions/economy/generators/saltProduction.ts", 1],
-      ["src/extensions/economy/generators/slaughter.ts", 3],
       ["src/extensions/economy/generators/technologyInstruct.ts", 1],
       ["src/extensions/economy/generators/textileCommissions.ts", 2],
       ["src/extensions/economy/generators/textileDemand.ts", 1],

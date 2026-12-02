@@ -78,7 +78,6 @@ import {
   refreshAleHouseholdDemand,
   settleFoodProcessingHouseholds
 } from "./foodProcessingLedger";
-
 import {
   getMarketBuyerFactor,
   getRuralChandlerPeople,
@@ -182,6 +181,7 @@ import {
   type SmithingProductProgram
 } from "./smithingProductProgram";
 import { SmithingWorkshopAccounting } from "./smithingWorkshopLedger";
+import { postStock, setStock } from "./stockMoves";
 import {
   getManufactureWageRate,
   getStrategicLaborProductivity,
@@ -296,11 +296,21 @@ export function settlePomaceWineMarketProcessing(market: Market): number {
   const casks = rn(Math.min(pomaceStock / pomacePerCask, barrelStock / barrelsPerCask, stockHeadroom), 2);
   if (casks <= 0) return 0;
 
-  market.goods[pomace.i].stock = rn(Math.max(0, pomaceStock - casks * pomacePerCask), 2);
-  market.goods[barrels.i].stock = rn(Math.max(0, barrelStock - casks * barrelsPerCask), 2);
+  setStock(
+    market.goods[pomace.i],
+    pomace.i,
+    rn(Math.max(0, pomaceStock - casks * pomacePerCask), 2),
+    "production.pomaceWine"
+  );
+  setStock(
+    market.goods[barrels.i],
+    barrels.i,
+    rn(Math.max(0, barrelStock - casks * barrelsPerCask), 2),
+    "production.pomaceWine"
+  );
   const output = market.goods[pomaceWine.i] ?? { stock: 0, price: pomaceWine.value };
   market.goods[pomaceWine.i] = output;
-  output.stock = rn(output.stock + casks, 2);
+  postStock(output, pomaceWine.i, casks, "production.pomaceWine", 2);
 
   for (const [good, units] of [
     [pomace, casks * pomacePerCask],
@@ -1886,7 +1896,12 @@ export class ProductionModule {
   ): void {
     const marketGood = state.market.goods[good.i] ?? { stock: 0, price: good.value };
     state.market.goods[good.i] = marketGood;
-    marketGood.stock = exactUnits ? marketGood.stock + units : rn(marketGood.stock + units, 2);
+    setStock(
+      marketGood,
+      good.i,
+      exactUnits ? marketGood.stock + units : rn(marketGood.stock + units, 2),
+      "production.byproduct"
+    );
     recordGoodFlow({
       direction: "source",
       category: "burgCraft",

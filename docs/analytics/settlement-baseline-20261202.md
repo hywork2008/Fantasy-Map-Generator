@@ -138,3 +138,19 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 市場の在庫の書き込みを stockMoves.ts の `postStock` / `setStock` に移したコード（13 ファイル・28 行）を、同じ地図・設定・25 か月で走らせ、`phase4a-2201.json`・`phase4a-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
 
 同じコードで 2201 を 2 か月回した段ごとの記録漏れは `docs/analytics/raw/goods-gap-20261202/gap-2201-m2-4a.json`。在庫の台帳で説明できない変化（`unposted`）は、移した段（食料の生産と消費の主食の写し、塩の発送・到着・販売）から消えた。残るのは 25 段で、大きいのは農村の家畜（`production:rural` の羊 +191 万頭など）と屠畜（同じだけの −）、町の生産・需要、帳簿の同期（`production:syncLedgers`）。どれも `recordGoodFlow` では記録されている箇所で、移すと消える。
+
+## 21. Phase 4 の 2 束目の確認（2026-12-02）
+
+markets-generator・production-generator・foodProcessingLedger・byproductExport・slaughter の在庫の書き込み（32 行）を移したコードで、`phase4b-2201.json`・`phase4b-2203.json` は 2 枚とも `identical: start and 25 months`（exit 0）。そのあと、行末で `=` が終わる複数行の書き込み（markets-generator の農村の産物の受け入れ）を見つけて移し、検査の正規表現を直したコードで `phase4c-2201.json`・`phase4c-2203.json` を取り直した。これも 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。経済と人物のテストの失敗一覧は 1 束目と全く同じ。
+
+2201 の 2 か月の記録漏れは `docs/analytics/raw/goods-gap-20261202/gap-2201-m2-4b.json`（phase4c と同じコード）。在庫の台帳を通らない変化（`unposted`）は 25 段・607 万単位から 19 段・42 万単位になった。農村の家畜（`production:rural`）、屠畜、帳簿の同期の家禽とビールは消えた。残る大きなものは次のとおり。
+
+| 段 | 2 か月の絶対値 | 主な品目 |
+|---|---:|---|
+| `production:burgLoop` | 193,558 | 革 −159,655、樽 −21,916、獣脂 −4,657 |
+| `production:fillDemand` | 81,969 | 長靴 −42,882、革製品 −34,476 |
+| `production:householdHeating` | 49,522 | 薪 −46,419、泥炭 −1,759 |
+| `economy:caravanMovement` | 41,700 | 穀物 +27,297、鶏 +9,885 |
+| `production:globalTrade` | 38,352 | 穀物 −24,649、鶏 −7,326 |
+
+どれも、まだ移していないファイル（市場在庫の消費、暖房、隊商、輸出の準備、織物など）の書き込み。
