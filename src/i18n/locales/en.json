@@ -5072,7 +5072,7 @@
       "downloadFlowCsv": "Download Flow Attribution CSV",
       "downloadSettlementReports": "Download Settlement Reports (NDJSON)",
       "clear": "Clear History",
-      "note": "One row per map generation and per completed Advance Day/Month/Year action. \"Download Goods Balance CSV\" exports stock changes and supply/consumption categories per Good; \"Download Flow Attribution CSV\" adds market, burg, guild domain, and recipe-output attribution.",
+      "note": "One row per map generation and per completed Advance Day/Month/Year action. \"Download Goods Balance CSV\" exports stock changes and supply/consumption categories per Good; \"Download Flow Attribution CSV\" adds market, burg, guild domain, and recipe-output attribution. Only the latest 120 settlement reports are kept.",
       "empty": "No snapshots yet. Generate a map or advance time to start tracking balance history.",
       "label": "Label",
       "date": "Date",

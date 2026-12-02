@@ -7,9 +7,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { getMarkets } from "../extensions/economy/economyContext";
 import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
 import {
   type MonthlySettlementReport,
+  restartSettlementPeriod,
   startSettlementReports
 } from "../extensions/economy/generators/settlementReport";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
@@ -44,6 +46,19 @@ it("reports each settlement with its money and goods fully posted", async () => 
       expect(sum).toBeCloseTo(report.money.posted[kind], 6);
     }
   }
+  // A change that replaces the economy (here money written past the accounts) is left out of the next period.
+  const market = getMarkets().find(entry => entry.marketTreasury)!;
+  const restarted: MonthlySettlementReport[] = [];
+  const stopAgain = startSettlementReports(report => restarted.push(report));
+  try {
+    market.marketTreasury = { ...market.marketTreasury!, balance: market.marketTreasury!.balance + 1000 };
+    restartSettlementPeriod();
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stopAgain();
+  }
+  expect(restarted).toHaveLength(1);
+  expect(restarted[0].conservation.money).toBeLessThan(1e-6);
   // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
   expect(other.totals.byStep.size).toBeGreaterThan(1);
   host.dispose();

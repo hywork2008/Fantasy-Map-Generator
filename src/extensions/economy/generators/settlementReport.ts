@@ -247,6 +247,18 @@ export function isRecordingSettlementReports(): boolean {
   return recorder !== null;
 }
 
+/**
+ * Drops the open period and starts a new one from the world as it is now, with no report. For changes that replace
+ * the economy rather than move money and goods in it (map preparation, regeneration): their writes are not posted
+ * and would show as a residual. No-op unless recording.
+ */
+export function restartSettlementPeriod(): void {
+  if (!recorder) return;
+  recorder.opening = readOpening();
+  recorder.moneyMoves = new Map();
+  recorder.goodsMoves = new Map();
+}
+
 /** Closes the period at the end of a settlement and hands its report on; a new period starts. No-op unless recording. */
 export function closeSettlementPeriod(request: SettlementRequest): void {
   const active = recorder;

@@ -248,7 +248,7 @@ import {
 import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { migrateSaltworksOwnership } from "./generators/saltOwnership";
-import { closeSettlementPeriod } from "./generators/settlementReport";
+import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
@@ -990,6 +990,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       if (value.target === "economy") GuildChapters.seedAfterGenerate();
       synchronizePlayerCommerce();
+      restartSettlementPeriod();
       return { changed: true, result: { target: value.target } };
     }
   });
@@ -1003,6 +1004,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (value !== undefined) throw new Error("economy.refreshGunpowderEra does not accept a payload");
 
       refreshEconomyForGunpowderEraData();
+      restartSettlementPeriod();
       return { changed: true };
     }
   });

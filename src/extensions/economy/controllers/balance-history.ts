@@ -12,7 +12,9 @@
  *     event's doc-comment for why.
  *
  * From the map-ready point it also records a `MonthlySettlementReport` per economy settlement
- * (generators/settlementReport.ts), downloadable as NDJSON.
+ * (generators/settlementReport.ts), downloadable as NDJSON; the store keeps the latest ones only. The first
+ * period starts again when the remaining map-ready tasks are done (`restartSettlementPeriod`), as they still
+ * give Characters and offices their money.
  */
 
 import { downloadFile, getFileName } from "../../hostUi";
@@ -25,7 +27,7 @@ import {
   closeGoodsBalanceInterval,
   type GoodBalanceInterval
 } from "../generators/goodsBalanceLedger";
-import { startSettlementReports } from "../generators/settlementReport";
+import { restartSettlementPeriod, startSettlementReports, stopSettlementReports } from "../generators/settlementReport";
 import { useBalanceHistoryState } from "../store/balanceHistoryState";
 import { csvDocument } from "./economyCsv";
 
@@ -50,6 +52,13 @@ export function recordAdvanceBalanceSnapshot(): void {
 export function clearBalanceHistory(): void {
   useBalanceHistoryState.getState().clear();
   clearGoodsBalanceLedger();
+  restartSettlementPeriod();
+}
+
+/** Detaches every ledger the history records with (extension cleanup). */
+export function stopBalanceRecording(): void {
+  clearGoodsBalanceLedger();
+  stopSettlementReports();
 }
 
 /** Union of a per-snapshot dynamic column's keys across the whole history, in first-seen order. */
