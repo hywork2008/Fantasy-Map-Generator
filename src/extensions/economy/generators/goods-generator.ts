@@ -48,6 +48,7 @@ import {
   type ReturnableDrink,
   withDrinkContainers
 } from "./returnableContainers";
+import { setStock } from "./stockMoves";
 import {
   CLOTH_LOTS_PER_GARMENT,
   DYE_BAGS_PER_FINE_WOOL_CLOTH,
@@ -5406,7 +5407,7 @@ const INK_BOTTLES_PER_BARREL = 120;
 function scaleMarketStock(good: Good, factor: number): void {
   for (const market of getMarkets()) {
     const row = market.goods[good.i];
-    if (row) row.stock = rn(row.stock * factor, 4);
+    if (row) setStock(row, good.i, rn(row.stock * factor, 4), "load.unitMigration");
   }
 }
 
@@ -5417,7 +5418,7 @@ function migrateLargerUnit(goodName: string, from: string, to: string, perUnit: 
   good.unit = to;
   for (const market of getMarkets()) {
     const row = market.goods[good.i];
-    if (row) row.stock = rn(row.stock / perUnit, 4);
+    if (row) setStock(row, good.i, rn(row.stock / perUnit, 4), "load.unitMigration");
   }
   return true;
 }
@@ -5447,7 +5448,7 @@ export function migrateBeeswaxByproduct(): boolean {
   }
   for (const market of getMarkets()) {
     const row = market.goods[wax.i];
-    if (row) row.stock = rn(row.stock / 10, 4);
+    if (row) setStock(row, wax.i, rn(row.stock / 10, 4), "load.unitMigration");
   }
   return true;
 }

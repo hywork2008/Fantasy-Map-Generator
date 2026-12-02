@@ -132,3 +132,9 @@ Phase 2（`production.settle` の payload を種類つきの要求にし、`skip
 ## 19. Phase 3 の債権台帳の手順 2 の確認（2026-12-02）
 
 市場の債権を `MarketTreasury.claims` の 1 つの記録にまとめ、読み込み時に旧い欄を移すコードを、同じ地図・設定・25 か月で走らせ、`phase3m-2201.json`・`phase3m-2203.json` に置いた。保存の形が変わるので、probe はハッシュを取る直前だけ債権を旧い形（`ruralGrainPayable` は常にあり、無ければ 0。他の欄は記録にある時だけ）に並べ直し、取った後で金庫をキーの順番ごと元に戻す。ハッシュはキーを並べ替えて作るので、並べ直した世界が基準値と同じなら、ダイジェストも同じになる。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。読み込んだ地図は旧い形で保存されているので、開始時点の一致は読み込み時の修復が債権を漏れなく移したことも示す（移し損ねた債権は 0 と読まれ、最初の月から数値がずれる）。
+
+## 20. Phase 4 の 1 束目の確認（2026-12-02）
+
+市場の在庫の書き込みを stockMoves.ts の `postStock` / `setStock` に移したコード（13 ファイル・28 行）を、同じ地図・設定・25 か月で走らせ、`phase4a-2201.json`・`phase4a-2203.json` に置いた。`compare.py` は 2 枚とも `identical: start and 25 months`（exit 0）。数値同値。
+
+同じコードで 2201 を 2 か月回した段ごとの記録漏れは `docs/analytics/raw/goods-gap-20261202/gap-2201-m2-4a.json`。在庫の台帳で説明できない変化（`unposted`）は、移した段（食料の生産と消費の主食の写し、塩の発送・到着・販売）から消えた。残るのは 25 段で、大きいのは農村の家畜（`production:rural` の羊 +191 万頭など）と屠畜（同じだけの −）、町の生産・需要、帳簿の同期（`production:syncLedgers`）。どれも `recordGoodFlow` では記録されている箇所で、移すと消える。

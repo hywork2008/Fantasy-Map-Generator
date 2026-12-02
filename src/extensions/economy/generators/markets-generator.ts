@@ -2178,7 +2178,7 @@ export class MarketsModule {
         // Foreign buyers bid only up to the export ceiling, so export demand lifts the target price at most
         // to that ceiling while genuine domestic scarcity can still lift it above the ceiling and pause export.
         const floor = getPriceFloor(good, baseValue);
-        if (startLine(good)) seedStartLineStock(marketGood, demand);
+        if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         const unsoldWool = exportDemand > 0 ? Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0) : 0;
         const pricedStock =
           woodDraw === undefined ? marketGood.stock + unsoldWool : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
@@ -2250,7 +2250,7 @@ export class MarketsModule {
                   textileOrders
                 );
         recordAnnualDemand(market, good.i, demand);
-        if (startLine(good)) seedStartLineStock(marketGood, demand);
+        if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (
           market.ruralPriceTerms &&
           isFarmgatePaidRuralGood(good) &&

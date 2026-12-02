@@ -34,6 +34,7 @@ import {
   writeKeyedClaim
 } from "./payables";
 import { transferStapleCropShare } from "./stapleCropInventory";
+import { reportStockGone, setStock } from "./stockMoves";
 
 /** Rural purse per rural population point. */
 function ruralWealthPerHead(market: Market, ruralPopulation: ReadonlyMap<number, number>): number | null {
@@ -230,9 +231,12 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
   }
 
   for (const [goodId, row] of Object.entries(from.goods)) {
+    // The dissolved market is dropped with its rows: its stock leaves them and arrives in the absorbing market's.
+    reportStockGone(Number(goodId), row.stock, "market.dissolution");
     const target = into.goods[Number(goodId)];
     if (!target) {
-      into.goods[Number(goodId)] = { ...row };
+      into.goods[Number(goodId)] = { ...row, stock: 0 };
+      setStock(into.goods[Number(goodId)], Number(goodId), row.stock, "market.dissolution");
       continue;
     }
     const stock = target.stock + row.stock;
@@ -241,7 +245,7 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
         ((target.costBasis ?? row.costBasis) * target.stock + row.costBasis * row.stock) / stock,
         4
       );
-    target.stock = rn(stock, 4);
+    setStock(target, Number(goodId), rn(stock, 4), "market.dissolution");
   }
   for (const [goodId, ages] of Object.entries(from.weaponStockAge ?? {})) {
     into.weaponStockAge ??= {};

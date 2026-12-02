@@ -5,6 +5,7 @@ import { isHistoryModeRunActive } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
 import { setBurgCash, setStateCash } from "./accounts";
+import { setStock } from "./stockMoves";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -54,7 +55,7 @@ export function applyFastForwardEconomySettlement(
 
       const baselineStock = entry.stock ?? 0;
       const stockFactor = clamp(stockFactorRaw * jitter, rates.stockFloorMultiplier, rates.stockCapMultiplier);
-      entry.stock = Math.max(0, rn(baselineStock * stockFactor, 2));
+      setStock(entry, Number(goodIdKey), Math.max(0, rn(baselineStock * stockFactor, 2)), "fastAdvance.stockGrowth");
     }
   }
 

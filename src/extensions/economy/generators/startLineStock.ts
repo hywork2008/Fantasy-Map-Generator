@@ -5,7 +5,9 @@
  * start-stock-20261105.md §2). The first pricing after world birth fills each market's stock to
  * its own modelled demand, where the price stands at the value.
  */
+
 import { getEconomySlice } from "../context/economyApi";
+import { setStock } from "./stockMoves";
 
 /** Saved in the economy slice until the first pricing has seeded the stock. */
 export const START_LINE_STOCK_PENDING_KEY = "startLineStockPending";
@@ -38,7 +40,12 @@ export function takeStartLineStockPending(): boolean {
 }
 
 /** Fills a market's stock of a start-line good up to its modelled demand; never takes stock away. */
-export function seedStartLineStock(marketGood: { stock: number }, demand: number): void {
+export function seedStartLineStock(marketGood: { stock: number }, goodId: number, demand: number): void {
   if (!(demand > 0)) return;
-  marketGood.stock = Math.max(marketGood.stock, Math.round(demand * START_LINE_STOCK_FACTOR * 100) / 100);
+  setStock(
+    marketGood,
+    goodId,
+    Math.max(marketGood.stock, Math.round(demand * START_LINE_STOCK_FACTOR * 100) / 100),
+    "start.lineStock"
+  );
 }

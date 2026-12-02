@@ -69,6 +69,7 @@ import {
   getPowerTier
 } from "./overseasVoyageRisk";
 import { markRetailInventoryDirty } from "./retailInventory";
+import { postStock } from "./stockMoves";
 
 /** Cargo slots requested per expedition — flavor-only; decoupled from the treasury math below. */
 const DEFAULT_EXPEDITION_CARGO_SLOTS = 200;
@@ -959,7 +960,7 @@ class OverseasRelationsModule {
       );
       if (output <= 0) continue;
       const marketGood = market.goods[good.i] ?? { stock: 0, price: good.value };
-      marketGood.stock = rn(marketGood.stock + output, 2);
+      postStock(marketGood, good.i, output, "colony.output", 2);
       market.goods[good.i] = marketGood;
       ledger.lastColonyOutput = output;
       markRetailInventoryDirty(market.i);

@@ -22,6 +22,7 @@ import { Caravans } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
+import { setStock } from "./stockMoves";
 import {
   type ForeignProcurementMode,
   getMarketStateId,
@@ -396,7 +397,7 @@ export class StrategicProcurementModule {
         continue;
       }
 
-      sourceGood.stock = rn(Math.max(0, sourceGood.stock - units), 2);
+      setStock(sourceGood, good.i, rn(Math.max(0, sourceGood.stock - units), 2), "procurement.strategicDispatch");
       markRetailInventoryDirty(source.i);
       const state = this.worldContext.pack.states[stateId];
       if (state) setStateCash(state, rn(Math.max(0, treasury - totalCost), 2), "procurement.strategic");

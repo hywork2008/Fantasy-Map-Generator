@@ -50,6 +50,7 @@ import {
   type QuarterlyStorageLoss,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
+import { setStock } from "./stockMoves";
 
 export { GROSS_FOOD_NEED } from "./foodConstants";
 
@@ -1074,7 +1075,7 @@ export class FoodProductionModule {
           price: previousPrice
         };
         // Overflow heaped outside the granary is not offered to the towns (grain-storage-life.md §3.4).
-        marketGood.stock = rn(ledger.exportable, 2);
+        setStock(marketGood, stapleFoodGood.i, rn(ledger.exportable, 2), "food.granarySync");
         market.goods[stapleFoodGood.i] = marketGood;
         // The named crops' rows show their lots' tradeable part, not the harvest added a second time.
         syncStapleCropMarketRows(market, marketGood.price, stapleFoodGood.value);

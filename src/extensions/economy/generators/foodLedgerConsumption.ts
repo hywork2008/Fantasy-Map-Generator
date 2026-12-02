@@ -28,6 +28,7 @@ import { settlePayables } from "./payables";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
+import { setStock } from "./stockMoves";
 
 const STRESS_THRESHOLD = 0.05;
 const SEVERE_DEFICIT_THRESHOLD = 0.1;
@@ -566,7 +567,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         price: retailPrice
       };
       marketGood.price = rn(retailPrice, 2);
-      marketGood.stock = rn(ledger.exportable, 2);
+      setStock(marketGood, stapleFoodGood.i, rn(ledger.exportable, 2), "food.granarySync");
       market.goods[stapleFoodGood.i] = marketGood;
       syncStapleCropMarketRows(market, marketGood.price, stapleFoodGood.value);
     }

@@ -26,6 +26,9 @@
  *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only payables.ts writes them
  *   (`.claims.salt[k] =`, `.claims ??=`, `delete x.claims…`, and the fields saves held them in before,
  *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …).
+ * - `.stock` (Phase 4, §4.5): a market's goods stock goes through stockMoves.ts (postStock / setStock). The files
+ *   listed still write it directly. Some of them write a `stock` that is not goods: a guild's, an academy's or the
+ *   technology's knowledge (a share from 0 to 1), and stay listed until that is told apart.
  */
 import fs from "fs";
 import path from "path";
@@ -119,6 +122,46 @@ const RULES: Rule[] = [
     ),
     notMigrated: new Map(),
     owner: "src/extensions/economy/generators/payables.ts"
+  },
+  {
+    field: "stock",
+    roots: ["src/extensions/economy"],
+    pattern: /\.stock\s*(=[^=]|\+=|-=|\*=|\/=|\?\?=)/,
+    notMigrated: new Map([
+      ["src/extensions/economy/generators/academyKnowledge.ts", 1],
+      ["src/extensions/economy/generators/armsTheft.ts", 1],
+      ["src/extensions/economy/generators/byproductExport.ts", 5],
+      ["src/extensions/economy/generators/caravans.ts", 1],
+      ["src/extensions/economy/generators/conquestDisruption.ts", 1],
+      ["src/extensions/economy/generators/exportStaging.ts", 2],
+      ["src/extensions/economy/generators/foodProcessingLedger.ts", 8],
+      ["src/extensions/economy/generators/forestGlasshouses.ts", 2],
+      ["src/extensions/economy/generators/funeralGoodsConsumption.ts", 1],
+      ["src/extensions/economy/generators/greatLibrary.ts", 1],
+      ["src/extensions/economy/generators/guildKnowledge.ts", 2],
+      ["src/extensions/economy/generators/hearthAsh.ts", 1],
+      ["src/extensions/economy/generators/heating.ts", 1],
+      ["src/extensions/economy/generators/ironwareHouseholds.ts", 1],
+      ["src/extensions/economy/generators/livestockFeed.ts", 2],
+      ["src/extensions/economy/generators/marketPurchases.ts", 1],
+      ["src/extensions/economy/generators/marketStockConsumption.ts", 1],
+      ["src/extensions/economy/generators/markets-generator.ts", 12],
+      ["src/extensions/economy/generators/merchantTransportAssets.ts", 1],
+      ["src/extensions/economy/generators/metallurgWork.ts", 2],
+      ["src/extensions/economy/generators/millCapacity.ts", 2],
+      ["src/extensions/economy/generators/navyTrade.ts", 2],
+      ["src/extensions/economy/generators/playerCommerce.ts", 2],
+      ["src/extensions/economy/generators/production-generator.ts", 4],
+      ["src/extensions/economy/generators/ruralTextileProduction.ts", 2],
+      ["src/extensions/economy/generators/saltProduction.ts", 1],
+      ["src/extensions/economy/generators/slaughter.ts", 3],
+      ["src/extensions/economy/generators/technologyInstruct.ts", 1],
+      ["src/extensions/economy/generators/textileCommissions.ts", 2],
+      ["src/extensions/economy/generators/textileDemand.ts", 1],
+      ["src/extensions/economy/generators/transportAssetOrders.ts", 3],
+      ["src/extensions/economy/generators/winterSlaughterSettlement.ts", 2]
+    ]),
+    owner: "src/extensions/economy/generators/stockMoves.ts"
   }
 ];
 
@@ -168,4 +211,4 @@ if (problems.length) {
   for (const line of problems) console.error(`  ${line}`);
   process.exit(1);
 }
-console.log(`lint:money-writes passed. ${remaining} direct money writes left (${remainingFiles} file entries).`);
+console.log(`lint:money-writes passed. ${remaining} direct money and stock writes left (${remainingFiles} file entries).`);

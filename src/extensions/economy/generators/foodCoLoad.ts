@@ -25,6 +25,7 @@ import {
   getTransportableStapleCropUnits,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 import { getGoodCargoSlotsPerUnit } from "./tradeCargo";
 import { calculateRouteDurationDays } from "./tradeRouteDuration";
 
@@ -229,7 +230,7 @@ export function syncStapleFoodMarketStock(market: Market, stapleGoodId: number, 
     stock: 0,
     price: priceFallback
   };
-  marketGood.stock = rn(ledger.exportable, 2);
+  setStock(marketGood, stapleGoodId, rn(ledger.exportable, 2), "food.granarySync");
   market.goods[stapleGoodId] = marketGood;
   syncStapleCropMarketRows(market, marketGood.price || priceFallback, priceFallback);
   markRetailInventoryDirty(market.i);
@@ -250,7 +251,7 @@ export function syncStapleCropMarketRows(market: Market, staplePrice: number, st
     const good = getGoods().find(candidate => candidate.i === goodId);
     if (!good) continue;
     const row = market.goods[goodId] ?? { stock: 0, price: good.value };
-    row.stock = getTradeableStapleCropUnits(ledger, goodId) ?? 0;
+    setStock(row, goodId, getTradeableStapleCropUnits(ledger, goodId) ?? 0, "food.granarySync");
     row.price = rn(staplePrice * (good.value / Math.max(1e-9, stapleValue)), 2);
     market.goods[goodId] = row;
   }
@@ -322,7 +323,7 @@ export function tryCoLoadFoodOntoCaravan(caravan: Caravan, options?: { distanceS
     stock: 0,
     price: staple.value
   };
-  exporterStock.stock = rn(Math.max(0, exporterStock.stock - drawn.units), 2);
+  setStock(exporterStock, staple.i, rn(Math.max(0, exporterStock.stock - drawn.units), 2), "food.coLoadDeparture");
   exporter.goods[staple.i] = exporterStock;
 
   const value = rn(drawn.units * drawn.unitCost, 2);
@@ -403,7 +404,7 @@ export function restoreFoodCoLoadToOrigin(caravan: Caravan): void {
         stock: 0,
         price: good.value
       };
-      marketGood.stock = rn(marketGood.stock + item.units, 2);
+      postStock(marketGood, good.i, item.units, "food.coLoadReturn", 2);
       exporter.goods[good.i] = marketGood;
     }
     item.units = 0;
@@ -447,7 +448,7 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
           stock: 0,
           price: good.value
         };
-        marketGood.stock = rn(marketGood.stock + delivered, 2);
+        postStock(marketGood, good.i, delivered, "food.coLoadArrival", 2);
         importer.goods[good.i] = marketGood;
       }
       deliveredTotal += delivered;
