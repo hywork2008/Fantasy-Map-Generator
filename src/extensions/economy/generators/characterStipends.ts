@@ -14,6 +14,7 @@ import {
   isEconomyContextReady,
   setGuildKnowledgeStocks
 } from "../economyContext";
+import { postBurgCash, postCharacterCash, postGuildCash, postMarketCash, setCharacterCash } from "./accounts";
 import { findApprentices, findMaster } from "./guildSuccession";
 import { nominal } from "./moneyScale";
 import { raceHoardBonus } from "./raceWealthBias";
@@ -194,8 +195,8 @@ export function payProvinceLordStipends(state: Pick<State, "i">): void {
     const amount = computeProvinceLordStipend(burg.treasury);
     if (!(amount > 0)) continue;
 
-    burg.treasury = rn(burg.treasury - amount, 2);
-    lord.wealth = rn((lord.wealth || 0) + amount, 2);
+    postBurgCash(burg, -amount, "stipend.provinceLord");
+    postCharacterCash(lord, amount, "stipend.provinceLord");
   }
 }
 
@@ -221,8 +222,8 @@ export function payGuildStipends(): void {
     const masterAmount =
       getMarketSettings().guildMasterIncome === "workshop" ? 0 : computeGuildMasterStipend(entry.treasury);
     if (masterAmount > 0) {
-      entry.treasury = rn(entry.treasury - masterAmount, 2);
-      master.wealth = rn((master.wealth || 0) + masterAmount, 2);
+      postGuildCash(entry, -masterAmount, "guild.masterStipend");
+      postCharacterCash(master, masterAmount, "guild.masterStipend");
       if (entry.domain === "metallurgy") {
         SmithingWorkshopAccounting.recordMasterWage(entry.burgId, master.i, masterAmount);
       }
@@ -234,8 +235,8 @@ export function payGuildStipends(): void {
       const apprenticeAmount = computeApprenticePocketMoney(entry.treasury, master, apprentice);
       if (!(apprenticeAmount > 0)) continue;
 
-      entry.treasury = rn(entry.treasury - apprenticeAmount, 2);
-      apprentice.wealth = rn((apprentice.wealth || 0) + apprenticeAmount, 2);
+      postGuildCash(entry, -apprenticeAmount, "guild.apprenticePay");
+      postCharacterCash(apprentice, apprenticeAmount, "guild.apprenticePay");
       changed = true;
     }
   }
@@ -261,8 +262,8 @@ export function payMarketStipends(): void {
     if (manager) {
       const amount = computeMarketManagerStipend(treasury.balance);
       if (amount > 0) {
-        treasury.balance = rn(treasury.balance - amount, 2);
-        manager.wealth = rn((manager.wealth || 0) + amount, 2);
+        postMarketCash(treasury, -amount, "stipend.manager");
+        postCharacterCash(manager, amount, "stipend.manager");
       }
     }
 
@@ -274,8 +275,8 @@ export function payMarketStipends(): void {
       const amount = computeMarketRivalStipend(treasury.balance);
       if (!(amount > 0)) continue;
 
-      treasury.balance = rn(treasury.balance - amount, 2);
-      rival.wealth = rn((rival.wealth || 0) + amount, 2);
+      postMarketCash(treasury, -amount, "stipend.rival");
+      postCharacterCash(rival, amount, "stipend.rival");
     }
   }
 }
@@ -328,7 +329,11 @@ export function seedMissingCharacterWealth(): void {
     const rulerId = getRulerId(state);
     const ruler = characters.find(character => character.i === rulerId && !character.dead);
     if (ruler && !ruler.wealth) {
-      ruler.wealth = rn(getRulerHouseholdStipend(state, income) * backPayCycles() + raceHoardBonus(ruler), 2);
+      setCharacterCash(
+        ruler,
+        rn(getRulerHouseholdStipend(state, income) * backPayCycles() + raceHoardBonus(ruler), 2),
+        "character.seed"
+      );
     }
 
     for (const office of CENTRAL_OFFICES) {
@@ -340,9 +345,10 @@ export function seedMissingCharacterWealth(): void {
 
       const structuralMultiplier = departmentKey === "marshalcy" ? getMilitaryStructuralMultiplier(state) : 1;
       const departmentBudget = rn(income * baseline[departmentKey] * structuralMultiplier, 2);
-      holder.wealth = rn(
-        getCentralOfficePersonalStipend(departmentBudget) * backPayCycles() + raceHoardBonus(holder),
-        2
+      setCharacterCash(
+        holder,
+        rn(getCentralOfficePersonalStipend(departmentBudget) * backPayCycles() + raceHoardBonus(holder), 2),
+        "character.seed"
       );
     }
 
@@ -351,7 +357,11 @@ export function seedMissingCharacterWealth(): void {
       const commander = getRegimentCommander(characters, regiment);
       if (!commander || commander.wealth) continue;
 
-      commander.wealth = rn(getFieldCommanderStipend(regiment) * backPayCycles() + raceHoardBonus(commander), 2);
+      setCharacterCash(
+        commander,
+        rn(getFieldCommanderStipend(regiment) * backPayCycles() + raceHoardBonus(commander), 2),
+        "character.seed"
+      );
     }
   }
 
@@ -376,7 +386,11 @@ export function seedMissingCharacterWealth(): void {
     // silently skipped every burg-less lord and left them stuck at wealth 0 forever.
     // raceHoardBonus() adds age-scaled hoarding flavor for a handful of long-lived races (0 for
     // everyone else) — see raceWealthBias.ts.
-    lord.wealth = rn(nominal(PROVINCE_LORD_STIPEND) * backPayCycles() + raceHoardBonus(lord), 2);
+    setCharacterCash(
+      lord,
+      rn(nominal(PROVINCE_LORD_STIPEND) * backPayCycles() + raceHoardBonus(lord), 2),
+      "character.seed"
+    );
   }
 
   for (const entry of getGuildKnowledgeStocks()) {
@@ -388,13 +402,18 @@ export function seedMissingCharacterWealth(): void {
     if (!master) continue;
     // Fixed stipend × back-pay, not pool-capped by entry.treasury — see the function doc comment.
     // raceHoardBonus() adds age-scaled hoarding flavor for a handful of long-lived races.
-    if (!master.wealth) master.wealth = rn(nominal(GUILD_MASTER_STIPEND) * backPayCycles() + raceHoardBonus(master), 2);
+    if (!master.wealth)
+      setCharacterCash(
+        master,
+        rn(nominal(GUILD_MASTER_STIPEND) * backPayCycles() + raceHoardBonus(master), 2),
+        "character.seed"
+      );
 
     for (const apprentice of findApprentices(characters, master.i, entry.burgId, entry.domain)) {
       if (apprentice.wealth || apprentice.dead) continue;
       const pocket = computeApprenticePocketMoney(entry.treasury, master, apprentice);
       if (!(pocket > 0)) continue;
-      apprentice.wealth = rn(pocket * rand(2, 6), 2);
+      setCharacterCash(apprentice, rn(pocket * rand(2, 6), 2), "character.seed");
     }
   }
 

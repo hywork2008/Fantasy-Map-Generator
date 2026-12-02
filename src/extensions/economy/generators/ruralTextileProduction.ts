@@ -1,7 +1,6 @@
 /** Rural families buy fiber or cloth and use their reserved handcraft labor for their own needs. */
 
 import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
 import {
   getFarmLaborRequired,
   getGoods,
@@ -19,6 +18,7 @@ import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdW
 import type { Market } from "./marketTypes";
 import { getRuralTextileChains, type RuralTextileChain } from "./ruralTextileChains";
 import type { HomeTextileRouteDiagnostic, RuralTextileProduction } from "./ruralTextileProductionTypes";
+import { setStock } from "./stockMoves";
 import { getBeddingCashBudget, getLinenWardrobeShare, getUndyedWoolWardrobeShare } from "./textileHouseholdPolicy";
 import {
   CLOTH_LOTS_PER_GARMENT,
@@ -35,6 +35,8 @@ export type {
   RuralBeddingDiagnostic,
   RuralTextileProduction
 } from "./ruralTextileProductionTypes";
+
+import { postMarketCash } from "./accounts";
 
 function getLaborCapacity(market: Market): number {
   const world = getWorldContext();
@@ -350,7 +352,7 @@ function runRuralTextileProduction(
       }
       return { units: 0, cost: 0 };
     }
-    const paid = !(cost > 0) ? 0 : estimate ? cost : debitRuralHouseholdWealth(market, cost);
+    const paid = !(cost > 0) ? 0 : estimate ? cost : debitRuralHouseholdWealth(market, cost, "textile.ruralInputs");
     // With a dye, a short debit makes the same fraction of the products: own wool, bought wool and dye alike.
     const paidShare = dye ? (cost > 0 ? Math.min(1, paid / cost) : 1) : 1;
     const paidInput = dye ? boughtInput * paidShare : paid > 0 ? paid / inputPrice(chain) : 0;
@@ -379,9 +381,9 @@ function runRuralTextileProduction(
     }
     market.homeWoolStock = ownWool;
     recordAnnualGranaryFlow(market, ownSpent > 0 ? input.i : undefined, "sink", "recipeInput", ownSpent);
-    inputRow!.stock = Math.max(0, inputRow!.stock - paidInput);
+    setStock(inputRow!, input.i, Math.max(0, inputRow!.stock - paidInput), "textile.ruralInput");
     if (dye && dyeRow && dyeUsed > 0) {
-      dyeRow.stock = Math.max(0, dyeRow.stock - dyeUsed);
+      setStock(dyeRow, dye.i, Math.max(0, dyeRow.stock - dyeUsed), "textile.ruralDye");
       recordGoodFlow({
         direction: "sink",
         category: "recipeInput",
@@ -391,8 +393,8 @@ function runRuralTextileProduction(
         relatedGoodId: cloth.i
       });
     }
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-    market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
+    market.marketTreasury ??= { balance: 0 };
+    postMarketCash(market.marketTreasury, paid, "ruralTextile.sale");
     if (chain.weavesCloth) {
       // Only the bought wool is a draw on the market; the families' own clip never stood in its stock.
       if (paidInput > 0)

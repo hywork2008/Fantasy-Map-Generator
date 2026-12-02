@@ -1,0 +1,7 @@
+52,57d51
+< // Control for docs/analytics/settlement-phase6-20261203.md: one town's households start with a little more or less coin.
+< if (process.env.FMG_PERTURB) {
+<   const purse = getBurgMarketLedgers().find(l => (l.householdWealth ?? 0) > 100)!;
+<   purse.householdWealth = Math.round((purse.householdWealth! + Number(process.env.FMG_PERTURB)) * 100) / 100;
+<   console.error("[perturb]", purse.burgId, process.env.FMG_PERTURB, purse.householdWealth);
+< }

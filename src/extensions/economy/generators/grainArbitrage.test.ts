@@ -27,7 +27,7 @@ function market(i: number, harvest: number, stock: number): Market {
     i,
     centerBurgId: i,
     goods: {},
-    marketTreasury: { balance: 100_000, ruralGrainPayable: 0 },
+    marketTreasury: { balance: 100_000 },
     foodLedger: {
       foodProduced: 0,
       ruralNeed: 0,
@@ -112,7 +112,7 @@ describe("settleGrainArbitrage", () => {
 
     const [flow] = settleGrainArbitrage(context);
 
-    const owed = dear.marketTreasury!.tradePayables?.[cheap.i] ?? 0;
+    const owed = dear.marketTreasury!.claims?.trade?.[cheap.i] ?? 0;
     expect(dear.marketTreasury!.balance).toBe(0);
     expect(owed).toBeGreaterThan(0);
     expect(10 + owed).toBeCloseTo(flow.loaded * (flow.exporterPrice + COST), 0);
@@ -126,7 +126,7 @@ describe("settleGrainArbitrage", () => {
 
     const [flow] = settleGrainArbitrage(context);
 
-    const owed = dear.marketTreasury!.tradePayables?.[cheap.i] ?? 0;
+    const owed = dear.marketTreasury!.claims?.trade?.[cheap.i] ?? 0;
     expect(flow.loaded).toBeGreaterThan(0);
     expect(owed).toBeCloseTo(flow.loaded * (flow.exporterPrice + COST), 0);
     expect(owed).toBeLessThanOrEqual((3 * 1000 * dearPrice) / 12 + 0.01);
@@ -140,11 +140,11 @@ describe("settleGrainArbitrage", () => {
 
     settleGrainArbitrage(context);
 
-    const owed = dear.marketTreasury!.tradePayables?.[cheap.i] ?? 0;
+    const owed = dear.marketTreasury!.claims?.trade?.[cheap.i] ?? 0;
     expect(owed).toBeGreaterThan(0);
     expect(owed).toBeLessThanOrEqual(3 * 40 + 0.01);
     delete dear.foodLedger!.grainSalesByMonth;
-    dear.marketTreasury!.tradePayables = {};
+    dear.marketTreasury!.claims = { ...dear.marketTreasury!.claims, trade: {} };
     expect(settleGrainArbitrage(context)).toHaveLength(0);
   });
 
@@ -160,7 +160,7 @@ describe("settleGrainArbitrage", () => {
     expect(held).toBeCloseTo(flow.delivered, 1);
     expect(held * forecastStaplePrice(dear.foodLedger!, 0)!).toBeLessThanOrEqual(3 * 40 + 1);
     expect(dear.marketTreasury!.balance).toBe(0);
-    expect(dear.marketTreasury!.tradePayables).toBeUndefined();
+    expect(dear.marketTreasury!.claims?.trade).toBeUndefined();
     expect(cheap.marketTreasury!.balance).toBe(cash);
   });
 

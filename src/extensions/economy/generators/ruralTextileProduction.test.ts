@@ -66,7 +66,7 @@ describe("rural household wool processing", () => {
           getGoods().map(good => [good.i, { stock: good.name === "Wool" ? 1000 : 0, price: good.value }])
         ),
         foodLedger: { ruralHouseholdWealth: 100_000 } as FoodLedger,
-        marketTreasury: { balance: 10, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 10 }
       }
     ]);
     flows = [];

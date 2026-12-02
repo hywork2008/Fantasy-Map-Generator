@@ -124,6 +124,10 @@ import {
   type LeanConditionMode,
   type LeanCullMode,
   type LeanDeathMode,
+  LIVESTOCK_ERA_FLOOR_MODES,
+  LIVESTOCK_ERA_SCALING_MODES,
+  type LivestockEraFloorMode,
+  type LivestockEraScalingMode,
   MARKET_DISSOLVE_CARGO_MODES,
   MARKET_SETTING_LIMITS,
   MARKET_TOLL_OWNER_MODES,
@@ -142,10 +146,12 @@ import {
   type RawGoodDemandMode,
   RURAL_DAIRY_USE_MODES,
   RURAL_REST_DAYS_MODES,
+  RURAL_TALLOW_CANDLES_MODES,
   RURAL_TOWN_SPENDING_MODES,
   RURAL_WORK_YEAR_MODES,
   type RuralDairyUseMode,
   type RuralRestDaysMode,
+  type RuralTallowCandlesMode,
   type RuralTownSpendingMode,
   type RuralWorkYearMode,
   SALT_IMPORT_MODES,
@@ -2355,6 +2361,76 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.oxCartGreaseTallowKgTip")}>
+            <td />
+            <td>{t("simulation.oxCartGreaseTallowKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="oxCartGreaseTallowKg"
+                min={MARKET_SETTING_LIMITS.oxCartGreaseTallowKg.min}
+                max={MARKET_SETTING_LIMITS.oxCartGreaseTallowKg.max}
+                step={MARKET_SETTING_LIMITS.oxCartGreaseTallowKg.step}
+                value={marketSettings.oxCartGreaseTallowKg}
+                onChange={v => updateMarketSetting("oxCartGreaseTallowKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.farmHarnessLeatherPerHeadTip")}>
+            <td />
+            <td>{t("simulation.farmHarnessLeatherPerHead")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="farmHarnessLeatherPerHead"
+                min={MARKET_SETTING_LIMITS.farmHarnessLeatherPerHead.min}
+                max={MARKET_SETTING_LIMITS.farmHarnessLeatherPerHead.max}
+                step={MARKET_SETTING_LIMITS.farmHarnessLeatherPerHead.step}
+                value={marketSettings.farmHarnessLeatherPerHead}
+                onChange={v => updateMarketSetting("farmHarnessLeatherPerHead", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipbuildingTallowPerTarTip")}>
+            <td />
+            <td>{t("simulation.shipbuildingTallowPerTar")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipbuildingTallowPerTar"
+                min={MARKET_SETTING_LIMITS.shipbuildingTallowPerTar.min}
+                max={MARKET_SETTING_LIMITS.shipbuildingTallowPerTar.max}
+                step={MARKET_SETTING_LIMITS.shipbuildingTallowPerTar.step}
+                value={marketSettings.shipbuildingTallowPerTar}
+                onChange={v => updateMarketSetting("shipbuildingTallowPerTar", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.fullingSoapBarrelsPerLotTip")}>
+            <td />
+            <td>{t("simulation.fullingSoapBarrelsPerLot")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="fullingSoapBarrelsPerLot"
+                min={MARKET_SETTING_LIMITS.fullingSoapBarrelsPerLot.min}
+                max={MARKET_SETTING_LIMITS.fullingSoapBarrelsPerLot.max}
+                step={MARKET_SETTING_LIMITS.fullingSoapBarrelsPerLot.step}
+                value={marketSettings.fullingSoapBarrelsPerLot}
+                onChange={v => updateMarketSetting("fullingSoapBarrelsPerLot", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.bellowsLeatherPerLotTip")}>
+            <td />
+            <td>{t("simulation.bellowsLeatherPerLot")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="bellowsLeatherPerLot"
+                min={MARKET_SETTING_LIMITS.bellowsLeatherPerLot.min}
+                max={MARKET_SETTING_LIMITS.bellowsLeatherPerLot.max}
+                step={MARKET_SETTING_LIMITS.bellowsLeatherPerLot.step}
+                value={marketSettings.bellowsLeatherPerLot}
+                onChange={v => updateMarketSetting("bellowsLeatherPerLot", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.byproductPriceStockMonthsTip")}>
             <td />
             <td>{t("simulation.byproductPriceStockMonths")}</td>
@@ -3303,6 +3379,53 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.livestockEraScalingTip")}>
+            <td />
+            <td>
+              <label htmlFor="livestockEraScaling">{t("simulation.livestockEraScaling")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="livestockEraScaling"
+                value={marketSettings.livestockEraScaling}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ livestockEraScaling: e.target.value as LivestockEraScalingMode })
+                  )
+                }
+              >
+                {LIVESTOCK_ERA_SCALING_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.livestockEraScaling_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.livestockEraFloorTip")}>
+            <td />
+            <td>
+              <label htmlFor="livestockEraFloor">{t("simulation.livestockEraFloor")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="livestockEraFloor"
+                value={marketSettings.livestockEraFloor}
+                disabled={marketSettings.livestockEraScaling === "fixed"}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({ livestockEraFloor: e.target.value as LivestockEraFloorMode })
+                  )
+                }
+              >
+                {LIVESTOCK_ERA_FLOOR_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.livestockEraFloor_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
           <tr data-tip={t("simulation.grazingDryMatterIntakeShareTip")}>
             <td />
             <td>{t("simulation.grazingDryMatterIntakeShare")}</td>
@@ -3625,6 +3748,32 @@ export const SimulationSettingsTab: React.FC = () => {
                 {CANDLE_DEMAND_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.candleDemand_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralTallowCandlesTip")}>
+            <td />
+            <td>
+              <label htmlFor="ruralTallowCandles">{t("simulation.ruralTallowCandles")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="ruralTallowCandles"
+                disabled={marketSettings.candleDemand !== "everyone"}
+                value={marketSettings.ruralTallowCandles}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      ruralTallowCandles: e.target.value as RuralTallowCandlesMode
+                    })
+                  )
+                }
+              >
+                {RURAL_TALLOW_CANDLES_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.ruralTallowCandles_${mode}`)}
                   </option>
                 ))}
               </select>

@@ -5,6 +5,7 @@
  */
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { postBurgCash } from "./accounts";
 import { LUXURY_TIER_SHARES, luxuryBudget, luxuryGoodsByTier, townStanding } from "./luxuryDemand";
 import { LUXURY_TIERS, type LuxuryTier, luxuryCoverageOf } from "./luxuryTiers";
 import { Markets } from "./markets-generator";
@@ -53,7 +54,7 @@ export function buyTownLuxuries(burg: Burg): LuxuryPurchaseResult {
       const deal = Markets.buy({ burg, good, units, budget: cash, flow: { category: "luxuryPurchase" } });
       if (!deal) continue;
       const cost = deal.units * deal.price;
-      burg.treasury = rn((burg.treasury ?? 0) - cost, 2);
+      postBurgCash(burg, -cost, "town.luxury");
       tierBudget -= cost;
       result.spent += cost;
       result.deals.push(deal);

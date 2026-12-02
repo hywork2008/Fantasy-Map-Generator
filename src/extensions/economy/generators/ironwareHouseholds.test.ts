@@ -73,7 +73,7 @@ describe("ironwareHouseholds cauldrons", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [CAULDRONS_ID]: { stock: 10, price: 4 } },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       }
     ]);
     Markets.sync();

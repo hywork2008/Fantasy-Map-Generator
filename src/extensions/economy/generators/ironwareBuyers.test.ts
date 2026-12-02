@@ -58,7 +58,7 @@ function setup(stateTreasury: number): void {
       centerBurgId: 1,
       color: "#111",
       goods: { [HORSESHOES_ID]: { stock: 10, price: 3 }, [TOOLS_ID]: { stock: 100, price: 14 } },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     }
   ]);
   Markets.sync();

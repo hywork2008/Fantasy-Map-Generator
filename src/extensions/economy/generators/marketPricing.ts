@@ -9,6 +9,17 @@ import { isTownSoapDemandGood } from "./townSoap";
 
 export const MARKET_MARGIN = 0.1;
 
+/**
+ * Minimum raw-material share of base value (`avgBaseCost / good.value`) for narrow-margin crafts
+ * (e.g. Leather Goods 0.80, Tallow Candles 0.83) whose equilibrium markup is thinner than the
+ * market's round-trip spread plus sales toll (docs/plan/economy/goods-balance-and-byproduct-audit.md §5 Phase 2).
+ */
+export const NARROW_MARGIN_MATERIAL_SHARE = 0.65;
+/** Multiplier over the round-trip market spread to cover local craft sales tolls (~5–10%). */
+export const NARROW_MARGIN_TOLL_BUFFER = 1.1;
+/** Share of `demandMarkup` added above the round-trip break-even floor while stock is below demand. */
+export const NARROW_MARGIN_MARKUP_SHARE = 0.25;
+
 export function getWarPriceModifier(burgId: number | undefined, goodId: number | undefined): number {
   if (!burgId || goodId === undefined || goodId === null) {
     return 1;

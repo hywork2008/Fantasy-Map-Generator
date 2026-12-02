@@ -1,5 +1,18 @@
 # 追加したドキュメント
 
+2026-12-03
+
+- docs/plan/economy/navy-wage-rounding.md - 国の軍艦の乗員の日給が、国庫は4桁・母港の町の家計は2桁で丸められ、25か月で492・415コイン（地図2201・2203）のお金が生まれていたことに対して、0.01コインに満たない端数を繰り越して両側を同じ額で動かし、国庫が払えない賃金を未払いとして残してお金が入ったら払う設計。実装と計測、行き先の辿れない支払いの残りの候補（§8）を記録
+
+2026-12-02
+
+- docs/plan/economy/advance-time-economy-pipeline.md - Advance Time の経済処理が複数のファイルに分かれ、二重計上と計上漏れが起きやすいことに対して、月次決済を1本の段の一覧（`MONTHLY_SETTLEMENT_STEPS`）にまとめ、決済の種類を型で分け、お金・債権・在庫の書き込みを台帳に出る関数に通し、決済報告（`MonthlySettlementReport`）と保存則のテストで見張るリファクタリングの計画。Phase 0〜6の結果と、次の校正フェーズへ持ち越す決済の中の月の読み方（§9）を記録
+
+2026-12-01
+
+- docs/plan/economy/20261201-balance.md - 経済バランスの残りの課題3つ（農村の町予算、非食用の役畜の余った仔馬、`Tar`の窯の木炭と`Resin`）について、地図2201・2203の25か月の計測、史料の確認、案の比較と、農村の町予算の実装（案1D・対策S1・S1b-rev2）の結果を記録
+- docs/plan/economy/livestock-era-and-tech-hybrid.md - [goods-balance-and-byproduct-audit.md](economy/goods-balance-and-byproduct-audit.md) §4.2 のハイブリッド方式（開始時の `HistoricalPeriod` を下限とし、国家の農業・畜産技術習得と市場の実施肥ストックで上位段階へ緩やかに引き上がる）の詳細設計。Tier 0（中世 c.1300: 牛 177 kg・羊 20 kg・獣脂率 0.029）〜 Tier 3（近代）の連続進行度 `progress ∈ [0, 3]` を [bridgeSkewPolicy.ts](../../src/utils/bridgeSkewPolicy.ts) と同じ 4 層構成（新設 `src/utils/livestockHusbandryPolicy.ts` → `technologyProgress.ts` → `hostCore.ts` → 新設 `livestockBodyPolicy.ts`）へ一本化し、既存 Era 1 `fourCourseRotation`（待機年数 5/10 年を追加、Tier 0→1）・新設 Era 4 `selectiveLivestockBreeding`（選択的品種改良、Tier 1→2）を世代交代レート上限（年最大 +0.04）で滑らかに追従させ、Tier 2→3 は化学肥料フラグ直読みを禁じる既存原則に従い市場の実施肥ストック（`fertilizerStock` / `nitrogenFertilizerStock`）で駆動する。履物・蝋燭需要は畜産研究と切り離して開始時代下限のみ連動、牛皮は現行 1 頭 1 枚を維持し、牧草収量倍率（`1.00×→1.45×→2.10×→2.85×`）・既存 `floweringForageArea` のクローバー/冬根菜分離接続（冬根菜は冬ギャップ月へ直接充当）・干草労働補正（`0.5/M + 0.5`）・二重適用ゼロの `MarketSettings`（`livestockEraScaling` / `livestockEraFloor`）と `england_1600` プリセット、Phase 1 実装ステップ・検証計画を定義
+
 2026-11-30
 
 - docs/plan/economy/goods-balance-and-byproduct-audit.md - 羊毛校正と同一の地図2枚（`s2201-k2.8-opt2`・`s2203-k2.8-opt2`、`woolExport: "barterAndCoin"`、25か月）で全228商品の需給・在庫・腐敗・流通を監査した作業指針。皮革・獣脂が腐敗設定ありでも2年目に在庫急増・供給の17〜48%廃棄となっている原因（[slaughter.ts](../../src/extensions/economy/generators/slaughter.ts) の屠畜生体重が18世紀スコットランド基準固定で1300年体重と+43%乖離、および下流の靴・革の品・獣脂蝋燭が資金制約で充足率34〜60%に留まる点）と、史料上の未反映用途（造船グリージング・農家自家製ディップ蝋燭・毛織物縮絨石鹸・役牛/水車潤滑・農耕牛馬具・鞴・羊皮紙）、ならびに獣脂・体格の1300年代 vs 1500年代以降の時代差を「開始西暦プリセット」「畜産・肥育研究（四輪作・品種改良）」「ハイブリッド」の3方式で整理し、豆類（`Peas`/`Broad Beans`）・鶏初期在庫・石材・木炭・小麦粉・消費0加工品・農村売れ残り・粘土逆ボトルネックまでの Phase 1〜3 作業順を記録

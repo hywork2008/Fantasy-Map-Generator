@@ -222,7 +222,7 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(market.foodLedger!.foodStockAge0).toBe(0);
   });
 
-  it("routes urban retail revenue to ruralGrainPayable before the market's balance", () => {
+  it("routes urban retail revenue to the farms' grain credit before the market's balance", () => {
     vi.mocked(getSimulationMonth).mockReturnValue(3); // Lady Day: a quarter-day month
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
@@ -236,7 +236,7 @@ describe("settleMonthlyFoodConsumption", () => {
       color: "#fff",
       goods: {},
       foodLedger: makeLedger({ foodStockAge0: 1_000_000 }), // abundant, so revenue is easy to reason about
-      marketTreasury: { balance: 0, ruralGrainPayable: 5 }
+      marketTreasury: { balance: 0, claims: { ruralGrain: 5 } }
     } as Market;
     setMarket(market);
 
@@ -244,7 +244,7 @@ describe("settleMonthlyFoodConsumption", () => {
 
     // With ample stock, price sits at the floor (0.8 * base value 1); revenue must repay the
     // outstanding debt first before anything reaches the merchant's own balance.
-    expect(market.marketTreasury!.ruralGrainPayable).toBe(0);
+    expect(market.marketTreasury!.claims?.ruralGrain).toBe(0);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
   });
 
@@ -258,13 +258,13 @@ describe("settleMonthlyFoodConsumption", () => {
       color: "#fff",
       goods: {},
       foodLedger: makeLedger({ foodStockAge0: 1_000_000 }),
-      marketTreasury: { balance: 0, ruralGrainPayable: 5 }
+      marketTreasury: { balance: 0, claims: { ruralGrain: 5 } }
     } as Market;
     setMarket(market);
 
     settleMonthlyFoodConsumption();
 
-    expect(market.marketTreasury!.ruralGrainPayable).toBe(5);
+    expect(market.marketTreasury!.claims?.ruralGrain).toBe(5);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
   });
 
@@ -288,26 +288,24 @@ describe("settleMonthlyFoodConsumption", () => {
         foodLedger: makeLedger({ foodStockAge0: 1_000_000 }),
         marketTreasury: {
           balance: 0,
-          ruralGrainPayable: owed,
-          tradePayables: { 2: owed + 50 },
-          grainTradePayables: { 2: owed }
+          claims: { ruralGrain: owed, trade: { 2: owed + 50 }, grainTrade: { 2: owed } }
         }
       } as Market;
       const creditor = {
         i: 2,
         goods: {},
-        marketTreasury: { balance: 0, ruralGrainPayable: 0, tradeWorkingCapital: 0 }
+        marketTreasury: { balance: 0, tradeWorkingCapital: 0 }
       } as any;
       setMarket(market);
       vi.mocked(getMarkets).mockReturnValue([market, creditor]);
 
       settleMonthlyFoodConsumption();
 
-      const toFarms = owed - market.marketTreasury!.ruralGrainPayable;
-      const toMerchants = owed - (market.marketTreasury!.grainTradePayables?.[2] ?? 0);
+      const toFarms = owed - (market.marketTreasury!.claims?.ruralGrain ?? 0);
+      const toMerchants = owed - (market.marketTreasury!.claims?.grainTrade?.[2] ?? 0);
       expect(creditor.marketTreasury.balance).toBeCloseTo(toMerchants, 2);
       expect(creditor.marketTreasury.tradeWorkingCapital).toBe(0);
-      expect(market.marketTreasury!.tradePayables![2]).toBeCloseTo(owed + 50 - toMerchants, 2);
+      expect(market.marketTreasury!.claims!.trade![2]).toBeCloseTo(owed + 50 - toMerchants, 2);
       if (mode === "last") expect(toMerchants).toBe(0);
       else expect(toMerchants).toBeGreaterThan(0);
       if (month === 3 && mode === "shared") expect(toFarms).toBeCloseTo(toMerchants, 1);
@@ -447,7 +445,7 @@ describe("settleMonthlyFoodConsumption", () => {
         centerBurgId: 1,
         color: "#fff",
         goods: {},
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 0 },
         foodLedger: makeLedger({
           foodStockAge0: 1_000_000,
           harvestByMonth: new Array(12).fill(70),
@@ -488,7 +486,7 @@ describe("settleMonthlyFoodConsumption", () => {
         centerBurgId: 1,
         color: "#fff",
         goods: {},
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 0 },
         foodLedger: makeLedger({ foodStockAge0: 1_000_000, parishAlms: [1, ...new Array(11).fill(0)] })
       } as Market;
       setMarket(market);
@@ -513,13 +511,13 @@ describe("settleMonthlyFoodConsumption", () => {
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(4);
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
-    const lender = { i: 2, goods: {}, marketTreasury: { balance: 0, ruralGrainPayable: 0 } } as unknown as Market;
+    const lender = { i: 2, goods: {}, marketTreasury: { balance: 0 } } as unknown as Market;
     const market = {
       i: 1,
       centerBurgId: 1,
       color: "#fff",
       goods: {},
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 },
+      marketTreasury: { balance: 0 },
       foodLedger: makeLedger({ foodStockAge0: 1000, consignedGrain: { 2: 250 } })
     } as Market;
     setMarket(market);

@@ -48,6 +48,7 @@ import {
   type ReturnableDrink,
   withDrinkContainers
 } from "./returnableContainers";
+import { setStock } from "./stockMoves";
 import {
   CLOTH_LOTS_PER_GARMENT,
   DYE_BAGS_PER_FINE_WOOL_CLOTH,
@@ -1510,6 +1511,7 @@ export const GOODS_DATA: GoodData[] = [
     distribution: SHORE_DEPOSIT_DISTRIBUTION,
     unit: "wain",
     demandCoverage: { construction: 1 },
+    biomeOutputByTag: { wetland: 0.15 },
     multipliers: { cultureType: { River: 1.4, Lake: 1.4 } }
   },
   {
@@ -2583,7 +2585,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["food", "liveAnimal"],
     icon: "good-chicken",
     color: "#d9c589",
-    value: 1,
+    // A hen at ~1.5d on c.1300 English estates (~1/12 of a fat sheep at 1s 6d = 0.17); was 1.
+    value: 0.015,
     chance: 4,
     distribution: "habitability() && random(85)",
     unit: "head",
@@ -3688,6 +3691,7 @@ export const GOODS_DATA: GoodData[] = [
     value: 2,
     chance: 0,
     unit: "1,000 kg chestnut lot",
+    demandCoverage: { food: 0.5 },
     perennialCrop: PERENNIAL_CROP_PROFILES.Chestnuts
   },
   {
@@ -4182,7 +4186,7 @@ export class GoodsModule {
     const biomeId = cells.biomeCode[cellId];
     const biomesData = this.worldContext.biomesData;
     const matchingGoods = getGoods().filter(good => {
-      if (!isGoodEnabled(good)) return false;
+      if (!isGoodEnabled(good) || good.name === "Clay") return false;
       return resolveBiomeOutputRate(biomeId, good.biomeOutput, good.biomeOutputByTag, biomesData) > 0;
     });
     if (!matchingGoods.length) return null;
@@ -5403,7 +5407,7 @@ const INK_BOTTLES_PER_BARREL = 120;
 function scaleMarketStock(good: Good, factor: number): void {
   for (const market of getMarkets()) {
     const row = market.goods[good.i];
-    if (row) row.stock = rn(row.stock * factor, 4);
+    if (row) setStock(row, good.i, rn(row.stock * factor, 4), "load.unitMigration");
   }
 }
 
@@ -5414,7 +5418,7 @@ function migrateLargerUnit(goodName: string, from: string, to: string, perUnit: 
   good.unit = to;
   for (const market of getMarkets()) {
     const row = market.goods[good.i];
-    if (row) row.stock = rn(row.stock / perUnit, 4);
+    if (row) setStock(row, good.i, rn(row.stock / perUnit, 4), "load.unitMigration");
   }
   return true;
 }
@@ -5444,7 +5448,7 @@ export function migrateBeeswaxByproduct(): boolean {
   }
   for (const market of getMarkets()) {
     const row = market.goods[wax.i];
-    if (row) row.stock = rn(row.stock / 10, 4);
+    if (row) setStock(row, wax.i, rn(row.stock / 10, 4), "load.unitMigration");
   }
   return true;
 }

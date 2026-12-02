@@ -602,4 +602,35 @@ describe("MineOperationsModule", () => {
     expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
     expect(getMineOperations()).toHaveLength(1);
   });
+
+  it("caps zero-demand modern minerals at a 1-unit discovery sample", () => {
+    setGoods([{ i: 1, name: "Crude Oil", tags: ["mineral"], value: 5, unit: "barrel", icon: "oil", color: "#222" }]);
+    const market = getMarkets()[0];
+    market.goods = {};
+    market.rawGoodDemand = { 1: 0 };
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "oilField",
+        primaryCommodity: "crude oil",
+        commodities: ["crude oil"],
+        yields: [{ commodity: "crude oil", reserveTons: 500, annualCapacityTons: 120 }],
+        richness: 1,
+        depth: "surface",
+        accessibility: 1,
+        discovered: false,
+        exhausted: false
+      }
+    ]);
+
+    MineOperations.generate();
+    MineOperations.produceMonth();
+    expect(market.goods[1]?.stock).toBeCloseTo(1, 5);
+
+    // Second month adds nothing while demand remains 0.
+    MineOperations.produceMonth();
+    expect(market.goods[1]?.stock).toBeCloseTo(1, 5);
+  });
 });

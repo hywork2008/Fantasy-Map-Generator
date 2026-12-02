@@ -67,6 +67,7 @@ import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getGoods } from "../economyContext";
+import { postBurgCash } from "./accounts";
 import { getComfortableTreasuryLevel } from "./guildTreasury";
 import { Markets } from "./markets-generator";
 import type { WaterSanitationTier } from "./urbanWaterTypes";
@@ -417,7 +418,7 @@ export function settleModernWaterTreatmentInvestment(args: {
   }
 
   if (totalConstructionSpend > 0) {
-    burg.treasury = rn((burg.treasury ?? 0) - totalConstructionSpend, 2);
+    postBurgCash(burg, -totalConstructionSpend, "water.treatmentBuild");
     payBurgWorks(burg, totalConstructionSpend);
   }
 
@@ -436,7 +437,7 @@ export function settleModernWaterTreatmentInvestment(args: {
   const totalOpsNeed = drinkingOpsNeed + wastewaterOpsNeed + testOpsNeed + sludgeOpsNeed + effluentTestOpsNeed;
   const opsSpend = Math.min(opsAvailable, totalOpsNeed);
   if (opsSpend > 0) {
-    burg.treasury = rn((burg.treasury ?? 0) - opsSpend, 2);
+    postBurgCash(burg, -opsSpend, "water.treatmentOps");
     payBurgWorks(burg, opsSpend);
   }
 
@@ -474,7 +475,7 @@ export function settleModernWaterTreatmentInvestment(args: {
         coagulantBudget,
         MODERN_TREATMENT_GOOD_MAX_STOCK_SHARE
       );
-      if (cost > 0) burg.treasury = rn((burg.treasury ?? 0) - cost, 2);
+      if (cost > 0) postBurgCash(burg, -cost, "water.treatmentSupplies");
       coagulantStockCoverage = clamp01(units / needed);
     }
   }
@@ -498,7 +499,7 @@ export function settleModernWaterTreatmentInvestment(args: {
         limeBudget,
         MODERN_TREATMENT_GOOD_MAX_STOCK_SHARE
       );
-      if (cost > 0) burg.treasury = rn((burg.treasury ?? 0) - cost, 2);
+      if (cost > 0) postBurgCash(burg, -cost, "water.treatmentSupplies");
       limeStockCoverage = clamp01(units / needed);
     }
   }
@@ -519,7 +520,7 @@ export function settleModernWaterTreatmentInvestment(args: {
       const chlorineLiquid = Math.max(0, burg.treasury ?? 0);
       const chlorineBudget = chlorineLiquid * MODERN_CHLORINE_BUDGET_SHARE;
       const { units, cost } = Markets.consumeForMarketInvestment(marketId, chlorineGood.i, needed, chlorineBudget);
-      if (cost > 0) burg.treasury = rn((burg.treasury ?? 0) - cost, 2);
+      if (cost > 0) postBurgCash(burg, -cost, "water.treatmentSupplies");
       chlorineStockCoverage = clamp01(units / needed);
     }
   }

@@ -618,4 +618,24 @@ describe("husbandry", () => {
       expect(getGrazedCarryingCapacity(0, desertOnlyCamels as never)).toBe(0);
     });
   });
+
+  describe("Camels culture-type gating on cool dry steppes", () => {
+    it("excludes Camels on cool dry steppe for non-Nomadic cultures, but keeps them for Nomadic cultures", () => {
+      grasslandCellWorld(600);
+      const camelsGood = { ...CATTLE_GOOD, i: 99, name: "Camels", biomeOutputByTag: { desert: 0.05, dry: 0.03 } };
+      setGoods([CATTLE_GOOD as never, camelsGood as never]);
+      worldContext.biomesData = { tags: [[], ["grassland", "dry", "nomadic"]] } as never;
+      worldContext.grid = { cells: { temp: Int8Array.from([6]) } } as never;
+      (worldContext.pack.cells as unknown as { g: Uint16Array; culture: Uint16Array }).g = new Uint16Array([0]);
+      (worldContext.pack.cells as unknown as { culture: Uint16Array }).culture = new Uint16Array([1]);
+
+      // Non-Nomadic culture on cool dry steppe (e.g. temperate Britain coldSteppe): no camels.
+      worldContext.pack.cultures = [{ i: 0 }, { i: 1, type: "Generic" }] as never;
+      expect(getLivestockHerdTargets(worldContext, 0).Camels ?? 0).toBe(0);
+
+      // Nomadic culture on the same cool dry steppe (e.g. Mongolia Bactrian camels): keeps camels.
+      worldContext.pack.cultures = [{ i: 0 }, { i: 1, type: "Nomadic" }] as never;
+      expect(getLivestockHerdTargets(worldContext, 0).Camels ?? 0).toBeGreaterThan(0);
+    });
+  });
 });

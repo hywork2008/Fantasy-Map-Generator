@@ -11,17 +11,20 @@ import {
   setSaltShipments,
   setTransportReservations
 } from "../economyContext";
+import { setMoneyLedger } from "./accounts";
 import {
   absorbMarketHoldings,
   handOverLocalDeliveries,
   handOverTrade,
   hasMarketTrafficInFlight,
+  reportMarketHoldingsGone,
   updateLowRuralWealthMonths
 } from "./marketDissolution";
 import type { Caravan, Market, TransportReservation } from "./marketTypes";
 import { isMarketTradePermitted } from "./merchantOrganizations";
 import type { MarketShipment } from "./retailInventoryTypes";
 import type { SaltShipment } from "./saltLogisticsTypes";
+import { setStockLedger } from "./stockMoves";
 
 const market = (i: number, wallet: number, extra: Partial<Market> = {}): Market =>
   ({
@@ -42,7 +45,11 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
     } as unknown as PackedGraph;
   });
 
-  afterEach(() => clearEconomyContext());
+  afterEach(() => {
+    setMoneyLedger(null);
+    setStockLedger(null);
+    clearEconomyContext();
+  });
 
   it("counts months below the median share, resets above it, and never returns a capital's market", () => {
     // Per head: 1 (capital), 0.1, 1, 1.
@@ -72,36 +79,83 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
       goods: { 0: { stock: 10, price: 1, costBasis: 2 }, 1: { stock: 3, price: 5 } },
       marketTreasury: {
         balance: 7,
-        ruralGrainPayable: 4,
-        saltPayables: { 9: 6 },
-        ruralSaltReceivable: 2,
-        ruralHayConsignedLots: 1.5,
-        tradePayables: { 1: 3, 3: 5 }
+        claims: { ruralGrain: 4, salt: { 9: 6 }, ruralSaltReceivable: 2, trade: { 1: 3, 3: 5 } },
+        ruralHayConsignedLots: 1.5
       }
     });
     const into = market(1, 60, {
       goods: { 0: { stock: 30, price: 2, costBasis: 1 } },
-      marketTreasury: { balance: 10, ruralGrainPayable: 1, saltPayables: { 9: 1 }, tradePayables: { 2: 8 } }
+      marketTreasury: { balance: 10, claims: { ruralGrain: 1, salt: { 9: 1 }, trade: { 2: 8 } } }
     });
-    const other = market(3, 0, { marketTreasury: { balance: 0, ruralGrainPayable: 0, tradePayables: { 2: 4 } } });
+    const other = market(3, 0, { marketTreasury: { balance: 0, claims: { trade: { 2: 4 } } } });
     setMarkets([into, from, other]);
 
     absorbMarketHoldings(from, into);
 
     expect(into.marketTreasury).toMatchObject({
       balance: 17,
-      ruralGrainPayable: 5,
-      saltPayables: { 9: 7 },
-      ruralSaltReceivable: 2,
-      ruralHayConsignedLots: 1.5,
       // Owed between the two markets is owed to itself; the debt to market 3 stays.
-      tradePayables: { 3: 5 }
+      claims: { ruralGrain: 5, salt: { 9: 7 }, ruralSaltReceivable: 2, trade: { 3: 5 } },
+      ruralHayConsignedLots: 1.5
     });
-    expect(other.marketTreasury!.tradePayables).toEqual({ 1: 4 });
+    expect(other.marketTreasury!.claims?.trade).toEqual({ 1: 4 });
     expect(into.goods[0]).toEqual({ stock: 40, price: 2, costBasis: 1.25 });
     expect(into.goods[1]).toEqual({ stock: 3, price: 5 });
     expect(into.foodLedger!.ruralHouseholdWealth).toBe(100);
     expect(from.foodLedger!.ruralHouseholdWealth).toBe(0);
+  });
+
+  it("posts both sides of the treasury it hands over, so the ledger's change is zero", () => {
+    const from = market(2, 40, { marketTreasury: { balance: 7, tradeWorkingCapital: 5, tradeEscrow: 3 } });
+    const into = market(1, 60, { marketTreasury: { balance: 10, tradeWorkingCapital: 1 } });
+    setMarkets([into, from]);
+    const posted: Record<string, number> = {};
+    setMoneyLedger({
+      post(kind, _channel, delta) {
+        posted[kind] = (posted[kind] ?? 0) + delta;
+      }
+    });
+
+    absorbMarketHoldings(from, into);
+
+    expect(into.marketTreasury).toMatchObject({ balance: 17, tradeWorkingCapital: 6, tradeEscrow: 3 });
+    expect(posted).toEqual({ market: 0, tradeCapital: 0, tradeEscrow: 0, ruralHousehold: 0 });
+  });
+
+  it("moves the merchant grain part of the trade debts with them", () => {
+    const from = market(2, 0, {
+      marketTreasury: { balance: 0, claims: { trade: { 1: 3, 3: 5 }, grainTrade: { 1: 2, 3: 4 } } }
+    });
+    const into = market(1, 0, {
+      marketTreasury: { balance: 0, claims: { trade: { 2: 8, 3: 1 }, grainTrade: { 2: 6, 3: 1 } } }
+    });
+    const other = market(3, 0, {
+      marketTreasury: { balance: 0, claims: { trade: { 1: 1, 2: 4 }, grainTrade: { 2: 3 } } }
+    });
+    setMarkets([into, from, other]);
+
+    absorbMarketHoldings(from, into);
+
+    expect(into.marketTreasury!.claims).toMatchObject({ trade: { 3: 6 }, grainTrade: { 3: 5 } });
+    expect(Object.keys(into.marketTreasury!.claims!.grainTrade!)).toEqual(["3"]);
+    expect(other.marketTreasury!.claims).toEqual({ trade: { 1: 5 }, grainTrade: { 1: 3 } });
+  });
+
+  it("reports everything a removed market held as gone", () => {
+    const removed = market(2, 40, {
+      goods: { 1: { stock: 3, price: 5 } },
+      marketTreasury: { balance: 7, tradeWorkingCapital: 5, tradeEscrow: 3 }
+    });
+    const posted: Record<string, number> = {};
+    const post = (key: string | number, delta: number) => {
+      posted[key] = (posted[key] ?? 0) + delta;
+    };
+    setMoneyLedger({ post: (kind, _channel, delta) => post(kind, delta) });
+    setStockLedger({ post: (goodId, _channel, delta, store) => post(`${store}:${goodId}`, delta) });
+
+    reportMarketHoldingsGone(removed, "market.removed");
+
+    expect(posted).toEqual({ market: -7, tradeCapital: -5, tradeEscrow: -3, ruralHousehold: -40, "market:1": -3 });
   });
 
   it("waits for trade with other markets, not for the market's own salt deliveries", () => {

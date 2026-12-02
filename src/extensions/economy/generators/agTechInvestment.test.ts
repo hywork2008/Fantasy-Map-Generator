@@ -61,7 +61,7 @@ describe("AgTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -83,7 +83,7 @@ describe("AgTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -103,7 +103,7 @@ describe("AgTechInvestmentModule", () => {
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
         // Too little treasury to fund the full requested coverage this year.
-        marketTreasury: { balance: 0.5, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0.5 }
       }
     ]);
     Markets.sync();
@@ -124,7 +124,7 @@ describe("AgTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 1000 },
         agTechStock: 0.5
       }
     ]);
@@ -149,7 +149,7 @@ describe("AgTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -177,7 +177,7 @@ describe("AgTechInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();

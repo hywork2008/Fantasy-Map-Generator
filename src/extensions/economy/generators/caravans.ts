@@ -69,6 +69,7 @@ import { recordRouteTraffic } from "./publicWorks";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { isAtPort, seaDepartureMarketId, seaDeparturePortBurgId, stageSegments } from "./seaRoutePorts";
 import { isSeaClosed } from "./seaSeason";
+import { postStock } from "./stockMoves";
 import {
   buildCargoManifests,
   getGoodCargoSlotsPerUnit,
@@ -1796,7 +1797,7 @@ export class CaravansModule {
               if (item.isFoodCoLoad) continue;
               const good = buyerMarket.goods[item.goodId];
               if (good) {
-                good.stock = rn(good.stock + item.units, 2);
+                postStock(good, item.goodId, item.units, "caravan.arrival", 2);
                 const goodDefinition = getGoods().find(candidate => candidate.i === item.goodId);
                 if (goodDefinition) recordFoodDeliveredExport(buyerMarket, goodDefinition.name, item.units);
                 recordGoodFlow({

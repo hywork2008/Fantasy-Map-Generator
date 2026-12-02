@@ -16,6 +16,19 @@ import {
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
+import {
+  postPersonalCash,
+  postPersonalPoolCash,
+  setBurgCash,
+  setDepartmentCash,
+  setGuildCash,
+  setMarketCash,
+  setPersonalCash,
+  setStateCash,
+  setStatePurseCash,
+  setUrbanHouseholdCash,
+  writeBoundCharacterCash
+} from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   LIVING_COST_BY_TIER,
@@ -72,7 +85,7 @@ function bind(character: Character, account: PersonalCashAccount): void {
     configurable: true,
     get: () => account.balance / 100,
     set: (value: number) => {
-      account.balance = minor(value);
+      writeBoundCharacterCash(account, minor(value));
     }
   });
   bindings.set(character, account);
@@ -93,13 +106,18 @@ function accountForSlot(slot: PersonSlot): PersonalCashAccount {
     characterId: slot.characterId,
     stateId: getWorldContext().pack.burgs[slot.location?.burgId ?? org?.burgId ?? 0]?.state ?? org?.stateId ?? 0,
     burgId: slot.location?.burgId ?? org?.burgId,
-    balance: initial ? extractCash(pool, slot.ordinal!) : 0,
+    balance: 0,
     status: slot.deathYear === undefined ? "active" : "estate",
     managed: true,
     initialized: true
   };
   s.accounts[id] = account;
-  if (initial) pool.owners[String(slot.ordinal)] = id;
+  if (initial) {
+    const cash = extractCash(pool, slot.ordinal!);
+    postPersonalPoolCash(-cash, "personalCash.poolToAccount");
+    postPersonalCash(account, cash, "personalCash.poolToAccount");
+    pool.owners[String(slot.ordinal)] = id;
+  }
   return account;
 }
 /** Preserve the predecessor's private cash separately from the successor's pay. */
@@ -112,22 +130,28 @@ function retireInitialOccupant(slot: PersonSlot, pool: PersonalCashPool): void {
   if (original) {
     const account = accountForSlot(original);
     if (!pool.owners[String(ordinal)]) {
-      account.balance += extractCash(pool, ordinal);
+      const cash = extractCash(pool, ordinal);
+      postPersonalPoolCash(-cash, "personalCash.poolToAccount");
+      postPersonalCash(account, cash, "personalCash.poolToAccount");
       pool.owners[String(ordinal)] = account.id;
     }
     return;
   }
   const s = ledger(),
     id = `cohort:${pool.roleId}:${ordinal}`;
-  s.accounts[id] = {
+  const cohort: PersonalCashAccount = {
     id,
     stateId: pool.stateId,
     burgId: pool.burgId,
-    balance: extractCash(pool, ordinal),
+    balance: 0,
     status: "estate",
     managed: true,
     initialized: true
   };
+  s.accounts[id] = cohort;
+  const cash = extractCash(pool, ordinal);
+  postPersonalPoolCash(-cash, "personalCash.poolToAccount");
+  postPersonalCash(cohort, cash, "personalCash.poolToAccount");
   pool.owners[String(ordinal)] = id;
 }
 export function synchronizePersonalCash(characters: Character[]): void {
@@ -145,12 +169,14 @@ export function synchronizePersonalCash(characters: Character[]): void {
             : c.i,
         stateId: getWorldContext().pack.burgs[c.location ?? 0]?.state ?? c.state ?? 0,
         burgId: c.location,
-        balance: minor(Math.max(0, c.wealth || 0)),
+        balance: 0,
         status: c.dead ? "estate" : "active",
         managed: false,
         initialized: true
       };
       s.accounts[id] = account;
+      // The Character's own wealth field becomes this account (bind below replaces the field).
+      postPersonalCash(account, minor(Math.max(0, c.wealth || 0)), "personalCash.legacyOpen");
     }
     account.ownerSlotId ??= c.rosterSlotId;
     if (c.dead && account.status === "active") account.status = "estate";
@@ -219,6 +245,8 @@ export function initializeRosterCash(roster: WorldRoster): void {
   synchronizePersonalCash(getCharacters());
   const s = structuredClone(current);
   const funding: { burgId: number; amount: number; refund: number }[] = [];
+  // Cash moved into existing accounts in the scratch copy, credited when the copy is committed.
+  const credits = new Map<string, number>();
   const groups = new Map<number, RosterRole[]>();
   const orgs = new Map(roster.organizations.map(o => [o.id, o]));
   for (const role of roster.roles) {
@@ -271,7 +299,7 @@ export function initializeRosterCash(roster: WorldRoster): void {
         const account = Object.values(s.accounts).find(account => account.ownerSlotId === slot?.id);
         if (account && a.ordinal !== undefined) {
           const unused = extractCash(pool, a.ordinal);
-          if (account.managed) account.balance += unused;
+          if (account.managed) credits.set(account.id, (credits.get(account.id) ?? 0) + unused);
           else payment.refund += unused;
           pool.owners[String(a.ordinal)] = account.id;
         }
@@ -287,10 +315,16 @@ export function initializeRosterCash(roster: WorldRoster): void {
     if (balance < payment.amount) throw Error("Initial personal cash funding changed");
     return { wallet, balance: (balance - payment.amount + payment.refund) / 100 };
   });
-  for (const { wallet, balance } of wallets) wallet.householdWealth = balance;
+  for (const { wallet, balance } of wallets) setUrbanHouseholdCash(wallet, balance, "personalCash.init");
   // Preserve account object identity: Character accessors may already be bound to it.
   for (const [id, account] of Object.entries(s.accounts)) Object.assign(current.accounts[id], account);
+  for (const [id, cents] of credits) postPersonalCash(current.accounts[id], cents, "personalCash.init");
+  const poolsBefore = Object.values(current.pools).reduce((sum, p) => sum + poolBalance(p), 0);
   current.pools = s.pools;
+  postPersonalPoolCash(
+    Object.values(current.pools).reduce((sum, p) => sum + poolBalance(p), 0) - poolsBefore,
+    "personalCash.init"
+  );
   current.preparedRoles = s.preparedRoles;
   current.initialized = true;
 }
@@ -313,16 +347,17 @@ function ensureCurrentPools(roster: WorldRoster): void {
     if (!s.preparedRoles.includes(role.id)) s.preparedRoles.push(role.id);
   }
 }
-function receiveHousehold(amount: number, burgId?: number, stateId = 0): void {
+/** Pays `amount` cents to the households of a town, or to the State's custody account when the town is gone. */
+function receiveHousehold(amount: number, channel: string, burgId?: number, stateId = 0): void {
   if (amount <= 0) return;
   if (burgId && getWorldContext().pack.burgs.some(b => b?.i === burgId && !b.removed)) {
-    creditHouseholdWealth(burgId, amount / 100);
+    creditHouseholdWealth(burgId, amount / 100, "personalCash.living");
     return;
   }
   const s = ledger(),
     id = `custody:${stateId}`;
   s.accounts[id] ??= { id, stateId, balance: 0, status: "active", managed: false, initialized: true };
-  s.accounts[id].balance += amount;
+  postPersonalCash(s.accounts[id], amount, channel);
 }
 /** Keep unknown heirs' estates intact. Known descendants can inherit without generating a Character. */
 export function settlePersonalEstates(): void {
@@ -357,8 +392,8 @@ export function settlePersonalEstates(): void {
         throw Error("Invalid estate distribution");
     // Commit the entire synchronous batch after validation. A zero source balance is the
     // replay guard; later receipts are a new batch, without an ever-growing receipt log.
-    for (const { target, share } of distribution) target.balance += share;
-    account.balance = 0;
+    for (const { target, share } of distribution) postPersonalCash(target, share, "personalCash.estate");
+    setPersonalCash(account, 0, "personalCash.estate");
     for (const key of Object.keys(s.transactions))
       if (key.startsWith(`estate:${account.id}:`)) delete s.transactions[key];
   }
@@ -387,8 +422,8 @@ export function settleHeirlessEstates(): void {
     account.estateMonths = (account.estateMonths ?? 0) + 1;
     if (account.estateMonths < settings.estateClaimMonths) continue;
     const amount = account.balance;
-    account.balance = 0;
-    receiveHousehold(amount, account.burgId, account.stateId);
+    setPersonalCash(account, 0, "personalCash.heirless");
+    receiveHousehold(amount, "personalCash.heirless", account.burgId, account.stateId);
   }
 }
 function spendingForCash(tierName: LifestyleTier, balance: number) {
@@ -459,14 +494,15 @@ export function settleRosterCash(): void {
       source = {
         get: () => state.householdPurse || 0,
         set: value => {
-          state.householdPurse = value;
+          setStatePurseCash(state, value, "personalCash.statePurse");
         }
       };
     else if (role.purposes?.some(p => p === "centralExecutive" || p === "headOfGovernment") && state && department)
       source = {
         get: () => state.departmentBalances?.[department] || 0,
         set: value => {
-          if (state.departmentBalances) state.departmentBalances[department] = value;
+          if (state.departmentBalances)
+            setDepartmentCash(state.departmentBalances, department, value, "personalCash.departmentPurse");
         }
       };
     else if (role.purposes?.includes("unitCommander") && state)
@@ -477,22 +513,28 @@ export function settleRosterCash(): void {
             treasury = Math.max(0, state.treasury || 0);
           const paid = minor(marshal + treasury) - minor(value),
             first = Math.min(minor(marshal), paid);
-          if (state.departmentBalances) state.departmentBalances.marshalcy = (minor(marshal) - first) / 100;
-          state.treasury = (minor(treasury) - (paid - first)) / 100;
+          if (state.departmentBalances)
+            setDepartmentCash(
+              state.departmentBalances,
+              "marshalcy",
+              (minor(marshal) - first) / 100,
+              "personalCash.statePurse"
+            );
+          setStateCash(state, (minor(treasury) - (paid - first)) / 100, "personalCash.statePurse");
         }
       };
     else if (role.purposes?.includes("guildHead") && guild)
       source = {
         get: () => guild.treasury || 0,
         set: value => {
-          guild.treasury = value;
+          setGuildCash(guild, value, "personalCash.guildPurse");
         }
       };
     else if (role.purposes?.some(p => p === "marketHead" || p === "marketMerchant") && market?.marketTreasury)
       source = {
         get: () => market.marketTreasury!.balance || 0,
         set: value => {
-          market.marketTreasury!.balance = value;
+          setMarketCash(market.marketTreasury!, value, "personalCash.marketPurse");
         }
       };
     else if (pool.burgId) {
@@ -501,15 +543,19 @@ export function settleRosterCash(): void {
         source = {
           get: () => burg.treasury || 0,
           set: value => {
-            burg.treasury = value;
+            setBurgCash(burg, value, "personalCash.burgPurse");
           }
         };
     }
     // Equal funded per-person pay; undistributed cents stay with the payer.
     const funded = source ? Math.min(wage, Math.floor(minor(Math.max(0, source.get())) / Math.max(1, total))) : 0;
     if (source && funded) source.set((minor(source.get()) - funded * total) / 100);
-    for (const range of pool.ranges) if (range.end <= role.count) range.delta += funded;
-    for (const account of active) account.balance += funded;
+    for (const range of pool.ranges)
+      if (range.end <= role.count) {
+        range.delta += funded;
+        postPersonalPoolCash(funded * (range.end - range.start), "personalCash.wage");
+      }
+    for (const account of active) postPersonalCash(account, funded, "personalCash.wage");
     for (const range of pool.ranges) {
       const before = rangeBalance(range),
         low = Math.floor(range.numerator / range.denominator) + range.delta;
@@ -518,7 +564,8 @@ export function settleRosterCash(): void {
         highAfter = low + 1 - spendingForCash(currentTier, low + 1).paid;
       range.numerator = highAfter === lowAfter ? 0 : range.numerator % range.denominator;
       range.delta = lowAfter;
-      receiveHousehold(before - rangeBalance(range), pool.burgId, pool.stateId);
+      postPersonalPoolCash(rangeBalance(range) - before, "personalCash.living");
+      receiveHousehold(before - rangeBalance(range), "personalCash.living", pool.burgId, pool.stateId);
     }
     // Lifestyle is charged once per person, below, even if they hold several offices.
   }
@@ -532,7 +579,7 @@ export function settleRosterCash(): void {
       "common"
     );
     const spending = spendingForCash(best, account.balance);
-    account.balance -= spending.paid;
+    postPersonalCash(account, -spending.paid, "personalCash.living");
     const person = getCharacters().find(c => c.cashAccountId === account.id && !c.dead);
     const luxury =
       person && isLuxuryValueDemandEnabled()
@@ -544,7 +591,7 @@ export function settleRosterCash(): void {
             )
           )
         : 0;
-    receiveHousehold(spending.paid - luxury, account.burgId, account.stateId);
+    receiveHousehold(spending.paid - luxury, "personalCash.living", account.burgId, account.stateId);
   }
 }
 function removeCharacter(character: Character): void {
@@ -575,8 +622,8 @@ function cancelPerson(slot: PersonSlot, recipientSlotId?: string): void {
       throw Error("Invalid cash recipient");
     transferPersonalCash(s, `cancel:${slot.id}`, account, accountForSlot(target), account.balance);
   } else {
-    receiveHousehold(account.balance, account.burgId, account.stateId);
-    account.balance = 0;
+    receiveHousehold(account.balance, "personalCash.cancel", account.burgId, account.stateId);
+    setPersonalCash(account, 0, "personalCash.cancel");
   }
   account.status = "cancelled";
 }
@@ -626,10 +673,10 @@ export function applyLegacyCashCorrection(token: string): void {
   if (preview.token !== token) throw Error("Correction preview changed. Review current balances again.");
   const rows = JSON.parse(token) as { id: string; burgId: number; amount: number }[];
   for (const row of rows) {
-    const paid = minor(debitHouseholdWealth(row.burgId, row.amount / 100));
+    const paid = minor(debitHouseholdWealth(row.burgId, row.amount / 100, "personalCash.legacyCorrection"));
     if (paid !== row.amount) throw Error("Correction funding changed");
     const account = ledger().accounts[row.id];
-    account.balance += paid;
+    postPersonalCash(account, paid, "personalCash.legacyCorrection");
     account.fundingCorrected = true;
   }
 }
@@ -712,18 +759,15 @@ export function preserveGuildPrivateEstate(character: Character, amount: number)
   synchronizePersonalCash([character]);
   const old = s.accounts[character.cashAccountId!],
     id = `heirs:${old.id}`;
-  if (s.accounts[id]) {
-    s.accounts[id].balance += minor(amount);
-    return;
-  }
-  s.accounts[id] = {
+  s.accounts[id] ??= {
     id,
     ownerSlotId: old.ownerSlotId,
     stateId: old.stateId,
     burgId: old.burgId,
-    balance: minor(amount),
+    balance: 0,
     status: "estate",
     managed: false,
     initialized: true
   };
+  postPersonalCash(s.accounts[id], minor(amount), "personalCash.guildEstate");
 }

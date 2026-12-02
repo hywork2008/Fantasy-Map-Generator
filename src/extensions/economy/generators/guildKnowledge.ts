@@ -9,8 +9,10 @@ import {
   settleAnnualOnce
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { postGuildCash, reportGuildCashGone } from "./accounts";
 import { guildSaturationPoints, peopleToPoints } from "./craftScale";
 import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";
+import { getTownLordAccount } from "./rightsOwnership";
 import { GUILD_SITE_KNOWLEDGE_CAP_PEOPLE, getSmelterEmploymentPeople } from "./smelterOperationsTypes";
 import { getDerivedExtraWorkers, isCraftKnowledgeDomain } from "./technologyBiasApply";
 
@@ -135,14 +137,48 @@ export class GuildKnowledgeModule {
 
     // A Burg whose practitioners vanished (site closed, workers reassigned) keeps its guild hall
     // decaying for a while instead of vanishing the instant its last worker leaves.
+    const decayed: GuildKnowledgeStock[] = [];
     for (const orphan of remaining.values()) {
       const stock = rn(applyKnowledgeEwma(orphan.stock, 0, GUILD_DECAY_RATE), 4);
       if (stock > MIN_TRACKED_STOCK) next.push({ ...orphan, stock });
+      else decayed.push(orphan);
     }
+    for (const hall of decayed) passOnDecayedHallTreasury(hall, next);
 
     setGuildKnowledgeStocks(next);
     return true;
   }
+}
+
+/**
+ * A hall that decayed away is dropped from the list; its treasury goes where a fading guild's chest went
+ * (docs/plan/economy/advance-time-economy-pipeline.md §8 item 5, 2026-12-03 user decision):
+ * 1. into another guild of the same town, the one with the most technique (the first listed on a tie): a dwindling
+ *    trade was absorbed by a kindred one, chest and hall with it;
+ * 2. with no other guild in the town, back to whoever chartered it, the town's lord as the holder of its market right
+ *    (rightsOwnership.ts getTownLordAccount): the town in a republic, union or free territory, the ruler in the
+ *    capital, the lord of the land elsewhere, the church in a theocracy.
+ * With neither (no lord's account), or a treasury that is not positive, the money leaves the economy as before.
+ */
+function passOnDecayedHallTreasury(hall: GuildKnowledgeStock, survivors: readonly GuildKnowledgeStock[]): void {
+  const held = hall.treasury || 0;
+  if (held > 0) {
+    let heir: GuildKnowledgeStock | undefined;
+    for (const guild of survivors)
+      if (guild.burgId === hall.burgId && (!heir || guild.stock > heir.stock)) heir = guild;
+    if (heir) {
+      reportGuildCashGone(hall, "guild.hallMerged");
+      postGuildCash(heir, held, "guild.hallMerged", null);
+      return;
+    }
+    const lord = getTownLordAccount(hall.burgId);
+    if (lord) {
+      reportGuildCashGone(hall, "guild.hallReverted");
+      lord.change(held, "guild.hallReverted");
+      return;
+    }
+  }
+  reportGuildCashGone(hall, "guild.hallDecayed");
 }
 
 export const GuildKnowledge = new GuildKnowledgeModule();

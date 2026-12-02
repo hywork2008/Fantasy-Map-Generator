@@ -2,6 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import { stateHasEnemy } from "../../hostCore";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { postStateCash, setStateCash } from "./accounts";
 import { refreshCreditRatingAndBondPrices, runBondSecondaryMarket } from "./bondMarket";
 import { scaleFailureChanceBySupport, updateCouncilSupportSnapshot } from "./councilAssembly";
 import { refreshCouncilBudgetApprovals } from "./councilBudget";
@@ -178,9 +179,9 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
     const claw = rn(income * (1 - incomeScale), 2);
     if (claw > 0) {
       const before = state.treasury || 0;
-      state.treasury = rn(Math.max(0, before - claw), 2);
+      const after = setStateCash(state, rn(Math.max(0, before - claw), 2), "fiscal.clawback");
       // The unapproved levy goes back to the people it was collected from (docs/plan/money-supply-mint.md §4.2).
-      payStateHouseholds(state.i, rn(before - state.treasury, 2));
+      payStateHouseholds(state.i, rn(before - after, 2));
     }
   }
   state.councilLastFailed = councilFailed;
@@ -196,7 +197,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
     const available = state.treasury || 0;
     taxFarmLeak = rn(Math.min(desired, available), 2);
     if (taxFarmLeak > 0) {
-      state.treasury = rn(available - taxFarmLeak, 2);
+      setStateCash(state, rn(available - taxFarmLeak, 2), "fiscal.taxFarmLeak");
       routeTaxFarmProceeds(state, taxFarmLeak);
     }
   }
@@ -211,7 +212,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
     const cash = state.treasury || 0;
     debtInterestPaid = rn(Math.min(interestDue, cash), 2);
     if (debtInterestPaid > 0) {
-      state.treasury = rn(cash - debtInterestPaid, 2);
+      setStateCash(state, rn(cash - debtInterestPaid, 2), "debt.interest");
       // Syndicate split: named moneylenders take a personal cut of interest.
       payCreditorsWithSyndicate(state, debtInterestPaid, splitCreditorPayout);
     }
@@ -235,7 +236,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
     if (surplus > nominal(WAR_DEBT_CASH_THRESHOLD) && (state.publicDebt || 0) > 0) {
       const repay = rn(Math.min(surplus - nominal(WAR_DEBT_CASH_THRESHOLD), state.publicDebt || 0), 2);
       if (repay > 0) {
-        state.treasury = rn(surplus - repay, 2);
+        setStateCash(state, rn(surplus - repay, 2), "debt.repay");
         state.publicDebt = rn((state.publicDebt || 0) - repay, 2);
         payCreditorsWithSyndicate(state, repay, splitCreditorPayout);
         debtRepaid = repay;
@@ -278,7 +279,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
       if (lent > 0) {
         debtIssued = lent;
         state.publicDebt = rn((state.publicDebt || 0) + lent, 2);
-        state.treasury = rn((state.treasury || 0) + lent, 2);
+        postStateCash(state, lent, "debt.borrow");
       }
     }
   }

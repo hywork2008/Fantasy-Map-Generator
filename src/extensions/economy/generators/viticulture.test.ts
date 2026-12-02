@@ -245,4 +245,26 @@ describe("viticulture", () => {
       expect(getGrapeHarvestOutput(0)).toBeCloseTo(5.6 * GRAPE_YIELD_PER_HECTARE_PER_MONTH * 1.1, 5);
     });
   });
+
+  describe("minWinterTemperatureC frost gating", () => {
+    it("excludes Olives and Dates when the coldest month is below their winter minimum", () => {
+      scrubCellWorld(140);
+      // Cold winter (< 3°C) disqualifies frost-sensitive Olives (3°C) and Dates (8°C).
+      worldContext.grid.cells.temp = Int8Array.from([2]);
+      worldContext.grid.cells.prec = Uint8Array.from([4]);
+      worldContext.mapCoordinates = { latN: 58, latS: 50, lonW: -6, lonE: 2 } as never;
+      setGoods([
+        {
+          i: 2,
+          name: "Olives",
+          tags: ["food", "perennialCrop"],
+          value: 2,
+          perennialCrop: PERENNIAL_CROP_PROFILES.Olives
+        },
+        { i: 3, name: "Dates", tags: ["food", "perennialCrop"], value: 2, perennialCrop: PERENNIAL_CROP_PROFILES.Dates }
+      ] as never);
+
+      expect(getPerennialCropMix(worldContext, 0)).toHaveLength(0);
+    });
+  });
 });

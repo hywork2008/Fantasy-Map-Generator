@@ -6,6 +6,7 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarkets, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
+import { getEffectiveCandleKgPerPerson, getEffectiveFootwearPairsPerPerson } from "./livestockBodyPolicy";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 
@@ -31,7 +32,7 @@ export function isFootwearForEveryone(): boolean {
 export function getFootwearAnnualLotsPerPerson(goodName: string): number | undefined {
   if (!isFootwearGood(goodName) || !isFootwearForEveryone()) return undefined;
   const settings = getMarketSettings();
-  const bootLots = settings.footwearPairsPerPerson / BOOTS_PAIRS_PER_LOT;
+  const bootLots = getEffectiveFootwearPairsPerPerson() / BOOTS_PAIRS_PER_LOT;
   return goodName === "Boots" ? bootLots : bootLots * BOOTS_HIDES_PER_LOT * settings.leatherGoodsShare;
 }
 
@@ -44,18 +45,28 @@ export function isCandlesForEveryone(): boolean {
 }
 
 /**
+ * Whether rural households dip their own tallow candles from slaughter tallow at home instead of
+ * buying them through town chandlers (docs/plan/economy/goods-balance-and-byproduct-audit.md §5 Phase 2).
+ */
+export function isRuralTallowCandlesHomeDip(): boolean {
+  return isCandlesForEveryone() && getMarketSettings().ruralTallowCandles === "homeDip";
+}
+
+/**
  * Whether a town's per-head floor of the good also counts its share of its market's countryside,
- * paid from the farm families' month in town: footwear and leather goods, and candles.
+ * paid from the farm families' month in town: footwear and leather goods, and candles (tallow
+ * candles only when `ruralTallowCandles` is `townWorkshop`).
  */
 export function isCountrysideGood(goodName: string): boolean {
   if (isFootwearGood(goodName)) return isFootwearForEveryone();
-  return (goodName === "Tallow Candles" || goodName === "Candles") && isCandlesForEveryone();
+  if (goodName === "Tallow Candles") return isCandlesForEveryone() && !isRuralTallowCandlesHomeDip();
+  return goodName === "Candles" && isCandlesForEveryone();
 }
 
 /** Lots a person burns or wears out a year when the countryside buys too; undefined otherwise. */
 export function getCountrysideAnnualLotsPerPerson(goodName: string): number | undefined {
   if (goodName === "Tallow Candles") {
-    return isCandlesForEveryone() ? getMarketSettings().candleKgPerPerson / CANDLE_KG_PER_LOT : undefined;
+    return isCountrysideGood("Tallow Candles") ? getEffectiveCandleKgPerPerson() / CANDLE_KG_PER_LOT : undefined;
   }
   // The wax of the parish lights, town and country alike (docs/plan/church-wax.md).
   if (goodName === "Candles") {
@@ -66,10 +77,11 @@ export function getCountrysideAnnualLotsPerPerson(goodName: string): number | un
 
 /**
  * Village candle dippers counted in a town: its share of its market's farm people at
- * `ruralChandlersPerThousand`, when the countryside burns candles (docs/plan/candle-demand.md §4.2).
+ * `ruralChandlersPerThousand`, when the countryside buys tallow candles from town workshops
+ * (docs/plan/candle-demand.md §4.2). Zero when farms dip their own tallow candles at home.
  */
 export function getRuralChandlerPeople(laborPeople: number, market: Pick<Market, "i"> | undefined): number {
-  if (!market || !isCandlesForEveryone()) return 0;
+  if (!market || !isCandlesForEveryone() || isRuralTallowCandlesHomeDip()) return 0;
   const ruralPeople = laborPeople * Math.max(0, getMarketBuyerFactor(market) - 1);
   return (ruralPeople / 1000) * getMarketSettings().ruralChandlersPerThousand;
 }

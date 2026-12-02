@@ -5,6 +5,12 @@
  * many individual market operations, while a balance report needs the net quantity by Good,
  * purpose and actor. Callers record every material stock mutation they own through
  * `recordGoodFlow`; the controller closes the interval after an Advance Time action.
+ *
+ * The stock is the markets' pools, with the staple food and the staple crops counted from the granaries
+ * (`granaryStock`, as the annual balance does): their market rows only copy the part that may leave the granary.
+ * `accountingGap` is the change that no stock move (stockMoves.ts) posted, which is 0 when every write goes through
+ * it (docs/plan/economy/advance-time-economy-pipeline.md Phase 4); `unrecordedFlow` is the change the recorded
+ * sources and sinks do not explain (a granary copy, salt in transit, rounding).
  */
 
 import { rn } from "../../hostUtils";
@@ -12,7 +18,7 @@ import { getGoods, getMarkets } from "../economyContext";
 import { recordGlassDraw } from "./forestGlasshouses";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import { isGoodEnabled } from "./goods-generator";
-import { recordAnnualGoodFlow } from "./goodsAnnualBalance";
+import { granaryStock, recordAnnualGoodFlow } from "./goodsAnnualBalance";
 import { recordAshUse } from "./hearthAsh";
 import { recordLivestockLotFlow } from "./livestockLots";
 import {
@@ -21,6 +27,7 @@ import {
   receiveShippedContainers,
   shipFilledContainers
 } from "./returnableContainers";
+import { addStockLedger } from "./stockMoves";
 
 export type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 
@@ -44,9 +51,9 @@ export interface GoodBalanceInterval {
   readonly goodName: string;
   readonly types: string;
   readonly tags: string;
-  /** Market pool stock only; Burg inventory mirrors are excluded to avoid double-counting. */
+  /** Market pool stock (staples from the granaries); Burg inventory mirrors are excluded to avoid double-counting. */
   readonly openingStock: number;
-  /** Market pool stock only; Burg inventory mirrors are excluded to avoid double-counting. */
+  /** Market pool stock (staples from the granaries); Burg inventory mirrors are excluded to avoid double-counting. */
   readonly closingStock: number;
   readonly stockChange: number;
   readonly totalSources: number;
@@ -76,17 +83,51 @@ export interface GoodBalanceInterval {
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
   readonly lordHousehold: number;
-  /** Positive means a stock mutation was not recorded by the accounting ledger. */
+  /** The stock change the stock moves posted: the granaries' moves for the staples, the rows' for the rest. */
+  readonly postedChange: number;
+  /** Positive means stock left without a stock move: opening + posted - closing. */
   readonly accountingGap: number;
+  /** Opening + recorded sources - recorded sinks - closing: the change no recorded flow explains. */
+  readonly unrecordedFlow: number;
 }
 
 type ActiveInterval = {
   start: GoodsBalancePoint;
   openingStock: ReadonlyMap<number, number>;
   flows: Map<string, GoodFlowRecord>;
+  posted: Map<number, number>;
 };
 
 let activeInterval: ActiveInterval | null = null;
+let detachStockLedger: (() => void) | null = null;
+
+/**
+ * The staple food and the staple crops: the interval counts them in the granaries, not in their market rows (a
+ * market without a granary in its row). The monthly settlement report counts them the same way.
+ */
+export function granaryGoodIds(): Set<number> {
+  return new Set(
+    getGoods()
+      .filter(good => good.tags?.includes("stapleFood") || good.tags?.includes("stapleCrop"))
+      .map(good => good.i)
+  );
+}
+
+function attachStockLedger(): void {
+  let granaryGoods = granaryGoodIds();
+  detachStockLedger ??= addStockLedger({
+    post(goodId, _channel, delta, store) {
+      if (!activeInterval) return;
+      // A staple's market row only copies its granary: the granary's own moves count for it.
+      if ((store === "granary") !== granaryGoods.has(goodId)) {
+        // A Good added since the interval began (the goods list is loaded once per map).
+        granaryGoods = granaryGoodIds();
+        if ((store === "granary") !== granaryGoods.has(goodId)) return;
+      }
+      activeInterval.posted.set(goodId, (activeInterval.posted.get(goodId) ?? 0) + delta);
+    }
+  });
+}
 
 export type GoodFlowObserver = (flow: GoodFlowRecord) => void;
 let flowObserver: GoodFlowObserver | null = null;
@@ -103,11 +144,25 @@ function copyPoint(point: GoodsBalancePoint): GoodsBalancePoint {
   return { year: point.year, month: point.month, day: point.day, tickCount: point.tickCount };
 }
 
-function currentStocks(): Map<number, number> {
-  const stocks = new Map<number, number>();
-  for (const good of getGoods().filter(isGoodEnabled)) {
-    const stock = getMarkets().reduce((total, market) => total + (market.goods[good.i]?.stock ?? 0), 0);
-    stocks.set(good.i, stock);
+/** Every enabled Good's stock, the staple food and crops in the granaries (granaryGoodIds). */
+export function currentStocks(): Map<number, number> {
+  const goods = getGoods().filter(isGoodEnabled);
+  const stocks = new Map<number, number>(goods.map(good => [good.i, 0]));
+  const granaryGoods = new Set(
+    goods.filter(good => good.tags?.includes("stapleFood") || good.tags?.includes("stapleCrop")).map(good => good.i)
+  );
+  for (const market of getMarkets()) {
+    if (!market?.goods) continue;
+    const ledger = market.foodLedger;
+    for (const good of goods) {
+      if (ledger && granaryGoods.has(good.i)) continue;
+      stocks.set(good.i, stocks.get(good.i)! + (market.goods[good.i]?.stock ?? 0));
+    }
+    if (!ledger) continue;
+    for (const [goodId, units] of Object.entries(granaryStock(ledger))) {
+      const id = Number(goodId);
+      if (stocks.has(id)) stocks.set(id, stocks.get(id)! + units);
+    }
   }
   return stocks;
 }
@@ -144,12 +199,15 @@ function categoryTotal(flow: readonly GoodFlowRecord[], category: GoodFlowCatego
 
 /** Starts a new reporting interval at the current stock position. */
 export function beginGoodsBalanceInterval(point: GoodsBalancePoint): void {
-  activeInterval = { start: copyPoint(point), openingStock: currentStocks(), flows: new Map() };
+  activeInterval = { start: copyPoint(point), openingStock: currentStocks(), flows: new Map(), posted: new Map() };
+  attachStockLedger();
 }
 
 /** Drops any active interval; used when a new map is generated or loaded. */
 export function clearGoodsBalanceLedger(): void {
   activeInterval = null;
+  detachStockLedger?.();
+  detachStockLedger = null;
 }
 
 /** Records an aggregate physical stock movement. Calls before the first baseline are ignored. */
@@ -285,6 +343,7 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
       const closing = closingStock.get(good.i) ?? 0;
       const sources = totalBy(flows, "source", good.i);
       const sinks = totalBy(flows, "sink", good.i);
+      const posted = activeInterval?.posted.get(good.i) ?? 0;
       const types = [good.recipes && "MFG", good.distribution && "RAW"].filter(Boolean).join(";");
       return {
         start: activeInterval!.start,
@@ -330,10 +389,13 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         forestGlass: categoryTotal(flows, "forestGlass", good.i),
         theft: categoryTotal(flows, "theft", good.i),
         farmReturn: categoryTotal(flows, "farmReturn", good.i),
-        accountingGap: opening + sources - sinks - closing
+        farmRetention: categoryTotal(flows, "farmRetention", good.i),
+        postedChange: posted,
+        accountingGap: opening + posted - closing,
+        unrecordedFlow: opening + sources - sinks - closing
       };
     });
   const attributions = flows.map(flow => ({ ...flow, start: activeInterval!.start, end }));
-  activeInterval = { start: end, openingStock: closingStock, flows: new Map() };
+  activeInterval = { start: end, openingStock: closingStock, flows: new Map(), posted: new Map() };
   return { intervals, attributions };
 }

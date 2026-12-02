@@ -38,6 +38,7 @@ import {
   setStrategicLaborMarkets
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { postMarketCash, setBurgCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExport";
@@ -116,6 +117,7 @@ import {
   handOverTrade,
   hasMarketTrafficInFlight,
   marketTrafficInFlight,
+  reportMarketHoldingsGone,
   updateLowRuralWealthMonths
 } from "./marketDissolution";
 import {
@@ -136,6 +138,9 @@ import {
   isStockPricedByproduct,
   LAPLACE_PRICE_SMOOTHING,
   MARKET_MARGIN,
+  NARROW_MARGIN_MARKUP_SHARE,
+  NARROW_MARGIN_MATERIAL_SHARE,
+  NARROW_MARGIN_TOLL_BUFFER,
   PRICE_CEILING_FACTOR,
   PRICE_FLOOR_FACTOR,
   SLAUGHTER_BYPRODUCTS
@@ -167,10 +172,11 @@ import {
 } from "./merchantTradeCapital";
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
+import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
 import { getPeatGood } from "./peatFuel";
 import { supplyRuralPeat } from "./peatSupply";
 import { expectedPortStorageUnitCost } from "./portWarehouses";
-import { applyPriceElasticity, relaxMarketPrice } from "./priceElasticity";
+import { applyPriceElasticity, relaxMarketPrice, roundMarketPrice } from "./priceElasticity";
 import {
   getRuralCellPopulation,
   getRuralLiveAnimalContributions,
@@ -189,6 +195,7 @@ import {
 } from "./returnableContainers";
 import { seaDeparturePortBurgId } from "./seaRoutePorts";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
+import { postStock, setStock } from "./stockMoves";
 import {
   getMarketTextileDemandProfile,
   getTextileMarketOrders,
@@ -573,7 +580,7 @@ export class MarketsModule {
     const marketGood = good ? market.goods[good.i] : undefined;
     if (!good || !marketGood || !isGoodEnabled(good)) return "missingGood";
 
-    marketGood.stock = rn(marketGood.stock + 1, 2);
+    postStock(marketGood, good.i, 1, "shipbuilding.surplusHull", 2);
     recordGoodFlow({ direction: "source", category: "burgCraft", goodId: good.i, units: 1, marketId });
     return "fulfilled";
   }
@@ -590,7 +597,7 @@ export class MarketsModule {
     if (!market || !good || !isGoodEnabled(good) || amount <= 0) return 0;
     const supplied = rn(amount, 4);
     const marketGood = this.getMarketGood(market, good);
-    marketGood.stock = rn(marketGood.stock + supplied, 4);
+    postStock(marketGood, goodId, supplied, "mine.supply", 4);
     recordGoodFlow({ direction: "source", category, goodId, units: supplied, marketId });
     return supplied;
   }
@@ -635,7 +642,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock * 0.2), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "mint.draw");
     recordGoodFlow({ direction: "sink", category: "minting", goodId, units: consumed, marketId });
     return consumed;
   }
@@ -651,7 +658,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "military.draw");
     recordGoodFlow({ direction: "sink", category: "military", goodId, units: consumed, marketId });
     return consumed;
   }
@@ -673,7 +680,7 @@ export class MarketsModule {
     if (!marketGood || requestedUnits <= 0) return 0;
     const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
     if (consumed <= 0) return 0;
-    marketGood.stock = rn(Math.max(0, marketGood.stock - consumed), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "metallurg.draw");
     recordGoodFlow({ direction: "sink", category, goodId, units: consumed, marketId });
     return consumed;
   }
@@ -719,11 +726,11 @@ export class MarketsModule {
     if (units <= 0) return { units: 0, cost: 0 };
 
     const cost = rn(units * price, 2);
-    marketGood.stock = rn(Math.max(0, marketGood.stock - units), 4);
+    setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - units), 4), "market.investment");
     recordGoodFlow({ direction: "sink", category: "marketInvestment", goodId, units, marketId });
     // The market sold the goods: the buyer's money reaches its cash (docs/plan/money-supply-mint.md §4.2).
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-    treasury.balance = rn(treasury.balance + cost, 2);
+    const treasury = market.marketTreasury ?? { balance: 0 };
+    postMarketCash(treasury, cost, "market.investmentSale");
     market.marketTreasury = treasury;
     return { units, cost };
   }
@@ -1632,7 +1639,12 @@ export class MarketsModule {
             const units = amount * outcome.exportOutputUnits;
             // The plan was bounded by this shared market stock. Debit it immediately, before
             // another source cell or urban processor can claim the same repair material.
-            market.goods[ingredient.i].stock = Math.max(0, market.goods[ingredient.i].stock - units);
+            setStock(
+              market.goods[ingredient.i],
+              ingredient.i,
+              Math.max(0, market.goods[ingredient.i].stock - units),
+              "processing.recipeInput"
+            );
             recordGoodFlow({
               direction: "sink",
               category: "recipeInput",
@@ -1654,7 +1666,7 @@ export class MarketsModule {
               );
               const extra = Math.min(draw.extra, Math.max(0, market.goods[ingredient.i].stock));
               if (extra > 0) {
-                market.goods[ingredient.i].stock -= extra;
+                postStock(market.goods[ingredient.i], ingredient.i, -extra, "processing.recipeInput", null);
                 recordGoodFlow({
                   direction: "sink",
                   category: "recipeInput",
@@ -1792,7 +1804,7 @@ export class MarketsModule {
     const good = Goods.get(goodId);
     if (!good || residentWorkforce <= 0) return 0;
     const marketGood = this.getMarketGood(market, good);
-    const pricePressure = Math.max(0.25, (marketGood.price || good.value) / Math.max(good.value, 0.001) - 0.75);
+    const pricePressure = Math.max(0, (marketGood.price || good.value) / Math.max(good.value, 0.001) - 0.75);
     return residentWorkforce * 0.1 * Math.min(1, pricePressure);
   }
 
@@ -1822,10 +1834,13 @@ export class MarketsModule {
         : amount;
     if (resolvedAmount <= 0) return;
 
-    marketGood.stock =
-      isOrchardDrink(good.name) || good.tags.includes("liveAnimal")
-        ? marketGood.stock + resolvedAmount
-        : rn(marketGood.stock + resolvedAmount, 2);
+    postStock(
+      marketGood,
+      good.i,
+      resolvedAmount,
+      "rural.harvest",
+      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
+    );
     recordGoodFlow({
       direction: "source",
       category: "ruralHarvest",
@@ -1924,10 +1939,11 @@ export class MarketsModule {
     if (treasury && owed > 0) {
       const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
       if (cash > 0) {
-        treasury.balance = rn(treasury.balance - cash, 2);
-        creditRuralHouseholdWealth(market, cash);
+        postMarketCash(treasury, -cash, "rural.goodsPurchase");
+        creditRuralHouseholdWealth(market, cash, "rural.goodsPurchase");
       }
-      if (owed > cash) treasury.ruralGoodsPayable = rn((treasury.ruralGoodsPayable ?? 0) + owed - cash, 2);
+      if (owed > cash)
+        writeClaim(treasury, "ruralGoods", rn((readClaim(treasury, "ruralGoods") ?? 0) + owed - cash, 2));
     }
     return bought;
   }
@@ -1958,7 +1974,7 @@ export class MarketsModule {
         units: marketGood.stock - keep,
         marketId: market.i
       });
-      marketGood.stock = keep;
+      setStock(marketGood, good.i, keep, "rural.farmReturn");
     }
     const room = Math.max(0, keep - Math.max(0, marketGood.stock));
     const taken = Math.min(offered, room);
@@ -2152,8 +2168,12 @@ export class MarketsModule {
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
         // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
         const woodDraw = good.name === "Wood" ? market.woodSupply?.smoothedDraw : undefined;
+        const yardBirdDemand =
+          good.name in HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR
+            ? (this.getTownPeople(market.i) * HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR[good.name]) / 12
+            : 0;
         // The larger, not the sum: the modelled demand already holds the rural weaving orders.
-        const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0);
+        const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0, yardBirdDemand);
         market.rawGoodDemand[good.i] = rn(demand, 4);
         recordAnnualDemand(market, good.i, demand);
         // Include foreign export demand in port wool pricing (without inflating domestic rawGoodDemand keep).
@@ -2168,7 +2188,7 @@ export class MarketsModule {
         // Foreign buyers bid only up to the export ceiling, so export demand lifts the target price at most
         // to that ceiling while genuine domestic scarcity can still lift it above the ceiling and pause export.
         const floor = getPriceFloor(good, baseValue);
-        if (startLine(good)) seedStartLineStock(marketGood, demand);
+        if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         const unsoldWool = exportDemand > 0 ? Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0) : 0;
         const pricedStock =
           woodDraw === undefined ? marketGood.stock + unsoldWool : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
@@ -2240,7 +2260,7 @@ export class MarketsModule {
                   textileOrders
                 );
         recordAnnualDemand(market, good.i, demand);
-        if (startLine(good)) seedStartLineStock(marketGood, demand);
+        if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (
           market.ruralPriceTerms &&
           isFarmgatePaidRuralGood(good) &&
@@ -2250,7 +2270,22 @@ export class MarketsModule {
         const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (marketGood.stock + LAPLACE_PRICE_SMOOTHING);
         const demandMarkup = baseMarkup * minmax(supplyRatio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR);
 
-        const demandPrice = avgMarketCost + demandMarkup;
+        // Narrow-margin crafts (avgBaseCost / value >= NARROW_MARGIN_MATERIAL_SHARE, e.g. Leather
+        // Goods and Tallow Candles) can deadlock below the market round-trip spread + sales toll
+        // when stock is short. Lift targetPrice only while stock < demand, keeping the standard
+        // ceiling and relaxMarketPrice smoothing intact.
+        const isNarrowMarginShortage =
+          avgMarketCost > 0 &&
+          good.value > 0 &&
+          avgBaseCost / good.value >= NARROW_MARGIN_MATERIAL_SHARE &&
+          demand > 0 &&
+          marketGood.stock < demand;
+        const roundTripBreakEven = isNarrowMarginShortage
+          ? avgMarketCost * ((1 + MARKET_MARGIN) / Math.max(0.1, 1 - MARKET_MARGIN)) * NARROW_MARGIN_TOLL_BUFFER
+          : 0;
+        const demandPrice = isNarrowMarginShortage
+          ? Math.max(avgMarketCost + demandMarkup, roundTripBreakEven + demandMarkup * NARROW_MARGIN_MARKUP_SHARE)
+          : avgMarketCost + demandMarkup;
         const baseValue = good.value * priceLevel;
         const targetPrice = minmax(demandPrice, baseValue * PRICE_FLOOR_FACTOR, baseValue * PRICE_CEILING_FACTOR);
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
@@ -2293,9 +2328,8 @@ export class MarketsModule {
           population
         });
         const baseValue = good.value * priceLevel;
-        marketGood.price = rn(
-          minmax(getPriceFloor(good, baseValue), marketGood.price * multiplier, baseValue * PRICE_CEILING_FACTOR),
-          2
+        marketGood.price = roundMarketPrice(
+          minmax(getPriceFloor(good, baseValue), marketGood.price * multiplier, baseValue * PRICE_CEILING_FACTOR)
         );
       }
     }
@@ -2314,9 +2348,8 @@ export class MarketsModule {
       for (const good of getGoods().filter(isGoodEnabled)) {
         if (good.tags.includes("stapleFood") || good.tags.includes("stapleCrop") || hasSettledPrice(good)) continue;
         const marketGood = this.getMarketGood(market, good);
-        marketGood.price = rn(
-          minmax(marketGood.price * multiplier, good.value * PRICE_FLOOR_FACTOR, good.value * PRICE_CEILING_FACTOR),
-          2
+        marketGood.price = roundMarketPrice(
+          minmax(marketGood.price * multiplier, good.value * PRICE_FLOOR_FACTOR, good.value * PRICE_CEILING_FACTOR)
         );
       }
     }
@@ -2415,6 +2448,8 @@ export class MarketsModule {
     const centerBurg = (this.worldContext.pack.burgs as Burg[])[market.centerBurgId];
     if (centerBurg) centerBurg.plaza = 0;
 
+    // Its money and goods are dropped with it, not handed over (dissolveMarket does that).
+    reportMarketHoldingsGone(market, "market.removed");
     markets.splice(marketIndex, 1);
     setDeals([]);
     this.invalidateTradeRouteCache();
@@ -2551,7 +2586,7 @@ export class MarketsModule {
 
     const marketGood = this.getMarketGood(market, good);
     const price = this.customerSellPrice(marketGood.price, burg.i, good.i);
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     // General-goods sales are actual wholesale purchases. A Market cannot create a
     // producer's revenue merely by accepting inventory: it needs cash on hand first.
     // `budget` additionally prevents an earlier Burg from consuming another Burg's
@@ -2562,9 +2597,11 @@ export class MarketsModule {
     if (actualUnits < (exactUnits ? 1e-12 : 0.01)) return null;
     const grossRevenue = exactUnits ? actualUnits * price : rn(actualUnits * price, 2);
     const tax = exactUnits ? actualUnits * price * taxRate : rn(actualUnits * price * taxRate, 2);
-    treasury.balance = exactUnits
-      ? Math.max(0, treasury.balance - grossRevenue)
-      : rn(Math.max(0, treasury.balance - grossRevenue), 2);
+    setMarketCash(
+      treasury,
+      exactUnits ? Math.max(0, treasury.balance - grossRevenue) : rn(Math.max(0, treasury.balance - grossRevenue), 2),
+      "market.burgSale"
+    );
     market.marketTreasury = treasury;
     const deals = getDeals();
     const deal: Deal = {
@@ -2596,7 +2633,12 @@ export class MarketsModule {
     actualUnits: number,
     exactUnits: boolean
   ): void {
-    marketGood.stock = exactUnits ? marketGood.stock + actualUnits : rn(marketGood.stock + actualUnits, 2);
+    setStock(
+      marketGood,
+      good.i,
+      exactUnits ? marketGood.stock + actualUnits : rn(marketGood.stock + actualUnits, 2),
+      "burg.receive"
+    );
     recordGoodFlow({
       direction: "source",
       category: "burgCraft",
@@ -2656,7 +2698,7 @@ export class MarketsModule {
     const price = this.customerSellPrice(marketGood.price, burg.i, good.i);
     const actualUnits = exactUnits ? units : rn(units, 2);
     if (!(price > 0) || actualUnits < (exactUnits ? 1e-12 : 0.01)) return 0;
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market.marketTreasury ??= { balance: 0 };
     const treasury = market.marketTreasury;
     treasury.craftConsigned ??= {};
     const byBurg = treasury.craftConsigned[good.i] ?? {};
@@ -2669,16 +2711,19 @@ export class MarketsModule {
 
   /**
    * Consigned goods sell first. What of each good's consigned units is no longer in stock has
-   * sold, and its worth is owed to the towns; the market pays what it owes from its cash before it
-   * buys anything new this cycle, as a sale with its sales tax. Run before the procurement budgets.
+   * sold, and its worth is owed to the towns; the market pays what it owes from its cash as a sale
+   * with its sales tax. Runs twice per cycle: at cycle start (before procurement budgets) and
+   * after demand/household steps (before craft-credit settlement and market surplus payout). When
+   * `shareCashWithRuralPayables` is set, limited cash is split pro-rata with rural payables due
+   * this month.
    */
-  settleCraftConsignments(): void {
+  settleCraftConsignments(options?: { shareCashWithRuralPayables?: boolean }): void {
     const burgs = this.worldContext.pack.burgs;
+    const shareWithRural = Boolean(options?.shareCashWithRuralPayables);
     for (const market of getMarkets()) {
       const treasury = market.marketTreasury;
-      if (!treasury?.craftConsigned && !treasury?.craftPayables) continue;
-      treasury.craftPayables ??= {};
-      const payables = treasury.craftPayables;
+      if (!treasury || (!treasury.craftConsigned && !craftClaims(treasury))) continue;
+      ensureCraftClaims(treasury);
       for (const [goodIdStr, byBurg] of Object.entries(treasury.craftConsigned ?? {})) {
         const goodId = +goodIdStr;
         const rows = Object.entries(byBurg);
@@ -2691,10 +2736,7 @@ export class MarketsModule {
         if (!(sold > 0)) continue;
         const share = sold / consigned;
         for (const [burgIdStr, row] of rows) {
-          const byGood = payables[+burgIdStr] ?? {};
-          payables[+burgIdStr] = byGood;
-          const owed = byGood[goodId] ?? [0, 0];
-          byGood[goodId] = [owed[0] + row[0] * share, rn(owed[1] + row[1] * share, 2)];
+          addCraftClaim(treasury, +burgIdStr, goodId, row[0] * share, row[1] * share);
           row[0] -= row[0] * share;
           row[1] = rn(row[1] * (1 - share), 2);
           if (!(row[0] > 1e-9)) delete byBurg[+burgIdStr];
@@ -2702,27 +2744,15 @@ export class MarketsModule {
         if (!Object.keys(byBurg).length) delete treasury.craftConsigned![goodId];
       }
 
-      let total = 0;
-      for (const [burgIdStr, byGood] of Object.entries(payables)) {
-        const burg = burgs[+burgIdStr];
-        // A town that is gone is owed nothing.
-        if (!burg?.i || burg.removed) delete payables[+burgIdStr];
-        else for (const [, owed] of Object.entries(byGood)) total += owed[1];
-      }
-      const cash = Math.max(0, treasury.balance);
-      if (!(total > 0) || !(cash > 0)) continue;
-      const scale = Math.min(1, cash / total);
       const deals = getDeals();
-      for (const [burgIdStr, byGood] of Object.entries(payables)) {
-        const burg = burgs[+burgIdStr];
-        const taxRate = this.getCraftSaleToll(burg);
-        for (const [goodIdStr, owed] of Object.entries(byGood)) {
-          const pay = rn(owed[1] * scale, 2);
-          if (!(pay > 0) || !(owed[0] > 0)) continue;
-          const units = owed[0] * scale;
-          const tax = rn(pay * taxRate, 2);
-          treasury.balance = rn(Math.max(0, treasury.balance - pay), 2);
-          burg.treasury = rn((burg.treasury ?? 0) + pay - tax, 2);
+      settlePayables(market, {
+        phase: "craftConsignment",
+        shareWithRural,
+        burgs,
+        payTown: (burg, goodId, pay, units) => {
+          const tax = rn(pay * this.getCraftSaleToll(burg), 2);
+          setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
+          setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
           recordCraftIncome(burg.i, pay - tax);
           deals.push({
             i: deals.length,
@@ -2730,17 +2760,13 @@ export class MarketsModule {
             sellerType: "burg",
             buyer: market.i,
             buyerType: "market",
-            good: +goodIdStr,
+            good: goodId,
             units: rn(units, 2),
             price: rn(pay / units, 2),
             tax
           });
-          owed[0] -= units;
-          owed[1] = rn(owed[1] - pay, 2);
-          if (!(owed[1] > 0)) delete byGood[+goodIdStr];
         }
-        if (!Object.keys(byGood).length) delete payables[+burgIdStr];
-      }
+      });
     }
   }
 
@@ -2792,11 +2818,35 @@ export class MarketsModule {
     if (Object.keys(missing).length) return { status: "insufficientMaterials", missing };
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
+    let tarUsed = 0;
     for (const { good, amount, stock } of required) {
-      stock.stock = rn(Math.max(0, stock.stock - amount), 2);
+      setStock(stock, good.i, rn(Math.max(0, stock.stock - amount), 2), "shipbuilding.materials");
       if (!isPricedByHouseholdDemand(good) && !hasSettledPrice(good))
         stock.price = rn(this.applyMarketPressure(good.value, stock.price, amount), 2);
       recordGoodFlow({ direction: "sink", category: "shipbuilding", goodId: good.i, units: amount, marketId });
+      if (good.name === "Tar") tarUsed += amount;
+    }
+    // Historical graving / hull-tallowing and launchway grease (Exchequer K.R. shipbuilding accounts):
+    // consumes available market Tallow alongside Tar without ever blocking shipyard progress.
+    const tallowPerTar = getMarketSettings().shipbuildingTallowPerTar;
+    if (tarUsed > 0 && tallowPerTar > 0) {
+      const tallowGood = getGoods().find(candidate => candidate.name === "Tallow" && isGoodEnabled(candidate));
+      const tallowRow = tallowGood ? market.goods[tallowGood.i] : undefined;
+      const tallowWanted = rn(tarUsed * tallowPerTar, 2);
+      const tallowUsed =
+        tallowGood && tallowRow && tallowRow.stock > 0 ? rn(Math.min(tallowRow.stock, tallowWanted), 2) : 0;
+      if (tallowGood && tallowRow && tallowUsed > 0) {
+        setStock(tallowRow, tallowGood.i, rn(Math.max(0, tallowRow.stock - tallowUsed), 2), "shipbuilding.tallow");
+        if (!isPricedByHouseholdDemand(tallowGood) && !hasSettledPrice(tallowGood))
+          tallowRow.price = rn(this.applyMarketPressure(tallowGood.value, tallowRow.price, tallowUsed), 2);
+        recordGoodFlow({
+          direction: "sink",
+          category: "shipbuilding",
+          goodId: tallowGood.i,
+          units: tallowUsed,
+          marketId
+        });
+      }
     }
 
     return { status: "fulfilled" };
@@ -2806,7 +2856,11 @@ export class MarketsModule {
     // Named crops travel between Food Ledgers with the staple (foodImportNetwork.ts); their market
     // rows are only views of those lots (foodCoLoad.ts syncStapleCropMarketRows), and a generic deal
     // would move a view without the grain (docs/plan/urban-craft-staffing.md §10.6).
-    const goods = getGoods().filter(good => isGoodEnabled(good) && !good.tags.includes("stapleCrop"));
+    // The staple food's row (Grain) is the same kind of view, of the part of the granary that may leave it: a generic
+    // deal shipped it without the grain (settlement-baseline-20261202 §24.1).
+    const goods = getGoods().filter(
+      good => isGoodEnabled(good) && !good.tags.includes("stapleCrop") && !good.tags.includes("stapleFood")
+    );
     const luxuryValueDemand = isLuxuryValueDemandEnabled();
     const fullConsumerDemandFactors = this.collectConsumerDemand(goods);
     // With the value demand on, luxuries are asked for by the towns' budgets instead of per head.

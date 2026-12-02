@@ -8,14 +8,17 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
+  CANDLE_KG_PER_LOT,
   getBootsLaborPerLot,
   getCountrysideAnnualLotsPerPerson,
   getMarketBuyerFactor,
-  isCountrysideGood
+  isCountrysideGood,
+  isRuralTallowCandlesHomeDip
 } from "./footwearDemand";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 import { getHorseshoeAnnualLotsPerTownPerson } from "./horseshoeDemand";
+import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
 
@@ -491,11 +494,12 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.7,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 0.15,
-    fixtureLotsPerMonth: 112.5,
+    // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
+    annualLotsPerPerson: 0.005,
+    fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
-    sources: ["0.15 wain/person/year"]
+    sources: ["~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"]
   },
   {
     goodName: "Glass",
@@ -580,6 +584,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     fixtureLotsPerMonth: 8.333,
     laborPointsPerLotAtDefaultRate: 0.0005,
     residualWeight: 1,
+    householdPurchase: true,
     sources: [
       "provisional: 10 kg of salted meat and fish a person a year in 0.9 t wains (urban-craft-staffing.md §10.2)",
       "0.5 person-month a wain: dressing, salting, packing at ~60 kg a day (guild-halls-and-urban-trades.md D1)"
@@ -831,6 +836,10 @@ export function getAnnualLotsPerTownPerson(
   // The towns' forging fuel follows their Tools floor, a sack a set.
   if (row.goodName === "Charcoal")
     return Math.max(0, row.annualLotsPerPerson - CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS + getTownToolsSetsPerPerson());
+  // Rural home-dipped tallow candles leave town workshops serving only town residents, still at the
+  // effective era/setting per-person candle rate (not the countryside multiplier).
+  if (row.goodName === "Tallow Candles" && isRuralTallowCandlesHomeDip())
+    return getEffectiveCandleKgPerPerson() / CANDLE_KG_PER_LOT;
   if (!isCountrysideGood(row.goodName)) return row.annualLotsPerPerson;
   return (getCountrysideAnnualLotsPerPerson(row.goodName) ?? 0) * getMarketBuyerFactor(market);
 }

@@ -1,10 +1,12 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { postMarketCash, postStateCash, setStateCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { claimsBy, readClaim, sumClaims, writeKeyedClaim } from "./payables";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltOwnerAccount } from "./saltOwnership";
 import { collectSaltTax, saltSmugglingShare } from "./saltPolicy";
@@ -18,9 +20,9 @@ export function saltMarketCash(market: Market, committed: ReadonlyMap<number, nu
   return Math.max(
     0,
     (t?.balance ?? 0) -
-      (t?.ruralGrainPayable ?? 0) -
+      (readClaim(t, "ruralGrain") ?? 0) -
       (committed.get(market.i) ?? 0) -
-      Object.values(t?.tradePayables ?? {}).reduce((sum, value) => sum + Math.max(0, value), 0) -
+      sumClaims(t, ["trade"]) -
       saltPayable(market)
   );
 }
@@ -36,7 +38,7 @@ export function saltCreditMonths(): number {
 /** Months of their Salt need a market lets the herds take on account, repaid from the month's allowance. */
 export const SALT_LIVESTOCK_CREDIT_MONTHS = 3;
 export function saltPayable(market: Market): number {
-  return Object.values(market.marketTreasury?.saltPayables ?? {}).reduce((sum, value) => sum + Math.max(0, value), 0);
+  return sumClaims(market.marketTreasury, ["salt"]);
 }
 /**
  * Credit left for a month whose provision costs `monthlyProvisionCost` landed. A market split between
@@ -46,32 +48,9 @@ export function saltPayable(market: Market): number {
 export function saltCreditRoom(market: Market, monthlyProvisionCost: number, share = 1): number {
   return Math.max(0, monthlyProvisionCost * saltCreditMonths() - saltPayable(market) * share);
 }
-/** Repay Salt credit from free cash, oldest saltworks id first; a vanished works' credit lapses. */
-export function repaySaltPayables(market: Market, operations: readonly Saltworks[], cash: number): number {
-  const payables = market.marketTreasury?.saltPayables;
-  if (!payables) return 0;
-  let repaid = 0;
-  for (const id of Object.keys(payables).sort((a, b) => Number(a) - Number(b))) {
-    const operation = operations.find(o => o.i === Number(id));
-    const account = operation ? getSaltOwnerAccount(operation) : null;
-    if (!account) {
-      delete payables[id];
-      continue;
-    }
-    const pay = cents(Math.min(payables[id], Math.max(0, cash - repaid)));
-    if (!(pay > 0)) continue;
-    creditMarket(market, -pay);
-    account.change(pay);
-    repaid = cents(repaid + pay);
-    payables[id] = cents(payables[id] - pay);
-    if (!(payables[id] > 0)) delete payables[id];
-  }
-  if (!Object.keys(payables).length) delete market.marketTreasury!.saltPayables;
-  return repaid;
-}
 function creditMarket(market: Market, amount: number): void {
-  market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-  market.marketTreasury.balance += amount;
+  market.marketTreasury ??= { balance: 0 };
+  postMarketCash(market.marketTreasury, amount, "salt.finance", null);
 }
 export function saltOwnerCash(operation: Saltworks): number {
   return Math.max(0, getSaltOwnerAccount(operation)?.balance ?? 0);
@@ -93,7 +72,7 @@ export function paySaltInputs(
   workers.forEach((worker, index) => {
     const amount =
       index === workers.length - 1 ? cents(wages - paid) : Math.min(cents(wages - paid), cents(wages * worker.share));
-    creditHouseholdWealth(worker.burgId, amount);
+    creditHouseholdWealth(worker.burgId, amount, "salt.inputs");
     paid = cents(paid + amount);
   });
   operation.monthlyWagesPaid = cents((operation.monthlyWagesPaid ?? 0) + wages);
@@ -132,29 +111,33 @@ export function paySaltWholesale(
   // The retail market finances the importing state's purchase atomically; no new fiscal credit.
   if (importerId !== operation.stateId) {
     const importer = states[importerId];
-    importer.treasury = (importer.treasury ?? 0) + goods + freight;
-    importer.treasury -= goods + freight;
+    setStateCash(importer, (importer.treasury ?? 0) + goods + freight, "salt.importFinance");
+    postStateCash(importer, -(goods + freight), "salt.importFinance", null);
   }
-  exporter.treasury = (exporter.treasury ?? 0) + goods + freight;
+  setStateCash(exporter, (exporter.treasury ?? 0) + goods + freight, "salt.exportFinance");
   if (!fresh) {
-    exporter.treasury -= goods;
+    postStateCash(exporter, -goods, "salt.exportFinance", null);
     creditMarket(from, goods);
-    exporter.treasury -= freight;
+    postStateCash(exporter, -freight, "salt.exportFinance", null);
   } else {
-    exporter.treasury -= goods + freight;
+    postStateCash(exporter, -(goods + freight), "salt.exportFinance", null);
     // What the market cannot pay now is owed to the works; the owner advances the carrier's freight.
     const owed = cents(Math.max(0, goods + freight - Math.max(0, cash)));
     if (owed > 0) {
       creditMarket(to, owed);
-      to.marketTreasury!.saltPayables ??= {};
-      to.marketTreasury!.saltPayables[operation.i] = cents((to.marketTreasury!.saltPayables[operation.i] ?? 0) + owed);
+      writeKeyedClaim(
+        to.marketTreasury!,
+        "salt",
+        operation.i,
+        cents((claimsBy(to.marketTreasury, "salt")?.[operation.i] ?? 0) + owed)
+      );
     }
     account!.change(goods + freight - owed);
     account!.change(-freight);
     operation.monthlyWholesaleReceived = cents((operation.monthlyWholesaleReceived ?? 0) + goods);
   }
   // The explicit Salt carrier uses the same local-household recipient as ordinary freight.
-  creditHouseholdWealth(from.centerBurgId, freight);
+  creditHouseholdWealth(from.centerBurgId, freight, "salt.wholesaleFreight");
   operation.monthlyFreightPaid = cents((operation.monthlyFreightPaid ?? 0) + freight);
   return { goods, freight };
 }
@@ -227,10 +210,12 @@ export function buyHouseholdSalt(
     buy(
       ((burg.population ?? 0) * rate * Math.max(1, world.urbanization ?? 1)) / people,
       getHouseholdWealth(burg.i),
-      amount => debitHouseholdWealth(burg.i, amount)
+      amount => debitHouseholdWealth(burg.i, amount, "salt.householdBuy")
     );
   if (ruralPeople > 0)
-    buy(ruralPeople / people, getRuralHouseholdWealth(market), amount => debitRuralHouseholdWealth(market, amount));
+    buy(ruralPeople / people, getRuralHouseholdWealth(market), amount =>
+      debitRuralHouseholdWealth(market, amount, "salt.householdBuy")
+    );
   creditMarket(market, cents(paid - tax));
   const receipt = collectSaltTax(stateId, tax);
   return { bags, paid, tax: receipt.tax, farm: receipt.farm, smuggled, legal, affordabilityGap };

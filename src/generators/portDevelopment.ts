@@ -1,5 +1,6 @@
 import type { SimulationContext } from "../context/simulationContext";
 import type { WorldContext } from "../context/worldContext";
+import { setStateCash } from "../extensions/economy/generators/accounts";
 import { type BurgApproachDryLink, burgApproachDryLink } from "../services/burgApproachDryLink";
 import { reconnectRelocatedBurgLandRoutes } from "../services/relocatedBurgRoutes";
 import { settlementGeometrySession } from "../services/settlementGeometrySession";
@@ -77,7 +78,7 @@ export function advancePortDevelopment(
         before.riverSiteStatus?.status === "placed"
       );
 
-      state.treasury = Math.max(0, (state.treasury ?? 0) - k * PORT_DEVELOPMENT_COST);
+      setStateCash(state, Math.max(0, (state.treasury ?? 0) - k * PORT_DEVELOPMENT_COST), "port.development");
       // Sea ports join the sea network; a river-only port charts its lane downstream.
       const routeAdded =
         (Routes.connectPort(candidate.cell, state.i) ?? Routes.connectRiverPort(candidate.cell)) !== undefined;

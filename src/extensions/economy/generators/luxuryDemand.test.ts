@@ -49,7 +49,7 @@ describe("buyTownLuxuries", () => {
         [INCENSE]: { stock: 1000, price: 10 },
         [JEWELRY]: { stock: 0, price: 50 }
       },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     } as unknown as Market;
     setMarkets([market]);
     Goods.sync();

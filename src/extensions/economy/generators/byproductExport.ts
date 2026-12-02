@@ -8,9 +8,11 @@
  * bay salt for its hides would undersell the map's own saltworks. The same return goods pay for the wool
  * the port markets sell off the map (settleWoolBarter, docs/plan/wool-closed-market.md §6).
  */
+
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getOrCreateMarketGoodProductionTotals, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { isMoneySupplyEnabled } from "./currencySufficiency";
@@ -20,6 +22,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_STOCK_CYCLES, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
 import type { Market } from "./marketTypes";
+import { postStock } from "./stockMoves";
 import {
   EXPORTED_WOOL,
   getInlandWoolKeep,
@@ -465,7 +468,7 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
     s.port.market.woolExportShipped = s.shippedUnits;
     s.port.market.woolExportCoinShipped = s.coinShipped;
     if (s.row && s.shippedUnits > 0) {
-      s.row.stock = rn(s.row.stock - s.shippedUnits, 4);
+      postStock(s.row, wool.i, -s.shippedUnits, "export.wool", 4);
       recordGoodFlow({
         direction: "sink",
         category: "stapleExport",
@@ -483,7 +486,7 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
         const silverUnits = rn(s.coinValue / silverGood.value, 4);
         if (silverUnits > 0) {
           const sRow = s.port.market.goods[silverGood.i] ?? { stock: 0, price: silverGood.value };
-          sRow.stock = rn(sRow.stock + silverUnits, 4);
+          postStock(sRow, silverGood.i, silverUnits, "export.woolCoin", 4);
           s.port.market.goods[silverGood.i] = sRow;
           recordGoodFlow({
             direction: "source",
@@ -494,8 +497,8 @@ function shipWoolBarter(): { value: number; woolWaiting: Map<number, number> } {
           });
         }
       } else {
-        const treasury = s.port.market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-        treasury.balance = rn(treasury.balance + s.coinValue, 2);
+        const treasury = s.port.market.marketTreasury ?? { balance: 0 };
+        postMarketCash(treasury, s.coinValue, "byproductExport.coin");
         s.port.market.marketTreasury = treasury;
       }
       total += s.coinValue;
@@ -594,7 +597,7 @@ function settleHideAndTallowExport(woolWaiting: ReadonlyMap<number, number> = ne
       const surplus = Math.max(0, row.stock - use * settings.byproductExportReserveMonths);
       const units = rn(Math.min(surplus * settings.byproductExportShare, returnValue / row.price), 4);
       if (!(units > 0)) continue;
-      row.stock = rn(row.stock - units, 4);
+      postStock(row, good.i, -units, "export.byproduct", 4);
       recordShipped(market, good, units);
       recordGoodFlow({ direction: "sink", category: "stapleExport", goodId: good.i, units, marketId: market.i });
       exportedValue += units * row.price;
@@ -624,7 +627,7 @@ function spoilExcessByproducts(
     if (!row || use === undefined) continue;
     const units = rn(Math.max(0, row.stock - use * keepMonths) * rate, 4);
     if (!(units > 0)) continue;
-    row.stock = rn(row.stock - units, 4);
+    postStock(row, good.i, -units, "byproduct.spoilage", 4);
     recordShipped(market, good, units);
     recordGoodFlow({ direction: "sink", category, goodId: good.i, units, marketId: market.i });
   }
@@ -659,7 +662,7 @@ function takeForeignGoods(
     const units = rn(taken / price, 4);
     if (!(units > 0)) continue;
     const row = market.goods[good.i] ?? { stock: 0, price };
-    row.stock = rn(row.stock + units, 4);
+    postStock(row, good.i, units, "export.returnGoods", 4);
     market.goods[good.i] = row;
     recordShipped(market, good, -units);
     recordGoodFlow({ direction: "source", category: "stapleImport", goodId: good.i, units, marketId: market.i });

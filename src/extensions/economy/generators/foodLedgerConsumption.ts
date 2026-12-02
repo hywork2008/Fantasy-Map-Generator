@@ -1,6 +1,6 @@
 import { getGrainRation } from "../../../generators/grainRation";
 import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import {
@@ -11,6 +11,7 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -19,14 +20,16 @@ import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { getHarvestBridgeReserve } from "./grainStorage";
+import { trackGranary } from "./granaryMoves";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
-import { getParishAlms, repayRuralGrainPayable, rollParishAlms, spendParishAlms } from "./lordsDues";
+import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
-import { getGrainTradeOwed, repayGrainTradePayables } from "./merchantTradeCapital";
+import { settlePayables } from "./payables";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
+import { setStock } from "./stockMoves";
 
 const STRESS_THRESHOLD = 0.05;
 const SEVERE_DEFICIT_THRESHOLD = 0.1;
@@ -173,6 +176,10 @@ function dailyNeedPerPerson(): number {
 
 /** Draws up to `amount` from the ledger's stock, oldest bucket first. Returns the amount actually drawn. */
 function drawFromLedgerFifo(ledger: FoodLedger, amount: number): number {
+  return trackGranary(ledger, "granary.eaten", () => drawFromLedgerFifoNow(ledger, amount));
+}
+
+function drawFromLedgerFifoNow(ledger: FoodLedger, amount: number): number {
   if (amount <= 0) return 0;
   if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) {
     return drawStapleCropFood(ledger, amount);
@@ -373,7 +380,7 @@ function setBurgFoodSecurity(
  * Monthly Food Ledger settlement: tops up each burg's local reserve, settles rural household
  * provisions before Market fallback, prices Grain, routes urban retail revenue to the market's treasury,
  * and writes `burg.foodSecurity` at quarter-end for host demography (economy-coupling-audit.md L3).
- * Called once per month from the "production.settle" command, after `Production.produce()`.
+ * The first step of the calendar month's settlement (monthlySettlement.ts).
  */
 export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMonth()): void {
   const worldContext = getWorldContext();
@@ -465,12 +472,15 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       urbanDrawn += satisfied;
       const relieved = Math.min(satisfied, reliefUnits);
       const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
-      if (townPaid > 0) burg.treasury = rn((burg.treasury ?? 0) - townPaid, 2);
+      if (townPaid > 0) postBurgCash(burg, -townPaid, "food.townRelief");
       observation.townRelief += townPaid;
       const alms = spendParishAlms(market, rn(Math.min(almsUnits, Math.max(0, satisfied - ownUnits)) * retailPrice, 2));
       almsLeft = rn(almsLeft - alms, 2);
       observation.churchAlms += alms;
-      const paid = debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2)) + townPaid + alms;
+      const paid =
+        debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2), "food.urbanRetail") +
+        townPaid +
+        alms;
       urbanRevenue += paid;
       observation.urbanNeed += needed;
       observation.urbanSupplied += satisfied;
@@ -488,7 +498,11 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       // Lodgers are mostly people of the surrounding countryside in town for the market, carting or
       // a pilgrimage: their meals are paid from the market's rural purse, as far as it holds. They
       // used to be paid with money from nowhere (docs/plan/initial-wealth-calibration.md §8).
-      const lodgerPaid = debitRuralHouseholdWealth(market, rn(temporaryDraw.satisfied * retailPrice, 2));
+      const lodgerPaid = debitRuralHouseholdWealth(
+        market,
+        rn(temporaryDraw.satisfied * retailPrice, 2),
+        "food.lodgers"
+      );
       urbanRevenue += lodgerPaid;
       burgFood.set(burgId, {
         needed: needed + temporaryDraw.needed,
@@ -501,7 +515,11 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     // Farm families whose own larder ran out buy the rest from the market, as far as their purse
     // allows (docs/plan/initial-wealth-calibration.md §5.2). What they cannot pay is still supplied,
     // as before; only the paid part reaches the market and repays its farmgate debt.
-    observation.ruralPaid = debitRuralHouseholdWealth(market, rn(ruralSettlement.fromMarket * retailPrice, 2));
+    observation.ruralPaid = debitRuralHouseholdWealth(
+      market,
+      rn(ruralSettlement.fromMarket * retailPrice, 2),
+      "food.ruralRetail"
+    );
     urbanRevenue += observation.ruralPaid;
     ledger.monthlyConsumption = observation;
     updateUnpaidGrainShare(ledger, observation);
@@ -553,7 +571,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         price: retailPrice
       };
       marketGood.price = rn(retailPrice, 2);
-      marketGood.stock = rn(ledger.exportable, 2);
+      setStock(marketGood, stapleFoodGood.i, rn(ledger.exportable, 2), "food.granarySync");
       market.goods[stapleFoodGood.i] = marketGood;
       syncStapleCropMarketRows(market, marketGood.price, stapleFoodGood.value);
     }
@@ -694,7 +712,7 @@ function payConsignedGrain(market: Market, stockBefore: number, stockAfter: numb
     const amount = rn(toPay * part, 2);
     const creditor = getMarkets().find(m => m.i === Number(id))?.marketTreasury;
     if (creditor && amount > 0) {
-      creditor.balance = rn(creditor.balance + amount, 2);
+      postMarketCash(creditor, amount, "food.consignmentRepay");
       paid += amount;
     }
     const units = rn(left * part, 2);
@@ -707,22 +725,5 @@ function payConsignedGrain(market: Market, stockBefore: number, stockAfter: numb
 }
 
 function settleUrbanRevenue(market: Market, revenue: number): void {
-  if (revenue <= 0) return;
-  const treasury = market.marketTreasury ?? {
-    balance: 0,
-    ruralGrainPayable: 0
-  };
-
-  const merchantOwed = getMarketSettings().grainDebtRepayment === "shared" ? getGrainTradeOwed(treasury) : 0;
-  const farmOwed = Math.max(0, treasury.ruralGrainPayable);
-  const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
-  const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
-  treasury.balance = rn(treasury.balance + (revenue - repayment), 2);
-  market.marketTreasury = treasury;
-  if (merchantShare > 0) repayGrainTradePayables(market, rn(revenue * merchantShare, 2));
-
-  // L2 Phase 2: repaying the rural IOU is the deferred half of the farmgate payment finally
-  // reaching farmers' own wallet (docs/plan/economy-coupling-audit.md); the parish's tithe grain
-  // part goes to its purse.
-  repayRuralGrainPayable(market, repayment);
+  settlePayables(market, { phase: "stapleSale", revenue });
 }

@@ -13,7 +13,12 @@ import {
 } from "../economyContext";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
-import { computeQuarryCandidates, getQuarryRequiredWorkers, QuarryOperations } from "./quarryOperations";
+import {
+  computeQuarryCandidates,
+  getQuarryHiringShare,
+  getQuarryRequiredWorkers,
+  QuarryOperations
+} from "./quarryOperations";
 
 function setUpWorld(neighborHeights: number[]): void {
   worldContext.pack = {
@@ -133,5 +138,17 @@ describe("QuarryOperationsModule", () => {
     QuarryOperations.clear();
 
     expect(getQuarryOperations()).toHaveLength(0);
+  });
+
+  it("keeps a skeleton hiring share and pauses monthly Stone output at the unsold price floor", () => {
+    setUpWorld([45, 45, 45, 10]);
+    QuarryOperations.generate();
+    const [operation] = getQuarryOperations();
+    const market = getMarkets()[0];
+    market.goods[1] = { stock: 100, price: 0.3 }; // Stone value=1 -> ratio 0.3 (at floor)
+
+    expect(getQuarryHiringShare(operation)).toBeCloseTo(0.25, 5);
+    QuarryOperations.produceMonth();
+    expect(market.goods[1].stock).toBe(100);
   });
 });

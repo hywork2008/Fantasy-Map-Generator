@@ -15,16 +15,17 @@ import {
   setSaltworks,
   setStateSaltLedgers
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getOpenAccountCommitments } from "./merchantTradeCapital";
+import { readClaim, settlePayables, writeClaim } from "./payables";
 import {
   buyHouseholdSalt,
   paySaltWholesale,
   priceSalt,
-  repaySaltPayables,
   SALT_LIVESTOCK_CREDIT_MONTHS,
   saltCreditRoom,
   saltFreightPerBag,
@@ -36,6 +37,7 @@ import type { SaltShipment, Saltworks, StateSaltLedger } from "./saltLogisticsTy
 import { getSaltworksOperator, migrateSaltworksOwnership } from "./saltOwnership";
 import { settleSaltResistance, updateSaltPolicies } from "./saltPolicy";
 import { createSaltProductionBudget } from "./saltProduction";
+import { postStock, setStock } from "./stockMoves";
 
 /** The normalized physical quantity represented by Salt's `bag` Good unit. */
 export const SALT_KILOGRAMS_PER_BAG = 60;
@@ -105,12 +107,7 @@ function statePopulation(stateId: number): number {
 
 /** Rural households first pay down the livestock salt they owe, from the month's allowance. */
 function repayRuralSaltReceivable(market: Market, allowance: number): number {
-  const owed = market.marketTreasury?.ruralSaltReceivable ?? 0;
-  if (!(owed > 0) || !market.marketTreasury) return 0;
-  const paid = debitRuralHouseholdWealth(market, Math.min(owed, allowance));
-  market.marketTreasury.ruralSaltReceivable = rn(owed - paid, 2);
-  market.marketTreasury.balance += paid;
-  return paid;
+  return settlePayables(market, { phase: "ruralSaltReceivable", allowance });
 }
 
 const SALTWORK_ANNUAL_CAPACITY_BAGS = 900;
@@ -318,7 +315,7 @@ export function seedWorldBirthSaltStock(): void {
     const reserve = (needByMarket.get(market.i) ?? 0) * saltReserveMonths();
     if (!(reserve > 0)) continue;
     const good = getMarketGood(market, salt.i, salt.value);
-    good.stock = rn(Math.max(good.stock, reserve), 4);
+    setStock(good, salt.i, rn(Math.max(good.stock, reserve), 4), "salt.seedReserve");
   }
 }
 
@@ -359,7 +356,7 @@ function advanceShipments(
     const destination = marketsById.get(shipment.toMarketId);
     if (!destination) continue;
     const destinationGood = getMarketGood(destination, saltGoodId, defaultPrice);
-    destinationGood.stock = rn(destinationGood.stock + shipment.bags, 4);
+    postStock(destinationGood, saltGoodId, shipment.bags, "salt.arrival", 4);
     delivered.push({ ...shipment, remainingDays: 0, status: "delivered", unitPrice: destinationGood.price });
   }
   return { inTransit, delivered };
@@ -523,11 +520,11 @@ export class SaltLogisticsModule {
     }
     // The debt itself is not spent cash: repay from free cash before it is set aside.
     for (const market of getMarkets())
-      repaySaltPayables(
-        market,
+      settlePayables(market, {
+        phase: "salt",
         operations,
-        Math.max(0, saltMarketCash(market, committedCash) + saltPayable(market) - 0.02)
-      );
+        cash: Math.max(0, saltMarketCash(market, committedCash) + saltPayable(market) - 0.02)
+      });
     const advanced = advanceShipments(getSaltShipments(), marketsById, salt.i, salt.value);
     const shipments: SaltShipment[] = [...advanced.inTransit, ...advanced.delivered];
     let nextShipmentId = shipments.reduce((maximum, shipment) => Math.max(maximum, shipment.i), 0) + 1;
@@ -626,7 +623,7 @@ export class SaltLogisticsModule {
         Math.max(
           0,
           (livestockNeedBagsById.get(market.i) ?? 0) * price * SALT_LIVESTOCK_CREDIT_MONTHS -
-            (market.marketTreasury?.ruralSaltReceivable ?? 0)
+            (readClaim(market.marketTreasury, "ruralSaltReceivable") ?? 0)
         )
       );
     }
@@ -734,7 +731,7 @@ export class SaltLogisticsModule {
               : Math.max(0, saltMarketCash(demand.market, committedCash) - 0.02) / (quote + freight);
           const bags = Math.min(remaining, Math.max(0, sourceGood.stock - sourceReserve), cashLimit);
           if (bags <= 0) continue;
-          sourceGood.stock = rn(sourceGood.stock - bags, 4);
+          postStock(sourceGood, salt.i, -bags, "salt.dispatch", 4);
           remaining -= bags;
           dispatched += bags;
           const payment = paySaltWholesale(operation, source, demand.market, stateId, bags, quote, freight, false);
@@ -757,7 +754,7 @@ export class SaltLogisticsModule {
             status: travelDays === 0 ? "delivered" : "inTransit",
             unitPrice: destinationGood.price
           };
-          if (shipment.status === "delivered") destinationGood.stock = rn(destinationGood.stock + bags, 4);
+          if (shipment.status === "delivered") postStock(destinationGood, salt.i, bags, "salt.arrival", 4);
           else {
             inboundBagsByMarketId.set(demand.market.i, (inboundBagsByMarketId.get(demand.market.i) ?? 0) + bags);
           }
@@ -826,7 +823,7 @@ export class SaltLogisticsModule {
           );
           demand.market.saltLandedUnitCost = production.unitCost(operation) * 1.05 + freight;
           const sourceGood = getMarketGood(source, salt.i, salt.value);
-          sourceGood.stock = rn(sourceGood.stock + output, 4);
+          postStock(sourceGood, salt.i, output, "salt.production", 4);
           operation.monthlyOutputBags = rn(operation.monthlyOutputBags + output, 4);
           addSaltMarketOutput(source, salt.i, output);
           recordGoodFlow({
@@ -837,7 +834,7 @@ export class SaltLogisticsModule {
             marketId: source.i
           });
 
-          sourceGood.stock = rn(sourceGood.stock - output, 4);
+          postStock(sourceGood, salt.i, -output, "salt.dispatch", 4);
           remainingCapacityBySaltworksId.set(operation.i, Math.max(0, remainingCapacity - output));
           remaining -= output;
           dispatched += output;
@@ -861,7 +858,7 @@ export class SaltLogisticsModule {
             status: travelDays === 0 ? "delivered" : "inTransit",
             unitPrice: destinationGood.price
           };
-          if (shipment.status === "delivered") destinationGood.stock = rn(destinationGood.stock + output, 4);
+          if (shipment.status === "delivered") postStock(destinationGood, salt.i, output, "salt.arrival", 4);
           else inboundBagsByMarketId.set(demand.market.i, (inboundBagsByMarketId.get(demand.market.i) ?? 0) + output);
           shipments.push(shipment);
           dispatchedShipmentIds.add(shipment.i);
@@ -890,7 +887,7 @@ export class SaltLogisticsModule {
         smuggledBags += purchase.smuggled;
         legalBags += purchase.legal;
         taxAffordabilityGap += purchase.affordabilityGap;
-        destinationGood.stock = rn(destinationGood.stock - sold, 4);
+        postStock(destinationGood, salt.i, -sold, "salt.householdSale", 4);
         householdSales += sold;
         unmetHousehold += Math.max(0, demand.householdBags - sold);
         if (sold > 0) {
@@ -915,20 +912,25 @@ export class SaltLogisticsModule {
           (livestockAllowance + livestockCredit) / Math.max(0.0001, destinationGood.price)
         );
         const livestockBill = saltInvoice(livestockLimit * destinationGood.price);
-        const paid = debitRuralHouseholdWealth(demand.market, Math.min(livestockBill, livestockAllowance));
+        const paid = debitRuralHouseholdWealth(
+          demand.market,
+          Math.min(livestockBill, livestockAllowance),
+          "salt.livestock"
+        );
         const owed = Math.min(livestockCredit, Math.max(0, livestockBill - paid));
         const livestock = livestockBill > 0 ? (livestockLimit * (paid + owed)) / livestockBill : 0;
         livestockAllowanceByMarket.set(demand.market.i, Math.max(0, livestockAllowance - paid));
         livestockCreditRoomByMarket.set(demand.market.i, Math.max(0, livestockCredit - owed));
         livestockPaid += paid;
-        demand.market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-        demand.market.marketTreasury.balance += paid;
+        demand.market.marketTreasury ??= { balance: 0 };
+        postMarketCash(demand.market.marketTreasury, paid, "salt.livestockSale", null);
         if (owed > 0)
-          demand.market.marketTreasury.ruralSaltReceivable = rn(
-            (demand.market.marketTreasury.ruralSaltReceivable ?? 0) + owed,
-            2
+          writeClaim(
+            demand.market.marketTreasury,
+            "ruralSaltReceivable",
+            rn((readClaim(demand.market.marketTreasury, "ruralSaltReceivable") ?? 0) + owed, 2)
           );
-        destinationGood.stock = rn(destinationGood.stock - livestock, 4);
+        postStock(destinationGood, salt.i, -livestock, "salt.livestockSale", 4);
         livestockSupplied += livestock;
         livestockUnmet += demand.livestockBags - livestock;
         if (livestock > 0)

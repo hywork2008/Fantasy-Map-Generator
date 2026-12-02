@@ -47,7 +47,9 @@ export type GoodFlowCategory =
   /** Finished weapons stolen from an unsold market stock (armsTheft.ts). */
   | "theft"
   /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */
-  | "farmReturn";
+  | "farmReturn"
+  /** Slaughter byproducts retained directly on farms (salve, cart grease, home-dipped candles, draft harness leather). */
+  | "farmRetention";
 
 export interface GoodFlowRecord {
   /** Recorded source cell; absent for legacy stock, imports and unknown origins. */

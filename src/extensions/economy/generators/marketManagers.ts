@@ -8,6 +8,7 @@ import { simulationContext } from "../../hostCore";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
+import { setCharacterCash } from "./accounts";
 import { backPayCycles, MARKET_MANAGER_STIPEND, MARKET_RIVAL_STIPEND } from "./characterStipends";
 import { rollBalancedEconomyGender } from "./economyCharacterGender";
 import type { Market } from "./marketTypes";
@@ -127,7 +128,11 @@ function createMarketManager(market: Market): Character | null {
   // few copper (docs/analytics/character-wealth-balance.md). raceHoardBonus() adds age-scaled
   // hoarding flavor for a handful of long-lived races (0 for everyone else) — see
   // raceWealthBias.ts.
-  character.wealth = rn(nominal(MARKET_MANAGER_STIPEND) * backPayCycles() + raceHoardBonus(character), 2);
+  setCharacterCash(
+    character,
+    rn(nominal(MARKET_MANAGER_STIPEND) * backPayCycles() + raceHoardBonus(character), 2),
+    "character.seed"
+  );
   market.managerCharacterId = character.i;
   return character;
 }
@@ -164,7 +169,11 @@ function createMarketRival(market: Market): Character | null {
     currentYear: simulationContext.currentYear
   });
   // Fixed stipend × back-pay — see the matching comment in createMarketManager().
-  character.wealth = rn(nominal(MARKET_RIVAL_STIPEND) * backPayCycles() + raceHoardBonus(character), 2);
+  setCharacterCash(
+    character,
+    rn(nominal(MARKET_RIVAL_STIPEND) * backPayCycles() + raceHoardBonus(character), 2),
+    "character.seed"
+  );
   return character;
 }
 

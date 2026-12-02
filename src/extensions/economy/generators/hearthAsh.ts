@@ -7,10 +7,12 @@
  */
 
 import { rn } from "../../hostUtils";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Good } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";
+import { postStock } from "./stockMoves";
 import { ASH_LOTS_PER_WOOD_LOT, POTASH_ASH_SACKS_PER_BARREL } from "./woodRecipeContracts";
 
 /** Months of the market's Ash use it keeps in stock from the hearths. */
@@ -69,14 +71,14 @@ export function settleHearthAsh(market: Market, ash: Good | undefined, woodByBur
   sacks = rn(sacks, 4);
   if (!(sacks > 0) || !(woodLots > 0)) return;
 
-  row.stock = rn(row.stock + sacks, 4);
+  postStock(row, ash.i, sacks, "hearthAsh.purchase", 4);
   market.goods[ash.i] = row;
   recordGoodFlow({ direction: "source", category: "hearthAsh", goodId: ash.i, units: sacks, marketId: market.i });
   const paid = rn(sacks * price, 4);
   if (treasury && paid > 0) {
-    treasury.balance = rn(treasury.balance - paid, 4);
+    postMarketCash(treasury, -paid, "hearthAsh.purchase", 4);
     for (const [burgId, units] of woodByBurg) {
-      if (units > 0) creditHouseholdWealth(burgId, rn((paid * units) / woodLots, 4));
+      if (units > 0) creditHouseholdWealth(burgId, rn((paid * units) / woodLots, 4), "ash.purchase");
     }
   }
   ledger.collected = sacks;

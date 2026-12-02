@@ -20,12 +20,12 @@ import {
   getWorldContext
 } from "../economyContext";
 import { Goods, isGoodEnabled } from "./goods-generator";
+import { granaryStock } from "./goodsAnnualBalance";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { getMineExtractionFactor } from "./mineOperations";
 import { getMinedGoodName } from "./mineralResources";
 import { Production } from "./production-generator";
 import { getCellProduction } from "./production-utils";
-import { getTradeableStapleCropUnits } from "./stapleCropInventory";
 
 export type StockSource = {
   name: string;
@@ -74,27 +74,25 @@ export function getAllStockData(): Record<number, { total: number; sources: Stoc
       const goodId = +goodIdStr;
       if (!result[goodId] || stock <= 0) continue;
       const good = Goods.get(goodId);
-      if (good?.tags.includes("stapleFood")) {
-        // Grain is a derived Food Ledger view. Read the ledger rather than a
-        // persisted market.goods cache, which can be stale between settlements.
-        const ledgerStock = market.foodLedger ? rn(Math.max(0, market.foodLedger.exportable), 2) : stock;
-        addMarketSource(goodId, ledgerStock);
-        continue;
-      }
-      // Named crop lots are owned by the Food Ledger below, not market.goods.
-      if (good?.tags.includes("stapleCrop") && market.foodLedger?.stapleCropInventories?.[goodId]) continue;
+      // The staple and its crops are held in the granary, read below: their market rows only copy the part
+      // that may leave it, and read 0 while the granary holds its reserve.
+      if (market.foodLedger && (good?.tags.includes("stapleFood") || good?.tags.includes("stapleCrop"))) continue;
       result[goodId].total += stock;
     }
 
     const ledger = market.foodLedger;
     if (!ledger) continue;
-    for (const goodIdStr of Object.keys(ledger.stapleCropInventories ?? {})) {
+    // What the granary holds, overflow included (the annual balance's granaryStock): each crop, and the staple
+    // food as their sum, the summary its row stands for.
+    const granary = granaryStock(ledger);
+    let held = 0;
+    for (const [goodIdStr, units] of Object.entries(granary)) {
       const goodId = Number(goodIdStr);
-      const good = Goods.get(goodId);
-      if (!good?.tags.includes("stapleCrop")) continue;
-      const stock = getTradeableStapleCropUnits(ledger, goodId);
-      if (stock !== null) addMarketSource(goodId, stock);
+      held += units;
+      if (Goods.get(goodId)?.tags.includes("stapleCrop")) addMarketSource(goodId, rn(units, 2));
     }
+    const staple = getGoods().find(good => good.tags.includes("stapleFood"));
+    if (staple) addMarketSource(staple.i, rn(held, 2));
   }
 
   const stockByBurgAndGood = new Map<string, number>();
@@ -134,6 +132,22 @@ export function getAllStockData(): Record<number, { total: number; sources: Stoc
   }
 
   return result;
+}
+
+/**
+ * The stock of all Goods in `getAllStockData()` together. A granary that holds named crops is listed there twice, as
+ * each crop and as the staple food that sums them; here it counts once.
+ */
+export function getTotalStock(stockData: Readonly<Record<number, { readonly total: number }>>): number {
+  let total = Object.values(stockData).reduce((sum, { total }) => sum + total, 0);
+  const staple = getGoods().find(good => good.tags.includes("stapleFood"));
+  if (!staple || !stockData[staple.i]) return total;
+  for (const market of getMarkets()) {
+    for (const [goodId, units] of Object.entries(granaryStock(market.foodLedger))) {
+      if (stockData[+goodId] && Goods.get(+goodId)?.tags.includes("stapleCrop")) total -= rn(units, 2);
+    }
+  }
+  return rn(total, 2);
 }
 
 /**

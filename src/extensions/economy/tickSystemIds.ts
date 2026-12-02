@@ -38,7 +38,7 @@ export const ECONOMY_TICK_SYSTEM_IDS = [
   "economy.annualBurgGroups",
   /** Forest regrowth and the annual state prospecting survey. */
   "economy.forestProspect",
-  /** Monthly/quarterly food calendar and the production-settlement scheduling it owes. */
+  /** Counts the calendar months crossed and queues their settlement (monthlySettlement.ts). */
   "economy.foodCalendar"
 ] as const;
 
@@ -114,7 +114,7 @@ export const ECONOMY_TICK_TOPIC_CONTRACTS: Readonly<Record<EconomyTickSystemId, 
     writes: ["extension.economy", "simulation.cells"]
   },
   "economy.foodCalendar": {
-    reads: ["extension.economy", "simulation.burgs", "simulation.states", "simulation.cells"],
-    writes: ["extension.economy", "simulation.burgs", "simulation.states", "simulation.cells"]
+    reads: ["extension.economy"],
+    writes: ["extension.economy"]
   }
 };

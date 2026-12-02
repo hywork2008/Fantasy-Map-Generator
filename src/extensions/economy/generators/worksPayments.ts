@@ -9,6 +9,7 @@
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { payStateHouseholds } from "./householdWealth";
 import { Markets } from "./markets-generator";
@@ -52,8 +53,8 @@ export function getRoadCashCost(state: Pick<State, "form">, cost: number): numbe
 function creditMarket(marketId: number | undefined, amount: number): boolean {
   const market = marketId ? Markets.get(marketId) : undefined;
   if (!market || !(amount > 0)) return false;
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-  treasury.balance = rn(treasury.balance + amount, 2);
+  const treasury = market.marketTreasury ?? { balance: 0 };
+  postMarketCash(treasury, amount, "works.payment");
   market.marketTreasury = treasury;
   return true;
 }
@@ -62,8 +63,9 @@ function creditMarket(marketId: number | undefined, amount: number): boolean {
 export function payBurgWorks(burg: Burg, cost: number): void {
   if (!(cost > 0)) return;
   const wages = rn(cost * WORKS_LABOUR_SHARE, 2);
-  creditHouseholdWealth(burg.i, wages);
-  if (!creditMarket(burg.market, rn(cost - wages, 2))) creditHouseholdWealth(burg.i, rn(cost - wages, 2));
+  creditHouseholdWealth(burg.i, wages, "works.wages");
+  if (!creditMarket(burg.market, rn(cost - wages, 2)))
+    creditHouseholdWealth(burg.i, rn(cost - wages, 2), "works.materials");
 }
 
 /**

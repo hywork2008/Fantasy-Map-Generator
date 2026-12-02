@@ -55,13 +55,15 @@ describe("settleSlaughter", () => {
     setMarkets([stall]);
 
     const result = settleSlaughter();
-    // At 0.029 of the live weight a cow renders 7.4 kg and a sheep 0.8 kg of a 108 kg barrel; pig fat
-    // stays with the meat.
+    // At c.1300 Tier 0 baseline (cattle 177 kg, sheep 20 kg, tallow share 0.029), a cow renders
+    // 5.133 kg (0.05 barrel) and a sheep 0.58 kg (0.01 barrel) of a 108 kg barrel; pig fat stays
+    // with the meat.
     expect(result).toEqual({
       heads: 4,
-      tallow: 0.08,
+      tallow: 0.06,
       tallowKept: 0,
       leather: 1,
+      leatherKept: 0,
       rennet: 0,
       meat: 0,
       meatSold: 0,
@@ -73,7 +75,7 @@ describe("settleSlaughter", () => {
     expect(stall.goods[3].stock).toBe(0);
     expect(stall.goods[4].stock).toBe(6);
     expect(stall.goods[5].stock).toBe(3);
-    expect(stall.goods[6].stock).toBe(0.08);
+    expect(stall.goods[6].stock).toBe(0.06);
     expect(stall.goods[7].stock).toBe(1);
   });
   it("keeps the farms' sheep salve and cart grease from their slaughter before the market's share", () => {
@@ -89,11 +91,40 @@ describe("settleSlaughter", () => {
     setMarkets([stall]);
 
     const result = settleSlaughter();
-    // 100 cows at 0.029 of 256 kg: 741 kg, 6.86 barrels. A month of 1,800 sheep at 0.03 kg and 108
-    // grown horses at 1 kg is 13.5 kg, 0.125 barrel; the unweaned horses draw no cart.
+    // 100 cows at c.1300 Tier 0 (0.029 of 177 kg): 513.3 kg, 4.75 barrels. A month of 1,800 sheep
+    // at 0.03 kg and 108 grown horses at 1 kg is 13.5 kg, 0.125 barrel (rounded 0.13); unweaned
+    // horses draw no cart.
     expect(result.tallowKept).toBe(0.13);
-    expect(result.tallow).toBe(6.86);
-    expect(stall.goods[2].stock).toBe(6.73);
+    expect(result.tallow).toBe(4.75);
+    expect(stall.goods[2].stock).toBe(4.62);
+    delete fauna["0:Sheep"];
+    delete fauna["1:Horses"];
+  });
+  it("keeps ox-cart grease tallow and agricultural draft harness leather for grown oxen and horses", () => {
+    setGoods([
+      { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 1 },
+      { i: 2, name: "Tallow", tags: ["fuel"], value: 2 },
+      { i: 3, name: "Leather", tags: ["clothing"], value: 0.16 }
+    ] as Good[]);
+    setMarketCellColumn(Uint16Array.from([1, 1]));
+    const fauna = getOrCreateFaunaStockTable()!;
+    // 600 grown cattle: oxCartGrease = 600 * 0.15 / 12 / 108 = 0.0694 bbl tallow
+    // 600 grown cattle + 600 grown horses = 1200 draft heads: farmHarnessLeather = 1200 * 0.02 / 12 = 2 hides
+    fauna["0:Cattle"] = { young: 200, breeding: 500, old: 100 } as never;
+    fauna["1:Horses"] = { young: 100, breeding: 500, old: 100 } as never;
+    const stall = market({ 1: { stock: 100, price: 1 } });
+    setMarkets([stall]);
+
+    const result = settleSlaughter();
+    // Horse cart grease: 600 * 1 / 12 / 108 = 0.4630; ox cart grease: 0.0694 -> total 0.5324 -> 0.53
+    expect(result.tallowKept).toBe(0.53);
+    expect(result.leather).toBe(100);
+    expect(result.leatherKept).toBe(2);
+    expect(stall.goods[3].stock).toBe(98);
+    // Farm-retained hides still need tanning, so leatherByMarket counts all 100 slaughtered hides.
+    expect(result.leatherByMarket.get(stall.i)).toBe(100);
+    delete fauna["0:Cattle"];
+    delete fauna["1:Horses"];
   });
   it("recovers rennet only from explicitly eligible calves, without consuming extra cattle or rounding it away", () => {
     const cattle = { i: 1, name: "Cattle", tags: ["food", "liveAnimal"], value: 5 } as Good;
@@ -106,6 +137,7 @@ describe("settleSlaughter", () => {
     expect(result).toEqual({
       heads: 2,
       leather: 2,
+      leatherKept: 0,
       tallow: 0,
       tallowKept: 0,
       rennet: 1 / 240,
@@ -134,7 +166,7 @@ describe("settleSlaughter", () => {
     ] as Good[]);
     const stall = market({ 2: { stock: 2, price: 5 }, 7: { stock: 0, price: 3 } });
     stall.foodLedger = { ruralHouseholdWealth: 0 } as Market["foodLedger"];
-    stall.marketTreasury = { balance: 100, ruralGrainPayable: 0 };
+    stall.marketTreasury = { balance: 100 };
     setMarkets([stall]);
     settleSlaughter();
     expect(stall.goods[7].stock).toBe(2);
@@ -196,11 +228,14 @@ describe("settleSlaughter", () => {
 
     it("does not hold the staple bill back again when the food calendar has already paid it", () => {
       const stall = setUp(50);
+      // Supply enough c.1300 carcasses so the purse, not supply, binds the purchase.
+      stall.goods[1].stock = 20;
       recordStapleBillPaid();
       const result = settleSlaughter();
       expect(result.meatSold).toBeCloseTo((50 * MEAT_HOUSEHOLD_CASH_SHARE) / 2.5, 2);
       expect(getRuralHouseholdWealth(stall)).toBeGreaterThan(0);
       // The prepaid month is spent: the next settlement holds the bill back again.
+      stall.goods[1].stock = 20;
       const again = settleSlaughter();
       expect(again.meatSold).toBeLessThan(result.meatSold);
       clearPrepaidStapleBills();

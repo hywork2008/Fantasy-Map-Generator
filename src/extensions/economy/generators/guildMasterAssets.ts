@@ -1,5 +1,6 @@
 import type { Character } from "../../characters/characterTypes";
 import { rn } from "../../hostUtils";
+import { postCharacterCash, postGuildCash, setCharacterCash } from "./accounts";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { nominal } from "./moneyScale";
 import { preserveGuildPrivateEstate } from "./personalCash";
@@ -34,12 +35,12 @@ export function settleGuildMasterEstate(
   guild: GuildKnowledgeStock | undefined
 ): GuildMasterEstateSettlement {
   const estate = Math.max(0, deceasedMaster.wealth || 0);
-  deceasedMaster.wealth = 0;
+  setCharacterCash(deceasedMaster, 0, "guild.masterEstate");
   if (!(estate > 0)) return { inheritedBySuccessor: 0, revertedToGuild: 0, dispersedToPrivateHeirs: 0 };
 
   if (successor && !successor.dead) {
     const inheritedBySuccessor = rn(estate * GUILD_MASTER_SUCCESSOR_ESTATE_SHARE, 2);
-    successor.wealth = rn((successor.wealth || 0) + inheritedBySuccessor, 2);
+    postCharacterCash(successor, inheritedBySuccessor, "guild.masterEstate");
     preserveGuildPrivateEstate(deceasedMaster, rn(estate - inheritedBySuccessor, 2));
     return {
       inheritedBySuccessor,
@@ -49,7 +50,7 @@ export function settleGuildMasterEstate(
   }
 
   const revertedToGuild = guild ? rn(estate * GUILD_MASTER_GUILD_REVERSION_SHARE, 2) : 0;
-  if (guild && revertedToGuild > 0) guild.treasury = rn((guild.treasury || 0) + revertedToGuild, 2);
+  if (guild && revertedToGuild > 0) postGuildCash(guild, revertedToGuild, "guild.masterEstate");
   preserveGuildPrivateEstate(deceasedMaster, rn(estate - revertedToGuild, 2));
   return {
     inheritedBySuccessor: 0,
@@ -72,7 +73,7 @@ export function seedGuildMasterStartingAssets(master: Character, guild: GuildKno
   const amount = rn(Math.min(guild.treasury, desired), 2);
   if (!(amount > 0)) return 0;
 
-  guild.treasury = rn(guild.treasury - amount, 2);
-  master.wealth = rn((master.wealth || 0) + amount, 2);
+  postGuildCash(guild, -amount, "guild.masterSeed");
+  postCharacterCash(master, amount, "guild.masterSeed");
   return amount;
 }

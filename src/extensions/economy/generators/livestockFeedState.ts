@@ -16,6 +16,7 @@ registerContextFallbackReset(() => {
   activeFeedPeriod = undefined;
 });
 
+/** Tests settle a given feed period with this; the simulation uses the month's own (scheduleLivestockFeedPeriods). */
 export function withLivestockFeedPeriod<T>(period: number | undefined, run: () => T): T {
   const previous = activeFeedPeriod;
   activeFeedPeriod = period ?? previous;
@@ -46,12 +47,14 @@ export function getLivestockFeedCoverage(cellId: number): number {
 export function getAnnualLivestockFeedFactor(
   cellId: number,
   pastureHa: number,
-  targets: readonly { goodName: string; capacityHeads: number }[]
+  targets: readonly { goodName: string; capacityHeads: number }[],
+  arableWinterFodderKg = 0
 ): number {
-  const required = targets.reduce(
-    (sum, row) => sum + row.capacityHeads * (getAnnualFeedDmKgPerHead()[row.goodName] ?? 0),
-    0
-  );
+  const world = getWorldContext();
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
+  const required = targets.reduce((sum, row) => sum + row.capacityHeads * (feedBySpecies[row.goodName] ?? 0), 0);
   if (!(required > 0)) return 1;
   const period = livestockFeedPeriod();
   const samples = getOrCreateLivestockFeedTable()?.[cellId]?.samples ?? [];
@@ -67,7 +70,8 @@ export function getAnnualLivestockFeedFactor(
         (sample.storageLossKg ?? 0),
       0
     );
-  const available = pastureHa * getPastureGrowth(getWorldContext(), cellId).annualKgPerHa + netExternal;
+  const available =
+    pastureHa * getPastureGrowth(world, cellId).annualKgPerHa + Math.max(0, arableWinterFodderKg) + netExternal;
   return Math.max(0, Math.min(1, available / required));
 }
 

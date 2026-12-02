@@ -2,6 +2,7 @@ import { worldSettings } from "../../../simulation/worldSettings";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getApi, getTradeSecurityLedgers, getWorldContext, setTradeSecurityLedgers } from "../economyContext";
+import { setStateCash } from "./accounts";
 import { nominal } from "./moneyScale";
 import type { TradeSecurityLedger } from "./tradeSecurityTypes";
 import { UrbanLaborIntake } from "./urbanLaborIntake";
@@ -85,7 +86,7 @@ export class TradeSecurityModule {
       const requestedUpkeep = this.getMonthlyUpkeep(ledger.stateId) * ledger.investmentLevel;
       const treasury = Math.max(0, state.treasury ?? 0);
       const paidUpkeep = Math.min(treasury, requestedUpkeep);
-      state.treasury = rn(treasury - paidUpkeep, 2);
+      setStateCash(state, rn(treasury - paidUpkeep, 2), "trade.securityUpkeep");
       ledger.monthlyUpkeepPaid = rn(paidUpkeep, 2);
     }
   }

@@ -13,6 +13,7 @@ import {
   setTransportAssetOrders
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { postMarketCash, setTradeCapital } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, laborPeople, peopleToPoints } from "./craftScale";
@@ -26,6 +27,7 @@ import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Caravan, Market, MerchantLandAssetBalance, TransportAssetOrder } from "./marketTypes";
 import { getUncommittedTradeCapital } from "./merchantTradeCapital";
 import { computeLandFleetNeedCounts, MerchantTransportAssets, RIVER_BARGE_WOOD_UNITS } from "./merchantTransportAssets";
+import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";
 
@@ -207,7 +209,7 @@ function wagePerWorkPoint(market: Market): number {
 }
 
 function getMarketTreasury(market: NonNullable<ReturnType<typeof getMarketById>>) {
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   market.marketTreasury = treasury;
   return treasury;
 }
@@ -281,7 +283,7 @@ export class TransportAssetOrdersModule {
         const id = +goodId;
         const row = market.goods[id];
         if (row) {
-          row.stock = rn(row.stock + units, 4);
+          postStock(row, id, units, "transport.cancelReturn", 4);
           recordGoodFlow({
             direction: "source",
             category: "importArrival",
@@ -421,11 +423,15 @@ export class TransportAssetOrdersModule {
 
       const paid = rn(price * sold, 2);
       const fromPurse = Math.min(Math.max(0, treasury.balance), paid);
-      treasury.balance = rn(treasury.balance - fromPurse, 2);
+      postMarketCash(treasury, -fromPurse, "transportOrder.purchase");
       if (paid - fromPurse > 0)
-        treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (paid - fromPurse)), 2);
+        setTradeCapital(
+          treasury,
+          rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (paid - fromPurse)), 2),
+          "transportOrder.purchase"
+        );
       const sellerTreasury = getMarketTreasury(seller);
-      sellerTreasury.balance = rn(sellerTreasury.balance + paid, 2);
+      postMarketCash(sellerTreasury, paid, "transportOrder.purchase");
 
       let remaining = sold;
       for (const order of wanting.toSorted((left, right) => right.id - left.id)) {
@@ -590,7 +596,7 @@ export class TransportAssetOrdersModule {
     const totalCost = costs.reduce((sum, item) => sum + item.cost, 0) + wages;
     for (const item of costs)
       if (item.row) {
-        item.row.stock = rn(Math.max(0, item.row.stock - item.units), 4);
+        setStock(item.row, item.goodId, rn(Math.max(0, item.row.stock - item.units), 4), "transport.materials");
         recordGoodFlow({
           direction: "sink",
           category: "marketInvestment",
@@ -602,9 +608,13 @@ export class TransportAssetOrdersModule {
         });
       }
     const fromPurse = Math.min(Math.max(0, treasury.balance), totalCost);
-    treasury.balance = rn(treasury.balance - fromPurse, 2);
+    postMarketCash(treasury, -fromPurse, "transportOrder.materials");
     if (totalCost - fromPurse > 0)
-      treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (totalCost - fromPurse)), 2);
+      setTradeCapital(
+        treasury,
+        rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (totalCost - fromPurse)), 2),
+        "transportOrder.materials"
+      );
     order.reservedMaterials = best.materials;
     order.reservedWages = wages;
     order.wagePerWorkPoint = wageRate;
@@ -765,7 +775,7 @@ export class TransportAssetOrdersModule {
       const heads = entry?.draftAnimalHeads ?? 0;
       if (!(heads > 0)) continue;
       const row = market.goods[horses.i] ?? { stock: 0, price: horses.value };
-      row.stock = rn(row.stock + heads, 4);
+      postStock(row, horses.i, heads, "transport.draftAnimalReturn", 4);
       market.goods[horses.i] = row;
       recordGoodFlow({
         direction: "source",
@@ -789,7 +799,7 @@ export class TransportAssetOrdersModule {
     const market = getMarketById(order.marketId);
     if (!(left > 0) || !market) return;
     const treasury = getMarketTreasury(market);
-    treasury.balance = rn(treasury.balance + left, 2);
+    postMarketCash(treasury, left, "transportOrder.wageRefund");
   }
 
   /** `burgId` null is village work, outside any guild. */
@@ -803,8 +813,8 @@ export class TransportAssetOrdersModule {
     const wage = rn(Math.min(order.reservedWages ?? 0, workPoints * (order.wagePerWorkPoint ?? 0)), 2);
     if (wage > 0) {
       order.reservedWages = rn((order.reservedWages ?? 0) - wage, 2);
-      if (burgId === null) creditRuralHouseholdWealth(getMarketById(order.marketId), wage);
-      else creditHouseholdWealth(burgId, wage);
+      if (burgId === null) creditRuralHouseholdWealth(getMarketById(order.marketId), wage, "transport.wages");
+      else creditHouseholdWealth(burgId, wage, "transport.wages");
     }
     const blueprint = getBlueprint(order.blueprintId);
     const completed = Math.min(order.quantity, Math.floor(order.workPoints / blueprint.requiredWorkPoints));

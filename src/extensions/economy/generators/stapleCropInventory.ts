@@ -1,4 +1,5 @@
 import { rn } from "../../hostUtils";
+import { trackGranary } from "./granaryMoves";
 import type { FoodLedger } from "./marketTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
 
@@ -85,7 +86,11 @@ export function getStapleCropInventory(ledger: FoodLedger, goodId: number): Stap
   const existing = ledger.stapleCropInventories[goodId];
   if (existing) return existing;
   const inventory = emptyInventory();
-  ledger.stapleCropInventories[goodId] = inventory;
+  // The first lot turns the granary from aggregate stock into crops (granaryStock): the balance sees the switch.
+  const lots = ledger.stapleCropInventories;
+  trackGranary(ledger, "granary.cropLotOpened", () => {
+    lots[goodId] = inventory;
+  });
   return inventory;
 }
 
@@ -136,6 +141,10 @@ export function getTransportableStapleCropUnits(ledger: FoodLedger, goodId: numb
  * comment on FoodLedger for why keeping two separately-aged books in sync used to drift.
  */
 export function drawTradeableStapleCrop(ledger: FoodLedger, goodId: number, units: number): number {
+  return trackGranary(ledger, "granary.tradeableDraw", () => drawTradeableStapleCropNow(ledger, goodId, units));
+}
+
+function drawTradeableStapleCropNow(ledger: FoodLedger, goodId: number, units: number): number {
   const inventory = ledger.stapleCropInventories?.[goodId];
   const available = getTradeableStapleCropUnits(ledger, goodId);
   if (!inventory || available === null || !(units > EPSILON)) return 0;
@@ -157,6 +166,10 @@ export function drawTradeableStapleCrop(ledger: FoodLedger, goodId: number, unit
  * to another; overflow heaped outside the granary stays. Returns the units moved.
  */
 export function transferStapleCropShare(from: FoodLedger, to: FoodLedger, share: number): number {
+  return trackGranary([from, to], "granary.transfer", () => transferStapleCropShareNow(from, to, share));
+}
+
+function transferStapleCropShareNow(from: FoodLedger, to: FoodLedger, share: number): number {
   const fraction = Math.min(1, Math.max(0, share));
   if (!(fraction > EPSILON)) return 0;
   let moved = 0;
@@ -184,6 +197,10 @@ export function transferStapleCropShare(from: FoodLedger, to: FoodLedger, share:
 
 /** Returns a player-sold physical crop to the newest Food Ledger bucket. */
 export function returnTradeableStapleCrop(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.return", () => returnTradeableStapleCropNow(ledger, goodId, units, unitCost));
+}
+
+function returnTradeableStapleCropNow(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
   if (!(units > EPSILON)) return;
   creditStapleCropHarvest(ledger, goodId, units, unitCost);
   refreshLegacyFoodLedgerTotals(ledger);
@@ -195,6 +212,10 @@ export function returnTradeableStapleCrop(ledger: FoodLedger, goodId: number, un
  * crop lots always win, so loading a modern save never rewrites its identity.
  */
 export function migrateLegacyGrainInventory(ledger: FoodLedger, wheatGoodId: number): void {
+  trackGranary(ledger, "granary.migration", () => migrateLegacyGrainInventoryNow(ledger, wheatGoodId));
+}
+
+function migrateLegacyGrainInventoryNow(ledger: FoodLedger, wheatGoodId: number): void {
   if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) return;
   const wheat = getStapleCropInventory(ledger, wheatGoodId);
   wheat.age0 = Math.max(0, ledger.foodStockAge0);
@@ -211,6 +232,10 @@ export function migrateLegacyGrainInventory(ledger: FoodLedger, wheatGoodId: num
 
 /** Keeps legacy aggregate fields read-only mirrors of crop-specific lots. */
 export function refreshLegacyFoodLedgerTotals(ledger: FoodLedger): void {
+  trackGranary(ledger, "granary.mirror", () => refreshLegacyFoodLedgerTotalsNow(ledger));
+}
+
+function refreshLegacyFoodLedgerTotalsNow(ledger: FoodLedger): void {
   const inventories = Object.values(ledger.stapleCropInventories ?? {});
   const sum = (field: keyof Pick<StapleCropInventory, "age0" | "age1" | "age2" | "age3" | "overflow">) =>
     inventories.reduce((total, inventory) => total + (inventory[field] ?? 0), 0);
@@ -223,6 +248,10 @@ export function refreshLegacyFoodLedgerTotals(ledger: FoodLedger): void {
 
 /** Lands one crop's new harvest in its newest age bucket. */
 export function creditStapleCropHarvest(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.harvest", () => creditStapleCropHarvestNow(ledger, goodId, units, unitCost));
+}
+
+function creditStapleCropHarvestNow(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
   if (!(units > 0)) return;
   const inventory = getStapleCropInventory(ledger, goodId);
   const previousUnits = inventory.age0;
@@ -292,6 +321,10 @@ export function advanceStapleCropInventoryQuarterly(
  * leave every crop's `getTradeableStapleCropUnits()` overflow share permanently at 0.
  */
 export function applyStapleCropStorageCap(ledger: FoodLedger, capTotal: number): void {
+  trackGranary(ledger, "granary.storageCap", () => applyStapleCropStorageCapNow(ledger, capTotal));
+}
+
+function applyStapleCropStorageCapNow(ledger: FoodLedger, capTotal: number): void {
   const inventories = Object.values(ledger.stapleCropInventories ?? {});
   if (!inventories.length) return;
   let excess = inventories.reduce((sum, inventory) => sum + storedUnits(inventory), 0) - capTotal;
@@ -322,6 +355,14 @@ export function applyStapleCropStorageCap(ledger: FoodLedger, capTotal: number):
  * drawn and their weighted-average unit cost, for cargo valuation.
  */
 export function drawStapleCropForTransport(
+  ledger: FoodLedger,
+  goodId: number,
+  amount: number
+): { units: number; unitCost: number } {
+  return trackGranary(ledger, "granary.transportDraw", () => drawStapleCropForTransportNow(ledger, goodId, amount));
+}
+
+function drawStapleCropForTransportNow(
   ledger: FoodLedger,
   goodId: number,
   amount: number
@@ -367,6 +408,10 @@ export function drawStapleCropForTransport(
  * (pricing, storage cap, farmgate settlement) that still read them.
  */
 export function drawStapleCropFood(ledger: FoodLedger, requestedUnits: number): number {
+  return trackGranary(ledger, "granary.eaten", () => drawStapleCropFoodNow(ledger, requestedUnits));
+}
+
+function drawStapleCropFoodNow(ledger: FoodLedger, requestedUnits: number): number {
   if (!(requestedUnits > 0)) return 0;
   const inventories = Object.values(ledger.stapleCropInventories ?? {});
   const aggregateAvailable = inventories.reduce((sum, inventory) => sum + storedUnits(inventory), 0);

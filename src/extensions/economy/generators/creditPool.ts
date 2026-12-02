@@ -2,6 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getMarkets, getWorldContext } from "../economyContext";
+import { postBurgCash, postCharacterCash, postMarketCash, setMarketCash } from "./accounts";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";
 
@@ -119,7 +120,7 @@ export function lendFromCreditPool(state: State, amount: number): CreditPoolLend
   const lenderCash = resolveCapitalMarket(state)?.marketTreasury;
   const lent = rn(Math.min(desired, poolBefore, lenderCash ? Math.max(0, lenderCash.balance) : Infinity), 2);
   if (!(lent > 0)) return { lent: 0, poolBefore, poolAfter: poolBefore };
-  if (lenderCash) lenderCash.balance = rn(lenderCash.balance - lent, 2);
+  if (lenderCash) postMarketCash(lenderCash, -lent, "creditPool.lend");
   state.creditPoolBalance = rn(poolBefore - lent, 2);
   return { lent, poolBefore, poolAfter: state.creditPoolBalance };
 }
@@ -135,7 +136,7 @@ export function payToCreditPool(state: State, amount: number): CreditPoolPayResu
   if (!(pay > 0)) return { paid: 0, poolAfter: pool };
   // The coin reaches the lenders' cash at the capital market; it used to vanish into the pool figure.
   const lenderCash = resolveCapitalMarket(state)?.marketTreasury;
-  if (lenderCash) lenderCash.balance += pay;
+  if (lenderCash) postMarketCash(lenderCash, pay, "creditPool.repay", null);
   state.creditPoolBalance = rn(pool + pay, 2);
   return { paid: pay, poolAfter: state.creditPoolBalance };
 }
@@ -183,27 +184,27 @@ export function routeTaxFarmProceeds(state: State, amount: number): TaxFarmRoute
 
   const market = resolveCapitalMarket(state);
   if (market && remainder > 0) {
-    const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market.marketTreasury ?? { balance: 0 };
     market.marketTreasury = treasury;
     const toMarket = rn(remainder * (1 - TAX_FARM_MANAGER_SKIM_SHARE), 2);
     const toManager = rn(remainder - toMarket, 2);
     if (toMarket > 0) {
-      treasury.balance = (treasury.balance || 0) + toMarket;
+      setMarketCash(treasury, (treasury.balance || 0) + toMarket, "taxFarm.toMarket");
       result.toMarket = toMarket;
     }
     if (toManager > 0 && market.managerCharacterId && hasCharactersContext()) {
       const manager = getCharacters().find(c => c.i === market.managerCharacterId && !c.dead);
       if (manager) {
-        manager.wealth = (manager.wealth || 0) + toManager;
+        postCharacterCash(manager, toManager, "taxFarm.toManager", null);
         result.toManager = toManager;
         remainder = 0;
       } else {
-        treasury.balance = (treasury.balance || 0) + toManager;
+        setMarketCash(treasury, (treasury.balance || 0) + toManager, "taxFarm.toMarket");
         result.toMarket = rn(result.toMarket + toManager, 2);
         remainder = 0;
       }
     } else if (toManager > 0) {
-      treasury.balance = (treasury.balance || 0) + toManager;
+      setMarketCash(treasury, (treasury.balance || 0) + toManager, "taxFarm.toMarket");
       result.toMarket = rn(result.toMarket + toManager, 2);
       remainder = 0;
     } else {
@@ -216,7 +217,7 @@ export function routeTaxFarmProceeds(state: State, amount: number): TaxFarmRoute
       const { pack } = getWorldContext();
       const burg = pack.burgs?.[state.capital];
       if (burg && !burg.removed) {
-        burg.treasury = (burg.treasury || 0) + remainder;
+        postBurgCash(burg, remainder, "credit.poolRemainder", null);
         result.toBurg = remainder;
         remainder = 0;
       }

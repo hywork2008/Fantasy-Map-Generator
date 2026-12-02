@@ -22,6 +22,7 @@ import {
   setCullHireApplications,
   setCullJobPostings
 } from "../economyContext";
+import { postCharacterCash, postStateCash, setCharacterCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -258,7 +259,7 @@ function disposeContract(
   if (contract.characterId != null && contract.escrow > 0 && disposition === "refund_half") {
     const state = getWorldContext().pack.states?.[contract.stateId];
     if (state?.i) {
-      state.treasury = rn((state.treasury ?? 0) + contract.escrow * 0.5, 2);
+      postStateCash(state, contract.escrow * 0.5, "threatCull.refund");
     }
   }
   // forfeit: escrow already removed from treasury on accept — nothing to do
@@ -311,7 +312,7 @@ function acceptApplication(app: CullHireApplication): void {
     // Insolvency at accept — drop without contract.
     return;
   }
-  state.treasury = rn((state.treasury ?? 0) - escrowAmount, 2);
+  postStateCash(state, -escrowAmount, "threatCull.escrow");
 
   const contracts = getCullActiveContracts().filter(c => c.characterId !== app.characterId);
   const contract: CullActiveContract = {
@@ -486,11 +487,11 @@ function payCullBounty(contract: CullActiveContract, character: Character, outco
   const available = Math.max(0, (state.treasury ?? 0) - HUNT_RESERVE);
   const extraPaid = Math.min(extraWanted, available);
   if (extraPaid > 0) {
-    state.treasury = rn((state.treasury ?? 0) - extraPaid, 2);
+    postStateCash(state, -extraPaid, "threatCull.extraPay");
   }
   const paid = rn(Math.min(targetPay, alreadyEscrowed + extraPaid), 2);
   if (paid > 0) {
-    character.wealth = rn((character.wealth || 0) + paid, 2);
+    postCharacterCash(character, paid, "cull.bounty");
   }
 }
 
@@ -498,7 +499,11 @@ function applyInjury(character: Character): void {
   const cooldowns = { ...getCullCooldowns() };
   cooldowns[String(character.i)] = getSimulationOrdinalDay() + CULL_INJURY_COOLDOWN_DAYS;
   setCullCooldowns(cooldowns);
-  character.wealth = rn(Math.max(0, (character.wealth || 0) - nominal(CULL_INJURY_WEALTH_LOSS)), 2);
+  setCharacterCash(
+    character,
+    rn(Math.max(0, (character.wealth || 0) - nominal(CULL_INJURY_WEALTH_LOSS)), 2),
+    "cull.injury"
+  );
 }
 
 function runAnonymousCullRound(): void {

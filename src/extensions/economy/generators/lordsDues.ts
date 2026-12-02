@@ -23,7 +23,8 @@ import { rn } from "../../hostUtils";
 import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
+import { postLordPurseCash, setRuralHouseholdCash } from "./accounts";
+import { debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
 
@@ -76,7 +77,7 @@ export function creditTitheGrainSale(market: Market, due: number, paid: number):
  */
 function creditParishPurse(market: Market, amount: number): void {
   const purses = getLordPurses();
-  purses[parishPurseKey(market.i)] = rn((purses[parishPurseKey(market.i)] ?? 0) + amount, 2);
+  postLordPurseCash(purses, parishPurseKey(market.i), amount, "lords.tithe");
   const { grainChurchAlms, churchAlmsShare } = getMarketSettings();
   if (grainChurchAlms !== "parish" || !(churchAlmsShare > 0) || !market.foodLedger) return;
   market.foodLedger.parishAlmsPending = rn((market.foodLedger.parishAlmsPending ?? 0) + amount * churchAlmsShare, 2);
@@ -113,7 +114,7 @@ export function spendParishAlms(market: Market, amount: number): number {
   if (!(paid > 0) || !market.foodLedger) return 0;
   const purses = getLordPurses();
   const key = parishPurseKey(market.i);
-  purses[key] = rn((purses[key] ?? 0) - paid, 2);
+  postLordPurseCash(purses, key, -paid, "parish.alms");
   const slots = almsSlots(market);
   const newest = ((((market.foodLedger.parishAlmsMonth ?? 1) - 1) % 12) + 12) % 12;
   let left = paid;
@@ -133,22 +134,6 @@ export function getReservedParishAlms(purseKey: string): number {
   if (kind !== "parish") return 0;
   const market = getMarkets().find(m => m.i === Number(idText));
   return market ? getParishAlms(market) : 0;
-}
-
-/**
- * Repays `repay` of the market's grain credit: the parish's part, by its share of what is owed, to
- * the parish purse, the rest to the farm families.
- */
-export function repayRuralGrainPayable(market: Market, repay: number): void {
-  const treasury = market.marketTreasury;
-  if (!treasury || !(repay > 0)) return;
-  const owed = Math.max(0, treasury.ruralGrainPayable);
-  const titheOwed = Math.min(Math.max(0, treasury.titheGrainPayable ?? 0), owed);
-  const toParish = owed > 0 ? rn(Math.min(titheOwed, (repay * titheOwed) / owed), 2) : 0;
-  treasury.ruralGrainPayable = rn(treasury.ruralGrainPayable - repay, 2);
-  if (treasury.titheGrainPayable !== undefined) treasury.titheGrainPayable = rn(titheOwed - toParish, 2);
-  if (toParish > 0) creditTitheGrainSale(market, 0, toParish);
-  creditRuralHouseholdWealth(market, rn(repay - toParish, 2));
 }
 
 /** Adds this period's grain harvest value to the market's tithe base (the tithe in cash). */
@@ -252,8 +237,8 @@ export function settleLordsDues(): LordsDuesResult {
     const rentDue = rn(income * settings.lordsRentIncomeShare, 2);
     result.titheDue += titheDue;
     result.rentDue += rentDue;
-    const tithe = debitRuralHouseholdWealth(market, titheDue);
-    const rent = debitRuralHouseholdWealth(market, rentDue);
+    const tithe = debitRuralHouseholdWealth(market, titheDue, "lords.tithe");
+    const rent = debitRuralHouseholdWealth(market, rentDue, "lords.rent");
     if (!(tithe > 0) && !(rent > 0)) continue;
 
     let paid = 0;
@@ -281,7 +266,8 @@ export function settleLordsDues(): LordsDuesResult {
     // Rounding by cell leaves a few pennies; they go to the last payee rather than vanish.
     const remainder = rn(rent - paid, 2);
     if (remainder > 0 && lastPayee) pay(lastPayee[0], lastPayee[1], remainder);
-    else if (remainder > 0) ledger.ruralHouseholdWealth = rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2);
+    else if (remainder > 0)
+      setRuralHouseholdCash(ledger, rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2), "lords.rent");
 
     // The parish clergy and the religious houses holding the parish took the tithe into local barns
     // and spent it locally: it goes to the market's parish purse (lordHouseholds.ts spends it).

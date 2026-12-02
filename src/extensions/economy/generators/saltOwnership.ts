@@ -1,5 +1,6 @@
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import { getSaltworks, getWorldContext } from "../economyContext";
+import { postBurgCash, postCharacterCash, postDepartmentCash, postStateCash } from "./accounts";
 import { getRightOwnerAccount, getRightOwnerOptions } from "./rightsOwnership";
 import type { Saltworks, SaltworksOwner } from "./saltLogisticsTypes";
 
@@ -42,14 +43,14 @@ export function getSaltOwnerAccount(
     return {
       balance: state.treasury ?? 0,
       change: delta => {
-        state.treasury = (state.treasury ?? 0) + delta;
+        postStateCash(state, delta, "salt.owner", null);
       }
     };
   if (owner.kind === "church" && owner.id === operation.stateId && state.departmentBalances)
     return {
       balance: state.departmentBalances.ecclesiastica,
       change: delta => {
-        state.departmentBalances!.ecclesiastica += delta;
+        postDepartmentCash(state.departmentBalances!, "ecclesiastica", delta, "salt.owner", null);
       }
     };
   if (owner.kind === "burg") {
@@ -58,7 +59,7 @@ export function getSaltOwnerAccount(
       return {
         balance: burg.treasury ?? 0,
         change: delta => {
-          burg.treasury = (burg.treasury ?? 0) + delta;
+          postBurgCash(burg, delta, "salt.owner", null);
         }
       };
   }
@@ -69,7 +70,7 @@ export function getSaltOwnerAccount(
       return {
         balance: person.wealth ?? 0,
         change: delta => {
-          person.wealth = (person.wealth ?? 0) + delta;
+          postCharacterCash(person, delta, "salt.owner", null);
         }
       };
   }

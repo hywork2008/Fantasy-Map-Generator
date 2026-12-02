@@ -1001,15 +1001,19 @@ function calculateYieldKgPerHectare(
  * land, not *how much* of the cultivable land is cultivated. See
  * docs/plan/fallow-reduction-fertilizer-rotation.md §3.
  */
-function calculateEffectiveSownShare(conditions: AgriculturalConditions, cellId: number): number {
-  const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
-  const nitrogenFertilizer = conditions.nitrogenFertilizerStockByCell?.[cellId] ?? 0;
+export function calculateEffectiveSownShareFromFactors(fourCourseRotation: number, nitrogenFertilizer: number): number {
   return Math.min(
     EFFECTIVE_SOWN_SHARE_CEILING,
     ANNUAL_SOWN_SHARE +
-      FOUR_COURSE_FALLOW_REDUCTION_MAX * fourCourseRotation +
-      NITROGEN_FERTILIZER_FALLOW_REDUCTION_MAX * nitrogenFertilizer
+      FOUR_COURSE_FALLOW_REDUCTION_MAX * Math.max(0, Math.min(1, fourCourseRotation)) +
+      NITROGEN_FERTILIZER_FALLOW_REDUCTION_MAX * Math.max(0, Math.min(1, nitrogenFertilizer))
   );
+}
+
+function calculateEffectiveSownShare(conditions: AgriculturalConditions, cellId: number): number {
+  const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
+  const nitrogenFertilizer = conditions.nitrogenFertilizerStockByCell?.[cellId] ?? 0;
+  return calculateEffectiveSownShareFromFactors(fourCourseRotation, nitrogenFertilizer);
 }
 
 function getCloverSuitability(world: Readonly<WorldContext>, cellId: number): number {

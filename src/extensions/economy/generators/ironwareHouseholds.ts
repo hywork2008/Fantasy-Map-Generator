@@ -6,6 +6,7 @@
  * buffer, the farm families from their month's town budget (foodProcessingLedger.ts payForHouseholdGoods). The
  * goods leave the market stock as a household sink; the money goes to the market treasury, so none is made or lost.
  */
+
 import type { Burg } from "../../hostTypes";
 import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
@@ -14,6 +15,7 @@ import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingL
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getRuralPopulationByMarket } from "./householdWealth";
+import { setStock } from "./stockMoves";
 
 /** Iron goods the households buy from the market each month (the others are bought by the towns and states). */
 export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons"] as const;
@@ -66,7 +68,7 @@ export function settleIronwareHouseholds(): void {
       });
       const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
       if (!(bought > 0)) continue;
-      marketGood.stock = Math.max(0, marketGood.stock - bought);
+      setStock(marketGood, good.i, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
       recordGoodFlow({
         direction: "sink",
         category: "householdFood",

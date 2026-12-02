@@ -1,3 +1,4 @@
+import { setBurgCash } from "../../economy/generators/accounts";
 import { buildSeaRouteGraph } from "../../hostCore";
 import type { Burg, ChronicleEvent, MilitaryRegiment, State } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
@@ -92,7 +93,11 @@ export function tryCaptureOnPassing(r: MilitaryRegiment, cell: number): boolean 
   const raidSeverity = minmax(power / (Math.max(populationPeople, 1) * RAID_SEVERITY_POPULATION_SCALE), 0, 1);
   if (raidSeverity > 0) {
     burg.population = (burg.population ?? 0) * (1 - raidSeverity * RAID_POPULATION_LOSS_MAX);
-    burg.treasury = rn(Math.max(0, (burg.treasury || 0) * (1 - raidSeverity * RAID_WEALTH_LOSS_MAX)), 2);
+    setBurgCash(
+      burg,
+      rn(Math.max(0, (burg.treasury || 0) * (1 - raidSeverity * RAID_WEALTH_LOSS_MAX)), 2),
+      "march.raid"
+    );
     burg.product = rn(Math.max(0, (burg.product || 0) * (1 - raidSeverity * RAID_WEALTH_LOSS_MAX)), 2);
   }
 

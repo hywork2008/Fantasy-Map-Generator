@@ -77,6 +77,7 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   vesselSalvage: "harvested",
   containerReturn: "harvested",
   farmReturn: "harvested",
+  farmRetention: "usedAsIs",
   burgCraft: "made",
   ruralCraft: "made",
   smelterSupply: "made",

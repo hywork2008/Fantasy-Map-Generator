@@ -33,10 +33,44 @@ export interface TickStepObserver {
   enter(label: string): void;
   exit(label: string): void;
 }
+// The observer measureTickStep calls: the one slot set by setTickStepObserver and the listeners added with
+// addTickStepObserver, combined; null when there are none, so normal play keeps no wrapper.
 let _observer: TickStepObserver | null = null;
+let _slot: TickStepObserver | null = null;
+const _listeners = new Set<TickStepObserver>();
 
+function rebuildObserver(): void {
+  const all = [...(_slot ? [_slot] : []), ..._listeners];
+  _observer =
+    all.length > 1
+      ? {
+          enter(label) {
+            for (const each of all) each.enter(label);
+          },
+          exit(label) {
+            for (let i = all.length - 1; i >= 0; i--) all[i].exit(label);
+          }
+        }
+      : (all[0] ?? null);
+}
+
+/** Sets the one observer slot (or clears it with null). Observers added with addTickStepObserver stay. */
 export function setTickStepObserver(observer: TickStepObserver | null): void {
-  _observer = observer;
+  _slot = observer;
+  rebuildObserver();
+}
+
+/**
+ * Adds an observer alongside the slot (the monthly settlement report, which runs together with a script's own
+ * recorder); returns its removal.
+ */
+export function addTickStepObserver(observer: TickStepObserver): () => void {
+  _listeners.add(observer);
+  rebuildObserver();
+  return () => {
+    _listeners.delete(observer);
+    rebuildObserver();
+  };
 }
 
 function observed<T>(label: string, fn: () => T): T {

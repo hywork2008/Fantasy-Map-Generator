@@ -80,7 +80,7 @@ describe("same-market paid textile commissions", () => {
           ])
         ),
         foodLedger: { ruralHouseholdWealth: 1000 } as FoodLedger,
-        marketTreasury: { balance: 10, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 10 }
       }
     ]);
     setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 0 }]);

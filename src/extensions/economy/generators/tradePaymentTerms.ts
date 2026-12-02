@@ -13,6 +13,7 @@ import { getWorldContext } from "../economyContext";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import type { Market, TradePaymentTerms } from "./marketTypes";
+import { claimsBy } from "./payables";
 import { TradeSecurity } from "./tradeSecurity";
 
 export const TRADE_PAYMENT_TERMS_SETTING = "fmg-trade-payment-terms";
@@ -94,7 +95,7 @@ export function getPaymentTermsContext(exporter: Market, importer: Market, durat
   return {
     war,
     robberyRisk: 1 - pow(1 - minmax(riskPerDay, 0, 1), Math.max(0, durationDays)),
-    inArrears: (importer.marketTreasury?.tradePayables?.[exporter.i] ?? 0) > 0,
+    inArrears: (claimsBy(importer.marketTreasury, "trade")?.[exporter.i] ?? 0) > 0,
     regard: seller && buyer ? (seller.solidarity?.[buyer.i] ?? 0) : 0,
     sellerBoldness: seller?.personality?.boldness ?? 50,
     buyerHonor: buyer?.personality?.honor ?? 50,

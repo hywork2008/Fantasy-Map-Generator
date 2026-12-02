@@ -1,6 +1,7 @@
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postStateCash, setStateCash } from "./accounts";
 import {
   BOND_MARKET_RATE_MULT,
   FOREIGN_DEBT_BASE_INTEREST,
@@ -178,8 +179,8 @@ export function runBondSecondaryMarket(state: State): BondSecondaryResult {
     if (!(chunk > 0.5)) return empty;
 
     const fee = rn(chunk * 0.03, 2);
-    buyer.treasury = rn((buyer.treasury || 0) - chunk, 2);
-    seller.treasury = rn((seller.treasury || 0) + chunk - fee, 2);
+    postStateCash(buyer, -chunk, "bond.trade");
+    setStateCash(seller, rn((seller.treasury || 0) + chunk - fee, 2), "bond.trade");
     // Fee is market friction (burned).
 
     // Reduce seller tranche; merge/create buyer tranche.

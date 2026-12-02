@@ -15,7 +15,7 @@ describe("allocateMarketProcurementBudgets", () => {
       centerBurgId: 1,
       color: "#000",
       goods: {},
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 100 }
     };
     const burgs = [{ i: 1, market: 1, population: 0.1 } as Burg, { i: 2, market: 1, population: 9 } as Burg];
 
@@ -33,7 +33,7 @@ describe("allocateMarketProcurementBudgets", () => {
       color: "#000",
       goods: {},
       maintenanceCondition: 0,
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 100 }
     };
     const budgets = allocateMarketProcurementBudgets([{ i: 1, market: 1, population: 1 } as Burg], [market]);
 
@@ -62,7 +62,7 @@ describe("allocateMarketProcurementBudgets", () => {
       centerBurgId: 1,
       color: "#000",
       goods: {},
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 100 }
     };
 
     const budgets = allocateMarketProcurementBudgets([{ i: 1, market: 1, population: 1, state: 1 } as Burg], [market]);

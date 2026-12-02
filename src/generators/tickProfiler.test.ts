@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getTickProfile, logTickProfile, measureTickStep, resetTickProfile } from "./tickProfiler";
+import {
+  addTickStepObserver,
+  getTickProfile,
+  logTickProfile,
+  measureTickStep,
+  resetTickProfile,
+  setTickStepObserver
+} from "./tickProfiler";
 
 // TIME is off by default (see utils/debug.ts) so timing overhead doesn't dominate a long SVG
 // advance in normal play — force it on here so measureTickStep actually records instead of
@@ -84,5 +91,39 @@ describe("tickProfiler", () => {
     logTickProfile();
 
     expect(tableSpy).not.toHaveBeenCalled();
+  });
+
+  it("tells the slot observer and every added observer, and keeps the others when one goes", () => {
+    const seen: string[] = [];
+    const tap = (name: string) => ({
+      enter: (label: string) => void seen.push(`${name}+${label}`),
+      exit: (label: string) => void seen.push(`${name}-${label}`)
+    });
+    setTickStepObserver(tap("slot"));
+    const remove = addTickStepObserver(tap("added"));
+    try {
+      measureTickStep("outer", () => measureTickStep("inner", () => {}));
+      expect(seen).toEqual([
+        "slot+outer",
+        "added+outer",
+        "slot+inner",
+        "added+inner",
+        "added-inner",
+        "slot-inner",
+        "added-outer",
+        "slot-outer"
+      ]);
+      seen.length = 0;
+      setTickStepObserver(null);
+      measureTickStep("step", () => {});
+      expect(seen).toEqual(["added+step", "added-step"]);
+      seen.length = 0;
+      remove();
+      measureTickStep("step", () => {});
+      expect(seen).toEqual([]);
+    } finally {
+      setTickStepObserver(null);
+      remove();
+    }
   });
 });

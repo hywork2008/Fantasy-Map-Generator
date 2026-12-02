@@ -20,7 +20,7 @@ function setUpWorld(startMoneyScale?: number) {
     i: 1,
     centerBurgId: 1,
     goods: {},
-    marketTreasury: { balance: 20, ruralGrainPayable: 7, tradeWorkingCapital: 30, tradeCapitalLocked: 10 },
+    marketTreasury: { balance: 20, claims: { ruralGrain: 7 }, tradeWorkingCapital: 30, tradeCapitalLocked: 10 },
     foodLedger: { ruralHouseholdWealth: 40 }
   } as unknown as Market;
   setMarkets([market]);
@@ -40,7 +40,7 @@ describe("settleStartMoney", () => {
       departmentBalances: { publicWorks: 8 }
     });
     expect(world.pack.burgs[1].treasury).toBe(100);
-    expect(market.marketTreasury).toMatchObject({ balance: 40, ruralGrainPayable: 7, tradeWorkingCapital: 50 });
+    expect(market.marketTreasury).toMatchObject({ balance: 40, claims: { ruralGrain: 7 }, tradeWorkingCapital: 50 });
     expect(market.foodLedger?.ruralHouseholdWealth).toBe(80);
   });
 

@@ -9,7 +9,7 @@ import { getCraftEmploymentScale } from "../../../simulation/craftSettings";
 import { getMarketSettings } from "../../../simulation/marketSettings";
 import { yieldToHost } from "../../../simulation/ports";
 import type { Burg, State } from "../../hostTypes";
-import { DEBUG, ERROR, measureTickStep, measureTickStepAsync, rn, TIME } from "../../hostUtils";
+import { DEBUG, ERROR, rn, TIME } from "../../hostUtils";
 import { getTownHarvestHelperDays } from "../context/agriculture";
 import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
 import {
@@ -37,6 +37,7 @@ import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from ".
 import { settleArmsTheft } from "./armsTheft";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
+import { getByproductAuxNeeds } from "./byproductAuxUses";
 import { settleByproductExport } from "./byproductExport";
 import { Caravans } from "./caravans";
 import { CELL_FOOD_PRESERVATION_LABOR_SHARE } from "./cellFoodRescue";
@@ -45,7 +46,7 @@ import {
   ConstructionOperations,
   getConstructionProductivityMultiplier
 } from "./constructionEmployment";
-import { drawCraftCredit, recordCraftIncome, recordCraftSpend } from "./craftCredit";
+import { drawCraftCredit, getCraftMonthlySpend, recordCraftIncome, recordCraftSpend } from "./craftCredit";
 import {
   calibratedReserveFactor,
   domainShare,
@@ -58,6 +59,7 @@ import { smoothCraftWorkers } from "./craftEmployment";
 import { laborPeople, peopleToPoints } from "./craftScale";
 import { getBasicWorkersByBurg, getChildLabourEquivalent, getCraftWorkforce } from "./craftWorkforce";
 import { settleCropResiduePreparation } from "./cropResidueSettlement";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getCurryingTallow } from "./curryingTallow";
 import { ExportStaging } from "./exportStaging";
 import { isReturnedCaskDrink } from "./foodLots";
@@ -65,7 +67,9 @@ import { hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import {
   ensureContainerCirculation,
   getFoodProcessingProductionHeadroom,
+  getMarketPeople,
   getMonthlyHouseholdContainerDemand,
+  POMACE_WINE_ANNUAL_LOTS_PER_PERSON,
   recordBeerCaskFilling,
   recordFoodMarketIntake,
   recordFoodProcessingConsumption,
@@ -74,7 +78,6 @@ import {
   refreshAleHouseholdDemand,
   settleFoodProcessingHouseholds
 } from "./foodProcessingLedger";
-
 import {
   getMarketBuyerFactor,
   getRuralChandlerPeople,
@@ -105,7 +108,7 @@ import { settleIronwareBuyers } from "./ironwareBuyers";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { scheduleLivestockFeedPeriods } from "./livestockFeedSchedule";
-import { livestockFeedMonth, withLivestockFeedPeriod } from "./livestockFeedState";
+import { livestockFeedMonth } from "./livestockFeedState";
 import { spendLordPurses } from "./lordHouseholds";
 import { settleLordsDues } from "./lordsDues";
 import { isLuxuryValueDemandEnabled, luxuryTierWeights } from "./luxuryDemand";
@@ -163,6 +166,12 @@ import {
   recordContainerFilling
 } from "./returnableContainers";
 import { SaltLogistics } from "./saltLogistics";
+import {
+  runSettlementSteps,
+  runSettlementStepsIncrementally,
+  type SettlementEntry,
+  type SettlementRunContext
+} from "./settlementSteps";
 import { type SlaughterResult, settleSlaughter } from "./slaughter";
 import { SmelterOperations } from "./smelterOperations";
 import {
@@ -172,6 +181,7 @@ import {
   type SmithingProductProgram
 } from "./smithingProductProgram";
 import { SmithingWorkshopAccounting } from "./smithingWorkshopLedger";
+import { postStock, setStock } from "./stockMoves";
 import {
   getManufactureWageRate,
   getStrategicLaborProductivity,
@@ -225,6 +235,7 @@ export type {
   ProductionRecord
 } from "./productionRecordTypes";
 
+import { postBurgCash, setStateCash } from "./accounts";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 const BONUS_URBAN_PRODUCTION = 1;
@@ -274,14 +285,32 @@ export function settlePomaceWineMarketProcessing(market: Market): number {
   const barrelsPerCask = recipe[barrels.i];
   const pomaceStock = market.goods[pomace.i]?.stock ?? 0;
   const barrelStock = market.goods[barrels.i]?.stock ?? 0;
-  const casks = rn(Math.min(pomaceStock / pomacePerCask, barrelStock / barrelsPerCask), 2);
+  const currentWineStock = Math.max(0, market.goods[pomaceWine.i]?.stock ?? 0);
+  // Cap Pomace Wine stock at 3 months of the market's household piquette demand (scaling with population)
+  // so wine-pressing residue does not pile up indefinitely when demand is low.
+  const marketPeople = market.rawGoodDemand !== undefined ? getMarketPeople(market) : 0;
+  const stockHeadroom =
+    marketPeople > 0
+      ? Math.max(0, Math.max(2, (marketPeople * POMACE_WINE_ANNUAL_LOTS_PER_PERSON) / 12) * 3 - currentWineStock)
+      : Infinity;
+  const casks = rn(Math.min(pomaceStock / pomacePerCask, barrelStock / barrelsPerCask, stockHeadroom), 2);
   if (casks <= 0) return 0;
 
-  market.goods[pomace.i].stock = rn(Math.max(0, pomaceStock - casks * pomacePerCask), 2);
-  market.goods[barrels.i].stock = rn(Math.max(0, barrelStock - casks * barrelsPerCask), 2);
+  setStock(
+    market.goods[pomace.i],
+    pomace.i,
+    rn(Math.max(0, pomaceStock - casks * pomacePerCask), 2),
+    "production.pomaceWine"
+  );
+  setStock(
+    market.goods[barrels.i],
+    barrels.i,
+    rn(Math.max(0, barrelStock - casks * barrelsPerCask), 2),
+    "production.pomaceWine"
+  );
   const output = market.goods[pomaceWine.i] ?? { stock: 0, price: pomaceWine.value };
   market.goods[pomaceWine.i] = output;
-  output.stock = rn(output.stock + casks, 2);
+  postStock(output, pomaceWine.i, casks, "production.pomaceWine", 2);
 
   for (const [good, units] of [
     [pomace, casks * pomacePerCask],
@@ -369,28 +398,55 @@ function withNewContainers<T extends { goodId: number; amount: number }>(
   );
 }
 
+export type RuralBudgetDemandEntry = {
+  wantedUnits: number;
+  availableStock: number;
+  unitPrice: number;
+};
+
+/**
+ * Water-filling scale factor in [0, 1] for countryside calibrated purchases in one market:
+ * solves sum_g min(availableStock_g, scale * wantedUnits_g) * unitPrice_g = openBudget.
+ * Goods whose scaled demand exceeds remaining stock take their full available stock and release
+ * their unspendable demand back to the remaining budget, preventing scarce goods from depressing
+ * the scale of abundant goods and leaving openRuralTownBudget unspent.
+ */
+export function solveRuralBudgetScale(openBudget: number, entries: readonly RuralBudgetDemandEntry[]): number {
+  if (!(openBudget > 0)) return 0;
+  const active = entries.filter(entry => entry.wantedUnits > 0 && entry.availableStock > 0.01 && entry.unitPrice > 0);
+  if (!active.length) return 1;
+  const maxBuyableBill = active.reduce(
+    (sum, entry) => sum + Math.min(entry.availableStock, entry.wantedUnits) * entry.unitPrice,
+    0
+  );
+  if (maxBuyableBill <= openBudget) return 1;
+
+  let remainingBudget = openBudget;
+  const uncapped = new Set(active);
+  let scale = 1;
+  while (uncapped.size > 0) {
+    let uncappedBill = 0;
+    for (const entry of uncapped) uncappedBill += entry.wantedUnits * entry.unitPrice;
+    if (!(uncappedBill > 0)) return 0;
+    scale = Math.min(1, remainingBudget / uncappedBill);
+    let cappedAny = false;
+    for (const entry of [...uncapped]) {
+      if (scale * entry.wantedUnits > entry.availableStock) {
+        remainingBudget = Math.max(0, remainingBudget - entry.availableStock * entry.unitPrice);
+        uncapped.delete(entry);
+        cappedAny = true;
+      }
+    }
+    if (!cappedAny) break;
+  }
+  return scale;
+}
+
 export class ProductionModule {
   /** Burg population points per market, counted once a production cycle. */
   private urbanPopulationByMarket: Map<number, number> | null = null;
   /** "market:good" → this cycle's household-drink container floor (§12 item 20). */
   private householdContainerLots = new Map<string, number>();
-  /**
-   * Wall-clock logs for the initial "Preparing economy" pass. Set only by produceIncrementally()
-   * so the monthly produce() path stays silent.
-   */
-  private tracePreparingEconomy = false;
-
-  /** Logs one Preparing economy call when tracePreparingEconomy is set. Otherwise just runs `fn`. */
-  private timed<T>(label: string, fn: () => T): T {
-    if (!this.tracePreparingEconomy) return fn();
-    const startedAt = performance.now();
-    try {
-      return fn();
-    } finally {
-      console.log(`[Preparing economy] ${label}: ${Math.round(performance.now() - startedAt)} ms`);
-    }
-  }
-
   private get worldContext() {
     return getWorldContext();
   }
@@ -409,26 +465,22 @@ export class ProductionModule {
     return Math.min(getMarketSettings().craftSaleToll, this.getSalesTax(burg));
   }
 
-  produce(feedPeriod?: number): void {
-    withLivestockFeedPeriod(feedPeriod, () => withTextileDemandCycleCache(() => this.produceCycle()));
-  }
-
-  private produceCycle(): void {
-    TIME && console.time("generateProduction");
-    try {
-      const cycle = measureTickStep("production:startCycle", () => this.startProductionCycle());
-      measureTickStep("production:burgLoop", () => {
-        for (const burg of cycle.sortedBurgs) this.produceForBurg(burg, cycle);
-      });
-      measureTickStep("production:finishCycle", () => this.finishProductionCycle(cycle));
-    } finally {
-      TIME && console.timeEnd("generateProduction");
-    }
+  produce(): void {
+    withTextileDemandCycleCache(() => {
+      TIME && console.time("generateProduction");
+      try {
+        runSettlementSteps(PRODUCTION_CYCLE_STEPS, newProductionCycleContext(this));
+      } finally {
+        TIME && console.timeEnd("generateProduction");
+      }
+    });
   }
 
   /**
-   * Same deterministic production cycle as produce(), but releases the main thread between
-   * burg batches so a newly generated map remains interactive while economy data is prepared.
+   * The same production cycle as produce() — the same PRODUCTION_CYCLE_STEPS — but releases the main thread
+   * between burg batches and through global trade and caravan spawning, so a newly generated map remains
+   * interactive while economy data is prepared. Logs each step's wall time. As before, it runs without
+   * produce()'s textile demand cache.
    */
   async produceIncrementally({
     isCancelled = () => false,
@@ -437,210 +489,20 @@ export class ProductionModule {
     skipGlobalTrade = false
   }: IncrementalProductionOptions = {}): Promise<boolean> {
     TIME && console.time("generateProduction");
-    this.tracePreparingEconomy = true;
     try {
-      const cycleStartedAt = performance.now();
-      const cycle = this.startProductionCycle();
-      console.log(`[Preparing economy] startProductionCycle: ${Math.round(performance.now() - cycleStartedAt)} ms`);
-      const total = cycle.sortedBurgs.length;
-      let completed = 0;
-      onProgress(0, total);
-
-      const burgStartedAt = performance.now();
-      let lastBurgLogAt = burgStartedAt;
-      while (completed < total) {
-        if (isCancelled()) {
-          console.log(
-            `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - burgStartedAt)} ms`
-          );
-          return false;
-        }
-        const frameStart = performance.now();
-        do {
-          this.produceForBurg(cycle.sortedBurgs[completed], cycle);
-          completed++;
-        } while (completed < total && performance.now() - frameStart < frameBudgetMs);
-
-        onProgress(completed, total);
-        if (completed < total && performance.now() - lastBurgLogAt >= 1000) {
-          console.log(
-            `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - burgStartedAt)} ms`
-          );
-          lastBurgLogAt = performance.now();
-        }
-        if (completed < total) await yieldToHost();
-      }
-      console.log(
-        `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - burgStartedAt)} ms`
+      return await runSettlementStepsIncrementally(
+        PRODUCTION_CYCLE_STEPS,
+        newProductionCycleContext(this, { trace: true, isCancelled, onProgress, frameBudgetMs, skipGlobalTrade })
       );
-
-      if (isCancelled()) return false;
-      const finishStartedAt = performance.now();
-      const finished = await this.finishProductionCycleIncrementally(cycle, {
-        isCancelled,
-        frameBudgetMs,
-        skipGlobalTrade
-      });
-      console.log(
-        `[Preparing economy] finishProductionCycleIncrementally: ${Math.round(performance.now() - finishStartedAt)} ms`
-      );
-      return finished;
     } finally {
-      this.tracePreparingEconomy = false;
       TIME && console.timeEnd("generateProduction");
     }
   }
 
-  private startProductionCycle(): ProductionCycle {
+  /** Clears the per-cycle caches (the first of PRODUCTION_CYCLE_STEPS). */
+  resetCycleCaches(): void {
     this.urbanPopulationByMarket = null;
     this.householdContainerLots.clear();
-    this.timed("scheduleLivestockFeedPeriods", () => scheduleLivestockFeedPeriods(0));
-    // Cleared here (start of cycle) rather than after Taxes.collectTaxes() so the previous
-    // cycle's deals stay visible to transaction-history UI (markets-overview.ts,
-    // market-deals-overview.ts, production-overview.ts) for the whole ~30-day interval between
-    // cycles, instead of for ~0ms (docs/temp/profits.md decision #1).
-    this.timed("setDeals", () => setDeals([]));
-    // Loaded maps restore goods/markets before the singleton lookup caches are rebuilt.
-    // Rural Wood and mine supply both write through those caches.
-    this.timed("Goods.sync", () => Goods.sync());
-    this.timed("Markets.syncForProductionCycle", () => Markets.syncForProductionCycle());
-
-    // A0 flow diagnostics: retail stock before rural/burg production this cycle.
-    this.timed("beginFlowCycleCapture", () => beginFlowCycleCapture());
-    this.timed("SmithingWorkshopAccounting.beginProductionCycle", () =>
-      SmithingWorkshopAccounting.beginProductionCycle()
-    );
-
-    measureTickStep("production:rural", () =>
-      this.timed("Markets.collectRuralProduction", () => Markets.collectRuralProduction())
-    );
-    measureTickStep("production:forageHarvest", () =>
-      this.timed("harvestLivestockForage", () => harvestLivestockForage())
-    );
-    measureTickStep("production:cropResidues", () =>
-      this.timed("settleCropResiduePreparation", () => settleCropResiduePreparation())
-    );
-    measureTickStep("production:minesSmelters", () => {
-      if (this.timed("MineOperations.reanchorOperations", () => MineOperations.reanchorOperations()))
-        this.timed("SmelterOperations.generate", () => SmelterOperations.generate());
-      this.timed("MineOperations.produceMonth", () => MineOperations.produceMonth());
-      this.timed("SmelterOperations.produceMonth", () => SmelterOperations.produceMonth());
-    });
-    measureTickStep("production:quarryAshConstruction", () => {
-      this.timed("QuarryOperations.produceMonth", () => QuarryOperations.produceMonth());
-      this.timed("VolcanicOperations.produceMonth", () => VolcanicOperations.produceMonth());
-      this.timed("ConstructionOperations.produceMonth", () => ConstructionOperations.produceMonth());
-    });
-    // Salt is neither generic rural output nor a discretionary utilities demand. State saltworks
-    // produce, wholesale-dispatch, and retail household supply it before processors price recipes.
-    const saltWorkersByBurg = measureTickStep("production:saltLogistics", () =>
-      this.timed("SaltLogistics.settleMonth", () => SaltLogistics.settleMonth())
-    );
-    measureTickStep("production:winterSlaughter", () =>
-      this.timed("settleWinterSlaughter", () => settleWinterSlaughter())
-    );
-    measureTickStep("production:monthlyLedgers", () => {
-      this.timed("Minting.settleMonthly", () => Minting.settleMonthly());
-      this.timed("MilitaryResources.settleMonthly", () => MilitaryResources.settleMonthly());
-      this.timed("TradeSecurity.settleMonthly", () => TradeSecurity.settleMonthly());
-      this.timed("OverseasRelations.settleMonthly", () => OverseasRelations.settleMonthly());
-    });
-    measureTickStep("production:militaryMaterialStaging", () =>
-      this.timed("MetallurgWork.stageStateMilitaryMaterials", () => MetallurgWork.stageStateMilitaryMaterials())
-    );
-    measureTickStep("production:pricesAndLabor", () => {
-      this.timed("Markets.initializeMarketPrices", () => Markets.initializeMarketPrices());
-      // Idle hulls move to waiting cargo before hull orders read the sea shortfall.
-      this.timed("beginPortProductionCycle", () => beginPortProductionCycle(PORT_CYCLE_DAYS));
-      this.timed("TransportAssetOrders.beginProductionCycle", () => TransportAssetOrders.beginProductionCycle());
-      this.timed("refreshAleHouseholdDemand", () => refreshAleHouseholdDemand());
-    });
-
-    // stapleFood (Grain) production and Burg demand are owned by the Food Ledger's own
-    // quarterly/monthly pipeline (foodProduction.ts / foodLedgerConsumption.ts), not by the
-    // generic worker-production / demand-fulfillment loops built from this index.
-    const nonStapleGoods = this.timed("filter non-staple goods", () =>
-      getGoods().filter(good => isGoodEnabled(good) && !good.tags.includes("stapleFood"))
-    );
-    const index = measureTickStep("production:buildIndex", () =>
-      this.timed("buildProductionIndex", () => this.buildProductionIndex(nonStapleGoods))
-    );
-    const strategicLaborMarkets = measureTickStep("production:strategicLabor", () =>
-      this.timed("reconcileStrategicLaborMarkets", () =>
-        reconcileStrategicLaborMarkets(
-          {
-            markets: getMarkets(),
-            burgs: this.worldContext.pack.burgs,
-            goods: index.goods,
-            orders: getStrategicProcurementOrders()
-          },
-          getStrategicLaborMarkets()
-        )
-      )
-    );
-    this.timed("setStrategicLaborMarkets", () => setStrategicLaborMarkets(strategicLaborMarkets));
-    const strategicLaborMarketById = this.timed(
-      "index strategic labor markets",
-      () => new Map(strategicLaborMarkets.map(laborMarket => [laborMarket.marketId, laborMarket]))
-    );
-    const sortedBurgs = this.timed("sort burgs", () =>
-      this.worldContext.pack.burgs.filter(burg => burg.i && !burg.removed).sort((a, b) => a.population! - b.population!)
-    );
-    const constructionOperationByBurg = this.timed(
-      "index construction operations",
-      () => new Map(getConstructionOperations().map(operation => [operation.burgId, operation]))
-    );
-    const craftWorkersByBurg = this.timed(
-      "index craft employment",
-      () => new Map(getCraftEmploymentRecords().map(record => [record.burgId, record.workers]))
-    );
-    const basicWorkersByBurg = this.timed("getBasicWorkersByBurg", () =>
-      getBasicWorkersByBurg(this.worldContext.pack.burgs)
-    );
-    const childLabourEquivalent = this.timed("getChildLabourEquivalent", () => getChildLabourEquivalent());
-    const craftDomainWorkersByKey = this.timed(
-      "index craft domain employment",
-      () =>
-        new Map(
-          getCraftDomainEmploymentRecords().map(record => [
-            craftDomainKey(record.burgId, record.domain),
-            record.workers
-          ])
-        )
-    );
-    // Purchase budgets must exist before the Burg loop; otherwise first-cycle production
-    // would still depend on whichever Burg happens to run first after a legacy load.
-    measureTickStep("production:merchantPurchaseCapital", () =>
-      this.timed("MerchantTradeCapital.ensureAllMarkets", () => MerchantTradeCapital.ensureAllMarkets())
-    );
-    // What a market owes its towns for consigned goods that have sold comes before new purchases.
-    measureTickStep("production:craftConsignments", () =>
-      this.timed("Markets.settleCraftConsignments", () => Markets.settleCraftConsignments())
-    );
-    const saleBudgetByBurg = this.timed("allocateMarketProcurementBudgets", () =>
-      allocateMarketProcurementBudgets(sortedBurgs, getMarkets())
-    );
-    // Flour has to exist before the burg loop bakes Bread. The draw is the tradeable
-    // surplus only, so this month's household grain reserve is still in the ledger.
-    measureTickStep("production:milling", () => this.timed("settleMilling", () => settleMilling()));
-    // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
-    // Rent and tithe reach the lords and the church before the lords' households spend (lords-share.md §2.2).
-    measureTickStep("production:lordsDues", () => settleLordsDues());
-    measureTickStep("production:lordHouseholds", () => spendLordPurses());
-
-    return {
-      index,
-      sortedBurgs,
-      strategicLaborMarketById,
-      constructionOperationByBurg,
-      craftWorkersByBurg,
-      craftDomainWorkersByKey,
-      saleBudgetByBurg,
-      basicWorkersByBurg,
-      saltWorkersByBurg,
-      childLabourEquivalent,
-      craftObservationsByBurg: new Map()
-    };
   }
 
   /**
@@ -657,7 +519,8 @@ export class ProductionModule {
     );
   }
 
-  private produceForBurg(burg: Burg, cycle: ProductionCycle): void {
+  /** @internal A step of PRODUCTION_CYCLE_STEPS. */
+  produceForBurg(burg: Burg, cycle: ProductionCycle): void {
     if (!burg.i || burg.removed || !burg.market) return;
     const market = Markets.get(burg.market);
     if (!market) return;
@@ -716,7 +579,7 @@ export class ProductionModule {
     advanceViticultureAllocationShares(burg.i, market);
 
     const phaseRevenue = this.sellInventoryToMarket(state, cycle.saleBudgetByBurg);
-    burg.treasury = rn((burg.treasury || 0) + phaseRevenue, 2);
+    postBurgCash(burg, phaseRevenue, "craft.sales");
     recordCraftIncome(burg.i, phaseRevenue);
     burg.product = rn(Math.max(0, phaseRevenue - state.ingredientCosts), 2);
     // Gives a treasury=0 Burg with no local resource a recovery chance even without new product
@@ -735,13 +598,9 @@ export class ProductionModule {
    * Adds craft work done outside the worker loop — private tailoring commissions, and the
    * butchers', tanners' and bakers' work on what the town ate and the hides it took in
    * (docs/plan/urban-craft-staffing.md §6.4) — to a Burg's observed craft workers this cycle.
+   * @internal A step of PRODUCTION_CYCLE_STEPS.
    */
-  private recordServiceEmployment(
-    cycle: ProductionCycle,
-    burgId: number,
-    domain: CraftKnowledgeDomain,
-    points: number
-  ): void {
+  recordServiceEmployment(cycle: ProductionCycle, burgId: number, domain: CraftKnowledgeDomain, points: number): void {
     const observation = cycle.craftObservationsByBurg.get(burgId);
     if (!observation || !(points > 0)) return;
     observation.observedTotal += points;
@@ -763,8 +622,9 @@ export class ProductionModule {
    * butchers dress and sell the Meat the town bought; the tanners work the hides its market took
    * in, shared by the market's towns by people; the bakers bake for the townsfolk the staple fed.
    * None of it makes a Good.
+   * @internal A step of PRODUCTION_CYCLE_STEPS.
    */
-  private recordCarcassAndBreadWork(cycle: ProductionCycle, slaughter: SlaughterResult): void {
+  recordCarcassAndBreadWork(cycle: ProductionCycle, slaughter: SlaughterResult): void {
     if (!getEconomyCalibrationState().applyCalibration) return;
     const rate = Math.max(1, this.worldContext.populationRate || 1);
     for (const [burgId, wains] of slaughter.meatBoughtByBurg)
@@ -796,186 +656,89 @@ export class ProductionModule {
     }
   }
 
-  private finishProductionCycle(cycle: ProductionCycle): void {
-    // Craft has had its turn at live animals (rennet, preserved food, the old tallow legs).
-    // What is still walking is slaughtered before households buy it as a live head.
-    const slaughter = measureTickStep("production:slaughter", () => settleSlaughter());
-    // Phase D: ensure merchant trade capital, then once per map seed inherited export-warehouse
-    // stock (pre-start merchant inventory) before this cycle's global trade books more lots.
-    measureTickStep("production:merchantPrep", () => {
-      MerchantTradeCapital.ensureAllMarkets();
-      ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
-        Markets.getShippableTradeRoute(from, to, good)
-      );
-    });
-
-    measureTickStep("production:pomaceWine", () => {
-      for (const market of getMarkets()) settlePomaceWineMarketProcessing(market);
-    });
-    measureTickStep("production:globalTrade", () => Markets.runGlobalTrade());
-    measureTickStep("production:spawnCaravans", () => Caravans.spawnFromDeals(getDeals()));
-    measureTickStep("production:byproductExport", () => settleByproductExport());
-    measureTickStep("production:livestockFeed", () => settleLivestockFeed());
-    measureTickStep("production:fillDemand", () => this.fillBurgsDemand(cycle.sortedBurgs, cycle.index));
-    measureTickStep("production:marketMaintenance", () => settleMarketMaintenance());
-    measureTickStep("production:armsTheft", () => settleArmsTheft());
-    measureTickStep("production:syncLedgers", () => {
-      syncBurgMarketLedgers();
-
-      // Garments are durable household purchases, not an ordinary Burg utility input. Settle their
-      // market-wide (urban + rural) replacement demand after this cycle's production and trade.
-      measureTickStep("production:householdTextiles", () =>
-        settleTextileHouseholdDemand((burgId, points) =>
-          this.recordServiceEmployment(cycle, burgId, "textiles", points)
-        )
-      );
-      settleFoodProcessingHouseholds();
-      // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
-      settleIronwareHouseholds();
-      // The town and the state buy the nails and horseshoes their works wear out (docs/plan/iron-uses-1300.md §7.5).
-      settleIronwareBuyers();
-      this.recordCarcassAndBreadWork(cycle, slaughter);
-
-      // A0: record market×good demand / production estimate / trade / end stock for the year rollup.
-      recordFlowCycleEnd();
-      // After enough flow samples, grow land fleets toward measured annual export slots.
-      MerchantTransportAssets.topUpFleetsFromExportDemand();
-
-      const craftEmploymentRecords = Array.from(cycle.craftWorkersByBurg.entries())
-        .filter(([, workers]) => workers > 0)
-        .map(([burgId, workers]) => ({ burgId, workers }));
-      setCraftEmploymentRecords(craftEmploymentRecords);
-
-      const craftDomainEmploymentRecords: CraftDomainEmploymentRecord[] = [];
-      for (const [key, workers] of cycle.craftDomainWorkersByKey) {
-        if (workers <= 0) continue;
-        const [burgId, domain] = parseCraftDomainKey(key);
-        craftDomainEmploymentRecords.push({ burgId, domain, workers });
-      }
-      setCraftDomainEmploymentRecords(craftDomainEmploymentRecords);
-    });
-  }
-
-  /**
-   * Same steps as finishProductionCycle(), but the two steps that dominate its cost on a large
-   * map — global trade matching and caravan spawning — run through their yielding
-   * "Incrementally" counterparts (Markets.runGlobalTradeIncrementally() /
-   * Caravans.spawnFromDealsIncrementally()) so the browser stays responsive between batches.
-   * `skipGlobalTrade` lets the "Preparing economy" task defer trade-route generation entirely
-   * for this cycle (see IncrementalProductionOptions). Used only by produceIncrementally() —
-   * the synchronous produce() (Advance Time, regenerate, editor actions) always calls
-   * finishProductionCycle() and always computes trade. Returns false if cancelled before
-   * completion.
-   */
-  private async finishProductionCycleIncrementally(
-    cycle: ProductionCycle,
-    { isCancelled = () => false, frameBudgetMs = 8, skipGlobalTrade = false }: IncrementalProductionOptions
-  ): Promise<boolean> {
-    const slaughter = measureTickStep("production:slaughter", () =>
-      this.timed("settleSlaughter", () => settleSlaughter())
-    );
-    // Phase D: ensure merchant trade capital, then once per map seed inherited export-warehouse
-    // stock (pre-start merchant inventory) before this cycle's global trade books more lots.
-    measureTickStep("production:merchantPrep", () => {
-      this.timed("MerchantTradeCapital.ensureAllMarkets", () => MerchantTradeCapital.ensureAllMarkets());
-      this.timed("ExportStaging.seedInheritedExportWarehouseIfNeeded", () =>
-        ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
-          Markets.getShippableTradeRoute(from, to, good)
-        )
-      );
-    });
-
-    measureTickStep("production:pomaceWine", () => {
-      this.timed("settlePomaceWineMarketProcessing", () => {
-        for (const market of getMarkets()) settlePomaceWineMarketProcessing(market);
-      });
-    });
-
-    if (!skipGlobalTrade) {
-      const tradeStartedAt = performance.now();
-      const tradeCompleted = await measureTickStepAsync("production:globalTrade", () =>
-        Markets.runGlobalTradeIncrementally({ isCancelled, frameBudgetMs })
-      );
-      console.log(
-        `[Preparing economy] Markets.runGlobalTradeIncrementally: ${Math.round(performance.now() - tradeStartedAt)} ms`
-      );
-      if (!tradeCompleted) return false;
-
-      const caravansStartedAt = performance.now();
-      const caravansCompleted = await measureTickStepAsync("production:spawnCaravans", () =>
-        Caravans.spawnFromDealsIncrementally(getDeals(), { isCancelled, frameBudgetMs })
-      );
-      console.log(
-        `[Preparing economy] Caravans.spawnFromDealsIncrementally: ${Math.round(performance.now() - caravansStartedAt)} ms`
-      );
-      if (!caravansCompleted) return false;
-    } else {
-      console.log("[Preparing economy] Markets.runGlobalTradeIncrementally: skipped");
-      console.log("[Preparing economy] Caravans.spawnFromDealsIncrementally: skipped");
-    }
-
-    if (isCancelled()) return false;
-
-    measureTickStep("production:byproductExport", () =>
-      this.timed("settleByproductExport", () => settleByproductExport())
-    );
-    measureTickStep("production:livestockFeed", () => this.timed("settleLivestockFeed", () => settleLivestockFeed()));
-    measureTickStep("production:fillDemand", () =>
-      this.timed("fillBurgsDemand", () => this.fillBurgsDemand(cycle.sortedBurgs, cycle.index))
-    );
-    measureTickStep("production:marketMaintenance", () =>
-      this.timed("settleMarketMaintenance", () => settleMarketMaintenance())
-    );
-    measureTickStep("production:armsTheft", () => this.timed("settleArmsTheft", () => settleArmsTheft()));
-    measureTickStep("production:syncLedgers", () => {
-      this.timed("syncBurgMarketLedgers", () => syncBurgMarketLedgers());
-
-      // Garments are durable household purchases, not an ordinary Burg utility input. Settle their
-      // market-wide (urban + rural) replacement demand after this cycle's production and trade.
-      measureTickStep("production:householdTextiles", () =>
-        this.timed("settleTextileHouseholdDemand", () =>
-          settleTextileHouseholdDemand((burgId, points) =>
-            this.recordServiceEmployment(cycle, burgId, "textiles", points)
-          )
-        )
-      );
-      this.timed("settleFoodProcessingHouseholds", () => settleFoodProcessingHouseholds());
-      this.timed("recordCarcassAndBreadWork", () => this.recordCarcassAndBreadWork(cycle, slaughter));
-
-      // A0: record market×good demand / production estimate / trade / end stock for the year rollup.
-      this.timed("recordFlowCycleEnd", () => recordFlowCycleEnd());
-      // After enough flow samples, grow land fleets toward measured annual export slots.
-      this.timed("MerchantTransportAssets.topUpFleetsFromExportDemand", () =>
-        MerchantTransportAssets.topUpFleetsFromExportDemand()
-      );
-
-      const craftEmploymentRecords = this.timed("build craft employment records", () =>
-        Array.from(cycle.craftWorkersByBurg.entries())
-          .filter(([, workers]) => workers > 0)
-          .map(([burgId, workers]) => ({ burgId, workers }))
-      );
-      this.timed("setCraftEmploymentRecords", () => setCraftEmploymentRecords(craftEmploymentRecords));
-
-      const craftDomainEmploymentRecords = this.timed("build craft domain employment records", () => {
-        const records: CraftDomainEmploymentRecord[] = [];
-        for (const [key, workers] of cycle.craftDomainWorkersByKey) {
-          if (workers <= 0) continue;
-          const [burgId, domain] = parseCraftDomainKey(key);
-          records.push({ burgId, domain, workers });
-        }
-        return records;
-      });
-      this.timed("setCraftDomainEmploymentRecords", () =>
-        setCraftDomainEmploymentRecords(craftDomainEmploymentRecords)
-      );
-    });
-    return true;
-  }
-
-  private fillBurgsDemand(sortedBurgs: Burg[], index: ProductionIndex): void {
+  /** @internal A step of PRODUCTION_CYCLE_STEPS. */
+  fillBurgsDemand(sortedBurgs: Burg[], index: ProductionIndex): void {
     const calibratedPurchases = getEconomyCalibrationState().applyCalibration
       ? index.goods.filter(good => getGoodDemandCalibration(good.name)?.householdPurchase)
       : [];
+    // Precompute each market's water-filling rural budget scale across all towns and countryside
+    // goods (Boots, Candles, Leather Goods), tracking remaining market stock after towns' own
+    // purchases so scarce goods never over-count stock across burgs and leave openBudget unspent.
+    // Note: this pre-pass is an approximation (it deducts all burgs' urban purchases upfront and
+    // ignores later category-demand stock draws and intra-loop price moves); openRuralTownBudget()
+    // still enforces the exact remaining budget ceiling on each individual purchase.
+    const ruralBudgetScaleByMarket = new Map<number, number>();
+    if (calibratedPurchases.length) {
+      const rate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
+      const remainingStockByMarket = new Map<number, Map<number, number>>();
+      const ruralDemandByMarket = new Map<number, Map<number, { wantedUnits: number; wantedBill: number }>>();
+      for (const burg of sortedBurgs) {
+        if (!burg.i || burg.removed || !burg.market) continue;
+        const market = Markets.get(burg.market);
+        if (!market) continue;
+        const laborPeopleBurg = laborPeople(rn(burg.population || 0, 2), rate);
+        let remainingTreasury = burg.treasury || 0;
+        let marketStocks = remainingStockByMarket.get(market.i);
+        if (!marketStocks) {
+          marketStocks = new Map<number, number>();
+          remainingStockByMarket.set(market.i, marketStocks);
+        }
+        for (const good of calibratedPurchases) {
+          const marketGood = market.goods[good.i];
+          if (!marketStocks.has(good.i)) marketStocks.set(good.i, Math.max(0, marketGood?.stock ?? 0));
+          const stock = marketStocks.get(good.i) ?? 0;
+          if (!(stock > 0.01) || !marketGood) continue;
+          const units = getCalibratedMonthlyLots({
+            goodName: good.name,
+            laborPeopleBurg,
+            port: Boolean(burg.port),
+            capital: Boolean(burg.capital),
+            market
+          });
+          if (!(units > 0.001)) continue;
+          const price = Markets.customerBuyPrice(marketGood.price, burg.i, good.i);
+          if (!(price > 0)) continue;
+          const ruralShare = isCountrysideGood(good.name) ? 1 - 1 / getMarketBuyerFactor(market) : 0;
+          const ruralUnits = units * ruralShare;
+          const urbanUnits = units - ruralUnits;
+          if (remainingTreasury > 0.01 && urbanUnits > 0.001) {
+            const urbanBought = rn(Math.min(urbanUnits, stock, remainingTreasury / price), 2);
+            if (urbanBought >= 0.01) {
+              marketStocks.set(good.i, rn(Math.max(0, stock - urbanBought), 2));
+              remainingTreasury = rn(Math.max(0, remainingTreasury - urbanBought * price), 2);
+            }
+          }
+          if (!(ruralUnits > 0.001)) continue;
+          let goodDemands = ruralDemandByMarket.get(market.i);
+          if (!goodDemands) {
+            goodDemands = new Map();
+            ruralDemandByMarket.set(market.i, goodDemands);
+          }
+          const row = goodDemands.get(good.i) ?? { wantedUnits: 0, wantedBill: 0 };
+          row.wantedUnits += ruralUnits;
+          row.wantedBill += ruralUnits * price;
+          goodDemands.set(good.i, row);
+        }
+      }
+      for (const [marketId, goodDemands] of ruralDemandByMarket) {
+        const market = Markets.get(marketId);
+        if (!market) continue;
+        const marketStocks = remainingStockByMarket.get(marketId);
+        const entries: RuralBudgetDemandEntry[] = [];
+        for (const [goodId, row] of goodDemands) {
+          const availableStock = marketStocks?.get(goodId) ?? 0;
+          if (row.wantedUnits > 0 && row.wantedBill > 0 && availableStock > 0.01) {
+            entries.push({
+              wantedUnits: row.wantedUnits,
+              availableStock,
+              unitPrice: row.wantedBill / row.wantedUnits
+            });
+          }
+        }
+        if (!entries.length) continue;
+        ruralBudgetScaleByMarket.set(marketId, solveRuralBudgetScale(openRuralTownBudget(market), entries));
+      }
+    }
     for (const burg of sortedBurgs) {
       if (!burg.i || burg.removed || !burg.market) continue;
       const demandTargets = getDemandTargets(burg.population || 0);
@@ -989,12 +752,14 @@ export class ProductionModule {
         demandGoodsByCategory: index.demandGoodsByCategory,
         demandTargets,
         records: getBurgProductionRecords(burg),
-        calibratedPurchases
+        calibratedPurchases,
+        ruralBudgetScale: ruralBudgetScaleByMarket.get(burg.market) ?? 1
       });
     }
   }
 
-  private buildProductionIndex(goods: Good[]): ProductionIndex {
+  /** @internal A step of PRODUCTION_CYCLE_STEPS. */
+  buildProductionIndex(goods: Good[]): ProductionIndex {
     const demandCoverageByGood = this.buildDemandCoverageByGood(goods);
     const demandGoodsByCategory = this.buildDemandGoodsByCategory(goods, demandCoverageByGood);
     const recipes = this.buildRecipesArray(goods);
@@ -1218,6 +983,17 @@ export class ProductionModule {
           marketLots = floor;
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
         }
+        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+      } else if (lots > 0) {
+        // Apply the same 3-month reserve throttle to fixture-based calibrated goods (e.g. Paper, Lime)
+        // so recipe-derived goods do not accumulate unboundedly when downstream demand is tiny.
+        const marketLots = getCalibratedMonthlyLots({
+          goodName: good.name,
+          laborPeopleBurg: marketLaborPeople,
+          port,
+          capital,
+          market
+        });
         lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
       }
       // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
@@ -1600,9 +1376,21 @@ export class ProductionModule {
       if (workerFraction <= 1e-9) break;
 
       if (!stickyDecision || step % reevalEvery === 0) {
-        const phase2Candidates = skippedGoodIds.size
-          ? index.productiveGoods.filter(good => !skippedGoodIds.has(good.i))
-          : index.productiveGoods;
+        const priceLevel = state.market ? getMarketPriceLevel(state.market) : 1;
+        const phase2Candidates = index.productiveGoods.filter(good => {
+          if (skippedGoodIds.has(good.i)) return false;
+          // Suppress overproduction of uncalibrated manufactured goods sitting in surplus at depressed
+          // prices (priceRatio <= 0.5 and stock >= 2), where the 0.25 markup floor would otherwise
+          // keep Phase 2 manufacturing them forever.
+          if (state.market?.goods && !state.remainingCalibratedLots.has(good.i)) {
+            const marketGood = state.market.goods[good.i];
+            const stock = marketGood?.stock ?? 0;
+            const base = good.value * priceLevel;
+            const priceRatio = base > 0 && marketGood?.price ? marketGood.price / base : 1;
+            if (priceRatio <= 0.5 && stock >= 2) return false;
+          }
+          return true;
+        });
         stickyDecision = this.makeProductionDecision(
           index,
           state,
@@ -1955,6 +1743,22 @@ export class ProductionModule {
         plans.push({ ingredientId: dressing.tallow.i, amount: deal.units, fromInventory: 0, deal });
       }
     }
+    // Historical auxiliary byproduct uses (fulling Soap for woolens, bellows Leather for forges/smelters):
+    // bought as far as stock and remaining budget allow, and never stop the primary craft.
+    for (const aux of getByproductAuxNeeds(good.name, actualYield)) {
+      if (!(remainingBudget > 1e-9)) break;
+      const deal = Markets.buy({
+        burg: state.burg,
+        good: aux.good,
+        units: aux.units,
+        budget: remainingBudget,
+        flow: { category: "recipeInput", guildDomain: domain, relatedGoodId: good.i }
+      });
+      if (deal && deal.units > 0) {
+        remainingBudget = Math.max(0, remainingBudget - deal.units * deal.price);
+        plans.push({ ingredientId: aux.good.i, amount: deal.units, fromInventory: 0, deal });
+      }
+    }
 
     const recipe: ProductionRecipeEntry[] = [];
     let materialCost = 0;
@@ -1965,13 +1769,14 @@ export class ProductionModule {
         materialCost += marketCost;
         state.ingredientCosts += marketCost;
         if (fundingState)
-          fundingState.treasury = physicalRecipe
-            ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
-            : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2);
-        else
-          state.burg.treasury = physicalRecipe
-            ? (state.burg.treasury || 0) - marketCost
-            : rn((state.burg.treasury || 0) - marketCost, 2);
+          setStateCash(
+            fundingState,
+            physicalRecipe
+              ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
+              : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2),
+            "craft.ingredients"
+          );
+        else postBurgCash(state.burg, -marketCost, "craft.ingredients", physicalRecipe ? null : 2);
         recordCraftSpend(state.burg.i, marketCost);
       }
       recipe.push({ goodId: ingredientId, units: physicalRecipe ? amount : rn(amount, 2) });
@@ -1985,12 +1790,13 @@ export class ProductionModule {
 
     const wageBill = rn(laborUsed * wageRate, 2);
     if (wageBill > 0) {
-      if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2);
+      if (fundingState)
+        setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2), "craft.wages");
       else {
-        state.burg.treasury = rn((state.burg.treasury || 0) - wageBill, 2);
+        postBurgCash(state.burg, -wageBill, "craft.wages");
         recordCraftSpend(state.burg.i, wageBill);
       }
-      creditHouseholdWealth(state.burg.i, wageBill);
+      creditHouseholdWealth(state.burg.i, wageBill, "craft.wages");
     }
 
     state.inventory[good.i] = (state.inventory[good.i] || 0) + produced;
@@ -2020,12 +1826,13 @@ export class ProductionModule {
       // Washing and mending the empties is the brewer's work, paid to the town's households.
       const reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
       if (reuseBill > 0) {
-        if (fundingState) fundingState.treasury = rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2);
+        if (fundingState)
+          setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2), "craft.reuse");
         else {
-          state.burg.treasury = rn((state.burg.treasury || 0) - reuseBill, 2);
+          postBurgCash(state.burg, -reuseBill, "craft.reuse");
           recordCraftSpend(state.burg.i, reuseBill);
         }
-        creditHouseholdWealth(state.burg.i, reuseBill);
+        creditHouseholdWealth(state.burg.i, reuseBill, "craft.reuse");
       }
     }
     if (good.name === "Wine" || good.name === "Beer" || isReturnedCaskDrink(good.name)) {
@@ -2087,7 +1894,12 @@ export class ProductionModule {
   ): void {
     const marketGood = state.market.goods[good.i] ?? { stock: 0, price: good.value };
     state.market.goods[good.i] = marketGood;
-    marketGood.stock = exactUnits ? marketGood.stock + units : rn(marketGood.stock + units, 2);
+    setStock(
+      marketGood,
+      good.i,
+      exactUnits ? marketGood.stock + units : rn(marketGood.stock + units, 2),
+      "production.byproduct"
+    );
     recordGoodFlow({
       direction: "source",
       category: "burgCraft",
@@ -2154,7 +1966,7 @@ export class ProductionModule {
         const unitCost = state.market.goods[goodId]?.costBasis ?? 0;
         const margin = Math.max(0, revenue - unitCost * deal.units);
         guildShare = rn(margin * GUILD_PROFIT_SHARE, 2);
-        GuildTreasury.creditGuildTreasury(state.burg.i!, domain, guildShare);
+        GuildTreasury.creditGuildTreasury(state.burg.i!, domain, guildShare, "guild.profitShare");
         GuildTreasury.recordWorkshopMargin(state.burg.i!, domain, margin);
         phaseRevenue += revenue - guildShare;
       } else {
@@ -2297,7 +2109,8 @@ export class ProductionModule {
     demandGoodsByCategory,
     demandTargets,
     records,
-    calibratedPurchases = []
+    calibratedPurchases = [],
+    ruralBudgetScale = 1
   }: {
     burg: Burg;
     demandCoverageByGood: number[][];
@@ -2305,6 +2118,7 @@ export class ProductionModule {
     demandTargets: number[];
     records: ProductionRecord[];
     calibratedPurchases?: readonly Good[];
+    ruralBudgetScale?: number;
   }): void {
     const market = Markets.get(burg.market);
     if (!market) return;
@@ -2340,12 +2154,20 @@ export class ProductionModule {
           const deal = Markets.buy({ burg, good, units: units - ruralUnits, budget, flow: { category: "burgDemand" } });
           if (deal) {
             records.push({ dealId: deal.i });
-            burg.treasury = rn((burg.treasury || 0) - deal.units * deal.price, 2);
+            postBurgCash(burg, -(deal.units * deal.price), "burg.demandPurchase");
             addCoverage(good.i, deal.units);
           }
         }
         if (ruralUnits > 0.001 && (market.goods[good.i]?.stock ?? 0) > 0.01) {
-          const ruralBudget = openRuralTownBudget(market);
+          const openBudget = openRuralTownBudget(market);
+          const availableStock = market.goods[good.i]?.stock ?? 0;
+          const itemPrice = Markets.customerBuyPrice(market.goods[good.i].price, burg.i, good.i);
+          const targetUnits = Math.min(
+            availableStock,
+            ruralBudgetScale < 1 ? ruralUnits * ruralBudgetScale : ruralUnits
+          );
+          const ruralBudget =
+            ruralBudgetScale < 1 && itemPrice > 0 ? Math.min(openBudget, rn(targetUnits * itemPrice, 2)) : openBudget;
           if (!(ruralBudget > 0.01)) continue;
           const deal = Markets.buy({
             burg,
@@ -2356,7 +2178,7 @@ export class ProductionModule {
           });
           if (!deal) continue;
           records.push({ dealId: deal.i });
-          const paid = debitRuralHouseholdWealth(market, rn(deal.units * deal.price, 2));
+          const paid = debitRuralHouseholdWealth(market, rn(deal.units * deal.price, 2), "burg.demandPurchase");
           recordRuralTownGoodsPaid(market, paid);
         }
       }
@@ -2383,10 +2205,13 @@ export class ProductionModule {
       }
       sortedCandidates.sort((a, b) => a.costPerCoverage - b.costPerCoverage);
 
+      // Keep 1 month of trailing craft working capital in burg.treasury for non-food categories
+      // so utilities/construction/luxury purchases do not drain workshops to 0 (food always stays unrestricted).
+      const craftReserve = DEMAND_PRIORITY[categoryIndex] === "food" ? 0 : getCraftMonthlySpend(burg.i);
       for (const { candidate } of sortedCandidates) {
         if (shortage <= 0.001) break;
 
-        const budget = burg.treasury || 0;
+        const budget = Math.max(0, (burg.treasury || 0) - craftReserve);
         if (budget <= 0.01) break;
 
         const units = shortage / candidate.coverageWeight;
@@ -2395,7 +2220,7 @@ export class ProductionModule {
 
         records.push({ dealId: deal.i });
         const totalCost = deal.units * deal.price;
-        burg.treasury = rn((burg.treasury || 0) - totalCost, 2);
+        postBurgCash(burg, -totalCost, "burg.demandPurchase");
         addCoverage(candidate.goodId, deal.units);
 
         shortage = Math.max(0, demandTargets[categoryIndex] - demandCoverage[categoryIndex]);
@@ -3171,5 +2996,426 @@ function rankedGoal(goodId: number, plan: GoalActionPlan): RankedGoal {
     marketCost: rn(plan.marketCost, 4)
   };
 }
+
+/** What PRODUCTION_CYCLE_STEPS share: the module running the cycle, and what the start steps build. */
+type ProductionCycleContext = SettlementRunContext & {
+  readonly production: ProductionModule;
+  readonly isCancelled: () => boolean;
+  readonly onProgress: (completed: number, total: number) => void;
+  readonly frameBudgetMs: number;
+  readonly skipGlobalTrade: boolean;
+  /** Filled by the start steps; every field is set before the burg loop reads it. */
+  readonly cycle: Partial<ProductionCycle> & {
+    craftObservationsByBurg: ProductionCycle["craftObservationsByBurg"];
+    nonStapleGoods?: Good[];
+    strategicLaborMarkets?: LaborMarket[];
+  };
+  slaughter?: SlaughterResult;
+};
+
+function newProductionCycleContext(
+  production: ProductionModule,
+  options: Partial<
+    Pick<ProductionCycleContext, "trace" | "isCancelled" | "onProgress" | "frameBudgetMs" | "skipGlobalTrade">
+  > = {}
+): ProductionCycleContext {
+  return {
+    production,
+    trace: options.trace ?? false,
+    isCancelled: options.isCancelled ?? (() => false),
+    onProgress: options.onProgress ?? (() => undefined),
+    frameBudgetMs: options.frameBudgetMs ?? 8,
+    skipGlobalTrade: options.skipGlobalTrade ?? false,
+    cycle: { craftObservationsByBurg: new Map() }
+  };
+}
+
+const built = (context: ProductionCycleContext): ProductionCycle => context.cycle as ProductionCycle;
+
+type CycleEntry = SettlementEntry<ProductionCycleContext>;
+
+/**
+ * One production cycle, in order: start (rural output, mines, salt, ledgers, prices, the production index and the
+ * budgets the burg loop reads), the burg loop, then finish (slaughter, global trade, household demand, ledgers).
+ * Production.produce() runs it synchronously; Production.produceIncrementally() runs the same list for the
+ * Preparing economy pass, yielding in the burg loop, global trade and caravan spawning.
+ */
+export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
+  {
+    id: "startCycle",
+    tick: "production:startCycle",
+    steps: [
+      { id: "resetCycleCaches", run: c => c.production.resetCycleCaches() },
+      { id: "scheduleLivestockFeedPeriods", run: () => scheduleLivestockFeedPeriods(0) },
+      // Cleared here (start of cycle) rather than after Taxes.collectTaxes() so the previous
+      // cycle's deals stay visible to transaction-history UI (markets-overview.ts,
+      // market-deals-overview.ts, production-overview.ts) for the whole ~30-day interval between
+      // cycles, instead of for ~0ms (docs/temp/profits.md decision #1).
+      { id: "setDeals", run: () => setDeals([]) },
+      // Loaded maps restore goods/markets before the singleton lookup caches are rebuilt.
+      // Rural Wood and mine supply both write through those caches.
+      { id: "Goods.sync", run: () => Goods.sync() },
+      { id: "Markets.syncForProductionCycle", run: () => Markets.syncForProductionCycle() },
+      // A0 flow diagnostics: retail stock before rural/burg production this cycle.
+      { id: "beginFlowCycleCapture", run: () => beginFlowCycleCapture() },
+      {
+        id: "SmithingWorkshopAccounting.beginProductionCycle",
+        run: () => SmithingWorkshopAccounting.beginProductionCycle()
+      },
+      { id: "Markets.collectRuralProduction", tick: "production:rural", run: () => Markets.collectRuralProduction() },
+      { id: "harvestLivestockForage", tick: "production:forageHarvest", run: () => harvestLivestockForage() },
+      {
+        id: "settleCropResiduePreparation",
+        tick: "production:cropResidues",
+        run: () => settleCropResiduePreparation()
+      },
+      {
+        id: "minesSmelters",
+        tick: "production:minesSmelters",
+        steps: [
+          {
+            id: "MineOperations.reanchorOperations",
+            run: () => {
+              if (MineOperations.reanchorOperations()) SmelterOperations.generate();
+            }
+          },
+          { id: "MineOperations.produceMonth", run: () => MineOperations.produceMonth() },
+          { id: "SmelterOperations.produceMonth", run: () => SmelterOperations.produceMonth() }
+        ]
+      },
+      {
+        id: "quarryAshConstruction",
+        tick: "production:quarryAshConstruction",
+        steps: [
+          { id: "QuarryOperations.produceMonth", run: () => QuarryOperations.produceMonth() },
+          { id: "VolcanicOperations.produceMonth", run: () => VolcanicOperations.produceMonth() },
+          { id: "ConstructionOperations.produceMonth", run: () => ConstructionOperations.produceMonth() }
+        ]
+      },
+      // Salt is neither generic rural output nor a discretionary utilities demand. State saltworks
+      // produce, wholesale-dispatch, and retail household supply it before processors price recipes.
+      {
+        id: "SaltLogistics.settleMonth",
+        tick: "production:saltLogistics",
+        run: c => {
+          c.cycle.saltWorkersByBurg = SaltLogistics.settleMonth();
+        }
+      },
+      { id: "settleWinterSlaughter", tick: "production:winterSlaughter", run: () => settleWinterSlaughter() },
+      {
+        id: "monthlyLedgers",
+        tick: "production:monthlyLedgers",
+        steps: [
+          { id: "Minting.settleMonthly", run: () => Minting.settleMonthly() },
+          { id: "MilitaryResources.settleMonthly", run: () => MilitaryResources.settleMonthly() },
+          { id: "TradeSecurity.settleMonthly", run: () => TradeSecurity.settleMonthly() },
+          { id: "OverseasRelations.settleMonthly", run: () => OverseasRelations.settleMonthly() }
+        ]
+      },
+      {
+        id: "MetallurgWork.stageStateMilitaryMaterials",
+        tick: "production:militaryMaterialStaging",
+        run: () => MetallurgWork.stageStateMilitaryMaterials()
+      },
+      {
+        id: "pricesAndLabor",
+        tick: "production:pricesAndLabor",
+        steps: [
+          { id: "Markets.initializeMarketPrices", run: () => Markets.initializeMarketPrices() },
+          // Idle hulls move to waiting cargo before hull orders read the sea shortfall.
+          { id: "beginPortProductionCycle", run: () => beginPortProductionCycle(PORT_CYCLE_DAYS) },
+          {
+            id: "TransportAssetOrders.beginProductionCycle",
+            run: () => TransportAssetOrders.beginProductionCycle()
+          },
+          { id: "refreshAleHouseholdDemand", run: () => refreshAleHouseholdDemand() }
+        ]
+      },
+      // stapleFood (Grain) production and Burg demand are owned by the Food Ledger's own
+      // quarterly/monthly pipeline (foodProduction.ts / foodLedgerConsumption.ts), not by the
+      // generic worker-production / demand-fulfillment loops built from this index.
+      {
+        id: "filterNonStapleGoods",
+        run: c => {
+          c.cycle.nonStapleGoods = getGoods().filter(good => isGoodEnabled(good) && !good.tags.includes("stapleFood"));
+        }
+      },
+      {
+        id: "buildProductionIndex",
+        tick: "production:buildIndex",
+        run: c => {
+          c.cycle.index = c.production.buildProductionIndex(c.cycle.nonStapleGoods!);
+        }
+      },
+      {
+        id: "reconcileStrategicLaborMarkets",
+        tick: "production:strategicLabor",
+        run: c => {
+          c.cycle.strategicLaborMarkets = reconcileStrategicLaborMarkets(
+            {
+              markets: getMarkets(),
+              burgs: getWorldContext().pack.burgs,
+              goods: c.cycle.index!.goods,
+              orders: getStrategicProcurementOrders()
+            },
+            getStrategicLaborMarkets()
+          );
+        }
+      },
+      { id: "setStrategicLaborMarkets", run: c => setStrategicLaborMarkets(c.cycle.strategicLaborMarkets!) },
+      {
+        id: "indexStrategicLaborMarkets",
+        run: c => {
+          c.cycle.strategicLaborMarketById = new Map(
+            c.cycle.strategicLaborMarkets!.map(laborMarket => [laborMarket.marketId, laborMarket])
+          );
+        }
+      },
+      {
+        id: "sortBurgs",
+        run: c => {
+          c.cycle.sortedBurgs = getWorldContext()
+            .pack.burgs.filter(burg => burg.i && !burg.removed)
+            .sort((a, b) => a.population! - b.population!);
+        }
+      },
+      {
+        id: "indexConstructionOperations",
+        run: c => {
+          c.cycle.constructionOperationByBurg = new Map(
+            getConstructionOperations().map(operation => [operation.burgId, operation])
+          );
+        }
+      },
+      {
+        id: "indexCraftEmployment",
+        run: c => {
+          c.cycle.craftWorkersByBurg = new Map(
+            getCraftEmploymentRecords().map(record => [record.burgId, record.workers])
+          );
+        }
+      },
+      {
+        id: "getBasicWorkersByBurg",
+        run: c => {
+          c.cycle.basicWorkersByBurg = getBasicWorkersByBurg(getWorldContext().pack.burgs);
+        }
+      },
+      {
+        id: "getChildLabourEquivalent",
+        run: c => {
+          c.cycle.childLabourEquivalent = getChildLabourEquivalent();
+        }
+      },
+      {
+        id: "indexCraftDomainEmployment",
+        run: c => {
+          c.cycle.craftDomainWorkersByKey = new Map(
+            getCraftDomainEmploymentRecords().map(record => [
+              craftDomainKey(record.burgId, record.domain),
+              record.workers
+            ])
+          );
+        }
+      },
+      // Purchase budgets must exist before the Burg loop; otherwise first-cycle production
+      // would still depend on whichever Burg happens to run first after a legacy load.
+      {
+        id: "MerchantTradeCapital.ensureAllMarkets",
+        tick: "production:merchantPurchaseCapital",
+        run: () => MerchantTradeCapital.ensureAllMarkets()
+      },
+      // What a market owes its towns for consigned goods that have sold comes before new purchases,
+      // shared pro-rata with rural payables due this month so carryover craft payables never drain
+      // quarter-day grain or farm-good repayments ahead of payOutMarketSurplus(). The second
+      // settlement of the month runs after household demand (monthlySettlement.ts).
+      {
+        id: "Markets.settleCraftConsignments",
+        tick: "production:craftConsignments",
+        run: () => Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
+      },
+      {
+        id: "allocateMarketProcurementBudgets",
+        run: c => {
+          c.cycle.saleBudgetByBurg = allocateMarketProcurementBudgets(c.cycle.sortedBurgs!, getMarkets());
+        }
+      },
+      // Flour has to exist before the burg loop bakes Bread. The draw is the tradeable
+      // surplus only, so this month's household grain reserve is still in the ledger.
+      { id: "settleMilling", tick: "production:milling", run: () => settleMilling() },
+      // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
+      // Rent and tithe reach the lords and the church before the lords' households spend (lords-share.md §2.2).
+      { id: "settleLordsDues", tick: "production:lordsDues", run: () => settleLordsDues() },
+      { id: "spendLordPurses", tick: "production:lordHouseholds", run: () => spendLordPurses() }
+    ]
+  },
+  {
+    id: "burgLoop",
+    tick: "production:burgLoop",
+    run: c => {
+      const cycle = built(c);
+      for (const burg of cycle.sortedBurgs) c.production.produceForBurg(burg, cycle);
+    },
+    runAsync: async c => {
+      const cycle = built(c);
+      const total = cycle.sortedBurgs.length;
+      let completed = 0;
+      c.onProgress(0, total);
+      const startedAt = performance.now();
+      let lastLogAt = startedAt;
+      const log = () =>
+        console.log(
+          `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - startedAt)} ms`
+        );
+      while (completed < total) {
+        if (c.isCancelled()) {
+          log();
+          return false;
+        }
+        const frameStart = performance.now();
+        do {
+          c.production.produceForBurg(cycle.sortedBurgs[completed], cycle);
+          completed++;
+        } while (completed < total && performance.now() - frameStart < c.frameBudgetMs);
+        c.onProgress(completed, total);
+        if (completed < total && performance.now() - lastLogAt >= 1000) {
+          log();
+          lastLogAt = performance.now();
+        }
+        if (completed < total) await yieldToHost();
+      }
+      log();
+      return !c.isCancelled();
+    }
+  },
+  {
+    id: "finishCycle",
+    tick: "production:finishCycle",
+    steps: [
+      // Craft has had its turn at live animals (rennet, preserved food, the old tallow legs).
+      // What is still walking is slaughtered before households buy it as a live head.
+      {
+        id: "settleSlaughter",
+        tick: "production:slaughter",
+        run: c => {
+          c.slaughter = settleSlaughter();
+        }
+      },
+      // Phase D: ensure merchant trade capital, then once per map seed inherited export-warehouse
+      // stock (pre-start merchant inventory) before this cycle's global trade books more lots.
+      // ensureAllMarkets ran in startCycle too; it only seeds a market that has no treasury yet, so
+      // this second call covers a market that got none during the Burg loop (a no-op otherwise).
+      {
+        id: "merchantPrep",
+        tick: "production:merchantPrep",
+        steps: [
+          { id: "MerchantTradeCapital.ensureAllMarkets", run: () => MerchantTradeCapital.ensureAllMarkets() },
+          {
+            id: "ExportStaging.seedInheritedExportWarehouseIfNeeded",
+            run: () =>
+              ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
+                Markets.getShippableTradeRoute(from, to, good)
+              )
+          }
+        ]
+      },
+      {
+        id: "settlePomaceWineMarketProcessing",
+        tick: "production:pomaceWine",
+        run: () => {
+          for (const market of getMarkets()) settlePomaceWineMarketProcessing(market);
+        }
+      },
+      // skipGlobalTrade: only the Preparing economy pass, when the user defers trade-route generation.
+      {
+        id: "Markets.runGlobalTrade",
+        tick: "production:globalTrade",
+        when: c => !c.skipGlobalTrade,
+        run: () => Markets.runGlobalTrade(),
+        runAsync: c =>
+          Markets.runGlobalTradeIncrementally({ isCancelled: c.isCancelled, frameBudgetMs: c.frameBudgetMs })
+      },
+      {
+        id: "Caravans.spawnFromDeals",
+        tick: "production:spawnCaravans",
+        when: c => !c.skipGlobalTrade,
+        run: () => Caravans.spawnFromDeals(getDeals()),
+        runAsync: c =>
+          Caravans.spawnFromDealsIncrementally(getDeals(), {
+            isCancelled: c.isCancelled,
+            frameBudgetMs: c.frameBudgetMs
+          })
+      },
+      {
+        id: "settleByproductExport",
+        tick: "production:byproductExport",
+        cancelCheckBefore: true,
+        run: () => settleByproductExport()
+      },
+      { id: "settleLivestockFeed", tick: "production:livestockFeed", run: () => settleLivestockFeed() },
+      {
+        id: "fillBurgsDemand",
+        tick: "production:fillDemand",
+        run: c => c.production.fillBurgsDemand(built(c).sortedBurgs, built(c).index)
+      },
+      { id: "settleMarketMaintenance", tick: "production:marketMaintenance", run: () => settleMarketMaintenance() },
+      { id: "settleArmsTheft", tick: "production:armsTheft", run: () => settleArmsTheft() },
+      {
+        id: "syncLedgers",
+        tick: "production:syncLedgers",
+        steps: [
+          { id: "syncBurgMarketLedgers", run: () => syncBurgMarketLedgers() },
+          // Garments are durable household purchases, not an ordinary Burg utility input. Settle their
+          // market-wide (urban + rural) replacement demand after this cycle's production and trade.
+          {
+            id: "settleTextileHouseholdDemand",
+            tick: "production:householdTextiles",
+            run: c =>
+              settleTextileHouseholdDemand((burgId, points) =>
+                c.production.recordServiceEmployment(built(c), burgId, "textiles", points)
+              )
+          },
+          { id: "settleFoodProcessingHouseholds", run: () => settleFoodProcessingHouseholds() },
+          // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
+          // The town and the state buy the nails and horseshoes their works wear out (same §7.5).
+          { id: "settleIronwareHouseholds", run: () => settleIronwareHouseholds() },
+          { id: "settleIronwareBuyers", run: () => settleIronwareBuyers() },
+          {
+            id: "recordCarcassAndBreadWork",
+            run: c => c.production.recordCarcassAndBreadWork(built(c), c.slaughter!)
+          },
+          // A0: record market×good demand / production estimate / trade / end stock for the year rollup.
+          { id: "recordFlowCycleEnd", run: () => recordFlowCycleEnd() },
+          // After enough flow samples, grow land fleets toward measured annual export slots.
+          {
+            id: "MerchantTransportAssets.topUpFleetsFromExportDemand",
+            run: () => MerchantTransportAssets.topUpFleetsFromExportDemand()
+          },
+          {
+            id: "setCraftEmploymentRecords",
+            run: c =>
+              setCraftEmploymentRecords(
+                Array.from(built(c).craftWorkersByBurg.entries())
+                  .filter(([, workers]) => workers > 0)
+                  .map(([burgId, workers]) => ({ burgId, workers }))
+              )
+          },
+          {
+            id: "setCraftDomainEmploymentRecords",
+            run: c => {
+              const records: CraftDomainEmploymentRecord[] = [];
+              for (const [key, workers] of built(c).craftDomainWorkersByKey) {
+                if (workers <= 0) continue;
+                const [burgId, domain] = parseCraftDomainKey(key);
+                records.push({ burgId, domain, workers });
+              }
+              setCraftDomainEmploymentRecords(records);
+            }
+          }
+        ]
+      }
+    ]
+  }
+];
 
 export const Production = new ProductionModule();

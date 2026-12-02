@@ -26,7 +26,7 @@ describe("settleMarketMaintenance", () => {
       centerBurgId: 1,
       color: "#000",
       goods: {},
-      marketTreasury: { balance: 0.3, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0.3 }
     };
     setMarkets([market]);
 
@@ -43,7 +43,7 @@ describe("settleMarketMaintenance", () => {
       centerBurgId: 1,
       color: "#000",
       goods: {},
-      marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 100 }
     };
     setMarkets([market]);
     const householdsBefore = getHouseholdWealth(1);

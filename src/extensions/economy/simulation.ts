@@ -6,7 +6,6 @@ import { isRepairAtVersion, markRepairAtVersion } from "../../simulation/loadRep
 import { prepareMasterReference } from "../../simulation/masterReference";
 import { uiPreferencesStore } from "../../state/uiPreferencesStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
-import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
 import { buildWorldRoster } from "../characters/roster/build";
 import {
   FAST_ADVANCE_COARSE_GATE_DAYS,
@@ -26,8 +25,9 @@ import {
   isShipbuildingStrategicProcurementDemand,
   isShipbuildingSurplusShipRequest
 } from "../hostTypes";
-import { measureTickStep, measureTickStepAsync, rn, TIME } from "../hostUtils";
+import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
+import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
 import {
   ANNUAL_GATE,
@@ -85,7 +85,6 @@ import {
   resignConstructionJob,
   tickConstructionHiring
 } from "./generators/constructionHire";
-import { settleCraftCredit } from "./generators/craftCredit";
 import { DamSites } from "./generators/damSites";
 import { Dams } from "./generators/dams";
 import {
@@ -105,14 +104,9 @@ import { clearEscortHireState, rebuildEscortJobPostings, tickEscortJobBoard } fr
 import { ExperimentalWorkshops } from "./generators/experimentalWorkshops";
 import { ExportStaging } from "./generators/exportStaging";
 import { applyFastForwardEconomySettlement } from "./generators/fastAdvanceEconomy";
-import {
-  clearFaunaPopulation,
-  recordQuarterlyNonFoodDemand,
-  updateAnnualFaunaCohorts
-} from "./generators/faunaPopulation";
+import { clearFaunaPopulation, updateAnnualFaunaCohorts } from "./generators/faunaPopulation";
 import { FertilizerInvestment } from "./generators/fertilizerInvestment";
 import { resetEffectiveCapacities } from "./generators/foodImportNetwork";
-import { settleMonthlyFoodConsumption } from "./generators/foodLedgerConsumption";
 import { FoodProduction } from "./generators/foodProduction";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
 import { tickForestRegrowth } from "./generators/forestStock";
@@ -197,12 +191,7 @@ import {
   settleMonthlyHeating
 } from "./generators/heating";
 import { HospitalInstallations } from "./generators/hospitalInstallations";
-import {
-  payOutMarketSurplus,
-  payStateHouseholds,
-  spendRuralHouseholdsInTowns,
-  spendUrbanHouseholdSurplus
-} from "./generators/householdWealth";
+import { payStateHouseholds } from "./generators/householdWealth";
 import type { IncrementalBatchOptions } from "./generators/incrementalBatching";
 import { IndustrialTechInvestment } from "./generators/industrialTechInvestment";
 import { InnFacilities } from "./generators/innFacilities";
@@ -210,6 +199,7 @@ import { InnStays } from "./generators/innStays";
 import { LeveeSites } from "./generators/leveeSites";
 import { Levees } from "./generators/levees";
 import { clearLiveAnimalCatchAccumulators } from "./generators/liveAnimalCatch";
+import { invalidateLivestockBodyPolicyCache, settleAnnualLivestockProgress } from "./generators/livestockBodyPolicy";
 import { scheduleLivestockFeedPeriods } from "./generators/livestockFeedSchedule";
 import {
   compactLivestockLotLedger,
@@ -225,7 +215,6 @@ import { MartialDisciplineKnowledge } from "./generators/martialDisciplineKnowle
 import { MartialIndividualMastery } from "./generators/martialIndividualMastery";
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
-import { MerchantTradeCapital } from "./generators/merchantTradeCapital";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
@@ -239,6 +228,7 @@ import { NitrogenFertilizerInvestment } from "./generators/nitrogenFertilizerInv
 import { OilRefineryPlants } from "./generators/oilRefineryPlants";
 import { buyOutfitterPiece } from "./generators/outfitterShop";
 import { OverseasRelations } from "./generators/overseasRelations";
+import { migrateAllLegacyClaims } from "./generators/payables";
 import { initializeRosterCash, registerPersonalCash } from "./generators/personalCash";
 import { PhosphateFertilizerPlants } from "./generators/phosphateFertilizerPlants";
 import { clearPlayerMarketCommerce, executePlayerMarketTrade } from "./generators/playerCommerce";
@@ -258,8 +248,9 @@ import {
 import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { migrateSaltworksOwnership } from "./generators/saltOwnership";
+import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
-import { clearPrepaidStapleBills, recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
+import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
@@ -297,7 +288,6 @@ import {
   tickCullHiring
 } from "./generators/threatCullHire";
 import { clearCullHireState, rebuildCullJobPostings, tickCullJobBoard } from "./generators/threatCullJobPostings";
-import { payTownWorks } from "./generators/townWorks";
 import { TradeAnimation } from "./generators/trade-animation";
 import { assignedTradeHeading } from "./generators/tradeHeadings";
 import { TradeSecurity } from "./generators/tradeSecurity";
@@ -317,6 +307,12 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
+import {
+  parseSettlementRequest,
+  runFoodCalendarMonths,
+  runMonthlySettlement,
+  type SettlementRequest
+} from "./monthlySettlement";
 import { ECONOMY_TICK_SYSTEM_IDS, ECONOMY_TICK_TOPIC_CONTRACTS, type EconomyTickSystemId } from "./tickSystemIds";
 
 export const ECONOMY_EXTENSION_ID = "economy";
@@ -599,26 +595,6 @@ function isBurgIdRequest(value: unknown): value is { readonly burgId: number } {
 
 function isMarketIdRequest(value: unknown): value is { readonly marketId: number } {
   return !!value && typeof value === "object" && Number.isInteger((value as { marketId?: unknown }).marketId);
-}
-
-function isFastForwardSettlementPayload(value: unknown): value is { readonly monthsElapsed: number } {
-  const monthsElapsed = (value as { monthsElapsed?: unknown } | null)?.monthsElapsed;
-  return typeof monthsElapsed === "number" && Number.isFinite(monthsElapsed) && monthsElapsed > 0;
-}
-
-function isSkipFoodConsumptionPayload(
-  value: unknown
-): value is { readonly skipFoodConsumption: true; readonly livestockFeedPeriod?: number } {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.keys(value).every(key => key === "skipFoodConsumption" || key === "livestockFeedPeriod") &&
-    ((value as Record<string, unknown>).livestockFeedPeriod === undefined ||
-      (Number.isSafeInteger((value as Record<string, unknown>).livestockFeedPeriod) &&
-        Number((value as Record<string, unknown>).livestockFeedPeriod) >= 0)) &&
-    (value as Record<string, unknown>).skipFoodConsumption === true
-  );
 }
 
 function isOutfitterBuyRequest(value: unknown): value is {
@@ -914,68 +890,31 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) {
         throw new Error("Economy must be enabled to settle production");
       }
-      // Fast-Forward path (docs/plan/advance-time-fast-forward.md §4.3(b), §4.5): one payload
-      // shape on the same command, rather than a parallel `production.settleFastForward`.
+      const request = parseSettlementRequest(value);
+      if (!request) throw new Error("economy.production.settle needs a settlement request ({ kind })");
+      // Fast-Forward path (docs/plan/advance-time-fast-forward.md §4.3(b), §4.5): one request kind
+      // on the same command, rather than a parallel `production.settleFastForward`.
       // Replaces Production.produce()/MetallurgWork.*/Taxes.collectTaxes() with a flat annual
-      // rate. refreshStateEconomySummaries()/synchronizePlayerCommerce() still run for real so
-      // Overview dialogs reflect the new treasury/stock (§4.6).
-      if (isFastForwardSettlementPayload(value)) {
+      // rate. The food calendar still runs for real, month by month, and so do
+      // refreshStateEconomySummaries()/synchronizePlayerCommerce(), so Overview dialogs reflect the
+      // new treasury/stock (§4.6).
+      const settlementHost = { synchronizePlayerCommerce, requestMetallurgMaterials, compactLivestockLots };
+      if (request.kind === "fastForward") {
+        runFoodCalendarMonths(request, settlementHost);
         clearPrepaidStapleBills();
         measureTickStep("production:fastForward", () =>
-          applyFastForwardEconomySettlement(value.monthsElapsed, resolveFastAdvanceRates(), api.appServices.rng)
+          applyFastForwardEconomySettlement(request.monthsElapsed, resolveFastAdvanceRates(), api.appServices.rng)
         );
         measureTickStep("production:stateSummaries", () => refreshStateEconomySummaries());
         measureTickStep("production:playerCommerce", () => synchronizePlayerCommerce());
+        closeSettlementPeriod(request);
         return { changed: true };
       }
-      const skipFoodConsumption = isSkipFoodConsumptionPayload(value);
-      if (value !== undefined && !skipFoodConsumption) {
-        throw new Error("economy.production.settle does not accept a payload");
-      }
 
-      measureTickStep("production:produce", () =>
-        Production.produce(skipFoodConsumption ? value.livestockFeedPeriod : undefined)
-      );
-      measureTickStep("production:householdHeating", () => settleMonthlyHeating());
-      measureTickStep("production:summerHides", () => spoilSummerHides());
-      measureTickStep("production:forestGlasshouses", () => settleForestGlasshouses());
-      // Completed forge Goods are transferred from market stock to the queue before the next
-      // planning pass refreshes maintenance and consumable demand.
-      measureTickStep("production:metallurgFulfillment", () => MetallurgWork.fulfillFromMarkets());
-      measureTickStep("production:metallurgWork", () => MetallurgWork.settleMonthly());
-      measureTickStep("production:metallurgProcurement", requestMetallurgMaterials);
-      measureTickStep("production:metallurgForecast", () => MetallurgWork.refreshMaterialForecasts());
-      measureTickStep("production:innStays", () => InnStays.settleMonthly());
-      if (!skipFoodConsumption) {
-        measureTickStep("production:foodConsumption", () => settleMonthlyFoodConsumption());
-      }
-      measureTickStep("production:householdSpending", () => spendUrbanHouseholdSurplus());
-      measureTickStep("production:ruralSpending", () => spendRuralHouseholdsInTowns());
-      measureTickStep("production:craftCredit", () => settleCraftCredit());
-      const creditCharacter = (characterId: number, amount: number) => {
-        const merchant = hasCharactersContext()
-          ? getSimulationCharacters().find(c => c.i === characterId && !c.dead)
-          : undefined;
-        if (!merchant) return false;
-        merchant.wealth = rn((merchant.wealth || 0) + amount, 2);
-        return true;
-      };
-      // Houses ask investors for what they lacked, and give idle capital back
-      // (long-distance-merchant-reach-capital.md §5.2). Only on a month's settlement (its food was
-      // settled by the food calendar), not on one a producer change asked for between months.
-      if (skipFoodConsumption)
-        measureTickStep("production:tradeCapital", () => MerchantTradeCapital.settleCapitalAccounts(creditCharacter));
-      measureTickStep("production:marketPayout", () => payOutMarketSurplus(creditCharacter));
-      measureTickStep("production:townWorks", () => payTownWorks());
-      measureTickStep("production:taxes", () => Taxes.collectTaxes());
-      // Once a month, after the month's money has moved (docs/plan/market-founding-viability.md §3.2).
-      if (skipFoodConsumption)
-        measureTickStep("production:marketDissolution", () => {
-          if (Markets.dissolveUnviableMarkets().length && MineOperations.reanchorOperations())
-            SmelterOperations.generate();
-        });
-      measureTickStep("production:stateSummaries", () => refreshStateEconomySummaries());
-      measureTickStep("production:playerCommerce", () => synchronizePlayerCommerce());
+      // The steps and their order: MONTHLY_SETTLEMENT_STEPS (monthlySettlement.ts).
+      runMonthlySettlement(request, settlementHost);
+      // The settlement report's period ends here (generators/settlementReport.ts; nothing while not recording).
+      closeSettlementPeriod(request);
       return { changed: true };
     }
   });
@@ -1014,6 +953,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (value.target === "economy") {
         InnFacilities.generate();
         InnStays.clear();
+        clearNavyWagesOwed();
         UrbanWater.generate();
         // Phase 3 (docs/plan/modern-urban-water-treatment-and-governance.md §9, §14): no scheme
         // survives a regenerate, same as UrbanWater.generate() just above.
@@ -1050,6 +990,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       if (value.target === "economy") GuildChapters.seedAfterGenerate();
       synchronizePlayerCommerce();
+      restartSettlementPeriod();
       return { changed: true, result: { target: value.target } };
     }
   });
@@ -1063,6 +1004,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (value !== undefined) throw new Error("economy.refreshGunpowderEra does not accept a payload");
 
       refreshEconomyForGunpowderEraData();
+      restartSettlementPeriod();
       return { changed: true };
     }
   });
@@ -1450,12 +1392,14 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();
       clearMerchantHullOwnerships();
+      clearNavyWagesOwed();
       if (world.pack.cells?.i) {
         setGoodCellColumn(new Uint16Array(world.pack.cells.i.length));
         setMarketCellColumn(new Uint16Array(world.pack.cells.i.length));
       }
       clearLiveAnimalCatchAccumulators();
       clearFaunaPopulation();
+      invalidateLivestockBodyPolicyCache();
       clearViticultureAllocationShares();
       clearStrategicProcurementExpenses();
       clearTreasuryAllocationSnapshots();
@@ -1793,6 +1737,7 @@ function register(api: SimulationExtensionAPI): () => void {
     id: "economy.initialization",
     label: "Preparing economy",
     run: async context => {
+      invalidateLivestockBodyPolicyCache();
       const taskStartedAt = performance.now();
       const step = <T>(label: string, fn: () => T): T => {
         const startedAt = performance.now();
@@ -1958,9 +1903,14 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     scheduleLivestockFeedPeriods(0);
     migrateSaltworksOwnership();
+    // Saves from before the one claims record per market (payables.ts).
+    migrateAllLegacyClaims(getMarkets());
     Goods.sync();
     Markets.sync();
     clearStateFiscalReports();
+    // Like the fiscal reports: the Treasury Overview shows the loaded world's first settlement,
+    // not the previous world's last one (collectTaxes() no longer runs on load).
+    clearTreasuryAllocationSnapshots();
     const migratedGoodsCatalog = runGoodsCatalogMigrations();
     Caravans.discardFreshCargo();
     Caravans.refreshLoadingPolicies();
@@ -2014,22 +1964,19 @@ function register(api: SimulationExtensionAPI): () => void {
     rebuildEscortJobPostings();
   });
 
-  // Production-affecting changes are accumulated between monthly settlements. In
-  // particular, Shipbuilding can emit a logging event every simulated day; making
-  // each event run the full production/trade cycle turned Advance Year into up to
-  // 365 complete economy recalculations. The flag is intentionally independent of
-  // the settlement scheduler: a future tick hook may mark production dirty without
-  // needing to know when the current cycle closes.
+  // Only a calendar month owes a settlement. A producer change between months (a settlement
+  // promotion, a market territory change, forest regrowth) reaches production at the next
+  // month's settlement and never runs one of its own: a settlement moves a month's goods and
+  // money, so one more between months would count the month twice
+  // (docs/plan/economy/advance-time-economy-pipeline.md Phase 2).
   //
   // Multi-day batches (Advance Year / rAF frame budget) can step many calendar
   // days before the scheduled microtask runs. Count how many monthly settlements
   // are owed so a single coalesced microtask still runs one produce/tax cycle per
   // due month instead of collapsing a whole year into one settle.
-  let productionDirty = false;
-  let productionSettlementsDue = 0;
-  let productionFeedPeriods: number[] = [];
+  // The calendar months (1-12) owed, oldest first.
+  let settlementMonthsDue: number[] = [];
   let productionSettlementScheduled = false;
-  let foodSettlementsAlreadyApplied = 0;
   // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(b)): captures whether the due months
   // accumulated for the settlement this microtask is about to flush were accrued during a
   // Fast-Forward-eligible batch. Set from economy.foodCalendar's run(context, writer) — the
@@ -2046,32 +1993,15 @@ function register(api: SimulationExtensionAPI): () => void {
   // Left at 0 and unused outside Fast-Forward, where the gate below is 1 day (i.e. every tick, no
   // deferral — identical to the pre-Phase-4 behavior).
 
-  const markProductionDirty = () => {
-    productionDirty = true;
-  };
-
-  const runOneProductionSettlement = (skipFoodConsumption = false, livestockFeedPeriod?: number) => {
+  // One `production.settle` per request, all under the same "production:settle" profiler label so
+  // benchmark/analysis scripts keep working. Fast-Forward sends one request per flush (not one per
+  // due month; see fastAdvanceEconomy.ts's doc comment for why compounding makes that equivalent).
+  const dispatchSettlement = (request: SettlementRequest) => {
     measureTickStep("production:settle", () => {
       const commit = api.dispatchExtensionCommand({
         extensionId: ECONOMY_EXTENSION_ID,
         name: "production.settle",
-        payload: skipFoodConsumption ? { skipFoodConsumption: true, livestockFeedPeriod } : undefined
-      });
-      if (!commit) return;
-      notifyEconomyGoodsChanged(false);
-    });
-  };
-
-  // Fast-Forward's replacement for runOneProductionSettlement() — one call per flush (not one per
-  // due month; see fastAdvanceEconomy.ts's doc comment for why compounding makes that equivalent)
-  // reusing the same "production:settle" profiler label so existing benchmark/analysis scripts
-  // keep working unchanged.
-  const runOneFastForwardSettlement = (monthsElapsed: number) => {
-    measureTickStep("production:settle", () => {
-      const commit = api.dispatchExtensionCommand({
-        extensionId: ECONOMY_EXTENSION_ID,
-        name: "production.settle",
-        payload: { monthsElapsed }
+        payload: request
       });
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
@@ -2084,29 +2014,19 @@ function register(api: SimulationExtensionAPI): () => void {
     productionSettlementScheduled = false;
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
 
-    // A periodic settlement must run even when no external producer marked the
-    // economy dirty: it is what accrues ordinary rural/urban output and demand.
-    // When only dirty (no monthly due), one settle is enough to absorb producer
-    // changes; when N months are due, run N full produce/tax cycles.
-    const dueSettlements = productionSettlementsDue;
-    const times = Math.max(dueSettlements, productionDirty ? 1 : 0);
-    const settlementsWithFoodAlreadyApplied = Math.min(dueSettlements, foodSettlementsAlreadyApplied);
+    // When N calendar months are due, run N full produce/tax cycles.
+    const dueMonths = settlementMonthsDue;
     const fastForward = productionSettlementsFastForward && !winterSlaughterNeedsPhysicalSettlement();
-    if (times === 0) return;
-    const feedPeriods = productionFeedPeriods;
-    productionFeedPeriods = [];
-    productionSettlementsDue = 0;
-    productionDirty = false;
+    if (dueMonths.length === 0) return;
+    settlementMonthsDue = [];
     productionSettlementsFastForward = false;
-    foodSettlementsAlreadyApplied -= settlementsWithFoodAlreadyApplied;
 
     // Runs after the advance has returned, so it gets its own reproducible stream (track R).
     runWithSimulationRandom("economy.productionSettlement", () => {
       if (fastForward) {
-        runOneFastForwardSettlement(times);
+        dispatchSettlement({ kind: "fastForward", firstMonth: dueMonths[0], monthsElapsed: dueMonths.length });
       } else {
-        for (let i = 0; i < times; i++)
-          runOneProductionSettlement(i < settlementsWithFoodAlreadyApplied, feedPeriods[i]);
+        for (const month of dueMonths) dispatchSettlement({ kind: "calendarMonth", month });
       }
     });
   };
@@ -2138,13 +2058,11 @@ function register(api: SimulationExtensionAPI): () => void {
     // and delivering Ore to the old capital hinterland.
     if (MineOperations.reanchorOperations()) SmelterOperations.generate();
 
-    // A changed bonus product and a new urban worker both affect the next
-    // production cycle. One microtask coalesces every same-tick promotion.
+    // A changed bonus product and a new urban worker both reach production at the next
+    // calendar month's settlement; no settlement of its own (see settlementMonthsDue).
     if (assignedGoodId !== null) Markets.invalidateRuralProductionCache();
     syncBurgMarketLedgers();
     synchronizePlayerCommerce();
-    markProductionDirty();
-    scheduleProductionSettlement();
   });
 
   on(FUNERAL_DEMAND_EVENT, () => {
@@ -2249,7 +2167,6 @@ function register(api: SimulationExtensionAPI): () => void {
   // whether Shipbuilding (or logging on that cell) is still active — a logged-out
   // shipyard's forest should eventually recover even if the extension is disabled
   // afterward. Harmless no-op while nothing has ever been depleted.
-  let currentQuarterIndex = 0;
   // Annual State-led surveys replace the former global, omniscient pass. A
   // discovered unclaimed site is reported to Frontier; it is not mined until
   // ordinary expansion has incorporated it into a market area.
@@ -2327,10 +2244,7 @@ function register(api: SimulationExtensionAPI): () => void {
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {
     // Incorporate last tick's political claims before this cycle's rural
     // production. Same-tick claims are stamped in the finalize-phase sync.
-    if (Markets.syncStateBoundedTerritories()) {
-      syncBurgMarketLedgers();
-      markProductionDirty();
-    }
+    if (Markets.syncStateBoundedTerritories()) syncBurgMarketLedgers();
   });
 
   registerEconomyTickSystem("economy.annualAgTech", (_context, writer) => {
@@ -2367,6 +2281,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // must run before the year's harvests so this year's weather feeds this year's harvest
     // (docs/plan/harvest-weather-variability.md §4.3).
     ClimateDisasters.settleAnnual();
+    // Smooth per-state livestock husbandry progress (herd-generation lag) after fertilizer
+    // investments and before fauna/agriculture recompute (docs/plan/economy/livestock-era-and-tech-hybrid.md §4.3).
+    settleAnnualLivestockProgress();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation
@@ -2696,8 +2613,7 @@ function register(api: SimulationExtensionAPI): () => void {
     const { years: deltaYears, months: deltaMonths, days: deltaDays } = context.delta;
     const effectiveDays = deltaDays + deltaMonths * 30 + deltaYears * 365;
     const effectiveDeltaYears = deltaYears + deltaMonths / 12 + deltaDays / 365.2425;
-    const forestChanged = tickForestRegrowth(effectiveDeltaYears, getForestRegrowthMultiplier);
-    if (forestChanged) markProductionDirty();
+    tickForestRegrowth(effectiveDeltaYears, getForestRegrowthMultiplier);
 
     const daysSinceLastProspecting = getCadencePhase("prospectingDays") + effectiveDays;
     setCadencePhase("prospectingDays", daysSinceLastProspecting % PROSPECTING_INTERVAL_DAYS);
@@ -2709,58 +2625,24 @@ function register(api: SimulationExtensionAPI): () => void {
     }
   });
 
+  // Only counts the calendar months crossed: the months' food and production are steps of the monthly
+  // settlement (MONTHLY_SETTLEMENT_STEPS, monthlySettlement.ts).
   registerEconomyTickSystem("economy.foodCalendar", (context, _writer) => {
+    // Worlds saved without a feed period start counting from the first day that runs, before the settlement.
     scheduleLivestockFeedPeriods(0);
     // Settle on calendar month starts. A fixed 30-day cycle drifted ~5 days earlier every year
     // against 28-31 day months and fitted 13 settlements into some years.
     const monthsDue = Math.max(0, context.calendarMonthsCrossed ?? 0);
-    const firstSettlementMonth = (((api.simulationContext.currentMonth - monthsDue) % 12) + 12) % 12;
-    let settledMonths = 0;
-    let foodSettlementsThisTick = 0;
-    while (settledMonths < monthsDue) {
-      // On a shared boundary, households finish the month before the new
-      // quarter's harvest arrives. This preserves the same order for Advance
-      // Day, Month, and Year rather than overfilling storage first.
-      const settlementMonth = (firstSettlementMonth + settledMonths) % 12 || 12;
-      measureTickStep("food:consumption", () => settleMonthlyFoodConsumption(settlementMonth));
-      recordStapleBillPaid();
-      measureTickStep("food:production", () =>
-        FoodProduction.generateMonthlyLedger(
-          settlementMonth,
-          getCadencePhase("livestockFeedNextPeriod") + settledMonths
-        )
-      );
-      // Merchants carry grain on the price gap after the month's harvest and shortfall imports
-      // (docs/plan/grain-price-integration.md §9.3).
-      measureTickStep("food:grainArbitrage", () => Markets.settleGrainArbitrage());
-      settledMonths++;
-      foodSettlementsThisTick++;
-      if (settlementMonth % 3 === 0) {
-        currentQuarterIndex = (currentQuarterIndex + 1) % 4;
-        // A quarterly import update may raise capacity above a construction
-        // ceiling, so retain the existing post-harvest re-clamp.
-        ConstructionOperations.constrainEffectiveCapacity();
-        UrbanLaborIntake.raidBanditFood(getWorldContext(), context.rng);
-        recordQuarterlyNonFoodDemand();
-      }
-    }
-
-    if (settledMonths > 0) {
-      // Merge old market lots and retire consumed shipments once per settled tick (save size).
-      measureTickStep("livestock:compactLots", () => compactLivestockLots());
-      productionSettlementsDue += settledMonths;
-      productionFeedPeriods.push(...scheduleLivestockFeedPeriods(settledMonths));
-      foodSettlementsAlreadyApplied += foodSettlementsThisTick;
-      // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(b)): captured here, the one place
-      // in this chain that still has `context` (and therefore isBulkAdvance), for
-      // scheduleProductionSettlement()'s microtask to read once it flushes. Food consumption
-      // above is unaffected either way — it already ran for real, per due month, regardless of
-      // Fast-Forward.
-      productionSettlementsFastForward ||= context.fastAdvanceRates !== null;
-      // Queue after all synchronous simulation systems have run, so logging events from
-      // Shipbuilding (same tick, economy phase after this system by lexical id) are included.
-      scheduleProductionSettlement();
-    }
+    if (monthsDue === 0) return;
+    const currentMonth = api.simulationContext.currentMonth;
+    for (let ago = monthsDue; ago > 0; ago--)
+      settlementMonthsDue.push(((((currentMonth - ago - 1) % 12) + 12) % 12) + 1);
+    // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(b)): captured here, the one place in this
+    // chain that still has `context`, for drainProductionSettlement() to read once it flushes.
+    productionSettlementsFastForward ||= context.fastAdvanceRates !== null;
+    // Runs after all the day's systems, so logging events from Shipbuilding (same tick, economy
+    // phase after this system by lexical id) are included.
+    scheduleProductionSettlement();
   });
 
   const unregisterMarketTerritorySystem = api.registerSimulationSystem({
@@ -2774,7 +2656,6 @@ function register(api: SimulationExtensionAPI): () => void {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
       if (!Markets.syncStateBoundedTerritories()) return;
       syncBurgMarketLedgers();
-      markProductionDirty();
       writer.markChanged("extension.economy", "simulation.burgs");
     }
   });
@@ -2783,6 +2664,7 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:map-layers-reinitialized", () => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     migrateSaltworksOwnership();
+    migrateAllLegacyClaims(getMarkets());
     Goods.sync();
     Markets.sync();
     const migratedGoodsCatalog = runGoodsCatalogMigrations();
@@ -2795,11 +2677,15 @@ function register(api: SimulationExtensionAPI): () => void {
     if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
       SmelterOperations.generate();
     }
-    if (getWorldContext().options.gunpowderEraEnabled === false) refreshEconomyForGunpowderEra(api);
-    // Backfill sales/poll tax rates and recompute treasury for maps saved before this feature existed.
-    // Both calls are idempotent/cheap, so re-running them on every load is safe.
+    // No refreshEconomyForGunpowderEra() here: it regenerates every market (treasury, stock, payables
+    // and consignments are discarded) and runs a production cycle, so calling it on each load reset the
+    // saved economy (docs/analytics/settlement-audit-20261202.md §B). Gunpowder goods are gated live by
+    // isGoodEnabled(); the regeneration runs only when the setting is toggled (fmg:gunpowder-era-changed).
+    // Backfill sales/poll tax rates for maps saved before this feature existed (keeps set rates).
+    // Not Taxes.collectTaxes(): it is the month's whole state fiscal settlement (income, stipends,
+    // living costs, military upkeep, discontent), so running it on each load paid out one extra
+    // month every time (docs/analytics/settlement-audit-20261202.md §B).
     Taxes.defineTaxRates();
-    Taxes.collectTaxes();
     if (!getMintLedgers().length && getMarkets().length) Minting.generate();
     if (!getMilitaryResourceLedgers().length && getMarkets().length) MilitaryResources.generate();
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();
@@ -2888,6 +2774,7 @@ function register(api: SimulationExtensionAPI): () => void {
     clearPublicWorksSettlements();
     clearLiveAnimalCatchAccumulators();
     clearFaunaPopulation();
+    invalidateLivestockBodyPolicyCache();
     clearViticultureAllocationShares();
     resetEffectiveCapacities(getWorldContext().pack.burgs);
     StrategicProcurement.clear();

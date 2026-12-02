@@ -13,6 +13,7 @@ import {
   setNextPlayerMarketTransactionId,
   setPlayerMarketTransactions
 } from "../economyContext";
+import { postCharacterCash, postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
 import { Goods, isGoodEnabled } from "./goods-generator";
@@ -28,6 +29,7 @@ import {
 } from "./retailInventory";
 import type { CharacterInventoryCostBasis, PlayerMarketTransaction } from "./retailInventoryTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits, returnTradeableStapleCrop } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 
 export interface PlayerMarketQuote {
   characterId: number;
@@ -275,7 +277,7 @@ export function executePlayerMarketTrade(args: {
   const merchant = resolveCharacter(quote.merchantId)!;
   const ledgerBackedStapleCrop = good.tags.includes("stapleCrop") && isLedgerBackedStapleCrop(market, good.i);
   const state = getWorldContext().pack.states[burg.state ?? 0];
-  const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+  const treasury = market.marketTreasury ?? { balance: 0 };
   market.marketTreasury = treasury;
 
   if (quote.direction === "buy") {
@@ -310,10 +312,11 @@ export function executePlayerMarketTrade(args: {
     character.inventory ??= {};
     character.inventory[good.i] = (character.inventory[good.i] ?? 0) + units;
     updateInventoryCostBasis(character.i, good.i, units, "buy", quote.totalPaid / units, character.inventory[good.i]);
-    character.wealth = rn((character.wealth ?? 0) - quote.totalPaid, 2);
-    merchant.wealth = rn((merchant.wealth ?? 0) + merchantProfit, 2);
-    treasury.balance = rn(treasury.balance + quote.goodsValue - merchantProfit, 2);
-    if (!ledgerBackedStapleCrop) market.goods[good.i].stock = rn(Math.max(0, market.goods[good.i].stock - units), 2);
+    postCharacterCash(character, -quote.totalPaid, "player.buy");
+    postCharacterCash(merchant, merchantProfit, "player.buy");
+    setMarketCash(treasury, rn(treasury.balance + quote.goodsValue - merchantProfit, 2), "player.buy");
+    if (!ledgerBackedStapleCrop)
+      setStock(market.goods[good.i], good.i, rn(Math.max(0, market.goods[good.i].stock - units), 2), "player.buy");
     if (!ledgerBackedStapleCrop)
       recordGoodFlow({
         direction: "sink",
@@ -340,15 +343,15 @@ export function executePlayerMarketTrade(args: {
     character.inventory![good.i] = rn(ownerOpeningUnits - units, 2);
     if (!(character.inventory![good.i] > 0)) delete character.inventory![good.i];
     updateInventoryCostBasis(character.i, good.i, units, "sell", quote.unitPrice, character.inventory![good.i] ?? 0);
-    character.wealth = rn((character.wealth ?? 0) + quote.totalPaid, 2);
-    treasury.balance = rn(treasury.balance - quote.goodsValue, 2);
+    postCharacterCash(character, quote.totalPaid, "player.sell");
+    postMarketCash(treasury, -quote.goodsValue, "player.sell");
     if (ledgerBackedStapleCrop) {
       returnTradeableStapleCrop(market.foodLedger!, good.i, units, quote.unitPrice);
       market.foodLedger!.tradedGrainNet = rn((market.foodLedger!.tradedGrainNet ?? 0) + units, 2);
       syncStapleFoodSummary(market);
     } else {
       addWholesaleGoodStock(quote.burgId, market.i, good.i, units);
-      market.goods[good.i].stock = rn(market.goods[good.i].stock + units, 2);
+      postStock(market.goods[good.i], good.i, units, "player.sell", 2);
     }
     if (!ledgerBackedStapleCrop)
       recordGoodFlow({
@@ -364,7 +367,7 @@ export function executePlayerMarketTrade(args: {
       });
     Markets.applyPlayerTradePressure(market, good, -units);
   }
-  if (state) state.treasury = rn((state.treasury ?? 0) + quote.salesTax, 2);
+  if (state) postStateCash(state, quote.salesTax, "player.salesTax");
 
   const id = Math.max(1, getNextPlayerMarketTransactionId());
   setNextPlayerMarketTransactionId(id + 1);

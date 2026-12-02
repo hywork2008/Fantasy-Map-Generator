@@ -17,6 +17,7 @@ import {
   getMilitarySignalRocketsEffect,
   getStagingAndOrbitalInsertionEffect,
   getStateBridgeSkewLimit,
+  getStateLivestockTechTarget,
   getStateMaritimeAptitude,
   getTechnologyProgressEntries,
   getTechnologyStage,
@@ -347,7 +348,11 @@ describe("technologyProgress", () => {
 
   it("defines four-course rotation as a late agricultural technology and exposes staged uptake", () => {
     const definition = TECHNOLOGY_DEFINITIONS.find(def => def.id === "fourCourseRotation");
-    expect(definition).toMatchObject({ era: 1, prerequisites: ["threeFieldAgriculture", "ironToolsAndDraftAnimals"] });
+    expect(definition).toMatchObject({
+      era: 1,
+      prerequisites: ["threeFieldAgriculture", "ironToolsAndDraftAnimals"],
+      minimumYearsAtPreviousStage: { demonstrated: 5, adopted: 10 }
+    });
 
     setTechnologyProgressForTests([
       { technologyId: "fourCourseRotation", scope: "state", ownerId: 1, stage: "demonstrated", diffusion: 0 },
@@ -356,6 +361,31 @@ describe("technologyProgress", () => {
     expect(getFourCourseRotationEffect(1)).toBeCloseTo(0.35);
     expect(getFourCourseRotationEffect(2)).toBe(1);
     expect(getFourCourseRotationEffect(3)).toBe(0);
+  });
+
+  it("defines selective livestock breeding in Era 4 and computes continuous state livestock tech targets", () => {
+    const definition = TECHNOLOGY_DEFINITIONS.find(def => def.id === "selectiveLivestockBreeding");
+    expect(definition).toMatchObject({
+      era: 4,
+      prerequisites: ["fourCourseRotation", "recordReplication", "commercialFinance"],
+      minimumYearsAtPreviousStage: { demonstrated: 4, adopted: 6 }
+    });
+
+    setTechnologyProgressForTests([
+      { technologyId: "fourCourseRotation", scope: "state", ownerId: 1, stage: "demonstrated", diffusion: 0 },
+      { technologyId: "selectiveLivestockBreeding", scope: "state", ownerId: 1, stage: "demonstrated", diffusion: 0 },
+      { technologyId: "fourCourseRotation", scope: "state", ownerId: 2, stage: "adopted", diffusion: 0.4 },
+      { technologyId: "selectiveLivestockBreeding", scope: "state", ownerId: 2, stage: "adopted", diffusion: 0.5 },
+      { technologyId: "fourCourseRotation", scope: "state", ownerId: 3, stage: "diffused", diffusion: 1 },
+      { technologyId: "selectiveLivestockBreeding", scope: "state", ownerId: 3, stage: "diffused", diffusion: 1 }
+    ]);
+    // State 1 has not adopted fourCourseRotation yet, so breeding does not add on top.
+    expect(getStateLivestockTechTarget(1)).toBeCloseTo(0.25);
+    // State 2: fourCourseRotation 0.5 + 0.5*0.4 = 0.7; breeding 0.5 + 0.5*0.5 = 0.75 -> 1.45.
+    expect(getStateLivestockTechTarget(2)).toBeCloseTo(1.45);
+    // State 3: both diffused -> 2.0; neutral state 0 -> 0.
+    expect(getStateLivestockTechTarget(3)).toBe(2);
+    expect(getStateLivestockTechTarget(0)).toBe(0);
   });
 
   it("unlocks distillation only once a state reaches the known stage", () => {

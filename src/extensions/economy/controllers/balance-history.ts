@@ -10,6 +10,11 @@
  *     `src/generators/timeEngine.ts`) — one row per completed Advance Day/Month/Year action
  *     (button click or `window.fmg.actions.advanceTime()` call), not per calendar day — see that
  *     event's doc-comment for why.
+ *
+ * From the map-ready point it also records a `MonthlySettlementReport` per economy settlement
+ * (generators/settlementReport.ts), downloadable as NDJSON; the store keeps the latest ones only. The first
+ * period starts again when the remaining map-ready tasks are done (`restartSettlementPeriod`), as they still
+ * give Characters and offices their money.
  */
 
 import { downloadFile, getFileName } from "../../hostUi";
@@ -22,6 +27,7 @@ import {
   closeGoodsBalanceInterval,
   type GoodBalanceInterval
 } from "../generators/goodsBalanceLedger";
+import { restartSettlementPeriod, startSettlementReports, stopSettlementReports } from "../generators/settlementReport";
 import { useBalanceHistoryState } from "../store/balanceHistoryState";
 import { csvDocument } from "./economyCsv";
 
@@ -32,6 +38,7 @@ export function recordInitialBalanceSnapshot(): void {
   const snapshot = captureBalanceSnapshot("Initial Generation");
   useBalanceHistoryState.getState().addSnapshot(snapshot);
   beginGoodsBalanceInterval(snapshot);
+  startSettlementReports(report => useBalanceHistoryState.getState().addSettlementReport(report));
 }
 
 /** Records one row for a just-completed Advance Time action. */
@@ -45,6 +52,13 @@ export function recordAdvanceBalanceSnapshot(): void {
 export function clearBalanceHistory(): void {
   useBalanceHistoryState.getState().clear();
   clearGoodsBalanceLedger();
+  restartSettlementPeriod();
+}
+
+/** Detaches every ledger the history records with (extension cleanup). */
+export function stopBalanceRecording(): void {
+  clearGoodsBalanceLedger();
+  stopSettlementReports();
 }
 
 /** Union of a per-snapshot dynamic column's keys across the whole history, in first-seen order. */
@@ -121,6 +135,14 @@ export function downloadBalanceHistoryCsv(): void {
   downloadFile(csv, `${getFileName("BalanceHistory")}.csv`);
 }
 
+/** Downloads the session's settlement reports, one JSON object per line (the same lines `npm run sim -- --settlement-reports` writes). */
+export function downloadSettlementReports(): void {
+  const reports = useBalanceHistoryState.getState().settlementReports;
+  if (!reports.length) return;
+  const lines = reports.map(report => JSON.stringify(report)).join("\n");
+  downloadFile(`${lines}\n`, `${getFileName("SettlementReports")}.ndjson`, "application/x-ndjson");
+}
+
 function formatPoint(point: { year: number; month: number; day: number; tickCount: number }): string {
   return `Y${point.year} M${point.month} D${point.day} T${point.tickCount}`;
 }
@@ -180,7 +202,9 @@ export function downloadGoodsBalanceHistoryCsv(): void {
     "Stock Change",
     "Net Flow",
     "Net Flow / Day",
+    "Posted Change",
     "Accounting Gap",
+    "Unrecorded Flow",
     "Warning"
   ];
   const rows = intervals.map(interval => [
@@ -222,7 +246,9 @@ export function downloadGoodsBalanceHistoryCsv(): void {
     rn(interval.stockChange, 2),
     rn(interval.totalSources - interval.totalSinks, 2),
     interval.elapsedDays > 0 ? rn((interval.totalSources - interval.totalSinks) / interval.elapsedDays, 4) : "",
+    rn(interval.postedChange, 2),
     rn(interval.accountingGap, 2),
+    rn(interval.unrecordedFlow, 2),
     balanceWarning(interval)
   ]);
   downloadFile(csvDocument(headers, rows), `${getFileName("GoodsBalanceHistory")}.csv`);

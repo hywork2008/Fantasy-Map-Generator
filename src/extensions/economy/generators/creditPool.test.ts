@@ -94,7 +94,7 @@ describe("creditPool (PR-9)", () => {
         color: "#fff",
         goods: {},
         managerCharacterId: 9,
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       } as Market
     ]);
 
@@ -115,7 +115,7 @@ describe("creditPool (PR-9)", () => {
       centerBurgId: 1,
       color: "#fff",
       goods: {},
-      marketTreasury: { balance: 10, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 10 }
     } as Market;
     setMarkets([market]);
 

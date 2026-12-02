@@ -3,6 +3,7 @@ import { getWorldState } from "../actions";
 import { appServices } from "../context/appServices";
 import { viewContext } from "../context/viewContext";
 import { worldContext } from "../context/worldContext";
+import { setStateCash } from "../extensions/economy/generators/accounts";
 import { Burgs } from "../generators/burgs-generator";
 import { Cultures } from "../generators/cultures-generator";
 import type { Emblem } from "../generators/emblem/generator";
@@ -1034,13 +1035,13 @@ export function resolveVersionConflicts(mapVersion: string): void {
         if (state.i === 0) {
           state.salesTax = 0;
           state.pollTax = 0;
-          state.treasury = 0;
+          setStateCash(state, 0, "load.repair");
         }
         continue;
       }
       state.salesTax = rn(rand(5, 15) / 100, 2);
       state.pollTax = rn(rand(1, 5) / 100, 2);
-      state.treasury = 0;
+      setStateCash(state, 0, "load.repair");
     }
 
     // Signal the economy extension (if installed) to set up SVG layers and generate data

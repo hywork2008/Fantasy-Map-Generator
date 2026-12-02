@@ -4,6 +4,7 @@
  * and the rest the soft soap (Soap). White soap the market lacks is made up with soft soap, as the
  * households still washed. Country households boiled their own soft soap and buy none.
  */
+import { getMarketSettings } from "../../../simulation/marketSettings";
 import { getTownSoapKilograms } from "../../../simulation/townSoapSettings";
 import type { HistoricalPeriod } from "../../../types/historicalPeriod";
 import type { Burg } from "../../hostTypes";
@@ -92,9 +93,26 @@ function stocksRecipe(market: Pick<Market, "goods">, good: Pick<Good, "recipes">
 }
 
 /**
+ * Barrels of soft soap a market's fullers need in a month for scouring and fulling urban woolens,
+ * so fulling soap lifts the soap and potash production floors instead of displacing household soap.
+ */
+function getMonthlyFullingSoapNeed(market: Pick<Market, "i">): number {
+  const { fullingSoapBarrelsPerLot, clothingWoolKgPerPersonYear } = getMarketSettings();
+  if (!(fullingSoapBarrelsPerLot > 0) || !(clothingWoolKgPerPersonYear > 0)) return 0;
+  let people = 0;
+  for (const burg of getWorldContext().pack.burgs ?? []) {
+    if (!burg?.i || burg.removed || burg.market !== market.i) continue;
+    people += townPeople(burg);
+  }
+  // One wool cloth lot is ~100 kg; scale urban wool cloth output by per-person wool consumption.
+  const monthlyWoolLots = (people * clothingWoolKgPerPersonYear) / 100 / 12;
+  return monthlyWoolLots * fullingSoapBarrelsPerLot;
+}
+
+/**
  * Barrels of a soap the market's soap boilers make in a month (docs/plan/town-soap.md §3.4): its
  * own share of the towns' need, and for the soft soap also the white share while the market lacks
- * the white soap's ingredients, as its households make that up with soft soap.
+ * the white soap's ingredients, plus industrial wool-fulling soap when enabled.
  */
 export function getMonthlyTownSoapFloor(
   market: Pick<Market, "i" | "goods">,
@@ -102,8 +120,10 @@ export function getMonthlyTownSoapFloor(
   whiteSoap: Pick<Good, "recipes"> | undefined
 ): number {
   const own = getMonthlyTownSoapDemand(market, goodName);
-  if (goodName === WHITE_SOAP || stocksRecipe(market, whiteSoap)) return own;
-  return own + getMonthlyTownSoapDemand(market, WHITE_SOAP);
+  if (goodName === WHITE_SOAP) return own;
+  const fulling = getMonthlyFullingSoapNeed(market);
+  if (stocksRecipe(market, whiteSoap)) return own + fulling;
+  return own + getMonthlyTownSoapDemand(market, WHITE_SOAP) + fulling;
 }
 
 /**

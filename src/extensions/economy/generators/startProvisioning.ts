@@ -4,6 +4,7 @@
  * markets, they live in houses and farm the fields their forebears cleared, so the first months do not open on empty shelves and a doubled price. Runs once per
  * world, only before it is first advanced; an advanced world keeps the stock it has.
  */
+
 import { rn } from "../../hostUtils";
 import { getEconomySlice } from "../context/economyApi";
 import { getGoods, getMarkets } from "../context/trade";
@@ -12,6 +13,7 @@ import { DevelopmentPotential } from "./developmentPotential";
 import { isGoodEnabled } from "./goods-generator";
 import { seedWorldBirthSaltStock } from "./saltLogistics";
 import { markStartLineStockPending } from "./startLineStock";
+import { setStock } from "./stockMoves";
 import { getMarketBlanketDemandProfile, getMarketTextileDemandProfile } from "./textileDemand";
 import { isUnadvancedWorld } from "./worldBirthHerds";
 
@@ -57,5 +59,5 @@ function seedStartTextileStock(): void {
 function seed(market: ReturnType<typeof getMarkets>[number], goodId: number, value: number, units: number): void {
   if (!(units > 0)) return;
   market.goods[goodId] ??= { stock: 0, price: value };
-  market.goods[goodId].stock = rn(Math.max(market.goods[goodId].stock, units), 4);
+  setStock(market.goods[goodId], goodId, rn(Math.max(market.goods[goodId].stock, units), 4), "start.provisioning");
 }

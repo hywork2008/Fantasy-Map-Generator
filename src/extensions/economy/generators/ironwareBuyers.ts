@@ -10,6 +10,7 @@
  */
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { postBurgCash, postStateCash } from "./accounts";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
@@ -95,7 +96,7 @@ export function settleIronwareBuyers(): void {
       const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
       if (!(budget > 0)) continue;
       const { cost } = Markets.consumeForMarketInvestment(market.i, nails.i, requested, budget);
-      if (cost > 0) town.treasury = rn((town.treasury ?? 0) - cost, 2);
+      if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
     }
   }
 
@@ -112,7 +113,7 @@ export function settleIronwareBuyers(): void {
       const budget = Math.min(monthBudget * (order.horses / stateHorses), order.requested * order.price);
       if (!(budget > 0)) continue;
       const { cost } = Markets.consumeForMarketInvestment(order.marketId, horseshoes.i, order.requested, budget);
-      if (cost > 0) state.treasury = rn((state.treasury ?? 0) - cost, 2);
+      if (cost > 0) postStateCash(state, -cost, "ironware.statePurchase");
     }
   }
 }

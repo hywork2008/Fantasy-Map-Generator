@@ -17,6 +17,7 @@ import {
   setStateAgriculturalProductivity,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash, postStateCash } from "./accounts";
 import {
   AGTECH_ADOPTION_RATE,
   AGTECH_BUDGET_SHARE_OF_TREASURY,
@@ -87,7 +88,7 @@ export class AgTechInvestmentModule {
       }
 
       const requestedUnits = cultivatedHectares * TARGET_TOOLS_PER_HECTARE;
-      const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+      const treasury = market.marketTreasury ?? { balance: 0 };
       const budget = Math.max(0, treasury.balance) * AGTECH_BUDGET_SHARE_OF_TREASURY;
 
       const { units: purchasedUnits, cost } = Markets.consumeForMarketInvestment(
@@ -98,7 +99,7 @@ export class AgTechInvestmentModule {
       );
 
       if (cost > 0) {
-        treasury.balance = rn(treasury.balance - cost, 2);
+        postMarketCash(treasury, -cost, "agTech.purchase");
         market.marketTreasury = treasury;
       }
 
@@ -143,7 +144,7 @@ export class AgTechInvestmentModule {
         const { units, cost } = Markets.consumeForMarketInvestment(marketId, toolsGoodId, requestedUnits, marketBudget);
         purchasedTotal += units;
         requestedTotal += requestedUnits;
-        if (cost > 0) state.treasury = rn((state.treasury ?? 0) - cost, 2);
+        if (cost > 0) postStateCash(state, -cost, "agTech.stateInvestment");
       }
 
       const coverageThisYear = requestedTotal > 0 ? Math.min(1, purchasedTotal / requestedTotal) : 0;

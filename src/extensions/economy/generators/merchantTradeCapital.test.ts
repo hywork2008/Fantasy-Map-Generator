@@ -35,7 +35,6 @@ describe("MerchantTradeCapital", () => {
         goods: {},
         marketTreasury: {
           balance: 80,
-          ruralGrainPayable: 0,
           tradeWorkingCapital: 100,
           tradeCapitalLocked: 0
         }
@@ -132,7 +131,7 @@ describe("MerchantTradeCapital with paid cargo (fmg-long-distance-trade)", () =>
         centerBurgId: i,
         color: "#000",
         goods: {},
-        marketTreasury: { balance, ruralGrainPayable: 0, tradeWorkingCapital: 100, tradeCapitalLocked: 0 }
+        marketTreasury: { balance, tradeWorkingCapital: 100, tradeCapitalLocked: 0 }
       }) as Market;
     setMarkets([market(1, 80), market(2, 30)]);
   });
@@ -162,7 +161,7 @@ describe("MerchantTradeCapital with paid cargo (fmg-long-distance-trade)", () =>
       setMarketSettings({ tradeBuyerCreditMonths: 2 });
       // Market 1 bought 120 a year from its farms (10 a month); market 2 bought nothing.
       treasuryOf(1).farmgateCostByMonth = new Array(12).fill(10);
-      treasuryOf(1).tradePayables = { 2: 15 };
+      treasuryOf(1).claims = { ...treasuryOf(1).claims, trade: { 2: 15 } };
       const room = getImporterPurchaseRoom();
       expect(room.get(1)).toBeCloseTo(80 + 2 * 10 - 15);
       expect(room.get(2)).toBeCloseTo(30);
@@ -180,12 +179,12 @@ describe("MerchantTradeCapital with paid cargo (fmg-long-distance-trade)", () =>
     expect(treasuryOf(1).tradeCapitalLocked).toBeCloseTo(0);
     expect(treasuryOf(1).tradeWorkingCapital).toBeCloseTo(80);
     expect(treasuryOf(2).balance).toBeCloseTo(0);
-    expect(treasuryOf(2).tradePayables).toEqual({ 1: 40 });
+    expect(treasuryOf(2).claims?.trade).toEqual({ 1: 40 });
     expect(money()).toBeCloseTo(before);
 
     treasuryOf(2).balance = 25;
     expect(MerchantTradeCapital.repayPayables(getMarkets()[1])).toBeCloseTo(25);
-    expect(treasuryOf(2).tradePayables).toEqual({ 1: 15 });
+    expect(treasuryOf(2).claims?.trade).toEqual({ 1: 15 });
     expect(treasuryOf(1).tradeWorkingCapital).toBeCloseTo(105);
   });
 
@@ -201,7 +200,7 @@ describe("MerchantTradeCapital with paid cargo (fmg-long-distance-trade)", () =>
     MerchantTradeCapital.settleArrival(1, 20, 2, 25, 25);
     expect(treasuryOf(1).tradeWorkingCapital).toBeCloseTo(105);
     expect(treasuryOf(2).tradeEscrow).toBeUndefined();
-    expect(treasuryOf(2).tradePayables).toBeUndefined();
+    expect(treasuryOf(2).claims?.trade).toBeUndefined();
     expect(money()).toBeCloseTo(before - 5);
 
     MerchantTradeCapital.putUpEscrow(2, 0);

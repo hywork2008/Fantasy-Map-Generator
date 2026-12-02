@@ -45,6 +45,7 @@ import {
   setRegionalWaterSchemes,
   settleAnnualOnce
 } from "../economyContext";
+import { setBurgCash, setStateCash } from "./accounts";
 import { getComfortableTreasuryLevel } from "./guildTreasury";
 import { payStateHouseholds } from "./householdWealth";
 import { nominal } from "./moneyScale";
@@ -283,7 +284,7 @@ function negotiateScheme(scheme: RegionalWaterScheme, { states }: SettleContext)
   const liquid = Math.max(0, state.treasury ?? 0);
   const negotiationCost = nominal(REGIONAL_SCHEME_NEGOTIATION_COST);
   if (liquid < negotiationCost) return; // stalls; retried every year, no dead end
-  state.treasury = rn(liquid - negotiationCost, 2);
+  setStateCash(state, rn(liquid - negotiationCost, 2), "water.regionalNegotiation");
   payStateHouseholds(state.i, negotiationCost);
 
   scheme.approvalByParty = {
@@ -323,7 +324,7 @@ function collectCapitalContributions(
       const liquid = Math.max(0, state.treasury ?? 0);
       const spend = Math.min(remaining, liquid * REGIONAL_SCHEME_STATE_ANNUAL_SHARE);
       if (spend > 0) {
-        state.treasury = rn(liquid - spend, 2);
+        setStateCash(state, rn(liquid - spend, 2), "water.regionalScheme");
         payStateHouseholds(state.i, spend);
         scheme.capitalContributionByParty[stateKey] = rn(already + spend, 2);
       }
@@ -352,7 +353,7 @@ function collectCapitalContributions(
       Math.min(remaining, liquid - cushion, liquid * REGIONAL_SCHEME_BURG_BUDGET_SHARE * affinitySpeed)
     );
     if (spend > 0) {
-      burg.treasury = rn(liquid - spend, 2);
+      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
       payBurgWorks(burg, spend);
       scheme.capitalContributionByParty[key] = rn(already + spend, 2);
     }
@@ -394,7 +395,7 @@ function collectOperationsContributions(
     const liquid = Math.max(0, state.treasury ?? 0);
     const spend = Math.min(target, liquid * REGIONAL_SCHEME_STATE_ANNUAL_SHARE);
     if (spend > 0) {
-      state.treasury = rn(liquid - spend, 2);
+      setStateCash(state, rn(liquid - spend, 2), "water.regionalScheme");
       payStateHouseholds(state.i, spend);
       raised += spend;
     }
@@ -411,7 +412,7 @@ function collectOperationsContributions(
     const cushion = getComfortableTreasuryLevel(burg) * 0.1;
     const spend = Math.max(0, Math.min(target, liquid - cushion, liquid * REGIONAL_SCHEME_BURG_BUDGET_SHARE));
     if (spend > 0) {
-      burg.treasury = rn(liquid - spend, 2);
+      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
       payBurgWorks(burg, spend);
       raised += spend;
     }

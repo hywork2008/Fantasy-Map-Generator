@@ -15,6 +15,7 @@ import {
   type RuralTextileProduction,
   settleRuralTextileProduction
 } from "./ruralTextileProduction";
+import { setStock } from "./stockMoves";
 import { estimateTextileCommissions, settleTextileCommissions } from "./textileCommissions";
 import {
   BEDDING_HOUSEHOLD_SIZE,
@@ -48,6 +49,8 @@ export {
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
   PEOPLE_PER_TEXTILE_MARKET_LOT
 } from "./textileHouseholdPolicy";
+
+import { postMarketCash } from "./accounts";
 
 export const INITIAL_TEXTILE_WORK_MONTHS = 3;
 export const MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER = 1.05;
@@ -245,14 +248,14 @@ function getTextileBuyers(market: Market): TextileBuyer[] {
       populationLots: actualUrbanPopulation(burg) / PEOPLE_PER_TEXTILE_MARKET_LOT,
       budget: Math.floor(getHouseholdWealth(burg.i) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
       rural: false,
-      debit: amount => debitHouseholdWealth(burg.i, amount)
+      debit: amount => debitHouseholdWealth(burg.i, amount, "textile.householdBuy")
     }));
   buyers.push({
     burgId: null,
     populationLots: actualRuralPopulation(market.i) / PEOPLE_PER_TEXTILE_MARKET_LOT,
     budget: Math.floor(getRuralHouseholdWealth(market) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
     rural: true,
-    debit: amount => debitRuralHouseholdWealth(market, amount)
+    debit: amount => debitRuralHouseholdWealth(market, amount, "textile.householdBuy")
   });
   return buyers.filter(buyer => buyer.populationLots > 0);
 }
@@ -394,10 +397,10 @@ function settleHouseholdTextiles(
         linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
       if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
         undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
-      row.stock = Math.max(0, row.stock - units);
-      market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+      setStock(row, good.i, Math.max(0, row.stock - units), "textile.householdPurchase");
+      market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
-      treasury.balance = rn(treasury.balance + paid, 2);
+      postMarketCash(treasury, paid, "household.textiles");
       consumed += units;
       spending += paid;
       if (buyer.rural) ruralConsumption += units;

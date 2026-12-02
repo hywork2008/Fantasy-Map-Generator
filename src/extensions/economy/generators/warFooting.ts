@@ -4,6 +4,7 @@ import { isPeaceMode, stateHasEnemy } from "../../hostCore";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
+import { setStatePurseCash } from "./accounts";
 import type { DepartmentBaselineAllocation } from "./departmentAllocationTypes";
 import { nominal } from "./moneyScale";
 
@@ -304,7 +305,7 @@ export function applyWarFootingPoliticalCost(state: State): WarFootingCostResult
       Math.min(purse, Math.max(nominal(WAR_FOOTING_HOUSEHOLD_COST_FLOOR), purse * WAR_FOOTING_HOUSEHOLD_COST_RATE)),
       2
     );
-    state.householdPurse = rn(purse - householdCost, 2);
+    setStatePurseCash(state, rn(purse - householdCost, 2), "warFooting.householdCost");
   }
 
   let peacetimeDiscontent = 0;

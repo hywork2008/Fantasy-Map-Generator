@@ -24,6 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
+import { postBurgCash, postCharacterCash, postDepartmentCash, postLordPurseCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -33,7 +34,8 @@ export { RIGHT_OWNER_KINDS, type RightOwner } from "./rightsOwnershipTypes";
 
 export interface RightOwnerAccount {
   balance: number;
-  change: (delta: number) => void;
+  /** Pays `delta` (negative takes out) into the account, posted under `channel` (default `rights.owner`). */
+  change: (delta: number, channel?: string) => void;
 }
 
 function people() {
@@ -68,8 +70,8 @@ function purseAccount(key: string): RightOwnerAccount {
   const purses = getLordPurses();
   return {
     balance: purses[key] ?? 0,
-    change: delta => {
-      purses[key] = (purses[key] ?? 0) + delta;
+    change: (delta, channel = "rights.owner") => {
+      postLordPurseCash(purses, key, delta, channel, null);
     }
   };
 }
@@ -82,10 +84,16 @@ function liveHolding(holdingId: number): NobleHolding | undefined {
 export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightOwnerAccount | null {
   const state = liveState(stateId);
   if (!state || !Number.isSafeInteger(owner.id) || owner.id <= 0) return null;
-  const treasury = (target: { treasury?: number }): RightOwnerAccount => ({
+  const treasury = (target: State): RightOwnerAccount => ({
     balance: target.treasury ?? 0,
-    change: delta => {
-      target.treasury = (target.treasury ?? 0) + delta;
+    change: (delta, channel = "rights.owner") => {
+      postStateCash(target, delta, channel, null);
+    }
+  });
+  const burgAccount = (burg: Burg): RightOwnerAccount => ({
+    balance: burg.treasury ?? 0,
+    change: (delta, channel = "rights.owner") => {
+      postBurgCash(burg, delta, channel, null);
     }
   });
   if (owner.kind === "state") return owner.id === stateId ? treasury(state) : null;
@@ -95,14 +103,14 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
     if (!balances) return treasury(state);
     return {
       balance: balances.ecclesiastica,
-      change: delta => {
-        balances.ecclesiastica += delta;
+      change: (delta, channel = "rights.owner") => {
+        postDepartmentCash(balances, "ecclesiastica", delta, channel, null);
       }
     };
   }
   if (owner.kind === "burg") {
     const burg = liveBurg(owner.id);
-    return burg && burg.state === stateId ? treasury(burg) : null;
+    return burg && burg.state === stateId ? burgAccount(burg) : null;
   }
   if (owner.kind === "private") {
     const person = people().find(c => c.i === owner.id && !c.dead && c.state === stateId);
@@ -117,7 +125,7 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
   if (holding.holderKind === "crown") return treasury(state);
   if (holding.holderKind === "commune") {
     const burg = holding.seatBurgId ? liveBurg(holding.seatBurgId) : undefined;
-    if (burg) return treasury(burg);
+    if (burg) return burgAccount(burg);
   }
   if (holding.holderCharacterId !== undefined) {
     const person = people().find(c => c.i === holding.holderCharacterId && !c.dead);
@@ -129,8 +137,8 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
 function personAccount(person: { wealth?: number }): RightOwnerAccount {
   return {
     balance: person.wealth ?? 0,
-    change: delta => {
-      person.wealth = (person.wealth ?? 0) + delta;
+    change: (delta, channel = "rights.owner") => {
+      postCharacterCash(person, delta, channel, null);
     }
   };
 }
@@ -286,6 +294,20 @@ export function getDefaultTownRightOwner(burgId: number): RightOwner | undefined
 }
 
 export type TownRightKind = "mill" | "market";
+
+/**
+ * The account of a town's lord: whoever holds its market right (the right as assigned, else the default by state
+ * form, getDefaultTownRightOwner), read without fixing the default. Null when there is none.
+ */
+export function getTownLordAccount(burgId: number): RightOwnerAccount | null {
+  const stateId = liveBurg(burgId)?.state ?? 0;
+  if (!stateId) return null;
+  const rights = getEconomySlice()?.townRights as Record<string, RightOwner> | undefined;
+  const assigned =
+    rights && typeof rights === "object" && !Array.isArray(rights) ? rights[`market:${burgId}`] : undefined;
+  const owner = assigned ?? getDefaultTownRightOwner(burgId);
+  return owner ? getRightOwnerAccount(owner, stateId) : null;
+}
 
 function getTownRights(): Record<string, RightOwner> {
   const slice = getEconomySlice();

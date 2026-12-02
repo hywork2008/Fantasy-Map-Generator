@@ -6,6 +6,7 @@
 import { simEvents } from "../../../simulation/events";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postCharacterCash } from "./accounts";
 import {
   ADVENTURING_KIT,
   type AdventuringKitPiece,
@@ -83,7 +84,7 @@ export function buyOutfitterPiece(characterId: number, pieceId: string, count: n
   const total = rn(adventuringKitValue(piece) * count, 2);
   character.kit ??= {};
   character.kit[piece.id] = (character.kit[piece.id] ?? 0) + count;
-  character.wealth = rn((character.wealth ?? 0) - total, 2);
+  postCharacterCash(character, -total, "outfitter.buy");
   simEvents.dispatchEvent(new CustomEvent("fmg:character-inventory-changed", { detail: { characterId: character.i } }));
   return { ok: true, message: "Purchase completed." };
 }

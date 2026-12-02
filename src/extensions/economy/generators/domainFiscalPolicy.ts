@@ -2,6 +2,7 @@ import { getSimulationCharacters as getCharacters, hasCharactersContext } from "
 import type { Burg, State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getWorldContext } from "../economyContext";
+import { postCharacterCash, postStateCash, setBurgCash } from "./accounts";
 import { applyFortificationQualityOnWorks } from "./fortificationMastery";
 
 /**
@@ -157,7 +158,7 @@ export function applyHeavyLevyLocalCost(burg: Burg): number {
   if (!(treasury > 0)) return 0;
   const cut = rn(treasury * HEAVY_LEVY_TREASURY_CUT_AT_MAX * (excess / span), 2);
   if (!(cut > 0)) return 0;
-  burg.treasury = rn(Math.max(0, treasury - cut), 2);
+  setBurgCash(burg, rn(Math.max(0, treasury - cut), 2), "domain.heavyLevy");
   return cut;
 }
 
@@ -198,14 +199,14 @@ export function applyDomainPolicyToBurg(
     const scale = treasury >= total ? 1 : treasury / total;
     const paidRemit = rn(remit * scale, 2);
     const paidPersonal = rn(personal * scale, 2);
-    burg.treasury = rn(treasury - paidRemit - paidPersonal, 2);
+    setBurgCash(burg, rn(treasury - paidRemit - paidPersonal, 2), "domain.extract");
 
     if (paidRemit > 0 && state?.i) {
-      state.treasury = rn((state.treasury || 0) + paidRemit, 2);
+      postStateCash(state, paidRemit, "domain.extract");
       result.remittedToState = paidRemit;
     }
     if (paidPersonal > 0 && lordWealthTarget) {
-      lordWealthTarget.wealth = rn((lordWealthTarget.wealth || 0) + paidPersonal, 2);
+      postCharacterCash(lordWealthTarget, paidPersonal, "domain.lordPersonal");
       result.toLordPersonal = paidPersonal;
     }
     return result;
@@ -215,7 +216,7 @@ export function applyDomainPolicyToBurg(
   if (treasury > 0) {
     const spent = rn(treasury * DOMAIN_FORTIFY_SPEND_RATE * levy, 2);
     if (spent > 0) {
-      burg.treasury = rn(treasury - spent, 2);
+      setBurgCash(burg, rn(treasury - spent, 2), "domain.fortify");
       result.fortifySpent = spent;
     }
   }
@@ -347,7 +348,7 @@ export function fundDomainWorksForCharacter(
   const spent = rn(Math.min(want, cash), 2);
   if (!(spent > 0)) return { ok: false, error: "Domain treasury is empty" };
 
-  burg.treasury = rn(cash - spent, 2);
+  setBurgCash(burg, rn(cash - spent, 2), "domain.works");
   // Progress scales with spend (5 SP ≈ one fortify-cycle worth of progress).
   const progressGain = rn(Math.min(100, (spent / 5) * DOMAIN_FORTIFY_WORKS_PROGRESS), 1);
   const prev = burg.domainWorksProgress || 0;

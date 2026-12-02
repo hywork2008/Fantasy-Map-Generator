@@ -8,6 +8,7 @@ import {
   getSmelterOperations,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { getMineRequiredWorkers } from "./mineOperations";
@@ -91,12 +92,12 @@ export class IndustrialTechInvestmentModule {
     adoptionRate: number
   ): number {
     const market = getMarketById(marketId);
-    const treasury = market?.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+    const treasury = market?.marketTreasury ?? { balance: 0 };
     const budget = Math.max(0, treasury.balance) * budgetShare;
 
     const { units, cost } = Markets.consumeForMarketInvestment(marketId, toolsGoodId, requestedUnits, budget);
     if (cost > 0 && market) {
-      treasury.balance = rn(treasury.balance - cost, 2);
+      postMarketCash(treasury, -cost, "industrialTech.purchase");
       market.marketTreasury = treasury;
     }
 

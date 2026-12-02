@@ -11,11 +11,23 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getCaravans, getExportStagingLots, getMarkets, getWorldContext } from "../economyContext";
+import {
+  dropTradeEscrow,
+  postBurgCash,
+  postMarketCash,
+  postTradeCapital,
+  postTradeEscrow,
+  setBurgCash,
+  setMarketCash,
+  setTradeCapital,
+  transferMarketCash
+} from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { isLongDistanceTradeEnabled } from "./longDistanceTradeSettings";
 import type { Market, MarketTreasury, TradeCapitalAccount } from "./marketTypes";
+import { claimsBy, dropKeyedClaim, pruneKeyedClaims, sumClaims, writeKeyedClaim } from "./payables";
 
 export { isLongDistanceTradeEnabled, LONG_DISTANCE_TRADE_SETTING } from "./longDistanceTradeSettings";
 
@@ -136,7 +148,7 @@ export function getUncommittedTradeCapital(treasury: MarketTreasury | undefined)
 }
 
 function totalPayables(treasury: MarketTreasury | undefined): number {
-  return Object.values(treasury?.tradePayables ?? {}).reduce((sum, owed) => sum + Math.max(0, owed), 0);
+  return sumClaims(treasury, ["trade"]);
 }
 
 /**
@@ -196,8 +208,9 @@ export function getImporterPurchaseRoom(): Map<number, number> {
 /** What a market still owes for merchant grain shipments: never more than its open trade debt to each creditor. */
 export function getGrainTradeOwed(treasury: MarketTreasury | undefined): number {
   let owed = 0;
-  for (const [key, grain] of Object.entries(treasury?.grainTradePayables ?? {}))
-    owed += Math.max(0, Math.min(grain, treasury?.tradePayables?.[key] ?? 0));
+  const trade = claimsBy(treasury, "trade");
+  for (const [key, grain] of Object.entries(claimsBy(treasury, "grainTrade") ?? {}))
+    owed += Math.max(0, Math.min(grain, trade?.[key] ?? 0));
   return owed;
 }
 
@@ -209,32 +222,31 @@ export function getGrainTradeOwed(treasury: MarketTreasury | undefined): number 
  */
 export function repayGrainTradePayables(market: Market, amount: number): number {
   const treasury = market.marketTreasury;
-  const grain = treasury?.grainTradePayables;
+  const grain = claimsBy(treasury, "grainTrade");
   if (!treasury || !grain) return 0;
   let left = Math.min(Math.max(0, amount), Math.max(0, treasury.balance));
   let paid = 0;
   for (const key of Object.keys(grain).sort((a, b) => Number(a) - Number(b))) {
     const creditor = getMarkets().find(entry => entry.i === Number(key));
-    const owed = Math.min(grain[key] ?? 0, treasury.tradePayables?.[key] ?? 0);
+    const owed = Math.min(grain[key] ?? 0, claimsBy(treasury, "trade")?.[key] ?? 0);
     if (!creditor?.marketTreasury || !(owed > UNIT_EPSILON)) {
-      delete grain[key];
+      dropKeyedClaim(treasury, "grainTrade", key);
       continue;
     }
     const pay = rn(Math.min(owed, left), 2);
     if (!(pay > 0)) break;
-    treasury.balance = rn(treasury.balance - pay, 2);
-    creditor.marketTreasury.balance = rn(creditor.marketTreasury.balance + pay, 2);
-    const trade = rn((treasury.tradePayables?.[key] ?? 0) - pay, 2);
-    if (trade > UNIT_EPSILON) treasury.tradePayables![key] = trade;
-    else delete treasury.tradePayables?.[key];
+    transferMarketCash(treasury, creditor.marketTreasury, pay, "trade.payables");
+    const trade = rn((claimsBy(treasury, "trade")?.[key] ?? 0) - pay, 2);
+    if (trade > UNIT_EPSILON) writeKeyedClaim(treasury, "trade", key, trade);
+    else dropKeyedClaim(treasury, "trade", key);
     const rest = rn(owed - pay, 2);
-    if (rest > UNIT_EPSILON) grain[key] = rest;
-    else delete grain[key];
+    if (rest > UNIT_EPSILON) writeKeyedClaim(treasury, "grainTrade", key, rest);
+    else dropKeyedClaim(treasury, "grainTrade", key);
     left = rn(left - pay, 2);
     paid = rn(paid + pay, 2);
   }
-  if (!Object.keys(grain).length) delete treasury.grainTradePayables;
-  if (treasury.tradePayables && !Object.keys(treasury.tradePayables).length) delete treasury.tradePayables;
+  pruneKeyedClaims(treasury, "grainTrade");
+  pruneKeyedClaims(treasury, "trade");
   settlementStats.payableRepaid += paid;
   return paid;
 }
@@ -251,7 +263,6 @@ const UNIT_EPSILON = 0.000001;
 function emptyTreasury(): MarketTreasury {
   return {
     balance: 0,
-    ruralGrainPayable: 0,
     tradeWorkingCapital: 0,
     tradeCapitalLocked: 0
   };
@@ -269,7 +280,8 @@ function burgTreasurySum(market: Market): number {
 function seedStartTreasuries(market: Market): number {
   const profile = getEconomyStartProfile(getWorldContext().options);
   for (const burg of memberBurgs(market)) {
-    if (!burg.treasury) burg.treasury = rn((burg.population ?? 0) * profile.burgTreasuryPerPopulation, 2);
+    if (!burg.treasury)
+      setBurgCash(burg, rn((burg.population ?? 0) * profile.burgTreasuryPerPopulation, 2), "burg.seed");
   }
   return burgTreasurySum(market);
 }
@@ -288,7 +300,7 @@ function drawFromMemberTreasuries(market: Market, amount: number): number {
   for (const burg of burgs) {
     const take = rn(Math.max(0, burg.treasury ?? 0) * share, 2);
     if (!(take > 0)) continue;
-    burg.treasury = rn((burg.treasury ?? 0) - take, 2);
+    postBurgCash(burg, -take, "trade.burgCapital");
     moved += take;
   }
   return rn(moved, 2);
@@ -305,19 +317,19 @@ function alignLockedCapital(treasury: MarketTreasury): void {
   const locked = treasury.tradeCapitalLocked ?? 0;
   if (paid) {
     const moved = rn(Math.min(locked, Math.max(0, treasury.tradeWorkingCapital ?? 0)), 2);
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) - moved, 2);
-    treasury.balance = rn(treasury.balance + moved, 2);
+    postTradeCapital(treasury, -moved, "tradeCapital.workingToCash");
+    postMarketCash(treasury, moved, "tradeCapital.workingToCash");
     treasury.tradeCapitalPaid = true;
     return;
   }
   const moved = rn(Math.min(locked, Math.max(0, treasury.balance)), 2);
-  treasury.balance = rn(treasury.balance - moved, 2);
-  treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + moved, 2);
+  postMarketCash(treasury, -moved, "tradeCapital.cashToWorking");
+  postTradeCapital(treasury, moved, "tradeCapital.cashToWorking");
   treasury.tradeCapitalPaid = undefined;
 }
 
 function normalizeTreasury(treasury: MarketTreasury): MarketTreasury {
-  treasury.tradeWorkingCapital = Math.max(0, treasury.tradeWorkingCapital ?? 0);
+  setTradeCapital(treasury, Math.max(0, treasury.tradeWorkingCapital ?? 0), "tradeCapital.repair");
   treasury.tradeCapitalLocked = Math.max(0, treasury.tradeCapitalLocked ?? 0);
   alignLockedCapital(treasury);
   if (treasury.tradeCapitalPaid) ensureCapitalAccount(treasury);
@@ -394,8 +406,8 @@ function spendableWorkingCapital(market: Market, treasury: MarketTreasury): numb
 
 function payFreight(market: Market, treasury: MarketTreasury, freight: number): void {
   if (!(freight > UNIT_EPSILON)) return;
-  if (market.centerBurgId) creditHouseholdWealth(market.centerBurgId, freight);
-  else treasury.balance = rn(treasury.balance + freight, 2);
+  if (market.centerBurgId) creditHouseholdWealth(market.centerBurgId, freight, "trade.freight");
+  else postMarketCash(treasury, freight, "trade.freight");
 }
 
 export class MerchantTradeCapitalModule {
@@ -412,7 +424,6 @@ export class MerchantTradeCapitalModule {
         const sum = seedStartTreasuries(market);
         market.marketTreasury = normalizeTreasury({
           balance: rn(sum * grainShare, 2),
-          ruralGrainPayable: 0,
           tradeWorkingCapital: rn(sum * tradeShare, 2),
           tradeCapitalLocked: 0
         });
@@ -425,12 +436,14 @@ export class MerchantTradeCapitalModule {
       const moved = drawFromMemberTreasuries(market, Math.min(wanted, sum * NEW_MARKET_TOWN_CAPITAL_SHARE));
       const tradeFraction = grainShare + tradeShare > 0 ? tradeShare / (grainShare + tradeShare) : 0;
       const tradeWorkingCapital = rn(moved * tradeFraction, 2);
-      market.marketTreasury = normalizeTreasury({
-        balance: rn(moved - tradeWorkingCapital, 2),
-        ruralGrainPayable: 0,
-        tradeWorkingCapital,
+      const opened: MarketTreasury = {
+        balance: 0,
+        tradeWorkingCapital: 0,
         tradeCapitalLocked: 0
-      });
+      };
+      setMarketCash(opened, rn(moved - tradeWorkingCapital, 2), "trade.burgCapital");
+      setTradeCapital(opened, tradeWorkingCapital, "trade.burgCapital");
+      market.marketTreasury = normalizeTreasury(opened);
       return market.marketTreasury;
     }
 
@@ -444,8 +457,8 @@ export class MerchantTradeCapitalModule {
         Math.min(Math.max(0, treasury.balance), Math.max(burgTreasurySum(market) * tradeShare, treasury.balance * 0.4)),
         2
       );
-      treasury.balance = rn(treasury.balance - moved, 2);
-      treasury.tradeWorkingCapital = moved;
+      postMarketCash(treasury, -moved, "tradeCapital.cashToWorking");
+      setTradeCapital(treasury, moved, "tradeCapital.cashToWorking");
       treasury.tradeCapitalLocked = treasury.tradeCapitalLocked ?? 0;
       if (treasury.tradeCapitalAccount)
         treasury.tradeCapitalAccount.marketPrincipal = rn(treasury.tradeCapitalAccount.marketPrincipal + moved, 2);
@@ -487,10 +500,10 @@ export class MerchantTradeCapitalModule {
     if (!treasury.tradeCapitalPaid) return true;
     const account = ensureCapitalAccount(treasury);
     account.bookedThisMonth = rn(account.bookedThisMonth + amount, 2);
-    treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - amount), 2);
+    setTradeCapital(treasury, rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - amount), 2), "tradeCapital.lock");
     const goods = rn(Math.min(amount, Math.max(0, payments?.goods ?? amount)), 2);
     const freight = rn(Math.min(amount - goods, Math.max(0, payments?.freight ?? 0)), 2);
-    treasury.balance = rn(treasury.balance + goods, 2);
+    postMarketCash(treasury, goods, "trade.goodsReturn");
     payFreight(market, treasury, freight);
     return true;
   }
@@ -508,8 +521,8 @@ export class MerchantTradeCapitalModule {
     treasury.tradeCapitalLocked = rn(Math.max(0, (treasury.tradeCapitalLocked ?? 0) - amount), 2);
     if (!treasury.tradeCapitalPaid) return;
     const refund = rn(Math.min(Math.max(0, treasury.balance), Math.max(0, Math.min(amount, goodsRefund ?? amount))), 2);
-    treasury.balance = rn(treasury.balance - refund, 2);
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + refund, 2);
+    postMarketCash(treasury, -refund, "tradeCapital.cashToWorking");
+    postTradeCapital(treasury, refund, "tradeCapital.cashToWorking");
   }
 
   /**
@@ -533,7 +546,7 @@ export class MerchantTradeCapitalModule {
     treasury.tradeCapitalLocked = rn(Math.max(0, (treasury.tradeCapitalLocked ?? 0) - lockedCapital), 2);
     if (!treasury.tradeCapitalPaid) {
       const profit = rn(lockedCapital * TRADE_ARRIVAL_PROFIT_RATE, 2);
-      treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + profit, 2);
+      postTradeCapital(treasury, profit, "tradeCapital.arrival");
       return;
     }
     const buyer = buyerMarketId === undefined ? undefined : getMarkets().find(entry => entry.i === buyerMarketId);
@@ -545,19 +558,21 @@ export class MerchantTradeCapitalModule {
     const buyerTreasury = this.ensureTradeCapital(buyer);
     // Escrow pays first; any of it the sale does not need goes back to the buyer's cash.
     const fromEscrow = rn(Math.min(sale, Math.max(0, escrow), Math.max(0, buyerTreasury.tradeEscrow ?? 0)), 2);
-    buyerTreasury.tradeEscrow = rn((buyerTreasury.tradeEscrow ?? 0) - fromEscrow, 2);
+    postTradeEscrow(buyerTreasury, -fromEscrow, "trade.purchase");
     this.releaseEscrow(buyer.i, rn(Math.max(0, escrow) - fromEscrow, 2));
-    if (!((buyerTreasury.tradeEscrow ?? 0) > UNIT_EPSILON)) delete buyerTreasury.tradeEscrow;
+    if (!((buyerTreasury.tradeEscrow ?? 0) > UNIT_EPSILON)) dropTradeEscrow(buyerTreasury, "trade.purchase");
     const fromCash = rn(Math.min(sale - fromEscrow, Math.max(0, buyerTreasury.balance)), 2);
-    buyerTreasury.balance = rn(buyerTreasury.balance - fromCash, 2);
+    postMarketCash(buyerTreasury, -fromCash, "trade.purchase");
     const paid = rn(fromEscrow + fromCash, 2);
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + paid, 2);
+    postTradeCapital(treasury, paid, "trade.purchase");
     const owed = rn(sale - paid, 2);
-    if (owed > UNIT_EPSILON) {
-      buyerTreasury.tradePayables ??= {};
-      const payables = buyerTreasury.tradePayables;
-      payables[market.i] = rn((payables[market.i] ?? 0) + owed, 2);
-    }
+    if (owed > UNIT_EPSILON)
+      writeKeyedClaim(
+        buyerTreasury,
+        "trade",
+        market.i,
+        rn((claimsBy(buyerTreasury, "trade")?.[market.i] ?? 0) + owed, 2)
+      );
     if (!countAsArrival) return;
     settlementStats.saleValue += sale;
     settlementStats.paidOnArrival += paid;
@@ -581,7 +596,11 @@ export class MerchantTradeCapitalModule {
     if (treasury.tradeCapitalPaid) return;
     const recovered = rn(lockedCapital * TRADE_LOSS_RECOVERY_RATE, 2);
     const writtenOff = lockedCapital - recovered;
-    treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - writtenOff), 2);
+    setTradeCapital(
+      treasury,
+      rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - writtenOff), 2),
+      "tradeCapital.loss"
+    );
   }
 
   /**
@@ -598,15 +617,15 @@ export class MerchantTradeCapitalModule {
     const treasury = getMarkets().find(entry => entry.i === marketId)?.marketTreasury;
     if (!treasury?.tradeCapitalPaid) return;
     const paid = Math.min(amount, Math.max(0, treasury.tradeWorkingCapital ?? 0));
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) - paid, 2);
+    postTradeCapital(treasury, -paid, "trade.portStorage");
     // The house that built part of the room takes that share of the rent (§5.2, T6).
     const ownerTreasury = owner ? getMarkets().find(entry => entry.i === owner.marketId)?.marketTreasury : undefined;
     const toHouse = ownerTreasury?.tradeCapitalPaid ? rn(paid * Math.min(1, Math.max(0, owner?.share ?? 0)), 2) : 0;
     if (ownerTreasury && toHouse > 0) {
-      ownerTreasury.tradeWorkingCapital = rn((ownerTreasury.tradeWorkingCapital ?? 0) + toHouse, 2);
+      postTradeCapital(ownerTreasury, toHouse, "trade.portStorage");
       settlementStats.portStorageToHouses += toHouse;
     }
-    creditHouseholdWealth(portBurgId, paid - toHouse);
+    creditHouseholdWealth(portBurgId, paid - toHouse, "trade.portStorage");
     settlementStats.portStorageFees += paid;
     settlementStats.portStorageUnpaid += amount - paid;
   }
@@ -621,8 +640,8 @@ export class MerchantTradeCapitalModule {
     if (!market || !treasury?.tradeCapitalPaid) return false;
     const cost = rn(Math.max(0, amount), 2);
     if (spendableWorkingCapital(market, treasury) + UNIT_EPSILON < cost) return false;
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) - cost, 2);
-    creditHouseholdWealth(portBurgId, cost);
+    postTradeCapital(treasury, -cost, "trade.portWarehouse");
+    creditHouseholdWealth(portBurgId, cost, "trade.portWarehouse");
     settlementStats.portWarehouseBuilt += cost;
     return true;
   }
@@ -637,8 +656,8 @@ export class MerchantTradeCapitalModule {
     if (!treasury || !(amount > UNIT_EPSILON)) return 0;
     const moved = rn(Math.min(amount, Math.max(0, treasury.balance)), 2);
     if (!(moved > 0)) return 0;
-    treasury.balance = rn(treasury.balance - moved, 2);
-    treasury.tradeEscrow = rn((treasury.tradeEscrow ?? 0) + moved, 2);
+    postMarketCash(treasury, -moved, "trade.escrow");
+    postTradeEscrow(treasury, moved, "trade.escrow");
     settlementStats.escrowPutUp += moved;
     return moved;
   }
@@ -649,9 +668,9 @@ export class MerchantTradeCapitalModule {
     const treasury = getMarkets().find(entry => entry.i === buyerMarketId)?.marketTreasury;
     if (!treasury) return;
     const moved = rn(Math.min(amount, Math.max(0, treasury.tradeEscrow ?? 0)), 2);
-    treasury.tradeEscrow = rn((treasury.tradeEscrow ?? 0) - moved, 2);
-    if (!((treasury.tradeEscrow ?? 0) > UNIT_EPSILON)) delete treasury.tradeEscrow;
-    treasury.balance = rn(treasury.balance + moved, 2);
+    postTradeEscrow(treasury, -moved, "trade.escrowRelease");
+    if (!((treasury.tradeEscrow ?? 0) > UNIT_EPSILON)) dropTradeEscrow(treasury, "trade.escrowRelease");
+    postMarketCash(treasury, moved, "trade.escrow");
   }
 
   /** A booking wanted `amount` more capital than the house could deploy (§5.2). */
@@ -683,8 +702,8 @@ export class MerchantTradeCapitalModule {
     const account = ensureCapitalAccount(treasury);
     const moved = rn(Math.min(amount, account.wanted, Math.max(0, treasury.balance)), 2);
     if (!(moved > 0)) return 0;
-    treasury.balance = rn(treasury.balance - moved, 2);
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + moved, 2);
+    postMarketCash(treasury, -moved, "tradeCapital.cashToWorking");
+    postTradeCapital(treasury, moved, "tradeCapital.cashToWorking");
     account.marketPrincipal = rn(account.marketPrincipal + moved, 2);
     account.wanted = rn(account.wanted - moved, 2);
     settlementStats.investedByMarkets += moved;
@@ -701,7 +720,7 @@ export class MerchantTradeCapitalModule {
     const account = ensureCapitalAccount(treasury);
     const moved = rn(Math.min(Math.max(0, amount), account.wanted), 2);
     if (!(moved > 0)) return 0;
-    treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) + moved, 2);
+    postTradeCapital(treasury, moved, "living.tradeInvest");
     const key = String(characterId);
     account.characterPrincipal[key] = rn((account.characterPrincipal[key] ?? 0) + moved, 2);
     account.wanted = rn(account.wanted - moved, 2);
@@ -747,42 +766,43 @@ export class MerchantTradeCapitalModule {
 
   /**
    * A market pays what it owes for arrived cargo out of its cash, oldest creditor first by id.
-   * Returns the amount paid (§5.1; like the farmers' `ruralGrainPayable`).
+   * Returns the amount paid (§5.1; like the farms' grain credit).
    */
   repayPayables(market: Market): number {
     const treasury = market.marketTreasury;
-    const payables = treasury?.tradePayables;
+    const payables = claimsBy(treasury, "trade");
     if (!treasury || !payables) return 0;
     let paid = 0;
     for (const key of Object.keys(payables).sort((a, b) => Number(a) - Number(b))) {
       const creditor = getMarkets().find(entry => entry.i === Number(key));
       const owed = payables[key] ?? 0;
       if (!creditor?.marketTreasury || !(owed > UNIT_EPSILON)) {
-        delete payables[key];
+        dropKeyedClaim(treasury, "trade", key);
         continue;
       }
       const pay = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
       if (!(pay > 0)) break;
-      treasury.balance = rn(treasury.balance - pay, 2);
+      postMarketCash(treasury, -pay, "trade.payables");
       // The merchant grain part goes to the creditor's cash, like repayGrainTradePayables.
-      const grainPart = Math.min(pay, Math.max(0, treasury.grainTradePayables?.[key] ?? 0));
-      creditor.marketTreasury.tradeWorkingCapital = rn(
-        (creditor.marketTreasury.tradeWorkingCapital ?? 0) + pay - grainPart,
-        2
+      const grainPart = Math.min(pay, Math.max(0, claimsBy(treasury, "grainTrade")?.[key] ?? 0));
+      setTradeCapital(
+        creditor.marketTreasury,
+        rn((creditor.marketTreasury.tradeWorkingCapital ?? 0) + pay - grainPart, 2),
+        "trade.payables"
       );
-      creditor.marketTreasury.balance = rn(creditor.marketTreasury.balance + grainPart, 2);
+      postMarketCash(creditor.marketTreasury, grainPart, "trade.payables");
       paid = rn(paid + pay, 2);
       const left = rn(owed - pay, 2);
-      if (left > UNIT_EPSILON) payables[key] = left;
-      else delete payables[key];
-      const grain = treasury.grainTradePayables;
+      if (left > UNIT_EPSILON) writeKeyedClaim(treasury, "trade", key, left);
+      else dropKeyedClaim(treasury, "trade", key);
+      const grain = claimsBy(treasury, "grainTrade");
       if (grain?.[key] !== undefined) {
-        if (left > UNIT_EPSILON && grain[key] > left) grain[key] = left;
-        else if (!(left > UNIT_EPSILON)) delete grain[key];
-        if (!Object.keys(grain).length) delete treasury.grainTradePayables;
+        if (left > UNIT_EPSILON && grain[key] > left) writeKeyedClaim(treasury, "grainTrade", key, left);
+        else if (!(left > UNIT_EPSILON)) dropKeyedClaim(treasury, "grainTrade", key);
+        pruneKeyedClaims(treasury, "grainTrade");
       }
     }
-    if (!Object.keys(payables).length) delete treasury.tradePayables;
+    pruneKeyedClaims(treasury, "trade");
     settlementStats.payableRepaid += paid;
     return paid;
   }
@@ -856,8 +876,8 @@ function returnCapital(
       paid = rn(paid + each, 2);
     }
   }
-  treasury.tradeWorkingCapital = rn((treasury.tradeWorkingCapital ?? 0) - paid, 2);
-  treasury.balance = rn(treasury.balance + toMarket, 2);
+  postTradeCapital(treasury, -paid, "tradeCapital.principalBack");
+  postMarketCash(treasury, toMarket, "tradeCapital.principalBack");
   settlementStats.returnedPrincipal += principalBack;
   settlementStats.profitToInvestors += toInvestors;
   settlementStats.profitToMembers += membersPaid;

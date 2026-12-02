@@ -6,9 +6,11 @@
 import { isFastAdvanceRunActive } from "../../hostCore";
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { postStateCash } from "./accounts";
 import type { ChemistryFailureReason } from "./chemistryTypes";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
+import { setStock } from "./stockMoves";
 
 export const APOTHECARY_BUDGET = 12;
 export const EXPERIMENTAL_BUDGET = 16;
@@ -159,7 +161,7 @@ export function addNamedStock(marketId: number, name: string, amount: number): n
   const market = getMarkets().find(entry => entry.i === marketId);
   if (!good || !market || amount <= 0) return 0;
   const row = market.goods[good.i] ?? { stock: 0, price: good.value };
-  row.stock = rn((row.stock ?? 0) + amount, 4);
+  setStock(row, good.i, rn((row.stock ?? 0) + amount, 4), "chemistry.output");
   market.goods[good.i] = row;
   return amount;
 }
@@ -174,7 +176,7 @@ export function debitTreasury(stateId: number, amount: number): boolean {
   // Returning true keeps facilities founded/active (their non-treasury work still runs).
   if (isFastAdvanceRunActive()) return true;
   if ((state.treasury ?? 0) < amount) return false;
-  state.treasury = rn((state.treasury ?? 0) - amount, 2);
+  postStateCash(state, -amount, "chemMed.spend");
   return true;
 }
 

@@ -286,7 +286,7 @@ describe("MarketsModule", () => {
         centerBurgId: 1,
         color: "#ff0000",
         goods: { 0: { stock: 100, price: 10 } },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       };
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market1, market1];
@@ -1284,7 +1284,7 @@ describe("MarketsModule", () => {
         color: "",
         goods: {},
         foodLedger: { ruralHouseholdWealth: 100 } as Market["foodLedger"],
-        marketTreasury: { balance: 5, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 5 }
       };
       const poor: Market = {
         i: 2,
@@ -1292,7 +1292,7 @@ describe("MarketsModule", () => {
         color: "",
         goods: { 0: { stock: 4, price: 1 } },
         foodLedger: { ruralHouseholdWealth: 1 } as Market["foodLedger"],
-        marketTreasury: { balance: 3, ruralGrainPayable: 0, saltPayables: { 7: 2 } },
+        marketTreasury: { balance: 3, claims: { salt: { 7: 2 } } },
         lowRuralWealthMonths: 11
       };
       setMarkets([rich, poor]);
@@ -1318,7 +1318,7 @@ describe("MarketsModule", () => {
       expect(getMarkets()).toEqual([rich]);
       expect(Array.from(getMarketCellColumn())).toEqual([1, 1, 1, 1]);
       expect(rich.foodLedger!.ruralHouseholdWealth).toBe(101);
-      expect(rich.marketTreasury).toMatchObject({ balance: 8, saltPayables: { 7: 2 } });
+      expect(rich.marketTreasury).toMatchObject({ balance: 8, claims: { salt: { 7: 2 } } });
       expect(rich.goods[0].stock).toBe(4);
       expect(worldContext.pack.burgs[2].market).toBe(1);
       expect(worldContext.pack.burgs[2].plaza).toBe(0);
@@ -1500,7 +1500,7 @@ describe("MarketsModule", () => {
         centerBurgId: 1,
         color: "#ff0000",
         goods: { 0: { stock: 0, price: 10 } },
-        marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 100 }
       };
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market1, market1];
@@ -1527,7 +1527,7 @@ describe("MarketsModule", () => {
         centerBurgId: 1,
         color: "#ff0000",
         goods: { 0: { stock: 0, price: 10 } },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       };
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market, market];
@@ -1545,7 +1545,7 @@ describe("MarketsModule", () => {
         centerBurgId: 1,
         color: "#ff0000",
         goods: { 0: { stock: 0, price: 10 } },
-        marketTreasury: { balance: 100, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 100 }
       };
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market, market];
@@ -1565,7 +1565,7 @@ describe("MarketsModule", () => {
         centerBurgId: 1,
         color: "#ff0000",
         goods: { 0: { stock: 0, price: 10 } },
-        marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0 }
       };
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market, market];
@@ -1582,7 +1582,7 @@ describe("MarketsModule", () => {
 
       // Unsold, nothing is owed.
       marketsModule.settleCraftConsignments();
-      expect(market.marketTreasury!.craftPayables?.[1]).toBeUndefined();
+      expect(market.marketTreasury!.claims?.craft?.[1]).toBeUndefined();
 
       // Buyers took 3 and paid the market; the town is paid for those 3, and holds the other 2.
       market.goods[0].stock = 2;
@@ -1591,17 +1591,48 @@ describe("MarketsModule", () => {
       expect(burg.treasury).toBeCloseTo(3 * unitWorth, 2);
       expect(market.marketTreasury!.balance).toBeCloseTo(100 - 3 * unitWorth, 2);
       expect(market.marketTreasury!.craftConsigned![0][1][0]).toBeCloseTo(2, 9);
-      expect(market.marketTreasury!.craftPayables?.[1]).toBeUndefined();
+      expect(market.marketTreasury!.claims?.craft?.[1]).toBeUndefined();
 
       // The rest sells while the market is out of cash: it is owed, and paid when cash comes in.
       market.goods[0].stock = 0;
       market.marketTreasury!.balance = 0;
       marketsModule.settleCraftConsignments();
-      expect(market.marketTreasury!.craftPayables![1][0][1]).toBeCloseTo(2 * unitWorth, 2);
+      expect(market.marketTreasury!.claims!.craft![1][0][1]).toBeCloseTo(2 * unitWorth, 2);
       market.marketTreasury!.balance = 100;
       marketsModule.settleCraftConsignments();
       expect(burg.treasury).toBeCloseTo(5 * unitWorth, 2);
-      expect(market.marketTreasury!.craftPayables?.[1]).toBeUndefined();
+      expect(market.marketTreasury!.claims?.craft?.[1]).toBeUndefined();
+    });
+
+    it("shares limited market cash pro-rata with due rural payables when requested", () => {
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 0: { stock: 0, price: 10 } },
+        marketTreasury: {
+          balance: 60,
+          claims: { ruralGoods: 80, craft: { 1: { 0: [4, 40] } } }
+        }
+      };
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market, market];
+      setMarkets([market]);
+      const burg: Burg = { i: 1, market: 1, treasury: 0 } as unknown as Burg;
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
+
+      // Cash (60) < craft (40) + rural (80) = 120 -> craft gets 60 * 40/120 = 20, leaving 40 for farms.
+      marketsModule.settleCraftConsignments({ shareCashWithRuralPayables: true });
+      expect(burg.treasury).toBeCloseTo(20, 2);
+      expect(market.marketTreasury!.balance).toBeCloseTo(40, 2);
+      expect(market.marketTreasury!.claims?.craft?.[1]?.[0]?.[1]).toBeCloseTo(20, 2);
+
+      // When cash covers both remaining payables (20 + 80 = 100), craft is paid in full.
+      market.marketTreasury!.balance = 120;
+      marketsModule.settleCraftConsignments({ shareCashWithRuralPayables: true });
+      expect(burg.treasury).toBeCloseTo(40, 2);
+      expect(market.marketTreasury!.balance).toBeCloseTo(100, 2);
+      expect(market.marketTreasury!.claims?.craft?.[1]).toBeUndefined();
     });
 
     it("sync() should rebuild the id index so get() resolves markets after a load", () => {

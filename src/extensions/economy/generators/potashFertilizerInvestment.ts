@@ -8,6 +8,7 @@ import {
   getWorldContext,
   settleAnnualOnce
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
 
@@ -70,7 +71,7 @@ export class PotashFertilizerInvestmentModule {
       }
 
       const requestedUnits = cultivatedHectares * TARGET_POTASH_PER_HECTARE;
-      const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
+      const treasury = market.marketTreasury ?? { balance: 0 };
       const budget = Math.max(0, treasury.balance) * POTASH_BUDGET_SHARE_OF_TREASURY;
 
       const { units: purchasedUnits, cost } = Markets.consumeForMarketInvestment(
@@ -81,7 +82,7 @@ export class PotashFertilizerInvestmentModule {
       );
 
       if (cost > 0) {
-        treasury.balance = rn(treasury.balance - cost, 2);
+        postMarketCash(treasury, -cost, "potashFertilizer.purchase");
         market.marketTreasury = treasury;
       }
 

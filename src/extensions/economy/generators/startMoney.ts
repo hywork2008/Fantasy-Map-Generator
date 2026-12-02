@@ -8,6 +8,18 @@ import { normalizeStartMoneyScale } from "../../../utils/moneyScale";
 import { getWorldContext } from "../context/economyApi";
 import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge";
 import { getBurgMarketLedgers, getMarkets } from "../context/trade";
+import {
+  setBurgCash,
+  setDepartmentCash,
+  setGuildCash,
+  setMarketCash,
+  setRuralHouseholdCash,
+  setStateCash,
+  setStatePurseCash,
+  setTradeCapital,
+  setTradeEscrow,
+  setUrbanHouseholdCash
+} from "./accounts";
 
 /**
  * Multiplies every holder's coin by `scale`: state treasuries, purses and departments, town treasuries
@@ -20,28 +32,33 @@ export function scaleHeldMoney(scale: number): void {
   const world = getWorldContext();
   for (const state of world.pack.states ?? []) {
     if (!state?.i || state.removed) continue;
-    if (state.treasury) state.treasury *= scale;
-    if (state.householdPurse) state.householdPurse *= scale;
+    if (state.treasury) setStateCash(state, state.treasury * scale, "startMoney.scale");
+    if (state.householdPurse) setStatePurseCash(state, state.householdPurse * scale, "startMoney.scale");
     const departments = state.departmentBalances as Record<string, number> | undefined;
-    for (const key of Object.keys(departments ?? {})) departments![key] *= scale;
+    for (const key of Object.keys(departments ?? {}))
+      setDepartmentCash(departments!, key, departments![key] * scale, "startMoney.scale");
   }
-  for (const burg of world.pack.burgs ?? []) if (burg?.i && !burg.removed && burg.treasury) burg.treasury *= scale;
-  for (const ledger of getBurgMarketLedgers()) if (ledger.householdWealth) ledger.householdWealth *= scale;
-  for (const stock of getGuildKnowledgeStocks()) if (stock.treasury) stock.treasury *= scale;
+  for (const burg of world.pack.burgs ?? [])
+    if (burg?.i && !burg.removed && burg.treasury) setBurgCash(burg, burg.treasury * scale, "startMoney.scale");
+  for (const ledger of getBurgMarketLedgers())
+    if (ledger.householdWealth) setUrbanHouseholdCash(ledger, ledger.householdWealth * scale, "startMoney.scale");
+  for (const stock of getGuildKnowledgeStocks())
+    if (stock.treasury) setGuildCash(stock, stock.treasury * scale, "startMoney.scale");
   // Chapters carry a treasury only where a guild hall keeps its own funds.
   for (const chapter of getGuildChapters() as { treasury?: number }[]) if (chapter.treasury) chapter.treasury *= scale;
   for (const market of getMarkets()) {
     const treasury = market.marketTreasury;
     if (treasury) {
-      treasury.balance *= scale;
-      if (treasury.tradeEscrow) treasury.tradeEscrow *= scale;
+      setMarketCash(treasury, treasury.balance * scale, "startMoney.scale");
+      if (treasury.tradeEscrow) setTradeEscrow(treasury, treasury.tradeEscrow * scale, "startMoney.scale");
       if (treasury.tradeWorkingCapital) {
         // The locked part is already promised to cargo in flight.
         const locked = treasury.tradeCapitalPaid ? 0 : Math.max(0, treasury.tradeCapitalLocked ?? 0);
-        treasury.tradeWorkingCapital = locked + (treasury.tradeWorkingCapital - locked) * scale;
+        setTradeCapital(treasury, locked + (treasury.tradeWorkingCapital - locked) * scale, "startMoney.scale");
       }
     }
-    if (market.foodLedger?.ruralHouseholdWealth) market.foodLedger.ruralHouseholdWealth *= scale;
+    if (market.foodLedger?.ruralHouseholdWealth)
+      setRuralHouseholdCash(market.foodLedger, market.foodLedger.ruralHouseholdWealth * scale, "startMoney.scale");
   }
 }
 

@@ -2,6 +2,7 @@ import type { Character, CharacterRole } from "../../characters/characterTypes";
 import type { Burg } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import { getBurgMarketLedgers, getDeals, getMarkets, getWorldContext, setBurgMarketLedgers } from "../economyContext";
+import { setUrbanHouseholdCash } from "./accounts";
 import type { BurgMarketLedger, BurgMarketMerchantEntry } from "./burgMarketLedgersTypes";
 import { getEconomyStartProfile } from "./economyStartMode";
 import type { Deal, Market } from "./marketTypes";
@@ -166,13 +167,15 @@ function ensureLedgerWithHouseholdWealth(burgId: number): { ledger: BurgMarketLe
   const ledgers = getBurgMarketLedgers();
   const existing = ledgers.find(ledger => ledger.burgId === burgId);
   if (existing) {
-    const wealth = existing.householdWealth ?? seedHouseholdWealth(findBurg(burgId));
-    existing.householdWealth = wealth;
+    const wealth =
+      existing.householdWealth ??
+      setUrbanHouseholdCash(existing, seedHouseholdWealth(findBurg(burgId)), "household.seed");
     return { ledger: existing, wealth };
   }
   const burg = findBurg(burgId);
   const wealth = seedHouseholdWealth(burg);
-  const ledger: BurgMarketLedger = { burgId, marketId: burg?.market ?? 0, merchants: [], householdWealth: wealth };
+  const ledger: BurgMarketLedger = { burgId, marketId: burg?.market ?? 0, merchants: [], householdWealth: 0 };
+  setUrbanHouseholdCash(ledger, wealth, "household.seed");
   setBurgMarketLedgers([...ledgers, ledger]);
   return { ledger, wealth };
 }
@@ -196,22 +199,22 @@ export function setHouseholdWealthFlowObserver(observer: HouseholdWealthFlowObse
   householdWealthFlowObserver = observer;
 }
 
-export function debitHouseholdWealth(burgId: number | undefined, amount: number): number {
+export function debitHouseholdWealth(burgId: number | undefined, amount: number, channel: string): number {
   if (!burgId || !(amount > 0)) return 0;
   const { ledger, wealth } = ensureLedgerWithHouseholdWealth(burgId);
   const available = Math.max(0, wealth);
   const debited = rn(Math.min(available, amount), 2);
   if (debited <= 0) return 0;
-  ledger.householdWealth = rn(available - debited, 2);
+  setUrbanHouseholdCash(ledger, rn(available - debited, 2), channel);
   householdWealthFlowObserver?.(burgId, -debited);
   return debited;
 }
 
 /** Credits manufacturing wages to the Burg's household wallet (L2 Phase 1, drained per Phase 2/3). */
-export function creditHouseholdWealth(burgId: number | undefined, amount: number): void {
+export function creditHouseholdWealth(burgId: number | undefined, amount: number, channel: string): void {
   if (!burgId || !(amount > 0) || !Number.isFinite(amount)) return;
   const { ledger, wealth } = ensureLedgerWithHouseholdWealth(burgId);
-  ledger.householdWealth = rn(wealth + amount, 2);
+  setUrbanHouseholdCash(ledger, rn(wealth + amount, 2), channel);
   householdWealthFlowObserver?.(burgId, amount);
 }
 

@@ -30,14 +30,17 @@ import {
   getSimulationMonth,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import type { DamSite } from "./damTypes";
 import { recordFoodMarketIntake, recordFoodProcessingConsumption } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import { trackGranary } from "./granaryMoves";
 import type { FoodLedger, Market } from "./marketTypes";
 import { getTownRightAccount } from "./rightsOwnership";
 import { drawTradeableStapleCrop } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 
 export interface MillCounts {
   wind: number;
@@ -183,6 +186,10 @@ export function grainPerFlourBatch(flour: Good, grain: Good): number {
  * never more than `exportable` from those buckets.
  */
 export function drawTradeableGrain(ledger: FoodLedger, units: number): number {
+  return trackGranary(ledger, "granary.milling", () => drawTradeableGrainNow(ledger, units));
+}
+
+function drawTradeableGrainNow(ledger: FoodLedger, units: number): number {
   if (!(units > 0)) return 0;
   const crops = ledger.stapleCropInventories;
   const cropIds = crops
@@ -223,7 +230,7 @@ export function drawTradeableGrain(ledger: FoodLedger, units: number): number {
 function creditOutput(market: Market, good: Good, units: number, burgId: number | undefined): void {
   const row = market.goods[good.i] ?? { stock: 0, price: good.value };
   market.goods[good.i] = row;
-  row.stock = rn(row.stock + units, 2);
+  postStock(row, good.i, units, "mill.output", 2);
   recordGoodFlow({
     direction: "source",
     category: "burgCraft",
@@ -260,12 +267,15 @@ function payMulture(
     const account = getTownRightAccount("mill", burgId);
     const fee = rn((due * own) / mills, 2);
     if (!account || !(fee > 0)) continue;
-    treasury.balance = rn(treasury.balance - fee, 2);
+    postMarketCash(treasury, -fee, "mill.multure");
     account.change(fee);
   }
 }
 
-/** Mills every market's tradeable grain, one Flour batch per mill. Returns Flour sacks made. */
+/** Cap Flour market stock at this many months of local mill capacity so mills do not stockpile indefinitely. */
+const FLOUR_STOCK_CAP_MONTHS = 3;
+
+/** Mills every market's tradeable grain, up to one Flour batch per mill and the market's Flour stock cap. Returns Flour sacks made. */
 export function settleMilling(): number {
   const goods = getGoods();
   const flour = goods.find(good => good.name === "Flour");
@@ -289,13 +299,17 @@ export function settleMilling(): number {
       .filter(entry => entry.mills > 0);
     const mills = millsByBurg.reduce((sum, entry) => sum + entry.mills, 0);
     if (mills <= 0) continue;
-    const drawn = drawTradeableGrain(ledger, mills * perBatch);
+    const currentFlourStock = Math.max(0, market.goods[flour.i]?.stock ?? 0);
+    const stockCap = mills * FLOUR_STOCK_CAP_MONTHS;
+    const maxBatches = Math.min(mills, Math.max(0, stockCap - currentFlourStock));
+    if (!(maxBatches > 0)) continue;
+    const drawn = drawTradeableGrain(ledger, maxBatches * perBatch);
     if (!(drawn > 0)) continue;
     payMulture(market, drawn * (market.goods[grain.i]?.price ?? grain.value), millsByBurg, mills);
     const batches = rn(drawn / perBatch, 2);
     const grainRow = market.goods[grain.i] ?? { stock: 0, price: grain.value };
     market.goods[grain.i] = grainRow;
-    grainRow.stock = rn(Math.max(0, ledger.exportable), 2);
+    setStock(grainRow, grain.i, rn(Math.max(0, ledger.exportable), 2), "food.granarySync");
     recordGoodFlow({
       direction: "sink",
       category: "recipeInput",

@@ -137,7 +137,7 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       const market = setUpSplitMarket();
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
       const payout = (saltPayables?: Record<string, number>) => {
-        market.marketTreasury = { balance: 1e6, ruralGrainPayable: 0, ...(saltPayables ? { saltPayables } : {}) };
+        market.marketTreasury = { balance: 1e6, ...(saltPayables ? { claims: { salt: saltPayables } } : {}) };
         payOutMarketSurplus(() => false);
         return 1e6 - market.marketTreasury.balance;
       };
@@ -147,13 +147,29 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(payout({ 7: 1e6 - 1 })).toBeLessThan(1);
     });
 
+    it("keeps the cash owed for consigned craft payables out of the market surplus payout", () => {
+      const market = setUpSplitMarket();
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
+      const payout = (craftPayables?: Record<number, Record<number, [number, number]>>) => {
+        market.marketTreasury = {
+          balance: 1e6,
+          ...(craftPayables ? { claims: { craft: craftPayables } } : {})
+        };
+        payOutMarketSurplus(() => false);
+        return 1e6 - market.marketTreasury.balance;
+      };
+      const free = payout();
+      expect(free).toBeGreaterThan(0);
+      expect(payout({ 1: { 2: [50, 1e6 - 1] } })).toBeLessThan(1);
+    });
+
     it("pays the surplus wages in the towns and the countryside by population, weighted by the setting", () => {
       const market = setUpSplitMarket();
       market.foodLedger = { ruralFoodStressQuarters: 0, urbanFoodStressQuarters: 0, ruralHouseholdWealth: 0 } as never;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, market: 1, population: 1 } as unknown as Burg];
       const pay = (weight: number) => {
         setMarketSettings({ surplusRuralWeight: weight });
-        market.marketTreasury = { balance: 1e6, ruralGrainPayable: 0 };
+        market.marketTreasury = { balance: 1e6 };
         market.foodLedger!.ruralHouseholdWealth = 0;
         const town = getHouseholdWealth(1);
         payOutMarketSurplus(() => false);

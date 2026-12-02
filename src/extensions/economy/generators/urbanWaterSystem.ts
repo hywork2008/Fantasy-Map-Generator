@@ -33,6 +33,7 @@ import {
   setUrbanWaterSystems
 } from "../economyContext";
 import { getAcademyBonus } from "./academyKnowledge";
+import { postBurgCash, setStateCash } from "./accounts";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
 import { electricityCoverageForMarket } from "./chemMedCommon";
 import { computeNaturalFloodRisk } from "./floodHazard";
@@ -1694,8 +1695,8 @@ export function settleBurgWaterInvestment(args: {
     product: burg.product ?? 0
   });
   // The cleaning tax is paid by the town's households; it used to be credited from nowhere.
-  const taxRevenue = debitHouseholdWealth(burg.i, assessedCleaningTax);
-  if (taxRevenue > 0) burg.treasury = rn((burg.treasury ?? 0) + taxRevenue, 2);
+  const taxRevenue = debitHouseholdWealth(burg.i, assessedCleaningTax, "water.cleaningTax");
+  if (taxRevenue > 0) postBurgCash(burg, taxRevenue, "water.cleaningTax");
 
   // ── Maintenance (separate budget from construction; can use cleaning tax) ─
   const needed = annualMaintenanceNeed({
@@ -1709,7 +1710,7 @@ export function settleBurgWaterInvestment(args: {
   const maintBudget = Math.max(0, Math.min(liquid - cushion, liquid * WATER_MAINTENANCE_BUDGET_SHARE + taxRevenue));
   const maintSpend = rn(Math.min(maintBudget, needed), 2);
   if (maintSpend > 0) {
-    burg.treasury = rn((burg.treasury ?? 0) - maintSpend, 2);
+    postBurgCash(burg, -maintSpend, "water.maintenance");
     payBurgWorks(burg, maintSpend);
   }
   const coverage = needed > 0 ? clamp01(maintSpend / needed) : 1;
@@ -1829,7 +1830,7 @@ export function settleBurgWaterInvestment(args: {
     constructionSpend = rn(cashSpend + materialSpend, 2);
     // Materials are bought at the town's market (the market's cash takes the price); the cash
     // share pays the town's labourers and suppliers (docs/plan/money-supply-mint.md §4.2).
-    if (constructionSpend > 0) burg.treasury = rn((burg.treasury ?? 0) - constructionSpend, 2);
+    if (constructionSpend > 0) postBurgCash(burg, -constructionSpend, "water.construction");
     if (cashSpend > 0) payBurgWorks(burg, cashSpend);
 
     if (upgradeProgress >= 0.999) {
@@ -2041,7 +2042,7 @@ function applyPollutionDiplomacy(systems: UrbanWaterSystem[]): UrbanWaterSystem[
     edges,
     getStateTreasury: id => states[id]?.treasury ?? 0,
     setStateTreasury: (id, value) => {
-      if (states[id]?.i) states[id].treasury = value;
+      if (states[id]?.i) setStateCash(states[id], value, "water.restore");
     },
     getBurgProduct: id => burgs[id]?.product ?? 0,
     getBurgPeople: id => {

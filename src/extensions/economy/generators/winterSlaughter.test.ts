@@ -15,7 +15,8 @@ const temperatures = [0, 2, 6, 12, 17, 21, 23, 22, 16, 10, 4, 1];
 const input = (): WinterSlaughterInput => ({
   cellId: 1,
   period: 1300 * 12 + 9,
-  people: 100,
+  // 200 people (700 kg outlet) fits all 30 surplus sheep under ROUND_FEED_TEST_SETTINGS (50 kg live weight -> 18.72 kg edible/adult).
+  people: 200,
   herds: { Sheep: { young: 30, breeding: 40, old: 20 }, Horses: { young: 5, breeding: 10, old: 5 } },
   allowedSpecies: ["Sheep"],
   temperaturesC: temperatures,

@@ -4,11 +4,13 @@
  * harvest (docs/plan/start-provisioning.md §4); the older market keeps its surplus. Otherwise the
  * new market's towns opened on an empty granary and went unfed for their first month.
  */
+
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
 import { emptyFoodLedger } from "./foodProduction";
 import type { FoodLedger, Market } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";
+import { postStock } from "./stockMoves";
 
 function storedGrain(ledger: FoodLedger | undefined): number {
   if (!ledger) return 0;
@@ -66,9 +68,9 @@ export function moveProvisionsToNewMarkets(previous: ArrayLike<number>, next: Ar
       const fromSalt = salt ? from.goods[salt.i] : undefined;
       if (salt && fromSalt && fromSalt.stock > 0) {
         const units = rn(fromSalt.stock * Math.min(1, share), 4);
-        fromSalt.stock = rn(fromSalt.stock - units, 4);
+        postStock(fromSalt, salt.i, -units, "market.newMarketProvisions", 4);
         to.goods[salt.i] ??= { stock: 0, price: fromSalt.price };
-        to.goods[salt.i].stock = rn(to.goods[salt.i].stock + units, 4);
+        postStock(to.goods[salt.i], salt.i, units, "market.newMarketProvisions", 4);
       }
     }
   }

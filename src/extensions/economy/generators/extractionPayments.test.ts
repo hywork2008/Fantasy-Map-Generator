@@ -14,7 +14,7 @@ describe("settleExtractionPayment (docs/plan/farm-labour-calibration.md §13)", 
 
   function setUp(state: Partial<State>, period = "highMedieval"): Burg {
     market = { i: nextMarketId++, centerBurgId: 1, color: "#fff", goods: {} } as Market;
-    market.marketTreasury = { balance: 1_000_000, ruralGrainPayable: 0 };
+    market.marketTreasury = { balance: 1_000_000 };
     const burg = { i: 1, market: market.i, state: 1, population: 1, treasury: 0 } as unknown as Burg;
     worldContext.populationRate = 1000;
     worldContext.options = { ...(worldContext.options ?? {}), historicalPeriod: period } as never;

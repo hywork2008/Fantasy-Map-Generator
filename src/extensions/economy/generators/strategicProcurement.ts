@@ -17,10 +17,12 @@ import {
   setStrategicGoodsPolicies,
   setStrategicProcurementOrders
 } from "../economyContext";
+import { postBurgCash, setStateCash } from "./accounts";
 import { Caravans } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
+import { setStock } from "./stockMoves";
 import {
   type ForeignProcurementMode,
   getMarketStateId,
@@ -395,13 +397,13 @@ export class StrategicProcurementModule {
         continue;
       }
 
-      sourceGood.stock = rn(Math.max(0, sourceGood.stock - units), 2);
+      setStock(sourceGood, good.i, rn(Math.max(0, sourceGood.stock - units), 2), "procurement.strategicDispatch");
       markRetailInventoryDirty(source.i);
       const state = this.worldContext.pack.states[stateId];
-      if (state) state.treasury = rn(Math.max(0, treasury - totalCost), 2);
+      if (state) setStateCash(state, rn(Math.max(0, treasury - totalCost), 2), "procurement.strategic");
       registerStrategicProcurementExpense(stateId, totalCost);
       const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
-      if (sourceBurg) sourceBurg.treasury = rn((sourceBurg.treasury ?? 0) + sourceGood.price * units, 2);
+      if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
       order.status = "inTransit";
       order.caravanId = caravan.i;
       remainingUnits -= units;

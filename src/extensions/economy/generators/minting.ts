@@ -8,6 +8,7 @@ import {
   getWorldContext,
   setMintLedgers
 } from "../economyContext";
+import { postMarketCash, postStateCash, setMarketCash, setRuralHouseholdCash, setUrbanHouseholdCash } from "./accounts";
 import {
   getCurrencySufficiency,
   INITIAL_MONTHS_OF_CURRENCY,
@@ -172,7 +173,7 @@ export class MintingModule {
       // counted as the same wealth three times.
       const seigniorage = rn(ledger.lastMintedValue * SEIGNIORAGE_RATE, 2);
       ledger.lastSeigniorage = seigniorage;
-      state.treasury = rn((state.treasury || 0) + seigniorage, 2);
+      postStateCash(state, seigniorage, "mint.seigniorage");
     }
   }
 
@@ -236,9 +237,9 @@ export class MintingModule {
         if (!(minted > 0)) continue;
         // The sellers of the bullion are paid in new coin; the mint's fee goes to the treasury.
         const seigniorage = rn(minted * SEIGNIORAGE_RATE, 2);
-        state.treasury = rn((state.treasury || 0) + seigniorage, 2);
-        const treasury = market.marketTreasury ?? { balance: 0, ruralGrainPayable: 0 };
-        treasury.balance = rn(treasury.balance + minted - seigniorage, 2);
+        postStateCash(state, seigniorage, "mint.seigniorage");
+        const treasury = market.marketTreasury ?? { balance: 0 };
+        setMarketCash(treasury, rn(treasury.balance + minted - seigniorage, 2), "minting.coin");
         market.marketTreasury = treasury;
         ledger.lastMintedValue = rn(ledger.lastMintedValue + minted, 2);
         ledger.totalMintedValue = rn(ledger.totalMintedValue + minted, 2);
@@ -268,20 +269,20 @@ export class MintingModule {
       const treasury = market.marketTreasury;
       if (treasury && treasury.balance > 0) {
         const amount = rn(treasury.balance * share, 2);
-        treasury.balance = rn(treasury.balance - amount, 2);
+        postMarketCash(treasury, -amount, "minting.bullionShare");
         record(stateId, amount);
       }
       const ledger = market.foodLedger;
       if (ledger?.ruralHouseholdWealth && ledger.ruralHouseholdWealth > 0) {
         const amount = rn(ledger.ruralHouseholdWealth * share, 2);
-        ledger.ruralHouseholdWealth = rn(ledger.ruralHouseholdWealth - amount, 2);
+        setRuralHouseholdCash(ledger, rn(ledger.ruralHouseholdWealth - amount, 2), "minting.bullionShare");
         record(stateId, amount);
       }
     }
     for (const ledger of getBurgMarketLedgers()) {
       if (!(ledger.householdWealth && ledger.householdWealth > 0)) continue;
       const amount = rn(ledger.householdWealth * share, 2);
-      ledger.householdWealth = rn(ledger.householdWealth - amount, 2);
+      setUrbanHouseholdCash(ledger, rn(ledger.householdWealth - amount, 2), "minting.bullionShare");
       record(pack.burgs[ledger.burgId]?.state, amount);
     }
     return lost;

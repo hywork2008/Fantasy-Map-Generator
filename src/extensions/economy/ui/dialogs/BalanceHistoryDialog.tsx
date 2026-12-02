@@ -6,7 +6,8 @@ import {
   clearBalanceHistory,
   downloadBalanceHistoryCsv,
   downloadGoodsBalanceHistoryCsv,
-  downloadGoodsFlowAttributionCsv
+  downloadGoodsFlowAttributionCsv,
+  downloadSettlementReports
 } from "../../controllers/balance-history";
 import { useBalanceHistoryState } from "../../store/balanceHistoryState";
 
@@ -30,6 +31,7 @@ export const BalanceHistoryDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("balanceHistory"));
   const snapshots = useBalanceHistoryState(state => state.snapshots);
   const intervalCount = useBalanceHistoryState(state => state.intervals.length);
+  const reportCount = useBalanceHistoryState(state => state.settlementReports.length);
 
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +56,11 @@ export const BalanceHistoryDialog: React.FC = () => {
           label: t("extensions.balanceHistory.downloadFlowCsv"),
           onClick: downloadGoodsFlowAttributionCsv,
           disabled: intervalCount === 0
+        },
+        {
+          label: t("extensions.balanceHistory.downloadSettlementReports"),
+          onClick: downloadSettlementReports,
+          disabled: reportCount === 0
         },
         { label: t("extensions.balanceHistory.clear"), onClick: clearBalanceHistory, disabled: snapshots.length === 0 }
       ]}

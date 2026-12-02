@@ -1,5 +1,6 @@
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
+import { postStateCash, setStateCash } from "./accounts";
 import { isCouncilLineApproved } from "./councilBudget";
 import { getCreditPoolBalance, lendFromCreditPool, payCreditorsWithSyndicate } from "./creditPool";
 import { canIssueDebtWhileNotInDefault } from "./debtDefault";
@@ -64,7 +65,7 @@ export function issuePublicDebt(
   }
 
   state.publicDebt = rn((state.publicDebt || 0) + lent, 2);
-  state.treasury = rn((state.treasury || 0) + lent, 2);
+  postStateCash(state, lent, "debt.borrow");
   return {
     ok: true,
     amount: lent,
@@ -91,7 +92,7 @@ export function repayPublicDebt(
   if (!(paid > 0)) return { ok: false, amount: 0, error: "Nothing to repay" };
 
   state.publicDebt = rn(debt - paid, 2);
-  state.treasury = rn(cash - paid, 2);
+  setStateCash(state, rn(cash - paid, 2), "debt.repay");
   payCreditorsWithSyndicate(state, paid, splitCreditorPayout);
   return {
     ok: true,

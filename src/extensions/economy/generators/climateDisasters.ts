@@ -28,6 +28,7 @@ import {
   setHarvestWeatherFactor,
   settleAnnualOnce
 } from "../economyContext";
+import { setStateCash } from "./accounts";
 import { clamp01 } from "./chemMedCommon";
 import {
   advanceZoneWeather,
@@ -178,7 +179,7 @@ function spendAvailableTreasury(state: State, wanted: number): number {
   if (wanted <= 0) return 0;
   const available = state.treasury ?? 0;
   const spent = rn(Math.max(0, Math.min(wanted, available)), 2);
-  if (spent > 0) state.treasury = rn(available - spent, 2);
+  if (spent > 0) setStateCash(state, rn(available - spent, 2), "climate.disasterRelief");
   return spent;
 }
 

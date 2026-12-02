@@ -37,6 +37,9 @@ vi.mock("../economyContext", () => ({
   setRuralHouseholdFoodStock: vi.fn()
 }));
 
+vi.mock("./cropResidueHarvest", () => ({
+  recordCropResidueHarvest: vi.fn()
+}));
 vi.mock("./foodProcessingLedger", () => ({
   getAleDemandSnapshot: vi.fn(() => ({
     baselineDemand: 0,
@@ -152,7 +155,7 @@ describe("FoodProduction", () => {
     // With no starting merchant capital, the farmgate cost accrues entirely as rural debt.
     expect(market1.marketTreasury).toBeDefined();
     expect(market1.marketTreasury.balance).toBe(0);
-    expect(market1.marketTreasury.ruralGrainPayable).toBeGreaterThan(0);
+    expect(market1.marketTreasury.claims?.ruralGrain).toBeGreaterThan(0);
   });
 
   it("does not count the brewers' grain as the eaters' stock when sizing imports", () => {
@@ -415,6 +418,85 @@ describe("FoodProduction", () => {
     expect(ledger.exportable).toBeCloseTo(1.5, 2);
   });
 
+  it("allocates brewing grain purchase cap to brewing cereals without backfilling legumes", () => {
+    const grain = {
+      i: 1,
+      name: "Grain",
+      tags: ["food", "stapleFood"],
+      value: 1,
+      unit: "wain",
+      icon: "grain",
+      color: "#fff"
+    };
+    const barley = {
+      i: 2,
+      name: "Barley",
+      tags: ["food", "crop", "stapleCrop", "cereal"],
+      value: 1,
+      unit: "wain",
+      icon: "grain",
+      color: "#fff",
+      crop: STAPLE_CROP_PROFILES.Barley
+    };
+    const peas = {
+      i: 3,
+      name: "Peas",
+      tags: ["food", "crop", "stapleCrop", "legume"],
+      value: 1,
+      unit: "wain",
+      icon: "grain",
+      color: "#fff",
+      crop: STAPLE_CROP_PROFILES.Peas
+    };
+    vi.mocked(getGoods).mockReturnValue([grain, barley, peas]);
+    mockWorldContext = {
+      populationRate: 1,
+      urbanization: 1,
+      grid: { cells: { temp: new Float32Array([12]), prec: new Float32Array([8]) } },
+      biomesData: { tags: [["arable"]] },
+      pack: {
+        cells: {
+          i: new Uint16Array([0]),
+          g: new Uint16Array([0]),
+          h: new Uint8Array([25]),
+          biomeCode: new Uint8Array([0]),
+          r: new Uint16Array([0]),
+          pop: new Float32Array([10]),
+          capacity: new Float32Array([40])
+        },
+        burgs: []
+      },
+      markets: [{ i: 1, goods: {} }]
+    };
+    ruralHouseholdFoodStock = new Float32Array([4]);
+    vi.mocked(getWorldContext).mockReturnValue(mockWorldContext);
+    vi.mocked(getMarkets).mockReturnValue(mockWorldContext.markets);
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
+    vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([40]));
+    // Brewing demand only (no urban eaters): brewing cap should buy Barley, not Peas.
+    vi.mocked(getAleDemandSnapshot).mockReturnValue({
+      baselineDemand: 0.2,
+      waterSafetyDemand: 0,
+      monthlyDemand: 0.2,
+      drinkingWaterRisk: 0
+    });
+
+    for (let month = 1; month <= 12; month++) FoodProduction.generateMonthlyLedger(month, month - 1);
+
+    const crops = mockWorldContext.markets[0].foodLedger.stapleCropInventories ?? {};
+    const barleyTotal =
+      (crops[barley.i]?.age0 ?? 0) +
+      (crops[barley.i]?.age1 ?? 0) +
+      (crops[barley.i]?.age2 ?? 0) +
+      (crops[barley.i]?.age3 ?? 0);
+    const peasTotal =
+      (crops[peas.i]?.age0 ?? 0) + (crops[peas.i]?.age1 ?? 0) + (crops[peas.i]?.age2 ?? 0) + (crops[peas.i]?.age3 ?? 0);
+    expect(barleyTotal).toBeGreaterThan(0);
+    expect(peasTotal).toBe(0);
+  });
+
   it("buys back what the granary sent to other markets or lost over the last year", () => {
     const ledger = emptyFoodLedger();
     // 1.2 left the granary over the last year (sent away or spoiled), 0.6 sent away since the last purchase.
@@ -568,7 +650,7 @@ describe("FoodProduction", () => {
         ruralSevereDeficitQuarters: 0,
         urbanSevereDeficitQuarters: 0
       },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     };
     mockWorldContext = {
       populationRate: 1000,

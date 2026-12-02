@@ -63,7 +63,7 @@ import { drawWildFaunaOfftake, hasWildGameHabitat, previewWildFaunaOfftake } fro
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { isGoodEnabled } from "./goods-generator";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
-import { getAnnualFeedDmKgPerHead, getPastureGrowth, HAY_WORK_DAYS_PER_TONNE_DM } from "./livestockFeedPolicy";
+import { getAnnualFeedDmKgPerHead, getEffectiveHayWorkDaysPerTonneDm, getPastureGrowth } from "./livestockFeedPolicy";
 import { getFeedShortfallResponse } from "./livestockFeedState";
 import { getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
 import { calculateViticultureDemand, getPerennialMonthlyLaborWeights } from "./viticulture";
@@ -991,8 +991,11 @@ function getRegrowthHayDays(world: Readonly<WorldContext>, cellId: number): numb
   const area = getForageAreaHectares(cellId);
   // Without a forage record the cut itself, which reads the standing grass, is the only bound.
   if (!(area > 0)) return Array(12).fill(Number.POSITIVE_INFINITY);
+  const stateId = world.pack.cells.state?.[cellId] ?? 0;
+  const marketId = getMarketCellColumn()[cellId];
+  const hayWorkDaysPerTonne = getEffectiveHayWorkDaysPerTonneDm(stateId, marketId);
   const table = getOrCreateFaunaStockTable();
-  const needKg = Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
+  const needKg = Object.entries(getAnnualFeedDmKgPerHead(stateId, marketId)).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     return sum + (heads * kg) / 12;
@@ -1001,10 +1004,10 @@ function getRegrowthHayDays(world: Readonly<WorldContext>, cellId: number): numb
   return Array.from({ length: 12 }, (_, month) => {
     const plannedKg =
       (((demand.hayWorkers ?? 0) * WORKABLE_DAYS_PER_ADULT * (demand.hayMonthlyLaborWeights?.[month] ?? 0)) /
-        HAY_WORK_DAYS_PER_TONNE_DM) *
+        hayWorkDaysPerTonne) *
       1000;
     const surplusKg = area * growth.annualKgPerHa * (growth.weights[month] ?? 0) - needKg - plannedKg;
-    return (Math.max(0, surplusKg) / 1000) * HAY_WORK_DAYS_PER_TONNE_DM;
+    return (Math.max(0, surplusKg) / 1000) * hayWorkDaysPerTonne;
   });
 }
 

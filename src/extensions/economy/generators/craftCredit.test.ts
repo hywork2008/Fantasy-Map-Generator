@@ -4,7 +4,7 @@ import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { recordCraftIncome, recordCraftSpend, settleCraftCredit } from "./craftCredit";
+import { getCraftMonthlySpend, recordCraftIncome, recordCraftSpend, settleCraftCredit } from "./craftCredit";
 
 describe("town workshop profit (docs/plan/town-workshop-profit.md)", () => {
   const before = getMarketSettings();
@@ -52,5 +52,12 @@ describe("town workshop profit (docs/plan/town-workshop-profit.md)", () => {
 
     setMarketSettings({ townWorkshopProfitShare: 0 });
     expect(month(500, 0)).toBe(0);
+  });
+
+  it("exposes trailing smoothed monthly workshop spend via getCraftMonthlySpend", () => {
+    expect(getCraftMonthlySpend(1)).toBe(0);
+    month(0, 600);
+    // CRAFT_SPEND_SMOOTHING = 1/6 -> 600 * (1/6) = 100
+    expect(getCraftMonthlySpend(1)).toBeCloseTo(100, 2);
   });
 });

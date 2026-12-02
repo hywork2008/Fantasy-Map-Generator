@@ -8,12 +8,17 @@ import {
 } from "../hostUi";
 import { formatPrice, rn, si } from "../hostUtils";
 import { getBurgEconomySummary } from "./burgEconomySummary";
-import { recordAdvanceBalanceSnapshot, recordInitialBalanceSnapshot } from "./controllers/balance-history";
+import {
+  recordAdvanceBalanceSnapshot,
+  recordInitialBalanceSnapshot,
+  stopBalanceRecording
+} from "./controllers/balance-history";
 import { economyStyleConfig } from "./EconomyStyleConfig";
 import { bindEconomyView } from "./economyContext";
 import { burgApproachProfiles, burgApproachTraffic } from "./generators/approachLedger";
 import { getBurgEmploymentComposition } from "./generators/burgEmploymentComposition";
 import { buildBurgSiteEconomy } from "./generators/burgSiteEconomy";
+import { restartSettlementPeriod } from "./generators/settlementReport";
 import { getBurgSettlementValue, getStateSettlementValue } from "./generators/settlementValuation";
 import { TradeAnimation } from "./generators/trade-animation";
 import { getUrbanWaterSystemForBurg, sanitationScoreFromSystem } from "./generators/urbanWaterSystem";
@@ -375,6 +380,7 @@ let _mapPickCandidatesHandler: ((e: Event) => void) | null = null;
 let _timeAdvanceCompletedHandler: (() => void) | null = null;
 let _worldLoadedHandler: (() => void) | null = null;
 let _economyInitializedHandler: (() => void) | null = null;
+let _mapReadyCompletedHandler: (() => void) | null = null;
 let _goodsChangedHandler: ((e: Event) => void) | null = null;
 let _openOutfitterHandler: ((event: Event) => void) | null = null;
 
@@ -416,6 +422,10 @@ export function init(api: ExtensionAPI): void {
     api.requestWebglRender();
   };
   document.addEventListener(ECONOMY_INITIALIZED_EVENT, _economyInitializedHandler);
+
+  // The tasks after the economy's (Characters, personal cash, ships) still change its money and goods.
+  _mapReadyCompletedHandler = () => restartSettlementPeriod();
+  document.addEventListener("fmg:map-ready-tasks-completed", _mapReadyCompletedHandler);
 
   // Balance History's first row for a just-loaded map (after the simulation entry's load upgrade).
   _worldLoadedHandler = () => {
@@ -1342,6 +1352,11 @@ export function cleanup(api: ExtensionAPI): void {
     document.removeEventListener(ECONOMY_INITIALIZED_EVENT, _economyInitializedHandler);
     _economyInitializedHandler = null;
   }
+  if (_mapReadyCompletedHandler) {
+    document.removeEventListener("fmg:map-ready-tasks-completed", _mapReadyCompletedHandler);
+    _mapReadyCompletedHandler = null;
+  }
+  stopBalanceRecording();
   if (_openOutfitterHandler) {
     document.removeEventListener("fmg:open-outfitter", _openOutfitterHandler);
     _openOutfitterHandler = null;

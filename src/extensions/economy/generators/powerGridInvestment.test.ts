@@ -131,7 +131,7 @@ describe("PowerGridInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: {},
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     setPowerStations([

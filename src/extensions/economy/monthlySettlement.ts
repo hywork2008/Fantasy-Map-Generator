@@ -1,0 +1,236 @@
+/**
+ * The economy's monthly settlement, in order (docs/plan/economy/advance-time-economy-pipeline.md Phase 1).
+ *
+ * `production.settle` runs this list once per calendar month owed. The `economy.foodCalendar` tick system only counts
+ * the months crossed; the food calendar (FOOD_CALENDAR) is the list's first group (Phase 6). Production.produce() is
+ * one step here and its own order is PRODUCTION_CYCLE_STEPS (production-generator.ts). monthlySettlement.test.ts
+ * prints the two together as the one order of a month.
+ *
+ * Fast-Forward runs the food calendar for each month for real and replaces the rest of the list with
+ * applyFastForwardEconomySettlement() (simulation.ts).
+ *
+ * A new monthly step goes here, not into a tick system (docs/simulation/advance-time.md §6.1).
+ */
+import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
+import { runWithSimulationRandom } from "../hostCore";
+import { getCadencePhase } from "./context/cadencePhases";
+import { getAppServices, getWorldContext } from "./context/economyApi";
+import { postCharacterCash } from "./generators/accounts";
+import { ConstructionOperations } from "./generators/constructionEmployment";
+import { settleCraftCredit } from "./generators/craftCredit";
+import { recordQuarterlyNonFoodDemand } from "./generators/faunaPopulation";
+import { settleMonthlyFoodConsumption } from "./generators/foodLedgerConsumption";
+import { FoodProduction } from "./generators/foodProduction";
+import { settleForestGlasshouses } from "./generators/forestGlasshouses";
+import { settleMonthlyHeating } from "./generators/heating";
+import {
+  payOutMarketSurplus,
+  spendRuralHouseholdsInTowns,
+  spendUrbanHouseholdSurplus
+} from "./generators/householdWealth";
+import { InnStays } from "./generators/innStays";
+import { scheduleLivestockFeedPeriods } from "./generators/livestockFeedSchedule";
+import { Markets } from "./generators/markets-generator";
+import { MerchantTradeCapital } from "./generators/merchantTradeCapital";
+import { MetallurgWork } from "./generators/metallurgWork";
+import { MineOperations } from "./generators/mineOperations";
+import { settleNavyWageArrears } from "./generators/navyTrade";
+import { Production } from "./generators/production-generator";
+import {
+  runSettlementSteps,
+  type SettlementEntry,
+  type SettlementGroup,
+  type SettlementRunContext
+} from "./generators/settlementSteps";
+import { recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
+import { SmelterOperations } from "./generators/smelterOperations";
+import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
+import { Taxes } from "./generators/taxes-generator";
+import { payTownWorks } from "./generators/townWorks";
+import { UrbanLaborIntake } from "./generators/urbanLaborIntake";
+
+/**
+ * The payload of `production.settle`: which settlement to run.
+ * calendarMonth: the settlement owed for the calendar month `month` (1-12), which has just ended.
+ * fastForward: the food calendar of `monthsElapsed` months from `firstMonth` on, then
+ * applyFastForwardEconomySettlement() for all of them in place of the other monthly steps
+ * (docs/plan/advance-time-fast-forward.md §4.3(b)).
+ * There is no settlement between months: a producer change waits for the next calendar month
+ * (docs/plan/economy/advance-time-economy-pipeline.md Phase 2).
+ */
+export type SettlementRequest =
+  | { readonly kind: "calendarMonth"; readonly month: number }
+  | { readonly kind: "fastForward"; readonly firstMonth: number; readonly monthsElapsed: number };
+
+export type CalendarMonthRequest = Extract<SettlementRequest, { kind: "calendarMonth" }>;
+export type FastForwardRequest = Extract<SettlementRequest, { kind: "fastForward" }>;
+
+const isCalendarMonth = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= 12;
+
+const hasOnlyKeys = (value: object, keys: readonly string[]) => Object.keys(value).every(key => keys.includes(key));
+
+/** The request a `production.settle` payload names, or null when the payload is not one. */
+export function parseSettlementRequest(value: unknown): SettlementRequest | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const request = value as Record<string, unknown>;
+  switch (request.kind) {
+    case "calendarMonth": {
+      if (!hasOnlyKeys(request, ["kind", "month"]) || !isCalendarMonth(request.month)) return null;
+      return { kind: "calendarMonth", month: request.month };
+    }
+    case "fastForward": {
+      const { firstMonth, monthsElapsed } = request;
+      if (!hasOnlyKeys(request, ["kind", "firstMonth", "monthsElapsed"]) || !isCalendarMonth(firstMonth)) return null;
+      return Number.isSafeInteger(monthsElapsed) && Number(monthsElapsed) > 0
+        ? { kind: "fastForward", firstMonth, monthsElapsed: Number(monthsElapsed) }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** What the settlement needs from the extension entry (simulation.ts) without importing it. */
+export interface MonthlySettlementHost {
+  readonly synchronizePlayerCommerce: () => void;
+  readonly requestMetallurgMaterials: () => void;
+  readonly compactLivestockLots: () => void;
+}
+
+interface MonthlySettlementContext extends SettlementRunContext {
+  /** The calendar month being settled (1-12). */
+  readonly month: number;
+  readonly host: MonthlySettlementHost;
+}
+
+/** Pays a living merchant; false when there is none (the payer keeps the money). */
+function creditMerchant(characterId: number, amount: number): boolean {
+  const merchant = hasCharactersContext()
+    ? getSimulationCharacters().find(c => c.i === characterId && !c.dead)
+    : undefined;
+  if (!merchant) return false;
+  postCharacterCash(merchant, amount, "settlement.merchant");
+  return true;
+}
+
+const isQuarterEnd = (c: MonthlySettlementContext) => c.month % 3 === 0;
+
+/**
+ * The month's food, before its production. Its random draws keep the `economy.foodCalendar` stream, so they do not
+ * shift the production settlement's. Months of one multi-month step (only the legacy `simulation.advance`) share
+ * the clock and so repeat that stream.
+ */
+const FOOD_CALENDAR: SettlementGroup<MonthlySettlementContext> = {
+  id: "foodCalendar",
+  around: run => runWithSimulationRandom("economy.foodCalendar", run),
+  steps: [
+    // Households finish the month before its harvest arrives, rather than overfilling storage first.
+    {
+      id: "settleMonthlyFoodConsumption",
+      tick: "food:consumption",
+      run: c => settleMonthlyFoodConsumption(c.month)
+    },
+    { id: "recordStapleBillPaid", run: () => recordStapleBillPaid() },
+    {
+      id: "FoodProduction.generateMonthlyLedger",
+      tick: "food:production",
+      run: c => FoodProduction.generateMonthlyLedger(c.month, getCadencePhase("livestockFeedNextPeriod"))
+    },
+    // Merchants carry grain on the price gap after the month's harvest and shortfall imports
+    // (docs/plan/grain-price-integration.md §9.3).
+    { id: "Markets.settleGrainArbitrage", tick: "food:grainArbitrage", run: () => Markets.settleGrainArbitrage() },
+    // A quarterly import update may raise capacity above a construction ceiling: re-clamp after the harvest.
+    {
+      id: "ConstructionOperations.constrainEffectiveCapacity",
+      when: isQuarterEnd,
+      run: () => ConstructionOperations.constrainEffectiveCapacity()
+    },
+    {
+      id: "UrbanLaborIntake.raidBanditFood",
+      when: isQuarterEnd,
+      run: () => UrbanLaborIntake.raidBanditFood(getWorldContext(), getAppServices().rng)
+    },
+    { id: "recordQuarterlyNonFoodDemand", when: isQuarterEnd, run: () => recordQuarterlyNonFoodDemand() },
+    // Merge old market lots and retire consumed shipments (save size).
+    { id: "compactLivestockLots", tick: "livestock:compactLots", run: c => c.host.compactLivestockLots() },
+    // From here on the month's feed period is the current one (livestockFeedPeriod()).
+    { id: "scheduleLivestockFeedPeriods", run: () => scheduleLivestockFeedPeriods(1) }
+  ]
+};
+
+export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlementContext>[] = [
+  FOOD_CALENDAR,
+  { id: "Production.produce", tick: "production:produce", run: () => Production.produce() },
+  { id: "settleMonthlyHeating", tick: "production:householdHeating", run: () => settleMonthlyHeating() },
+  { id: "spoilSummerHides", tick: "production:summerHides", run: () => spoilSummerHides() },
+  { id: "settleForestGlasshouses", tick: "production:forestGlasshouses", run: () => settleForestGlasshouses() },
+  // Completed forge Goods are transferred from market stock to the queue before the next
+  // planning pass refreshes maintenance and consumable demand.
+  {
+    id: "MetallurgWork.fulfillFromMarkets",
+    tick: "production:metallurgFulfillment",
+    run: () => MetallurgWork.fulfillFromMarkets()
+  },
+  { id: "MetallurgWork.settleMonthly", tick: "production:metallurgWork", run: () => MetallurgWork.settleMonthly() },
+  {
+    id: "requestMetallurgMaterials",
+    tick: "production:metallurgProcurement",
+    run: c => c.host.requestMetallurgMaterials()
+  },
+  {
+    id: "MetallurgWork.refreshMaterialForecasts",
+    tick: "production:metallurgForecast",
+    run: () => MetallurgWork.refreshMaterialForecasts()
+  },
+  { id: "InnStays.settleMonthly", tick: "production:innStays", run: () => InnStays.settleMonthly() },
+  { id: "spendUrbanHouseholdSurplus", tick: "production:householdSpending", run: () => spendUrbanHouseholdSurplus() },
+  { id: "spendRuralHouseholdsInTowns", tick: "production:ruralSpending", run: () => spendRuralHouseholdsInTowns() },
+  // Settle consigned craft goods sold during this cycle's demand steps before craft-credit
+  // repayment and market surplus payout, sharing cash pro-rata with rural payables due now
+  // so workshops recover working capital without starving farm repayments. The first settlement
+  // of the month runs in the production cycle's start (PRODUCTION_CYCLE_STEPS).
+  {
+    id: "Markets.settleCraftConsignments",
+    tick: "production:craftConsignmentsPostDemand",
+    run: () => Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
+  },
+  { id: "settleCraftCredit", tick: "production:craftCredit", run: () => settleCraftCredit() },
+  // Houses ask investors for what they lacked, and give idle capital back
+  // (long-distance-merchant-reach-capital.md §5.2).
+  {
+    id: "MerchantTradeCapital.settleCapitalAccounts",
+    tick: "production:tradeCapital",
+    run: () => MerchantTradeCapital.settleCapitalAccounts(creditMerchant)
+  },
+  { id: "payOutMarketSurplus", tick: "production:marketPayout", run: () => payOutMarketSurplus(creditMerchant) },
+  { id: "payTownWorks", tick: "production:townWorks", run: () => payTownWorks() },
+  { id: "Taxes.collectTaxes", tick: "production:taxes", run: () => Taxes.collectTaxes() },
+  // The treasury holds the month's revenue now (docs/plan/economy/navy-wage-rounding.md).
+  { id: "settleNavyWageArrears", tick: "production:navyWageArrears", run: () => settleNavyWageArrears() },
+  // Once a month, after the month's money has moved (docs/plan/market-founding-viability.md §3.2).
+  {
+    id: "Markets.dissolveUnviableMarkets",
+    tick: "production:marketDissolution",
+    run: () => {
+      if (Markets.dissolveUnviableMarkets().length && MineOperations.reanchorOperations()) SmelterOperations.generate();
+    }
+  },
+  {
+    id: "refreshStateEconomySummaries",
+    tick: "production:stateSummaries",
+    run: () => refreshStateEconomySummaries()
+  },
+  { id: "synchronizePlayerCommerce", tick: "production:playerCommerce", run: c => c.host.synchronizePlayerCommerce() }
+];
+
+/** Runs one calendar month's settlement (`production.settle` with a calendarMonth request). */
+export function runMonthlySettlement(request: CalendarMonthRequest, host: MonthlySettlementHost): void {
+  runSettlementSteps(MONTHLY_SETTLEMENT_STEPS, { month: request.month, host });
+}
+
+/** Fast-Forward: the food calendar of every month owed, for real. */
+export function runFoodCalendarMonths(request: FastForwardRequest, host: MonthlySettlementHost): void {
+  for (let i = 0; i < request.monthsElapsed; i++)
+    runSettlementSteps([FOOD_CALENDAR], { month: ((request.firstMonth - 1 + i) % 12) + 1, host });
+}

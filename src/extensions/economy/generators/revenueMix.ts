@@ -4,6 +4,7 @@ import { stateHasEnemy } from "../../hostCore";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
+import { postCharacterCash, postDepartmentCash, postStateCash, setStateCash } from "./accounts";
 import { ensureDepartmentBalances } from "./treasuryAllocation";
 
 /**
@@ -90,7 +91,7 @@ export function applyFormRevenueMix(
   if (isWarSubsidyLevied(state)) {
     wartimeSubsidy = rn(Math.max(0, levyWarSubsidy()), 2);
     if (wartimeSubsidy > 0) {
-      state.treasury = rn((state.treasury || 0) + wartimeSubsidy, 2);
+      postStateCash(state, wartimeSubsidy, "revenue.wartimeSubsidy");
       adjustedDomesticIncome = rn(raw + wartimeSubsidy, 2);
     }
   }
@@ -100,9 +101,9 @@ export function applyFormRevenueMix(
     const available = state.treasury || 0;
     titheToEcclesiastica = rn(Math.min(desired, available), 2);
     if (titheToEcclesiastica > 0) {
-      state.treasury = rn(available - titheToEcclesiastica, 2);
+      setStateCash(state, rn(available - titheToEcclesiastica, 2), "revenue.tithe");
       const balances = ensureDepartmentBalances(state);
-      balances.ecclesiastica = rn((balances.ecclesiastica || 0) + titheToEcclesiastica, 2);
+      postDepartmentCash(balances, "ecclesiastica", titheToEcclesiastica, "revenue.tithe");
     }
   }
 
@@ -115,8 +116,8 @@ export function applyFormRevenueMix(
         const available = state.treasury || 0;
         plunderToRuler = rn(Math.min(desired, available), 2);
         if (plunderToRuler > 0) {
-          state.treasury = rn(available - plunderToRuler, 2);
-          ruler.wealth = rn((ruler.wealth || 0) + plunderToRuler, 2);
+          setStateCash(state, rn(available - plunderToRuler, 2), "revenue.plunderToRuler");
+          postCharacterCash(ruler, plunderToRuler, "revenue.plunderToRuler");
         }
       }
     }

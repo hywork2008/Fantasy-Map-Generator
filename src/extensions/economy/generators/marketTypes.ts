@@ -391,22 +391,46 @@ export type ReturnableContainerLedger = {
   circulation?: ContainerCirculation;
 };
 
-export interface MarketTreasury {
-  /** Liquid purchasing power used to pay rural Grain producers. */
-  balance: number;
-  /** Aggregate unpaid farmgate debt owed to rural Grain producers when balance was insufficient. */
-  ruralGrainPayable: number;
-  /** The parishes' tithe grain within `ruralGrainPayable`, repaid to the parish purse (lordsDues.ts). */
-  titheGrainPayable?: number;
-  /** Farmgate cost of the harvest bought in each calendar month, last seen (index 0 = January; harvestCashReserve.ts). */
-  farmgateCostByMonth?: number[];
+/**
+ * A market's claims (docs/plan/economy/advance-time-economy-pipeline.md §4.4), one record per market. A field is
+ * absent until the market first holds that claim; `ruralGrain` reads as 0 when absent. Saves from before this record
+ * held the same claims as separate MarketTreasury fields (`ruralGrainPayable`, `saltPayables`, …); payables.ts moves
+ * them in on load.
+ */
+export interface MarketClaims {
+  /** Unpaid farmgate grain owed to the farms when the cash ran short. */
+  ruralGrain?: number;
+  /** The parishes' tithe grain within `ruralGrain`, repaid to the parish purse (lordsDues.ts). */
+  titheGrain?: number;
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
-  ruralHayPayable?: number;
+  ruralHay?: number;
   /**
    * Rural goods (wool, honey, fibres, ...) bought from the farms on credit when the cash ran short,
    * repaid after the grain (docs/plan/rural-goods-farmgate-payment.md §3.1).
    */
-  ruralGoodsPayable?: number;
+  ruralGoods?: number;
+  /** Consigned goods that have sold and are not yet paid for, by Burg then Good, as [units, worth]. */
+  craft?: Record<number, Record<number, [number, number]>>;
+  /** Salt bought on credit from saltworks, by saltworks id (docs/plan/salt-supply-calibration.md §3.2). */
+  salt?: Record<string, number>;
+  /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (merchant capital §5.1). */
+  trade?: Record<string, number>;
+  /**
+   * The part of `trade` owed for merchant grain shipments (grainArbitrage.ts), by creditor market id; repaid from
+   * the grain sales (docs/plan/grain-price-integration.md §10.6).
+   */
+  grainTrade?: Record<string, number>;
+  /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
+  ruralSaltReceivable?: number;
+}
+
+export interface MarketTreasury {
+  /** Liquid purchasing power used to pay rural Grain producers. Written only through accounts.ts. */
+  readonly balance: number;
+  /** What the market owes and is owed; read and written only through payables.ts (§4.4 of the settlement plan). */
+  claims?: MarketClaims;
+  /** Farmgate cost of the harvest bought in each calendar month, last seen (index 0 = January; harvestCashReserve.ts). */
+  farmgateCostByMonth?: number[];
   /** Lots of the Fodder stock that are the farms' hay, sold for them on credit: its proceeds go to them. */
   ruralHayConsignedLots?: number;
   /**
@@ -414,8 +438,6 @@ export interface MarketTreasury {
    * (Simulation settings `craftSalePayment`, docs/plan/market-goods-settlement.md §2.2).
    */
   craftConsigned?: Record<number, Record<number, [number, number]>>;
-  /** Consigned goods that have sold and are not yet paid for, by Burg then Good, as [units, worth]. */
-  craftPayables?: Record<number, Record<number, [number, number]>>;
   /**
    * Merchant company working capital for inter-market trade (export warehouse booking).
    * Soft ledger: not full B2B settlement between markets.
@@ -429,17 +451,6 @@ export interface MarketTreasury {
   tradeCapitalLocked?: number;
   /** True once `tradeCapitalLocked` is held as paid cost basis (docs/plan/long-distance-merchant-reach-capital.md §5.1). */
   tradeCapitalPaid?: boolean;
-  /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (§5.1). */
-  tradePayables?: Record<string, number>;
-  /**
-   * The part of `tradePayables` owed for merchant grain shipments (grainArbitrage.ts), by creditor
-   * market id; repaid from the grain sales (docs/plan/grain-price-integration.md §10.6).
-   */
-  grainTradePayables?: Record<string, number>;
-  /** Salt bought on credit from saltworks, by saltworks id (docs/plan/salt-supply-calibration.md §3.2). */
-  saltPayables?: Record<string, number>;
-  /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
-  ruralSaltReceivable?: number;
   /**
    * Cash this market has put up for cargo bought on escrow terms and still on the way: taken
    * out of `balance` at booking, paid to the seller on arrival, returned if the cargo never comes
@@ -651,7 +662,7 @@ export interface FoodLedger {
   /**
    * The rural population's own pooled cash under this Market's catchment (docs/plan/
    * economy-coupling-audit.md L2 Phase 2). Credited by farmgate payments in foodProduction.ts
-   * (both the immediate cash portion and, later, the deferred `ruralGrainPayable` IOU once urban
+   * (both the immediate cash portion and, later, the deferred grain credit (`claims.ruralGrain`, payables.ts) once urban
    * retail repays it) and debited by householdWealth.ts's state-level poll tax draw. Undefined
    * means "not yet seeded" — see householdWealth.ts's lazy seed from rural `cells.pop` under this
    * Market, not literally 0.

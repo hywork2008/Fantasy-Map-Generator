@@ -24,7 +24,7 @@ import {
   setGreatLibraryProjects,
   settleAnnualOnce
 } from "../economyContext";
-
+import { setStateCash } from "./accounts";
 import {
   checkGreatLibraryEligibility,
   checkGreatLibraryMaintain,
@@ -389,7 +389,7 @@ export class GreatLibraryModule {
     // Fast-Forward (docs/plan/advance-time-fast-forward.md §9.4 / Phase 3): keep spend/coverage
     // scaling with the preset-driven treasury (the project keeps building) but leave the treasury
     // balance to applyFastForwardEconomySettlement()'s preset rate.
-    if (!isFastAdvanceRunActive()) state.treasury = rn(Math.max(0, availableTreasury - spend), 2);
+    if (!isFastAdvanceRunActive()) setStateCash(state, rn(Math.max(0, availableTreasury - spend), 2), "library.spend");
 
     const coverage = spend / nominal(GREAT_LIBRARY_TARGET_ANNUAL_SPEND);
     const wartimeFactor = isStateInActiveConflict(state.i) ? GREAT_LIBRARY_WARTIME_PROGRESS_FACTOR : 1;
@@ -470,7 +470,7 @@ export class GreatLibraryModule {
     const spend = Math.min(availableTreasury, spendCap);
     // Fast-Forward: see the matching guard in settleBuilding() above — endowment coverage still
     // tracks the preset-driven treasury, the balance itself is the preset's to move.
-    if (spend > 0 && !isFastAdvanceRunActive()) state.treasury = rn(availableTreasury - spend, 2);
+    if (spend > 0 && !isFastAdvanceRunActive()) setStateCash(state, rn(availableTreasury - spend, 2), "library.spend");
 
     // Same EWMA shape as Academy/StateSecret's investment-driven stocks: coverage=1 (full upkeep
     // funded) nudges endowment toward 1, coverage=0 (treasury can't afford it) decays it toward 0.

@@ -12,6 +12,7 @@
  */
 import type { SimulationContext, ThreatCullProject, WildernessEcologyState } from "../context/simulationContext";
 import type { WorldContext } from "../context/worldContext";
+import { setStateCash } from "../extensions/economy/generators/accounts";
 import type { DataTopic } from "../runtime/worldRuntime";
 import { optionsStore } from "../state/optionsStore";
 import type { Monster, State } from "../types/models";
@@ -125,7 +126,7 @@ export function advanceWildernessEcology(input: WildernessEcologyInput): Wildern
       continue;
     }
 
-    state.treasury = Math.max(0, (state.treasury ?? 0) - cost);
+    setStateCash(state, Math.max(0, (state.treasury ?? 0) - cost), "wilderness.cost");
     project.progressYears += 1;
     const result = applyHuntProgress(project, monsters, rng, world, year);
 
@@ -159,7 +160,7 @@ export function advanceWildernessEcology(input: WildernessEcologyInput): Wildern
       const setupCost = setupHuntCost(target.rarity) * moneyScale;
       if ((state.treasury ?? 0) < setupCost + HUNT_RESERVE * moneyScale) break;
 
-      state.treasury = Math.max(0, (state.treasury ?? 0) - setupCost);
+      setStateCash(state, Math.max(0, (state.treasury ?? 0) - setupCost), "wilderness.setup");
       const project: ThreatCullProject = {
         cellId: target.cellId,
         stateId: state.i,

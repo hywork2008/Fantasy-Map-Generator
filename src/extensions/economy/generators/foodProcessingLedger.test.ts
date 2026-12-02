@@ -182,7 +182,7 @@ describe("foodProcessingLedger", () => {
   it("takes consigned goods out of the consignment unpaid when households take them for free", () => {
     for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
     market.goods[2] = { stock: 10, price: 2 };
-    market.marketTreasury = { balance: 0, ruralGrainPayable: 0, craftConsigned: { 2: { 1: [4, 8] } } };
+    market.marketTreasury = { balance: 0, craftConsigned: { 2: { 1: [4, 8] } } };
     const demand = getMonthlyHouseholdDemand(market, "Cheese");
     settleFoodProcessingHouseholds();
     const [units, worth] = market.marketTreasury.craftConsigned![2][1];

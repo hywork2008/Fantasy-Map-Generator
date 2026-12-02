@@ -17,7 +17,7 @@ import {
   getSimulationYear,
   getWorldContext
 } from "../economyContext";
-import { getAllStockData, getPopulationBreakdown } from "./economyTotals";
+import { getAllStockData, getPopulationBreakdown, getTotalStock } from "./economyTotals";
 import { getWorldFaunaHeadcountSummary, WILD_SPECIES_KEY } from "./faunaPopulation";
 import { isGoodEnabled } from "./goods-generator";
 import { auditNutrition } from "./nutritionAudit";
@@ -45,6 +45,7 @@ export interface BalanceSnapshot {
     readonly urbanizationRate: number;
   };
   readonly goods: {
+    /** All Goods together; a granary's crops count once, not again as the staple food that sums them. */
     readonly totalStock: number;
     /** Current world-wide stock per enabled Good, keyed by Good name. */
     readonly byGood: Readonly<Record<string, number>>;
@@ -71,8 +72,7 @@ function getTotalStateTreasury(): number {
   return states.reduce((sum, state) => sum + (!state?.i || state.removed ? 0 : (state.treasury ?? 0)), 0);
 }
 
-function sumByGoodName(): Record<string, number> {
-  const stockData = getAllStockData();
+function sumByGoodName(stockData: ReturnType<typeof getAllStockData>): Record<string, number> {
   const byGood: Record<string, number> = {};
   for (const good of getGoods().filter(isGoodEnabled)) {
     byGood[good.name] = stockData[good.i]?.total ?? 0;
@@ -83,8 +83,9 @@ function sumByGoodName(): Record<string, number> {
 /** Captures the current Population/Goods/Fauna/extras state as one `BalanceSnapshot` row. */
 export function captureBalanceSnapshot(label: string): BalanceSnapshot {
   const population = getPopulationBreakdown();
-  const byGood = sumByGoodName();
-  const totalStock = Object.values(byGood).reduce((sum, stock) => sum + stock, 0);
+  const stockData = getAllStockData();
+  const byGood = sumByGoodName(stockData);
+  const totalStock = getTotalStock(stockData);
 
   const faunaSummary = getWorldFaunaHeadcountSummary();
   const atRiskSpeciesCount = Object.values(faunaSummary.bySpecies).filter(

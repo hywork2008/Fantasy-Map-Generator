@@ -35,9 +35,11 @@ export interface SheepAnnualWoolKg {
 }
 
 /** Old animals remain shearable: leaving the breeding cohort is not loss of fleece production. */
-export function getSheepAnnualWoolKg(period: string | undefined): SheepAnnualWoolKg {
+export function getSheepAnnualWoolKg(period: string | undefined, progressAdultFleeceKg = 0): SheepAnnualWoolKg {
   const index = historicalPeriodIndex(period);
-  const adult = ADULT_FLEECE_KG[HISTORICAL_PERIODS[index < 0 ? HISTORICAL_PERIODS.indexOf("highMedieval") : index]];
+  const periodAdult =
+    ADULT_FLEECE_KG[HISTORICAL_PERIODS[index < 0 ? HISTORICAL_PERIODS.indexOf("highMedieval") : index]];
+  const adult = Math.max(periodAdult, Number.isFinite(progressAdultFleeceKg) ? progressAdultFleeceKg : 0);
   return { young: adult * YOUNG_FLEECE_SHARE, breeding: adult, old: adult };
 }
 

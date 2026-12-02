@@ -3,6 +3,7 @@ import { getSimulationCharacters, hasCharactersContext } from "../../characters/
 import type { State } from "../../hostTypes";
 import { getRulerId } from "../../nobility/nobilityContext";
 import { getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+import { setStateCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { appendCouncilLog } from "./councilSession";
 import { simulateCouncilVote } from "./councilVotes";
@@ -170,15 +171,15 @@ export function collectSaltTax(stateId: number, amount: number): { tax: number; 
       )
     : 0;
   const opening = state.treasury ?? 0;
-  state.treasury = opening + tax - farm;
+  setStateCash(state, opening + tax - farm, "salt.taxFarm");
   if (farm > 0) {
-    market!.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+    market!.marketTreasury ??= { balance: 0 };
     routeTaxFarmProceeds(state, farm);
   }
   recordStateFiscalReport({
     stateId,
     openingTreasury: opening,
-    closingTreasury: state.treasury,
+    closingTreasury: state.treasury ?? 0,
     income: { saltTax: tax },
     expenses: { saltTaxFarm: farm }
   });

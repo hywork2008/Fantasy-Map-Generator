@@ -8,6 +8,7 @@ import {
   setStateSecretStocks,
   settleAnnualOnce
 } from "../economyContext";
+import { postStateCash } from "./accounts";
 import { nominal } from "./moneyScale";
 import type { StateSecretDomain, StateSecretStock } from "./stateSecretTypes";
 
@@ -73,7 +74,7 @@ export class StateSecretKnowledgeModule {
       // math (spend/coverage still scale with the preset-driven treasury, so pyrotechnics knowledge
       // keeps progressing) but let applyFastForwardEconomySettlement()'s preset rate own the
       // treasury balance instead of draining it here on top of that.
-      if (spend > 0 && !isFastAdvanceRunActive()) state.treasury = rn((state.treasury || 0) - spend, 2);
+      if (spend > 0 && !isFastAdvanceRunActive()) postStateCash(state, -spend, "secretKnowledge.spend");
 
       const coverageThisYear = spend / nominal(STATE_SECRET_TARGET_ANNUAL_SPEND);
       const stock = rn(applyKnowledgeEwma(previousStock, coverageThisYear, STATE_SECRET_ADOPTION_RATE), 4);

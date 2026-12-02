@@ -1,5 +1,8 @@
+import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "../utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { worldSettings } from "./worldSettings";
+
+export { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode };
 
 /**
  * Market founding and dissolution (docs/plan/market-founding-viability.md §3.1–3.2). Saved with the
@@ -140,6 +143,15 @@ export const CANDLE_DEMAND_MODES = ["everyone", "townsOnly"] as const;
 export type CandleDemandMode = (typeof CANDLE_DEMAND_MODES)[number];
 
 /**
+ * Where rural households make their tallow candles when `candleDemand` is `everyone`:
+ * `homeDip` farms retain tallow from their own slaughter and dip candles at home (no town purse or
+ * rural town-budget contention); `townWorkshop` buys them through the market's town chandlers
+ * (docs/plan/economy/goods-balance-and-byproduct-audit.md §5 Phase 2).
+ */
+export const RURAL_TALLOW_CANDLES_MODES = ["homeDip", "townWorkshop"] as const;
+export type RuralTallowCandlesMode = (typeof RURAL_TALLOW_CANDLES_MODES)[number];
+
+/**
  * Work in a lot of Boots: `perDay` about a pair a shoemaker a day; `legacy` a pair a month, as
  * before (docs/plan/footwear-capacity.md §5.1).
  */
@@ -205,6 +217,9 @@ export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
 /** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
 export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
 export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
+/** How livestock body weights, carcass yields, tallow share and pasture yields scale across eras and tech (docs/plan/economy/livestock-era-and-tech-hybrid.md). */
+export const LIVESTOCK_ERA_SCALING_MODES = ["hybrid", "fixed"] as const;
+export type LivestockEraScalingMode = (typeof LIVESTOCK_ERA_SCALING_MODES)[number];
 export const BYPRODUCT_FARMGATE_MODES = ["pay", "free"] as const;
 export type ByproductFarmgateMode = (typeof BYPRODUCT_FARMGATE_MODES)[number];
 export type HeirlessEstateMode = (typeof HEIRLESS_ESTATE_MODES)[number];
@@ -425,6 +440,16 @@ export type MarketSettings = {
   sheepSalveTallowKg: number;
   /** Kilograms of tallow a year the farms keep from their slaughter to grease the carts of a horse; 0 none. */
   cartGreaseTallowKg: number;
+  /** Kilograms of tallow a year the farms keep from their slaughter per grown head of cattle (breeding + old) for ox-cart, plow and mill grease; 0 none. */
+  oxCartGreaseTallowKg: number;
+  /** Cattle hides a year the farms keep from their slaughter per grown head of cattle or horse (breeding + old) for agricultural draft harness and repair; 0 none. */
+  farmHarnessLeatherPerHead: number;
+  /** Barrels of market tallow optionally consumed per barrel of shipbuilding tar for hull graving and launchway grease; 0 none. */
+  shipbuildingTallowPerTar: number;
+  /** Barrels of soft soap optionally consumed per lot of woolen cloth or blankets for scouring and fulling; 0 none. */
+  fullingSoapBarrelsPerLot: number;
+  /** Cattle hides optionally consumed per lot of forged ironware (0.4x for iron/steel smelting) for forge and furnace bellows; 0 none. */
+  bellowsLeatherPerLot: number;
   /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
   byproductPriceStockMonths: number;
   /**
@@ -604,6 +629,10 @@ export type MarketSettings = {
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
    */
   woadHectaresPerThousandPeople: number;
+  /** Hybrid era-floor + technology progression scaling for livestock body size, yields and pasture, or fixed baseline settings. */
+  livestockEraScaling: LivestockEraScalingMode;
+  /** Starting era floor for hybrid livestock scaling: map HistoricalPeriod or an explicit raised tier floor. */
+  livestockEraFloor: LivestockEraFloorMode;
   /** Dry matter a grazing animal eats a day, as a share of its live weight (docs/plan/sheep-target-setting.md §11). 2-3% is the usual range; 2% keeps a mature animal, 2.5% is the planning figure for grazing (University of Maryland Extension). */
   grazingDryMatterIntakeShare: number;
   /** Live weight of a sheep, kg. About 20 kg (44 lb) from sheep bones of 1220-1300 (La Poutre 2017, after Thomas et al.); sheep c.1600 were 60% heavier (Broadberry et al.). */
@@ -629,6 +658,8 @@ export type MarketSettings = {
   /** Months of a Guild Master's stipend a guild keeps before it spends the rest. */
   guildReserveMonths: number;
   candleDemand: CandleDemandMode;
+  /** Where rural households make tallow candles when `candleDemand` is `everyone`. */
+  ruralTallowCandles: RuralTallowCandlesMode;
   /** Kilograms of candles a person burns a year, with `candleDemand` everyone. */
   candleKgPerPerson: number;
   /** Kilograms of wax candles a person's parish burns a year, with `candleDemand` everyone. */
@@ -768,6 +799,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   tallowLiveWeightShare: 0.029,
   sheepSalveTallowKg: 0.03,
   cartGreaseTallowKg: 1,
+  oxCartGreaseTallowKg: 0.15,
+  farmHarnessLeatherPerHead: 0.02,
+  shipbuildingTallowPerTar: 0.5,
+  fullingSoapBarrelsPerLot: 0.02,
+  bellowsLeatherPerLot: 0.05,
   byproductPriceStockMonths: 6,
   urbanHouseholdReserveMonths: 6,
   byproductExport: "staple",
@@ -824,6 +860,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   sheepPerRuralPerson: 1.3,
   sheepTargetRange: "province",
   woadHectaresPerThousandPeople: 0.1,
+  livestockEraScaling: "hybrid",
+  livestockEraFloor: "byPeriod",
   grazingDryMatterIntakeShare: 0.025,
   sheepLiveWeightKg: 20,
   goatLiveWeightKg: 25,
@@ -839,6 +877,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   guildSpendRate: 0.08,
   guildReserveMonths: 1,
   candleDemand: "everyone",
+  ruralTallowCandles: "homeDip",
   candleKgPerPerson: 1,
   waxCandleKgPerPerson: 0.05,
   ruralChandlersPerThousand: 0.5,
@@ -920,6 +959,11 @@ export const MARKET_SETTING_LIMITS = {
   tallowLiveWeightShare: { min: 0, max: 0.06, step: 0.001 },
   sheepSalveTallowKg: { min: 0, max: 0.2, step: 0.01 },
   cartGreaseTallowKg: { min: 0, max: 5, step: 0.1 },
+  oxCartGreaseTallowKg: { min: 0, max: 2, step: 0.05 },
+  farmHarnessLeatherPerHead: { min: 0, max: 0.2, step: 0.01 },
+  shipbuildingTallowPerTar: { min: 0, max: 3, step: 0.1 },
+  fullingSoapBarrelsPerLot: { min: 0, max: 0.2, step: 0.005 },
+  bellowsLeatherPerLot: { min: 0, max: 0.5, step: 0.01 },
   byproductPriceStockMonths: { min: 1, max: 24, step: 1 },
   urbanHouseholdReserveMonths: { min: 0, max: 12, step: 0.5 },
   byproductExportReserveMonths: { min: 0, max: 36, step: 1 },
@@ -1143,6 +1187,11 @@ const candleDemandMode = (value: unknown): CandleDemandMode =>
     ? (value as CandleDemandMode)
     : DEFAULT_MARKET_SETTINGS.candleDemand;
 
+const ruralTallowCandlesMode = (value: unknown): RuralTallowCandlesMode =>
+  RURAL_TALLOW_CANDLES_MODES.includes(value as RuralTallowCandlesMode)
+    ? (value as RuralTallowCandlesMode)
+    : DEFAULT_MARKET_SETTINGS.ruralTallowCandles;
+
 const bootsLaborMode = (value: unknown): BootsLaborMode =>
   BOOTS_LABOR_MODES.includes(value as BootsLaborMode) ? (value as BootsLaborMode) : DEFAULT_MARKET_SETTINGS.bootsLabor;
 
@@ -1239,6 +1288,16 @@ const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
   SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
     ? (value as SheepTargetRangeMode)
     : DEFAULT_MARKET_SETTINGS.sheepTargetRange;
+
+const livestockEraScalingMode = (value: unknown): LivestockEraScalingMode =>
+  LIVESTOCK_ERA_SCALING_MODES.includes(value as LivestockEraScalingMode)
+    ? (value as LivestockEraScalingMode)
+    : DEFAULT_MARKET_SETTINGS.livestockEraScaling;
+
+const livestockEraFloorMode = (value: unknown): LivestockEraFloorMode =>
+  LIVESTOCK_ERA_FLOOR_MODES.includes(value as LivestockEraFloorMode)
+    ? (value as LivestockEraFloorMode)
+    : DEFAULT_MARKET_SETTINGS.livestockEraFloor;
 
 const herdOfftakeSpreadMode = (value: unknown): HerdOfftakeSpreadMode =>
   HERD_OFFTAKE_SPREAD_MODES.includes(value as HerdOfftakeSpreadMode)
@@ -1393,6 +1452,11 @@ function readMarketSettings(stored: string | null): MarketSettings {
     tallowLiveWeightShare: clamp("tallowLiveWeightShare", parsed.tallowLiveWeightShare),
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", parsed.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", parsed.cartGreaseTallowKg),
+    oxCartGreaseTallowKg: clamp("oxCartGreaseTallowKg", parsed.oxCartGreaseTallowKg),
+    farmHarnessLeatherPerHead: clamp("farmHarnessLeatherPerHead", parsed.farmHarnessLeatherPerHead),
+    shipbuildingTallowPerTar: clamp("shipbuildingTallowPerTar", parsed.shipbuildingTallowPerTar),
+    fullingSoapBarrelsPerLot: clamp("fullingSoapBarrelsPerLot", parsed.fullingSoapBarrelsPerLot),
+    bellowsLeatherPerLot: clamp("bellowsLeatherPerLot", parsed.bellowsLeatherPerLot),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", parsed.byproductPriceStockMonths),
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", parsed.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(parsed.byproductExport),
@@ -1452,6 +1516,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
+    livestockEraScaling: livestockEraScalingMode(parsed.livestockEraScaling),
+    livestockEraFloor: livestockEraFloorMode(parsed.livestockEraFloor),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", parsed.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", parsed.sheepLiveWeightKg),
     goatLiveWeightKg: clamp("goatLiveWeightKg", parsed.goatLiveWeightKg),
@@ -1467,6 +1533,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     guildSpendRate: clamp("guildSpendRate", parsed.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", parsed.guildReserveMonths),
     candleDemand: candleDemandMode(parsed.candleDemand),
+    ruralTallowCandles: ruralTallowCandlesMode(parsed.ruralTallowCandles),
     candleKgPerPerson: clamp("candleKgPerPerson", parsed.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", parsed.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", parsed.ruralChandlersPerThousand),
@@ -1583,6 +1650,11 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     tallowLiveWeightShare: clamp("tallowLiveWeightShare", next.tallowLiveWeightShare),
     sheepSalveTallowKg: clamp("sheepSalveTallowKg", next.sheepSalveTallowKg),
     cartGreaseTallowKg: clamp("cartGreaseTallowKg", next.cartGreaseTallowKg),
+    oxCartGreaseTallowKg: clamp("oxCartGreaseTallowKg", next.oxCartGreaseTallowKg),
+    farmHarnessLeatherPerHead: clamp("farmHarnessLeatherPerHead", next.farmHarnessLeatherPerHead),
+    shipbuildingTallowPerTar: clamp("shipbuildingTallowPerTar", next.shipbuildingTallowPerTar),
+    fullingSoapBarrelsPerLot: clamp("fullingSoapBarrelsPerLot", next.fullingSoapBarrelsPerLot),
+    bellowsLeatherPerLot: clamp("bellowsLeatherPerLot", next.bellowsLeatherPerLot),
     byproductPriceStockMonths: clamp("byproductPriceStockMonths", next.byproductPriceStockMonths),
     urbanHouseholdReserveMonths: clamp("urbanHouseholdReserveMonths", next.urbanHouseholdReserveMonths),
     byproductExport: byproductExportMode(next.byproductExport),
@@ -1639,6 +1711,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
+    livestockEraScaling: livestockEraScalingMode(next.livestockEraScaling),
+    livestockEraFloor: livestockEraFloorMode(next.livestockEraFloor),
     grazingDryMatterIntakeShare: clamp("grazingDryMatterIntakeShare", next.grazingDryMatterIntakeShare),
     sheepLiveWeightKg: clamp("sheepLiveWeightKg", next.sheepLiveWeightKg),
     goatLiveWeightKg: clamp("goatLiveWeightKg", next.goatLiveWeightKg),
@@ -1654,6 +1728,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     guildSpendRate: clamp("guildSpendRate", next.guildSpendRate),
     guildReserveMonths: clamp("guildReserveMonths", next.guildReserveMonths),
     candleDemand: candleDemandMode(next.candleDemand),
+    ruralTallowCandles: ruralTallowCandlesMode(next.ruralTallowCandles),
     candleKgPerPerson: clamp("candleKgPerPerson", next.candleKgPerPerson),
     waxCandleKgPerPerson: clamp("waxCandleKgPerPerson", next.waxCandleKgPerPerson),
     ruralChandlersPerThousand: clamp("ruralChandlersPerThousand", next.ruralChandlersPerThousand),

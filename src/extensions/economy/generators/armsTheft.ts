@@ -18,6 +18,7 @@ import { getGoods, getMarkets, getWorldContext } from "../economyContext";
 import { DISCONTENT_EFFECT_FLOOR, DISCONTENT_MAX } from "./burgDiscontent";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";
+import { setStock } from "./stockMoves";
 
 /** Finished weapons a thief can carry off; ammunition is held in State stockpiles instead. */
 export const WEAPON_GOOD_NAMES: readonly string[] = ["Arms", "Muskets", "Artillery"];
@@ -110,7 +111,7 @@ function settleMarket(market: Market, weaponGoods: readonly { i: number; name: s
     const stolen = marketGood && burg ? Math.min(rn(getMonthlyTheft(buckets, unrest), 4), marketGood.stock) : 0;
     if (stolen > STOCK_EPSILON && marketGood && burg) {
       takeOldestFirst(buckets, stolen);
-      marketGood.stock = rn(Math.max(0, marketGood.stock - stolen), 4);
+      setStock(marketGood, good.i, rn(Math.max(0, marketGood.stock - stolen), 4), "arms.theft");
       recordGoodFlow({ direction: "sink", category: "theft", goodId: good.i, units: stolen, marketId: market.i });
       recordTheft(burg, good.name, stolen);
     }

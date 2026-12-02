@@ -14,6 +14,7 @@ import {
   getOrCreateLivestockFeedTable,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -25,23 +26,24 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import {
-  creditRuralHouseholdWealth,
-  debitRuralHouseholdWealth,
-  getRuralHouseholdWealth,
-  repayRuralHay
-} from "./householdWealth";
-import { calculateHusbandryDemand, getForageAreaHectares, getGrazedCarryingCapacity } from "./husbandry";
+  calculateHusbandryDemand,
+  getArableWinterFodderKg,
+  getForageAreaHectares,
+  getGrazedCarryingCapacity
+} from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
+import { getLivestockBodyProfile } from "./livestockBodyPolicy";
 import {
   FODDER_DM_KG_PER_LOT,
   FODDER_STOCK_YEARS,
   getAnnualFeedDmKgPerHead,
+  getEffectiveHayWorkDaysPerTonneDm,
   getLivestockHayPlan,
   getPastureGrowth,
   HAY_DRY_MATTER_RETENTION,
   HAY_STORAGE_LOSS_PER_MONTH,
-  HAY_WORK_DAYS_PER_TONNE_DM,
   LIVESTOCK_FEED_CASH_SHARE,
   type LivestockFeedLedger,
   STANDING_GRASS_LOSS_PER_MONTH
@@ -49,12 +51,19 @@ import {
 import { livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
+import { settlePayables } from "./payables";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 import { getWoolOutput } from "./woolProduction";
+
+function getCellFeedBySpecies(cellId: number): Readonly<Record<string, number>> {
+  const world = getWorldContext();
+  return getAnnualFeedDmKgPerHead(world.pack.cells.state?.[cellId] ?? 0, getMarketCellColumn()[cellId]);
+}
 
 export function getLivestockMonthlyFeedNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
-  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
+  return Object.entries(getCellFeedBySpecies(cellId)).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     return sum + (heads * kg) / 12;
@@ -91,7 +100,7 @@ function emptyLedger(): LivestockFeedLedger {
 function getWinteredHerdAnnualNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   const goods = getGoods();
-  return Object.entries(getAnnualFeedDmKgPerHead()).reduce((sum, [name, kg]) => {
+  return Object.entries(getCellFeedBySpecies(cellId)).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     const good = goods.find(row => row.name === name);
@@ -102,11 +111,18 @@ function getWinteredHerdAnnualNeedKg(cellId: number): number {
 
 /** Same forecast as the worker plan, evaluated against the wintered (or, with `hayPlanHerd` current, the present) animals and maintained land. */
 function getCellHayPlan(cellId: number) {
+  const world = getWorldContext();
   const annualNeedKg =
     getMarketSettings().hayPlanHerd === "current"
       ? getLivestockMonthlyFeedNeedKg(cellId) * 12
       : getWinteredHerdAnnualNeedKg(cellId);
-  return getLivestockHayPlan(getWorldContext(), cellId, annualNeedKg, getForageAreaHectares(cellId));
+  return getLivestockHayPlan(
+    world,
+    cellId,
+    annualNeedKg,
+    getForageAreaHectares(cellId),
+    getArableWinterFodderKg(world, cellId)
+  );
 }
 
 function reserveAfterFeedingKg(cellId: number): number {
@@ -159,7 +175,11 @@ export function harvestLivestockForage(): void {
     const standingIn = (row.standingKg ?? 0) * (1 - STANDING_GRASS_LOSS_PER_MONTH);
     const demand = calculateHusbandryDemand(world, cell);
     const workDays = getHusbandryLaborBudget(cell, month, demand).hayCapacityDays;
-    const harvested = Math.min(standingIn + surplus, (workDays / HAY_WORK_DAYS_PER_TONNE_DM) * 1000);
+    const hayWorkDaysPerTonne = getEffectiveHayWorkDaysPerTonneDm(
+      world.pack.cells.state?.[cell] ?? 0,
+      marketCells[cell]
+    );
+    const harvested = Math.min(standingIn + surplus, (workDays / hayWorkDaysPerTonne) * 1000);
     const received = harvested * HAY_DRY_MATTER_RETENTION;
     const storageLoss = Math.max(0, row.hayKg) * HAY_STORAGE_LOSS_PER_MONTH;
     const remainingHay = Math.max(0, row.hayKg - storageLoss);
@@ -259,10 +279,10 @@ export function harvestLivestockForage(): void {
     if (onCredit)
       treasury.ruralHayConsignedLots = (treasury.ruralHayConsignedLots ?? 0) + boughtKg / FODDER_DM_KG_PER_LOT;
     else {
-      treasury.balance = rn(treasury.balance - bill, 2);
-      creditRuralHouseholdWealth(market, bill);
+      postMarketCash(treasury, -bill, "hay.purchase");
+      creditRuralHouseholdWealth(market, bill, "livestock.forage");
     }
-    stock.stock += boughtKg / FODDER_DM_KG_PER_LOT;
+    postStock(stock, fodder.i, boughtKg / FODDER_DM_KG_PER_LOT, "hay.purchase", null);
     stock.price = getFodderClearingPrice(market, stock.stock);
     recordCountrysideFlow(market.i, market.centerBurgId ?? 0, fodder.i, boughtKg / FODDER_DM_KG_PER_LOT, "inbound");
     recordGoodFlow({
@@ -363,12 +383,12 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
       Math.min(budget, (need / FODDER_DM_KG_PER_LOT) * stock.price, Math.max(0, stock.stock) * stock.price) * 100 + 1e-9
     ) / 100;
   if (!(cost > 0)) return 0;
-  const paid = debitRuralHouseholdWealth(market, cost);
+  const paid = debitRuralHouseholdWealth(market, cost, "livestock.feed");
   const kg = (paid / stock.price) * FODDER_DM_KG_PER_LOT;
-  stock.stock = Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT);
-  market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
+  setStock(stock, fodder.i, Math.max(0, stock.stock - kg / FODDER_DM_KG_PER_LOT), "livestock.feed");
+  market.marketTreasury ??= { balance: 0 };
   const treasury = market.marketTreasury;
-  treasury.balance = rn(treasury.balance + paid, 2);
+  postMarketCash(treasury, paid, "fodder.sale");
   // The farms' consigned hay sells first, and what it fetches is theirs.
   const soldLots = kg / FODDER_DM_KG_PER_LOT;
   const consigned = Math.min(treasury.ruralHayConsignedLots ?? 0, stock.stock + soldLots);
@@ -377,11 +397,11 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   if (farmLots > 0) {
     treasury.ruralHayConsignedLots = consigned - farmLots;
     proceeds = rn((paid * farmLots) / soldLots, 2);
-    treasury.balance = rn(treasury.balance - proceeds, 2);
-    creditRuralHouseholdWealth(market, proceeds);
+    postMarketCash(treasury, -proceeds, "hay.consignmentProceeds");
+    creditRuralHouseholdWealth(market, proceeds, "livestock.feed");
   }
   // Hay a save bought on credit at a fixed price is still owed.
-  repayRuralHay(market, rn(paid - proceeds, 2));
+  settlePayables(market, { phase: "fodderSale", amount: rn(paid - proceeds, 2) });
   for (const entry of entries) {
     const row = table[entry.cell];
     row.hayKg += (kg * entry.kg) / need;
@@ -426,7 +446,12 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
         cell: entry.cell,
         kg: Math.max(
           0,
-          row.requiredKg - row.pastureConsumedKg - (row.cropResidueFeedKg ?? 0) - row.hayKg - (row.grainFeedKg ?? 0)
+          row.requiredKg -
+            row.pastureConsumedKg -
+            (row.arableWinterFodderKg ?? 0) -
+            (row.cropResidueFeedKg ?? 0) -
+            row.hayKg -
+            (row.grainFeedKg ?? 0)
         )
       };
     })
@@ -436,20 +461,30 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
   let needKg = short.reduce((sum, entry) => sum + entry.kg, 0);
   if (!(needKg > 0)) return 0;
   let spent = 0;
+  // Draw fodder grains (oats, barley, peas, broad beans) proportionally to tradeable granary stock
+  // so pulses ("horse beans" / fodder peas) share in livestock feed instead of sitting behind oats.
+  const candidates: { goodId: number; spare: number; price: number }[] = [];
+  let totalSpare = 0;
   for (const name of FODDER_GRAINS) {
-    if (!(needKg > 1e-6) || !(budget - spent > 0)) break;
-    // Bought grain: only what the farms' monthly feed money pays for.
     const good = getGoods().find(row => row.name === name && isGoodEnabled(row));
     if (!good) continue;
     const spare = getTradeableStapleCropUnits(market.foodLedger, good.i) ?? 0;
     const price = market.goods[good.i]?.price ?? good.value;
     if (!(spare > 0) || !(price > 0) || !Number.isFinite(price)) continue;
-    const wanted = Math.min(spare, needKg / hayKgPerUnit, (budget - spent) / price);
-    const units = drawTradeableStapleCrop(market.foodLedger, good.i, Math.floor(wanted * 100) / 100);
+    candidates.push({ goodId: good.i, spare, price });
+    totalSpare += spare;
+  }
+  const initialNeedUnits = needKg / hayKgPerUnit;
+  for (const candidate of candidates) {
+    if (!(needKg > 1e-6) || !(budget - spent > 0) || !(totalSpare > 0)) break;
+    // Bought grain: only what the farms' monthly feed money pays for.
+    const targetShareUnits = Math.min(candidate.spare, initialNeedUnits * (candidate.spare / totalSpare));
+    const wanted = Math.min(targetShareUnits, needKg / hayKgPerUnit, (budget - spent) / candidate.price);
+    const units = drawTradeableStapleCrop(market.foodLedger, candidate.goodId, Math.floor(wanted * 100) / 100);
     if (!(units > 0)) continue;
-    const paid = debitRuralHouseholdWealth(market, rn(units * price, 2));
-    market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-    market.marketTreasury.balance = rn(market.marketTreasury.balance + paid, 2);
+    const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2), "livestock.grain");
+    market.marketTreasury ??= { balance: 0 };
+    postMarketCash(market.marketTreasury, paid, "feed.stapleSale");
     spent += paid;
     const fedKg = units * hayKgPerUnit;
     for (const entry of short) {
@@ -460,8 +495,14 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
       entry.kg -= kg;
     }
     needKg = short.reduce((sum, entry) => sum + entry.kg, 0);
-    recordCountrysideFlow(market.i, market.centerBurgId ?? 0, good.i, units, "outbound");
-    recordGoodFlow({ direction: "sink", category: "livestockFeed", goodId: good.i, units, marketId: market.i });
+    recordCountrysideFlow(market.i, market.centerBurgId ?? 0, candidate.goodId, units, "outbound");
+    recordGoodFlow({
+      direction: "sink",
+      category: "livestockFeed",
+      goodId: candidate.goodId,
+      units,
+      marketId: market.i
+    });
   }
   return spent;
 }
@@ -575,11 +616,14 @@ export function getUnfedValuePerKg(market: Market, cell: number, requiredKg: num
   const need = getLivestockMonthlyFeedNeedKg(cell);
   if (!(need > 0) || !(requiredKg > 0)) return 0;
   const herds = getOrCreateFaunaStockTable();
+  const stateId = getWorldContext().pack.cells.state?.[cell] ?? 0;
   let carcassKg = 0;
-  for (const [name, offtake] of Object.entries(HERD_MEAT_OFFTAKE)) {
+  for (const name of Object.keys(HERD_MEAT_OFFTAKE)) {
     const herd = herds?.[`${cell}:${name}`];
     if (herd)
-      carcassKg += (Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old)) * offtake.edibleKg;
+      carcassKg +=
+        (Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old)) *
+        getLivestockBodyProfile(name, stateId, market.i).edibleMeatKg;
   }
   const reserveKg = leanReserveMonths * need;
   const meat = (leanMaxCarcassLoss * carcassKg * goodPrice(market, "Meat")) / WAIN_KG / reserveKg;
@@ -605,6 +649,7 @@ function feedBeyondPurse(market: Market, cells: number[], table: Record<number, 
       0,
       table[cell].requiredKg -
         table[cell].pastureConsumedKg -
+        (table[cell].arableWinterFodderKg ?? 0) -
         (table[cell].cropResidueFeedKg ?? 0) -
         (table[cell].grainFeedKg ?? 0) -
         table[cell].hayKg
@@ -645,6 +690,7 @@ export function settleLivestockFeed(): void {
   const table = getOrCreateLivestockFeedTable();
   if (!table) return;
   const period = livestockFeedPeriod();
+  const month = livestockFeedMonth() - 1;
   const marketCells = getMarketCellColumn();
   const groups = new Map<number, number[]>();
   const active: number[] = [];
@@ -654,6 +700,8 @@ export function settleLivestockFeed(): void {
     if (!row || row.harvestPeriod !== period || (row.feedPeriod !== undefined && row.feedPeriod >= period)) continue;
     row.requiredKg = getLivestockMonthlyFeedNeedKg(cell);
     row.pastureConsumedKg = Math.min(row.requiredKg, row.grazingReservedKg);
+    const plannedWinterRootKg = getCellHayPlan(cell).monthlyArableWinterFodderKg[month] ?? 0;
+    row.arableWinterFodderKg = Math.min(Math.max(0, row.requiredKg - row.pastureConsumedKg), plannedWinterRootKg);
     row.hayConsumedKg = 0;
     const residue = residues?.cells[cell];
     row.grainFeedKg = 0;
@@ -663,7 +711,7 @@ export function settleLivestockFeed(): void {
           residue,
           period,
           row.requiredKg,
-          Math.max(0, row.requiredKg - row.pastureConsumedKg - row.hayKg)
+          Math.max(0, row.requiredKg - row.pastureConsumedKg - row.arableWinterFodderKg - row.hayKg)
         )
       : 0;
     active.push(cell);
@@ -681,6 +729,7 @@ export function settleLivestockFeed(): void {
         0,
         table[cell].requiredKg -
           table[cell].pastureConsumedKg -
+          (table[cell].arableWinterFodderKg ?? 0) -
           (table[cell].cropResidueFeedKg ?? 0) -
           table[cell].hayKg
       )
@@ -695,6 +744,7 @@ export function settleLivestockFeed(): void {
         table[cell].requiredKg +
           reserveAfterFeedingKg(cell) -
           table[cell].pastureConsumedKg -
+          (table[cell].arableWinterFodderKg ?? 0) -
           (table[cell].cropResidueFeedKg ?? 0) -
           table[cell].hayKg
       )
@@ -703,14 +753,23 @@ export function settleLivestockFeed(): void {
   }
   for (const cell of active) {
     const row = table[cell];
+    const rootFed = row.arableWinterFodderKg ?? 0;
     row.hayConsumedKg = Math.min(
-      Math.max(0, row.requiredKg - row.pastureConsumedKg - (row.cropResidueFeedKg ?? 0) - (row.grainFeedKg ?? 0)),
+      Math.max(
+        0,
+        row.requiredKg - row.pastureConsumedKg - rootFed - (row.cropResidueFeedKg ?? 0) - (row.grainFeedKg ?? 0)
+      ),
       row.hayKg
     );
     row.hayKg = Math.max(0, row.hayKg - row.hayConsumedKg);
     row.unmetKg = Math.max(
       0,
-      row.requiredKg - row.pastureConsumedKg - row.hayConsumedKg - (row.cropResidueFeedKg ?? 0) - (row.grainFeedKg ?? 0)
+      row.requiredKg -
+        row.pastureConsumedKg -
+        rootFed -
+        row.hayConsumedKg -
+        (row.cropResidueFeedKg ?? 0) -
+        (row.grainFeedKg ?? 0)
     );
     row.coverage = row.requiredKg > 0 ? Math.max(0, Math.min(1, 1 - row.unmetKg / row.requiredKg)) : 1;
     removeStarvedStock(cell, settleLeanCondition(row, getLivestockMonthlyFeedNeedKg(cell)));
@@ -719,7 +778,9 @@ export function settleLivestockFeed(): void {
     row.samples.push({
       period,
       requiredKg: row.requiredKg,
-      fedKg: row.pastureConsumedKg + row.hayConsumedKg + (row.cropResidueFeedKg ?? 0) + (row.grainFeedKg ?? 0),
+      fedKg:
+        row.pastureConsumedKg + rootFed + row.hayConsumedKg + (row.cropResidueFeedKg ?? 0) + (row.grainFeedKg ?? 0),
+      arableWinterFodderKg: rootFed,
       cropResidueFeedKg: row.cropResidueFeedKg,
       grainFeedKg: row.grainFeedKg,
       purchasedKg: row.purchasedKg,
@@ -748,6 +809,7 @@ export function getLivestockFodderNeedLots(market: Market): number {
       getLivestockMonthlyFeedNeedKg(cell) +
         reserveAfterFeedingKg(cell) -
         (row?.grazingReservedKg ?? 0) -
+        (row?.arableWinterFodderKg ?? 0) -
         (row?.hayKg ?? 0)
     );
   }

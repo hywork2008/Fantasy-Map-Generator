@@ -16,6 +16,7 @@ import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { isFreshFoodGood } from "./goods-generator";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
+import { trackGranary } from "./granaryMoves";
 import type { Caravan, FoodLedger, Market } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
 import {
@@ -25,6 +26,7 @@ import {
   getTransportableStapleCropUnits,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
+import { postStock, setStock } from "./stockMoves";
 import { getGoodCargoSlotsPerUnit } from "./tradeCargo";
 import { calculateRouteDurationDays } from "./tradeRouteDuration";
 
@@ -94,6 +96,10 @@ export function foodDeliveredShare(
  * aggregate-only Food Ledgers) fall back to the shared bucket set below.
  */
 export function drawFoodForExport(ledger: FoodLedger, goodId: number, amount: number): FoodDrawResult {
+  return trackGranary(ledger, "granary.export", () => drawFoodForExportNow(ledger, goodId, amount));
+}
+
+function drawFoodForExportNow(ledger: FoodLedger, goodId: number, amount: number): FoodDrawResult {
   const drawn =
     ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length
       ? drawStapleCropForTransport(ledger, goodId, amount)
@@ -182,6 +188,10 @@ function drawAggregateFoodForExport(ledger: FoodLedger, amount: number): FoodDra
 
 /** Credit staple food into Age0 with weighted-average unit cost (aggregate-only ledgers). */
 export function creditFoodStockAge0(ledger: FoodLedger, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.arrival", () => creditFoodStockAge0Now(ledger, units, unitCost));
+}
+
+function creditFoodStockAge0Now(ledger: FoodLedger, units: number, unitCost: number): void {
   if (!(units > UNIT_EPSILON)) return;
   const prev = ledger.foodStockAge0;
   const prevCost = ledger.foodStockAge0UnitCost;
@@ -198,6 +208,10 @@ export function creditFoodStockAge0(ledger: FoodLedger, units: number, unitCost:
  * would overwrite. Falls back to the aggregate-only bucket for legacy Food Ledgers.
  */
 function creditStapleFood(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
+  trackGranary(ledger, "granary.arrival", () => creditStapleFoodNow(ledger, goodId, units, unitCost));
+}
+
+function creditStapleFoodNow(ledger: FoodLedger, goodId: number, units: number, unitCost: number): void {
   if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) {
     creditStapleCropHarvest(ledger, goodId, units, unitCost);
     refreshLegacyFoodLedgerTotals(ledger);
@@ -229,7 +243,7 @@ export function syncStapleFoodMarketStock(market: Market, stapleGoodId: number, 
     stock: 0,
     price: priceFallback
   };
-  marketGood.stock = rn(ledger.exportable, 2);
+  setStock(marketGood, stapleGoodId, rn(ledger.exportable, 2), "food.granarySync");
   market.goods[stapleGoodId] = marketGood;
   syncStapleCropMarketRows(market, marketGood.price || priceFallback, priceFallback);
   markRetailInventoryDirty(market.i);
@@ -250,7 +264,7 @@ export function syncStapleCropMarketRows(market: Market, staplePrice: number, st
     const good = getGoods().find(candidate => candidate.i === goodId);
     if (!good) continue;
     const row = market.goods[goodId] ?? { stock: 0, price: good.value };
-    row.stock = getTradeableStapleCropUnits(ledger, goodId) ?? 0;
+    setStock(row, goodId, getTradeableStapleCropUnits(ledger, goodId) ?? 0, "food.granarySync");
     row.price = rn(staplePrice * (good.value / Math.max(1e-9, stapleValue)), 2);
     market.goods[goodId] = row;
   }
@@ -322,7 +336,7 @@ export function tryCoLoadFoodOntoCaravan(caravan: Caravan, options?: { distanceS
     stock: 0,
     price: staple.value
   };
-  exporterStock.stock = rn(Math.max(0, exporterStock.stock - drawn.units), 2);
+  setStock(exporterStock, staple.i, rn(Math.max(0, exporterStock.stock - drawn.units), 2), "food.coLoadDeparture");
   exporter.goods[staple.i] = exporterStock;
 
   const value = rn(drawn.units * drawn.unitCost, 2);
@@ -403,7 +417,7 @@ export function restoreFoodCoLoadToOrigin(caravan: Caravan): void {
         stock: 0,
         price: good.value
       };
-      marketGood.stock = rn(marketGood.stock + item.units, 2);
+      postStock(marketGood, good.i, item.units, "food.coLoadReturn", 2);
       exporter.goods[good.i] = marketGood;
     }
     item.units = 0;
@@ -447,7 +461,7 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
           stock: 0,
           price: good.value
         };
-        marketGood.stock = rn(marketGood.stock + delivered, 2);
+        postStock(marketGood, good.i, delivered, "food.coLoadArrival", 2);
         importer.goods[good.i] = marketGood;
       }
       deliveredTotal += delivered;

@@ -4,6 +4,7 @@ import type { Character, CharacterRole, TitleHolding } from "../../characters/ch
 import { rn } from "../../hostUtils";
 import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
 import { getMarkets } from "../economyContext";
+import { postCharacterCash, setCharacterCash } from "./accounts";
 import type { LifestyleTier } from "./characterLifestyleTypes";
 import { buyCharacterLuxuries, characterLuxuryBudget } from "./characterLuxuryPurchases";
 import { payStateHouseholds, spendInBurg } from "./householdWealth";
@@ -219,7 +220,7 @@ export function applyCharacterLivingCosts(): LivingCostSummary {
         rn(Math.min(wealth, surplusSpend * CHARACTER_TRADE_INVEST_SHARE), 2)
       );
       if (invested > 0) {
-        character.wealth = rn(wealth - invested, 2);
+        setCharacterCash(character, rn(wealth - invested, 2), "living.tradeInvest");
         surplusSpend = Math.max(0, surplusSpend - invested);
       }
     }
@@ -228,7 +229,7 @@ export function applyCharacterLivingCosts(): LivingCostSummary {
     const paid = rn(Math.min(character.wealth || 0, cost), 2);
     if (!(paid > 0)) continue;
 
-    character.wealth = rn((character.wealth || 0) - paid, 2);
+    postCharacterCash(character, -paid, "living.cost");
     // Under the luxury value demand, part of it buys fine goods at the home market
     // (docs/plan/luxury-value-demand.md §4); the rest stays the town's income as before.
     let cash = paid;

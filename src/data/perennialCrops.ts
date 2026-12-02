@@ -23,6 +23,8 @@ export interface PerennialCropProfile {
   readonly yieldLotsPerHectarePerMonth: number;
   /** One annual harvest, plus pruning and maintenance labour distributed by month. */
   readonly calendar: CropCalendarProfile;
+  /** Minimum coldest-month mean temperature (°C) required for frost-sensitive perennials (e.g. Olives, Dates). */
+  readonly minWinterTemperatureC?: number;
 }
 
 const VINE_CALENDAR = {
@@ -146,7 +148,7 @@ export const DYE_CROP_PROFILES = {
     precipitation: { min: 3, idealMin: 5, idealMax: 9, max: 14 },
     soils: ["loam", "sandy", "alluvial"],
     maximumLandShare: 0.04,
-    areaHectaresPerPerson: 0.0004,
+    areaHectaresPerPerson: 0.0001,
     laborDaysPerHectare: 60,
     // About 0.45 t of dried root a hectare a year over the two or three years: 7.5 bags.
     yieldLotsPerHectarePerMonth: 7.5 / 12,
@@ -183,7 +185,8 @@ export const PERENNIAL_CROP_PROFILES = {
     areaHectaresPerPerson: 0.018,
     laborDaysPerHectare: 16,
     yieldLotsPerHectarePerMonth: 0.018,
-    calendar: MEDITERRANEAN_ORCHARD_CALENDAR
+    calendar: MEDITERRANEAN_ORCHARD_CALENDAR,
+    minWinterTemperatureC: 3
   },
   Dates: {
     kind: "orchard",
@@ -194,7 +197,8 @@ export const PERENNIAL_CROP_PROFILES = {
     areaHectaresPerPerson: 0.015,
     laborDaysPerHectare: 25,
     yieldLotsPerHectarePerMonth: 0.04,
-    calendar: DATE_PALM_CALENDAR
+    calendar: DATE_PALM_CALENDAR,
+    minWinterTemperatureC: 8
   },
   Chestnuts: {
     kind: "orchard",

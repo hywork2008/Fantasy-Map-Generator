@@ -18,6 +18,10 @@
  * --sample-detail burgs,routes,approaches,corridors,markets,wealth,luxury,trade   limit the sample (default: all)
  * --money-flows f.ndjson   with --sample-every-months: per stride, the change of every money stock
  *              attributed to the tick step that made it (docs/plan/initial-wealth-calibration.md §5.1)
+ * --settlement-reports f.ndjson   one line per economy settlement (MonthlySettlementReport,
+ *              src/extensions/economy/generators/settlementReport.ts): each account kind's and Good's
+ *              opening/closing/posted/residual, the moves by step and channel, the claims. Works with or
+ *              without the sampling options.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -25,6 +29,7 @@ import { BUILTIN_SIMULATION_EXTENSION_IDS, createNodeSimulationHost } from "../s
 import { hashArchiveBytes } from "../src/simulation/goldenHash";
 import { WORLD_SETTING_KEYS } from "../src/simulation/worldSettings";
 import { setTickStepObserver } from "../src/generators/tickProfiler";
+import { startSettlementReports } from "../src/extensions/economy/generators/settlementReport";
 import { advanceSampled, createMoneyFlowRecorder, createObserveViews, parseDetails } from "./lib/observeViews.mts";
 
 const log = (message: string) => console.error(`[sim] ${message}`);
@@ -44,7 +49,8 @@ function parseArgs(argv: string[]) {
     sampleEveryMonths: 0,
     samples: undefined as string | undefined,
     sampleDetail: undefined as string | undefined,
-    moneyFlows: undefined as string | undefined
+    moneyFlows: undefined as string | undefined,
+    settlementReports: undefined as string | undefined
   };
   const args = [...argv];
   const value = (flag: string) => {
@@ -79,6 +85,7 @@ function parseArgs(argv: string[]) {
     else if (arg === "--samples") options.samples = resolve(value(arg));
     else if (arg === "--sample-detail") options.sampleDetail = value(arg);
     else if (arg === "--money-flows") options.moneyFlows = resolve(value(arg));
+    else if (arg === "--settlement-reports") options.settlementReports = resolve(value(arg));
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
     else if (!options.input) options.input = resolve(arg);
     else throw new Error(`Unexpected argument: ${arg}`);
@@ -106,6 +113,17 @@ async function main() {
   await host.prepare();
   const date = () => `${host.simulation.currentYear}-${host.simulation.currentMonth}-${host.simulation.currentDay}`;
   log(`loaded ${options.input} (${options.extensions.join(", ") || "core only"}) at ${date()} in ${ms(started)}`);
+
+  let reports = 0;
+  let stopReports: (() => void) | null = null;
+  const reportFile = options.settlementReports;
+  if (reportFile) {
+    writeFileSync(reportFile, "");
+    stopReports = startSettlementReports(report => {
+      reports++;
+      appendFileSync(reportFile, `${JSON.stringify(report)}\n`);
+    });
+  }
 
   started = performance.now();
   const duration = { years: options.years, months: options.months, days: options.days };
@@ -138,6 +156,10 @@ async function main() {
     await new Promise(done => setImmediate(done));
   }
   log(`advanced to ${date()} (tick ${host.simulation.tickCount}) in ${ms(started)}`);
+  if (stopReports) {
+    stopReports();
+    log(`wrote ${reports} settlement reports to ${options.settlementReports}`);
+  }
 
   if (options.out || options.hash) {
     const result = await host.saveArchive();

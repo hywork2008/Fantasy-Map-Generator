@@ -65,7 +65,7 @@ describe("character luxury purchases", () => {
         [JEWELRY]: { stock: 100, price: 55 },
         [SCULPTURES]: { stock: 1000, price: 42 }
       },
-      marketTreasury: { balance: 0, ruralGrainPayable: 0 }
+      marketTreasury: { balance: 0 }
     } as unknown as Market;
     setMarkets([market]);
     Goods.sync();

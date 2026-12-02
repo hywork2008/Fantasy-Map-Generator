@@ -62,7 +62,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [POTASH_ID]: { stock: 100, price: 3 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -84,7 +84,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [POTASH_ID]: { stock: 100, price: 3 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -104,7 +104,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         color: "#111",
         goods: { [POTASH_ID]: { stock: 100, price: 3 } },
         // Too little treasury to fund the full requested coverage this year.
-        marketTreasury: { balance: 0.05, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 0.05 }
       }
     ]);
     Markets.sync();
@@ -124,7 +124,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [POTASH_ID]: { stock: 0, price: 3 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 }
+        marketTreasury: { balance: 1000 }
       }
     ]);
     Markets.sync();
@@ -144,7 +144,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [POTASH_ID]: { stock: 100, price: 3 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 1000 },
         potashFertilizerStock: 0.5
       }
     ]);
@@ -164,7 +164,7 @@ describe("PotashFertilizerInvestmentModule", () => {
         centerBurgId: 1,
         color: "#111",
         goods: { [POTASH_ID]: { stock: 100, price: 3 } },
-        marketTreasury: { balance: 1000, ruralGrainPayable: 0 },
+        marketTreasury: { balance: 1000 },
         fertilizerStock: 0.3,
         nitrogenFertilizerStock: 0.4
       }

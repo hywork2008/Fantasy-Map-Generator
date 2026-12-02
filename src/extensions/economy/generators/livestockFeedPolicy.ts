@@ -1,6 +1,14 @@
 /** Authored dry-matter and hand-harvest assumptions, not historical measurements. */
 import { getMarketSettings, type MarketSettings } from "../../../simulation/marketSettings";
 import type { WorldContext } from "../../hostCore";
+import { getMarketCellColumn } from "../context/cellTables";
+import { isEconomyContextReady } from "../context/economyApi";
+import {
+  getLivestockBodyProfile,
+  getLivestockHayWorkDaysMultiplier,
+  getLivestockPastureYieldMultiplier,
+  getLivestockPolicyVersion
+} from "./livestockBodyPolicy";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 
 export const PASTURE_ANNUAL_DM_KG_PER_HECTARE = 1500;
@@ -36,21 +44,31 @@ export interface LivestockHayPlan {
   readonly shutUpMonth: number;
   /** Desired hay remaining AFTER this month's feeding, including the existing buffer floor. */
   readonly reserveAfterMonthKg: readonly number[];
+  /** Monthly winter root-crop fodder (turnips) applied directly to lean-season gaps (0 without four-course rotation). */
+  readonly monthlyArableWinterFodderKg: readonly number[];
 }
 
 /**
  * Plan from the current agricultural climate normals, not future inventories or purchases.
  * Each pasture kilogram is either grazed or available to cut; drying and storage are losses.
  * The existing three-month buffer remains a floor, not a universal winter length.
+ * Arable winter root fodder (when > 0) fills lean-season pasture gaps directly before hay.
  */
 export function calculateLivestockHayPlan(
   annualNeedKg: number,
   annualForageKg: number,
-  growthWeights: readonly number[]
+  growthWeights: readonly number[],
+  arableWinterFodderKg = 0
 ): LivestockHayPlan {
   const need = Math.max(0, annualNeedKg) / 12;
   const grown = Array.from({ length: 12 }, (_, month) => Math.max(0, annualForageKg * (growthWeights[month] ?? 0)));
-  const gaps = grown.map(kg => Math.max(0, need - kg));
+  const rawGaps = grown.map(kg => Math.max(0, need - kg));
+  const totalRawGap = rawGaps.reduce((sum, kg) => sum + kg, 0);
+  const winterRoots = Math.max(0, arableWinterFodderKg);
+  const monthlyArableWinterFodderKg = rawGaps.map(raw =>
+    winterRoots > 0 && totalRawGap > 0 ? Math.min(raw, (winterRoots * raw) / totalRawGap) : 0
+  );
+  const gaps = rawGaps.map((raw, month) => Math.max(0, raw - monthlyArableWinterFodderKg[month]));
   const surplus = grown.map(kg => Math.max(0, kg - need));
   const seasonalGapKg = gaps.reduce((sum, kg) => sum + kg, 0);
   // The main cut comes in the month before peak growth, ahead of the grain harvest (E1 §7.46);
@@ -109,23 +127,25 @@ export function calculateLivestockHayPlan(
     rawHarvestKg,
     harvestWeights: harvested.map(kg => (rawHarvestKg > 0 ? kg / rawHarvestKg : 0)),
     shutUpMonth,
-    reserveAfterMonthKg
+    reserveAfterMonthKg,
+    monthlyArableWinterFodderKg
   };
 }
 
 /**
  * Largest share of a planned herd that its own forage can carry through the lean season: summer
- * surplus cut as hay, after drying and storage losses, must cover the months when grass does not
- * grow. Above it, keepers slaughter or sell before winter (E1 §7.45). Bisection over the share;
- * a smaller herd both eats less in winter and leaves more summer grass to cut.
+ * surplus cut as hay, after drying and storage losses, plus arable winter root fodder must cover
+ * the months when grass does not grow. Above it, keepers slaughter or sell before winter (E1 §7.45).
+ * Bisection over the share; a smaller herd both eats less in winter and leaves more summer grass to cut.
  */
 export function calculateWinterFeedShare(
   annualNeedKg: number,
   annualForageKg: number,
-  growthWeights: readonly number[]
+  growthWeights: readonly number[],
+  arableWinterFodderKg = 0
 ): number {
   const carried = (share: number) => {
-    const plan = calculateLivestockHayPlan(annualNeedKg * share, annualForageKg, growthWeights);
+    const plan = calculateLivestockHayPlan(annualNeedKg * share, annualForageKg, growthWeights, arableWinterFodderKg);
     const storedKg =
       plan.rawHarvestKg * HAY_DRY_MATTER_RETENTION * (1 - HAY_STORAGE_LOSS_PER_MONTH * HAY_RESERVE_MONTHS);
     return storedKg >= plan.seasonalGapKg - 1e-6;
@@ -143,16 +163,17 @@ export function calculateWinterFeedShare(
 
 const hayPlans = new WeakMap<object, Map<number, { key: string; plan: LivestockHayPlan }>>();
 
-/** Number-keyed memoization only; a change in herd, land or any climate weight invalidates it. */
+/** Number-keyed memoization only; a change in herd, land, winter fodder or any climate weight invalidates it. */
 export function getLivestockHayPlan(
   world: Readonly<WorldContext>,
   cellId: number,
   annualNeedKg: number,
-  pastureHa: number
+  pastureHa: number,
+  arableWinterFodderKg = 0
 ): LivestockHayPlan {
   const growth = getPastureGrowth(world, cellId);
   const annualForageKg = pastureHa * growth.annualKgPerHa;
-  const key = [annualNeedKg, annualForageKg, ...growth.weights].join(":");
+  const key = [annualNeedKg, annualForageKg, arableWinterFodderKg, ...growth.weights].join(":");
   let cells = hayPlans.get(world);
   if (!cells) {
     cells = new Map();
@@ -160,39 +181,54 @@ export function getLivestockHayPlan(
   }
   const cached = cells.get(cellId);
   if (cached?.key === key) return cached.plan;
-  const plan = calculateLivestockHayPlan(annualNeedKg, annualForageKg, growth.weights);
+  const plan = calculateLivestockHayPlan(annualNeedKg, annualForageKg, growth.weights, arableWinterFodderKg);
   cells.set(cellId, { key, plan });
   return plan;
 }
-let feedSettings: MarketSettings | undefined;
-let feedPerHead: Readonly<Record<string, number>> = {};
+
+let feedCacheVersion = -1;
+const feedPerHeadByOwner = new Map<number, Readonly<Record<string, number>>>();
 
 /**
- * A year's dry-matter feed per head: live weight x the daily grazing intake share x 365, from Simulation
- * settings (docs/plan/sheep-target-setting.md §11). The weights are those of c.1300: a sheep of about 20 kg
- * and a bull of 177 kg from bones of 1220-1300 (La Poutre 2017). The earlier flat 500/3,000/3,500 kg for a
- * sheep, cow and horse fed animals of about 55 kg, 330 kg and 380 kg at 2.5%, near modern stock.
+ * A year's dry-matter feed per head: effective live weight x daily grazing intake share x 365
+ * (docs/plan/sheep-target-setting.md §11; docs/plan/economy/livestock-era-and-tech-hybrid.md §7.3).
+ * Calling without stateId uses the world's starting era floor (or fixed baseline settings).
  */
-export function getAnnualFeedDmKgPerHead(): Readonly<Record<string, number>> {
-  const settings = getMarketSettings();
-  if (settings === feedSettings) return feedPerHead;
-  const year = (kg: number) => kg * settings.grazingDryMatterIntakeShare * 365;
-  feedSettings = settings;
-  feedPerHead = {
-    Cattle: year(settings.cattleLiveWeightKg),
-    Sheep: year(settings.sheepLiveWeightKg),
-    Goats: year(settings.goatLiveWeightKg),
+export function getAnnualFeedDmKgPerHead(stateId = 0, marketId?: number): Readonly<Record<string, number>> {
+  const version = getLivestockPolicyVersion();
+  if (version !== feedCacheVersion) {
+    feedCacheVersion = version;
+    feedPerHeadByOwner.clear();
+  }
+  const ownerKey = stateId * 65536 + (marketId ?? 0);
+  const cached = feedPerHeadByOwner.get(ownerKey);
+  if (cached) return cached;
+  const settings: MarketSettings = getMarketSettings();
+  const year = (species: string) =>
+    getLivestockBodyProfile(species, stateId, marketId).liveWeightKg * settings.grazingDryMatterIntakeShare * 365;
+  const table: Readonly<Record<string, number>> = {
+    Cattle: year("Cattle"),
+    Sheep: year("Sheep"),
+    Goats: year("Goats"),
     // Working horses drew a large part of their ration from fodder grain (oats) rather than pasture/hay.
-    Horses: year(settings.horseLiveWeightKg) * settings.horsePastureFeedShare,
-    Camels: year(settings.camelLiveWeightKg)
+    Horses: year("Horses") * settings.horsePastureFeedShare,
+    Camels: year("Camels")
   };
-  return feedPerHead;
+  feedPerHeadByOwner.set(ownerKey, table);
+  return table;
+}
+
+/** Effective hay-making work days per tonne of DM, adjusted for denser improved meadows. */
+export function getEffectiveHayWorkDaysPerTonneDm(stateId = 0, marketId?: number): number {
+  return HAY_WORK_DAYS_PER_TONNE_DM * getLivestockHayWorkDaysMultiplier(stateId, marketId);
 }
 
 export interface LivestockFeedSample {
   period: number;
   requiredKg: number;
   fedKg: number;
+  /** Arable winter root fodder (turnips) fed directly in this lean-season month. */
+  arableWinterFodderKg?: number;
   cropResidueFeedKg?: number;
   /** Fodder grain in fedKg, in hay equivalent. */
   grainFeedKg?: number;
@@ -219,6 +255,8 @@ export interface LivestockFeedLedger {
   purchasedKg: number;
   requiredKg: number;
   pastureConsumedKg: number;
+  /** Arable winter root fodder (turnips) consumed directly this month. */
+  arableWinterFodderKg?: number;
   hayConsumedKg: number;
   /** Quality-discounted feed equivalent, distinct from physical residue DM. */
   cropResidueFeedKg?: number;
@@ -243,8 +281,8 @@ export interface LivestockFeedLedger {
   samples: LivestockFeedSample[];
 }
 
-/** Host climate normals supply hemisphere/seasonality. Minimal fixtures keep a constant climate. */
-export function getPastureGrowth(
+/** Unimproved climate-only pasture growth (Tier 0 baseline, cached by temperature array). */
+export function getBasePastureGrowth(
   world: Readonly<WorldContext>,
   cellId: number
 ): { annualKgPerHa: number; weights: number[] } {
@@ -259,6 +297,22 @@ export function getPastureGrowth(
   };
   pastureGrowthByTemperatures.set(temperatures, result);
   return result;
+}
+
+/** Host climate normals supply hemisphere/seasonality, scaled by improved-pasture yield multiplier. */
+export function getPastureGrowth(
+  world: Readonly<WorldContext>,
+  cellId: number
+): { annualKgPerHa: number; weights: number[] } {
+  const base = getBasePastureGrowth(world, cellId);
+  const stateId = world.pack?.cells?.state?.[cellId] ?? 0;
+  const marketId = isEconomyContextReady() ? getMarketCellColumn()[cellId] : undefined;
+  const multiplier = getLivestockPastureYieldMultiplier(stateId, marketId);
+  if (multiplier === 1) return base;
+  return {
+    annualKgPerHa: base.annualKgPerHa * multiplier,
+    weights: base.weights
+  };
 }
 
 // The climate reader keeps one temperature array per cell and year; callers only read the result.

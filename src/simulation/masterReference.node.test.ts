@@ -127,7 +127,11 @@ it("resolves dormant living people for monthly market payouts and capital return
       outcomes.push(credit(merchant.i, 5.67));
       balanceAfter = merchant.wealth;
     });
-    await host.dispatch({ extensionId: "economy", name: "production.settle", payload: { skipFoodConsumption: true } });
+    await host.dispatch({
+      extensionId: "economy",
+      name: "production.settle",
+      payload: { kind: "calendarMonth", month: 1 }
+    });
     expect(outcomes).toEqual([true, false, false, true]);
     expect(balanceAfter - balanceBefore).toBeCloseTo(18.01, 2);
     expect(getCharacters()).toHaveLength(0);

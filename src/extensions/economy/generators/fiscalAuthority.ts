@@ -5,6 +5,7 @@ import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
 import { getWorldContext } from "../economyContext";
+import { postBurgCash, postCharacterCash, postStateCash, setStateCash, setStatePurseCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";
 import { creditPoolCanLend, peekCreditPoolBalance } from "./creditPool";
@@ -427,8 +428,8 @@ export function drawHouseholdPurseToPersonal(state: State, characterId: number, 
   const paid = rn(Math.min(amount, purse, nominal(HOUSEHOLD_DRAW_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Household purse is empty" };
 
-  state.householdPurse = rn(purse - paid, 2);
-  character.wealth = rn((character.wealth || 0) + paid, 2);
+  setStatePurseCash(state, rn(purse - paid, 2), "fiscal.householdPurse");
+  postCharacterCash(character, paid, "fiscal.householdPurse");
   return { ok: true, paid };
 }
 
@@ -461,8 +462,8 @@ export function seizePublicTreasuryToPersonal(state: State, characterId: number,
   const paid = rn(Math.min(amount, publicBal, nominal(PUBLIC_SEIZE_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Public treasury is empty" };
 
-  state.treasury = rn(publicBal - paid, 2);
-  character.wealth = rn((character.wealth || 0) + paid, 2);
+  setStateCash(state, rn(publicBal - paid, 2), "fiscal.publicSpend");
+  postCharacterCash(character, paid, "fiscal.publicSpend");
   return { ok: true, paid };
 }
 
@@ -492,7 +493,7 @@ export function spendDomainTreasury(characterId: number, amount: number): Fiscal
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_SPEND_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
 
-  burg.treasury = rn((burg.treasury || 0) - paid, 2);
+  postBurgCash(burg, -paid, "domain.spendAction");
   return { ok: true, paid };
 }
 
@@ -526,8 +527,8 @@ export function remitDomainToStateTreasury(characterId: number, amount: number):
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_REMIT_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
 
-  burg.treasury = rn((burg.treasury || 0) - paid, 2);
-  state.treasury = rn((state.treasury || 0) + paid, 2);
+  postBurgCash(burg, -paid, "domain.remitAction");
+  postStateCash(state, paid, "domain.remitAction");
   return { ok: true, paid };
 }
 

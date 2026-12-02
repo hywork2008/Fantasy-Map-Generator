@@ -10,6 +10,7 @@ import {
   getOrCreateLivestockFeedTable,
   getWorldContext
 } from "../economyContext";
+import { postMarketCash, setRuralHouseholdCash } from "./accounts";
 import { getCropResidueForecast } from "./cropResidues";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { SALT_KILOGRAMS_PER_BAG } from "./goodMeasureCatalog";
@@ -18,11 +19,12 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getRuralHouseholdWealth } from "./householdWealth";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
-import { getPastureGrowth, HAY_WORK_DAYS_PER_TONNE_DM } from "./livestockFeedPolicy";
+import { getEffectiveHayWorkDaysPerTonneDm, getPastureGrowth } from "./livestockFeedPolicy";
 import { livestockFeedPeriod } from "./livestockFeedState";
 import type { Market } from "./marketTypes";
 import { getModifiers } from "./production-utils";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
+import { setStock } from "./stockMoves";
 import { createWinterSlaughterState, settleWinterSlaughterCell } from "./winterSlaughter";
 import { EXPERIMENTAL_CARCASS_PROFILES, WINTER_SLAUGHTER_POLICY as policy } from "./winterSlaughterPolicy";
 import { WOOD_KG_PER_LOT } from "./woodRecipeContracts";
@@ -105,11 +107,15 @@ export function settleWinterSlaughter(): void {
       };
       accounts.set(market.i, account);
     }
+    const stateId = world.pack.cells.state?.[cell] ?? 0;
     const demand = calculateHusbandryDemand(world, cell);
     const hay = feed[cell];
     // Routine care and the actual haymaking work retain priority over meat processing.
     const labor = getHusbandryLaborBudget(cell, month, demand);
-    const hayDays = hay?.harvestPeriod === period ? (hay.harvestedKg / 1000) * HAY_WORK_DAYS_PER_TONNE_DM : 0;
+    const hayDays =
+      hay?.harvestPeriod === period
+        ? (hay.harvestedKg / 1000) * getEffectiveHayWorkDaysPerTonneDm(stateId, market?.i)
+        : 0;
     const residue = getCropResidueState()?.cells[cell];
     const residueDays = residue?.samples.find(sample => sample.period === period)?.workDays ?? 0;
     const availableDays = Math.max(0, labor.reservedDays - labor.careDays - hayDays - residueDays);
@@ -130,6 +136,8 @@ export function settleWinterSlaughter(): void {
         : [];
     const sample = settleWinterSlaughterCell(state, {
       cellId: cell,
+      stateId,
+      marketId: market?.i,
       period,
       people,
       herds: localHerds,
@@ -173,12 +181,18 @@ export function settleWinterSlaughter(): void {
   for (const { key, herd } of changes) herds[key] = herd;
   for (const account of accounts.values()) {
     const { market } = account;
-    if (salt && account.saltUsed > 0) market.goods[salt.i].stock = account.saltKg / SALT_KILOGRAMS_PER_BAG;
-    if (wood && account.woodUsed > 0) market.goods[wood.i].stock = account.woodKg / WOOD_KG_PER_LOT;
+    if (salt && account.saltUsed > 0)
+      setStock(market.goods[salt.i], salt.i, account.saltKg / SALT_KILOGRAMS_PER_BAG, "winterSlaughter.salt");
+    if (wood && account.woodUsed > 0)
+      setStock(market.goods[wood.i], wood.i, account.woodKg / WOOD_KG_PER_LOT, "winterSlaughter.wood");
     if (account.spent > 0) {
-      market.foodLedger!.ruralHouseholdWealth = Math.round((account.wallet - account.spent) * 100) / 100;
-      market.marketTreasury ??= { balance: 0, ruralGrainPayable: 0 };
-      market.marketTreasury.balance = Math.round((market.marketTreasury.balance + account.spent) * 100) / 100;
+      setRuralHouseholdCash(
+        market.foodLedger!,
+        Math.round((account.wallet - account.spent) * 100) / 100,
+        "winterSlaughter.ruralPurchase"
+      );
+      market.marketTreasury ??= { balance: 0 };
+      postMarketCash(market.marketTreasury, account.spent, "winterSlaughter.ruralPurchase");
     }
   }
   slice.winterSlaughter = state;
