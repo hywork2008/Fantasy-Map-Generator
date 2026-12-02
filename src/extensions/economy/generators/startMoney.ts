@@ -10,10 +10,14 @@ import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge"
 import { getBurgMarketLedgers, getMarkets } from "../context/trade";
 import {
   setBurgCash,
+  setDepartmentCash,
   setGuildCash,
   setMarketCash,
   setRuralHouseholdCash,
   setStateCash,
+  setStatePurseCash,
+  setTradeCapital,
+  setTradeEscrow,
   setUrbanHouseholdCash
 } from "./accounts";
 
@@ -29,9 +33,10 @@ export function scaleHeldMoney(scale: number): void {
   for (const state of world.pack.states ?? []) {
     if (!state?.i || state.removed) continue;
     if (state.treasury) setStateCash(state, state.treasury * scale, "startMoney.scale");
-    if (state.householdPurse) state.householdPurse *= scale;
+    if (state.householdPurse) setStatePurseCash(state, state.householdPurse * scale, "startMoney.scale");
     const departments = state.departmentBalances as Record<string, number> | undefined;
-    for (const key of Object.keys(departments ?? {})) departments![key] *= scale;
+    for (const key of Object.keys(departments ?? {}))
+      setDepartmentCash(departments!, key, departments![key] * scale, "startMoney.scale");
   }
   for (const burg of world.pack.burgs ?? [])
     if (burg?.i && !burg.removed && burg.treasury) setBurgCash(burg, burg.treasury * scale, "startMoney.scale");
@@ -45,11 +50,11 @@ export function scaleHeldMoney(scale: number): void {
     const treasury = market.marketTreasury;
     if (treasury) {
       setMarketCash(treasury, treasury.balance * scale, "startMoney.scale");
-      if (treasury.tradeEscrow) treasury.tradeEscrow *= scale;
+      if (treasury.tradeEscrow) setTradeEscrow(treasury, treasury.tradeEscrow * scale, "startMoney.scale");
       if (treasury.tradeWorkingCapital) {
         // The locked part is already promised to cargo in flight.
         const locked = treasury.tradeCapitalPaid ? 0 : Math.max(0, treasury.tradeCapitalLocked ?? 0);
-        treasury.tradeWorkingCapital = locked + (treasury.tradeWorkingCapital - locked) * scale;
+        setTradeCapital(treasury, locked + (treasury.tradeWorkingCapital - locked) * scale, "startMoney.scale");
       }
     }
     if (market.foodLedger?.ruralHouseholdWealth)

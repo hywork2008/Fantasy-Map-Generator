@@ -16,6 +16,10 @@
  *   on they reach the personal cash account through the bound accessor and post as `character.wealth`.
  *   backstoryProfile.ts writes a commitment weight named wealth, not money.
  * - `.householdWealth` / `.ruralHouseholdWealth`: town and farm household purses are all migrated.
+ * - `.householdPurse`, `.departmentBalances…` and a department written through a variable named `balances`
+ *   (`balances.x =`, `balances[key] =`, the name every caller uses): a ruler's purse and the departments are all
+ *   migrated. treasuryAllocation.ts's ensureDepartmentBalances creates zero purses and stays listed.
+ * - `.tradeWorkingCapital` / `.tradeEscrow`: the merchants' trading capital and escrow are all migrated.
  */
 import fs from "fs";
 import path from "path";
@@ -64,6 +68,30 @@ const RULES: Rule[] = [
     field: "ruralHouseholdWealth",
     roots: ["src/extensions/economy"],
     pattern: /\.ruralHouseholdWealth\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map()
+  },
+  {
+    field: "householdPurse",
+    roots: ["src/extensions/economy", "src/extensions/nobility"],
+    pattern: /\.householdPurse\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map()
+  },
+  {
+    field: "departmentBalances",
+    roots: ["src/extensions/economy", "src/extensions/nobility"],
+    pattern: /(\.departmentBalances!?(\.[A-Za-z]+|\[[^\]]+\])?|\bbalances(\.[A-Za-z]+|\[[^\]]+\]))\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map([["src/extensions/economy/generators/treasuryAllocation.ts", 2]])
+  },
+  {
+    field: "tradeWorkingCapital",
+    roots: ["src/extensions/economy"],
+    pattern: /\.tradeWorkingCapital\s*(=[^=]|\+=|-=|\*=|\/=)/,
+    notMigrated: new Map()
+  },
+  {
+    field: "tradeEscrow",
+    roots: ["src/extensions/economy"],
+    pattern: /\.tradeEscrow\s*(=[^=]|\+=|-=|\*=|\/=)/,
     notMigrated: new Map()
   }
 ];

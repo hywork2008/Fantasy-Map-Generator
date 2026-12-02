@@ -5,7 +5,7 @@ import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
 import { getWorldContext } from "../economyContext";
-import { postBurgCash, postCharacterCash, postStateCash, setStateCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postStateCash, setStateCash, setStatePurseCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";
 import { creditPoolCanLend, peekCreditPoolBalance } from "./creditPool";
@@ -428,7 +428,7 @@ export function drawHouseholdPurseToPersonal(state: State, characterId: number, 
   const paid = rn(Math.min(amount, purse, nominal(HOUSEHOLD_DRAW_ACTION_CAP)), 2);
   if (!(paid > 0)) return { ok: false, paid: 0, error: "Household purse is empty" };
 
-  state.householdPurse = rn(purse - paid, 2);
+  setStatePurseCash(state, rn(purse - paid, 2), "fiscal.householdPurse");
   postCharacterCash(character, paid, "fiscal.householdPurse");
   return { ok: true, paid };
 }

@@ -32,6 +32,7 @@ import {
   getWorldContext,
   settleAnnualOnce
 } from "../economyContext";
+import { setDepartmentCash } from "./accounts";
 import type { TradeRouteSegment } from "./marketTypes";
 import { nominal } from "./moneyScale";
 import { corridorRouteScores, decayTradeCorridors } from "./tradeCorridorLedger";
@@ -277,7 +278,7 @@ function settleStatePublicWorks(state: State): PublicWorksSettlement {
     settlement.granarySteps++;
   }
 
-  balances.publicWorks = rn(Math.max(0, budget - settlement.spent), 2);
+  setDepartmentCash(balances, "publicWorks", rn(Math.max(0, budget - settlement.spent), 2), "publicWorks.spend");
   return settlement;
 }
 

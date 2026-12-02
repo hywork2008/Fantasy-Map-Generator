@@ -34,6 +34,13 @@
  *   (`FoodLedger.ruralHouseholdWealth`), with the same rounding as a town and the same rule for a missing purse.
  *   Most callers go through burgMarketLedgers.ts's credit/debitHouseholdWealth and householdWealth.ts's
  *   credit/debitRuralHouseholdWealth, which take the channel.
+ * - postStatePurseCash / setStatePurseCash write a ruler's household purse (`state.householdPurse`), and
+ *   postDepartmentCash / setDepartmentCash one department's purse (`state.departmentBalances[key]`), with the same
+ *   rounding as a town and the same rule for a missing purse.
+ * - postTradeCapital / setTradeCapital write a market's merchants' trading capital
+ *   (`MarketTreasury.tradeWorkingCapital`), and postTradeEscrow / setTradeEscrow / dropTradeEscrow the cash a buying
+ *   market's merchants put up for cargo on the way (`MarketTreasury.tradeEscrow`). Capital locked in cargo
+ *   (`tradeCapitalLocked`) is not cash and has no account.
  *
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
@@ -53,6 +60,9 @@ type UrbanHouseholdPurse = { householdWealth?: number };
 /** A market's farm households' purse holder (FoodLedger). */
 type RuralHouseholdPurse = { ruralHouseholdWealth?: number };
 
+/** A ruler's household purse holder (State). */
+type StatePurse = { householdPurse?: number };
+
 /** A Character's money holder. Narrower than Character so a caller typed `{ wealth? }` can pay too. */
 type CharacterCash = { wealth?: number };
 
@@ -67,6 +77,10 @@ export type AccountKind =
   | "ruralHousehold"
   | "character"
   | "guild"
+  | "statePurse"
+  | "department"
+  | "tradeCapital"
+  | "tradeEscrow"
   | "external";
 
 /** Receives every change of an account's money while attached. Must not change the world. */
@@ -254,6 +268,119 @@ export function setRuralHouseholdCash(purse: RuralHouseholdPurse, next: number, 
   purse.ruralHouseholdWealth = next;
   if (ledger) ledger.post("ruralHousehold", channel, next - before);
   return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a ruler's household purse: rn(purse + delta, digits), unrounded when digits is
+ * null. A missing purse counts as 0. Returns the purse.
+ */
+export function postStatePurseCash(
+  state: StatePurse,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = state.householdPurse || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  state.householdPurse = after;
+  if (ledger) ledger.post("statePurse", channel, after - before);
+  return after;
+}
+
+/** Sets a ruler's household purse to a value the caller computed (a missing purse counts as 0). Returns it. */
+export function setStatePurseCash(state: StatePurse, next: number, channel: string): number {
+  const before = state.householdPurse || 0;
+  state.householdPurse = next;
+  if (ledger) ledger.post("statePurse", channel, next - before);
+  return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to one department's purse: rn(purse + delta, digits), unrounded when digits is
+ * null. A missing purse counts as 0. Returns the purse.
+ */
+export function postDepartmentCash<K extends string>(
+  balances: Partial<Record<K, number>>,
+  key: K,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = balances[key] || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  balances[key] = after;
+  if (ledger) ledger.post("department", channel, after - before);
+  return after;
+}
+
+/** Sets one department's purse to a value the caller computed (a missing purse counts as 0). Returns it. */
+export function setDepartmentCash<K extends string>(
+  balances: Partial<Record<K, number>>,
+  key: K,
+  next: number,
+  channel: string
+): number {
+  const before = balances[key] || 0;
+  balances[key] = next;
+  if (ledger) ledger.post("department", channel, next - before);
+  return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a market's trading capital: rn(capital + delta, digits), unrounded when digits
+ * is null. A missing capital counts as 0. Returns the capital.
+ */
+export function postTradeCapital(
+  treasury: MarketTreasury,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = treasury.tradeWorkingCapital || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  treasury.tradeWorkingCapital = after;
+  if (ledger) ledger.post("tradeCapital", channel, after - before);
+  return after;
+}
+
+/** Sets a market's trading capital to a value the caller computed (a missing capital counts as 0). Returns it. */
+export function setTradeCapital(treasury: MarketTreasury, next: number, channel: string): number {
+  const before = treasury.tradeWorkingCapital || 0;
+  treasury.tradeWorkingCapital = next;
+  if (ledger) ledger.post("tradeCapital", channel, next - before);
+  return next;
+}
+
+/**
+ * Adds `delta` (negative pays out) to a market's escrow: rn(escrow + delta, digits), unrounded when digits is null.
+ * A missing escrow counts as 0. Returns the escrow.
+ */
+export function postTradeEscrow(
+  treasury: MarketTreasury,
+  delta: number,
+  channel: string,
+  digits: number | null = 2
+): number {
+  const before = treasury.tradeEscrow || 0;
+  const after = digits === null ? before + delta : rn(before + delta, digits);
+  treasury.tradeEscrow = after;
+  if (ledger) ledger.post("tradeEscrow", channel, after - before);
+  return after;
+}
+
+/** Sets a market's escrow to a value the caller computed (a missing escrow counts as 0). Returns it. */
+export function setTradeEscrow(treasury: MarketTreasury, next: number, channel: string): number {
+  const before = treasury.tradeEscrow || 0;
+  treasury.tradeEscrow = next;
+  if (ledger) ledger.post("tradeEscrow", channel, next - before);
+  return next;
+}
+
+/** Removes a market's escrow field (the residue it held leaves the economy). */
+export function dropTradeEscrow(treasury: MarketTreasury, channel: string): void {
+  const before = treasury.tradeEscrow || 0;
+  delete treasury.tradeEscrow;
+  if (ledger && before) ledger.post("tradeEscrow", channel, -before);
 }
 
 /** Channel of the postCharacterCash / setCharacterCash call running now, for the bound accessor's write. */

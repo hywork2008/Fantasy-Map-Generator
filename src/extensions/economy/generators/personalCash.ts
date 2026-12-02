@@ -20,10 +20,12 @@ import {
   postPersonalCash,
   postPersonalPoolCash,
   setBurgCash,
+  setDepartmentCash,
   setGuildCash,
   setMarketCash,
   setPersonalCash,
   setStateCash,
+  setStatePurseCash,
   setUrbanHouseholdCash,
   writeBoundCharacterCash
 } from "./accounts";
@@ -492,14 +494,15 @@ export function settleRosterCash(): void {
       source = {
         get: () => state.householdPurse || 0,
         set: value => {
-          state.householdPurse = value;
+          setStatePurseCash(state, value, "personalCash.statePurse");
         }
       };
     else if (role.purposes?.some(p => p === "centralExecutive" || p === "headOfGovernment") && state && department)
       source = {
         get: () => state.departmentBalances?.[department] || 0,
         set: value => {
-          if (state.departmentBalances) state.departmentBalances[department] = value;
+          if (state.departmentBalances)
+            setDepartmentCash(state.departmentBalances, department, value, "personalCash.departmentPurse");
         }
       };
     else if (role.purposes?.includes("unitCommander") && state)
@@ -510,7 +513,13 @@ export function settleRosterCash(): void {
             treasury = Math.max(0, state.treasury || 0);
           const paid = minor(marshal + treasury) - minor(value),
             first = Math.min(minor(marshal), paid);
-          if (state.departmentBalances) state.departmentBalances.marshalcy = (minor(marshal) - first) / 100;
+          if (state.departmentBalances)
+            setDepartmentCash(
+              state.departmentBalances,
+              "marshalcy",
+              (minor(marshal) - first) / 100,
+              "personalCash.statePurse"
+            );
           setStateCash(state, (minor(treasury) - (paid - first)) / 100, "personalCash.statePurse");
         }
       };

@@ -13,7 +13,7 @@ import {
   setTransportAssetOrders
 } from "../economyContext";
 import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
-import { postMarketCash } from "./accounts";
+import { postMarketCash, setTradeCapital } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, laborPeople, peopleToPoints } from "./craftScale";
@@ -424,7 +424,11 @@ export class TransportAssetOrdersModule {
       const fromPurse = Math.min(Math.max(0, treasury.balance), paid);
       postMarketCash(treasury, -fromPurse, "transportOrder.purchase");
       if (paid - fromPurse > 0)
-        treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (paid - fromPurse)), 2);
+        setTradeCapital(
+          treasury,
+          rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (paid - fromPurse)), 2),
+          "transportOrder.purchase"
+        );
       const sellerTreasury = getMarketTreasury(seller);
       postMarketCash(sellerTreasury, paid, "transportOrder.purchase");
 
@@ -605,7 +609,11 @@ export class TransportAssetOrdersModule {
     const fromPurse = Math.min(Math.max(0, treasury.balance), totalCost);
     postMarketCash(treasury, -fromPurse, "transportOrder.materials");
     if (totalCost - fromPurse > 0)
-      treasury.tradeWorkingCapital = rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (totalCost - fromPurse)), 2);
+      setTradeCapital(
+        treasury,
+        rn(Math.max(0, (treasury.tradeWorkingCapital ?? 0) - (totalCost - fromPurse)), 2),
+        "transportOrder.materials"
+      );
     order.reservedMaterials = best.materials;
     order.reservedWages = wages;
     order.wagePerWorkPoint = wageRate;

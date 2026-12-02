@@ -24,7 +24,7 @@ import type { NobleHolding } from "../../nobility/holdings/types";
 import { getHoldingsLedger } from "../../nobility/nobilityContext";
 import { getEconomySlice } from "../context/economyApi";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
-import { postBurgCash, postCharacterCash, postStateCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postDepartmentCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
@@ -103,7 +103,7 @@ export function getRightOwnerAccount(owner: RightOwner, stateId: number): RightO
     return {
       balance: balances.ecclesiastica,
       change: delta => {
-        balances.ecclesiastica += delta;
+        postDepartmentCash(balances, "ecclesiastica", delta, "rights.owner", null);
       }
     };
   }

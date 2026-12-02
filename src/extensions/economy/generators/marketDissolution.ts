@@ -22,7 +22,7 @@ import {
   setMerchantTransportLedgers,
   setStrategicLaborMarkets
 } from "../economyContext";
-import { postMarketCash, setRuralHouseholdCash } from "./accounts";
+import { postMarketCash, postTradeCapital, postTradeEscrow, setRuralHouseholdCash } from "./accounts";
 import type { Caravan, Market, MarketTreasury } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";
 
@@ -170,9 +170,8 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
       }
     }
   }
-  if (from.tradeWorkingCapital)
-    target.tradeWorkingCapital = rn((target.tradeWorkingCapital ?? 0) + from.tradeWorkingCapital, 2);
-  if (from.tradeEscrow) target.tradeEscrow = rn((target.tradeEscrow ?? 0) + from.tradeEscrow, 2);
+  if (from.tradeWorkingCapital) postTradeCapital(target, from.tradeWorkingCapital, "market.dissolution");
+  if (from.tradeEscrow) postTradeEscrow(target, from.tradeEscrow, "market.dissolution");
   if (from.tradeCapitalLocked) {
     target.tradeCapitalLocked = rn((target.tradeCapitalLocked ?? 0) + from.tradeCapitalLocked, 2);
     target.tradeCapitalPaid ||= from.tradeCapitalPaid;

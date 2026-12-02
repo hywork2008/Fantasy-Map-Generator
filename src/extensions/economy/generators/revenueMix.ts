@@ -4,7 +4,7 @@ import { stateHasEnemy } from "../../hostCore";
 import type { State } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { getRulerId } from "../../nobility/nobilityContext";
-import { postCharacterCash, postStateCash, setStateCash } from "./accounts";
+import { postCharacterCash, postDepartmentCash, postStateCash, setStateCash } from "./accounts";
 import { ensureDepartmentBalances } from "./treasuryAllocation";
 
 /**
@@ -103,7 +103,7 @@ export function applyFormRevenueMix(
     if (titheToEcclesiastica > 0) {
       setStateCash(state, rn(available - titheToEcclesiastica, 2), "revenue.tithe");
       const balances = ensureDepartmentBalances(state);
-      balances.ecclesiastica = rn((balances.ecclesiastica || 0) + titheToEcclesiastica, 2);
+      postDepartmentCash(balances, "ecclesiastica", titheToEcclesiastica, "revenue.tithe");
     }
   }
 

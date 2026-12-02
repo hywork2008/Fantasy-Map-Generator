@@ -11,7 +11,15 @@ import {
   regimentQualifiesForDedicatedOfficer
 } from "../../nobility/generators/officerAssignment";
 import { getRulerId } from "../../nobility/nobilityContext";
-import { postCharacterCash, postStateCash, setStateCash } from "./accounts";
+import {
+  postCharacterCash,
+  postDepartmentCash,
+  postStateCash,
+  postStatePurseCash,
+  setDepartmentCash,
+  setStateCash,
+  setStatePurseCash
+} from "./accounts";
 import type { DepartmentBaselineAllocation } from "./departmentAllocationTypes";
 import { payStateHouseholds } from "./householdWealth";
 import { getRegimentMilitaryUpkeep, getStateMilitaryUpkeep } from "./militaryLogistics";
@@ -352,7 +360,7 @@ export function creditHouseholdPurse(state: State, domesticIncome: number): numb
   if (!(moved > 0)) return 0;
 
   setStateCash(state, rn(available - moved, 2), "treasury.departments");
-  state.householdPurse = rn((state.householdPurse || 0) + moved, 2);
+  postStatePurseCash(state, moved, "treasury.departments");
   return moved;
 }
 
@@ -373,7 +381,7 @@ export function payRulerHouseholdStipend(state: State, domesticIncome: number): 
   const paid = rn(Math.min(desired, purse), 2);
   if (!(paid > 0)) return 0;
 
-  state.householdPurse = rn(purse - paid, 2);
+  setStatePurseCash(state, rn(purse - paid, 2), "stipend.ruler");
   postCharacterCash(ruler, paid, "stipend.ruler");
   return paid;
 }
@@ -475,13 +483,18 @@ export function creditDepartmentBalances(state: State, nominal: DepartmentBalanc
   for (const key of DEPARTMENT_BALANCE_KEYS) {
     const share = rn(Math.max(0, nominal[key] || 0) * scale, 2);
     if (!(share > 0)) continue;
-    balances[key] = rn((balances[key] || 0) + share, 2);
+    postDepartmentCash(balances, key, share, "treasury.departments");
     moved = rn(moved + share, 2);
   }
   // Absorb rare rounding overshoot into marshalcy (largest typical share).
   if (moved > available) {
     const excess = rn(moved - available, 2);
-    balances.marshalcy = rn(Math.max(0, (balances.marshalcy || 0) - excess), 2);
+    setDepartmentCash(
+      balances,
+      "marshalcy",
+      rn(Math.max(0, (balances.marshalcy || 0) - excess), 2),
+      "treasury.departments"
+    );
     moved = available;
   }
   setStateCash(state, rn(available - moved, 2), "treasury.departments");
@@ -542,7 +555,7 @@ export function capDepartmentBalances(state: State, nominal: DepartmentBalances)
     const current = balances[key] || 0;
     if (current <= cap) continue;
     const excess = rn(current - cap, 2);
-    balances[key] = cap;
+    setDepartmentCash(balances, key, cap, "treasury.departmentCap");
     remitted = rn(remitted + excess, 2);
   }
   if (remitted > 0) {
@@ -627,7 +640,7 @@ export function payCentralOfficeStipends(state: State, breakdown: TreasuryAlloca
     const paid = rn(Math.min(desired, available), 2);
     if (!(paid > 0)) continue;
 
-    balances[departmentKey] = rn(available - paid, 2);
+    setDepartmentCash(balances, departmentKey, rn(available - paid, 2), "stipend.centralOffice");
     postCharacterCash(holder, paid, "stipend.centralOffice");
     totalPaid = rn(totalPaid + paid, 2);
   }
@@ -693,7 +706,7 @@ export function drawFromMarshalcyThenTreasury(state: State, amount: number): Mar
   const marshalcyAvail = Math.max(0, balances.marshalcy || 0);
   const fromMarshalcy = rn(Math.min(desired, marshalcyAvail), 2);
   if (fromMarshalcy > 0) {
-    balances.marshalcy = rn(marshalcyAvail - fromMarshalcy, 2);
+    setDepartmentCash(balances, "marshalcy", rn(marshalcyAvail - fromMarshalcy, 2), "marshalcy.spend");
   }
 
   const remaining = rn(desired - fromMarshalcy, 2);
@@ -938,6 +951,6 @@ function creditHouseholdPurseFromNominal(state: State, desired: number): number 
   const moved = rn(Math.min(desired, available), 2);
   if (!(moved > 0)) return 0;
   setStateCash(state, rn(available - moved, 2), "treasury.departments");
-  state.householdPurse = rn((state.householdPurse || 0) + moved, 2);
+  postStatePurseCash(state, moved, "treasury.departments");
   return moved;
 }

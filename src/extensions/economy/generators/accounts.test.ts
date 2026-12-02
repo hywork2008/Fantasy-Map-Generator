@@ -2,22 +2,30 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Burg } from "../../hostTypes";
 import { measureTickStep, rn } from "../../hostUtils";
 import {
+  dropTradeEscrow,
   postBurgCash,
   postCharacterCash,
+  postDepartmentCash,
   postGuildCash,
   postMarketCash,
   postPersonalCash,
   postPersonalPoolCash,
   postRuralHouseholdCash,
   postStateCash,
+  postStatePurseCash,
+  postTradeCapital,
+  postTradeEscrow,
   postUrbanHouseholdCash,
   setBurgCash,
   setCharacterCash,
+  setDepartmentCash,
   setGuildCash,
   setMarketCash,
   setPersonalCash,
   setRuralHouseholdCash,
   setStateCash,
+  setStatePurseCash,
+  setTradeCapital,
   setUrbanHouseholdCash,
   startMoneyFlowTotals,
   transferMarketCash,
@@ -245,6 +253,35 @@ describe("household purses", () => {
       expect(byChannel?.get("food.urbanRetail")?.get("urbanHousehold")).toBeCloseTo(-3.01, 9);
       expect(byChannel?.get("food.farmgate")?.get("ruralHousehold")).toBe(2.5);
       expect(byChannel?.get("lords.rent")?.get("ruralHousehold")).toBe(-2.5);
+    } finally {
+      flows.stop();
+    }
+  });
+});
+
+describe("state purses and merchants' capital", () => {
+  it("posts a ruler's purse, a department, trading capital and escrow under their own kinds", () => {
+    const flows = startMoneyFlowTotals();
+    try {
+      const state: { householdPurse?: number } = {};
+      postStatePurseCash(state, 5, "treasury.departments");
+      setStatePurseCash(state, 3, "stipend.ruler");
+      const balances: Partial<Record<"marshalcy" | "ecclesiastica", number>> = {};
+      postDepartmentCash(balances, "ecclesiastica", 1.234, "revenue.tithe");
+      expect(balances.ecclesiastica).toBe(1.23);
+      setDepartmentCash(balances, "marshalcy", 2, "treasury.departments");
+      const treasury = { balance: 0, ruralGrainPayable: 0 } as MarketTreasury;
+      postTradeCapital(treasury, 4, "tradeCapital.cashToWorking");
+      setTradeCapital(treasury, 1, "tradeCapital.lock");
+      postTradeEscrow(treasury, 0.004, "trade.escrow", null);
+      dropTradeEscrow(treasury, "trade.escrowRelease");
+      expect(treasury.tradeEscrow).toBeUndefined();
+      const byChannel = flows.totals.byStep.get("-");
+      expect(byChannel?.get("treasury.departments")?.get("statePurse")).toBe(5);
+      expect(byChannel?.get("stipend.ruler")?.get("statePurse")).toBe(-2);
+      expect(byChannel?.get("treasury.departments")?.get("department")).toBe(2);
+      expect(byChannel?.get("tradeCapital.lock")?.get("tradeCapital")).toBe(-3);
+      expect(byChannel?.get("trade.escrowRelease")?.get("tradeEscrow")).toBe(-0.004);
     } finally {
       flows.stop();
     }

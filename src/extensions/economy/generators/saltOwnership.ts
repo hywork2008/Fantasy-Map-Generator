@@ -1,6 +1,6 @@
 import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import { getSaltworks, getWorldContext } from "../economyContext";
-import { postBurgCash, postCharacterCash, postStateCash } from "./accounts";
+import { postBurgCash, postCharacterCash, postDepartmentCash, postStateCash } from "./accounts";
 import { getRightOwnerAccount, getRightOwnerOptions } from "./rightsOwnership";
 import type { Saltworks, SaltworksOwner } from "./saltLogisticsTypes";
 
@@ -50,7 +50,7 @@ export function getSaltOwnerAccount(
     return {
       balance: state.departmentBalances.ecclesiastica,
       change: delta => {
-        state.departmentBalances!.ecclesiastica += delta;
+        postDepartmentCash(state.departmentBalances!, "ecclesiastica", delta, "salt.owner", null);
       }
     };
   if (owner.kind === "burg") {
