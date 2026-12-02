@@ -135,6 +135,22 @@ export function getAllStockData(): Record<number, { total: number; sources: Stoc
 }
 
 /**
+ * The stock of all Goods in `getAllStockData()` together. A granary that holds named crops is listed there twice, as
+ * each crop and as the staple food that sums them; here it counts once.
+ */
+export function getTotalStock(stockData: Readonly<Record<number, { readonly total: number }>>): number {
+  let total = Object.values(stockData).reduce((sum, { total }) => sum + total, 0);
+  const staple = getGoods().find(good => good.tags.includes("stapleFood"));
+  if (!staple || !stockData[staple.i]) return total;
+  for (const market of getMarkets()) {
+    for (const [goodId, units] of Object.entries(granaryStock(market.foodLedger))) {
+      if (stockData[+goodId] && Goods.get(+goodId)?.tags.includes("stapleCrop")) total -= rn(units, 2);
+    }
+  }
+  return rn(total, 2);
+}
+
+/**
  * Every Good's current production (cell + burg, split out per market), by good id.
  * `preview: true` in `getCellProduction()` keeps this a read-only report — it must not cull fauna
  * stock (see `getRuralProductionContributions()`'s doc-comment in production-utils.ts), since it

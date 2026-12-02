@@ -19,7 +19,7 @@ import {
   setMarkets
 } from "../economyContext";
 import { registerCharacterLivestockTransfers } from "./characterLivestockTransfers";
-import { getAllStockData } from "./economyTotals";
+import { getAllStockData, getTotalStock } from "./economyTotals";
 import { Goods } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getLivestockLotLedger } from "./livestockLots";
@@ -271,6 +271,8 @@ describe("player commerce", () => {
     // The stock totals show what the granary holds (both years), not the part that may leave it.
     expect(getAllStockData()[1]).toMatchObject({ total: 10 });
     expect(getAllStockData()[2]).toMatchObject({ total: 10 });
+    // The Grain row sums the Wheat: together they are one granary.
+    expect(getTotalStock(getAllStockData())).toBe(10);
     expect(quotePlayerMarketTrade({ characterId: 1, goodId: 1, units: 1, direction: "buy" })).toMatchObject({
       ok: false,
       message: "Grain is a food-ledger summary; buy a named staple crop instead."

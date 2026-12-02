@@ -13,7 +13,7 @@ import {
   getWorldContext,
   resetCumulativeMarketIntake
 } from "../economyContext";
-import { getAllStockData, getProduction, getTotalPopulation } from "../generators/economyTotals";
+import { getAllStockData, getProduction, getTotalPopulation, getTotalStock } from "../generators/economyTotals";
 import { Goods, getDefaultGoodTradeProfile, isGoodEnabled } from "../generators/goods-generator";
 import { getDefaultGoodsUnitFlavor } from "../generators/goodsUnitFlavor";
 import { Markets } from "../generators/markets-generator";
@@ -151,7 +151,7 @@ export function goodsEditorAddLines(): void {
       .map(p => p.burg + p.cell)
       .reduce((sum, v) => sum + v, 0)
   );
-  const totalStock = rn(Object.values(stockData).reduce((sum, d) => sum + d.total, 0));
+  const totalStock = rn(getTotalStock(stockData));
   const totalCumulativeMarketIntake = rn(goods.reduce((sum, good) => sum + good.cumulativeMarketIntake, 0));
   const totalActualOutput = rn(goods.reduce((sum, good) => sum + good.actualOutput, 0));
 
