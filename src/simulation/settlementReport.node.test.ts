@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { getExportWarehouseSeeded, setExportWarehouseSeeded } from "../extensions/economy/context/trade";
-import { getMarkets, getWorldContext } from "../extensions/economy/economyContext";
+import { getCaravans, getMarkets, getWorldContext } from "../extensions/economy/economyContext";
 import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
 import {
   beginGoodsBalanceInterval,
@@ -89,7 +89,14 @@ it("reports each settlement with its money and goods fully posted", async () => 
   beginGoodsBalanceInterval(beforeRegeneration);
   let goodsIntervals: GoodBalanceInterval[] = [];
   try {
+    const oldCenters = new Map(getMarkets().map(entry => [entry.i, entry.centerBurgId]));
+    const cargo = getCaravans().filter(caravan => caravan.buyerType === "market");
+    const oldBuyers = cargo.map(caravan => caravan.buyer);
     host.dispatch({ extensionId: "economy", name: "regenerate", payload: { target: "markets" } });
+    // Cargo on the way goes to the market that now serves the old buyer's centre, whatever its new number.
+    const { burgs } = getWorldContext().pack;
+    expect(cargo.length).toBeGreaterThan(0);
+    expect(cargo.map(caravan => caravan.buyer)).toEqual(oldBuyers.map(id => burgs[oldCenters.get(id)!].market));
     for (const entry of getMarkets()) {
       expect(entry.marketTreasury, `market ${entry.i}`).toBeDefined();
       expect(entry.foodLedger, `market ${entry.i}`).toBeDefined();

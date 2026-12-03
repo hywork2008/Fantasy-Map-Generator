@@ -133,22 +133,30 @@ export function handOverLocalDeliveries(from: Market, into: Market): void {
   for (const order of getTransportAssetOrders()) if (order.marketId === from.i) order.marketId = into.i;
 }
 
-/** Re-addresses trade with other markets that is still on the way (the `handOver` setting). */
-export function handOverTrade(from: Market, into: Market): void {
+/**
+ * Re-addresses trade with other markets that is still on the way: each market id it names becomes `next(id)`. One pass,
+ * so ids may swap.
+ */
+export function readdressTrade(next: (marketId: number) => number): void {
   for (const caravan of getCaravans()) {
     if (!isLive(caravan)) continue;
-    if (caravan.sellerType === "market" && caravan.seller === from.i) caravan.seller = into.i;
-    if (caravan.buyerType === "market" && caravan.buyer === from.i) caravan.buyer = into.i;
-    if (caravan.transportDispatcherMarketId === from.i) caravan.transportDispatcherMarketId = into.i;
+    if (caravan.sellerType === "market") caravan.seller = next(caravan.seller);
+    if (caravan.buyerType === "market") caravan.buyer = next(caravan.buyer);
+    if (caravan.transportDispatcherMarketId !== undefined)
+      caravan.transportDispatcherMarketId = next(caravan.transportDispatcherMarketId);
   }
   for (const lot of getExportStagingLots()) {
-    if (lot.marketId === from.i) lot.marketId = into.i;
-    if (lot.destinationMarketId === from.i) lot.destinationMarketId = into.i;
+    lot.marketId = next(lot.marketId);
+    lot.destinationMarketId = next(lot.destinationMarketId);
   }
   for (const reservation of getTransportReservations())
-    if (reservation.dispatcherMarketId === from.i) reservation.dispatcherMarketId = into.i;
-  for (const expedition of getOverseasExpeditions())
-    if (expedition.portMarketId === from.i) expedition.portMarketId = into.i;
+    reservation.dispatcherMarketId = next(reservation.dispatcherMarketId);
+  for (const expedition of getOverseasExpeditions()) expedition.portMarketId = next(expedition.portMarketId);
+}
+
+/** Re-addresses a dissolved market's trade with other markets (the `handOver` setting). */
+export function handOverTrade(from: Market, into: Market): void {
+  readdressTrade(id => (id === from.i ? into.i : id));
 }
 
 export function hasMarketTrafficInFlight(market: Market): boolean {
