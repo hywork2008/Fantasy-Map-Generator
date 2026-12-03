@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import type { MarketTreasury } from "./marketTypes";
-import { migrateLegacyClaims, readClaim, sumClaims } from "./payables";
+import { afterEach, describe, expect, it } from "vitest";
+import { worldContext } from "../../hostCore";
+import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { clearEconomyContext, initEconomyContext, setMarkets, withSettlementMonth } from "../economyContext";
+import type { FoodLedger, Market, MarketTreasury } from "./marketTypes";
+import { migrateLegacyClaims, readClaim, settlePayables, sumClaims } from "./payables";
 
 describe("payables (docs/plan/economy/advance-time-economy-pipeline.md §4.4)", () => {
   it("moves a save's claims from the separate treasury fields into the one claims record", () => {
@@ -46,5 +49,34 @@ describe("payables (docs/plan/economy/advance-time-economy-pipeline.md §4.4)", 
     const migrated = { balance: 1, claims: { ruralGrain: 4, salt: { 1: 2 } } } as MarketTreasury;
     migrateLegacyClaims(migrated);
     expect(migrated).toEqual({ balance: 1, claims: { ruralGrain: 4, salt: { 1: 2 } } });
+  });
+});
+
+describe("quarter-day grain repayment (docs/plan/grain-quarter-day-payment.md)", () => {
+  afterEach(() => clearEconomyContext());
+
+  it.each([
+    // [settled month, clock's month, repaid]: the settlement of a month runs after it has ended.
+    [3, 4, 40],
+    [2, 3, 0],
+    [12, 1, 40],
+    [3, 7, 40]
+  ])("the settlement of month %i run in month %i repays %i", (settled, clock, repaid) => {
+    worldContext.pack = { burgs: [{ i: 0 }], cells: { i: [0] } } as unknown as PackedGraph;
+    initEconomyContext({
+      worldContext,
+      simulationContext: { currentYear: 1300, currentMonth: clock, extensions: {} }
+    } as unknown as ExtensionAPI);
+    const market = {
+      i: 1,
+      goods: {},
+      foodLedger: { ruralHouseholdWealth: 0 } as FoodLedger,
+      marketTreasury: { balance: 0, claims: { ruralGrain: 40 } }
+    } as unknown as Market;
+    setMarkets([market]);
+    expect(withSettlementMonth(settled, () => settlePayables(market, { phase: "stapleSale", revenue: 100 }))).toBe(
+      repaid
+    );
+    expect(market.marketTreasury?.balance).toBe(100 - repaid);
   });
 });

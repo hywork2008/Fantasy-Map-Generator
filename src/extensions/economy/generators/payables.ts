@@ -19,7 +19,7 @@
 import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
-import { getSimulationMonth } from "../economyContext";
+import { getSettlementMonth, getSimulationMonth } from "../economyContext";
 import { postMarketCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { creditTitheGrainSale } from "./lordsDues";
@@ -285,6 +285,11 @@ export function settlePayables(market: Market, step: PayablesPhase): number {
   }
 }
 
+/** Whether the month being settled (outside a settlement, the current one) repays the farms' grain credit. */
+function isGrainRepaymentDue(): boolean {
+  return isGrainRepaymentMonth(getSettlementMonth()?.month ?? getSimulationMonth());
+}
+
 /**
  * Farmers are paid what they are owed from any cash, before the market keeps a reserve or anyone takes a profit; with
  * quarter-day repayment only in those months (docs/plan/grain-quarter-day-payment.md). Then the hay it bought on
@@ -295,7 +300,7 @@ export function settlePayables(market: Market, step: PayablesPhase): number {
 function settleSurplusPayout(market: Market, total: { paid: number }): number {
   const treasury = market.marketTreasury!;
   const before = total.paid;
-  const repay = isGrainRepaymentMonth(getSimulationMonth())
+  const repay = isGrainRepaymentDue()
     ? rn(Math.min(Math.max(0, treasury.balance), Math.max(0, readClaim(treasury, "ruralGrain")!)), 2)
     : 0;
   if (repay > 0) {
@@ -321,7 +326,7 @@ function settleStapleSale(market: Market, revenue: number): number {
   const merchantOwed = getMarketSettings().grainDebtRepayment === "shared" ? getGrainTradeOwed(treasury) : 0;
   const farmOwed = Math.max(0, readClaim(treasury, "ruralGrain")!);
   const merchantShare = merchantOwed > 0 ? merchantOwed / (merchantOwed + farmOwed) : 0;
-  const repayment = isGrainRepaymentMonth(getSimulationMonth()) ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
+  const repayment = isGrainRepaymentDue() ? Math.min(farmOwed, revenue * (1 - merchantShare)) : 0;
   postMarketCash(treasury, revenue - repayment, "food.stapleSale");
   market.marketTreasury = treasury;
   if (merchantShare > 0) repayGrainTradePayables(market, rn(revenue * merchantShare, 2));
@@ -353,7 +358,7 @@ function settleCraftConsignment(
   }
   const rawCash = Math.max(0, treasury.balance);
   if (!(total > 0) || !(rawCash > 0)) return 0;
-  const repayGrainNow = shareWithRural && isGrainRepaymentMonth(getSimulationMonth());
+  const repayGrainNow = shareWithRural && isGrainRepaymentDue();
   const ruralDue = shareWithRural
     ? (repayGrainNow ? Math.max(0, readClaim(treasury, "ruralGrain") ?? 0) : 0) +
       Math.max(0, readClaim(treasury, "ruralHay") ?? 0) +
