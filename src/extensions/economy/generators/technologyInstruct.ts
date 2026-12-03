@@ -6,6 +6,7 @@
 import { getTechnologyDefinition } from "../../../generators/technologyDefinitions";
 import { getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
+import { isRiverLane } from "../../../utils/routeVessel";
 import { getPersonalTechnologyKnowledge, setPersonalTechnologyKnowledge } from "../../characters/charactersContext";
 import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
@@ -358,7 +359,7 @@ function burgAdjacency(): Map<number, Set<number>> {
   for (const route of pack.routes ?? []) {
     if (route.merged) continue;
     if (route.group !== "roads" && route.group !== "trails") continue;
-    if (route.navigation === "river") continue;
+    if (isRiverLane(route)) continue;
     const ordered: number[] = [];
     for (const point of route.points ?? []) {
       const cell = point[2];

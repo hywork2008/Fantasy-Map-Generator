@@ -40,6 +40,7 @@ import { getPortAnchorPosition, isWater, lerp, minmax } from "../../../utils";
 import { drawnFeatureShape, sampleCatmullRomPolyline, sampleCoastlineShape } from "../../../utils/coastlineFractal";
 import { getColor, getColorScheme } from "../../../utils/colorUtils";
 import { type RelationKey, relations } from "../../../utils/diplomacyRelations";
+import { isSeaLane } from "../../../utils/routeVessel";
 import { getBeaufortForce } from "../../../utils/windClimate";
 import { isCellInScope, isGridCellInScope } from "../../core/focusScope";
 import { dangerValueToMagmaT } from "../../dangerColorScale";
@@ -973,7 +974,7 @@ export function buildSeaCurrentCellPolygons(
   const polygons: DeckSeaCurrentPolygon[] = [];
 
   for (const route of worldContext.pack.routes ?? []) {
-    if (route.group !== "searoutes" || route.navigation === "river") continue;
+    if (!isSeaLane(route)) continue;
 
     // route.points is already ordered origin -> destination (Dijkstra path order); collapse
     // consecutive duplicates to get the cell sequence the route actually crosses.

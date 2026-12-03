@@ -698,7 +698,7 @@ describe("RoutesModule settlement water connections", () => {
     expect(routes).toEqual([
       expect.objectContaining({
         group: "searoutes",
-        navigation: "river",
+        vessel: "river",
         cells: [0, 1, 2]
       })
     ]);
@@ -736,7 +736,7 @@ describe("RoutesModule settlement water connections", () => {
 
     expect(routes).toEqual([
       lockedRoad,
-      expect.objectContaining({ group: "searoutes", navigation: "river", cells: [0, 1, 2] })
+      expect.objectContaining({ group: "searoutes", vessel: "river", cells: [0, 1, 2] })
     ]);
   });
 

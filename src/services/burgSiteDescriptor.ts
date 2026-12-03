@@ -914,7 +914,7 @@ function collectRivers(
         route.group === "searoutes" &&
         (route.cells ?? route.points?.map(p => p[2]) ?? []).some(c => river.cells.includes(c))
     );
-    const vessel = waterRoutes.some(route => route.navigation !== "river")
+    const vessel = waterRoutes.some(isSeaLane)
       ? SEA_SAILING_VESSEL
       : waterRoutes.length || (frontage && burg.waterAccess?.port.river)
         ? RIVER_CARGO_VESSEL
@@ -1463,6 +1463,8 @@ export type {
   BurgSiteTerrain,
   BurgSiteWaterbody
 } from "../types/burgSiteDescriptor";
+
+import { isSeaLane } from "../utils/routeVessel";
 
 interface PolylineApproach {
   dist: number;

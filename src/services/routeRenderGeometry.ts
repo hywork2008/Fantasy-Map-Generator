@@ -209,7 +209,9 @@ export function routeRenderPoints(
   },
   distanceUnit: string
 ): number[][] {
-  if (route.group === "searoutes") return seaRouteToPortBurgs(world.pack, route.points);
+  // Harbour-model maps (H4) end every water lane at its quay; the town's own ground is not the lane's.
+  if (route.group === "searoutes")
+    return world.options?.harbourModel === true ? route.points : seaRouteToPortBurgs(world.pack, route.points);
   const points =
     route.riverRoadConvergence || route.fixedSettlementApproach
       ? route.points

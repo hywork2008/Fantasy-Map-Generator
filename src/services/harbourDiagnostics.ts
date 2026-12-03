@@ -8,19 +8,16 @@
  * Nothing is written back. Shared by the simulation channel server (`/diagnostics/harbours`),
  * River-Port Lab (`include: ["harbours"]`) and `scripts/harbourDiagnostics.mts`.
  */
-import { quadtree } from "d3";
 import type { WorldContext } from "../context/worldContext";
 import type { Burg, Route } from "../types/models";
 import type { HarbourQuayScope } from "../types/WorldState";
 import { BRIDGE_SKEW_MAX_DEGREES } from "../utils/bridgeSkewPolicy";
-import {
-  drawnFeatureShape,
-  type FractalizedShape,
-  sampleCatmullRomPolyline,
-  sampleCoastlineShape
-} from "../utils/coastlineFractal";
+import { type FractalizedShape, sampleCatmullRomPolyline } from "../utils/coastlineFractal";
 import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { routeVessel } from "../utils/routeVessel";
+import { DrawnLand } from "./drawnLand";
+import { prepareHarbourLanes } from "./harbourLanes";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";
 import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
@@ -41,6 +38,8 @@ type Shapes = Map<number, FractalizedShape | null>;
 const LANE_SAMPLE_METERS = 50;
 /** Land a lane may cross outside its end towns before it counts (sampling and curve slack). */
 const LANE_LAND_TOLERANCE_METERS = 100;
+/** River lane length allowed over the drawn sea (sampling slack at a coast quay). */
+const RIVER_LANE_SEA_TOLERANCE_METERS = 50;
 /** A lane's last leg turning back by more than this toward its town is a fold-back. */
 const FOLD_BACK_DEGREES = 90;
 /** A land-route end farther than this beyond the town radius does not reach the town. */
@@ -49,16 +48,6 @@ const ROUTE_END_SLACK_METERS = 50;
 const JUNCTION_METERS = 1;
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
-
-function insideRing(p: readonly number[], ring: readonly (readonly number[])[]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i],
-      b = ring[j];
-    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
-  }
-  return inside;
-}
 
 const liveBurgs = (world: World) => world.pack.burgs.filter((b): b is Burg => Boolean(b?.i) && !b.removed);
 
@@ -218,88 +207,6 @@ export function settlementDiagnostics(
   };
 }
 
-/**
- * Point-on-drawn-land test. Cells whose whole neighbourhood is land (or water) answer from the
- * heightmap; near a coast the drawn outline decides, sampled once per tile at metre tolerance.
- */
-class DrawnLand {
-  private readonly tree;
-  private readonly tile: number;
-  private readonly rings = new Map<string, Point[] | null>();
-  private readonly tolerance: number;
-  constructor(
-    private readonly world: World,
-    metersPerMapUnit: number,
-    private readonly shapes: Shapes
-  ) {
-    const { cells } = world.pack;
-    this.tree = quadtree<number>()
-      .x(i => cells.p[i][0])
-      .y(i => cells.p[i][1])
-      .addAll(Array.from(cells.i ?? [], (_, i) => i));
-    const spacing = Math.sqrt((world.graphWidth * world.graphHeight) / Math.max(1, cells.i.length));
-    this.tile = spacing * 2;
-    this.tolerance = 5 / metersPerMapUnit;
-  }
-  /** Pack cells are the Voronoi cells of `cells.p`: the nearest site holds the point. */
-  cellOf(x: number, y: number): number | undefined {
-    return this.tree.find(x, y);
-  }
-  private ring(featureId: number, x: number, y: number): Point[] | null {
-    const tx = Math.floor(x / this.tile),
-      ty = Math.floor(y / this.tile);
-    const key = `${featureId}:${tx}:${ty}`;
-    if (this.rings.has(key)) return this.rings.get(key)!;
-    const feature = this.world.pack.features[featureId];
-    let ring: Point[] | null = null;
-    if (feature?.vertices?.length) {
-      if (!this.shapes.has(featureId)) this.shapes.set(featureId, drawnFeatureShape(this.world, feature));
-      const shape = this.shapes.get(featureId);
-      if (shape) {
-        const pad = this.tile / 2;
-        ring = sampleCoastlineShape(shape, this.tolerance, {
-          minX: tx * this.tile - pad,
-          maxX: (tx + 1) * this.tile + pad,
-          minY: ty * this.tile - pad,
-          maxY: (ty + 1) * this.tile + pad
-        }) as Point[];
-        if (ring.length < 3) ring = null;
-      }
-    }
-    this.rings.set(key, ring);
-    return ring;
-  }
-  onLand(x: number, y: number): boolean {
-    const { cells, features } = this.world.pack;
-    const cell = this.cellOf(x, y);
-    if (cell === undefined) return false;
-    const around = [cell, ...(cells.c[cell] ?? [])];
-    const land = around.filter(c => cells.h[c] >= 20);
-    if (land.length === around.length) {
-      // Inland, unless a lake shore is near.
-      const lakes = new Set(around.filter(c => features[cells.f[c]]?.type === "lake").map(c => cells.f[c]));
-      return ![...lakes].some(id => {
-        const ring = this.ring(id, x, y);
-        return ring ? insideRing([x, y], ring) : false;
-      });
-    }
-    if (!land.length) return false;
-    const landFeatures = new Set(land.map(c => cells.f[c]));
-    const onFeature = [...landFeatures].some(id => {
-      const ring = this.ring(id, x, y);
-      return ring ? insideRing([x, y], ring) : cells.h[cell] >= 20;
-    });
-    if (!onFeature) return false;
-    const lakes = new Set(
-      around.filter(c => cells.h[c] < 20 && features[cells.f[c]]?.type === "lake").map(c => cells.f[c])
-    );
-    return ![...lakes].some(id => {
-      const ring = this.ring(id, x, y);
-      return ring ? insideRing([x, y], ring) : false;
-    });
-  }
-}
-
 type PortKind = "sea" | "lake" | "river";
 
 function angleDegrees(a: Point, b: Point): number {
@@ -327,6 +234,12 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
   const metres = mapUnitMeters(world.distanceScale, unit);
   const shapes: Shapes = new Map();
   const burgs = liveBurgs(world);
+  // H1: one town per cell. Two live towns naming the same cell (only one of them is `cells.burg`).
+  const townsPerCell = new Map<number, number[]>();
+  for (const b of burgs) townsPerCell.set(b.cell, [...(townsPerCell.get(b.cell) ?? []), b.i!]);
+  const sharedCellRows = [...townsPerCell]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([cell, ids]) => ({ cell, burgs: ids }));
   const radius = new Map(burgs.map(b => [b.i!, waterfrontRadiusMeters(world, b)]));
   const radiusOf = (b: Burg) => radius.get(b.i!) ?? 0;
   const land = new DrawnLand(world, metres, shapes);
@@ -430,7 +343,8 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
   }
   for (const route of pack.routes) {
     if (route.group !== "searoutes" || route.points.length < 2) continue;
-    const river = route.navigation === "river";
+    const vessel = routeVessel(route) ?? "sea";
+    const river = vessel === "river";
     if (river) riverLanes++;
     else seaLanes++;
     const endPoints = [route.points[0], route.points.at(-1)!];
@@ -441,7 +355,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     const orphanEnds = ends.filter((b, k) => !b?.port && !joinsLane(endPoints[k])).length;
     if (orphanEnds) {
       orphanLanes++;
-      keep(orphanRows, { route: route.i, navigation: route.navigation ?? "sea", ends: ends.map(b => b?.i ?? null) });
+      keep(orphanRows, { route: route.i, vessel, ends: ends.map(b => b?.i ?? null) });
     }
     const mismatched = ends.filter(b => {
       const port = b?.port ? b.waterAccess?.port : undefined;
@@ -452,23 +366,35 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       vesselMismatch++;
       keep(mismatchRows, {
         route: route.i,
-        navigation: route.navigation ?? "sea",
+        vessel,
         ends: mismatched.map(b => ({ burg: b!.i, port: b!.waterAccess?.port }))
       });
     }
+    const control = routeRenderPoints(world, route, unit).map(p => [p[0], p[1]] as Point);
     if (river) {
-      const seaCells = (route.cells ?? route.points.map(p => p[2])).filter(
-        c => cells.h[c] < 20 && pack.features[cells.f[c]]?.type === "ocean"
-      );
-      if (seaCells.length) {
+      // H4: a river lane stays in the river. Its drawn line past the drawn coast is out at sea.
+      let seaMeters = 0;
+      for (let i = 1; i < control.length; i++) {
+        const a = control[i - 1],
+          b = control[i];
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const n = Math.max(1, Math.ceil(length / step));
+        for (let k = 0; k < n; k++) {
+          const x = a[0] + ((b[0] - a[0]) * (k + 0.5)) / n,
+            y = a[1] + ((b[1] - a[1]) * (k + 0.5)) / n;
+          const cell = land.cellOf(x, y);
+          if (cell === undefined || pack.features[cells.f[cell]]?.type === "lake") continue;
+          if (!land.onLand(x, y)) seaMeters += (length / n) * metres;
+        }
+      }
+      if (seaMeters > RIVER_LANE_SEA_TOLERANCE_METERS) {
         riverLaneBeyondMouth++;
-        keep(beyondMouthRows, { route: route.i, ends: ends.map(b => b?.i ?? null), seaCells: [...new Set(seaCells)] });
+        keep(beyondMouthRows, { route: route.i, ends: ends.map(b => b?.i ?? null), seaMeters: Math.round(seaMeters) });
       }
       continue;
     }
 
     // Sea lane as drawn: route render points, centripetal Catmull-Rom (ROUTE_CURVES.searoutes).
-    const control = routeRenderPoints(world, route, unit).map(p => [p[0], p[1]] as Point);
     const curve = sampleCatmullRomPolyline(control, 0.5, false, step / 4);
     let landMeters = 0;
     let near = 0;
@@ -500,15 +426,27 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
         townGroundMeters: Math.round(near)
       });
     }
-    // Fold-back: the leg from the haven anchor to a waterfront-settled town turns against the lane.
-    const pts = route.points;
-    for (const [end, anchor, before] of [
-      [ends[0], pts[0], pts[1]],
-      [ends[1], pts.at(-1)!, pts.at(-2)!]
+    // Fold-back: the lane's last leg (to the town on older maps, to the quay from H4) turns against
+    // the lane. Collinear control points (reaches pinned to their chord) are one leg.
+    const lastLeg = (line: readonly Point[]) => {
+      const target = line.at(-1)!;
+      let j = line.length - 2;
+      const collinear = (p: Point, q: Point) =>
+        Math.abs((q[0] - p[0]) * (target[1] - q[1]) - (q[1] - p[1]) * (target[0] - q[0])) <=
+        1e-9 * (Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(target[0] - q[0], target[1] - q[1]) + 1e-12);
+      while (j > 0 && collinear(line[j - 1], line[j])) j--;
+      return j > 0 ? { target, anchor: line[j], before: line[j - 1] } : null;
+    };
+    for (const [end, line] of [
+      [ends[0], [...control].reverse()],
+      [ends[1], control]
     ] as const) {
-      if (!end || Math.hypot(anchor[0] - end.x, anchor[1] - end.y) < 1e-7) continue;
+      const last = end && line.length >= 3 ? lastLeg(line) : null;
+      if (!end || !last) continue;
+      const { target, anchor, before } = last;
+      if (Math.hypot(anchor[0] - target[0], anchor[1] - target[1]) < 1e-7) continue;
       const incoming: Point = [anchor[0] - before[0], anchor[1] - before[1]];
-      const leg: Point = [end.x - anchor[0], end.y - anchor[1]];
+      const leg: Point = [target[0] - anchor[0], target[1] - anchor[1]];
       const turn = angleDegrees(incoming, leg);
       if (turn > FOLD_BACK_DEGREES) {
         laneTerminalFoldBack++;
@@ -652,6 +590,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       burgs: burgs.length,
       outsideHomeCell: settlement.counts.outsideHomeCell,
       crowdedPairs: settlement.counts.crowdedPairs,
+      burgsSharingCell: sharedCellRows.length,
       portFlags: flagged,
       portFlagWithoutHarbour: withoutHarbour,
       harbourOffShore: offShore,
@@ -670,6 +609,8 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       riverLaneBeyondMouth,
       vesselMismatch,
       orphanLanes,
+      /** Harbour-model maps (H4): sea ports that open no lanes, by reason (harbourLanes.ts). */
+      seaLaneRejected: world.options?.harbourModel === true ? prepareHarbourLanes(world, unit).rejected : {},
       landRouteEndsOffTown: routeEndsOffTown,
       landRouteDanglingEnds: danglingEnds,
       townsWithoutLandRoad: unroaded,
@@ -685,6 +626,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     details: {
       outsideHomeCell: settlement.outsideHomeCell.slice(0, limit),
       crowdedPairs: settlement.crowdedPairs.slice(0, limit),
+      burgsSharingCell: sharedCellRows.slice(0, limit),
       crossingsInSea: settlement.crossingsInSea.slice(0, limit),
       portFlagWithoutHarbour: withoutHarbourRows,
       harbourOffShore: offShoreRows,

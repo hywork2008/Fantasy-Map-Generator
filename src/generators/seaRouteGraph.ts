@@ -1,5 +1,6 @@
 import FlatQueue from "flatqueue";
 import type { PackedGraph } from "../types/PackedGraph";
+import { isSeaLane } from "../utils/routeVessel";
 
 /**
  * Navigable graph over every charted "searoutes" route, keyed by cell id (a route's cells
@@ -26,7 +27,7 @@ export function buildSeaRouteGraph(pack: PackedGraph): SeaRouteGraph {
   };
 
   for (const route of pack.routes ?? []) {
-    if (route.group !== "searoutes" || route.navigation === "river") continue;
+    if (!isSeaLane(route)) continue;
 
     const points = route.points;
     for (let i = 0; i < points.length - 1; i++) {

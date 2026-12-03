@@ -4,6 +4,7 @@ import { optionsStore } from "../state/optionsStore";
 import type { Route } from "../types/models";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
+import { isSeaLane } from "../utils/routeVessel";
 import type { PreparedWorldRiverRoads } from "./convergingWorldRiverRoads";
 import { riverCenterline } from "./riverCoastCut";
 import { evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";
@@ -172,7 +173,7 @@ export function resolveRiverCrossingsForRoutes(world: WorldContext, landRoutes: 
               Rivers.getWidth(offset) * mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
             // A dry source tip (zero physical width) has no water to cross.
             if (!(widthMeters > 0)) continue;
-            const vessel = waterRoutes.some(r => r.navigation !== "river")
+            const vessel = waterRoutes.some(isSeaLane)
               ? SEA_SAILING_VESSEL
               : waterRoutes.length || pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
                 ? RIVER_CARGO_VESSEL

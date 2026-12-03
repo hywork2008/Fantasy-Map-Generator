@@ -921,10 +921,17 @@ export interface Route {
   points: [number, number, number][];
   cells?: number[];
   /**
-   * A visual-only route that follows the directed RiverNavigationGraph. It is
-   * deliberately excluded from `pack.cells.routes`, which is bidirectional.
+   * Legacy marker of a river lane (maps generated before stage H4). Read the vessel of any
+   * water lane with `routeVessel` (utils/routeVessel.ts), never this field directly.
    */
   navigation?: "river";
+  /**
+   * The vessel that sails a water lane (group "searoutes"; docs/plan/fmg-harbour-model.md §6.3):
+   * "sea" for sea-going ships, "river" for river craft. A river lane follows the directed
+   * RiverNavigationGraph and is deliberately excluded from `pack.cells.routes`, which is
+   * bidirectional. Written by generation from stage H4; absent on older maps.
+   */
+  vessel?: "sea" | "river";
   /** A cross-State trade or pilgrimage trail, rather than State-maintained infrastructure. */
   international?: boolean;
   merged?: boolean;

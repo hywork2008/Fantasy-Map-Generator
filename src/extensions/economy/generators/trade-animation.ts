@@ -2,6 +2,7 @@ import FlatQueue from "flatqueue";
 import { calculateLandTravelDays } from "../../../services/routeGrade";
 import { simulationSettings } from "../../../simulation/ports";
 import { normalizeHeightExponent } from "../../../utils/height";
+import { isSeaLane } from "../../../utils/routeVessel";
 import { buildRiverNavigationGraph, optionsStore, type Point } from "../../hostCore";
 import { getWorldContext } from "../economyContext";
 import { CaravanMovement, getDraftAnimalType } from "./caravanMovement";
@@ -145,7 +146,7 @@ export class TradeAnimationModule {
     const isPavedRoute = new Map<number, boolean>();
     const routeById = new Map<number, RouteGeometry>();
     for (const route of getWorldContext().pack.routes) {
-      isSeaRoute.set(route.i, route.group === "searoutes");
+      isSeaRoute.set(route.i, isSeaLane(route));
       // Public Works promotes busy trails to "roads"; railways are metalled by definition.
       isPavedRoute.set(route.i, route.group === "roads" || route.group === "railways");
       routeById.set(route.i, route);
