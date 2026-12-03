@@ -307,6 +307,12 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 - 季節: [production-utils.ts](../../../src/extensions/economy/generators/production-utils.ts)（作物）、[dairy.ts](../../../src/extensions/economy/generators/dairy.ts)（搾乳期）、[heating.ts](../../../src/extensions/economy/generators/heating.ts)（気温）、[slaughter.ts](../../../src/extensions/economy/generators/slaughter.ts)（夏の皮）、[saltProduction.ts](../../../src/extensions/economy/generators/saltProduction.ts)（天日塩）、[foodProcessingLedger.ts](../../../src/extensions/economy/generators/foodProcessingLedger.ts)（干しぶどう、倉の気候）、[millCapacity.ts](../../../src/extensions/economy/generators/millCapacity.ts)（風車）、[markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（農村の産出）。
 - 月の鍵: [goodsAnnualBalance.ts](../../../src/extensions/economy/generators/goodsAnnualBalance.ts)、[metallurgWork.ts](../../../src/extensions/economy/generators/metallurgWork.ts)、[innStays.ts](../../../src/extensions/economy/generators/innStays.ts)、[urbanCraftCapacity.ts](../../../src/extensions/economy/generators/urbanCraftCapacity.ts)。書く側と読む側が同じ数え方なら 1 か月ずつ進める限り害は無い。片側だけ変えない。
 
+**進み（2026-12-03）**
+
+- 飼料の期間は、決済する月に合わせる（ユーザーの判断）。実装した。上の表の右端の列は、今は決済する月（1・2・3）を返す。計測と、採用しなかった形は [settlement-feedmonth-20261203](../../analytics/settlement-feedmonth-20261203.md)。比較元は `feedmonth-$N.json` に替わる。
+- 生産の段からは `getSettlementMonth()` で決済する年と月を読める。返済、給与、季節はまだ `getSimulationMonth()` のまま。
+- 月を合わせる時は、世界の準備の生産が開始月で 1 回回っていることと、年次の処理が 1 月 1 日に 12 月分の決済より先に走ることを、箇所ごとに確かめる。
+
 **直す時の手順**
 
 1. 決済する月（段の `month`）と年を、生産の段からも読める関数を 1 つ作り、上の箇所が同じものを読むようにする。年の境（12 月分の決済は 1 月 1 日）で年も 1 つ戻す。飼料の期間（`livestockFeedPeriod()`）をこの月に合わせるか、今のまま翌月とするかを先に決める。合わせるなら、飼料・牧草・農村の労働の季節も 1 か月動く。

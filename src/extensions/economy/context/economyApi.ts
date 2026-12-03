@@ -117,6 +117,28 @@ export function getSimulationMonth(): number {
   return Number.isFinite(fallback) && fallback >= 1 && fallback <= 12 ? fallback : 1;
 }
 
+let settling: { readonly year: number; readonly month: number } | null = null;
+
+/**
+ * Runs a calendar month's settlement as the settlement of `month` (1-12), the month that has just ended. The clock
+ * already stands in a later month, so the settled month's year is the last one in which `month` had ended. Months
+ * owed for more than a year at once (only the legacy `simulation.advance`) all take that year.
+ */
+export function withSettlementMonth<T>(month: number, run: () => T): T {
+  const previous = settling;
+  settling = { year: getSimulationYear() - (month >= getSimulationMonth() ? 1 : 0), month };
+  try {
+    return run();
+  } finally {
+    settling = previous;
+  }
+}
+
+/** The calendar month being settled, or null outside a monthly settlement (the Preparing economy pass included). */
+export function getSettlementMonth(): { readonly year: number; readonly month: number } | null {
+  return settling;
+}
+
 export function getSimulationDay(): number {
   const day = _api?.simulationContext?.currentDay;
   if (typeof day === "number" && Number.isFinite(day) && day >= 1) return Math.floor(day);

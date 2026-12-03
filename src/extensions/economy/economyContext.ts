@@ -32,6 +32,7 @@ export {
   getMineralDepositsLayer,
   getOptionalViewApi,
   getPowerGridLayer,
+  getSettlementMonth,
   getSewerageLayer,
   getSimulationContext,
   getSimulationDay,
@@ -43,7 +44,8 @@ export {
   getWaterSupplyLayer,
   getWorldContext,
   initEconomyContext,
-  isEconomyContextReady
+  isEconomyContextReady,
+  withSettlementMonth
 } from "./context/economyApi";
 export * from "./context/fiscal";
 export * from "./context/industry";

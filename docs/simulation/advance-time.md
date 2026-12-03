@@ -118,7 +118,7 @@ tick フック（森林回復・造船・軍事シミュレーション等）が
 
 | 周期 | 置き場所 | 数え方 |
 | :--- | :--- | :--- |
-| 月次 | [monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS`（生産の中なら `PRODUCTION_CYCLE_STEPS`）に段を足し、[monthlySettlement.test.ts](../../src/extensions/economy/monthlySettlement.test.ts) の順序の一覧も直す | 1 回の決済 = 1 暦月。決済する月は段に渡る `month`（1〜12）を使う。生産の段にはまだ `month` が渡らない（`livestockFeedMonth()` は生産の段では決済する月の翌月を返す。[計画書](../plan/economy/advance-time-economy-pipeline.md) §9 で直す）。Advance の終わった日の `currentMonth` は使わない |
+| 月次 | [monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS`（生産の中なら `PRODUCTION_CYCLE_STEPS`）に段を足し、[monthlySettlement.test.ts](../../src/extensions/economy/monthlySettlement.test.ts) の順序の一覧も直す | 1 回の決済 = 1 暦月。決済する月は段に渡る `month`（1〜12）を使う。生産の段では `getSettlementMonth()` が決済する年と月を返す（決済の外では null）。`getSimulationMonth()` を読む前からの箇所は [計画書](../plan/economy/advance-time-economy-pipeline.md) §9 で直している途中。Advance の終わった日の `currentMonth` は使わない |
 | 四半期 | 同じ一覧の段に `when`（`month % 3 === 0`）を付ける | 同上 |
 | 年次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の年次の system の中 | `settleAnnualOnce(ANNUAL_GATE.…)`（[annualGates.ts](../../src/extensions/economy/context/annualGates.ts)）。保存されるので、読み込み直しても年に 1 回 |
 | 日次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の日次の system の中 | 経過日数 `effectiveDays` に比例させる。途中の端数は `cadencePhase`（保存される）に持つ |

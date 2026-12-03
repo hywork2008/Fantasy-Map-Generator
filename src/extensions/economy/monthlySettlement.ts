@@ -13,8 +13,7 @@
  */
 import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
 import { runWithSimulationRandom } from "../hostCore";
-import { getCadencePhase } from "./context/cadencePhases";
-import { getAppServices, getWorldContext } from "./context/economyApi";
+import { getAppServices, getWorldContext, withSettlementMonth } from "./context/economyApi";
 import { postCharacterCash } from "./generators/accounts";
 import { ConstructionOperations } from "./generators/constructionEmployment";
 import { settleCraftCredit } from "./generators/craftCredit";
@@ -30,6 +29,7 @@ import {
 } from "./generators/householdWealth";
 import { InnStays } from "./generators/innStays";
 import { scheduleLivestockFeedPeriods } from "./generators/livestockFeedSchedule";
+import { livestockFeedPeriod } from "./generators/livestockFeedState";
 import { Markets } from "./generators/markets-generator";
 import { MerchantTradeCapital } from "./generators/merchantTradeCapital";
 import { MetallurgWork } from "./generators/metallurgWork";
@@ -137,7 +137,7 @@ const FOOD_CALENDAR: SettlementGroup<MonthlySettlementContext> = {
       id: "FoodProduction.generateMonthlyLedger",
       moves: ["granary", "goods", "market", "ruralHousehold", "lordPurse"],
       tick: "food:production",
-      run: c => FoodProduction.generateMonthlyLedger(c.month, getCadencePhase("livestockFeedNextPeriod"))
+      run: c => FoodProduction.generateMonthlyLedger(c.month, livestockFeedPeriod())
     },
     // Merchants carry grain on the price gap after the month's harvest and shortfall imports
     // (docs/plan/grain-price-integration.md §9.3).
@@ -162,7 +162,7 @@ const FOOD_CALENDAR: SettlementGroup<MonthlySettlementContext> = {
     { id: "recordQuarterlyNonFoodDemand", when: isQuarterEnd, run: () => recordQuarterlyNonFoodDemand() },
     // Merge old market lots and retire consumed shipments (save size).
     { id: "compactLivestockLots", tick: "livestock:compactLots", run: c => c.host.compactLivestockLots() },
-    // From here on the month's feed period is the current one (livestockFeedPeriod()).
+    // Only the livestock sales' running number moves on here (livestockDispatchPeriod()).
     { id: "scheduleLivestockFeedPeriods", run: () => scheduleLivestockFeedPeriods(1) }
   ]
 };
@@ -292,11 +292,15 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
 
 /** Runs one calendar month's settlement (`production.settle` with a calendarMonth request). */
 export function runMonthlySettlement(request: CalendarMonthRequest, host: MonthlySettlementHost): void {
-  runSettlementSteps(MONTHLY_SETTLEMENT_STEPS, { month: request.month, host });
+  withSettlementMonth(request.month, () =>
+    runSettlementSteps(MONTHLY_SETTLEMENT_STEPS, { month: request.month, host })
+  );
 }
 
 /** Fast-Forward: the food calendar of every month owed, for real. */
 export function runFoodCalendarMonths(request: FastForwardRequest, host: MonthlySettlementHost): void {
-  for (let i = 0; i < request.monthsElapsed; i++)
-    runSettlementSteps([FOOD_CALENDAR], { month: ((request.firstMonth - 1 + i) % 12) + 1, host });
+  for (let i = 0; i < request.monthsElapsed; i++) {
+    const month = ((request.firstMonth - 1 + i) % 12) + 1;
+    withSettlementMonth(month, () => runSettlementSteps([FOOD_CALENDAR], { month, host }));
+  }
 }

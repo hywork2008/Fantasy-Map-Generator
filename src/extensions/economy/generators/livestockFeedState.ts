@@ -5,6 +5,7 @@ import { getMarketCellColumn } from "../context/cellTables";
 import { registerContextFallbackReset } from "../context/economyApi";
 import {
   getOrCreateLivestockFeedTable,
+  getSettlementMonth,
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
@@ -27,13 +28,47 @@ export function withLivestockFeedPeriod<T>(period: number | undefined, run: () =
   }
 }
 
+/**
+ * The calendar month (year * 12 + month - 1) whose feed is being settled; outside a settlement the current one. Grass,
+ * hay and feed are settled once per calendar month: the Preparing economy pass settles the start month's, so that
+ * month's own settlement finds them done.
+ */
 export function livestockFeedPeriod(): number {
+  const settled = activeFeedPeriod === undefined ? getSettlementMonth() : null;
+  return settled ? settled.year * 12 + settled.month - 1 : livestockDispatchPeriod();
+}
+
+/** The month (1-12) of livestockFeedPeriod(). */
+export function livestockFeedMonth(): number {
+  return (((livestockFeedPeriod() % 12) + 12) % 12) + 1;
+}
+
+/**
+ * The running number of the month's livestock sales. It moves on within the settlement (scheduleLivestockFeedPeriods),
+ * so the Preparing economy pass and the start month's settlement both sell, as the rest of production does.
+ */
+export function livestockDispatchPeriod(): number {
   const next = getCadencePhase("livestockFeedNextPeriod");
   return activeFeedPeriod ?? (next > 0 ? next - 1 : getSimulationYear() * 12 + getSimulationMonth() - 1);
 }
 
-export function livestockFeedMonth(): number {
-  return (((livestockFeedPeriod() % 12) + 12) % 12) + 1;
+/**
+ * Monthly settlements left before the annual herd renewal, this one included. The renewal runs on 1 January before
+ * the settlement of December does, so that settlement is the first of the new year's twelve.
+ */
+export function settlementsToHerdRenewal(): number {
+  return 12 - (((livestockDispatchPeriod() % 12) + 12) % 12);
+}
+
+/**
+ * The last twelve settled months (settleLivestockFeed keeps no more). The current month is not fed until it ends, so
+ * the window reaches one month further back than a year.
+ */
+function recentFeedSamples(cellId: number) {
+  const period = livestockFeedPeriod();
+  return (getOrCreateLivestockFeedTable()?.[cellId]?.samples ?? []).filter(
+    sample => sample.period <= period && sample.period >= period - 12
+  );
 }
 
 /** Before the first real settlement, missing history is neutral rather than fabricated fodder. */
@@ -56,20 +91,16 @@ export function getAnnualLivestockFeedFactor(
   const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
   const required = targets.reduce((sum, row) => sum + row.capacityHeads * (feedBySpecies[row.goodName] ?? 0), 0);
   if (!(required > 0)) return 1;
-  const period = livestockFeedPeriod();
-  const samples = getOrCreateLivestockFeedTable()?.[cellId]?.samples ?? [];
-  const netExternal = samples
-    .filter(sample => sample.period <= period && sample.period > period - 12)
-    .reduce(
-      (sum, sample) =>
-        sum +
-        sample.purchasedKg +
-        (sample.cropResidueFeedKg ?? 0) -
-        sample.soldKg -
-        sample.harvestLossKg -
-        (sample.storageLossKg ?? 0),
-      0
-    );
+  const netExternal = recentFeedSamples(cellId).reduce(
+    (sum, sample) =>
+      sum +
+      sample.purchasedKg +
+      (sample.cropResidueFeedKg ?? 0) -
+      sample.soldKg -
+      sample.harvestLossKg -
+      (sample.storageLossKg ?? 0),
+    0
+  );
   const available =
     pastureHa * getPastureGrowth(world, cellId).annualKgPerHa + Math.max(0, arableWinterFodderKg) + netExternal;
   return Math.max(0, Math.min(1, available / required));
@@ -82,10 +113,7 @@ export function getAnnualLivestockFeedFactor(
  * Grass that stood uncut for want of hands in haymaking does not feed animals in winter (E1 §7.45).
  */
 export function getRecentlyFedHerdShare(cellId: number): number | null {
-  const period = livestockFeedPeriod();
-  const samples = (getOrCreateLivestockFeedTable()?.[cellId]?.samples ?? []).filter(
-    sample => sample.period <= period && sample.period > period - 12
-  );
+  const samples = recentFeedSamples(cellId);
   if (samples.length < 10) return null;
   const required = samples.reduce((sum, sample) => sum + sample.requiredKg, 0);
   if (!(required > 0)) return null;
@@ -106,10 +134,7 @@ export function getRecentlyFedHerdShare(cellId: number): number | null {
 export function getFeedShortfallResponse(cellId: number): "work" | "herd" | null {
   const { feedShortfallResponse, feedShortfallWorkShare } = getMarketSettings();
   if (feedShortfallResponse === "legacy") return null;
-  const period = livestockFeedPeriod();
-  const samples = (getOrCreateLivestockFeedTable()?.[cellId]?.samples ?? []).filter(
-    sample => sample.period <= period && sample.period > period - 12
-  );
+  const samples = recentFeedSamples(cellId);
   const required = samples.reduce((sum, sample) => sum + sample.requiredKg, 0);
   if (samples.length < 10 || !(required > 0)) return null;
   const short = samples.reduce(
@@ -118,7 +143,9 @@ export function getFeedShortfallResponse(cellId: number): "work" | "herd" | null
   );
   if (!(short > 0.01 * required)) return null;
   if (feedShortfallResponse !== "random") return feedShortfallResponse;
-  const draw = Alea(`feed-shortfall:${getWorldContext().seed ?? ""}:${cellId}:${getSimulationYear()}`)();
+  const draw = Alea(
+    `feed-shortfall:${getWorldContext().seed ?? ""}:${cellId}:${getSettlementMonth()?.year ?? getSimulationYear()}`
+  )();
   return draw < feedShortfallWorkShare ? "work" : "herd";
 }
 

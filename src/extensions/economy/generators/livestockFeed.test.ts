@@ -30,7 +30,8 @@ import {
   setHusbandryWorkers,
   setMarketCellColumn,
   setMarkets,
-  setMilitaryResourceLedgers
+  setMilitaryResourceLedgers,
+  withSettlementMonth
 } from "../economyContext";
 import { getMilkOutput } from "./dairy";
 import { getDomesticatedCarryingCapacity } from "./faunaPopulation";
@@ -58,8 +59,10 @@ import {
   getAnnualLivestockFeedFactor,
   getLivestockFeedCoverage,
   getRecentlyFedHerdShare,
+  livestockDispatchPeriod,
   livestockFeedMonth,
   livestockFeedPeriod,
+  settlementsToHerdRenewal,
   withLivestockFeedPeriod
 } from "./livestockFeedState";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
@@ -179,6 +182,22 @@ describe("physical livestock feed budget", () => {
     });
     expect(rows()[0]).toEqual(final);
     expect(livestockFeedPeriod()).toBe(periods[2]);
+  });
+
+  it("feeds the settled month while the sales number moves on", () => {
+    // December's settlement runs on 1 January, after the annual herd renewal.
+    simulationContext.currentMonth = 12;
+    scheduleLivestockFeedPeriods(0);
+    simulationContext.currentYear = 1001;
+    simulationContext.currentMonth = 1;
+    withSettlementMonth(12, () => {
+      expect(livestockFeedMonth()).toBe(12);
+      scheduleLivestockFeedPeriods(1);
+      expect([livestockFeedPeriod(), livestockFeedMonth()]).toEqual([12011, 12]);
+      expect(livestockDispatchPeriod()).toBe(12012);
+      expect(settlementsToHerdRenewal()).toBe(12);
+    });
+    expect([livestockFeedPeriod(), livestockFeedMonth()]).toEqual([12012, 1]);
   });
 
   it("continues the saved next period after reload and across the year boundary", () => {
