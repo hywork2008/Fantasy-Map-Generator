@@ -1,0 +1,19 @@
+# 生産の季節を決済する月に合わせた時の差（2026-12-03）
+
+[advance-time-economy-pipeline](../plan/economy/advance-time-economy-pipeline.md) §9 の 4 つ目（季節）。段ごとに直し、段ごとに計る。条件は [settlement-feedmonth-20261203](settlement-feedmonth-20261203.md) §4 と同じ（2201・2203、25 か月）。表は [compare.py](settlement-seasonmonth-20261203/compare.py)（`compare.py <比較元> <候補> [品目 ...]`）。以前の対照は [settlement-phase6-20261203](settlement-phase6-20261203.md) の ±30 コインで、口座の差の絶対値の合計は 25 か月目に 20,371〜28,857 コイン。
+
+## 1. 作物と農村の産出（比較元 `repaymonth-$N`、候補 `cropmonth-$N`）
+
+`getEconomicMonth()`（[economyApi.ts](../../src/extensions/economy/context/economyApi.ts)）: 決済の間は決済する月、外では現在の月。次の 2 か所が読む。
+
+- [markets-generator.ts](../../src/extensions/economy/generators/markets-generator.ts) の農村の産出の月。主食以外の作物（ぶどうなど）と、セルの生鮮の食料。
+- [production-utils.ts](../../src/extensions/economy/generators/production-utils.ts) の `getSeasonalProductionMultiplier`。`getCellProduction` だけが使う表示用の値で、決済の数値には関わらない。
+
+直さないもの: 農村の人口の写しの更新（`getRuralPopulationSnapshotPeriod`、季節ではなくキャッシュの鍵）、旅の所要日数の鍵（旅をする日の月）。
+
+結果:
+
+- ぶどうの市場への入りは 7〜9 か月目から 8〜10 か月目へ、1 か月後ろへ動いた。1 年の量は 2201 +1.1%・+3.2%、2203 +0.8%・−2.4%（1〜12・13〜24 か月目）。最初の 4 か月は世界のハッシュが一致する。
+- 口座の差の絶対値の合計は 25 か月目に 19,768・15,263 コインで、対照より小さい。お金の総額は +0.16%・−0.20%。
+- ワインの生産（1〜12・13〜24 か月目）は 2201 +1.1%・−2.1%、2203 −12.1%・−8.6%。2203 の減りの原因は調べていない。この段では干しぶどうの季節がまだ翌月を読む。次の段の後にもう一度見る。
+- 残差の最大はお金 1.5e-9、品物 7.5e-10。宣言外の動きは 0 件。

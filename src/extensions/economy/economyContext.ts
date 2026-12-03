@@ -25,6 +25,7 @@ export {
   getApi,
   getAppServices,
   getDamsLayer,
+  getEconomicMonth,
   getGoodsLayer,
   getLeveesLayer,
   getMarketsFillLayer,

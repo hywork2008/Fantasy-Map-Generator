@@ -19,7 +19,7 @@
 import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
-import { getSettlementMonth, getSimulationMonth } from "../economyContext";
+import { getEconomicMonth } from "../economyContext";
 import { postMarketCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { creditTitheGrainSale } from "./lordsDues";
@@ -287,7 +287,7 @@ export function settlePayables(market: Market, step: PayablesPhase): number {
 
 /** Whether the month being settled (outside a settlement, the current one) repays the farms' grain credit. */
 function isGrainRepaymentDue(): boolean {
-  return isGrainRepaymentMonth(getSettlementMonth()?.month ?? getSimulationMonth());
+  return isGrainRepaymentMonth(getEconomicMonth());
 }
 
 /**

@@ -139,6 +139,14 @@ export function getSettlementMonth(): { readonly year: number; readonly month: n
   return settling;
 }
 
+/**
+ * The calendar month (1-12) whose season and due dates apply: the settled month inside a monthly settlement, the
+ * current one outside. Journeys and anything else that happens on the day itself read getSimulationMonth().
+ */
+export function getEconomicMonth(): number {
+  return settling?.month ?? getSimulationMonth();
+}
+
 export function getSimulationDay(): number {
   const day = _api?.simulationContext?.currentDay;
   if (typeof day === "number" && Number.isFinite(day) && day >= 1) return Math.floor(day);

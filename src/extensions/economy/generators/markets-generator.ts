@@ -18,6 +18,7 @@ import { getLivestockDispatchTable } from "../context/cellTables";
 import {
   getColdStorageDepots,
   getDeals,
+  getEconomicMonth,
   getGoodCellColumn,
   getGoods,
   getMarketCellColumn,
@@ -1121,7 +1122,7 @@ export class MarketsModule {
           this.addRuralOutput(entry.marketId, entry.collection, goodId, entry.amount * sold, entry.cellId, sold);
       }
     }
-    const monthIndex = Math.max(0, Math.min(11, getSimulationMonth() - 1));
+    const monthIndex = Math.max(0, Math.min(11, getEconomicMonth() - 1));
 
     const wood = getGoods().find(g => g.name === "Wood");
     if (wood && isGoodEnabled(wood)) this.supplyRuralWood(wood, index);
