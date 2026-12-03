@@ -20,9 +20,9 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import {
+  getEconomicMonth,
   getMarketCellColumn,
   getMarkets,
-  getSimulationMonth,
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
@@ -644,7 +644,7 @@ export function payOutMarketSurplus(creditMerchant: (characterId: number, amount
     );
     const reserve =
       (memberPopulation.get(market.i) ?? 0) * profile.burgTreasuryPerPopulation * surplusReserveFactor +
-      getHarvestCashReserve(treasury, getSimulationMonth(), harvestReserveMonths) +
+      getHarvestCashReserve(treasury, getEconomicMonth(), harvestReserveMonths) +
       (openAccount?.get(market.i) ?? 0) +
       saltOwed +
       craftOwed;
