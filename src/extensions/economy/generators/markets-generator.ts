@@ -2536,7 +2536,10 @@ export class MarketsModule {
     moveRuralPursesWithFarms(previous, next);
     absorbMarketHoldings(market, into);
     handOverLocalDeliveries(market, into);
-    if (handOverCargo) handOverTrade(market, into);
+    if (handOverCargo) {
+      handOverTrade(market, into);
+      ExportStaging.returnSelfAddressedLots();
+    }
     markets.splice(index, 1);
     setDeals([]);
     this.invalidateTradeRouteCache();

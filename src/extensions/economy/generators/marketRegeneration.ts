@@ -1,12 +1,32 @@
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { ExportStaging } from "./exportStaging";
 import { FoodProduction } from "./foodProduction";
 import { readdressTrade } from "./marketDissolution";
 import { Markets } from "./markets-generator";
 import { SaltLogistics } from "./saltLogistics";
 
+/** The market whose centre lies nearest to a cell, for a place that no market's territory covers. */
+function nearestMarketId(cell: number): number | undefined {
+  const { burgs, cells } = getWorldContext().pack;
+  const [x, y] = cells.p[cell];
+  let best: number | undefined;
+  let bestDistance = Infinity;
+  for (const market of getMarkets()) {
+    const center = burgs[market.centerBurgId];
+    const dx = center.x - x;
+    const dy = center.y - y;
+    const distance = dx * dx + dy * dy;
+    if (distance >= bestDistance) continue;
+    best = market.i;
+    bestDistance = distance;
+  }
+  return best;
+}
+
 /**
  * Replaces the markets and their territories in a world that already runs. Ids are dealt out anew, so cargo still on
- * the way is re-addressed to the market that now serves the old one's centre, not to whichever took its number.
+ * the way is re-addressed to the market that now serves the old one's centre, not to whichever took its number. Warehouse
+ * lots left with one market at both ends go back to its shelves; a caravan already loaded delivers there.
  */
 export function replaceMarkets(): void {
   const { burgs } = getWorldContext().pack;
@@ -15,8 +35,10 @@ export function replaceMarkets(): void {
   const marketByCell = getMarketCellColumn();
   readdressTrade(id => {
     const cell = centerCells.get(id);
-    return (cell !== undefined && marketByCell[cell]) || id;
+    if (cell === undefined) return id;
+    return marketByCell[cell] || nearestMarketId(cell) || id;
   });
+  ExportStaging.returnSelfAddressedLots();
   SaltLogistics.generate();
 }
 

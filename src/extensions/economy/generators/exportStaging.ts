@@ -301,7 +301,8 @@ export class ExportStagingModule {
     if (!(units > UNIT_EPSILON)) return;
     const market = getMarketById(marketId);
     if (!market) return;
-    const row = market.goods[goodId] ?? { stock: 0, price: 0 };
+    // A market regenerated this month has no rows yet; a price of 0 would give the goods away until it is priced.
+    const row = market.goods[goodId] ?? { stock: 0, price: getGoods().find(good => good.i === goodId)?.value ?? 0 };
     market.goods[goodId] = row;
     postStock(row, goodId, units, "export.returnToRetail", 2);
     recordGoodFlow({ direction: "source", category: "importArrival", goodId, units, marketId, livestockCargoIds });
@@ -319,6 +320,16 @@ export class ExportStagingModule {
     MerchantTradeCapital.releaseEscrow(lot.destinationMarketId, lot.escrowAmount ?? 0);
     setExportStagingLots(lots.filter(entry => entry.id !== lotId));
     return units;
+  }
+
+  /**
+   * Cancels the lots whose two ends have become one market (a dissolution or a regeneration), which no caravan would
+   * ever take: the goods go back to its shelves. Returns the lots cancelled.
+   */
+  returnSelfAddressedLots(): number {
+    const own = getExportStagingLots().filter(lot => lot.marketId === lot.destinationMarketId);
+    for (const lot of own) this.cancelLot(lot.id);
+    return own.length;
   }
 
   /**
