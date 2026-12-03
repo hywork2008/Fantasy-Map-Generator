@@ -11,6 +11,8 @@
 - 会話と設計書は日本語、ソースコードの中は英語（`src/i18n` を除く）。
 - 提案の前に [settled-questions.md](../settled-questions.md) と過去の計測を探す。
 - 数値が変わる直しは、直す前にユーザーへ知らせ、前後と対照（`FMG_NUDGE=±30`）を比べる。
+- **今の地図で起きないことは、起きる地図を作って確かめる**（2026-12-03、ユーザーの方針）。「この地図には無いので確かめていない」で終わらせない。生成の設定で条件をそろえる。
+- **確かめるための地図は小さくする**（同上）。陸地が広く人口の多い地図で処理が重くなる時は、Map scope で小さな地図を選ぶ。合うものが無ければ Map scope を新設する。作り方は §6。
 - 計測の間は `src` を編集しない。一時のテストやスクリプトは終わったら消す。
 
 **検査**
@@ -31,7 +33,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 **進める順（おすすめ）**: T2 → T3 → T5 → T6（T1 は済み）。T2 は市場の再生成の仕上げ、T3 は普段の地図にも関わりうる。T5・T6 は、ブランチの数値の変化のうち原因の分からないもの。
 
-マージの前にどこまで済ませるかは、ユーザーの判断。T2・T4 は「市場を再生成」を使った時だけ、T13 は後続タスク、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
+マージの前にどこまで済ませるかは、ユーザーの判断。T2・T4 は「市場を再生成」を使った時だけ、T13〜T18 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
 ## 1. 市場の再生成
 
@@ -41,7 +43,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 直し方: `reanchorBurgWorks()`（[burgWorksMarkets.ts](../../../src/extensions/economy/generators/burgWorksMarkets.ts)）が、採石場・火山の採取・建設の `marketId` を、町の今の市場に書き直す。労働者や在庫は変えない。呼ぶのは、毎月の生産（`quarryAshConstruction` の初め）、市場の統合の後、町の創設の後、`replaceMarkets()` の中。
     - 普段の遊びでも残っていた。`sim-golden` を 28 か月進めると、24 か月目に市場が新設され（5 → 6）、採石場 50 のうち 1、建設 91 のうち 1 が古い番号のままだった。修正後は 0。市場の中身は 23 か月目まで修正の前後で同じで、24 か月目から変わる。
     - 続けて市場を再生成すると、修正前は採石場 46、建設 85 がずれて翌月も同じ、修正後は直後から 0（再生成は乱数を使うので、数は回ごとに変わる）。
-    - 火山の採取はこの地図に 0 件で、単体テストだけで確かめた。
+    - 火山の採取はこの地図に 0 件で、単体テストだけで確かめた。残りの確認は T15〜T17（§6）。
 
 - [ ] **T2 再生成の直後に着いた荷の一部が消える**
     - 分かっていること: 再生成した直後の市場は、商品の行を 1 つしか持たない（前は 215）。隊商の到着処理は、行の無い商品を市場の在庫に足さない。再生成から 40 日で、市場間の荷 13.63 単位のうち 3.22 単位（価値 32.4）が行の無い市場に着いた。再生成しない場合は 0。行は翌月の決済でほぼそろう（208〜212）が、無いままの商品もある（例: 商品 215 は 16 日目にも無かった）。
@@ -116,9 +118,56 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 対象: [goldenParity.node.test.ts](../../../src/simulation/goldenParity.node.test.ts)、[goldenParity.jsdom.test.ts](../../../src/simulation/goldenParity.jsdom.test.ts) の 2 件が失敗する。
     - 今は更新しないと決めている（[wool-closed-market.md](../wool-closed-market.md) §9.4）。最後に調べた時は、Node と jsdom の結果は 0・30・365 日で完全に一致した。ブランチの元とは 0・30 日が一致し、365 日が違う（月を合わせた変更で想定内）。この後の直しの後には比べ直していない。
 
-## 6. まだ確かめていないこと
+## 6. 小さな地図での確認（後続タスクの候補）
 
-必要になった時に確かめる。問題が見つかっているわけではない。
+T1 の修正（`164093559`）で確かめていないことを、条件のそろう小さな地図で確かめる。進める順は T14 → T15 → T16 → T17。T14 で作った地図を、ほかの 3 つで使う。
+
+**今ある道具**
+
+- `npm run fmg:small`（[map-scope-small-worlds.md](../map-scope-small-worlds.md) §4）。Map scope は `world`、`province`（100〜2,500 セル、既定 500。国は 2 つまで）、`islet`（49 セル、陸地は最大 6 セル、国は 1 つ）。1 枚の生成は数秒（`province` の実測で 2〜5 秒、経済の準備は含まない）。
+- 生成の設定は `--local-storage` の JSON で渡す。経済を含めるには `fmg-extensions` が要る。経済の準備が終わるまで待つには `--wait-extensions` を付ける。
+- 火山: 「Volcanism chance %」は `volcanismChance`（既定 30）、「Active volcano chance %」は `volcanoActiveChance`（既定 25）。候補の山が無いテンプレートでも、一番高い陸地のセルが候補になる。
+    - **効くのは手順を組み立てるテンプレート（`heightmapTemplates`）だけ。** Precreated（校正に使う `britain` などの地球の地域と、画像の地図）と `islet` では、100 でも火山は 0（T18）。火山の確認には `template` を `heightmapTemplates` の名前で固定する。
+
+- [ ] **T14 確認用の小さな地図をそろえる（要るなら Map scope を新設する）**
+    - やること: 下の条件を満たす最小の地図を探し、シード・設定・セル数・1 か月の決済にかかる時間を表にして残す。
+        - 火山の採取場がある（T15）。
+        - 市場が 2 つ以上あり、1 つが畳まれる（T16）。
+        - 進める間に新しい町ができる（T17）。
+    - まず `province` でセル数を小さい方から試す。見込み: 市場が 1 つしかできない、町が火山の隣にできない、などで条件がそろわないことがある。国の数の上限（2）が邪魔になる時も含め、その時に Map scope の新設か、条件を指定する設定の追加を考える。
+    - `fmg:small` の `--require` は町・港・川・道・州しか選べない。「火山の採取場」「市場の数」を足すと、シードの探索が自動になる。
+    - 場所: [mapScope.ts](../../../src/utils/mapScope.ts)、[generateSmallMaps.mjs](../../../scripts/generateSmallMaps.mjs)
+
+- [ ] **T15 火山の採取を実際の地図で確かめる**
+    - 分かっていること: `sim-golden` には火山の採取場が 0 件。`134643ffc`（`moves` の漏れ）と `164093559`（市場番号）は、どちらも単体テストだけ。採取場ができるのは、隣のセルが火山の地質にある町。
+    - 地図: `{"template":"<heightmapTemplates の名前>","volcanismChance":"100","volcanoActiveChance":"100"}` を渡す。`britain` は使えない（T18）。休火山（`"volcanoActiveChance":"0"`）も 1 枚作る。硫黄と黒曜石が採れるかは、周りのバイオーム（`lavaField`・`volcanicBarrens`）で決まる。
+    - 確かめること: 数か月進めて、火山灰・硫黄・黒曜石が町の今の市場へ納まる。決済報告の残差がほぼ 0 で、`undeclaredMoves` が無い。`markets` の再生成の直後に、採取場の `marketId` のずれが 0。
+
+- [ ] **T16 市場の統合の後の番号を確かめる**
+    - 分かっていること: `Markets.dissolveUnviableMarkets` の後に `reanchorBurgWorks()` を呼ぶが、専用のテストが無く、実際の統合でも試していない。
+    - 地図: 市場が 2 つ以上あるもの。領域が国境で決まる設定（`usesStateBoundedTerritories`）では統合が起きない。
+    - 設定: `fmg-market-settings` の `dissolveWealthShare`（既定 0.2、上限 1）を上げ、`dissolveMonths`（既定 12、下限 1）を下げると、早く起きる見込み。`dissolveCargo` の `windDown` と `handOver` の両方を試す。
+    - 確かめること: 統合した月の終わりに、採石場・火山・建設のずれが 0。次の 1 月の雇用の見直しと宿屋の建設が、今の市場を使う。決済報告の残差がほぼ 0。専用のテストも足す。
+
+- [ ] **T17 町の創設の後の番号を確かめる**
+    - 分かっていること: `fmg:settlement-promoted` の処理で `reanchorBurgWorks()` を呼ぶが、専用のテストが無い。`sim-golden` の 24 か月目の市場の新設では、月末のずれは 0 だった。ただし毎月の生産の段でも直るので、この呼び出しが効いたかは分けて見ていない。
+    - 地図: 進める間に村が町になるもの。開拓の設定（`initialSettlementPattern` の Frontier）が候補。
+    - 確かめること: 創設のその日のうちに、新しい領域に入った町の採石場・建設のずれが 0。専用のテストも足す。
+
+- [ ] **T18 Precreated の地図（`britain` など）にも火山を置けるようにする**
+    - 分かっていること（コードで確認。動かしてはいない）: 火山の候補を登録して書き込む `registerFallbackVolcanoCandidate()` と `finalizeVolcanoes()` は、`fromTemplate()` だけが呼ぶ。`fromEarthRegion()`・`fromPrecreated()`・`fromIslet()` は、高さを作るだけで終わる。陸地の作り方が火山を受け付けないのではなく、呼んでいないだけ。
+    - 見込み: 高さができた後に同じ 2 つを呼べば、一番高い陸地のセルに火山が 1 つ置ける。次の `features.ts` が乱数を作り直すので、ほかの地形の乱数には影響しにくい。
+    - 決めたこと（2026-12-03、ユーザー）:
+        - Precreated では、`volcanismChance` を**指定した時だけ**効かせる。既定の 30 は効かせない（新しく作る校正用の `britain` の約 3 割に火山ができ、前の地図と比べられなくなるため）。保存済みの地図は変わらない。
+        - 置き場所は今の仕組みのまま（一番高い陸地のセル。火口湖に削られる）。高い山は元から人口が少なく、影響は大きくないと見る。
+        - 実際の火山の位置で作るのは、いずれ行う。今は不要。
+    - 実装の案: 「指定した」は、オプションの錠（`updateOptionAndLock`、localStorage に値がある状態）で見分ける。`fmg:small` の `--local-storage` で渡した値も同じ扱いになる見込み。
+    - 確かめること: 指定しない `britain` は、直す前と高さが完全に同じ。100 を指定すると火山が 1 つできる。
+    - 場所: [heightmap-generator.ts](../../../src/generators/heightmap-generator.ts)（`generate`、`fromTemplate`、`fromEarthRegion`）、[earthRegions.ts](../../../src/data/earthRegions.ts)、[volcanic-biome-goods.md](../volcanic-biome-goods.md)
+
+## 7. まだ確かめていないこと
+
+必要になった時に確かめる。問題が見つかっているわけではない。地図の条件がそろわないものは、T14 の小さな地図で確かめる。
 
 - World 規模の地図での、再生成と決済報告。
 - 日本語の画面での「履歴を消去」と、Flow Attribution CSV の中身。
@@ -127,7 +176,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 - 輸出倉庫の「初期在庫は済み」の印が無い、実際の古い保存データ。印を外して再現しただけ。
 - ブラウザの記録に出る `Failed to acquire … units of Wheat … for production of Liquor` の原因。
 
-## 7. この確認で直したもの（参考）
+## 8. この確認で直したもの（参考）
 
 | コミット | 内容 |
 | --- | --- |
