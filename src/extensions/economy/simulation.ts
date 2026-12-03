@@ -1458,8 +1458,7 @@ function requestMetallurgMaterials(): void {
 
 function refreshEconomyForGunpowderEraData(): void {
   Goods.generate();
-  Markets.generate(true);
-  SaltLogistics.generate();
+  regenerateMarketNetwork();
   MilitaryResources.generate();
   Production.produce();
   MetallurgWork.generate();

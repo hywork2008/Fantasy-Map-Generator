@@ -16,9 +16,9 @@ import {
 import { getAllStockData, getProduction, getTotalPopulation, getTotalStock } from "../generators/economyTotals";
 import { Goods, getDefaultGoodTradeProfile, isGoodEnabled } from "../generators/goods-generator";
 import { getDefaultGoodsUnitFlavor } from "../generators/goodsUnitFlavor";
-import { Markets } from "../generators/markets-generator";
+import { regenerateMarketNetwork } from "../generators/marketRegeneration";
 import { Production } from "../generators/production-generator";
-import { SaltLogistics } from "../generators/saltLogistics";
+import { restartSettlementPeriod } from "../generators/settlementReport";
 import { drawGoods } from "../renderers/draw-goods";
 import {
   getDisplayedGoodIds,
@@ -60,12 +60,16 @@ function refreshEditor(): void {
   getViewApi().requestWebglRender();
 }
 
+function regenerateMarketsAndProduction(): void {
+  regenerateMarketNetwork();
+  Production.produce();
+  restartSettlementPeriod();
+  refreshEditor();
+}
+
 function regenerateEconomyForGood(goodId: number): void {
   Goods.regeneratePlacement(goodId);
-  Markets.generate(true);
-  SaltLogistics.generate();
-  Production.produce();
-  refreshEditor();
+  regenerateMarketsAndProduction();
 }
 
 function getCommandResultGoodId(result: unknown): number | null {
@@ -267,10 +271,7 @@ export function goodsRestoreDefaults(): void {
     onConfirm: () => {
       Goods.restoreDefaults();
       Goods.generate();
-      Markets.generate(true);
-      SaltLogistics.generate();
-      Production.produce();
-      refreshEditor();
+      regenerateMarketsAndProduction();
     }
   });
 }
@@ -471,6 +472,7 @@ export function requestProductionRegeneration(): void {
     confirm: "Regenerate",
     onConfirm: () => {
       Production.produce();
+      restartSettlementPeriod();
       refreshEditor();
     }
   });
