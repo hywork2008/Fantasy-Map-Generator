@@ -19,6 +19,7 @@ import { regenerateMarketNetwork } from "../generators/marketRegeneration";
 import { Markets } from "../generators/markets-generator";
 import type { Deal, Market } from "../generators/marketTypes";
 import { Production } from "../generators/production-generator";
+import { restartSettlementPeriod } from "../generators/settlementReport";
 import { drawMarketsLayer, highlightMarketOff, highlightMarketOn } from "../renderers/draw-markets";
 import { getMarketsOverviewState, type MarketRowData, setMarketsOverviewState } from "../store/marketsOverviewState";
 import { open as openMarketsGoodCompare } from "./marketsGoodCompare";
@@ -467,12 +468,14 @@ function togglePercentageMode(): void {
 function regenerateMarkets(regenerateTrade = true): void {
   regenerateMarketNetwork();
   if (regenerateTrade) Production.produce();
+  restartSettlementPeriod();
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }
 
 function regenerateProduction(): void {
   Production.produce();
+  restartSettlementPeriod();
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }
