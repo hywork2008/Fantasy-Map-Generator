@@ -1,8 +1,9 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。コードは変えていない。2026-12-04 にレビューの指摘（§9）を反映した。
-- 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13
+- 状態: 棚卸しと計測が済み、設計の案。コードは変えていない。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。
+- 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
+- 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
 - 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす）
 
 ## 1. 問題
@@ -83,10 +84,10 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 
 組み替えの前後で、次が一致する。
 
-1. **お金**: `readMoneyBalances()` の合計に、口座の外にあるお金（輸送手段の建造注文の `reservedWages`）を足したもの。口座の種類ごとの内訳は変わってよい。
-2. **債権と債務**: 債務の合計が一致し、債権者が存在する。同じ市場どうしになった分だけ相殺する。荷の側と帳簿の側の `tradeCapitalLocked`・`tradeEscrow` が、丸めの範囲で合う。対象は、市場の `claims`（塩の未払いは塩田の番号で指す）、他の市場の委託穀物（`FoodLedger.consignedGrain`、市場の番号で指す）、町の作業場の掛け（`BurgMarketLedger.craftCredit.owed`）。最後の 1 つは債権者の番号を持たず、いつも町の今の市場（`burg.market`）へ返すので、町が移ると債権者も移る。組み替えではこれでよいとする。
-3. **商品**: 市場の棚（穀物と作物は穀倉）・輸出倉庫・途中の荷（隊商、塩の荷）・輸送手段の注文の `reservedMaterials`・精錬所の未販売の地金（`SmelterOperation.heldIngots`）・返す容器の台帳（`Market.returnableContainerLedger`）の合計が、商品ごとに一致する。**町の小売・卸の棚と町内の配送は足さない。** 市場の棚の内訳の写しなので、足すと二重になる（`GoodBalanceInterval` の注記と同じ）。代わりに、市場・商品ごとに、写しの合計が市場の棚と合うことを見る。
-4. **持ち主**: 輸送手段・建造注文・商船（`MerchantTransportLedger.waterAssets`、`MerchantVesselOwnership`、Shipbuilding の `merchantHullOrders`）・商会・造幣所・塩田・鉱山・精錬所・注文などが指す市場・町・国が存在する。
+1. **お金**: `readMoneyBalances()` の合計に、口座の外にあるお金——輸送手段の建造注文の `reservedWages`、護衛・駆除契約の取り置き（`EscortActiveContract.escrow`、`CullActiveContract.escrow`）、航海中の海外遠征の元手（`OverseasExpedition.buyCost`、`state === "outbound"` の分）——を足したもの。口座の種類ごとの内訳は変わってよい。
+2. **債権と債務**: 債務の合計が一致し、債権者が存在する。同じ市場どうしになった分だけ相殺する。荷の側と帳簿の側の `tradeCapitalLocked`・`tradeEscrow` が、丸めの範囲で合う。対象は、市場の `claims`（塩の未払いは塩田の番号で指す）、他の市場の委託穀物（`FoodLedger.consignedGrain`、市場の番号で指す）、町の作業場の掛け（`BurgMarketLedger.craftCredit.owed`）、委託中の手工業品と干し草（`MarketTreasury.craftConsigned`、`ruralHayConsignedLots`）、商会への人物の出資元本（`TradeCapitalAccount.characterPrincipal`）。町の作業場の掛けは債権者の番号を持たず、いつも町の今の市場（`burg.market`）へ返すので、町が移ると債権者も移る。組み替えではこれでよいとする。
+3. **商品**: 市場の棚（穀物と作物は穀倉）・輸出倉庫・途中の荷（隊商——港で船待ち中の荷は傷み `Caravan.loading.portSpoiledUnits` を引いた実効量——、塩の荷）・輸送手段の注文の `reservedMaterials`・精錬所の未販売の地金（`SmelterOperation.heldIngots`）・返す容器の台帳（`Market.returnableContainerLedger`）・農家の自家亜麻と自家羊毛（`Market.gardenFlaxStock`、`homeWoolStock`）・人物の所持品（`Character.inventory`）の合計が、商品ごとに一致する。**町の小売・卸の棚と町内の配送は足さない。** 市場の棚の内訳の写しなので、足すと二重になる（`GoodBalanceInterval` の注記と同じ）。代わりに、市場・商品ごとに、写しの合計が市場の棚と合うことを見る。
+4. **持ち主**: 輸送手段・建造注文・商船（`MerchantTransportLedger.waterAssets`、`MerchantVesselOwnership`、Shipbuilding の `merchantHullOrders`）・商会・造幣所・塩田・鉱山・精錬所・後援の預託（`PatronageDeposit`）・家畜の来歴ロット（`slice.livestockLots`）・注文などが指す市場・町・国・鉱山が存在する。持ち主を離れた資産の帰属規則は [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
 
 実物資産（建物・船・鉱山）は金額にしない。持ち主が存在するかだけを見る。
 
@@ -98,7 +99,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 
 1. **新しい中心の町を選ぶ**: 今の `createMarkets` の選び方を使う。記録はまだ変えない。
 2. **番号を引き継ぐ**: 中心の町が同じ市場は、記録も番号も残す。中心が変わった市場は、古い市場と新しい市場が 1 対 1 に対応する時（新しい市場の領域に入った古い市場の中心が 1 つだけで、その中心が入った新しい市場もそれ 1 つの時）だけ番号を残す（案）。2 つの古い中心が 1 つの新しい市場に入る時は、片方を残し、もう片方を 4 で吸収する。番号が変わらなければ、T1・T2・T4 で直した付け替えの大半が要らなくなり、商会と人物の名簿の席（`market:<番号>`）の食い違いも減る。
-3. **領域を塗り直す**: 新しい市場の記録を作り、前の領域と比べて、農村の家計と食料を移す。農村の家計は、`moveRuralPursesWithFarms` をそのまま使わない（§9 の 2）。塗り直す前の市場ごとの農村の人口と家計の額を先に固定し、セルの移った人口の割合で一度に分け、その場で新しい市場の `foodLedger` へ入れる。
+3. **領域を塗り直す**: 新しい市場の記録を作り、前の領域と比べて、農村の家計・農家の自家繊維（`gardenFlaxStock`、`homeWoolStock`）・食料を移す。農村の家計は、`moveRuralPursesWithFarms` をそのまま使わない（§9 の 2）。塗り直す前の市場ごとの農村の人口と家計の額を先に固定し、セルの移った人口の割合で一度に分け、その場で新しい市場の `foodLedger` へ入れる。自家繊維も同じ割合で分ける。
 4. **無くなる市場を吸収する**: `absorbMarketHoldings` で、中心を引き継ぐ市場へ現金・運転資金・取り置き・固定した資金・債権・債務・在庫・穀倉・輸送手段を移す。荷の番号も同じ市場へ付け替えるので、荷の側と帳簿の側がそろう。
 5. **後に続く市場が無い新しい市場**: 新設と同じく、町の金庫から元手を受け取る（`NEW_MARKET_TOWN_CAPITAL_SHARE`）。`seedFoodLedgerBootstrap` の資金作りは呼ばない。
 6. **市場を指す記録の付け替え**: 今の `replaceMarkets` が行う付け替え（荷、植民地・鉄道・注文、採石場・火山・建設、造幣所、金工）に加え、次を行う。
@@ -106,6 +107,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
     - 輸送手段の建造注文: 消さずに `marketId` と役畜の持ち主のキー（`fleet:<marketId>:…`）を付け替える。
     - 商船: `waterAssets`、`MerchantVesselOwnership`、Shipbuilding の `merchantHullOrders` を付け替える。
     - 鉱山と精錬所: `MineOperations.reanchorOperations()` を呼ぶ。今は翌月の生産まで古い市場のまま。精錬所を作り直す `SmelterOperations.generate()` は、移った精錬所の未販売の地金（`heldIngots`）を捨てるので、移しても地金を残す。
+    - 家畜の来歴と枝肉: `slice.livestockLots` と `slaughter.portions` の `marketId`・`locationId: "market:<番号>"`・`ownerId: "fleet:<番号>:…"` を付け替える（物理在庫ではないが、外れると個別屠畜の来歴検査が通らない）。
 7. **報告**: 組み替えでは `restartSettlementPeriod()` を呼ばず、動きを台帳に出す。
 
 気を付けること:
@@ -113,11 +115,11 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 - 町の家計（`BurgMarketLedger.householdWealth`）と作業場の掛けは、町について移す。棚は下の通り。
 - `moveProvisionsToNewMarkets` は穀物と塩だけを移す。ほかの在庫は元の市場に残る。新しい市場の棚は、最初はほぼ空になる。
 - 町が別の市場へ移る時、町の棚の写しだけを移すと、写しと市場の棚が合わなくなる。在庫は元の市場に残し、両方の市場で `markRetailInventoryDirty()` を呼んで写しを張り直す（案）。市場の棚ごと町に付けて移すなら、`market.goods` も同じ分だけ動かす。
-- `absorbMarketHoldings` の漏れ: 吸収する側に `foodLedger` がある時、委託穀物（`consignedGrain`）・教区の十分の一税の穀物（`parishGrainStore`）・領主の取り分の累計（`lordsDuesAccrual`）を移さない。返す容器の台帳（`returnableContainerLedger`）は何もしない。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分を相殺しない。月の中の統合でも起きるので、直すと普段の遊びの数値も変わる。
+- `absorbMarketHoldings` の漏れ: 吸収する側に `foodLedger` がある時、委託穀物（`consignedGrain`）・教区の十分の一税の穀物（`parishGrainStore`）・教区の施しの取り置き（`parishAlms`、`parishAlmsPending`）・領主の取り分の累計（`lordsDuesAccrual`）を移さない。返す容器の台帳（`returnableContainerLedger`）は何もしない。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分を相殺しない。月の中の統合でも起きるので、直すと普段の遊びの数値も変わる。
 
 ### 4.3 経済全体の初期化
 
-`economy` は、途中の荷・輸出倉庫・予約・債権・注文を先に片付け、お金の持ち主（町・国・家計・ギルド・商会・人物）をどこまで開始時に戻すかを決めてから作る。今は一部だけが戻るので、繰り返すとお金が増える。§7 の 1。
+`economy` は、途中の荷・輸出倉庫・予約・債権・注文に加え、護衛・駆除の契約（`escrowActiveContracts`、`cullActiveContracts`）と航海中の海外遠征（`overseasExpeditions`）を先に片付け、お金と所持品の持ち主（町・国・家計・ギルド・商会・人物）をどこまで開始時に戻すかを決めてから作る。今は一部だけが戻るので、繰り返すとお金が増える。§7 の 1 と [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
 
 ## 5. 進める順
 
@@ -137,14 +139,13 @@ T3（輸出倉庫の荷）は再生成しなくても起きるので、この計
 
 ## 7. 決めること
 
-1. `economy` の初期化で、町・国・家計・人物のお金も開始時に戻すか。案: 戻す。町・国・家計・人物・ギルド・領主（`lordPurse`）のお金に加え、国債（`publicDebt`、`foreignDebt`）、商会への人物の出資（`tradeCapitalAccount.characterPrincipal`）、未払いの海軍の賃金も戻す。片側だけ残すと、貸し手と借り手が食い違う。段 5 の前に決める。
+1. `economy` の初期化で、町・国・家計・人物のお金も開始時に戻すか。案: 戻す。町・国・家計・人物・ギルド・領主（`lordPurse`）のお金に加え、国債（`publicDebt`、`foreignDebt`）、商会への人物の出資（`tradeCapitalAccount.characterPrincipal`）、未払いの海軍の賃金、人物の所持品（`Character.inventory`、`characterInventoryCostBases`）も戻す。片側だけ残すと、貸し手と借り手が食い違う。段 5 の前に決める。
 2. Production の再生成は、時間を進めずに 1 か月分の生産と徴税を足す。同じ月の収穫と徴税が 2 回になる。案: 無くすか、「1 か月進める」に置き換える。段 3 の前に決める。
 
 ## 8. 確かめていないこと
 
 - 2101 の 1 枚だけで測った。2201・2203、小さな地図、オフの地図では測っていない。
-- 口座に無いお金: 採掘の支払い（`extractionPayments.ts`）は国庫・町の金庫・家計・領主の口座へ直接払うので無い。輸送手段の建造注文の `reservedWages` はある（§4.1）。ほかは探していない。
-- 家畜の荷（`livestockLots`）が市場ごとの在庫を持つか（レビューの指摘。`marketTypes.ts` には見つからなかった）。
+- 口座に無いお金と在庫: `economy`・`characters`・`nobility`・`shipbuilding` の全スライスを棚卸しした（[orphaned-asset-attribution.md](orphaned-asset-attribution.md)）。口座の外のお金は、輸送手段の注文の `reservedWages`、護衛・駆除の `escrow`、航海中の海外遠征の `buyCost` の 3 種。家畜の荷（`slice.livestockLots`）は物理在庫ではなく来歴の写し（付け替えは必要）。実測はまだ。
 - `currency`・`goods`・`minerals` の翌月以降。
 - 地図側の再生成（Burgs、Population、States など）は、関数を読んだだけ。
 - `absorbMarketHoldings` を再生成の規模で使った時に、保存されるか。段 1 の検査で確かめる。
@@ -159,7 +160,7 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 | 2 | `moveRuralPursesWithFarms` は、受け取る市場が新しい時に移すのを翌月へ延ばす（`pendingFarmMoves`）。その間に元の市場を吸収すると、翌月に引く元が無い。元の市場の農村が 2 つ以上の市場に分かれると、`takeFromFormerMarkets` の割合が `points / (points + 残り)` で、無くなる市場の残りは 0 なので、最初の市場が全額を持っていく | 正しい。§4.2 の 3。後者は月の中の統合（`dissolveMarket`）でも起きる。お金は保存されるが、分け方が偏る |
 | 3 | 町の棚は市場の棚の写しなので、総量に足すと二重になる。町の棚だけを移すと写しが合わない | 正しい。§4.1 の 3 を直した。§4.2 |
 | 4 | 輸送手段の建造注文と商船の注文が消える。`reservedWages` は口座の合計に入らない | 正しい。§3.2、§4.1、§4.2 の 6 |
-| 5 | 統合の引き継ぎ漏れ（委託穀物、教区の穀物、領主の取り分の累計、町の作業場の掛け、返す容器、精錬所の地金）、鉱山と精錬所の付け替えが無い | 正しい。家畜の荷だけは確かめられなかった。精錬所は、移ると `SmelterOperations.generate()` が地金を捨てる。これは月の中で鉱山が移った時にも起きる |
+| 5 | 統合の引き継ぎ漏れ（委託穀物、教区の穀物、領主の取り分の累計、町の作業場の掛け、返す容器、精錬所の地金）、鉱山と精錬所の付け替えが無い | 正しい。家畜の荷は `slice.livestockLots` の来歴の写しで、付け替えが要ることを確認した。精錬所は、移ると `SmelterOperations.generate()` が地金を捨てる。これは月の中で鉱山が移った時にも起きる |
 | 軽微 | 番号を残す条件を 1 対 1 に。初出の識別子の併記 | 正しい。§4.2 の 2、§3.1 |
 
 月の中でも起きる不具合（2 の後者、5 の統合の漏れと精錬所の地金）は、再生成だけの問題ではない。段 2 で直す時に、普段の遊びの数値が変わる。
