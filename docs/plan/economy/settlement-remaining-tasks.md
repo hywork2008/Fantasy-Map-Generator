@@ -87,6 +87,30 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - やること: 市場を作り直さず、その商品に関わる分（分布、市場の商品の行と値段、生産）だけを更新する形にする。
     - 場所: [goods-editor.ts](../../../src/extensions/economy/controllers/goods-editor.ts)
 
+### 普段の遊びでも起きるもの
+
+2026-12-04 のレビューで見つかった（[regeneration-balance.md](regeneration-balance.md) §9）。コードを読んで確かめただけで、まだ計測していない。再生成しなくても、月の中の市場の統合（`Markets.dissolveUnviableMarkets` → `dissolveMarket`）や鉱山の移動で起きる。[regeneration-balance.md](regeneration-balance.md) の段 2 の市場の組み替えも同じ関数を使うので、段 2 の前か一緒に直す。直すと普段の地図の数値が変わる。確かめる地図は T16 と同じ（市場が 2 つ以上あり、1 つが畳まれるもの）。
+
+- [ ] **T19 畳まれる市場の農村の家計が、最初の 1 市場に全部移る**
+    - 分かっていること: `moveRuralPursesWithFarms` → `takeFromFormerMarkets` は、移す額を `wallet * points / (points + 残りの人口)` で決め、移し先ごとに順に引く。畳まれる市場は塗り直しの後の残りの人口が 0 なので、最初の移し先が全額を持っていき、2 つ目以降は 0 になる。お金の総額は変わらない（分け方だけが偏る）。
+    - 受け取る市場に家計がまだ無い時は、移すのを翌月に延ばす（`pendingFarmMoves`、保存しない）。統合では受け取る側は既存の市場なので、この分かれ道は通らない見込み。
+    - やること: 塗り直す前の市場ごとの農村の人口と家計の額を先に固定して、移った人口の割合で一度に分ける。
+    - 場所: [householdWealth.ts](../../../src/extensions/economy/generators/householdWealth.ts)
+
+- [ ] **T20 市場の統合で、穀倉の中の記録と返す容器が引き継がれない**
+    - 分かっていること: `absorbMarketHoldings` は、吸収する側に `foodLedger` がある時、穀物を `transferStapleCropShare` で移すが、次を移さない。
+        - 委託穀物（`FoodLedger.consignedGrain`。ほかの市場の商人が持つ穀物で、市場の番号で指す）。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分も相殺しない。
+        - 教区の十分の一税の穀物（`parishGrainStore`）と、領主の取り分の累計（`lordsDuesAccrual`）。
+        - 返す容器の台帳（`Market.returnableContainerLedger`。市場の棚の外で、貸し出し中・運搬中の樽などを数える）。
+    - 移らなかった分は、畳まれた市場と一緒に消える。委託穀物の代金と、樽の数に影響する見込み（T7 の樽切れとの関係は見ていない）。
+    - やること: 上を移す。委託穀物のキーを全市場で付け替える。決済報告で消えた分が出るかも確かめる。
+    - 場所: [marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)（`absorbMarketHoldings`）、[returnableContainers.ts](../../../src/extensions/economy/generators/returnableContainers.ts)
+
+- [ ] **T21 鉱山が別の市場へ移ると、精錬所の売れていない地金が消える**
+    - 分かっていること: `SmelterOperations.generate()` は精錬所を作り直す時、前の精錬所の市場か町が変わっていれば（`relocated`）、未販売の地金（`heldIngots`）を引き継がない。毎月の決済と生産で `MineOperations.reanchorOperations()` が鉱山を移すと、続けてこれが呼ばれる。
+    - やること: 移っても地金を残す。持ち主の市場が変わるなら、地金を新しい市場へ納めるか、精錬所に残したまま新しい市場へ売るかを決める。
+    - 場所: [smelterOperations.ts](../../../src/extensions/economy/generators/smelterOperations.ts)、[monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts)
+
 ## 2. 輸出倉庫
 
 - [ ] **T3 輸出倉庫の荷が動かない**
