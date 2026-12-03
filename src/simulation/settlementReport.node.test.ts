@@ -72,6 +72,24 @@ it("reports each settlement with its money and goods fully posted", async () => 
   expect(restarted[0].undeclaredMoves).toEqual([
     { step: "group/step", target: "market", channel: "test.undeclared", amount: expect.closeTo(1, 6) }
   ]);
+  // Markets regenerated alone start with their own cash and granary, and the next month is fully posted.
+  const regenerated: MonthlySettlementReport[] = [];
+  const stopRegenerated = startSettlementReports(report => regenerated.push(report));
+  try {
+    host.dispatch({ extensionId: "economy", name: "regenerate", payload: { target: "markets" } });
+    for (const entry of getMarkets()) {
+      expect(entry.marketTreasury, `market ${entry.i}`).toBeDefined();
+      expect(entry.foodLedger, `market ${entry.i}`).toBeDefined();
+    }
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stopRegenerated();
+  }
+  expect(regenerated).toHaveLength(1);
+  expect(regenerated[0].money.opening.market).toBeGreaterThan(0);
+  expect(regenerated[0].conservation.money).toBeLessThan(1e-6);
+  expect(regenerated[0].conservation.goods).toBeLessThan(1e-6);
+  expect(regenerated[0].money.flows.filter(row => row.channel === "trade.burgCapital")).toEqual([]);
   // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
   expect(other.totals.byStep.size).toBeGreaterThan(1);
   host.dispose();

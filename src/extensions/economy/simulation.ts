@@ -210,6 +210,7 @@ import {
 import { LNGPlants } from "./generators/lngPlants";
 import { clearFlowDiagnostics } from "./generators/marketFlowDiagnostics";
 import { clearMarketManagers, syncMarketManagers } from "./generators/marketManagers";
+import { regenerateMarketNetwork } from "./generators/marketRegeneration";
 import { Markets } from "./generators/markets-generator";
 import { MartialDisciplineKnowledge } from "./generators/martialDisciplineKnowledge";
 import { MartialIndividualMastery } from "./generators/martialIndividualMastery";
@@ -946,7 +947,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         LeveeSites.generate();
         Levees.clear(); // Discard Levees built on the old site ids before they're regenerated.
       }
-      if (value.target === "economy" || value.target === "markets") {
+      // "economy" endows its new markets further down, once the sites and tax rates they depend on are there.
+      if (value.target === "markets") regenerateMarketNetwork();
+      if (value.target === "economy") {
         Markets.generate(true);
         SaltLogistics.generate();
       }
