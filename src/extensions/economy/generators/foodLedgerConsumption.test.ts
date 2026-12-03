@@ -4,6 +4,7 @@ vi.mock("../economyContext", () => ({
   getWorldContext: vi.fn(),
   getMarkets: vi.fn(),
   getMarketCellColumn: vi.fn(),
+  getEconomicMonth: vi.fn(),
   getSimulationMonth: vi.fn(),
   getGoods: vi.fn(() => []),
   getRuralFoodCapacity: vi.fn(() => new Float32Array()),
@@ -26,6 +27,7 @@ import { getGrainRation } from "../../../generators/grainRation";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   getBurgMarketLedgers,
+  getEconomicMonth,
   getGoods,
   getMarketCellColumn,
   getMarkets,
@@ -82,6 +84,7 @@ describe("settleMonthlyFoodConsumption", () => {
     vi.mocked(getGoods).mockReturnValue([]);
     vi.mocked(getTemporaryLodgerPopulationPointsByBurg).mockReturnValue(new Map());
     vi.mocked(getSimulationMonth).mockReturnValue(1);
+    vi.mocked(getEconomicMonth).mockReturnValue(1);
     // Stateful stub for the household wallet's own store (docs/plan/economy-coupling-audit.md L2
     // Phase 2/3) — burgMarketLedgers.ts reads/writes through these two accessors.
     let burgMarketLedgers: BurgMarketLedger[] = [];
@@ -224,6 +227,7 @@ describe("settleMonthlyFoodConsumption", () => {
 
   it("routes urban retail revenue to the farms' grain credit before the market's balance", () => {
     vi.mocked(getSimulationMonth).mockReturnValue(3); // Lady Day: a quarter-day month
+    vi.mocked(getEconomicMonth).mockReturnValue(3);
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
 
@@ -250,6 +254,7 @@ describe("settleMonthlyFoodConsumption", () => {
 
   it("keeps urban retail revenue in the market's balance between quarter days", () => {
     vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
     vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1000, foodReserve: 0 } as any];
     const market = {
@@ -277,6 +282,7 @@ describe("settleMonthlyFoodConsumption", () => {
     (month, mode) => {
       setMarketSettings({ grainDebtRepayment: mode });
       vi.mocked(getSimulationMonth).mockReturnValue(month);
+      vi.mocked(getEconomicMonth).mockReturnValue(month);
       vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
       mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1000, foodReserve: 0 } as any];
       const owed = 1_000_000;
@@ -318,6 +324,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(3); // last month of the quarter: least demand left
+    vi.mocked(getEconomicMonth).mockReturnValue(3);
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
 
     const market = {
@@ -338,6 +345,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(1); // first month: most demand still ahead
+    vi.mocked(getEconomicMonth).mockReturnValue(1);
 
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100_000, foodReserve: 0 } as any];
 
@@ -376,6 +384,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(3);
+    vi.mocked(getEconomicMonth).mockReturnValue(3);
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
     const market = {
       i: 1,
@@ -399,6 +408,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(3);
+    vi.mocked(getEconomicMonth).mockReturnValue(3);
     const run = (unpaidGrainShare: number, mode: "purse" | "need" = "purse") => {
       setMarketSettings({ grainPriceDemand: mode });
       mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1200, foodReserve: 0 } as any];
@@ -436,6 +446,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
     const run = (mode: "councils" | "off") => {
       setMarketSettings({ grainTownRelief: mode, grainReliefPriceMultiple: 1.5 });
       const burg = { i: 1, market: 1, removed: false, population: 100, foodReserve: 0, treasury: 1000 } as any;
@@ -476,6 +487,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
     const run = (mode: "parish" | "off") => {
       setMarketSettings({ grainChurchAlms: mode, grainTownRelief: "off" });
       mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
@@ -510,6 +522,7 @@ describe("settleMonthlyFoodConsumption", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
     vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
     mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any];
     const lender = { i: 2, goods: {}, marketTreasury: { balance: 0 } } as unknown as Market;
     const market = {
@@ -575,14 +588,20 @@ describe("settleMonthlyFoodConsumption", () => {
     setMarket(market);
 
     vi.mocked(getSimulationMonth).mockReturnValue(1);
+
+    vi.mocked(getEconomicMonth).mockReturnValue(1);
     settleMonthlyFoodConsumption();
     expect(market.foodLedger!.urbanSevereDeficitQuarters).toBe(0);
 
     vi.mocked(getSimulationMonth).mockReturnValue(2);
+
+    vi.mocked(getEconomicMonth).mockReturnValue(2);
     settleMonthlyFoodConsumption();
     expect(market.foodLedger!.urbanSevereDeficitQuarters).toBe(0);
 
     vi.mocked(getSimulationMonth).mockReturnValue(3);
+
+    vi.mocked(getEconomicMonth).mockReturnValue(3);
     settleMonthlyFoodConsumption();
     expect(market.foodLedger!.urbanSevereDeficitQuarters).toBe(1);
   });

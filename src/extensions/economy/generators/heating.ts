@@ -10,13 +10,15 @@
  */
 
 import { WOOD_M3_PER_UNIT } from "../../../generators/forestStock";
-import { getCellClimateNormals } from "../../hostCore";
+import { createCellClimateNormalsReader, getCellClimateNormals } from "../../hostCore";
 import type { Burg } from "../../hostTypes";
 import { getLatitude, getMonthlyMeanTemperaturesC, rn } from "../../hostUtils";
 import {
+  getEconomicMonth,
   getGoods,
   getMarketCellColumn,
   getMarkets,
+  getSettlementMonth,
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
@@ -90,32 +92,47 @@ function emptyLedger(populationLots: number, effectiveTemperature: number): Heat
   };
 }
 
-function getCellEffectiveTemperature(cellId: number): number | null {
+/**
+ * Mean temperature of the month at a cell, °C, rounded to whole degrees like the shared monthly grid. Inside a
+ * settlement the month is the settled one, which has ended while the grid already shows the current month; the year is
+ * the clock's, so that the climate cache is not rebuilt back and forth each December.
+ */
+function createTemperatureReader(): (cellId: number) => number | null {
   const world = getWorldContext();
-  const gridCellId = world.pack.cells.g[cellId];
-  const baseTemperature = world.grid.cells.temp?.[gridCellId];
-  if (!Number.isFinite(baseTemperature)) return null;
+  const { cells, points } = world.grid;
+  const settled = getSettlementMonth();
+  const settledClimate =
+    settled && cells.seasonalTemp && cells.i?.length && points?.length === cells.i.length && world.graphHeight > 0
+      ? createCellClimateNormalsReader(world, getSimulationYear())
+      : null;
+  return cellId => {
+    const gridCellId = world.pack.cells.g[cellId];
+    const baseTemperature = cells.temp?.[gridCellId];
+    if (!Number.isFinite(baseTemperature)) return null;
+    const settledTemperature = settledClimate?.(gridCellId)?.monthlyMeanTemperatureC[settled!.month - 1];
+    if (settledTemperature !== undefined) return Math.round(settledTemperature);
 
-  // Prefer the shared, already-computed seasonal grid (src/generators/seasonalClimate.ts).
-  // Its "environment"-phase tick system always runs before this "economy"-phase settlement
-  // within the same tick (see simulationPhases in src/generators/simulationSystem.ts), so it
-  // is always fresh — reading it here avoids recomputing the same offset a second time.
-  // Recomputing independently below is only a fallback for maps/saves where it hasn't been
-  // computed yet.
-  const sharedSeasonalTemperature = world.grid.cells.seasonalTemp?.[gridCellId];
-  if (Number.isFinite(sharedSeasonalTemperature)) return sharedSeasonalTemperature as number;
+    // Prefer the shared, already-computed seasonal grid (src/generators/seasonalClimate.ts).
+    // Its "environment"-phase tick system always runs before this "economy"-phase settlement
+    // within the same tick (see simulationPhases in src/generators/simulationSystem.ts), so it
+    // is always fresh — reading it here avoids recomputing the same offset a second time.
+    // Recomputing independently below is only a fallback for maps/saves where it hasn't been
+    // computed yet.
+    const sharedSeasonalTemperature = cells.seasonalTemp?.[gridCellId];
+    if (Number.isFinite(sharedSeasonalTemperature)) return sharedSeasonalTemperature as number;
 
-  const point = world.pack.cells.p?.[cellId];
-  if (!point) return baseTemperature;
-  const latitude = getLatitude(point[1], world.mapCoordinates, world.graphHeight);
-  const continentality = getCellClimateNormals(world, gridCellId, getSimulationYear())?.continentality ?? 0.5;
-  return getMonthlyMeanTemperaturesC({
-    annualMeanTemperatureC: baseTemperature,
-    latitudeDeg: latitude,
-    continentality,
-    year: getSimulationYear(),
-    axialTiltDeg: world.options.axialTilt
-  })[getSimulationMonth() - 1];
+    const point = world.pack.cells.p?.[cellId];
+    if (!point) return baseTemperature;
+    const latitude = getLatitude(point[1], world.mapCoordinates, world.graphHeight);
+    const continentality = getCellClimateNormals(world, gridCellId, getSimulationYear())?.continentality ?? 0.5;
+    return getMonthlyMeanTemperaturesC({
+      annualMeanTemperatureC: baseTemperature,
+      latitudeDeg: latitude,
+      continentality,
+      year: getSimulationYear(),
+      axialTiltDeg: world.options.axialTilt
+    })[getEconomicMonth() - 1];
+  };
 }
 
 type MarketResidents = {
@@ -143,6 +160,7 @@ function collectMarketResidents(): Map<number, MarketResidents> {
   const populationRate = Math.max(1, world.populationRate ?? 1);
   const urbanization = Math.max(0, world.urbanization ?? 1);
   const residents = new Map<number, MarketResidents>();
+  const readTemperature = createTemperatureReader();
   const add = (marketId: number, cellId: number, people: number, urban: boolean) => {
     const entry = residents.get(marketId) ?? {
       urbanPeople: 0,
@@ -153,7 +171,7 @@ function collectMarketResidents(): Map<number, MarketResidents> {
     if (urban) entry.urbanPeople += people;
     else entry.ruralPeople += people;
     residents.set(marketId, entry);
-    const temperature = people > 0 ? getCellEffectiveTemperature(cellId) : null;
+    const temperature = people > 0 ? readTemperature(cellId) : null;
     if (temperature === null) return;
     entry.weightedTemperature += temperature * people;
     entry.temperatureWeight += people;
@@ -263,7 +281,7 @@ export function getHeatingLedger(marketId: number): HeatingLedger | undefined {
 type BurgFuelNeed = { burgId: number; heat: number; cooking: number; coldness: number; burg: Burg };
 
 /** Each town's own heating and cooking need this month, at its own temperature. */
-function getBurgFuelNeeds(market: Market): BurgFuelNeed[] {
+function getBurgFuelNeeds(market: Market, readTemperature: (cellId: number) => number | null): BurgFuelNeed[] {
   const world = getWorldContext();
   const populationRate = Math.max(1, world.populationRate ?? 1);
   const urbanization = Math.max(0, world.urbanization ?? 1);
@@ -272,7 +290,7 @@ function getBurgFuelNeeds(market: Market): BurgFuelNeed[] {
     if (!burg?.i || burg.removed || burg.market !== market.i) continue;
     const lots = (Math.max(0, burg.population ?? 0) * populationRate * urbanization) / PEOPLE_PER_HEATING_MARKET_LOT;
     if (!(lots > 0)) continue;
-    const temperature = getCellEffectiveTemperature(burg.cell) ?? COMFORT_TEMPERATURE_C;
+    const temperature = readTemperature(burg.cell) ?? COMFORT_TEMPERATURE_C;
     const coldness = Math.max(0, COMFORT_TEMPERATURE_C - temperature) / COMFORT_TEMPERATURE_C;
     const total = lots * getFuelPerLot(market.heatingLedger, temperature);
     const cooking = lots * BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH;
@@ -304,6 +322,7 @@ export function settleMonthlyHeating(): void {
   const monthKey = getWoodSupplyMonthKey();
 
   const demands = getMonthlyHouseholdFuelDemands();
+  const readTemperature = createTemperatureReader();
   for (const market of getMarkets()) {
     const demand = demands.get(market.i);
     if (!demand) continue;
@@ -352,7 +371,7 @@ export function settleMonthlyHeating(): void {
 
     // Towns pay. Each town asks for what its purse covers; a short stock is shared pro rata.
     const coalPrice = coal ? Math.max(0, market.goods[coal.i]?.price ?? coal.value) : 0;
-    const needs = getBurgFuelNeeds(market);
+    const needs = getBurgFuelNeeds(market, readTemperature);
     const purses = needs.map(need => getHouseholdWealth(need.burgId));
     const heatLeftByBurg = needs.map(need => need.heat + need.cooking);
     let urbanWood = 0;

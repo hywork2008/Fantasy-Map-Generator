@@ -21,6 +21,7 @@ const urbanWaterSystems: unknown[] = [];
 
 vi.mock("../economyContext", () => ({
   getMarkets: () => [market],
+  getEconomicMonth: () => simulationMonth,
   getSimulationMonth: () => simulationMonth,
   getUrbanWaterSystems: () => urbanWaterSystems,
   getGoods: () => [

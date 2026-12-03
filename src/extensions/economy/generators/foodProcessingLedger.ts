@@ -8,9 +8,9 @@ import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import { registerContextFallbackReset } from "../context/economyApi";
 import {
+  getEconomicMonth,
   getGoods,
   getMarkets,
-  getSimulationMonth,
   getUrbanWaterSystems,
   getWorldContext,
   recordCumulativeCellFoodProcessing
@@ -415,7 +415,7 @@ function isRaisinSeasonMonth(month: number, latitude: number): boolean {
 function getRaisinSeasonWeight(market: Market): number {
   const latitude = getMarketClimate(market)?.latitude ?? 1;
   const winter = GRAPE_TARGETS.raisinsWinterWeight;
-  return isRaisinSeasonMonth(getSimulationMonth(), latitude) ? winter : 2 - winter;
+  return isRaisinSeasonMonth(getEconomicMonth(), latitude) ? winter : 2 - winter;
 }
 
 /** This month's store climate factor for a market (getStorageClimateLossMultiplier). */
@@ -427,7 +427,7 @@ function getMarketStoreClimateFactor(market: Market): number {
       getSeasonalTemperatureOffset(
         climate.latitude,
         1,
-        getSimulationMonth(),
+        getEconomicMonth(),
         15,
         {
           temperatureEquator: world.options?.temperatureEquator,
