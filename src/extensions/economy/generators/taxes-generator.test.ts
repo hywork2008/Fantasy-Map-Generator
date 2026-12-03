@@ -88,8 +88,8 @@ describe("TaxesModule", () => {
 
       taxesModule.defineTaxRates();
 
-      // population 1,200 * 2.5 per reserve year * 0.75 years (economyStartMode.ts)
-      expect(state.treasury).toBe(2250);
+      // population 1,200 * 1.4 per reserve year * 0.75 years (economyStartMode.ts)
+      expect(state.treasury).toBe(1260);
     });
 
     it("seeds a population-scaled public reserve under the per-head floor", () => {
