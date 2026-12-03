@@ -1475,7 +1475,6 @@
         "Dates": "ナツメヤシの実",
         "Dogs": "犬",
         "Dried Fruits": "ドライフルーツ",
-        "Dyes": "染料",
         "Woad": "大青",
         "Madder": "茜",
         "Kermes": "ケルメス",
@@ -1653,7 +1652,10 @@
         "Habergeon": "ホーバージョン",
         "Jack": "ジャック",
         "Brigandine": "ブリガンダイン",
-        "Poleaxe": "ポールアックス"
+        "Poleaxe": "ポールアックス",
+        "Horseshoes": "蹄鉄",
+        "Nails": "釘",
+        "Cauldrons": "大鍋"
       }
     },
     "water": {
