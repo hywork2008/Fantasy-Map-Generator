@@ -3111,7 +3111,11 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
             run: () => QuarryOperations.produceMonth()
           },
-          { id: "VolcanicOperations.produceMonth", run: () => VolcanicOperations.produceMonth() },
+          {
+            id: "VolcanicOperations.produceMonth",
+            moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
+            run: () => VolcanicOperations.produceMonth()
+          },
           {
             id: "ConstructionOperations.produceMonth",
             moves: ["goods"],
