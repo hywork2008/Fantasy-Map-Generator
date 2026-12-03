@@ -75,7 +75,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 商会を直さない理由: お金や商品のずれは見つかっていない。会長と市場の支配人は、人物の名簿の席（`market:<番号>`、[build.ts](../../../src/extensions/characters/roster/build.ts)）でも番号で結ばれているので、商会だけを町で引き継ぐと名簿と食い違う。直すなら名簿と一緒に設計する。
     - 普段の地図への影響: `sim-golden` の市場の中身は 24 か月目まで前と同じで、市場の新設の翌月（25 か月目）から変わる。大きさは測っていない。
     - 残る見込み: 国の金工の注文は、完了済みの記録を合わせない（前から）。補給の市場が変わった後に開き直されると、1 か月だけ古い市場のままになる。
-    - 長距離交易オンの設定で、新しい市場が途中の荷の資金（`tradeCapitalLocked`、`tradeCapitalPaid`）と買い手の預け金（`tradeEscrow`）を引き継がない件は、**調べていない**。海外遠征の付け替えも、遠征のある地図で試していない（どちらも小さな地図で確かめる、T14）。
+    - 遠距離交易（`fmg-long-distance-trade`）が `on` の地図で、再生成した新しい市場が、荷に固定した資金（`tradeCapitalLocked`、`tradeCapitalPaid`）と取り置き（`tradeEscrow`）を引き継ぐかは、**調べていない**。新しい地図の既定は `on` なので、普通の地図に関わる。上の計測の `sim-golden` は、このキーが無くオフ。2201・2203（`k2.8-opt2`）は `on`。海外遠征の付け替えも、遠征のある地図で試していない（どちらも小さな地図で確かめる、T14）。
 
 - [ ] **T9 再生成を繰り返すと市場の現金が増える（判断が要る）**
     - 分かっていること: ブラウザの地図（seed 424242）で、1 か月ずつ空けて 3 回再生成すると、市場 1 の現金が 24,444 → 38,299 → 68,331 → 108,349 と増えた。古い市場の現金は消え、新しい市場の現金は町の金庫の額に割合をかけて作られる（`seedFoodLedgerBootstrap`）。増えた分の内訳は調べていない。
@@ -90,8 +90,8 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 ## 2. 輸出倉庫
 
 - [ ] **T3 輸出倉庫の荷が動かない**
-    - 分かっていること: `sim-golden` を 3 か月と 5 日進めた時点の 7 荷（44.53 単位）が、その後の 40 日で 1 つも、1 単位も減らなかった。再生成しなくても同じ。長く待つ荷を取り消す `cancelStaleLots` は、長距離交易の設定がオンの時しか働かない（この計測はオフ）。
-    - やること: 先に、なぜ積まれないのかを調べる（道、輸送手段、採算、最小の積み荷、`awaitingTransport` の印）。荷の番号・元・行き先・商品は、その時点で 1→2 が 3 荷、2→5、3→1 が 2 荷、4→5 だった。2201・2203 の地図でも起きるか、長距離交易オンで消えるかを測る。
+    - 分かっていること: `sim-golden` を 3 か月と 5 日進めた時点の 7 荷（44.53 単位）が、その後の 40 日で 1 つも、1 単位も減らなかった。再生成しなくても同じ。長く待つ荷を取り消す `cancelStaleLots` は、遠距離交易（`fmg-long-distance-trade`、新しい地図の既定は `on`）が `on` の時しか働かない（`sim-golden` はキーが無くオフ）。
+    - やること: 先に、なぜ積まれないのかを調べる（道、輸送手段、採算、最小の積み荷、`awaitingTransport` の印）。荷の番号・元・行き先・商品は、その時点で 1→2 が 3 荷、2→5、3→1 が 2 荷、4→5 だった。`on` の 2201・2203 の地図でも起きるかを測る。
     - 関連: [port-freight-remaining-tasks.md](../port-freight-remaining-tasks.md)。既に扱った課題と重ならないかを先に確かめる。
     - 場所: [exportStaging.ts](../../../src/extensions/economy/generators/exportStaging.ts)、`caravans.ts`（`retryLotsAwaitingTransport`、`spawnCaravansForBundle`）
 
