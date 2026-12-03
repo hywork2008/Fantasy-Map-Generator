@@ -203,6 +203,11 @@ export function beginGoodsBalanceInterval(point: GoodsBalancePoint): void {
   attachStockLedger();
 }
 
+/** Starts the active interval again, if there is one: what it opened with and recorded so far is dropped. */
+export function restartGoodsBalanceInterval(point: GoodsBalancePoint): void {
+  if (activeInterval) beginGoodsBalanceInterval(point);
+}
+
 /** Drops any active interval; used when a new map is generated or loaded. */
 export function clearGoodsBalanceLedger(): void {
   activeInterval = null;

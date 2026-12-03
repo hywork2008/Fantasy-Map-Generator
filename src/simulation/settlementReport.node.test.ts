@@ -10,6 +10,12 @@ import { expect, it } from "vitest";
 import { getExportWarehouseSeeded, setExportWarehouseSeeded } from "../extensions/economy/context/trade";
 import { getMarkets, getWorldContext } from "../extensions/economy/economyContext";
 import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import {
+  beginGoodsBalanceInterval,
+  clearGoodsBalanceLedger,
+  closeGoodsBalanceInterval,
+  type GoodBalanceInterval
+} from "../extensions/economy/generators/goodsBalanceLedger";
 import { LONG_DISTANCE_TRADE_SETTING } from "../extensions/economy/generators/longDistanceTradeSettings";
 import {
   type MonthlySettlementReport,
@@ -78,6 +84,10 @@ it("reports each settlement with its money and goods fully posted", async () => 
   // Markets regenerated alone start with their own cash and granary, and the next month is fully posted.
   const regenerated: MonthlySettlementReport[] = [];
   const stopRegenerated = startSettlementReports(report => regenerated.push(report));
+  // Balance History's goods interval was open before, and leaves the replaced stock out as well.
+  const beforeRegeneration = { year: 1, month: 1, day: 1, tickCount: 0 };
+  beginGoodsBalanceInterval(beforeRegeneration);
+  let goodsIntervals: GoodBalanceInterval[] = [];
   try {
     host.dispatch({ extensionId: "economy", name: "regenerate", payload: { target: "markets" } });
     for (const entry of getMarkets()) {
@@ -85,9 +95,14 @@ it("reports each settlement with its money and goods fully posted", async () => 
       expect(entry.foodLedger, `market ${entry.i}`).toBeDefined();
     }
     await advanceWorld(host, { months: 1 });
+    goodsIntervals = closeGoodsBalanceInterval(regenerated[0].end).intervals;
   } finally {
+    clearGoodsBalanceLedger();
     stopRegenerated();
   }
+  expect(goodsIntervals.length).toBeGreaterThan(0);
+  expect(goodsIntervals[0].start).toEqual(regenerated[0].start);
+  expect(Math.max(...goodsIntervals.map(interval => Math.abs(interval.accountingGap)))).toBeLessThan(1e-6);
   expect(regenerated).toHaveLength(1);
   expect(regenerated[0].money.opening.market).toBeGreaterThan(0);
   expect(regenerated[0].conservation.money).toBeLessThan(1e-6);

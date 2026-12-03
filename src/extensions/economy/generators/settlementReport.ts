@@ -36,7 +36,7 @@ import {
 } from "../economyContext";
 import type { SettlementRequest } from "../monthlySettlement";
 import { type AccountKind, addMoneyLedger } from "./accounts";
-import { currentStocks, granaryGoodIds } from "./goodsBalanceLedger";
+import { currentStocks, granaryGoodIds, restartGoodsBalanceInterval } from "./goodsBalanceLedger";
 import { type MoneyBalances, readMoneyBalances } from "./moneyBalances";
 import { claimsBy, craftClaims, type KeyedClaim, readClaim, type ScalarClaim } from "./payables";
 import { getRunningSettlementStep, type MoveTarget, stockMoveTarget } from "./settlementSteps";
@@ -297,9 +297,11 @@ export function isRecordingSettlementReports(): boolean {
 /**
  * Drops the open period and starts a new one from the world as it is now, with no report. For changes that replace
  * the economy rather than move money and goods in it (map preparation, regeneration): their writes are not posted
- * and would show as a residual. No-op unless recording.
+ * and would show as a residual. Balance History's goods interval starts again with it, for the same reason. Each is a
+ * no-op unless it is recording.
  */
 export function restartSettlementPeriod(): void {
+  restartGoodsBalanceInterval(readPoint());
   if (!recorder) return;
   recorder.opening = readOpening();
   recorder.moneyMoves = new Map();
