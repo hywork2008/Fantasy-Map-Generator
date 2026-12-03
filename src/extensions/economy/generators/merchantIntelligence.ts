@@ -126,6 +126,12 @@ export function seedForeignFactories(daysBetween: (from: number, to: number) => 
   setSliceArray("merchantBranches", next);
 }
 
+/** Forgets agents, rumours and price news. Regenerated markets share no ids with the old: the houses start over. */
+export function clearMerchantIntelligence(): void {
+  for (const field of ["merchantBranches", "merchantBranchRumours", "marketPriceHistory"])
+    if (getSliceArray(field).length) setSliceArray(field, []);
+}
+
 function rumours(): BranchRumour[] {
   return getSliceArray<BranchRumour>("merchantBranchRumours");
 }

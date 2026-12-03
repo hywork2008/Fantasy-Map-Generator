@@ -5,14 +5,24 @@ import {
   clearEconomyContext,
   getExportStagingLots,
   getMarkets,
+  getMetallurgWorkOrders,
+  getMintLedgers,
+  getOverseasRelationLedgers,
   getQuarryOperations,
+  getRailwayLinks,
+  getStrategicProcurementOrders,
   initEconomyContext,
   setCaravans,
   setExportStagingLots,
   setGoods,
   setMarketCellColumn,
   setMarkets,
-  setQuarryOperations
+  setMetallurgWorkOrders,
+  setMintLedgers,
+  setOverseasRelationLedgers,
+  setQuarryOperations,
+  setRailwayLinks,
+  setStrategicProcurementOrders
 } from "../economyContext";
 import { ExportStaging } from "./exportStaging";
 import type { Good } from "./goods-generator";
@@ -42,6 +52,11 @@ afterEach(() => {
   vi.restoreAllMocks();
   setCaravans([]);
   setQuarryOperations([]);
+  setRailwayLinks([]);
+  setStrategicProcurementOrders([]);
+  setOverseasRelationLedgers([]);
+  setMetallurgWorkOrders([]);
+  setMintLedgers([]);
   ExportStaging.clear();
   clearEconomyContext();
 });
@@ -83,4 +98,40 @@ it("sends a quarry's stone to the market that now serves its burg, not to the on
   regenerateTo([0, 2, 2, 1, 1]);
 
   expect(getQuarryOperations()[0].marketId).toBe(2);
+});
+
+it("keeps colonies, railways and state purchases on the towns they served, and drops a railway with one end left", () => {
+  setOverseasRelationLedgers([{ colonyPortMarketId: 3 }, {}] as ReturnType<typeof getOverseasRelationLedgers>);
+  setRailwayLinks([
+    { i: 1, fromMarketId: 1, toMarketId: 3 },
+    { i: 2, fromMarketId: 1, toMarketId: 2 }
+  ] as ReturnType<typeof getRailwayLinks>);
+  setStrategicProcurementOrders([{ id: 1, sourceMarketId: 3, destinationMarketId: 2 }] as ReturnType<
+    typeof getStrategicProcurementOrders
+  >);
+
+  regenerateTo([0, 2, 2, 1, 1]);
+
+  expect(getOverseasRelationLedgers()).toEqual([{ colonyPortMarketId: 1 }, {}]);
+  expect(getRailwayLinks()).toEqual([{ i: 1, fromMarketId: 2, toMarketId: 1 }]);
+  expect(getStrategicProcurementOrders()).toEqual([{ id: 1, sourceMarketId: 1, destinationMarketId: 2 }]);
+});
+
+it("points towns' metal work and the mints at the markets that serve them now", () => {
+  const { burgs } = worldContext.pack;
+  for (const [i, state] of [
+    [1, 7],
+    [4, 8]
+  ])
+    Object.assign(burgs[i], { state, market: i === 1 ? 2 : 1, population: 1 });
+  setMetallurgWorkOrders([
+    { id: 1, ownerKind: "burg", ownerId: 1, destinationMarketId: 1, status: "queued", materials: [] },
+    { id: 2, ownerKind: "burg", ownerId: 1, destinationMarketId: 1, status: "completed", materials: [] }
+  ] as unknown as ReturnType<typeof getMetallurgWorkOrders>);
+  setMintLedgers([{ stateId: 7, mintMarketId: 1 }] as ReturnType<typeof getMintLedgers>);
+
+  regenerateTo([0, 2, 2, 1, 1]);
+
+  expect(getMetallurgWorkOrders().map(order => order.destinationMarketId)).toEqual([2, 2]);
+  expect(getMintLedgers()[0].mintMarketId).toBe(2);
 });

@@ -14,12 +14,16 @@ import {
   getMerchantOrganizations,
   getMerchantTransportLedgers,
   getOverseasExpeditions,
+  getOverseasRelationLedgers,
+  getRailwayLinks,
   getSaltShipments,
   getStrategicLaborMarkets,
+  getStrategicProcurementOrders,
   getTransportAssetOrders,
   getTransportReservations,
   getWorldContext,
   setMerchantTransportLedgers,
+  setRailwayLinks,
   setStrategicLaborMarkets
 } from "../economyContext";
 import {
@@ -123,7 +127,27 @@ const caravanNamesMarket = (caravan: Caravan, id: number) =>
   (caravan.buyerType === "market" && caravan.buyer === id) ||
   caravan.transportDispatcherMarketId === id;
 
-/** Re-addresses the market's own towns' deliveries and its transport build orders. */
+/**
+ * Re-addresses what stays tied to a market for years rather than until a cargo lands: the ports colonies ship to, the
+ * railways and the states' open purchases. A railway whose two ends became one market is dropped.
+ */
+export function readdressStandingRecords(next: (marketId: number) => number): void {
+  for (const ledger of getOverseasRelationLedgers())
+    if (ledger.colonyPortMarketId) ledger.colonyPortMarketId = next(ledger.colonyPortMarketId);
+  for (const order of getStrategicProcurementOrders()) {
+    order.destinationMarketId = next(order.destinationMarketId);
+    if (order.sourceMarketId !== undefined) order.sourceMarketId = next(order.sourceMarketId);
+  }
+  const links = getRailwayLinks();
+  if (!links.length) return;
+  for (const link of links) {
+    link.fromMarketId = next(link.fromMarketId);
+    link.toMarketId = next(link.toMarketId);
+  }
+  setRailwayLinks(links.filter(link => link.fromMarketId !== link.toMarketId));
+}
+
+/** Re-addresses the market's own towns' deliveries, its transport build orders and its standing records. */
 export function handOverLocalDeliveries(from: Market, into: Market): void {
   for (const shipment of getMarketShipments()) if (shipment.marketId === from.i) shipment.marketId = into.i;
   for (const shipment of getSaltShipments()) {
@@ -131,6 +155,7 @@ export function handOverLocalDeliveries(from: Market, into: Market): void {
     if (shipment.toMarketId === from.i) shipment.toMarketId = into.i;
   }
   for (const order of getTransportAssetOrders()) if (order.marketId === from.i) order.marketId = into.i;
+  readdressStandingRecords(id => (id === from.i ? into.i : id));
 }
 
 /**

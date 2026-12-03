@@ -2,8 +2,12 @@ import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyCont
 import { reanchorBurgWorks } from "./burgWorksMarkets";
 import { ExportStaging } from "./exportStaging";
 import { FoodProduction } from "./foodProduction";
-import { readdressTrade } from "./marketDissolution";
+import { readdressStandingRecords, readdressTrade } from "./marketDissolution";
+import { clearFlowDiagnostics } from "./marketFlowDiagnostics";
 import { Markets } from "./markets-generator";
+import { clearMerchantIntelligence } from "./merchantIntelligence";
+import { MetallurgWork } from "./metallurgWork";
+import { Minting } from "./minting";
 import { SaltLogistics } from "./saltLogistics";
 
 /** The market whose centre lies nearest to a cell, for a place that no market's territory covers. */
@@ -34,13 +38,20 @@ export function replaceMarkets(): void {
   const centerCells = new Map(getMarkets().map(market => [market.i, burgs[market.centerBurgId]?.cell]));
   Markets.generate(true);
   const marketByCell = getMarketCellColumn();
-  readdressTrade(id => {
+  const next = (id: number) => {
     const cell = centerCells.get(id);
     if (cell === undefined) return id;
     return marketByCell[cell] || nearestMarketId(cell) || id;
-  });
+  };
+  readdressTrade(next);
+  readdressStandingRecords(next);
   ExportStaging.returnSelfAddressedLots();
   reanchorBurgWorks();
+  Minting.reanchorMints();
+  MetallurgWork.realignOrders();
+  // Both read the old ids as the new markets': the houses' agents, and the trade that sizes the vehicle fleets.
+  clearMerchantIntelligence();
+  clearFlowDiagnostics();
   SaltLogistics.generate();
 }
 
