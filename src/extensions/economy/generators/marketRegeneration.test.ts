@@ -5,18 +5,21 @@ import {
   clearEconomyContext,
   getExportStagingLots,
   getMarkets,
+  getQuarryOperations,
   initEconomyContext,
   setCaravans,
   setExportStagingLots,
   setGoods,
   setMarketCellColumn,
-  setMarkets
+  setMarkets,
+  setQuarryOperations
 } from "../economyContext";
 import { ExportStaging } from "./exportStaging";
 import type { Good } from "./goods-generator";
 import { replaceMarkets } from "./marketRegeneration";
 import { Markets } from "./markets-generator";
 import type { Caravan, ExportStagingLot, Market } from "./marketTypes";
+import type { QuarryOperation } from "./quarryOperationsTypes";
 import { SaltLogistics } from "./saltLogistics";
 
 const market = (i: number, centerBurgId: number) => ({ i, centerBurgId, color: "", goods: {} }) as unknown as Market;
@@ -38,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   setCaravans([]);
+  setQuarryOperations([]);
   ExportStaging.clear();
   clearEconomyContext();
 });
@@ -71,4 +75,12 @@ it("sends cargo for a centre no market covers any more to the nearest market, no
   regenerateTo([0, 0, 0, 0, 1]);
 
   expect([caravan.seller, caravan.buyer]).toEqual([1, 2]);
+});
+
+it("sends a quarry's stone to the market that now serves its burg, not to the one that took the old number", () => {
+  setQuarryOperations([{ i: 1, burgId: 1, marketId: 1 }] as QuarryOperation[]);
+
+  regenerateTo([0, 2, 2, 1, 1]);
+
+  expect(getQuarryOperations()[0].marketId).toBe(2);
 });

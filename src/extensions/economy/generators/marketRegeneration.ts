@@ -1,4 +1,5 @@
 import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { reanchorBurgWorks } from "./burgWorksMarkets";
 import { ExportStaging } from "./exportStaging";
 import { FoodProduction } from "./foodProduction";
 import { readdressTrade } from "./marketDissolution";
@@ -39,6 +40,7 @@ export function replaceMarkets(): void {
     return marketByCell[cell] || nearestMarketId(cell) || id;
   });
   ExportStaging.returnSelfAddressedLots();
+  reanchorBurgWorks();
   SaltLogistics.generate();
 }
 

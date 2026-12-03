@@ -29,20 +29,19 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1 → T2 → T3 → T5 → T6。T1・T2 は市場の再生成の仕上げ、T3 は普段の地図にも関わりうる。T5・T6 は、ブランチの数値の変化のうち原因の分からないもの。
+**進める順（おすすめ）**: T2 → T3 → T5 → T6（T1 は済み）。T2 は市場の再生成の仕上げ、T3 は普段の地図にも関わりうる。T5・T6 は、ブランチの数値の変化のうち原因の分からないもの。
 
-マージの前にどこまで済ませるかは、ユーザーの判断。T1・T2・T4 は「市場を再生成」を使った時だけ、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
+マージの前にどこまで済ませるかは、ユーザーの判断。T2・T4 は「市場を再生成」を使った時だけ、T13 は後続タスク、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
 ## 1. 市場の再生成
 
 `regenerate` の `markets` と、市場一覧ダイアログの「市場を再生成」は、[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts) の `regenerateMarketNetwork()` を通る。`economy` は `replaceMarkets()` だけを使う。市場の番号は再生成のたびに振り直され、同じ番号が別の町を指す。隊商、輸出倉庫の荷、輸送の予約、海外遠征は `readdressTrade`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）で付け替える。
 
-- [ ] **T1 採石場・建設の市場番号が古いまま残る**
-    - 分かっていること: `sim-golden` を 3 か月進めて `markets` を再生成すると、採石場 50 のうち 20、建設 91 のうち 45 の `marketId` が、自分の町の市場と違った。3 か月後も同じ数のまま（再生成は乱数を使うので、数は回ごとに変わる。別の回では採石場 34）。鉱山と製錬は 4 件ずつずれ、翌月に `MineOperations.reanchorOperations` で直った。採石場の石は `operation.marketId` の市場へ納められる。
-    - 理由: `QuarryOperations`・`VolcanicOperations`・`ConstructionOperations` の `generate()` は、再生成では `economy` と `minerals` の時だけ呼ばれる。
-    - やること: 3 つの番号を町の今の市場に合わせる。案は、`replaceMarkets()` の後に番号だけを書き直す小さな関数。`generate()` を呼び直す案は、採石場では `annualOutputTons` が空になり、候補も計算し直すので、その影響を先に確かめる。
-    - 一緒に確かめる: 普段の遊びで町の市場が変わる時（市場の新設・統合・領域の変更）も、同じずれが残らないか。残るなら、鉱山のように月の初めに合わせる形がよい。その場合は普段の地図の数値も変わりうる。
-    - 場所: [quarryOperations.ts](../../../src/extensions/economy/generators/quarryOperations.ts)、[volcanicOperations.ts](../../../src/extensions/economy/generators/volcanicOperations.ts)、[constructionEmployment.ts](../../../src/extensions/economy/generators/constructionEmployment.ts)、`marketRegeneration.ts`
+- [x] **T1 採石場・建設の市場番号が古いまま残る**（2026-12-03 に修正）
+    - 直し方: `reanchorBurgWorks()`（[burgWorksMarkets.ts](../../../src/extensions/economy/generators/burgWorksMarkets.ts)）が、採石場・火山の採取・建設の `marketId` を、町の今の市場に書き直す。労働者や在庫は変えない。呼ぶのは、毎月の生産（`quarryAshConstruction` の初め）、市場の統合の後、町の創設の後、`replaceMarkets()` の中。
+    - 普段の遊びでも残っていた。`sim-golden` を 28 か月進めると、24 か月目に市場が新設され（5 → 6）、採石場 50 のうち 1、建設 91 のうち 1 が古い番号のままだった。修正後は 0。市場の中身は 23 か月目まで修正の前後で同じで、24 か月目から変わる。
+    - 続けて市場を再生成すると、修正前は採石場 46、建設 85 がずれて翌月も同じ、修正後は直後から 0（再生成は乱数を使うので、数は回ごとに変わる）。
+    - 火山の採取はこの地図に 0 件で、単体テストだけで確かめた。
 
 - [ ] **T2 再生成の直後に着いた荷の一部が消える**
     - 分かっていること: 再生成した直後の市場は、商品の行を 1 つしか持たない（前は 215）。隊商の到着処理は、行の無い商品を市場の在庫に足さない。再生成から 40 日で、市場間の荷 13.63 単位のうち 3.22 単位（価値 32.4）が行の無い市場に着いた。再生成しない場合は 0。行は翌月の決済でほぼそろう（208〜212）が、無いままの商品もある（例: 商品 215 は 16 日目にも無かった）。
@@ -61,6 +60,11 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 分かっていること: ブラウザの地図（seed 424242）で、1 か月ずつ空けて 3 回再生成すると、市場 1 の現金が 24,444 → 38,299 → 68,331 → 108,349 と増えた。古い市場の現金は消え、新しい市場の現金は町の金庫の額に割合をかけて作られる（`seedFoodLedgerBootstrap`）。増えた分の内訳は調べていない。
     - 農村の備蓄も 1 年分に作り直される。
     - 判断: 再生成は世界を作り直す道具なので、今のままでよいか。古い市場の現金を新しい市場へ分ける形にするか。
+
+- [ ] **T13 1 つの商品を直すだけで、経済全体が作り直される**（後続タスク）
+    - 分かっていること: Goods Editor で商品を追加するか、分布を編集すると、`regenerateEconomyForGood` → `regenerateMarketsAndProduction()` が全市場を作り直す。市場の現金・穀倉と、農村の備蓄 1 年分も作り直される（T9 と同じことが起きる）。
+    - やること: 市場を作り直さず、その商品に関わる分（分布、市場の商品の行と値段、生産）だけを更新する形にする。
+    - 場所: [goods-editor.ts](../../../src/extensions/economy/controllers/goods-editor.ts)
 
 ## 2. 輸出倉庫
 

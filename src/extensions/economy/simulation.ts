@@ -70,6 +70,7 @@ import { AgTechInvestment } from "./generators/agTechInvestment";
 import { ApothecaryWorkshops } from "./generators/apothecaryWorkshops";
 import { reconcileAnnualBasicEmploymentWorkers } from "./generators/basicEmployment";
 import { clearBurgMarketLedgers, syncBurgMarketLedgers } from "./generators/burgMarketLedgers";
+import { reanchorBurgWorks } from "./generators/burgWorksMarkets";
 import { Caravans } from "./generators/caravans";
 import { registerCharacterLivestockTransfers } from "./generators/characterLivestockTransfers";
 import { settleChemMedPracticeDecay } from "./generators/chemMedPractice";
@@ -2053,6 +2054,7 @@ function register(api: SimulationExtensionAPI): () => void {
     const createdMarket = burg ? Markets.addMarket(burgId, { spaced: true }) : null;
     if (createdMarket || Markets.usesStateBoundedTerritories()) Markets.expandTerritories();
     if (burg) burg.market = getMarketCellColumn()[cellId] || 0;
+    reanchorBurgWorks();
     // A new catchment can cover an already-opened mine that was still paying labour
     // and delivering Ore to the old capital hinterland.
     if (MineOperations.reanchorOperations()) SmelterOperations.generate();

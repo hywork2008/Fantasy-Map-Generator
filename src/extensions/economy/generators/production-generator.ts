@@ -37,6 +37,7 @@ import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from ".
 import { settleArmsTheft } from "./armsTheft";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
+import { reanchorBurgWorks } from "./burgWorksMarkets";
 import { getByproductAuxNeeds } from "./byproductAuxUses";
 import { settleByproductExport } from "./byproductExport";
 import { Caravans } from "./caravans";
@@ -3106,6 +3107,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "quarryAshConstruction",
         tick: "production:quarryAshConstruction",
         steps: [
+          { id: "reanchorBurgWorks", run: () => reanchorBurgWorks() },
           {
             id: "QuarryOperations.produceMonth",
             moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],

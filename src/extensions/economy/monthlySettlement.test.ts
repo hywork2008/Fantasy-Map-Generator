@@ -52,6 +52,7 @@ const PRODUCTION_ORDER = [
   "startCycle/minesSmelters/MineOperations.reanchorOperations",
   "startCycle/minesSmelters/MineOperations.produceMonth",
   "startCycle/minesSmelters/SmelterOperations.produceMonth",
+  "startCycle/quarryAshConstruction/reanchorBurgWorks",
   "startCycle/quarryAshConstruction/QuarryOperations.produceMonth",
   "startCycle/quarryAshConstruction/VolcanicOperations.produceMonth",
   "startCycle/quarryAshConstruction/ConstructionOperations.produceMonth",

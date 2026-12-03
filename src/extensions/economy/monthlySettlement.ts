@@ -11,10 +11,12 @@
  *
  * A new monthly step goes here, not into a tick system (docs/simulation/advance-time.md §6.1).
  */
+
 import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
 import { runWithSimulationRandom } from "../hostCore";
 import { getAppServices, getWorldContext, withSettlementMonth } from "./context/economyApi";
 import { postCharacterCash } from "./generators/accounts";
+import { reanchorBurgWorks } from "./generators/burgWorksMarkets";
 import { ConstructionOperations } from "./generators/constructionEmployment";
 import { settleCraftCredit } from "./generators/craftCredit";
 import { recordQuarterlyNonFoodDemand } from "./generators/faunaPopulation";
@@ -279,7 +281,9 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
     moves: ["market", "tradeCapital", "tradeEscrow", "ruralHousehold", "goods", "granary"],
     tick: "production:marketDissolution",
     run: () => {
-      if (Markets.dissolveUnviableMarkets().length && MineOperations.reanchorOperations()) SmelterOperations.generate();
+      if (!Markets.dissolveUnviableMarkets().length) return;
+      reanchorBurgWorks();
+      if (MineOperations.reanchorOperations()) SmelterOperations.generate();
     }
   },
   {
