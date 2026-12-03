@@ -147,6 +147,18 @@ export function getEconomicMonth(): number {
   return settling?.month ?? getSimulationMonth();
 }
 
+/**
+ * The month to key "once a month" work by: inside a settlement the month after the settled one, when the settlement
+ * falls due, so that months settled in one go each run once; outside it the current month. Not the settled month
+ * itself: the Preparing economy pass has already run under the start month, whose own settlement must run too.
+ */
+export function getSettlementRunMonth(): { readonly year: number; readonly month: number } {
+  if (!settling) return { year: getSimulationYear(), month: getSimulationMonth() };
+  return settling.month === 12
+    ? { year: settling.year + 1, month: 1 }
+    : { year: settling.year, month: settling.month + 1 };
+}
+
 export function getSimulationDay(): number {
   const day = _api?.simulationContext?.currentDay;
   if (typeof day === "number" && Number.isFinite(day) && day >= 1) return Math.floor(day);

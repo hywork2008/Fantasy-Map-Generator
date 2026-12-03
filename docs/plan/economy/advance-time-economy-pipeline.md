@@ -307,13 +307,21 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 - 季節: [production-utils.ts](../../../src/extensions/economy/generators/production-utils.ts)（作物）、[dairy.ts](../../../src/extensions/economy/generators/dairy.ts)（搾乳期）、[heating.ts](../../../src/extensions/economy/generators/heating.ts)（気温）、[slaughter.ts](../../../src/extensions/economy/generators/slaughter.ts)（夏の皮）、[saltProduction.ts](../../../src/extensions/economy/generators/saltProduction.ts)（天日塩）、[foodProcessingLedger.ts](../../../src/extensions/economy/generators/foodProcessingLedger.ts)（干しぶどう、倉の気候）、[millCapacity.ts](../../../src/extensions/economy/generators/millCapacity.ts)（風車）、[markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（農村の産出）。
 - 月の鍵: [goodsAnnualBalance.ts](../../../src/extensions/economy/generators/goodsAnnualBalance.ts)、[metallurgWork.ts](../../../src/extensions/economy/generators/metallurgWork.ts)、[innStays.ts](../../../src/extensions/economy/generators/innStays.ts)、[urbanCraftCapacity.ts](../../../src/extensions/economy/generators/urbanCraftCapacity.ts)。書く側と読む側が同じ数え方なら 1 か月ずつ進める限り害は無い。片側だけ変えない。
 
-**進み（2026-12-03）**
+**進み（2026-12-03、上の候補は全部見終えた）**
 
 - 飼料の期間は、決済する月に合わせる（ユーザーの判断）。実装した。上の表の右端の列は、今は決済する月（1・2・3）を返す。計測と、採用しなかった形は [settlement-feedmonth-20261203](../../analytics/settlement-feedmonth-20261203.md)。比較元は `feedmonth-$N.json` に替わる。
-- 生産の段からは `getSettlementMonth()` で決済する年と月を読める。季節は途中（下）。
+- 生産の段からは `getSettlementMonth()` で決済する年と月を読める。
 - 穀物の掛けの返済も、決済する月で判定する。3・6・9・12 月分の決済で返す。計測は [settlement-repaymonth-20261203](../../analytics/settlement-repaymonth-20261203.md)。商家の資本が 13〜24 か月目の平均で 10〜20% 減り、原因は切り分けていない。比較元は `repaymonth-$N.json` に替わる。
 - 給与（`settleRosterCash` の二重実行よけの鍵）は、決済する月の翌月を鍵にする。1 か月ずつの進行では前の鍵と同じ値で、2201・2203 の 13 か月は `repaymonth-$N.json` と世界のハッシュが全月一致。まとめて決済する時は月ごとに 1 回ずつ走る。決済する月そのものを鍵にしないのは、世界の準備が開始月の鍵で 1 回払っていて、開始月の決済が飛ぶため。
-- 季節と支払いの月は `getEconomicMonth()`（決済の間は決済する月、外では現在の月）で読む。作物と農村の産出、搾乳・夏の皮・暖房・塩・干しぶどう・倉の気候・風車、収穫の備えは済み。残りは月の鍵。計測は [settlement-seasonmonth-20261203](../../analytics/settlement-seasonmonth-20261203.md)。比較元は `reservemonth-$N.json` に替わる。
+- 季節と支払いの月は `getEconomicMonth()`（決済の間は決済する月、外では現在の月）で読む。作物と農村の産出、搾乳・夏の皮・暖房・塩・干しぶどう・倉の気候・風車、収穫の備えが読む。計測は [settlement-seasonmonth-20261203](../../analytics/settlement-seasonmonth-20261203.md)。比較元は `reservemonth-$N.json` に替わる。
+- 月に 1 回だけの仕事の鍵は `getSettlementRunMonth()`（決済の間は決済する月の翌月、外では現在の月）。給与と、金工の仕事（`metallurgWork.ts` の `lastSettledMonth`）が使う。金工も、まとめて決済すると 2 か月目から飛ばされていた。2201・2203 の 13 か月は `reservemonth-$N.json` と世界のハッシュが全月一致。
+- `getSimulationMonth()` のまま残すもの:
+  - `goodsAnnualBalance.ts` の月の欄: 1 日の日次処理が、決済より先に新しい月の欄を開く。決済だけ前の月に戻すと、同じ月の欄が 2 つできる。そのため N 月分の決済の動きは N+1 月の欄に入る。
+  - 薪と泥炭の記録の鍵（`getWoodSupplyMonthKey`）: 同じ決済の中で書いて読む。
+  - `innStays.ts`・`urbanCraftCapacity.ts`・塩の政策・靴と蹄鉄のキャッシュ: 書く側と読む側が同じ数え方。まとめて決済する時だけ、宿の期限の判定が終わった日の月になる。
+  - 肉の売れた割合の年（`slaughter.ts` の `recordMeatSales`）: 12 月分の決済が翌年の欄に入る。1 年の区切りが 1 か月ずれるだけなので残した。
+  - 農村の人口の写しの更新、旅の所要日数と海の季節: 季節の決済ではなく、その日のもの。
+- 残る課題（校正）: 返済の段の後の商家の資本の減り、ワインの生産の増減、2203 の 1 年目の干し草の買い入れの減り。どれも原因は調べていない。
 - 月を合わせる時は、世界の準備の生産が開始月で 1 回回っていることと、年次の処理が 1 月 1 日に 12 月分の決済より先に走ることを、箇所ごとに確かめる。
 
 **直す時の手順**

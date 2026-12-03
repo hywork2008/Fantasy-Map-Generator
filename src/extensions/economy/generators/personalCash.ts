@@ -13,7 +13,7 @@ import {
   getBurgMarketLedgers,
   getGuildKnowledgeStocks,
   getMarkets,
-  getSettlementMonth,
+  getSettlementRunMonth,
   getWorldContext,
   isEconomyContextReady
 } from "../economyContext";
@@ -435,25 +435,14 @@ function spendingForCash(tierName: LifestyleTier, balance: number) {
     Math.max(0, wealth - lifestyle - lifestyle * 12 * wealthReserveYears(tierName)) * SURPLUS_WEALTH_SPEND_SHARE;
   return { lifestyle, surplus, paid: Math.min(balance, minor(lifestyle + surplus)) };
 }
-/**
- * The month the payroll is paid in, "year:month": the one after the settled month, so that months settled in one go
- * each pay once. It is not the settled month itself, because the Preparing economy pass has already paid under the
- * start month's key, and the start month's own settlement must pay too.
- */
-function payrollCycleKey(): string {
-  const settled = getSettlementMonth();
-  if (settled) return settled.month === 12 ? `${settled.year + 1}:1` : `${settled.year}:${settled.month + 1}`;
-  const clock = getApi().simulationContext;
-  return `${clock.currentYear}:${clock.currentMonth}`;
-}
-
 /** Financial cadence is independent of memo/AI mode and runs once per production month. */
 export function settleRosterCash(): void {
   const s = readPersonalCash(),
     roster = readRoster();
   if (!s?.initialized || !roster) return;
   getCharacters();
-  const key = payrollCycleKey();
+  const { year, month } = getSettlementRunMonth(),
+    key = `${year}:${month}`;
   if (s.lastCycle === key) return;
   s.lastCycle = key;
   // Regiments and towns change while the world runs, and a load rebuilds the roster from them; the

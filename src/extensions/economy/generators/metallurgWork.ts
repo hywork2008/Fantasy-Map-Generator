@@ -11,8 +11,7 @@ import {
   getMetallurgNextWorkOrderId,
   getMetallurgToolsUnitScaleVersion,
   getMetallurgWorkOrders,
-  getSimulationMonth,
-  getSimulationYear,
+  getSettlementRunMonth,
   getWorldContext,
   setMetallurgAssetLedgers,
   setMetallurgMaterialForecasts,
@@ -70,7 +69,8 @@ type ProductPlan = {
 };
 
 function currentMonthIndex(): number {
-  return getSimulationYear() * MONTHS_PER_YEAR + getSimulationMonth() - 1;
+  const { year, month } = getSettlementRunMonth();
+  return year * MONTHS_PER_YEAR + month - 1;
 }
 
 function ownerKey(ownerKind: MetallurgOwnerKind, ownerId: number, productGoodId: number): string {

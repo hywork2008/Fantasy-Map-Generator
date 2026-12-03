@@ -34,6 +34,7 @@ export {
   getOptionalViewApi,
   getPowerGridLayer,
   getSettlementMonth,
+  getSettlementRunMonth,
   getSewerageLayer,
   getSimulationContext,
   getSimulationDay,
