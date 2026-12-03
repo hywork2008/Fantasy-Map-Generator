@@ -7,13 +7,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getMarkets } from "../extensions/economy/economyContext";
-import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import { getMarkets, getWorldContext } from "../extensions/economy/economyContext";
+import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
 import {
   type MonthlySettlementReport,
   restartSettlementPeriod,
   startSettlementReports
 } from "../extensions/economy/generators/settlementReport";
+import { runSettlementSteps } from "../extensions/economy/generators/settlementSteps";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 it("reports each settlement with its money and goods fully posted", async () => {
@@ -40,6 +41,8 @@ it("reports each settlement with its money and goods fully posted", async () => 
     // Each kind's opening carries on from the last closing, and the residuals are rounding at most.
     expect(report.conservation.money).toBeLessThan(1e-6);
     expect(report.conservation.goods).toBeLessThan(1e-6);
+    // Every step changed only the accounts and stores its `moves` names (settlementSteps.ts).
+    expect(report.undeclaredMoves).toBeUndefined();
     // The per-step flows add up to the posted totals.
     for (const kind of Object.keys(report.money.posted) as (keyof typeof report.money.posted)[]) {
       const sum = report.money.flows.filter(row => row.kind === kind).reduce((total, row) => total + row.amount, 0);
@@ -48,17 +51,27 @@ it("reports each settlement with its money and goods fully posted", async () => 
   }
   // A change that replaces the economy (here money written past the accounts) is left out of the next period.
   const market = getMarkets().find(entry => entry.marketTreasury)!;
+  const burg = getWorldContext().pack.burgs[market.centerBurgId];
   const restarted: MonthlySettlementReport[] = [];
   const stopAgain = startSettlementReports(report => restarted.push(report));
   try {
     market.marketTreasury = { ...market.marketTreasury!, balance: market.marketTreasury!.balance + 1000 };
     restartSettlementPeriod();
+    // A step that pays from a purse it does not declare, and one it does.
+    const pay = () => {
+      postMarketCash(market.marketTreasury!, -1, "test.undeclared");
+      postBurgCash(burg, 1, "test.undeclared");
+    };
+    runSettlementSteps([{ id: "group", steps: [{ id: "step", moves: ["burg"], run: pay }] }], {});
     await advanceWorld(host, { months: 1 });
   } finally {
     stopAgain();
   }
   expect(restarted).toHaveLength(1);
   expect(restarted[0].conservation.money).toBeLessThan(1e-6);
+  expect(restarted[0].undeclaredMoves).toEqual([
+    { step: "group/step", target: "market", channel: "test.undeclared", amount: expect.closeTo(1, 6) }
+  ]);
   // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
   expect(other.totals.byStep.size).toBeGreaterThan(1);
   host.dispose();

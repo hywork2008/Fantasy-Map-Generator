@@ -11,7 +11,8 @@
  * - goods: each enabled Good's stock at the start and the end, counted as the goods balance interval counts it (the
  *   staple food and crops in the granaries), what the stock ledger posted for it (stockMoves.ts, granaryMoves.ts),
  *   and the residual; the posted moves by step, channel, Good and store (market rows and granaries both, the staple
- *   rows' copies of the granaries included).
+ *   rows' copies of the granaries included);
+ * - undeclaredMoves: what a settlement step changed outside its declared `moves` (settlementSteps.ts).
  *
  * Money is in coin and goods in units throughout; no field mixes the two. Analyses read the report instead of the
  * world's internal fields (§2.5). `npm run sim -- --settlement-reports f.ndjson` writes one line per report; the
@@ -38,6 +39,7 @@ import { type AccountKind, addMoneyLedger } from "./accounts";
 import { currentStocks, granaryGoodIds } from "./goodsBalanceLedger";
 import { type MoneyBalances, readMoneyBalances } from "./moneyBalances";
 import { claimsBy, craftClaims, type KeyedClaim, readClaim, type ScalarClaim } from "./payables";
+import { getRunningSettlementStep, type MoveTarget, stockMoveTarget } from "./settlementSteps";
 import { addStockLedger, type StockStore } from "./stockMoves";
 
 export const SETTLEMENT_REPORT_SCHEMA_VERSION = 1;
@@ -64,6 +66,16 @@ export interface StockFlowRow {
   readonly goodId: number;
   readonly store: StockStore;
   readonly units: number;
+}
+
+/** Changes a settlement step made to an account kind or store its `moves` does not name (settlementSteps.ts). */
+export interface UndeclaredMoveRow {
+  /** The step's id path, e.g. "startCycle/settleLordsDues". */
+  readonly step: string;
+  readonly target: MoveTarget;
+  readonly channel: string;
+  /** Sum of the changes' sizes, in coin or (goods, granary) in units. */
+  readonly amount: number;
 }
 
 /** One Good's stock over the period, in units, as the goods balance interval counts it. */
@@ -110,6 +122,8 @@ export interface MonthlySettlementReport {
   readonly goods: { readonly stocks: readonly GoodStockRow[]; readonly flows: readonly StockFlowRow[] };
   /** The largest |residual| over the account kinds and over the Goods: 0 when the ledgers saw every change. */
   readonly conservation: { readonly money: number; readonly goods: number };
+  /** Only when there are any: a step moved what it does not declare. */
+  readonly undeclaredMoves?: readonly UndeclaredMoveRow[];
 }
 
 const SCALAR_CLAIMS: readonly ScalarClaim[] = [
@@ -174,6 +188,8 @@ interface Recorder {
   moneyMoves: Map<string, Map<string, Map<AccountKind, number>>>;
   /** step → channel → "store:goodId" → units */
   goodsMoves: Map<string, Map<string, Map<string, number>>>;
+  /** step path → target → channel → summed size of the changes outside the step's `moves` */
+  undeclared: Map<string, Map<MoveTarget, Map<string, number>>>;
   readonly onReport: (report: MonthlySettlementReport) => void;
   readonly detach: () => void;
 }
@@ -191,6 +207,28 @@ function nested<K, V>(map: Map<K, V>, key: K, make: () => V): V {
     map.set(key, value);
   }
   return value;
+}
+
+/**
+ * A new town's or market's household purse is filled the first time anything reads it, so in any step
+ * (burgMarketLedgers.ts, householdWealth.ts).
+ */
+const FIRST_READ_CHANNELS: ReadonlySet<string> = new Set([
+  "household.seed",
+  "rural.seed",
+  "rural.newMarket",
+  "rural.farmMove"
+]);
+
+function checkDeclared(active: Recorder, target: MoveTarget, channel: string, delta: number): void {
+  const step = getRunningSettlementStep();
+  if (!step || step.moves.includes(target) || FIRST_READ_CHANNELS.has(channel)) return;
+  const byChannel = nested(
+    nested(active.undeclared, step.path, () => new Map()),
+    target,
+    () => new Map()
+  );
+  byChannel.set(channel, (byChannel.get(channel) ?? 0) + Math.abs(delta));
 }
 
 /**
@@ -214,6 +252,7 @@ export function startSettlementReports(onReport: (report: MonthlySettlementRepor
         () => new Map()
       );
       byKind.set(kind, (byKind.get(kind) ?? 0) + delta);
+      checkDeclared(recorder, kind, channel, delta);
     }
   });
   const detachStock = addStockLedger({
@@ -226,6 +265,7 @@ export function startSettlementReports(onReport: (report: MonthlySettlementRepor
       );
       const key = `${store}:${goodId}`;
       byGood.set(key, (byGood.get(key) ?? 0) + delta);
+      checkDeclared(recorder, stockMoveTarget(store), channel, delta);
     }
   });
   const detach = () => {
@@ -233,7 +273,14 @@ export function startSettlementReports(onReport: (report: MonthlySettlementRepor
     detachMoney();
     detachStock();
   };
-  recorder = { opening: readOpening(), moneyMoves: new Map(), goodsMoves: new Map(), onReport, detach };
+  recorder = {
+    opening: readOpening(),
+    moneyMoves: new Map(),
+    goodsMoves: new Map(),
+    undeclared: new Map(),
+    onReport,
+    detach
+  };
   return stopSettlementReports;
 }
 
@@ -257,6 +304,7 @@ export function restartSettlementPeriod(): void {
   recorder.opening = readOpening();
   recorder.moneyMoves = new Map();
   recorder.goodsMoves = new Map();
+  recorder.undeclared = new Map();
 }
 
 /** Closes the period at the end of a settlement and hands its report on; a new period starts. No-op unless recording. */
@@ -268,6 +316,7 @@ export function closeSettlementPeriod(request: SettlementRequest): void {
   active.opening = closing;
   active.moneyMoves = new Map();
   active.goodsMoves = new Map();
+  active.undeclared = new Map();
   active.onReport(report);
 }
 
@@ -324,6 +373,11 @@ function buildReport(active: Recorder, closing: Opening, request: SettlementRequ
   }
   stocks.sort((a, b) => a.goodId - b.goodId);
 
+  const undeclaredMoves: UndeclaredMoveRow[] = [];
+  for (const [step, byTarget] of active.undeclared)
+    for (const [target, byChannel] of byTarget)
+      for (const [channel, amount] of byChannel) undeclaredMoves.push({ step, target, channel, amount });
+
   return {
     schemaVersion: SETTLEMENT_REPORT_SCHEMA_VERSION,
     kind: request.kind,
@@ -333,6 +387,7 @@ function buildReport(active: Recorder, closing: Opening, request: SettlementRequ
     money: { opening: opening.money, closing: closing.money, posted, residual, flows: moneyFlows },
     claims: { opening: opening.claims, closing: closing.claims },
     goods: { stocks, flows: stockFlows },
-    conservation: { money: moneyResidual, goods: goodsResidual }
+    conservation: { money: moneyResidual, goods: goodsResidual },
+    ...(undeclaredMoves.length ? { undeclaredMoves } : {})
   };
 }

@@ -167,6 +167,7 @@ import {
 } from "./returnableContainers";
 import { SaltLogistics } from "./saltLogistics";
 import {
+  RIGHT_HOLDERS,
   runSettlementSteps,
   runSettlementStepsIncrementally,
   type SettlementEntry,
@@ -3062,8 +3063,18 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "SmithingWorkshopAccounting.beginProductionCycle",
         run: () => SmithingWorkshopAccounting.beginProductionCycle()
       },
-      { id: "Markets.collectRuralProduction", tick: "production:rural", run: () => Markets.collectRuralProduction() },
-      { id: "harvestLivestockForage", tick: "production:forageHarvest", run: () => harvestLivestockForage() },
+      {
+        id: "Markets.collectRuralProduction",
+        moves: ["goods", "market", "ruralHousehold"],
+        tick: "production:rural",
+        run: () => Markets.collectRuralProduction()
+      },
+      {
+        id: "harvestLivestockForage",
+        moves: ["goods", "market", "ruralHousehold"],
+        tick: "production:forageHarvest",
+        run: () => harvestLivestockForage()
+      },
       {
         id: "settleCropResiduePreparation",
         tick: "production:cropResidues",
@@ -3079,41 +3090,72 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
               if (MineOperations.reanchorOperations()) SmelterOperations.generate();
             }
           },
-          { id: "MineOperations.produceMonth", run: () => MineOperations.produceMonth() },
-          { id: "SmelterOperations.produceMonth", run: () => SmelterOperations.produceMonth() }
+          {
+            id: "MineOperations.produceMonth",
+            moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
+            run: () => MineOperations.produceMonth()
+          },
+          {
+            id: "SmelterOperations.produceMonth",
+            moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
+            run: () => SmelterOperations.produceMonth()
+          }
         ]
       },
       {
         id: "quarryAshConstruction",
         tick: "production:quarryAshConstruction",
         steps: [
-          { id: "QuarryOperations.produceMonth", run: () => QuarryOperations.produceMonth() },
+          {
+            id: "QuarryOperations.produceMonth",
+            moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
+            run: () => QuarryOperations.produceMonth()
+          },
           { id: "VolcanicOperations.produceMonth", run: () => VolcanicOperations.produceMonth() },
-          { id: "ConstructionOperations.produceMonth", run: () => ConstructionOperations.produceMonth() }
+          {
+            id: "ConstructionOperations.produceMonth",
+            moves: ["goods"],
+            run: () => ConstructionOperations.produceMonth()
+          }
         ]
       },
       // Salt is neither generic rural output nor a discretionary utilities demand. State saltworks
       // produce, wholesale-dispatch, and retail household supply it before processors price recipes.
       {
         id: "SaltLogistics.settleMonth",
+        moves: ["goods", "market", "urbanHousehold", "ruralHousehold", ...RIGHT_HOLDERS],
         tick: "production:saltLogistics",
         run: c => {
           c.cycle.saltWorkersByBurg = SaltLogistics.settleMonth();
         }
       },
-      { id: "settleWinterSlaughter", tick: "production:winterSlaughter", run: () => settleWinterSlaughter() },
+      {
+        id: "settleWinterSlaughter",
+        moves: ["goods", "market", "ruralHousehold"],
+        tick: "production:winterSlaughter",
+        run: () => settleWinterSlaughter()
+      },
       {
         id: "monthlyLedgers",
         tick: "production:monthlyLedgers",
         steps: [
-          { id: "Minting.settleMonthly", run: () => Minting.settleMonthly() },
-          { id: "MilitaryResources.settleMonthly", run: () => MilitaryResources.settleMonthly() },
-          { id: "TradeSecurity.settleMonthly", run: () => TradeSecurity.settleMonthly() },
-          { id: "OverseasRelations.settleMonthly", run: () => OverseasRelations.settleMonthly() }
+          {
+            id: "Minting.settleMonthly",
+            moves: ["goods", "market", "state", "urbanHousehold", "ruralHousehold"],
+            run: () => Minting.settleMonthly()
+          },
+          { id: "MilitaryResources.settleMonthly", moves: ["goods"], run: () => MilitaryResources.settleMonthly() },
+          { id: "TradeSecurity.settleMonthly", moves: ["state"], run: () => TradeSecurity.settleMonthly() },
+          {
+            id: "OverseasRelations.settleMonthly",
+            moves: ["state", "goods"],
+            run: () => OverseasRelations.settleMonthly()
+          }
         ]
       },
       {
         id: "MetallurgWork.stageStateMilitaryMaterials",
+        moves: ["goods"],
         tick: "production:militaryMaterialStaging",
         run: () => MetallurgWork.stageStateMilitaryMaterials()
       },
@@ -3121,11 +3163,21 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "pricesAndLabor",
         tick: "production:pricesAndLabor",
         steps: [
-          { id: "Markets.initializeMarketPrices", run: () => Markets.initializeMarketPrices() },
+          // goods: the first pricing of a new world fills the start-line stock (startLineStock.ts).
+          {
+            id: "Markets.initializeMarketPrices",
+            moves: ["goods"],
+            run: () => Markets.initializeMarketPrices()
+          },
           // Idle hulls move to waiting cargo before hull orders read the sea shortfall.
-          { id: "beginPortProductionCycle", run: () => beginPortProductionCycle(PORT_CYCLE_DAYS) },
+          {
+            id: "beginPortProductionCycle",
+            moves: ["tradeCapital", "urbanHousehold"],
+            run: () => beginPortProductionCycle(PORT_CYCLE_DAYS)
+          },
           {
             id: "TransportAssetOrders.beginProductionCycle",
+            moves: ["goods", "market", "tradeCapital", "urbanHousehold", "ruralHousehold"],
             run: () => TransportAssetOrders.beginProductionCycle()
           },
           { id: "refreshAleHouseholdDemand", run: () => refreshAleHouseholdDemand() }
@@ -3222,6 +3274,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       // would still depend on whichever Burg happens to run first after a legacy load.
       {
         id: "MerchantTradeCapital.ensureAllMarkets",
+        moves: ["market", "tradeCapital", "burg"],
         tick: "production:merchantPurchaseCapital",
         run: () => MerchantTradeCapital.ensureAllMarkets()
       },
@@ -3231,6 +3284,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       // settlement of the month runs after household demand (monthlySettlement.ts).
       {
         id: "Markets.settleCraftConsignments",
+        moves: ["market", "burg"],
         tick: "production:craftConsignments",
         run: () => Markets.settleCraftConsignments({ shareCashWithRuralPayables: true })
       },
@@ -3242,15 +3296,31 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       },
       // Flour has to exist before the burg loop bakes Bread. The draw is the tradeable
       // surplus only, so this month's household grain reserve is still in the ledger.
-      { id: "settleMilling", tick: "production:milling", run: () => settleMilling() },
+      {
+        id: "settleMilling",
+        moves: ["granary", "goods", "market", ...RIGHT_HOLDERS],
+        tick: "production:milling",
+        run: () => settleMilling()
+      },
       // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
       // Rent and tithe reach the lords and the church before the lords' households spend (lords-share.md §2.2).
-      { id: "settleLordsDues", tick: "production:lordsDues", run: () => settleLordsDues() },
-      { id: "spendLordPurses", tick: "production:lordHouseholds", run: () => spendLordPurses() }
+      {
+        id: "settleLordsDues",
+        moves: ["ruralHousehold", ...RIGHT_HOLDERS],
+        tick: "production:lordsDues",
+        run: () => settleLordsDues()
+      },
+      {
+        id: "spendLordPurses",
+        moves: ["lordPurse", "urbanHousehold", "market", "goods", "granary"],
+        tick: "production:lordHouseholds",
+        run: () => spendLordPurses()
+      }
     ]
   },
   {
     id: "burgLoop",
+    moves: ["burg", "market", "state", "guild", "character", "urbanHousehold", "goods", "granary"],
     tick: "production:burgLoop",
     run: c => {
       const cycle = built(c);
@@ -3296,6 +3366,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       // What is still walking is slaughtered before households buy it as a live head.
       {
         id: "settleSlaughter",
+        moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
         tick: "production:slaughter",
         run: c => {
           c.slaughter = settleSlaughter();
@@ -3309,7 +3380,11 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "merchantPrep",
         tick: "production:merchantPrep",
         steps: [
-          { id: "MerchantTradeCapital.ensureAllMarkets", run: () => MerchantTradeCapital.ensureAllMarkets() },
+          {
+            id: "MerchantTradeCapital.ensureAllMarkets",
+            moves: ["market", "tradeCapital", "burg"],
+            run: () => MerchantTradeCapital.ensureAllMarkets()
+          },
           {
             id: "ExportStaging.seedInheritedExportWarehouseIfNeeded",
             run: () =>
@@ -3321,6 +3396,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       },
       {
         id: "settlePomaceWineMarketProcessing",
+        moves: ["goods"],
         tick: "production:pomaceWine",
         run: () => {
           for (const market of getMarkets()) settlePomaceWineMarketProcessing(market);
@@ -3329,6 +3405,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       // skipGlobalTrade: only the Preparing economy pass, when the user defers trade-route generation.
       {
         id: "Markets.runGlobalTrade",
+        moves: ["market", "tradeCapital", "tradeEscrow", "urbanHousehold", "goods"],
         tick: "production:globalTrade",
         when: c => !c.skipGlobalTrade,
         run: () => Markets.runGlobalTrade(),
@@ -3337,6 +3414,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       },
       {
         id: "Caravans.spawnFromDeals",
+        moves: ["granary", "goods", "tradeCapital", "urbanHousehold"],
         tick: "production:spawnCaravans",
         when: c => !c.skipGlobalTrade,
         run: () => Caravans.spawnFromDeals(getDeals()),
@@ -3348,18 +3426,30 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       },
       {
         id: "settleByproductExport",
+        moves: ["goods", "market"],
         tick: "production:byproductExport",
         cancelCheckBefore: true,
         run: () => settleByproductExport()
       },
-      { id: "settleLivestockFeed", tick: "production:livestockFeed", run: () => settleLivestockFeed() },
+      {
+        id: "settleLivestockFeed",
+        moves: ["goods", "granary", "market", "ruralHousehold"],
+        tick: "production:livestockFeed",
+        run: () => settleLivestockFeed()
+      },
       {
         id: "fillBurgsDemand",
+        moves: ["goods", "market", "burg", "ruralHousehold"],
         tick: "production:fillDemand",
         run: c => c.production.fillBurgsDemand(built(c).sortedBurgs, built(c).index)
       },
-      { id: "settleMarketMaintenance", tick: "production:marketMaintenance", run: () => settleMarketMaintenance() },
-      { id: "settleArmsTheft", tick: "production:armsTheft", run: () => settleArmsTheft() },
+      {
+        id: "settleMarketMaintenance",
+        moves: ["market", "urbanHousehold"],
+        tick: "production:marketMaintenance",
+        run: () => settleMarketMaintenance()
+      },
+      { id: "settleArmsTheft", moves: ["goods"], tick: "production:armsTheft", run: () => settleArmsTheft() },
       {
         id: "syncLedgers",
         tick: "production:syncLedgers",
@@ -3369,17 +3459,31 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           // market-wide (urban + rural) replacement demand after this cycle's production and trade.
           {
             id: "settleTextileHouseholdDemand",
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
             tick: "production:householdTextiles",
             run: c =>
               settleTextileHouseholdDemand((burgId, points) =>
                 c.production.recordServiceEmployment(built(c), burgId, "textiles", points)
               )
           },
-          { id: "settleFoodProcessingHouseholds", run: () => settleFoodProcessingHouseholds() },
+          // The households pay only with the `householdGoodsPayment` setting on "pay".
+          {
+            id: "settleFoodProcessingHouseholds",
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            run: () => settleFoodProcessingHouseholds()
+          },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
           // The town and the state buy the nails and horseshoes their works wear out (same §7.5).
-          { id: "settleIronwareHouseholds", run: () => settleIronwareHouseholds() },
-          { id: "settleIronwareBuyers", run: () => settleIronwareBuyers() },
+          {
+            id: "settleIronwareHouseholds",
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            run: () => settleIronwareHouseholds()
+          },
+          {
+            id: "settleIronwareBuyers",
+            moves: ["goods", "market", "burg", "state"],
+            run: () => settleIronwareBuyers()
+          },
           {
             id: "recordCarcassAndBreadWork",
             run: c => c.production.recordCarcassAndBreadWork(built(c), c.slaughter!)

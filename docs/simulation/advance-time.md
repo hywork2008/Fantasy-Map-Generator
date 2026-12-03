@@ -123,6 +123,7 @@ tick フック（森林回復・造船・軍事シミュレーション等）が
 | 年次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の年次の system の中 | `settleAnnualOnce(ANNUAL_GATE.…)`（[annualGates.ts](../../src/extensions/economy/context/annualGates.ts)）。保存されるので、読み込み直しても年に 1 回 |
 | 日次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の日次の system の中 | 経過日数 `effectiveDays` に比例させる。途中の端数は `cadencePhase`（保存される）に持つ |
 
+- 月次の段には、動かしてよいお金の口座と在庫を `moves` に書く（書かない段は何も動かせない）。宣言外の動きは決済報告の `undeclaredMoves` に出て、[settlementReport.node.test.ts](../../src/simulation/settlementReport.node.test.ts) が失敗する。テストを通すために宣言を足す前に、その段がその口座を動かしてよいかを確かめる。
 - `cadence.every` を周期に使わない（登録に要る値は常に `{ every: 1 }`）。数えるのは暦日でなく `advanceTime()` の呼び出し回数で、1 回で何日進んだかによって年あたりの回数が変わる。
 - `currentDay === 1` は使わない。まとめて進めて 1 日を通り過ぎると、その月の処理が抜ける。月をまたいだ数は `SimulationStepContext.calendarMonthsCrossed` で分かる。core の人口動態と Nobility には今もこの書き方が残っている（歴史モードの刻みは必ず 1 日に止まるようにして合わせている）。経済には増やさない。
 - 月次の処理を tick system の中に直接書かない。決済（`production.settle`）は、月をまたいだ日の全 system（造船・政治・軍事・finalize）が終わった後に回る。

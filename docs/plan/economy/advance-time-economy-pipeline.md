@@ -138,7 +138,7 @@ export const MONTHLY_SETTLEMENT_STEPS = [
 ```
 
 - 段の順序は今の実行順そのまま（Phase 1 は並べ直すだけ）。
-- `moves` は各段が動かしてよい口座・在庫の宣言。テストで「宣言外の口座を動かしたら失敗」にできる（Phase 3 以降、振替関数が段 ID を知るので検査できる）。
+- `moves` は各段が動かしてよい口座・在庫の宣言。テストで「宣言外の口座を動かしたら失敗」にできる（Phase 3 以降、振替関数が段 ID を知るので検査できる）。→ 実装した（2026-12-03、§10）。
 - 決済の入口は 1 つ: `runMonthlySettlement({ month, kind })`。
 
 ### 4.2 決済の種類を型で分ける
@@ -311,3 +311,25 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 
 1. 決済する月（段の `month`）と年を、生産の段からも読める関数を 1 つ作り、上の箇所が同じものを読むようにする。年の境（12 月分の決済は 1 月 1 日）で年も 1 つ戻す。飼料の期間（`livestockFeedPeriod()`）をこの月に合わせるか、今のまま翌月とするかを先に決める。合わせるなら、飼料・牧草・農村の労働の季節も 1 か月動く。
 2. 返済、給与、季節を分けて直し、それぞれ 2201・2203 の 25 か月を `navywage-$N.json` と比べる。返済の月は [grain-quarter-day-payment.md](../grain-quarter-day-payment.md) の計測をやり直して確かめる。
+
+## 10. 段ごとの `moves` 宣言（2026-12-03 実装）
+
+§4.1 の `moves` を実装した。月次決済の各段は、動かしてよいお金の口座（`AccountKind`）と在庫（`goods` = 市場の在庫、`granary` = 穀倉）を宣言する。書かない段は何も動かせない。
+
+**仕組み。** [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts) が実行中の段を覚え、[settlementReport.ts](../../../src/extensions/economy/generators/settlementReport.ts) がお金と在庫の台帳の 1 件ごとに、その段の宣言と比べる。宣言外の動きは報告の `undeclaredMoves`（段・対象・チャネル・量）に出る。違反が無ければこの欄自体が無い。決済の動き自体は止めない。記録していない時は照合もしない。
+
+**照合しないもの**
+
+- 初めて読んだ時に入る残高のチャネル（`household.seed`・`rural.seed`・`rural.newMarket`・`rural.farmMove`）。どの段が最初に読むかで決まり、段の仕事ではないため。
+- 非同期の段（`runAsync`）、Fast-Forward の置き換え部分、日次・年次の tick。
+
+**確かめたこと**
+
+- 2201・2203 の 25 か月: 宣言外の動き 0 件。世界のハッシュは全月、決済報告はバイト単位で、`navywage-$N` と一致。
+- sim-golden、既定以外の設定 76 通り（68 項目）を 1 つずつ 3 か月: 宣言外の動き 0 件、残差は 1e-6 以下。`livestockEraFloor` は含まない。
+- sim-golden、同じ 76 通りを 3 組にまとめて 13 か月: 同じく 0 件。
+- 対照: 宣言を一時的に削ると検出される。`settleFoodProcessingHouseholds` の家計の支払いは `householdGoodsPayment: "pay"` の時だけ起き、25 か月の計測では通らない経路だった（コードを読んで見つけ、宣言に足した）。
+
+sim-golden は小さい地図で、起きない出来事（封鎖、市場の消滅など）の経路は、この総当たりでも通っていない可能性がある。
+
+**書き方の決まり。** 違反が出たら、宣言を足す前に、その段がその口座を動かしてよいかを確かめる。設定しだいで動く口座も宣言に入れる。
