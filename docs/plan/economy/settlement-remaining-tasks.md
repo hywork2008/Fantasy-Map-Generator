@@ -89,7 +89,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 ### 普段の遊びでも起きるもの
 
-2026-12-04 のレビューと帳簿外資産の棚卸しで見つかった（[regeneration-balance.md](regeneration-balance.md) §9、帰属先の設計は [orphaned-asset-attribution.md](orphaned-asset-attribution.md)）。コードを読んで確かめただけで、まだ計測していない。再生成しなくても、月の中の市場の統合（`Markets.dissolveUnviableMarkets` → `dissolveMarket`）・領域変更・鉱山の移動・契約の中断・市場や国や町の消滅で起きる。T19〜T22 は [regeneration-balance.md](regeneration-balance.md) の段 2 の市場の組み替えも同じ関数を使うので、段 2 の前か一緒に直す。直すと普段の地図の数値が変わる。確かめる地図は T16 と同じ（市場が 2 つ以上あり、1 つが畳まれるもの）。
+2026-12-04 のレビューと口座外資産の確認で見つかった（[regeneration-balance.md](regeneration-balance.md) §9、帰属先の設計は [orphaned-asset-attribution.md](orphaned-asset-attribution.md)）。コードを読んで確かめただけで、まだ計測していない。再生成しなくても、月の中の市場の統合（`Markets.dissolveUnviableMarkets` → `dissolveMarket`）・領域変更・鉱山の移動・護衛や駆除の契約で起きる。T19〜T22 は [regeneration-balance.md](regeneration-balance.md) の段 2 の市場の組み替えも同じ関数を使うので、段 2 の前か一緒に直す。直すと普段の地図の数値が変わる。確かめる地図は T16 と同じ（市場が 2 つ以上あり、1 つが畳まれるもの）。
 
 - [ ] **T19 畳まれる市場の農村の家計が、最初の 1 市場に全部移る**
     - 分かっていること: `moveRuralPursesWithFarms` → `takeFromFormerMarkets` は、移す額を `wallet * points / (points + 残りの人口)` で決め、移し先ごとに順に引く。畳まれる市場は塗り直しの後の残りの人口が 0 なので、最初の移し先が全額を持っていき、2 つ目以降は 0 になる。お金の総額は変わらない（分け方だけが偏る）。
@@ -100,7 +100,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 - [ ] **T20 市場の統合で、穀倉の中の記録・返す容器・家畜の来歴が引き継がれない**
     - 分かっていること: `absorbMarketHoldings` は、吸収する側に `foodLedger` がある時、穀物を `transferStapleCropShare` で移すが、次を移さない。
         - 委託穀物（`FoodLedger.consignedGrain`。ほかの市場の商人が持つ穀物で、市場の番号で指す）。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分も相殺しない。
-        - 教区の十分の一税の穀物（`parishGrainStore`）、教区の施しの取り置き（`parishAlms`、`parishAlmsPending`）、領主の取り分の累計（`lordsDuesAccrual`）。
+        - 教区の十分の一税の穀物（`parishGrainStore`）、教区の施し金（`parishAlms`、`parishAlmsPending`）、領主の取り分の累計（`lordsDuesAccrual`）。
         - 返す容器の台帳（`Market.returnableContainerLedger`。市場の棚の外で、貸し出し中・運搬中の樽などを数える）。
         - 家畜の来歴ロットと枝肉（`slice.livestockLots`、`slaughter.portions`。物理在庫ではないが、`marketId` と `locationId: "market:<番号>"` を付け替えないと個別屠畜の来歴検査で落ちる）。
     - 移らなかった分は、畳まれた市場と一緒に消える。委託穀物の代金と、樽の数に影響する見込み（T7 の樽切れとの関係は見ていない）。
@@ -117,16 +117,24 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - やること: 農村の家計（T19）と同じく、移った農村人口の割合で移動先の市場へ分ける（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.1）。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)、[newMarketProvisions.ts](../../../src/extensions/economy/generators/newMarketProvisions.ts)
 
-- [ ] **T23 護衛・駆除契約の取り置きと、滅亡した国の海外遠征の元手が消える**
-    - 分かっていること: 口座（`readMoneyBalances()`）の外に一時的に置かれるお金の戻り先が欠けている（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.3）。
-        - 護衛（`EscortActiveContract.escrow`）と駆除（`CullActiveContract.escrow`）で、受託者の辞退・死亡・任務失敗（`forfeit`）の時に国庫から引いた `escrow` がどこにも戻らない。掲示の失効（`refund_half`）でも半額しか国庫へ戻らず、残り半額が消える。駆除の負傷（`applyInjury`）で人物から引いたお金も受け取り先が無い。
-        - 海外遠征（`OverseasExpedition.buyCost`）の航海中に発注元の国が `removed` になると、帰港時に船だけ返して `buyCost` と利益が消える。
-    - やること: `forfeit` は発注元の国庫へ全額戻し、`refund_half` の残り半分は受託した人物（死亡時は国庫）へ払い、負傷の出費は契約地の町の家計へ入れる。滅亡国の遠征の帰港分は、港町を治める承継国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
+- [ ] **T23 護衛・駆除の契約の預け金と負傷出費（および編集で消えた国の交易遠征の元手）が消える**
+    - 分かっていること: 口座（`readMoneyBalances()`）の外に一時的に置かれるお金などの戻り先が欠けている（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.3）。
+        - 護衛（`EscortActiveContract.escrow`）と駆除（`CullActiveContract.escrow`）の契約の預け金は、①受託者の辞退と事前検査の死亡・不在（`forfeit`）、②任務解決時の戦死（`outcome === "dead"`）と任務失敗（`outcome === "fail"`、こちらは `forfeit` も通らない）のどちらでも国庫へ戻らず消える。③掲示の失効（`refund_half`）でも半額しか国庫へ戻らず、残り半額が消える。
+        - 護衛（`escort.injury`）と駆除（`cull.injury`）の両方の負傷（`applyInjury`）で、人物から引いたお金の受け取り先が無い。
+        - 交易の海外遠征（`OverseasExpedition.buyCost`、`purpose === "trade"` のみ。植民は出航時の使い切り費用）は、編集操作で航海中に発注元の国が消えると、帰港時に船だけ返して元手と利益が消える。
+    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 1（掲示失効の残り半分と負傷出費の扱い）を決めた後、①・②は発注元の国庫へ全額戻し、消えた国の交易遠征の帰港分は港町を治める国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
     - 場所: [escortHire.ts](../../../src/extensions/economy/generators/escortHire.ts)、[threatCullHire.ts](../../../src/extensions/economy/generators/threatCullHire.ts)、[overseasRelations.ts](../../../src/extensions/economy/generators/overseasRelations.ts)
 
-- [ ] **T24 市場の個別削除で資産が捨てられ、町・国の消滅でお金が死蔵される**
-    - 分かっていること: `Markets.removeMarket` は隣に市場があっても現金・運転資金・在庫・穀倉・農村の家計を `market.removed` で捨てる。また `removed = true` になった町や国のお金と債務は誰にも移らず死蔵される（`readMoneyBalances()` は `removed` も数えるので決済報告の残差には出ない）。
-    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §2.2・§3.1・§3.4 の統治形態（`state.form`）別の復帰規則に従い、`removeMarket` は引き継ぐ市場（無ければ出資者と中心町の領主口座）へ移し、町・国の消滅時は承継先へ移す。[regeneration-balance.md](regeneration-balance.md) の段 4 と合わせて進める。
+### 編集操作（削除・統合）で起きるもの
+
+普段の進行では起きず、エディタの削除・統合で起きる。
+
+- [ ] **T24 市場・国・州の削除で資産が消え、国の統合と町の削除でお金が死蔵される**
+    - 分かっていること:
+        - `Markets.removeMarket` は隣に市場があっても現金・運転資金・在庫・穀倉・農村の家計を `market.removed` で捨てる。
+        - `removeState` は国の記録を `{ i, removed: true }` に置き換えるため、家政・部門の財布と国債が台帳を通らず消え、国庫も参照が外れる。州の削除（`removeState` と `removeEntity("province")`）も同じく置き換わり、州の領主の財布（`lordPurse["province:<id>"]`）が持ち主のいないキーになる。
+        - `mergeStates` と `removeBurg` は元の記録に `removed = true` を立てるだけで、お金と債務が誰にも移らず死蔵される（`readMoneyBalances()` は `removed` も数えるので決済報告の残差には出ない）。
+    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 2〜4 を決めた後、同 §2.2・§3.1・§3.4 の統治形態（`state.form`）別の復帰規則に従い、引き継ぐ市場・承継先へ移す。[regeneration-balance.md](regeneration-balance.md) の段 4 と合わせて進める。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（`removeMarket`）、[rightsOwnership.ts](../../../src/extensions/economy/generators/rightsOwnership.ts)、[worldRuntime.ts](../../../src/runtime/worldRuntime.ts)
 
 ## 2. 輸出倉庫

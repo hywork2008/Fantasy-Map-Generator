@@ -84,9 +84,9 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 
 組み替えの前後で、次が一致する。
 
-1. **お金**: `readMoneyBalances()` の合計に、口座の外にあるお金——輸送手段の建造注文の `reservedWages`、護衛・駆除契約の取り置き（`EscortActiveContract.escrow`、`CullActiveContract.escrow`）、航海中の海外遠征の元手（`OverseasExpedition.buyCost`、`state === "outbound"` の分）——を足したもの。口座の種類ごとの内訳は変わってよい。
+1. **お金**: `readMoneyBalances()` の合計に、口座の外にあるお金——輸送手段の建造注文の `reservedWages`、護衛・駆除の契約の預け金（`EscortActiveContract.escrow`、`CullActiveContract.escrow`）、航海中の交易遠征の元手（`OverseasExpedition.buyCost`、`purpose === "trade"` かつ `state === "outbound"` の分。植民 `colonizeInitial` は出航時の使い切り費用なので含めない）——を足したもの。口座の種類ごとの内訳は変わってよい。
 2. **債権と債務**: 債務の合計が一致し、債権者が存在する。同じ市場どうしになった分だけ相殺する。荷の側と帳簿の側の `tradeCapitalLocked`・`tradeEscrow` が、丸めの範囲で合う。対象は、市場の `claims`（塩の未払いは塩田の番号で指す）、他の市場の委託穀物（`FoodLedger.consignedGrain`、市場の番号で指す）、町の作業場の掛け（`BurgMarketLedger.craftCredit.owed`）、委託中の手工業品と干し草（`MarketTreasury.craftConsigned`、`ruralHayConsignedLots`）、商会への人物の出資元本（`TradeCapitalAccount.characterPrincipal`）。町の作業場の掛けは債権者の番号を持たず、いつも町の今の市場（`burg.market`）へ返すので、町が移ると債権者も移る。組み替えではこれでよいとする。
-3. **商品**: 市場の棚（穀物と作物は穀倉）・輸出倉庫・途中の荷（隊商——港で船待ち中の荷は傷み `Caravan.loading.portSpoiledUnits` を引いた実効量——、塩の荷）・輸送手段の注文の `reservedMaterials`・精錬所の未販売の地金（`SmelterOperation.heldIngots`）・返す容器の台帳（`Market.returnableContainerLedger`）・農家の自家亜麻と自家羊毛（`Market.gardenFlaxStock`、`homeWoolStock`）・人物の所持品（`Character.inventory`）の合計が、商品ごとに一致する。**町の小売・卸の棚と町内の配送は足さない。** 市場の棚の内訳の写しなので、足すと二重になる（`GoodBalanceInterval` の注記と同じ）。代わりに、市場・商品ごとに、写しの合計が市場の棚と合うことを見る。
+3. **商品**: 市場の棚（穀物と作物は穀倉）・輸出倉庫・途中の荷（隊商——港で船待ち中の荷は傷み `Caravan.loading.portSpoiledUnits` を引いた実効量——、塩の荷）・輸送手段の注文の `reservedMaterials`・精錬所の未販売の地金（`SmelterOperation.heldIngots`）・返す容器の台帳（`Market.returnableContainerLedger`）・農家の自家亜麻と自家羊毛（`Market.gardenFlaxStock`、`homeWoolStock`）・人物の所持品（`Character.inventory` と省略中の席の `PersonSlot.retainedAssets.inventory`）の合計が、商品ごとに一致する。**町の小売・卸の棚と町内の配送は足さない。** 市場の棚の内訳の写しなので、足すと二重になる（`GoodBalanceInterval` の注記と同じ）。代わりに、市場・商品ごとに、写しの合計が市場の棚と合うことを見る。
 4. **持ち主**: 輸送手段・建造注文・商船（`MerchantTransportLedger.waterAssets`、`MerchantVesselOwnership`、Shipbuilding の `merchantHullOrders`）・商会・造幣所・塩田・鉱山・精錬所・後援の預託（`PatronageDeposit`）・家畜の来歴ロット（`slice.livestockLots`）・注文などが指す市場・町・国・鉱山が存在する。持ち主を離れた資産の帰属規則は [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
 
 実物資産（建物・船・鉱山）は金額にしない。持ち主が存在するかだけを見る。
@@ -115,11 +115,11 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 - 町の家計（`BurgMarketLedger.householdWealth`）と作業場の掛けは、町について移す。棚は下の通り。
 - `moveProvisionsToNewMarkets` は穀物と塩だけを移す。ほかの在庫は元の市場に残る。新しい市場の棚は、最初はほぼ空になる。
 - 町が別の市場へ移る時、町の棚の写しだけを移すと、写しと市場の棚が合わなくなる。在庫は元の市場に残し、両方の市場で `markRetailInventoryDirty()` を呼んで写しを張り直す（案）。市場の棚ごと町に付けて移すなら、`market.goods` も同じ分だけ動かす。
-- `absorbMarketHoldings` の漏れ: 吸収する側に `foodLedger` がある時、委託穀物（`consignedGrain`）・教区の十分の一税の穀物（`parishGrainStore`）・教区の施しの取り置き（`parishAlms`、`parishAlmsPending`）・領主の取り分の累計（`lordsDuesAccrual`）を移さない。返す容器の台帳（`returnableContainerLedger`）は何もしない。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分を相殺しない。月の中の統合でも起きるので、直すと普段の遊びの数値も変わる。
+- `absorbMarketHoldings` の漏れ: 吸収する側に `foodLedger` がある時、委託穀物（`consignedGrain`）・教区の十分の一税の穀物（`parishGrainStore`）・教区の施し金（`parishAlms`、`parishAlmsPending`）・領主の取り分の累計（`lordsDuesAccrual`）を移さない。返す容器の台帳（`returnableContainerLedger`）は何もしない。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分を相殺しない。月の中の統合でも起きるので、直すと普段の遊びの数値も変わる。
 
 ### 4.3 経済全体の初期化
 
-`economy` は、途中の荷・輸出倉庫・予約・債権・注文に加え、護衛・駆除の契約（`escrowActiveContracts`、`cullActiveContracts`）と航海中の海外遠征（`overseasExpeditions`）を先に片付け、お金と所持品の持ち主（町・国・家計・ギルド・商会・人物）をどこまで開始時に戻すかを決めてから作る。今は一部だけが戻るので、繰り返すとお金が増える。§7 の 1 と [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
+`economy` は、途中の荷・輸出倉庫・予約・債権・注文に加え、護衛・駆除の契約（`escortActiveContracts`、`cullActiveContracts`）と航海中の海外遠征（`overseasExpeditions`）を先に片付け、お金と所持品の持ち主（町・国・家計・ギルド・商会・人物）をどこまで開始時に戻すかを決めてから作る。今は一部だけが戻るので、繰り返すとお金が増える。§7 の 1 と [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
 
 ## 5. 進める順
 
@@ -145,7 +145,7 @@ T3（輸出倉庫の荷）は再生成しなくても起きるので、この計
 ## 8. 確かめていないこと
 
 - 2101 の 1 枚だけで測った。2201・2203、小さな地図、オフの地図では測っていない。
-- 口座に無いお金と在庫: `economy`・`characters`・`nobility`・`shipbuilding` の全スライスを棚卸しした（[orphaned-asset-attribution.md](orphaned-asset-attribution.md)）。口座の外のお金は、輸送手段の注文の `reservedWages`、護衛・駆除の `escrow`、航海中の海外遠征の `buyCost` の 3 種。家畜の荷（`slice.livestockLots`）は物理在庫ではなく来歴の写し（付け替えは必要）。実測はまだ。
+- 口座に無いお金と在庫: `economy` などの主なスライスをコードで読んだ範囲では（[orphaned-asset-attribution.md](orphaned-asset-attribution.md)）、口座の外のお金は輸送手段の注文の `reservedWages`、護衛・駆除の契約の預け金（`escrow`）、航海中の交易遠征の元手（`buyCost`、`purpose === "trade"`）の 3 種。家畜の荷（`slice.livestockLots`）は物理在庫ではなく来歴の写し（付け替えは必要）。実測はまだ。
 - `currency`・`goods`・`minerals` の翌月以降。
 - 地図側の再生成（Burgs、Population、States など）は、関数を読んだだけ。
 - `absorbMarketHoldings` を再生成の規模で使った時に、保存されるか。段 1 の検査で確かめる。

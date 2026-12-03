@@ -22,4 +22,10 @@
 | --- | --- | --- | --- |
 | `tradeWorkingCapital` | 商会の運転資金 | 商会の資本、商人の元手 | 商会が交易に使うお金 |
 | `tradeCapitalLocked` | 荷に固定した資金 | 途中の荷の資金 | `tradeCapitalPaid` が真なら支払い済みの原価（現金ではない）。それ以外は `tradeWorkingCapital` の内側の予約 |
-| `tradeEscrow` | 取り置き | 預け金、預かり | 輸入側の市場が、途中の荷のために `balance` から先に出したお金 |
+| `tradeEscrow` | 取り置き | 預かり | 輸入側の市場が、途中の荷のために `balance` から先に出したお金 |
+
+## 口座の外のお金
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `EscortActiveContract.escrow`、`CullActiveContract.escrow` | 契約の預け金 | 護衛・駆除の預け金 | 護衛や駆除の契約を受けた時、国庫から先に出して完了まで契約の記録に置くお金。市場の「取り置き」（`tradeEscrow`）と区別する |
