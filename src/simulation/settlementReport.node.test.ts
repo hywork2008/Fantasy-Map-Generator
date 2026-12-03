@@ -7,8 +7,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { getExportWarehouseSeeded, setExportWarehouseSeeded } from "../extensions/economy/context/trade";
 import { getMarkets, getWorldContext } from "../extensions/economy/economyContext";
 import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import { LONG_DISTANCE_TRADE_SETTING } from "../extensions/economy/generators/longDistanceTradeSettings";
 import {
   type MonthlySettlementReport,
   restartSettlementPeriod,
@@ -16,6 +18,7 @@ import {
 } from "../extensions/economy/generators/settlementReport";
 import { runSettlementSteps } from "../extensions/economy/generators/settlementSteps";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
+import { worldSettings } from "./worldSettings";
 
 it("reports each settlement with its money and goods fully posted", async () => {
   const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
@@ -92,5 +95,29 @@ it("reports each settlement with its money and goods fully posted", async () => 
   expect(regenerated[0].money.flows.filter(row => row.channel === "trade.burgCapital")).toEqual([]);
   // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
   expect(other.totals.byStep.size).toBeGreaterThan(1);
+  host.dispose();
+}, 300_000);
+
+// Map preparation stocks the export warehouses once, so only a world without that mark does it in a month's settlement.
+it("declares what stocking the export warehouses moves, paid long-distance trade included", async () => {
+  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  worldSettings.setItem(LONG_DISTANCE_TRADE_SETTING, "on");
+  setExportWarehouseSeeded(false);
+  const reports: MonthlySettlementReport[] = [];
+  const stop = startSettlementReports(report => reports.push(report));
+  try {
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stop();
+  }
+  expect(getExportWarehouseSeeded()).toBe(true);
+  const [report] = reports;
+  const moved = [...report.money.flows, ...report.goods.flows].filter(row => row.step === "production:merchantPrep");
+  expect(new Set(moved.map(row => row.channel))).toEqual(
+    new Set(["tradeCapital.lock", "trade.goodsReturn", "export.staging"])
+  );
+  expect(report.undeclaredMoves).toBeUndefined();
   host.dispose();
 }, 300_000);

@@ -3391,6 +3391,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           {
             id: "ExportStaging.seedInheritedExportWarehouseIfNeeded",
+            moves: ["goods", "market", "tradeCapital"],
             run: () =>
               ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
                 Markets.getShippableTradeRoute(from, to, good)
