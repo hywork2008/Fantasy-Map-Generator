@@ -172,7 +172,7 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 - `readRegenerationBalance()`（`src/extensions/economy/generators/regenerationBalance.ts`）: §4.1 の 4 つを読む。
     - お金: `readMoneyBalances()` の口座の種類ごとの額と、口座の外のお金（`OffAccountMoney`: `reservedWages`、護衛・駆除の `escrow`、航海中の交易遠征の `buyCost`）。
     - 債権と債務: 種類ごとの合計（`CLAIM_KINDS`。市場の `claims` の 9 種、`consignedGrain`、`craftCredit.owed`、`craftConsigned`、`ruralHayConsignedLots`、`characterPrincipal`）と、`tradeCapitalLocked`・`tradeEscrow` の帳簿の側と荷の側。
-    - 商品: 保ち方ごとの量。`good:<番号>`（市場の棚と穀倉、輸出倉庫、隊商（港の傷みを引く）、塩の荷、注文の `reservedMaterials`、精錬所の `heldIngots`、人物と省略中の席の所持品）、`container:<種類>`（返す容器）、`home:flax`・`home:wool`、`parishGrain:<作物の番号>`（教区の十分の一税の穀物）。町の棚の写しは足さず、`validateRetailInventory()` で市場の棚と合うかを見る（写しを張り直す前は見ない）。
+    - 商品: 保ち方ごとの量。`good:<番号>`（市場の棚と穀倉、輸出倉庫、隊商（港の傷みを引く）、塩の荷、注文の `reservedMaterials`、精錬所の `heldIngots`、人物と省略中の席の所持品）、`container:<種類>`（返す容器）、`home:flax`・`home:wool`、`rural:grain`（農村の家計の食料の備蓄）、`parishGrain:<作物の番号>`（教区の十分の一税の穀物）。町の棚の写しは足さず、`validateRetailInventory()` で市場の棚と合うかを見る（写しを張り直す前は見ない）。
     - 持ち主: 市場・町・国・人物・塩田を指す記録のうち、指す先が無いもの。Shipbuilding の `merchantHullOrders` は拡張をまたぐので、呼び出し側が市場の番号を渡す。
 - `compareRegenerationBalance(before, after, { cancelledClaims })`: 破れた項目を返す。お金は総額、債権は種類ごと（同じ市場どうしで相殺した分を `cancelledClaims` で引く）、帳簿の側と荷の側は直後の世界の中で、商品は保ち方ごと、持ち主は直後に新しく無くなったものだけ。許容差は 0.01 か額の 100 万分の 1。帳簿の側と荷の側は、行ごとの 2 桁の丸めが積もるので、足した行の数 × 0.005 とする（2101 で、再生成しなくても 0.03 ずれていた）。
 - テスト `src/simulation/regenerationBalance.node.test.ts`: `sim-golden.fmg` を 1 か月進め、自分自身との比較が空であること（動いている世界は検査に通る）と、市場の再生成でお金と商品が破れることを確かめる。段 2 で「破れが無い」に変える。`REGEN_MAP`・`REGEN_MONTHS`・`REGEN_OUT` で別の地図を測れる。
@@ -211,7 +211,19 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 | 返す容器（樽・陶器など） | 約 93,000 |
 | 農家の自家亜麻・自家羊毛 | 15,880・60 |
 
-商品は、基準の値段で 404,495 → 377,826（2 回目。途中の荷などを含むので §3.1 の市場の在庫 379,788 → 353,539 より大きい。減り方は同じくらい）。穀物の作物は、大麦 92,630 → 2,658、燕麦 53,392 → 3,568、ライ麦・豆は 0 になり、小麦が 73,611 → 295,012 に増える。新しい市場の穀倉が小麦だけで作られるためと見られる（`seedFoodLedgerBootstrap`、未確認）。
+商品は、基準の値段で 404,495 → 377,826（2 回目。途中の荷などを含むので §3.1 の市場の在庫 379,788 → 353,539 より大きい。減り方は同じくらい）。穀物の作物は、大麦 92,630 → 2,658、燕麦 53,392 → 3,568、ライ麦・豆は 0 になり、小麦が 73,611 → 295,012 に増える。
+
+穀倉の主食は、作物の違いを持たない共通の単位（ロット）で数える（`FoodProduction` の注記、`nutritionAudit.ts` は穀物を 1 つの `GRAIN_KCAL_PER_KG` で数える）。そのため作物の入れ替わりは熱量では食い違わない。ただし量が合わない。`seedFoodLedgerBootstrap` は、`Markets.generate(true)` で穀倉を失った市場ごとに、前の在庫を見ずに穀倉を作る。量は、町の需要の 6 か月分か、次の収穫までのつなぎと輸出の予備の大きい方。中身は小麦だけ（`wheat.age0`・`age1`）。さらに全市場の穀倉が無いので、`seedRuralHouseholdFoodStock(true)` が農村の家計の食料の備蓄も 1 年分（`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`）に戻す。
+
+| 3 回目の計測（2026-12-04、2101） | 前 | 直後 |
+| --- | ---: | ---: |
+| 穀倉の主食（8 作物の計、ロット） | 267,707 | 301,391 |
+| 教区の十分の一税の穀物 | 98,268 | 0 |
+| 農村の家計の食料の備蓄（`rural:grain`） | 1,748,560 | 1,329,070 |
+
+この計測では収穫の後で備蓄が 1 年分を超えていたので減った。飢饉で穀倉と備蓄が減っている時に再生成すると、町の 6 か月分の小麦と農村の 1 年分の備蓄が、どこからも引かれずに作られる。再生成はどれもプレイヤーの操作（Tools、Markets Overview、Goods Editor、Military Options の火薬時代の切り替え）で、時間を進める間に自動では起きない。読み込みの時の火薬時代の再生成も、2026-12-02 に外してある（`simulation.ts` の注記）。§4.2 の組み替えでは `seedFoodLedgerBootstrap` を呼ばず、穀倉と備蓄を移すので、段 2 で無くなる。
+
+農村の家計の食料の備蓄は、段 1 の最初の版では検査に入っていなかった。`rural:grain` として足した。
 
 小さな地図（`sim-golden.fmg`、1 か月）でも、お金は 60,735 → 29,856 と半分になる。農村の家計が消える額が、市場の現金の作られる額より大きい。
 

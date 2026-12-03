@@ -18,6 +18,7 @@
 
 import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
 import { readRoster } from "../../characters/roster/runtime";
+import { getRuralHouseholdFoodStock } from "../context/agriculture";
 import { getWorldContext } from "../context/economyApi";
 import { getMintLedgers, getOverseasExpeditions } from "../context/fiscal";
 import { getMineOperations, getSaltShipments, getSaltworks, getSmelterOperations } from "../context/industry";
@@ -92,7 +93,7 @@ export interface RegenerationBalance {
   tradeEscrow: BooksAndCargo;
   /**
    * Units by holding: `good:<id>` for Goods, `container:<kind>` for returnable containers, `home:flax` and
-   * `home:wool` for the farm families' own fibre, `parishGrain:<crop id>` for the parishes' tithe grain in the barns.
+   * `home:wool` for the farm families' own fibre, `rural:grain` for their own grain reserve, `parishGrain:<crop id>` for the parishes' tithe grain in the barns.
    */
   goods: Record<string, number>;
   /** The towns' shelf copies are being laid out again (the check of the copies waits for it). */
@@ -210,6 +211,8 @@ function readGoods(): Record<string, number> {
       if (shipment.status === "inTransit") add(`good:${salt.i}`, shipment.bags);
   for (const order of getTransportAssetOrders()) addInventory(order.reservedMaterials);
   for (const smelter of getSmelterOperations()) addInventory(smelter.heldIngots);
+  // The farm families' own grain reserve, lots by cell (not market stock).
+  add("rural:grain", sum(getRuralHouseholdFoodStock()));
 
   for (const market of getMarkets()) {
     add("home:flax", market.gardenFlaxStock);
