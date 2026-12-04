@@ -135,6 +135,12 @@ describe("monthly settlement order", () => {
         ...RIGHT_HOLDERS
       ]);
   });
+
+  // Only a dissolved market whose parish has a lord purse moves one, which a map without nobility never shows.
+  it("lets a market's dissolution move its parish purses", () => {
+    const step = MONTHLY_SETTLEMENT_STEPS.find(entry => entry.id === "Markets.dissolveUnviableMarkets");
+    expect(step && "moves" in step ? step.moves : []).toContain("lordPurse");
+  });
 });
 
 describe("settlement request", () => {

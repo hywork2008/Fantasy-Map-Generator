@@ -110,3 +110,47 @@ npx tsx $P <B>.fmg "3,markets,1,minerals,1,economy,1"
 - 火山の採取場の `marketId` を読むのは `VolcanicOperations.produceMonth()` だけで、その直前に番号が直る。このため、火山の採取場ではこのずれで納め先を誤らない。
 - 採石場は、毎年 1 月 1 日の雇用の見直し（`reconcileAnnualBasicEmploymentWorkers()` → `getQuarryHiringShare()`）で、`marketId` の市場の値段を読む。月の生産とは別の流れなので、12 月の追加・削除の後は古い市場の値段で人数を決める見込み（動かしてはいない）。T16 で扱う。
 - 再生成の命令の名前 `replaceMarkets()` は今のコードに無い。`economy` の再生成は `initializeEconomy()` で全部作り直し、採取場も今の市場で作られる。
+
+## 6. T16: 市場の統合と、市場の一覧ダイアログの追加・削除（2026-12-05）
+
+[reanchor-probe.mts](small-check-maps-20261205/reanchor-probe.mts) で、地図 A を進めながら次を見た。`fmg-caravan-raids=off`。
+
+- ずれ: 採石場・火山の採取場・建設の `marketId` と町の今の市場、動いている鉱山の `marketId` と鉱床のセルの市場が違う件数。各月の終わり、命令の直後、毎年 1 月 1 日の雇用の見直しの時（`InnFacilities.settleAnnual()` の直前。同じ系の中で `reconcileAnnualBasicEmploymentWorkers()` の直後に走る）に数えた。
+- 統合: `Markets.dissolveUnviableMarkets()` の前後で、お金の種類ごとの増減と記帳の差（`startMoneyFlowTotals()`）。
+- 決済報告: 月ごとの残差と `undeclaredMoves`。
+
+```sh
+P=docs/analytics/small-check-maps-20261205/reanchor-probe.mts
+npx tsx $P <A>.fmg '{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"handOver"}' 13
+npx tsx $P <A>.fmg '{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"windDown"}' 30
+npx tsx $P <A>.fmg '' "23,d30,nodemo,remove:2,d1"
+npx tsx $P <A>.fmg '' "23,d30,nodemo,add:42,d1"
+```
+
+### 6.1 統合
+
+| `dissolveCargo` | 畳まれた市場 | 月の終わりのずれ | 宣言外（直す前） | 残差 |
+| --- | --- | ---: | --- | --- |
+| `handOver` | 650-8 に市場 2（町 4。採石場・建設・鉱山 15 件）、651-1-1 に創設直後の市場 4 | 0 | 650-8 に `lordPurse` 1 件（3,005.42） | 1e-10 未満 |
+| `windDown` | 651-3 に創設された市場 4 だけ。市場 2 は 650-8 から 2 年近く畳む途中（`dissolving`）のまま | 0 | 0 | 651-3 に `ruralHousehold` 0.01 |
+
+- 宣言外の `lordPurse` は、畳む市場の教区の財布（`parishPurseKey`）を吸収先へ移す処理（`readdressMarketHoldings()`）。段の `moves` に足した後は 0。
+- 統合の段は月の生産の後に走るので、月の終わりのずれ 0 は段の中の `reanchorBurgWorks()` と `MineOperations.reanchorOperations()` が効いた結果。
+- `sim-golden` でも同じ設定（`handOver`）で 1 か月目に市場 5、2 か月目に市場 4 が畳まれた。2 か月目に `ruralHousehold` 0.01 の残差が出た。
+
+### 6.2 新しく見つかったこと（直していない）
+
+- **`windDown` で、自分の領域の町と荷をやり取りする市場が畳まれない。** 市場 2 を待たせていたのは、ほとんどが自分の町との間の隊商（`burg11 → market2`、`market2 → burg14` など）で、毎月新しく出る。`marketTrafficInFlight()` の `caravanNamesMarket` が、売り手・買い手が町の隊商も数える。設計（[market-founding-viability.md](../plan/market-founding-viability.md) §4.2）では、待つのは市場どうしの荷で、自分の町への荷は付け替える。§4.1 の「M2 は一度も畳まなかった」（町への荷）と同じ形が、`windDown` にも残っている見込み。`windDown` は既定なので、既定の設定でも統合が起きにくい。
+- **統合で農村の財布が 0.01 増える。** 地図 A の 651-3 は、市場 4 を畳む前後で全市場の合計が 44,417.53 → 44,417.54、記帳の差 0.01。`moveFarmHoldings()` は行き先ごとに `rn(財布 × 割合, 2)` を移すので、全部のセルが動くと合計が財布を超え、畳む市場に負の端数が残る（コードで確認）。`absorbMarketHoldings()` は財布が正の時だけ移すので、負の端数は市場ごと消える。
+
+### 6.3 市場の一覧ダイアログの追加・削除
+
+毎年 1 月 1 日の町の創設は、市場を作らない時も `reanchorBurgWorks()` を呼ぶ。このため人口の計算を止めて（`simDemographics`、創設が起きない）、12 月 31 日に操作した。
+
+| 12 月 31 日の操作 | 1 月 1 日の雇用の見直しの時のずれ（採石場・火山・建設・鉱山）: 直す前 | 直した後 |
+| --- | --- | --- |
+| `markets.remove`（市場 2） | 3・0・9・1（消えた市場 2 を読む） | 0・0・0・0 |
+| `markets.add`（町 42） | 1・1・1・0 | 0・0・0・0 |
+
+- 雇用の見直し（`economy.annualUrbanLabor`）はその日の tick の中、12 月分の決済は日の終わり（day finalizer）なので、見直しが先に走る。T15 の見込みどおりだった。
+- 創設のある年は、創設の付け替えが覆い隠していた（12 月 31 日の操作でも 1 月 1 日のずれは 0）。

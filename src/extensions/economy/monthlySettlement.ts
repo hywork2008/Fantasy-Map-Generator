@@ -278,7 +278,8 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
   // Once a month, after the month's money has moved (docs/plan/market-founding-viability.md §3.2).
   {
     id: "Markets.dissolveUnviableMarkets",
-    moves: ["market", "tradeCapital", "tradeEscrow", "ruralHousehold", "goods", "granary"],
+    // lordPurse: the dissolved market's parish purses follow it (readdressMarketHoldings).
+    moves: ["market", "tradeCapital", "tradeEscrow", "ruralHousehold", "goods", "granary", "lordPurse"],
     tick: "production:marketDissolution",
     run: () => {
       if (!Markets.dissolveUnviableMarkets().length) return;

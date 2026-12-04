@@ -674,6 +674,16 @@ function synchronizePlayerCommerce(): void {
   measureTickStep("production:planRetail", () => planRetailReplenishment());
 }
 
+/**
+ * After the catchments are redrawn outside the month's settlement (an editor command, a promoted town): quarries,
+ * volcanic works, builders and mines trade on their site's market at once. Otherwise the January hiring review and
+ * the inns, which run before the month's settlement re-anchors them, would price on the old (or a removed) market.
+ */
+function reanchorWorksToCatchments(): void {
+  reanchorBurgWorks();
+  if (MineOperations.reanchorOperations()) SmelterOperations.generate();
+}
+
 /** Runs one step of the economy's generation; the map-ready task times and logs each. */
 type GenerationStep = <T>(label: string, fn: () => T) => T;
 
@@ -993,6 +1003,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       if (!changedCellIds.length) return { changed: false };
 
+      reanchorWorksToCatchments();
       Markets.invalidateRuralProductionCache();
       syncBurgMarketLedgers();
       synchronizePlayerCommerce();
@@ -1007,8 +1018,10 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (!isBurgIdRequest(value)) throw new Error("economy.markets.add requires an integer burgId");
 
       const market = Markets.addMarket(value.burgId);
-      if (market) synchronizePlayerCommerce();
-      return market ? { changed: true, result: { marketId: market.i } } : { changed: false };
+      if (!market) return { changed: false };
+      reanchorWorksToCatchments();
+      synchronizePlayerCommerce();
+      return { changed: true, result: { marketId: market.i } };
     }
   });
   // A town, state or province about to be removed hands over its money and debts (orphanedAssets.ts).
@@ -1022,9 +1035,10 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) throw new Error("Economy must be enabled to remove a market");
       if (!isMarketIdRequest(value)) throw new Error("economy.markets.remove requires an integer marketId");
 
-      const removed = Markets.removeMarket(value.marketId);
-      if (removed) synchronizePlayerCommerce();
-      return removed ? { changed: true, result: { marketId: value.marketId } } : { changed: false };
+      if (!Markets.removeMarket(value.marketId)) return { changed: false };
+      reanchorWorksToCatchments();
+      synchronizePlayerCommerce();
+      return { changed: true, result: { marketId: value.marketId } };
     }
   });
   _unregisterMarketColorCommand = api.registerExtensionCommand({
@@ -2147,10 +2161,9 @@ function register(api: SimulationExtensionAPI): () => void {
     const createdMarket = burg ? Markets.addMarket(burgId, { spaced: true }) : null;
     if (createdMarket || Markets.usesStateBoundedTerritories()) Markets.expandTerritories();
     if (burg) burg.market = getMarketCellColumn()[cellId] || 0;
-    reanchorBurgWorks();
-    // A new catchment can cover an already-opened mine that was still paying labour
+    // A new catchment can also cover an already-opened mine that was still paying labour
     // and delivering Ore to the old capital hinterland.
-    if (MineOperations.reanchorOperations()) SmelterOperations.generate();
+    reanchorWorksToCatchments();
 
     // A changed bonus product and a new urban worker both reach production at the next
     // calendar month's settlement; no settlement of its own (see settlementMonthsDue).
