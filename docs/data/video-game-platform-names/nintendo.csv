@@ -1,0 +1,101 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,nintendo,Nintendo,任天堂,Nintendo,,1889,,,,,,,,,,,100,polity,花札製造から始まり1977年に家庭用ゲーム機へ参入
+platform,nin_color_tv_game,Color TV-Game,カラーテレビゲーム,Color TV,,1977,dedicated,,,Nintendo,,,,unknown,,2,25,province,日本のみの据置専用機シリーズ
+platform,nin_game_and_watch,Game & Watch,ゲーム&ウオッチ,Game Watch,,1980,dedicated,,,Nintendo,43.4,hardware_sell_in,,reported,NIN-HIST,4,55,province,ソフト一体型の携帯機シリーズ
+platform,nin_famicom,Family Computer / NES,ファミリーコンピュータ,Famicom,,1983,home,,,Nintendo,61.91,hardware_sell_in,2026-09-30,official,NIN-IR-HW,5,95,province,北米・欧州ではNintendo Entertainment System（1985年）
+platform,nin_super_famicom,Super Famicom / SNES,スーパーファミコン,Super Famicom,,1990,home,,,Nintendo,49.10,hardware_sell_in,2026-09-30,official,NIN-IR-HW,5,90,province,北米ではSuper Nintendo Entertainment System
+platform,nin_game_boy,Game Boy,ゲームボーイ,Game Boy,,1989,handheld,,,Nintendo,118.69,hardware_sell_in,2026-09-30,official,NIN-IR-HW,5,92,province,公式値はゲームボーイカラー（1998年）を含む
+platform,nin_virtual_boy,Virtual Boy,バーチャルボーイ,Virtual Boy,,1995,tabletop,,,Nintendo,0.77,hardware_sell_in,,reported,NIN-HIST,1,30,province,商業的失敗として知られる
+platform,nin_n64,Nintendo 64,NINTENDO64,Nintendo Sixty-Four,,1996,home,,,Nintendo,32.93,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,80,province,generator_nameは数字を避けた表記
+platform,nin_gba,Game Boy Advance,ゲームボーイアドバンス,Game Boy Advance,,2001,handheld,,,Nintendo,81.51,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,75,province,SP・ミクロを含む
+platform,nin_gamecube,Nintendo GameCube,ニンテンドーゲームキューブ,GameCube,,2001,home,,,Nintendo,21.74,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,65,province,
+platform,nin_ds,Nintendo DS,ニンテンドーDS,Dual Screen,,2004,handheld,,,Nintendo,154.02,hardware_sell_in,2026-09-30,official,NIN-IR-HW,5,88,province,Lite・DSi・DSi LLを含む
+platform,nin_wii,Wii,Wii,Wii,,2006,home,,,Nintendo,101.63,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,88,province,
+platform,nin_3ds,Nintendo 3DS,ニンテンドー3DS,Three Dee Ess,,2011,handheld,,,Nintendo,75.94,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,75,province,2DS・New 3DSを含む
+platform,nin_wii_u,Wii U,Wii U,Wii U,,2012,home,,,Nintendo,13.56,hardware_sell_in,2026-09-30,official,NIN-IR-HW,3,45,province,
+platform,nin_switch,Nintendo Switch,Nintendo Switch,Switch,,2017,hybrid,,,Nintendo,157.20,hardware_sell_in,2026-09-30,official,NIN-IR-HW,5,95,province,任天堂ハード史上最多の販売台数
+platform,nin_switch_2,Nintendo Switch 2,Nintendo Switch 2,Switch Two,,2025,hybrid,,,Nintendo,26.35,hardware_sell_in,2026-09-30,official,NIN-IR-HW,4,85,province,現行機。数値は今後増える
+game,nin_donkey_kong_arcade,Donkey Kong,ドンキーコング,Donkey Kong,arcade;nin_famicom,1981,,platformer,Donkey Kong,Nintendo,,,,unknown,,5,85,capital,マリオ（当時はジャンプマン）の初登場作
+game,nin_super_mario_bros,Super Mario Bros.,スーパーマリオブラザーズ,Super Mario,nin_famicom,1985,,platformer,Super Mario,Nintendo,40.24,software_sell_in,,reported,NIN-HIST,5,100,capital,同梱版を含む
+game,nin_duck_hunt,Duck Hunt,ダックハント,Duck Hunt,nin_famicom,1984,,shooter,,Nintendo,28.31,software_sell_in,,reported,NIN-HIST,2,40,burg,北米で本体同梱
+game,nin_zelda_1,The Legend of Zelda,ゼルダの伝説,Zelda,nin_famicom,1986,,action_adventure,The Legend of Zelda,Nintendo,6.51,software_sell_in,,reported,NIN-HIST,5,85,capital,ディスクシステムで発売
+game,nin_metroid,Metroid,メトロイド,Metroid,nin_famicom,1986,,action_adventure,Metroid,Nintendo,,,,unknown,,4,60,burg,
+game,nin_smb3,Super Mario Bros. 3,スーパーマリオブラザーズ3,Mario Three,nin_famicom,1988,,platformer,Super Mario,Nintendo,17.28,software_sell_in,,reported,NIN-HIST,5,80,burg,
+game,nin_dragon_quest_3,Dragon Quest III,ドラゴンクエストIII そして伝説へ…,Dragon Quest,nin_famicom,1988,,rpg,Dragon Quest,Enix,3.8,software_sell_in,,estimate,SECONDARY,5,80,burg,サードパーティ作品。日本での社会現象
+game,nin_final_fantasy_1,Final Fantasy,ファイナルファンタジー,Final Fantasy,nin_famicom,1987,,rpg,Final Fantasy,Square,,,,unknown,,4,70,burg,サードパーティ作品
+game,nin_super_mario_world,Super Mario World,スーパーマリオワールド,Mario World,nin_super_famicom,1990,,platformer,Super Mario,Nintendo,20.61,software_sell_in,,reported,NIN-HIST,5,85,capital,北米・欧州で本体同梱
+game,nin_zelda_alttp,The Legend of Zelda: A Link to the Past,ゼルダの伝説 神々のトライフォース,Triforce,nin_super_famicom,1991,,action_adventure,The Legend of Zelda,Nintendo,4.61,software_sell_in,,reported,NIN-HIST,5,70,burg,
+game,nin_super_mario_kart,Super Mario Kart,スーパーマリオカート,Mario Kart,nin_super_famicom,1992,,racing,Mario Kart,Nintendo,8.76,software_sell_in,,reported,NIN-HIST,5,85,burg,マリオカートシリーズ第1作
+game,nin_street_fighter_2_sfc,Street Fighter II,ストリートファイターII,Street Fighter,nin_super_famicom,1992,,fighting,Street Fighter,Capcom,6.3,software_sell_in,,reported,SECONDARY,5,75,burg,サードパーティ作品（SFC版）
+game,nin_super_metroid,Super Metroid,スーパーメトロイド,Super Metroid,nin_super_famicom,1994,,action_adventure,Metroid,Nintendo,,,,unknown,,5,55,burg,
+game,nin_dkc,Donkey Kong Country,スーパードンキーコング,Kong Country,nin_super_famicom,1994,,platformer,Donkey Kong,Nintendo,9.30,software_sell_in,,reported,NIN-HIST,4,70,burg,開発はRare
+game,nin_mother_2,EarthBound,MOTHER2 ギーグの逆襲,Mother,nin_super_famicom,1994,,rpg,Mother,Nintendo,,,,unknown,,5,50,burg,
+game,nin_ff6,Final Fantasy VI,ファイナルファンタジーVI,Final Fantasy Six,nin_super_famicom,1994,,rpg,Final Fantasy,Square,2.55,software_sell_in,,estimate,SECONDARY,5,60,burg,サードパーティ作品
+game,nin_chrono_trigger,Chrono Trigger,クロノ・トリガー,Chrono,nin_super_famicom,1995,,rpg,Chrono,Square,2.36,software_sell_in,,estimate,SECONDARY,5,65,burg,サードパーティ作品
+game,nin_tetris_gb,Tetris,テトリス,Tetris,nin_game_boy,1989,,puzzle,Tetris,Nintendo,35.00,software_sell_in,,reported,NIN-HIST,5,90,capital,北米・欧州で本体同梱。原作はアレクセイ・パジトノフ
+game,nin_super_mario_land,Super Mario Land,スーパーマリオランド,Mario Land,nin_game_boy,1989,,platformer,Super Mario,Nintendo,18.14,software_sell_in,,reported,NIN-HIST,4,65,burg,
+game,nin_pokemon_rgb,Pokémon Red / Green / Blue,ポケットモンスター 赤・緑・青,Pokemon,nin_game_boy,1996,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,31.38,software_sell_in,,reported,NIN-HIST,5,100,capital,赤・緑（1996年）と青の合算
+game,nin_pokemon_yellow,Pokémon Yellow,ポケットモンスター ピカチュウ,Pikachu,nin_game_boy,1998,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,14.64,software_sell_in,,reported,NIN-HIST,4,80,burg,
+game,nin_pokemon_gs,Pokémon Gold / Silver,ポケットモンスター 金・銀,Gold Silver,nin_game_boy,1999,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,23.10,software_sell_in,,reported,NIN-HIST,5,75,burg,
+game,nin_zelda_links_awakening,The Legend of Zelda: Link's Awakening,ゼルダの伝説 夢をみる島,Koholint,nin_game_boy,1993,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,50,burg,generator_nameは作中の島名
+game,nin_super_mario_64,Super Mario 64,スーパーマリオ64,Mario Sixty-Four,nin_n64,1996,,platformer,Super Mario,Nintendo,11.91,software_sell_in,,reported,NIN-HIST,5,85,capital,3Dアクションの基本形を確立
+game,nin_mario_kart_64,Mario Kart 64,マリオカート64,Kart Sixty-Four,nin_n64,1996,,racing,Mario Kart,Nintendo,9.87,software_sell_in,,reported,NIN-HIST,4,70,burg,
+game,nin_goldeneye,GoldenEye 007,ゴールデンアイ 007,Goldeneye,nin_n64,1997,,shooter,,Nintendo,8.09,software_sell_in,,reported,NIN-HIST,5,60,burg,開発はRare。映画ライセンス作品
+game,nin_zelda_oot,The Legend of Zelda: Ocarina of Time,ゼルダの伝説 時のオカリナ,Ocarina,nin_n64,1998,,action_adventure,The Legend of Zelda,Nintendo,7.60,software_sell_in,,reported,NIN-HIST,5,90,capital,史上最高評価級の作品として頻繁に挙がる
+game,nin_star_fox_64,Star Fox 64,スターフォックス64,Star Fox,nin_n64,1997,,shooter,Star Fox,Nintendo,,,,unknown,,4,55,burg,
+game,nin_smash_64,Super Smash Bros.,ニンテンドウオールスター！大乱闘スマッシュブラザーズ,Smash,nin_n64,1999,,fighting,Super Smash Bros.,Nintendo,5.55,software_sell_in,,reported,NIN-HIST,4,75,burg,
+game,nin_pokemon_rs,Pokémon Ruby / Sapphire,ポケットモンスター ルビー・サファイア,Ruby Sapphire,nin_gba,2002,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,16.22,software_sell_in,,reported,NIN-HIST,4,65,burg,
+game,nin_pokemon_frlg,Pokémon FireRed / LeafGreen,ポケットモンスター ファイアレッド・リーフグリーン,Firered,nin_gba,2004,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,12.00,software_sell_in,,reported,NIN-HIST,4,50,burg,
+game,nin_fire_emblem_gba,Fire Emblem,ファイアーエムブレム 烈火の剣,Fire Emblem,nin_gba,2003,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,55,burg,海外初のファイアーエムブレム
+game,nin_smash_melee,Super Smash Bros. Melee,大乱闘スマッシュブラザーズDX,Melee,nin_gamecube,2001,,fighting,Super Smash Bros.,Nintendo,7.41,software_sell_in,,reported,NIN-HIST,5,70,capital,
+game,nin_mario_kart_dd,Mario Kart: Double Dash!!,マリオカート ダブルダッシュ!!,Double Dash,nin_gamecube,2003,,racing,Mario Kart,Nintendo,6.96,software_sell_in,,reported,NIN-HIST,4,55,burg,
+game,nin_super_mario_sunshine,Super Mario Sunshine,スーパーマリオサンシャイン,Sunshine,nin_gamecube,2002,,platformer,Super Mario,Nintendo,6.28,software_sell_in,,reported,NIN-HIST,4,55,burg,
+game,nin_metroid_prime,Metroid Prime,メトロイドプライム,Metroid Prime,nin_gamecube,2002,,action_adventure,Metroid,Nintendo,,,,unknown,,5,55,burg,開発はRetro Studios
+game,nin_zelda_wind_waker,The Legend of Zelda: The Wind Waker,ゼルダの伝説 風のタクト,Wind Waker,nin_gamecube,2002,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,60,burg,
+game,nin_animal_crossing_gc,Animal Crossing,どうぶつの森+,Animal Crossing,nin_gamecube,2001,,life_sim,Animal Crossing,Nintendo,,,,unknown,,4,60,burg,初代はNINTENDO64（2001年・日本のみ）
+game,nin_nsmb_ds,New Super Mario Bros.,New スーパーマリオブラザーズ,New Mario,nin_ds,2006,,platformer,Super Mario,Nintendo,30.80,software_sell_in,,reported,NIN-HIST,4,75,capital,
+game,nin_nintendogs,Nintendogs,nintendogs,Nintendogs,nin_ds,2005,,life_sim,Nintendogs,Nintendo,23.96,software_sell_in,,reported,NIN-HIST,4,60,burg,
+game,nin_mario_kart_ds,Mario Kart DS,マリオカートDS,Kart Dee Ess,nin_ds,2005,,racing,Mario Kart,Nintendo,23.60,software_sell_in,,reported,NIN-HIST,4,60,burg,
+game,nin_brain_age,Brain Age,脳を鍛える大人のDSトレーニング,Brain Age,nin_ds,2005,,edutainment,Brain Age,Nintendo,19.01,software_sell_in,,reported,NIN-HIST,3,55,burg,
+game,nin_pokemon_dp,Pokémon Diamond / Pearl,ポケットモンスター ダイヤモンド・パール,Diamond Pearl,nin_ds,2006,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,17.67,software_sell_in,,reported,NIN-HIST,4,65,burg,
+game,nin_animal_crossing_ww,Animal Crossing: Wild World,おいでよ どうぶつの森,Wild World,nin_ds,2005,,life_sim,Animal Crossing,Nintendo,11.75,software_sell_in,,reported,NIN-HIST,4,55,burg,
+game,nin_wii_sports,Wii Sports,Wii Sports,Wii Sports,nin_wii,2006,,sports,Wii Sports,Nintendo,82.90,software_sell_in,,reported,NIN-HIST,4,85,capital,多くの地域で本体同梱
+game,nin_mario_kart_wii,Mario Kart Wii,マリオカートWii,Kart Wii,nin_wii,2008,,racing,Mario Kart,Nintendo,37.38,software_sell_in,,reported,NIN-HIST,4,70,burg,
+game,nin_wii_sports_resort,Wii Sports Resort,Wii Sports Resort,Wuhu Island,nin_wii,2009,,sports,Wii Sports,Nintendo,33.14,software_sell_in,,reported,NIN-HIST,4,55,burg,generator_nameは作中の島名
+game,nin_nsmb_wii,New Super Mario Bros. Wii,New スーパーマリオブラザーズ Wii,New Mario Wii,nin_wii,2009,,platformer,Super Mario,Nintendo,30.32,software_sell_in,,reported,NIN-HIST,4,55,burg,
+game,nin_wii_fit,Wii Fit,Wii Fit,Wii Fit,nin_wii,2007,,fitness,Wii Fit,Nintendo,22.67,software_sell_in,,reported,NIN-HIST,3,55,burg,
+game,nin_super_mario_galaxy,Super Mario Galaxy,スーパーマリオギャラクシー,Galaxy,nin_wii,2007,,platformer,Super Mario,Nintendo,12.80,software_sell_in,,reported,NIN-HIST,5,75,capital,
+game,nin_smash_brawl,Super Smash Bros. Brawl,大乱闘スマッシュブラザーズX,Brawl,nin_wii,2008,,fighting,Super Smash Bros.,Nintendo,13.32,software_sell_in,,reported,NIN-HIST,4,60,burg,
+game,nin_xenoblade,Xenoblade Chronicles,ゼノブレイド,Xenoblade,nin_wii,2010,,rpg,Xenoblade,Nintendo,,,,unknown,,5,50,burg,開発はモノリスソフト
+game,nin_mario_kart_7,Mario Kart 7,マリオカート7,Kart Seven,nin_3ds,2011,,racing,Mario Kart,Nintendo,18.99,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,55,burg,
+game,nin_pokemon_xy,Pokémon X / Y,ポケットモンスター X・Y,Kalos,nin_3ds,2013,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,16.80,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,60,burg,generator_nameは作中の地方名
+game,nin_pokemon_sm,Pokémon Sun / Moon,ポケットモンスター サン・ムーン,Alola,nin_3ds,2016,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,16.34,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,55,burg,generator_nameは作中の地方名
+game,nin_pokemon_oras,Pokémon Omega Ruby / Alpha Sapphire,ポケットモンスター オメガルビー・アルファサファイア,Hoenn,nin_3ds,2014,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,14.68,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,45,burg,generator_nameは作中の地方名
+game,nin_nsmb_2,New Super Mario Bros. 2,New スーパーマリオブラザーズ 2,New Mario Two,nin_3ds,2012,,platformer,Super Mario,Nintendo,13.42,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,3,40,burg,
+game,nin_animal_crossing_nl,Animal Crossing: New Leaf,とびだせ どうぶつの森,New Leaf,nin_3ds,2012,,life_sim,Animal Crossing,Nintendo,13.07,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,55,burg,
+game,nin_super_mario_3d_land,Super Mario 3D Land,スーパーマリオ3Dランド,Mario Land Three,nin_3ds,2011,,platformer,Super Mario,Nintendo,12.89,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,45,burg,
+game,nin_smash_3ds,Super Smash Bros. for Nintendo 3DS,大乱闘スマッシュブラザーズ for Nintendo 3DS,Smash Three,nin_3ds,2014,,fighting,Super Smash Bros.,Nintendo,9.65,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,4,40,burg,
+game,nin_tomodachi_life,Tomodachi Life,トモダチコレクション 新生活,Tomodachi,nin_3ds,2013,,life_sim,Tomodachi,Nintendo,6.73,software_sell_in,2026-03-31,official,NIN-IR-SW-3DS,3,45,burg,
+game,nin_mario_kart_8,Mario Kart 8,マリオカート8,Kart Eight,nin_wii_u,2014,,racing,Mario Kart,Nintendo,8.46,software_sell_in,2026-03-31,official,NIN-IR-SW-WIIU,4,45,burg,
+game,nin_super_mario_3d_world,Super Mario 3D World,スーパーマリオ 3Dワールド,Mario World Three,nin_wii_u,2013,,platformer,Super Mario,Nintendo,5.89,software_sell_in,2026-03-31,official,NIN-IR-SW-WIIU,4,45,burg,
+game,nin_nintendo_land,Nintendo Land,Nintendo Land,Nintendo Land,nin_wii_u,2012,,party,,Nintendo,5.21,software_sell_in,2026-03-31,official,NIN-IR-SW-WIIU,3,35,burg,
+game,nin_splatoon,Splatoon,スプラトゥーン,Inkopolis,nin_wii_u,2015,,shooter,Splatoon,Nintendo,4.95,software_sell_in,2026-03-31,official,NIN-IR-SW-WIIU,5,70,capital,generator_nameは作中の都市名（ハイカラシティ）
+game,nin_super_mario_maker,Super Mario Maker,スーパーマリオメーカー,Mario Maker,nin_wii_u,2015,,level_editor,Super Mario,Nintendo,4.02,software_sell_in,2026-03-31,official,NIN-IR-SW-WIIU,4,45,burg,
+game,nin_mario_kart_8_dx,Mario Kart 8 Deluxe,マリオカート8 デラックス,Mario Kart,nin_switch,2017,,racing,Mario Kart,Nintendo,72.00,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,95,capital,単一機種で史上最多級の販売本数
+game,nin_animal_crossing_nh,Animal Crossing: New Horizons,あつまれ どうぶつの森,New Horizons,nin_switch,2020,,life_sim,Animal Crossing,Nintendo,50.63,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,90,capital,
+game,nin_smash_ultimate,Super Smash Bros. Ultimate,大乱闘スマッシュブラザーズ SPECIAL,Smash Ultimate,nin_switch,2018,,fighting,Super Smash Bros.,Nintendo,38.50,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,85,capital,
+game,nin_zelda_botw,The Legend of Zelda: Breath of the Wild,ゼルダの伝説 ブレス オブ ザ ワイルド,Hyrule,nin_switch;nin_wii_u,2017,,open_world_action,The Legend of Zelda,Nintendo,34.28,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,95,capital,数値はSwitch版のみ。generator_nameは作中の王国名
+game,nin_super_mario_odyssey,Super Mario Odyssey,スーパーマリオ オデッセイ,Odyssey,nin_switch,2017,,platformer,Super Mario,Nintendo,31.06,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,80,capital,
+game,nin_pokemon_sv,Pokémon Scarlet / Violet,ポケットモンスター スカーレット・バイオレット,Paldea,nin_switch,2022,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,28.66,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,3,65,burg,generator_nameは作中の地方名
+game,nin_pokemon_swsh,Pokémon Sword / Shield,ポケットモンスター ソード・シールド,Galar,nin_switch,2019,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,27.36,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,3,60,burg,generator_nameは作中の地方名
+game,nin_zelda_totk,The Legend of Zelda: Tears of the Kingdom,ゼルダの伝説 ティアーズ オブ ザ キングダム,Tears of the Kingdom,nin_switch,2023,,open_world_action,The Legend of Zelda,Nintendo,22.90,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,5,80,capital,
+game,nin_super_mario_party,Super Mario Party,スーパー マリオパーティ,Mario Party,nin_switch,2018,,party,Mario Party,Nintendo,21.39,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,3,50,burg,
+game,nin_nsmbu_deluxe,New Super Mario Bros. U Deluxe,New スーパーマリオブラザーズ U デラックス,New Mario U,nin_switch,2019,,platformer,Super Mario,Nintendo,19.22,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH,3,35,burg,
+game,nin_mario_kart_world,Mario Kart World,マリオカート ワールド,Kart World,nin_switch_2,2025,,racing,Mario Kart,Nintendo,16.48,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,4,70,capital,Switch 2のローンチタイトル
+game,nin_dk_bananza,Donkey Kong Bananza,ドンキーコング バナンザ,Bananza,nin_switch_2,2025,,platformer,Donkey Kong,Nintendo,5.05,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,5,55,burg,
+game,nin_pokemon_legends_za_s2,Pokémon Legends: Z-A – Nintendo Switch 2 Edition,Pokémon LEGENDS Z-A Nintendo Switch 2 Edition,Lumiose,nin_switch_2,2025,,action_rpg,Pokémon,Nintendo / The Pokémon Company,4.04,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,4,50,burg,Switch 2 Edition分のみ。generator_nameは作中の都市名（ミアレシティ）
+game,nin_pokemon_pokopia,Pokémon Pokopia,ぽこ あ ポケモン,Pokopia,nin_switch_2,2026,,life_sim,Pokémon,Nintendo / The Pokémon Company,4.04,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,45,burg,acclaimは未評価
+game,nin_splatoon_raiders,Splatoon Raiders,スプラトゥーン レイダース,Splatoon Raiders,nin_switch_2,2026,,action,Splatoon,Nintendo,2.42,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,35,burg,acclaimは未評価
+game,nin_kirby_air_riders,Kirby Air Riders,カービィのエアライダー,Air Riders,nin_switch_2,2025,,racing,Kirby,Nintendo,1.94,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,35,burg,acclaimは未評価
+game,nin_fe_fortunes_weave,Fire Emblem: Fortune's Weave,,Fortune's Weave,nin_switch_2,2026,,strategy_rpg,Fire Emblem,Nintendo,1.34,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,30,burg,日本語題は未確認のため空欄。acclaimは未評価
+game,nin_star_fox_s2,Star Fox,スターフォックス,Corneria,nin_switch_2,2026,,shooter,Star Fox,Nintendo,1.17,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,30,burg,IR表記は「Star Fox」。generator_nameは作中の惑星名。acclaimは未評価

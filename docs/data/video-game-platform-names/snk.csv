@@ -1,0 +1,18 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,snk,SNK,エス・エヌ・ケイ,Snk,,1978,,,,,,,,,,,100,polity,2001年に旧SNKが倒産し、権利は現SNKへ移った
+platform,snk_neo_geo_mvs,Neo Geo MVS,ネオジオ MVS,Neo Geo,,1990,arcade,,,SNK,,,,unknown,,5,95,province,最大6本のソフトを差し替えられる業務用基板
+platform,snk_neo_geo_aes,Neo Geo AES,ネオジオ（家庭用）,Neo Geo Home,,1990,home,,,SNK,,,,unknown,,4,75,province,業務用と同等の高価格家庭用機
+platform,snk_neo_geo_cd,Neo Geo CD,ネオジオCD,Neo Geo Cd,,1994,home,,,SNK,0.57,hardware_sell_in,,estimate,SECONDARY,2,40,burg,読込時間の長さで知られる
+platform,snk_hyper_neo_geo_64,Hyper Neo Geo 64,ハイパーネオジオ64,Hyper Neo Geo,,1997,arcade,,,SNK,,,,unknown,,1,20,burg,業務用3D基板。対応作は少数
+platform,snk_neo_geo_pocket,Neo Geo Pocket / Pocket Color,ネオジオポケット,Neo Geo Pocket,,1998,handheld,,,SNK,2,hardware_sell_in,,estimate,SECONDARY,3,45,province,カラー版は1999年
+game,snk_fatal_fury,Fatal Fury,餓狼伝説,South Town,snk_neo_geo_mvs;snk_neo_geo_aes,1991,,fighting,Fatal Fury,SNK,,,,unknown,,4,80,capital,generator_nameは作中の都市名
+game,snk_art_of_fighting,Art of Fighting,龍虎の拳,Ryuko,snk_neo_geo_mvs;snk_neo_geo_aes,1992,,fighting,Art of Fighting,SNK,,,,unknown,,4,55,burg,
+game,snk_samurai_shodown,Samurai Shodown,サムライスピリッツ,Samurai,snk_neo_geo_mvs;snk_neo_geo_aes,1993,,fighting,Samurai Shodown,SNK,,,,unknown,,5,80,capital,
+game,snk_kof_94,The King of Fighters '94,ザ・キング・オブ・ファイターズ'94,King of Fighters,snk_neo_geo_mvs;snk_neo_geo_aes,1994,,fighting,The King of Fighters,SNK,,,,unknown,,4,85,capital,
+game,snk_kof_98,The King of Fighters '98,ザ・キング・オブ・ファイターズ'98,Ninety-Eight,snk_neo_geo_mvs;snk_neo_geo_aes,1998,,fighting,The King of Fighters,SNK,,,,unknown,,5,85,capital,シリーズ屈指の人気作
+game,snk_metal_slug,Metal Slug,メタルスラッグ,Metal Slug,snk_neo_geo_mvs;snk_neo_geo_aes,1996,,run_and_gun,Metal Slug,Nazca / SNK,,,,unknown,,5,85,capital,
+game,snk_last_blade,The Last Blade,幕末浪漫 月華の剣士,Gekka,snk_neo_geo_mvs;snk_neo_geo_aes,1997,,fighting,The Last Blade,SNK,,,,unknown,,5,45,burg,
+game,snk_garou,Garou: Mark of the Wolves,餓狼 MARK OF THE WOLVES,Garou,snk_neo_geo_mvs;snk_neo_geo_aes,1999,,fighting,Fatal Fury,SNK,,,,unknown,,5,55,burg,
+game,snk_world_heroes,World Heroes,ワールドヒーローズ,World Heroes,snk_neo_geo_mvs;snk_neo_geo_aes,1992,,fighting,World Heroes,ADK / SNK,,,,unknown,,3,30,burg,開発はADK
+game,snk_puzzle_bobble,Puzzle Bobble,パズルボブル,Bubble,snk_neo_geo_mvs,1994,,puzzle,Puzzle Bobble,Taito,,,,unknown,,4,50,burg,サードパーティ（タイトー）作品
+game,snk_vs_capcom_ngp,SNK vs. Capcom: The Match of the Millennium,SNK VS. CAPCOM 激突カードファイターズ,Millennium,snk_neo_geo_pocket,1999,,fighting,SNK vs. Capcom,SNK,,,,unknown,,4,35,burg,

@@ -1,0 +1,20 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,atari,Atari,アタリ,Atari,,1972,,,,,,,,,,,100,polity,社名は囲碁の「アタリ」に由来。1984年以降は分割・売却を繰り返した
+platform,atari_home_pong,Home Pong,ホームポン,Pong,,1975,dedicated,,,Atari,,,,unknown,,4,60,province,『ポン』専用の家庭用機
+platform,atari_2600,Atari 2600 (VCS),アタリ2600,Atari Vcs,,1977,home,,,Atari,30,hardware_sell_in,,estimate,SECONDARY,5,95,province,発売時の名称はVideo Computer System
+platform,atari_5200,Atari 5200,アタリ5200,Five Thousand,,1982,home,,,Atari,1,hardware_sell_in,,estimate,SECONDARY,2,35,burg,
+platform,atari_7800,Atari 7800,アタリ7800,Seventy-Eight,,1986,home,,,Atari,3.77,hardware_sell_in,,estimate,SECONDARY,2,35,burg,
+platform,atari_lynx,Atari Lynx,アタリ・リンクス,Lynx,,1989,handheld,,,Atari,3,hardware_sell_in,,estimate,SECONDARY,3,50,province,カラー液晶の携帯機
+platform,atari_jaguar,Atari Jaguar,アタリ・ジャガー,Jaguar,,1993,home,,,Atari,0.25,hardware_sell_in,,estimate,SECONDARY,1,45,province,64ビットを謳ったが商業的に失敗
+game,atari_pong,Pong,ポン,Pong,arcade;atari_home_pong,1972,,sports,Pong,Atari,,,,unknown,,5,90,capital,商業的に成功した最初期のビデオゲーム
+game,atari_combat,Combat,コンバット,Combat,atari_2600,1977,,shooter,,Atari,,,,unknown,,3,40,burg,本体同梱ソフト
+game,atari_adventure,Adventure,アドベンチャー,Adventure,atari_2600,1980,,action_adventure,,Atari,,,,unknown,,4,55,burg,隠し部屋（イースターエッグ）の元祖とされる
+game,atari_space_invaders,Space Invaders,スペースインベーダー,Invaders,atari_2600,1980,,shooter,Space Invaders,Atari,,,,unknown,,4,75,capital,タイトー作品の移植。2600の販売を押し上げた
+game,atari_asteroids,Asteroids,アステロイド,Asteroids,arcade;atari_2600,1979,,shooter,Asteroids,Atari,,,,unknown,,5,70,burg,
+game,atari_missile_command,Missile Command,ミサイルコマンド,Missile Command,arcade;atari_2600,1980,,shooter,,Atari,,,,unknown,,5,55,burg,
+game,atari_centipede,Centipede,センチピード,Centipede,arcade;atari_2600,1981,,shooter,,Atari,,,,unknown,,4,45,burg,
+game,atari_pac_man_2600,Pac-Man,パックマン,Pac-Man,atari_2600,1982,,maze,Pac-Man,Atari,7,software_sell_in,,estimate,SECONDARY,1,70,burg,ナムコ作品の移植。売れたが出来の悪さで知られる
+game,atari_pitfall,Pitfall!,ピットフォール!,Pitfall,atari_2600,1982,,platformer,Pitfall,Activision,4,software_sell_in,,estimate,SECONDARY,5,60,burg,サードパーティ作品
+game,atari_et,E.T. the Extra-Terrestrial,E.T.,Alamogordo,atari_2600,1982,,adventure,,Atari,1.5,software_sell_in,,estimate,SECONDARY,1,60,burg,アタリショックの象徴。generator_nameは在庫が埋められた町の名
+game,atari_tempest_2000,Tempest 2000,テンペスト2000,Tempest,atari_jaguar,1994,,shooter,Tempest,Atari,,,,unknown,,4,30,burg,ジャガーの代表作
+game,atari_california_games,California Games,カリフォルニアゲームズ,California,atari_lynx,1989,,sports,,Epyx / Atari,,,,unknown,,3,25,burg,リンクスの同梱ソフト

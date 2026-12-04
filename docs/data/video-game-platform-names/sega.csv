@@ -1,0 +1,46 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,sega,Sega,セガ,Sega,,1960,,,,,,,,,,,100,polity,2001年にハード事業から撤退しソフト専業へ。社名はService Gamesに由来
+platform,sega_sg1000,SG-1000,SG-1000,Ess Gee,,1983,home,,,Sega,,,,unknown,SEGA-HISTORY,2,30,province,ファミコンと同日発売
+platform,sega_master_system,Master System / Sega Mark III,セガ・マークIII,Master System,,1985,home,,,Sega,13,hardware_sell_in,,estimate,SECONDARY,3,60,province,日本ではセガ・マークIII（1985年）。ブラジル・欧州で長く販売された
+platform,sega_mega_drive,Mega Drive / Genesis,メガドライブ,Mega Drive,,1988,home,,,Sega,30.75,hardware_sell_in,,estimate,SECONDARY,5,95,province,北米ではGenesis。数値は諸説あり
+platform,sega_game_gear,Game Gear,ゲームギア,Game Gear,,1990,handheld,,,Sega,10.62,hardware_sell_in,,estimate,SECONDARY,3,55,province,
+platform,sega_mega_cd,Mega-CD / Sega CD,メガCD,Mega Cd,,1991,peripheral,,,Sega,2.24,hardware_sell_in,,estimate,SECONDARY,2,35,burg,メガドライブの周辺機器
+platform,sega_32x,Super 32X,スーパー32X,Thirty-Two X,,1994,peripheral,,,Sega,0.67,hardware_sell_in,,estimate,SECONDARY,1,25,burg,メガドライブの周辺機器。短命に終わった
+platform,sega_saturn,Sega Saturn,セガサターン,Saturn,,1994,home,,,Sega,9.26,hardware_sell_in,,estimate,SECONDARY,4,80,province,日本では健闘したが海外で苦戦
+platform,sega_pico,Sega Pico,キッズコンピュータ・ピコ,Pico,,1993,educational,,,Sega,3.4,hardware_sell_in,,estimate,SECONDARY,2,20,burg,幼児向け教育玩具機
+platform,sega_dreamcast,Dreamcast,ドリームキャスト,Dreamcast,,1998,home,,,Sega,9.13,hardware_sell_in,,estimate,SECONDARY,5,85,province,セガ最後の家庭用ゲーム機
+game,sega_hang_on,Hang-On,ハングオン,Hang-On,arcade;sega_master_system,1985,,racing,,Sega,,,,unknown,,4,40,burg,体感ゲームの先駆け
+game,sega_out_run,Out Run,アウトラン,Out Run,arcade;sega_master_system,1986,,racing,Out Run,Sega,,,,unknown,,5,65,burg,
+game,sega_alex_kidd,Alex Kidd in Miracle World,アレックスキッドのミラクルワールド,Radaxian,sega_master_system,1986,,platformer,Alex Kidd,Sega,,,,unknown,,3,50,burg,一部地域で本体内蔵。generator_nameは作中の城下町名
+game,sega_phantasy_star,Phantasy Star,ファンタシースター,Algol,sega_master_system,1987,,rpg,Phantasy Star,Sega,,,,unknown,,5,60,capital,generator_nameは作中の星系名
+game,sega_after_burner,After Burner,アフターバーナー,After Burner,arcade;sega_master_system,1987,,shooter,,Sega,,,,unknown,,4,40,burg,
+game,sega_space_harrier,Space Harrier,スペースハリアー,Fantasy Zone,arcade;sega_master_system,1985,,shooter,,Sega,,,,unknown,,4,45,burg,generator_nameは作中の世界名
+game,sega_sonic_1,Sonic the Hedgehog,ソニック・ザ・ヘッジホッグ,Green Hill,sega_mega_drive,1991,,platformer,Sonic the Hedgehog,Sega,15,software_sell_in,,estimate,SECONDARY,5,100,capital,本体同梱分を含む推計。generator_nameは作中のステージ名
+game,sega_sonic_2,Sonic the Hedgehog 2,ソニック・ザ・ヘッジホッグ2,Emerald Hill,sega_mega_drive,1992,,platformer,Sonic the Hedgehog,Sega,6,software_sell_in,,estimate,SECONDARY,5,75,burg,generator_nameは作中のステージ名
+game,sega_sonic_3,Sonic the Hedgehog 3,ソニック・ザ・ヘッジホッグ3,Angel Island,sega_mega_drive,1994,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,5,55,burg,generator_nameは作中の島名
+game,sega_streets_of_rage_2,Streets of Rage 2,ベア・ナックルII 死闘への鎮魂歌,Bare Knuckle,sega_mega_drive,1992,,beat_em_up,Streets of Rage,Sega,,,,unknown,,5,55,burg,generator_nameは日本題に由来
+game,sega_golden_axe,Golden Axe,ゴールデンアックス,Golden Axe,arcade;sega_mega_drive,1989,,beat_em_up,Golden Axe,Sega,,,,unknown,,4,55,burg,
+game,sega_shining_force,Shining Force,シャイニング・フォース 神々の遺産,Rune,sega_mega_drive,1992,,strategy_rpg,Shining,Sega,,,,unknown,,4,40,burg,generator_nameは作中の大陸名
+game,sega_phantasy_star_4,Phantasy Star IV,ファンタシースター 千年紀の終りに,Motavia,sega_mega_drive,1993,,rpg,Phantasy Star,Sega,,,,unknown,,5,40,burg,generator_nameは作中の惑星名
+game,sega_puyo_puyo,Puyo Puyo,ぷよぷよ,Puyo Puyo,arcade;sega_mega_drive,1992,,puzzle,Puyo Puyo,Compile,,,,unknown,,4,60,burg,当初はコンパイル作品。権利は1998年にセガへ
+game,sega_gunstar_heroes,Gunstar Heroes,ガンスターヒーローズ,Gunstar,sega_mega_drive,1993,,shooter,,Sega / Treasure,,,,unknown,,5,35,burg,開発はトレジャー
+game,sega_ecco,Ecco the Dolphin,エコー・ザ・ドルフィン,Atlantis,sega_mega_drive,1992,,adventure,Ecco,Sega,,,,unknown,,4,35,burg,generator_nameは作中の地名
+game,sega_columns,Columns,コラムス,Columns,sega_game_gear;sega_mega_drive,1990,,puzzle,Columns,Sega,,,,unknown,,3,40,burg,ゲームギアの同梱ソフト
+game,sega_virtua_fighter_2,Virtua Fighter 2,バーチャファイター2,Virtua,arcade;sega_saturn,1995,,fighting,Virtua Fighter,Sega,1.7,software_sell_in,,estimate,SECONDARY,5,75,capital,数値はサターン版の推計
+game,sega_virtua_cop,Virtua Cop,バーチャコップ,Virtua Cop,arcade;sega_saturn,1994,,shooter,Virtua Cop,Sega,,,,unknown,,4,40,burg,
+game,sega_sakura_wars,Sakura Wars,サクラ大戦,Teito,sega_saturn,1996,,strategy_rpg,Sakura Wars,Sega,,,,unknown,,4,60,burg,generator_nameは作中の「帝都」
+game,sega_nights,Nights into Dreams,ナイツ,Nightopia,sega_saturn,1996,,action,Nights,Sega,,,,unknown,,4,45,burg,generator_nameは作中の世界名
+game,sega_panzer_dragoon_saga,Panzer Dragoon Saga,AZEL パンツァードラグーンRPG,Azel,sega_saturn,1998,,rpg,Panzer Dragoon,Sega,,,,unknown,,5,40,burg,
+game,sega_daytona_usa,Daytona USA,デイトナUSA,Daytona,arcade;sega_saturn,1994,,racing,Daytona USA,Sega,,,,unknown,,4,50,burg,
+game,sega_sonic_adventure,Sonic Adventure,ソニックアドベンチャー,Station Square,sega_dreamcast,1998,,platformer,Sonic the Hedgehog,Sega,2.5,software_sell_in,,estimate,SECONDARY,4,70,capital,generator_nameは作中の都市名
+game,sega_shenmue,Shenmue,シェンムー 一章 横須賀,Yokosuka,sega_dreamcast,1999,,adventure,Shenmue,Sega,1.2,software_sell_in,,estimate,SECONDARY,5,65,burg,巨額の開発費で知られる。generator_nameは作中の舞台
+game,sega_crazy_taxi,Crazy Taxi,クレイジータクシー,Crazy Taxi,arcade;sega_dreamcast,1999,,racing,Crazy Taxi,Sega,,,,unknown,,4,50,burg,
+game,sega_jet_set_radio,Jet Set Radio,ジェットセットラジオ,Tokyo-to,sega_dreamcast,2000,,action,Jet Set Radio,Sega,,,,unknown,,5,50,burg,generator_nameは作中の都市名
+game,sega_pso,Phantasy Star Online,ファンタシースターオンライン,Ragol,sega_dreamcast,2000,,online_rpg,Phantasy Star,Sega,,,,unknown,,4,55,burg,家庭用機のオンラインRPGの先駆け。generator_nameは作中の惑星名
+game,sega_skies_of_arcadia,Skies of Arcadia,エターナルアルカディア,Arcadia,sega_dreamcast,2000,,rpg,,Sega,,,,unknown,,4,45,burg,
+game,sega_space_channel_5,Space Channel 5,スペースチャンネル5,Space Channel,sega_dreamcast,1999,,rhythm,Space Channel 5,Sega,,,,unknown,,4,35,burg,
+game,sega_soulcalibur_dc,Soulcalibur,ソウルキャリバー,Soul Edge,sega_dreamcast,1999,,fighting,Soulcalibur,Namco,,,,unknown,,5,45,burg,サードパーティ作品
+game,sega_yakuza,Yakuza / Like a Dragon,龍が如く,Kamurocho,sony_ps2,2005,,action_adventure,Like a Dragon,Sega,,,,unknown,,4,70,capital,ソフト専業化後の作品で他社機向け。generator_nameは作中の街名
+game,sega_persona_5_royal,Persona 5 Royal,ペルソナ5 ザ・ロイヤル,Shibuya,sony_ps4,2019,,rpg,Persona,Atlus / Sega,,,,unknown,,5,55,burg,アトラスは2013年からセガ傘下。他社機向けの作品。sony.csvのPersona 5も参照
+game,sega_sonic_mania,Sonic Mania,ソニックマニア,Studiopolis,multi,2017,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,5,45,burg,他社機向けの作品。generator_nameは作中のステージ名
+game,sega_sonic_frontiers,Sonic Frontiers,ソニックフロンティア,Starfall Islands,multi,2022,,open_world_action,Sonic the Hedgehog,Sega,,,,unknown,,3,40,burg,他社機向けの作品。generator_nameは作中の諸島名

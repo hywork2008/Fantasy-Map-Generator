@@ -1,0 +1,60 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,sony,Sony Interactive Entertainment,ソニー・インタラクティブエンタテインメント,Sony,,1993,,,,,,,,,,,100,polity,1993年にソニー・コンピュータエンタテインメントとして設立。generator_nameは親会社名
+platform,sony_ps1,PlayStation,プレイステーション,Playstation,,1994,home,,,Sony,102.4,hardware_sell_in,2012-03-31,official,SIE-BIZDATA,5,95,province,公式表記は「More than」付き
+platform,sony_ps2,PlayStation 2,プレイステーション2,Playstation Two,,2000,home,,,Sony,160,hardware_sell_in,2012-03-31,official,SIE-BIZDATA,5,100,province,史上最多販売の家庭用ゲーム機。公式表記は「More than」付き
+platform,sony_psp,PlayStation Portable,プレイステーション・ポータブル,Portable,,2004,handheld,,,Sony,76.4,hardware_sell_in,2012-03-31,official,SIE-BIZDATA,4,75,province,2012年以降の出荷分は公式値に含まれない
+platform,sony_ps3,PlayStation 3,プレイステーション3,Playstation Three,,2006,home,,,Sony,87.4,hardware_sell_in,2017-03-31,official,SIE-BIZDATA,4,75,province,公式表記は「More than」付き
+platform,sony_vita,PlayStation Vita,プレイステーション・ヴィータ,Vita,,2011,handheld,,,Sony,,hardware_sell_in,,unknown,SIE-BIZDATA,3,45,province,SIEは販売台数を公表していない
+platform,sony_ps4,PlayStation 4,プレイステーション4,Playstation Four,,2013,home,,,Sony,117,hardware_sell_in,2022-06-30,official,SIE-BIZDATA,5,90,province,公式表記は「More than」付き
+platform,sony_ps5,PlayStation 5,プレイステーション5,Playstation Five,,2020,home,,,Sony,100,hardware_sell_in,2026-11-10,official,SIE-BIZDATA,4,90,province,現行機。公式表記は「More than」付き
+platform,sony_psvr2,PlayStation VR2,PlayStation VR2,Virtual Reality,,2023,peripheral,,,Sony,,,,unknown,,3,25,burg,周辺機器。国家名より都市名向け
+game,sony_ridge_racer,Ridge Racer,リッジレーサー,Ridge Racer,sony_ps1,1994,,racing,Ridge Racer,Namco,,,,unknown,,4,50,burg,サードパーティのローンチタイトル
+game,sony_crash_bandicoot,Crash Bandicoot,クラッシュ・バンディクー,Crash Bandicoot,sony_ps1,1996,,platformer,Crash Bandicoot,Sony,,,,unknown,,4,75,capital,初期のマスコット的存在。開発はNaughty Dog
+game,sony_resident_evil,Resident Evil,バイオハザード,Raccoon City,sony_ps1,1996,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_parappa,PaRappa the Rapper,パラッパラッパー,Parappa,sony_ps1,1996,,rhythm,PaRappa,Sony,,,,unknown,,4,50,burg,
+game,sony_gran_turismo,Gran Turismo,グランツーリスモ,Gran Turismo,sony_ps1,1997,,racing,Gran Turismo,Sony,10.85,software_sell_in,,reported,SECONDARY,5,90,capital,
+game,sony_gran_turismo_2,Gran Turismo 2,グランツーリスモ2,Turismo Two,sony_ps1,1999,,racing,Gran Turismo,Sony,9.37,software_sell_in,,reported,SECONDARY,4,55,burg,
+game,sony_ff7,Final Fantasy VII,ファイナルファンタジーVII,Midgar,sony_ps1,1997,,rpg,Final Fantasy,Square,13,software_sell_in,,reported,SECONDARY,5,100,capital,サードパーティ作品。数値はPC版などを含む原作の累計。generator_nameは作中の都市名
+game,sony_ff8,Final Fantasy VIII,ファイナルファンタジーVIII,Balamb,sony_ps1,1999,,rpg,Final Fantasy,Square,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の地名
+game,sony_ff9,Final Fantasy IX,ファイナルファンタジーIX,Alexandria,sony_ps1,2000,,rpg,Final Fantasy,Square,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_mgs,Metal Gear Solid,メタルギア ソリッド,Shadow Moses,sony_ps1,1998,,stealth,Metal Gear,Konami,6,software_sell_in,,estimate,SECONDARY,5,80,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_tekken_3,Tekken 3,鉄拳3,Tekken,sony_ps1,1998,,fighting,Tekken,Namco,8.3,software_sell_in,,estimate,SECONDARY,5,65,burg,サードパーティ作品
+game,sony_spyro,Spyro the Dragon,スパイロ・ザ・ドラゴン,Spyro,sony_ps1,1998,,platformer,Spyro,Sony,,,,unknown,,4,50,burg,
+game,sony_dq7,Dragon Quest VII,ドラゴンクエストVII エデンの戦士たち,Estard,sony_ps1,2000,,rpg,Dragon Quest,Enix,4,software_sell_in,,estimate,SECONDARY,4,50,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_gta_sa,Grand Theft Auto: San Andreas,グランド・セフト・オート・サンアンドレアス,San Andreas,sony_ps2,2004,,open_world_action,Grand Theft Auto,Rockstar Games,17.33,software_sell_in,,estimate,SECONDARY,5,85,capital,サードパーティ作品。数値はPS2版のみの推計
+game,sony_gran_turismo_3,Gran Turismo 3: A-Spec,グランツーリスモ3 A-spec,A-Spec,sony_ps2,2001,,racing,Gran Turismo,Sony,14.89,software_sell_in,,reported,SECONDARY,5,65,burg,
+game,sony_gran_turismo_4,Gran Turismo 4,グランツーリスモ4,Turismo Four,sony_ps2,2004,,racing,Gran Turismo,Sony,11.76,software_sell_in,,reported,SECONDARY,4,50,burg,
+game,sony_ff10,Final Fantasy X,ファイナルファンタジーX,Spira,sony_ps2,2001,,rpg,Final Fantasy,Square,,,,unknown,,5,75,capital,サードパーティ作品。generator_nameは作中の世界名
+game,sony_kingdom_hearts,Kingdom Hearts,キングダム ハーツ,Kingdom Hearts,sony_ps2,2002,,action_rpg,Kingdom Hearts,Square,,,,unknown,,4,70,burg,サードパーティ作品。ディズニーとの共同作品
+game,sony_mgs2,Metal Gear Solid 2: Sons of Liberty,メタルギア ソリッド2 サンズ・オブ・リバティ,Big Shell,sony_ps2,2001,,stealth,Metal Gear,Konami,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の施設名
+game,sony_dq8,Dragon Quest VIII,ドラゴンクエストVIII 空と海と大地と呪われし姫君,Trodain,sony_ps2,2004,,rpg,Dragon Quest,Square Enix,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_ico,Ico,ICO,Ico,sony_ps2,2001,,action_adventure,,Sony,,,,unknown,,5,45,burg,
+game,sony_shadow_colossus,Shadow of the Colossus,ワンダと巨像,Colossus,sony_ps2,2005,,action_adventure,,Sony,,,,unknown,,5,55,burg,
+game,sony_god_of_war_1,God of War,ゴッド・オブ・ウォー,Sparta,sony_ps2,2005,,action,God of War,Sony,,,,unknown,,5,70,burg,generator_nameは主人公の出身都市
+game,sony_okami,Okami,大神,Nippon,sony_ps2,2006,,action_adventure,,Capcom,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは英語版での作中の国名
+game,sony_persona_3,Persona 3,ペルソナ3,Tatsumi Port Island,sony_ps2,2006,,rpg,Persona,Atlus,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の地名
+game,sony_monster_hunter_p3,Monster Hunter Portable 3rd,モンスターハンターポータブル 3rd,Yukumo,sony_psp,2010,,action_rpg,Monster Hunter,Capcom,4.9,software_sell_in,,estimate,SECONDARY,4,60,burg,サードパーティ作品。generator_nameは作中の村名
+game,sony_monster_hunter_fu,Monster Hunter Freedom Unite,モンスターハンターポータブル 2nd G,Pokke,sony_psp,2008,,action_rpg,Monster Hunter,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の村名
+game,sony_patapon,Patapon,パタポン,Patapon,sony_psp,2007,,rhythm,Patapon,Sony,,,,unknown,,4,35,burg,
+game,sony_uncharted_2,Uncharted 2: Among Thieves,アンチャーテッド 黄金刀と消えた船団,Shambhala,sony_ps3,2009,,action_adventure,Uncharted,Sony,,,,unknown,,5,60,burg,generator_nameは作中の伝説都市
+game,sony_last_of_us,The Last of Us,The Last of Us,Last of Us,sony_ps3,2013,,action_adventure,The Last of Us,Sony,17,software_sell_in,,reported,SECONDARY,5,85,capital,数値はPS3版とPS4リマスターの合算
+game,sony_demons_souls,Demon's Souls,デモンズソウル,Boletaria,sony_ps3,2009,,action_rpg,Souls,Sony / FromSoftware,,,,unknown,,5,60,burg,generator_nameは作中の王国名
+game,sony_little_big_planet,LittleBigPlanet,リトルビッグプラネット,Little Big Planet,sony_ps3,2008,,platformer,LittleBigPlanet,Sony,,,,unknown,,4,45,burg,
+game,sony_journey,Journey,風ノ旅ビト,Journey,sony_ps3,2012,,adventure,,Sony,,,,unknown,,5,40,burg,
+game,sony_gta5,Grand Theft Auto V,グランド・セフト・オートV,Los Santos,sony_ps3;sony_ps4;sony_ps5,2013,,open_world_action,Grand Theft Auto,Rockstar Games,,,,unknown,,5,90,capital,サードパーティ。Xbox・PCと共通の作品で、PlayStation単独の販売本数は非公表。generator_nameは作中の都市名
+game,sony_gravity_rush,Gravity Rush,GRAVITY DAZE,Hekseville,sony_vita,2012,,action_adventure,Gravity Rush,Sony,,,,unknown,,4,30,burg,generator_nameは作中の都市名
+game,sony_persona_4_golden,Persona 4 Golden,ペルソナ4 ザ・ゴールデン,Inaba,sony_vita,2012,,rpg,Persona,Atlus,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_spiderman_2018,Marvel's Spider-Man,Marvel's Spider-Man,Spider-Man,sony_ps4,2018,,open_world_action,Marvel's Spider-Man,Sony,33,software_sell_in,,estimate,SECONDARY,5,80,capital,リマスター版を含む推計。ライセンス作品
+game,sony_god_of_war_2018,God of War,ゴッド・オブ・ウォー,Midgard,sony_ps4,2018,,action_adventure,God of War,Sony,23,software_sell_in,,reported,SECONDARY,5,80,capital,generator_nameは作中の世界名
+game,sony_horizon_zero_dawn,Horizon Zero Dawn,Horizon Zero Dawn,Meridian,sony_ps4,2017,,open_world_action,Horizon,Sony,24,software_sell_in,,reported,SECONDARY,4,70,burg,PC版を含む。generator_nameは作中の都市名
+game,sony_uncharted_4,Uncharted 4: A Thief's End,アンチャーテッド 海賊王と最後の秘宝,Libertalia,sony_ps4,2016,,action_adventure,Uncharted,Sony,,,,unknown,,5,65,burg,generator_nameは作中の海賊都市
+game,sony_bloodborne,Bloodborne,Bloodborne,Yharnam,sony_ps4,2015,,action_rpg,,Sony / FromSoftware,,,,unknown,,5,70,burg,generator_nameは作中の都市名
+game,sony_ghost_of_tsushima,Ghost of Tsushima,Ghost of Tsushima,Tsushima,sony_ps4,2020,,open_world_action,Ghost,Sony,13,software_sell_in,,reported,SECONDARY,5,70,burg,PS5版・PC版を含む
+game,sony_persona_5,Persona 5,ペルソナ5,Phantom Thieves,sony_ps4,2016,,rpg,Persona,Atlus,,,,unknown,,5,65,burg,サードパーティ作品（アトラスはセガ傘下）。初出はPS3と同時発売
+game,sony_ff7_remake,Final Fantasy VII Remake,ファイナルファンタジーVII リメイク,Sector Seven,sony_ps4,2020,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の地区名
+game,sony_astro_bot,Astro Bot,アストロボット,Astro,sony_ps5,2024,,platformer,Astro Bot,Sony,,,,unknown,,5,55,burg,
+game,sony_spiderman_2,Marvel's Spider-Man 2,Marvel's Spider-Man 2,Spider-Man Two,sony_ps5,2023,,open_world_action,Marvel's Spider-Man,Sony,,,,unknown,,4,55,burg,ライセンス作品
+game,sony_demons_souls_remake,Demon's Souls (2020),Demon's Souls,Boletaria,sony_ps5,2020,,action_rpg,Souls,Sony,,,,unknown,,4,40,burg,PS5ローンチのリメイク
+game,sony_ghost_of_yotei,Ghost of Yōtei,Ghost of Yōtei,Yotei,sony_ps5,2025,,open_world_action,Ghost,Sony,,,,unknown,,4,50,burg,generator_nameは作中の山名
+game,sony_returnal,Returnal,Returnal,Atropos,sony_ps5,2021,,shooter,,Sony,,,,unknown,,4,30,burg,generator_nameは作中の惑星名
+game,sony_elden_ring,Elden Ring,エルデンリング,Limgrave,sony_ps4;sony_ps5,2022,,action_rpg,Souls,Bandai Namco / FromSoftware,,,,unknown,,5,85,capital,サードパーティ。Xbox・PCと共通の作品。generator_nameは作中の地名

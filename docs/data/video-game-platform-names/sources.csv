@@ -1,0 +1,10 @@
+source_id,title,publisher_or_project,url,coverage,accessed
+NIN-IR-HW,Dedicated Video Game Sales Units,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html,Life-to-date worldwide hardware sell-in for Famicom through Switch 2 (as of 2026-09-30),2026-12-05
+NIN-IR-SW-SWITCH2,Top Selling Title Sales Units: Nintendo Switch 2,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/finance/software/index.html,Top Switch 2 titles (as of 2026-09-30),2026-12-05
+NIN-IR-SW-SWITCH,Top Selling Title Sales Units: Nintendo Switch,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/finance/software/switch.html,Top 10 Switch titles (as of 2026-09-30),2026-12-05
+NIN-IR-SW-3DS,Top Selling Title Sales Units: Nintendo 3DS,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/finance/software/3ds.html,Top 10 3DS titles (as of 2026-03-31),2026-12-05
+NIN-IR-SW-WIIU,Top Selling Title Sales Units: Wii U,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/finance/software/wiiu.html,Top 10 Wii U titles (as of 2026-03-31),2026-12-05
+NIN-HIST,Past Nintendo IR materials and annual reports,Nintendo Co. Ltd. IR,https://www.nintendo.co.jp/ir/en/library/index.html,Figures for pre-Switch titles and older dedicated hardware that Nintendo published in earlier reports; values are widely cited but were not re-checked against each original document for this catalogue,2026-12-05
+SIE-BIZDATA,Business Data & Sales,Sony Interactive Entertainment,https://sonyinteractive.com/en/our-company/business-data-sales/,Cumulative hardware sell-in for PlayStation through PlayStation 5 (figures stated as 'More than'),2026-12-05
+SEGA-HISTORY,Sega History,Sega Corporation,https://www.sega.co.jp/en/company/history/,Release chronology of SG-1000/Mega Drive/Saturn/Dreamcast; no unit figures,2026-12-05
+SECONDARY,Secondary references (publisher statements as relayed by press; Wikipedia lists of best-selling games and consoles),Various,https://en.wikipedia.org/wiki/List_of_best-selling_video_games,Fallback for figures not published on a current first-party page; treat as approximate,2026-12-05

@@ -1,0 +1,17 @@
+kind,id,name_en,name_ja,generator_name,platform_ids,release_year,platform_type,genre,series,publisher,units_million,units_kind,units_as_of,units_confidence,source_id,acclaim,fame,suggested_role,notes
+company,nec,NEC Home Electronics,NECホームエレクトロニクス,Nec,,1987,,,,,,,,,,,100,polity,ハード設計はハドソンと共同。年はPCエンジン参入年
+platform,nec_pc_engine,PC Engine / TurboGrafx-16,PCエンジン,Pc Engine,,1987,home,,,NEC,5.8,hardware_sell_in,,estimate,SECONDARY,4,95,province,北米ではTurboGrafx-16。日本では一時ファミコンを上回る勢い
+platform,nec_cd_rom2,CD-ROM²,CD-ROM²,Cd Rom,,1988,peripheral,,,NEC,,,,unknown,,4,60,burg,家庭用ゲーム機初のCD-ROM周辺機器
+platform,nec_supergrafx,SuperGrafx,PCエンジン スーパーグラフィックス,Supergrafx,,1989,home,,,NEC,,,,unknown,,2,25,burg,対応ソフトが極めて少ない
+platform,nec_pc_engine_gt,PC Engine GT / TurboExpress,PCエンジンGT,Turbo Express,,1990,handheld,,,NEC,,,,unknown,,3,35,burg,HuCARDをそのまま遊べる携帯機
+platform,nec_pc_fx,PC-FX,PC-FX,Pc Fx,,1994,home,,,NEC,0.1,hardware_sell_in,,estimate,SECONDARY,1,30,province,日本のみ。NEC最後の家庭用ゲーム機
+game,nec_pc_genjin,Bonk's Adventure,PC原人,Bonk,nec_pc_engine,1989,,platformer,Bonk,Hudson Soft,,,,unknown,,4,80,capital,PCエンジンのマスコット
+game,nec_bomberman,Bomberman,ボンバーマン,Bomberman,nec_pc_engine,1990,,action,Bomberman,Hudson Soft,,,,unknown,,4,80,capital,多人数対戦の定番
+game,nec_r_type,R-Type,R-TYPE,Bydo,nec_pc_engine,1988,,shooter,R-Type,Hudson Soft / Irem,,,,unknown,,4,55,burg,generator_nameは作中の敵勢力名
+game,nec_ys_1_2,Ys I & II,イースI・II,Esteria,nec_cd_rom2,1989,,action_rpg,Ys,Hudson Soft / Falcom,,,,unknown,,5,70,capital,CD-ROMの表現力を示した代表作。generator_nameは作中の島名
+game,nec_tengai_makyo_2,Tengai Makyō II: Manjimaru,天外魔境II 卍MARU,Jipang,nec_cd_rom2,1992,,rpg,Tengai Makyō,Hudson Soft,,,,unknown,,5,60,burg,generator_nameは作中の国名
+game,nec_rondo_of_blood,Castlevania: Rondo of Blood,悪魔城ドラキュラX 血の輪廻,Dracula,nec_cd_rom2,1993,,platformer,Castlevania,Konami,,,,unknown,,5,50,burg,サードパーティ作品
+game,nec_gate_of_thunder,Gate of Thunder,ゲート オブ サンダー,Gate of Thunder,nec_cd_rom2,1992,,shooter,,Hudson Soft,,,,unknown,,4,35,burg,
+game,nec_tokimeki_memorial,Tokimeki Memorial,ときめきメモリアル,Kirameki,nec_cd_rom2,1994,,dating_sim,Tokimeki Memorial,Konami,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の学校名
+game,nec_military_madness,Military Madness,ネクタリス,Nectaris,nec_pc_engine,1989,,strategy,Nectaris,Hudson Soft,,,,unknown,,4,35,burg,
+game,nec_battle_heat,Battle Heat,バトルヒート,Battle Heat,nec_pc_fx,1995,,fighting,,Hudson Soft,,,,unknown,,2,15,burg,
