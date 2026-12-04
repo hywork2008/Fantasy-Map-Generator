@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）は実装済み。P0以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）と P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）は実装済み。P1以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -285,7 +285,7 @@ for each grid cell:
 | 段階 | 内容 |
 | --- | --- |
 | P-1（済） | 地域テンプレートの緯度の引き伸ばしを直す（§1.2）。britain の気温を取り直した（§1.3） |
-| P0 | 効果表 `oceanCurrentClimate.ts`（海流16件と内海1件）とテスト |
+| P0（済） | 効果表 `oceanCurrentClimate.ts`（海流16件と内海1件）とテスト。値の列の数の不一致はモジュールの読み込み時に例外にする（`axis()`）。表のハッシュ `oceanCurrentClimateTableHash()` は同期の SHA-256（`sha256Bytes`）で、実行時（P2）にも使える |
 | P1 | `bakeOceanCurrentClimate.mjs` とラスタ。都市の検査 |
 | P2 | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・設定の変更・Node）・セーブとロード） |
 | P3 | 季節振幅（`cellClimateNormals`・モデル版の更新） |
