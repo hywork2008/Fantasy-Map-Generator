@@ -174,6 +174,34 @@ the climate model.
 
 All constants live in `OceanCurrentConstants` (`src/data/constants.ts`).
 
+### 2.4 `"beta-gyre"` dynamics (opt-in)
+
+`options.oceanCurrentDynamics` (store key `oceanCurrentDynamics`, default `"wind-drag"`; saved
+with the map because currents are recomputed on load; absent = `"wind-drag"`) selects the solve.
+`"beta-gyre"` adds what produces subtropical/subpolar gyres and western boundary currents
+(Stommel 1948) — design, probes and measurements in
+`docs/plan/ocean-current-gyre-climate.md` §2:
+
+- **Smoothed wind belts** (`smoothedWindVector()`, `src/generators/oceanCurrentDynamics.ts`): a
+  cosine blend between tier centres (75/45/15°), so the wind stress has curl at every latitude
+  instead of only at the 30° tier borders. Bearings are read as "blows toward" compass bearings
+  (`src/utils/windClimate.ts`). The `"wind-drag"` solve still reads them as math angles, which
+  reverses the southern belts' zonal components and every meridional one; it is kept unchanged so
+  existing maps keep their currents (plan §2.6).
+- **Beta-plane Coriolis** (`FluidLattice.coriolis`, `applyBetaPlane()`): `f = β·(y_c − y)`, zero
+  at the middle row (an f0 would only add geostrophic pressure, i.e. density error). Drag and
+  Coriolis are solved semi-implicitly against the Guo half-step velocity, because an explicit term
+  grows inertial oscillations whenever f² > 2·drag. β matches a 100 km Stommel width
+  (`STOMMEL_WIDTH_KM`), is never narrower than 2 cells, and is capped so long Rossby waves cross
+  the lattice within `ROSSBY_CROSSING_STEPS` (2500) — fine-grained maps get a wider boundary layer.
+- **Walls on the top and bottom rows**, since f would jump across the periodic north–south wrap.
+  East–west stays periodic.
+- **Weaker forcing** (`BETA_GYRE_WIND_FORCE_MAGNITUDE`, a third of wind-drag's) to keep density
+  deviation small; output speeds are rescaled by `BETA_GYRE_LATTICE_SPEED_REFERENCE` so the
+  strong-current tail (90th percentile) matches wind-drag on the same maps. Gyre interiors are
+  slower and western boundary currents faster than anything in wind-drag, so
+  `ambientCurrentSpeed`-based enclosure reads more of the open ocean as calm.
+
 ---
 
 ## 3. Pipeline integration

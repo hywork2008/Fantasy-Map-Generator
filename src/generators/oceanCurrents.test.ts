@@ -30,8 +30,22 @@ function generate(options: {
   isLake?: (x: number, y: number) => boolean;
   temps: (x: number, y: number) => number;
   winds?: [number, number, number, number, number, number];
+  /** North edge latitude and latitude span; default pins every cell to latitude 0. */
+  latN?: number;
+  latT?: number;
+  oceanCurrentDynamics?: "wind-drag" | "beta-gyre";
 }) {
-  const { cellsX, cellsY, isLand, isLake = () => false, temps, winds = [0, 0, 0, 0, 0, 0] } = options;
+  const {
+    cellsX,
+    cellsY,
+    isLand,
+    isLake = () => false,
+    temps,
+    winds = [0, 0, 0, 0, 0, 0],
+    latN = 0,
+    latT = 0,
+    oceanCurrentDynamics
+  } = options;
   const n = cellsX * cellsY;
   const idx = (x: number, y: number) => y * cellsX + x;
 
@@ -65,8 +79,8 @@ function generate(options: {
     }
   }
 
-  worldContext.mapCoordinates = { latN: 0, latT: 0 } as typeof worldContext.mapCoordinates;
-  worldContext.graphHeight = 1000;
+  worldContext.mapCoordinates = { latN, latT } as typeof worldContext.mapCoordinates;
+  worldContext.graphHeight = latT ? cellsY * SPACING : 1000;
   worldContext.grid = {
     spacing: SPACING,
     points,
@@ -84,7 +98,7 @@ function generate(options: {
 
   const state = {
     grid: worldContext.grid,
-    options: { winds }
+    options: { winds, oceanCurrentDynamics }
   } as unknown as WorldState;
 
   OceanCurrents.generate(worldContext, viewContext, appServices, state);
@@ -287,6 +301,41 @@ describe("OceanCurrents.generate", () => {
       const deepIdx = 4 * cellsX + 25; // corridor cell at the dead end
 
       expect(cells.ambientCurrentSpeed[mouthIdx]).toBeGreaterThan(cells.ambientCurrentSpeed[deepIdx]);
+    });
+  });
+
+  describe("beta-gyre dynamics (docs/plan/ocean-current-gyre-climate.md)", () => {
+    const DEFAULT_WINDS: [number, number, number, number, number, number] = [225, 45, 225, 315, 135, 315];
+    const SIZE = 60;
+    const basin = (dynamics: "wind-drag" | "beta-gyre") =>
+      generate({
+        cellsX: SIZE,
+        cellsY: SIZE,
+        isLand: (x, y) => x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1,
+        temps: () => 10,
+        winds: DEFAULT_WINDS,
+        latN: 60,
+        latT: 45,
+        oceanCurrentDynamics: dynamics
+      });
+
+    /** Max meridional speed in the western vs eastern 10% of a walled basin's middle rows. */
+    const westEastRatio = (cells: ReturnType<typeof generate>) => {
+      let west = 0;
+      let east = 0;
+      for (let y = 12; y < SIZE - 12; y++)
+        for (let x = 1; x < SIZE - 1; x++) {
+          const i = y * SIZE + x;
+          const v = Math.abs(cells.currentSpeed[i] * Math.sin((cells.currentAngle[i] * Math.PI) / 180));
+          if (x <= 6) west = Math.max(west, v);
+          if (x >= SIZE - 7) east = Math.max(east, v);
+        }
+      return west / Math.max(east, 1e-9);
+    };
+
+    it("intensifies the meridional flow along the western shore, unlike the wind-drag solve", () => {
+      expect(westEastRatio(basin("beta-gyre"))).toBeGreaterThan(3);
+      expect(westEastRatio(basin("wind-drag"))).toBeLessThan(1.5);
     });
   });
 });

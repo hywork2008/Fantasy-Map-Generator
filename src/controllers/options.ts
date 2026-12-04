@@ -524,6 +524,7 @@ export function applyStoredOptions(): void {
     "volcanicSoilStrength",
     "oceanCurrentClimateMode",
     "oceanCurrentClimateStrength",
+    "oceanCurrentDynamics",
     "economyStartMode",
     // No UI control; a stored value overrides the money scale base for calibration runs.
     "moneyScaleBase",

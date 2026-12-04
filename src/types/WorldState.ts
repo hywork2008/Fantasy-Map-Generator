@@ -1,4 +1,5 @@
 import type { OceanCurrentClimateOptions } from "../generators/oceanCurrentClimateCorrection";
+import type { OceanCurrentDynamics } from "../generators/oceanCurrentDynamics";
 import type { PackedGraph } from "../types/PackedGraph";
 import type { ClimateVariabilityOptions } from "../utils/climateVariability";
 import type { BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "./biome";
@@ -118,6 +119,11 @@ export interface WorldOptions {
    * (docs/plan/ocean-current-temperature-correction.md). Absent in older saves, which means "off".
    */
   oceanCurrentClimate?: OceanCurrentClimateOptions;
+  /**
+   * Ocean current solve (docs/plan/ocean-current-gyre-climate.md §4). Currents are recomputed on
+   * load, so the mode must travel with the map. Absent in older saves, which means "wind-drag".
+   */
+  oceanCurrentDynamics?: OceanCurrentDynamics;
   stateLabelsMode: "auto" | "short" | "full";
   /** Copy of the Options → Map name, stored for `.fmg` archives. */
   mapName?: string;

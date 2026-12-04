@@ -7,6 +7,7 @@ import {
   resolveRacePersonNameMapping
 } from "../data/racePersonNameConfig";
 import type { OceanCurrentClimateMode } from "../generators/oceanCurrentClimateCorrection";
+import type { OceanCurrentDynamics } from "../generators/oceanCurrentDynamics";
 import { DEFAULT_SITE_BONUS_FULL_HABITABILITY } from "../generators/siteSuitability";
 import { simulationSettings } from "../simulation/ports";
 import {
@@ -245,6 +246,12 @@ export interface OptionsState {
   oceanCurrentClimateMode: OceanCurrentClimateMode;
   /** Effect multiplier, 0–1.5. */
   oceanCurrentClimateStrength: number;
+  /**
+   * Ocean current solve (docs/plan/ocean-current-gyre-climate.md §4), copied into
+   * worldContext.options.oceanCurrentDynamics at generation. "wind-drag" (default) is the original
+   * wind-belt solve; "beta-gyre" adds a beta-plane Coriolis term for gyres and western boundary currents.
+   */
+  oceanCurrentDynamics: OceanCurrentDynamics;
   /**
    * Fauna population stock model detail level (docs/plan/biome-goods-producer-ecosystem.md §11).
    * "detailed" (default) runs the annual fauna cohort/breeding/carrying-capacity model that gates
@@ -535,6 +542,7 @@ export const GENERATION_OPTION_KEYS = [
   "climateVariabilityVolcanicPerCentury",
   "oceanCurrentClimateMode",
   "oceanCurrentClimateStrength",
+  "oceanCurrentDynamics",
   "mapSize",
   "latitude",
   "longitude",
@@ -665,6 +673,7 @@ export const optionsStore = createStore<OptionsState>(set => ({
   climateVariabilityVolcanicPerCentury: 0.8,
   oceanCurrentClimateMode: "auto",
   oceanCurrentClimateStrength: 1,
+  oceanCurrentDynamics: "wind-drag",
   ruralEcosystemDetail: "detailed",
   winterLivestockSlaughter: "off",
   economyStartMode: "balanced",

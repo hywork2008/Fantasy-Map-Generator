@@ -9,8 +9,10 @@ import type { WorldState } from "../types/WorldState";
 import { lerp, minmax } from "../utils";
 import { TIME } from "../utils/debug";
 import { createLattice, run } from "./fluidSolver";
+import { betaPlaneLattice, normalizeOceanCurrentDynamics, smoothedWindVector, windTier } from "./oceanCurrentDynamics";
 
 const HEIGHT_LAND_THRESHOLD = 20;
+const KM_PER_DEGREE_LATITUDE = 111.2;
 
 /**
  * Generates surface ocean circulation on `grid.cells` (not `pack.cells`): a per-cell current
@@ -53,7 +55,10 @@ const HEIGHT_LAND_THRESHOLD = 20;
  * wraps for flow purposes only — a standard, well-behaved LBM boundary treatment, not a physics
  * shortcut); wind itself stays the flat, user-configurable `options.winds` latitude belts (no
  * heightmap-driven wind simulation); lakes carry no current, matching upstream behavior; and
- * Coriolis-driven gyres / thermohaline circulation remain out of scope.
+ * thermohaline circulation remains out of scope. Coriolis-driven gyres are opt-in:
+ * `options.oceanCurrentDynamics === "beta-gyre"` smooths the wind belts and adds a beta-plane
+ * Coriolis term with walls on the top/bottom rows (docs/plan/ocean-current-gyre-climate.md §2);
+ * the default "wind-drag" solve has none.
  */
 class OceanCurrentsModule {
   worldContext: WorldContext = worldContext;
@@ -112,15 +117,26 @@ class OceanCurrentsModule {
     // every iteration (not a one-time seed) so the solve can organize coherent large-scale
     // circulation — including along-shore boundary currents — instead of only perturbing a fixed
     // starting field. Same 6-tier latitude lookup generatePrecipitation() uses for the same
-    // wind belts.
+    // wind belts. "beta-gyre" blends the belts smoothly (wind stress curl at every latitude) and
+    // adds the beta-plane Coriolis term (docs/plan/ocean-current-gyre-climate.md §2).
+    const betaGyre = normalizeOceanCurrentDynamics(options.oceanCurrentDynamics) === "beta-gyre";
+    const windForce = betaGyre
+      ? OceanCurrentConstants.BETA_GYRE_WIND_FORCE_MAGNITUDE
+      : OceanCurrentConstants.WIND_FORCE_MAGNITUDE;
     for (let i = 0; i < n; i++) {
       if (!isOceanCell[i]) continue;
       const latitude = latN! - (points[i][1] / graphHeight) * latT!;
-      const tier = ((Math.abs(latitude - 89) / 30) | 0) as 0 | 1 | 2 | 3 | 4 | 5;
-      const angleRad = (options.winds[tier] * Math.PI) / 180;
-      lattice.forceX[i] = Math.cos(angleRad) * OceanCurrentConstants.WIND_FORCE_MAGNITUDE;
-      lattice.forceY[i] = Math.sin(angleRad) * OceanCurrentConstants.WIND_FORCE_MAGNITUDE;
+      if (betaGyre) {
+        const [wx, wy] = smoothedWindVector(latitude, options.winds);
+        lattice.forceX[i] = wx * windForce;
+        lattice.forceY[i] = wy * windForce;
+      } else {
+        const angleRad = (options.winds[windTier(latitude)] * Math.PI) / 180;
+        lattice.forceX[i] = Math.cos(angleRad) * windForce;
+        lattice.forceY[i] = Math.sin(angleRad) * windForce;
+      }
     }
+    if (betaGyre) this.applyBetaPlane(lattice, Math.abs(latT!));
 
     const iterations =
       iterationTier === "live"
@@ -131,7 +147,11 @@ class OceanCurrentsModule {
     // Convert the solver's internal lattice-unit velocity into the app's 0-255-ish speed scale
     // (the same scale the previous heuristic's BASE_SPEED-seeded vectors already used, so
     // TEMP_ADVECTION_WEIGHT/BASE_SPEED normalization below needs no changes).
-    const speedScale = OceanCurrentConstants.BASE_SPEED / OceanCurrentConstants.LATTICE_SPEED_REFERENCE;
+    const speedScale =
+      OceanCurrentConstants.BASE_SPEED /
+      (betaGyre
+        ? OceanCurrentConstants.BETA_GYRE_LATTICE_SPEED_REFERENCE
+        : OceanCurrentConstants.LATTICE_SPEED_REFERENCE);
     const vx = new Float32Array(n);
     const vy = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -231,6 +251,35 @@ class OceanCurrentsModule {
     }
 
     return Uint8Array.from(ambient, value => Math.round(minmax(value, 0, 255)));
+  }
+
+  /**
+   * Beta-plane Coriolis for "beta-gyre" (docs/plan/ocean-current-gyre-climate.md §2.2):
+   * f = β·(y_c − y), zero at the map's middle row so only β — the part that drives western
+   * intensification — is present (an f0 would only add geostrophic pressure, i.e. density error
+   * in this weakly compressible solve). The top and bottom rows become walls: with the periodic
+   * wrap, f would jump from +βH/2 to −βH/2 across them. East-west stays periodic.
+   */
+  private applyBetaPlane(lattice: ReturnType<typeof createLattice>, latitudeSpanDeg: number): void {
+    const { width, height } = lattice;
+    for (let x = 0; x < width; x++) {
+      lattice.obstacle[x] = 1;
+      lattice.obstacle[(height - 1) * width + x] = 1;
+    }
+    const beta = betaPlaneLattice({
+      drag: OceanCurrentConstants.DRAG_COEFFICIENT,
+      cellKm: (latitudeSpanDeg * KM_PER_DEGREE_LATITUDE) / height,
+      stommelWidthKm: OceanCurrentConstants.STOMMEL_WIDTH_KM,
+      minWidthCells: OceanCurrentConstants.STOMMEL_MIN_WIDTH_CELLS,
+      rossbyCrossingSteps: OceanCurrentConstants.ROSSBY_CROSSING_STEPS,
+      latticeWidth: width,
+      latticeHeight: height
+    });
+    if (!(beta > 0)) return;
+    const coriolis = new Float32Array(width * height);
+    const centre = (height - 1) / 2;
+    for (let y = 0; y < height; y++) coriolis.fill(beta * (centre - y), y * width, (y + 1) * width);
+    lattice.coriolis = coriolis;
   }
 
   /** True for water cells belonging to an "ocean" feature — excludes land and lakes. */

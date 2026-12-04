@@ -147,7 +147,38 @@ export const OceanCurrentConstants = {
    * legacy heuristic's hop reach — while staying a cheap O(passes × cells) sweep over the whole
    * grid rather than a per-cell BFS restart (see `docs/simulation/ocean-currents.md`).
    */
-  AMBIENT_SMOOTHING_PASSES: 6
+  AMBIENT_SMOOTHING_PASSES: 6,
+
+  // ── "beta-gyre" dynamics (docs/plan/ocean-current-gyre-climate.md §2) ──
+
+  /**
+   * Wind body force in "beta-gyre" mode. A third of `WIND_FORCE_MAGNITUDE`: the beta-plane flow
+   * balances Coriolis against pressure, which a weakly compressible LBM carries as density
+   * deviation; at 0.0003 a closed 169×169 basin reached |ρ−1| = 0.12, at 0.0001 0.036 with the
+   * same gyre shape (the response is close to linear). See the plan's §2.5.
+   */
+  BETA_GYRE_WIND_FORCE_MAGNITUDE: 0.0001,
+
+  /**
+   * Lattice speed mapped to `BASE_SPEED` in "beta-gyre" mode. Force / drag (the wind-drag rule)
+   * left the gyre maps' 90th-percentile ocean speed at 29–39 against wind-drag's 56–61 on the same
+   * maps (plan §2.6); dividing by 1.75 matches that strong-current tail, while the slow gyre
+   * interiors and fast western boundary currents keep their real-ocean contrast.
+   */
+  BETA_GYRE_LATTICE_SPEED_REFERENCE: 0.0001 / 0.003 / 1.75,
+
+  /** Target Stommel western-boundary-layer width drag/β, km (Gulf Stream ≈ 50–100 km). */
+  STOMMEL_WIDTH_KM: 100,
+
+  /** The boundary layer is never made narrower than this many cells. */
+  STOMMEL_MIN_WIDTH_CELLS: 2,
+
+  /**
+   * Upper bound on the slowest long-Rossby-wave basin crossing, solver steps. Spin-up of the
+   * gyre interior waits for these waves; at 1500 iterations a crossing of ≲2500 steps settled
+   * within ~3–4% in the plan's §2.5 boxes, while 12,800 steps left a 37% change.
+   */
+  ROSSBY_CROSSING_STEPS: 2500
 } as const;
 
 /**

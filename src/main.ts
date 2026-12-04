@@ -76,6 +76,7 @@ import {
   computeOceanCurrentAnnualOffset,
   preloadOceanCurrentClimate
 } from "./generators/oceanCurrentClimateCorrection";
+import { normalizeOceanCurrentDynamics } from "./generators/oceanCurrentDynamics";
 import { OceanCurrents } from "./generators/oceanCurrents";
 import { generateAnnualPrecipitation } from "./generators/precipitationModel";
 import { Provinces } from "./generators/provinces-generator";
@@ -1197,6 +1198,9 @@ function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
     useOptionsState.getState().oceanCurrentClimateMode,
     useOptionsState.getState().oceanCurrentClimateStrength,
     useOptionsState.getState().template
+  );
+  worldContext.options.oceanCurrentDynamics = normalizeOceanCurrentDynamics(
+    useOptionsState.getState().oceanCurrentDynamics
   );
   worldContext.options.ruralEcosystemDetail = useOptionsState.getState().ruralEcosystemDetail;
   worldContext.options.winterLivestockSlaughter = useOptionsState.getState().winterLivestockSlaughter;

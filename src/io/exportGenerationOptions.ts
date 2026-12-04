@@ -5,6 +5,7 @@ import {
 } from "../data/racePersonNameConfig";
 import { setAllowedCharacterRaceKeys } from "../extensions/characters/charactersContext";
 import { OCEAN_CURRENT_CLIMATE_MODES } from "../generators/oceanCurrentClimateCorrection";
+import { OCEAN_CURRENT_DYNAMICS } from "../generators/oceanCurrentDynamics";
 import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "../generators/siteSuitability";
 import { tip } from "../services/tooltipService";
 import { generationProgressStore } from "../store/generationProgressState";
@@ -253,6 +254,8 @@ export function sanitizeGenerationOptions(raw: unknown): Partial<GenerationOptio
   if (climateVariabilityMode) updates.climateVariabilityMode = climateVariabilityMode;
   const oceanCurrentClimateMode = asAllowedString(raw.oceanCurrentClimateMode, OCEAN_CURRENT_CLIMATE_MODES);
   if (oceanCurrentClimateMode) updates.oceanCurrentClimateMode = oceanCurrentClimateMode;
+  const oceanCurrentDynamics = asAllowedString(raw.oceanCurrentDynamics, OCEAN_CURRENT_DYNAMICS);
+  if (oceanCurrentDynamics) updates.oceanCurrentDynamics = oceanCurrentDynamics;
 
   if ("biomeRegionProfile" in raw) {
     const biomeRegionProfile = asAllowedString(raw.biomeRegionProfile, BIOME_REGION_PROFILES);

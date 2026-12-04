@@ -5,11 +5,12 @@
  * and smoothed wind belts with the beta term ("beta-gyre").
  *
  * Usage: npx tsx scripts/probeOceanGyre.mts [dxKm ...] [--width-km 5000] [--lat 15,60] [--stommel-km 100]
- *        [--force 0.0003] [--drag 0.003]
+ *        [--force 0.0001] [--drag 0.003] [--cross-steps 2500] [--iterations 1500]
  */
 import { performance } from "node:perf_hooks";
 import { FluidSolverConstants, OceanCurrentConstants } from "../src/data/constants";
 import { createLattice, type FluidLattice, step } from "../src/generators/fluidSolver";
+import { betaPlaneLattice, smoothedWindVector, windTier } from "../src/generators/oceanCurrentDynamics";
 
 const DEFAULT_WINDS = [225, 45, 225, 315, 135, 315];
 const KM_PER_DEGREE = 111.2;
@@ -34,10 +35,10 @@ function parseArgs(argv: string[]): Args {
     latS: 15,
     latN: 60,
     stommelKm: 100,
-    force: OceanCurrentConstants.WIND_FORCE_MAGNITUDE,
+    force: OceanCurrentConstants.BETA_GYRE_WIND_FORCE_MAGNITUDE,
     drag: OceanCurrentConstants.DRAG_COEFFICIENT,
     iterations: FluidSolverConstants.ITERATIONS_FULL_GENERATION,
-    crossSteps: 3500
+    crossSteps: OceanCurrentConstants.ROSSBY_CROSSING_STEPS
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -52,30 +53,6 @@ function parseArgs(argv: string[]): Args {
   }
   if (!out.dxList.length) out.dxList = [30, 15];
   return out;
-}
-
-function tierOf(lat: number): number {
-  return Math.min(5, (Math.abs(lat - 89) / 30) | 0);
-}
-
-/** Wind unit vector (screen axes) for the current tiered belts. */
-function tieredWind(lat: number): [number, number] {
-  const a = (DEFAULT_WINDS[tierOf(lat)] * Math.PI) / 180;
-  return [Math.cos(a), Math.sin(a)];
-}
-
-/** §2.3: cosine blend between neighbouring tier centres (75, 45, 15, -15, -45, -75). */
-function smoothWind(lat: number): [number, number] {
-  const centres = [75, 45, 15, -15, -45, -75];
-  if (lat >= centres[0]) return tieredWind(centres[0]);
-  if (lat <= centres[5]) return tieredWind(centres[5]);
-  let k = 0;
-  while (!(lat <= centres[k] && lat >= centres[k + 1])) k++;
-  const t = (centres[k] - lat) / 30;
-  const s = (1 - Math.cos(Math.PI * t)) / 2;
-  const [ax, ay] = tieredWind(centres[k]);
-  const [bx, by] = tieredWind(centres[k + 1]);
-  return [ax * (1 - s) + bx * s, ay * (1 - s) + by * s];
 }
 
 interface Variant {
@@ -96,20 +73,27 @@ function buildLattice(args: Args, dx: number, variant: Variant) {
         lattice.obstacle[i] = 1;
         continue;
       }
-      const [wx, wy] = variant.smooth ? smoothWind(latOf(y)) : tieredWind(latOf(y));
+      // "wind-drag" reproduces the production solve, which reads the bearing as a math angle.
+      const legacy = (lat: number): [number, number] => {
+        const a = (DEFAULT_WINDS[windTier(lat)] * Math.PI) / 180;
+        return [Math.cos(a), Math.sin(a)];
+      };
+      const [wx, wy] = variant.smooth ? smoothedWindVector(latOf(y), DEFAULT_WINDS) : legacy(latOf(y));
       lattice.forceX[i] = wx * args.force;
       lattice.forceY[i] = wy * args.force;
     }
   }
   let betaLattice = 0;
   if (variant.beta) {
-    betaLattice = Math.min(args.drag / 2, (args.drag * dx) / args.stommelKm);
-    // Long Rossby waves travel west at c = cs² / (β·Δy²) cells/step at Δy rows from the centre;
-    // keep the slowest crossing of the basin width within crossSteps so the solve can settle.
-    if (args.crossSteps > 0) {
-      const halfRows = (height - 2) / 2;
-      betaLattice = Math.min(betaLattice, (args.crossSteps / 3) / ((width - 2) * halfRows * halfRows));
-    }
+    betaLattice = betaPlaneLattice({
+      drag: args.drag,
+      cellKm: dx,
+      stommelWidthKm: args.stommelKm,
+      minWidthCells: OceanCurrentConstants.STOMMEL_MIN_WIDTH_CELLS,
+      rossbyCrossingSteps: args.crossSteps,
+      latticeWidth: width,
+      latticeHeight: height
+    });
     const coriolis = new Float32Array(width * height);
     const yc = (height - 1) / 2;
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) coriolis[y * width + x] = betaLattice * (yc - y);
