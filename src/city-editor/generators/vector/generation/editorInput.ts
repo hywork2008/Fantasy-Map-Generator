@@ -15,7 +15,7 @@ import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
-import { castleGlacisWidth, castleSizeArea, garrisonCastleSize } from "./castle";
+import { castleGlacisWidth, castleSizeArea, expectedBastionedCastle, garrisonCastleSize } from "./castle";
 import { fortHousehold, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
@@ -386,6 +386,20 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         isCompactV2Fabric(settings.plotFabric) && settings.facilityLayout === "population"
           ? Math.max(1, Math.round(townDwellings * 0.87))
           : townDwellings,
+      // The castle's precinct and the open ground before it take the houses' land too, as on a synthesized site
+      // (`townCastleM2` below): a bastioned citadel's esplanade alone took a quarter of a town's wall (burg 211). Its
+      // esplanade is counted only for the castle that will stand as one: on the wall's edge, in its style.
+      bastionedCastle = expectedBastionedCastle(
+        { castle: wall.castle, settlement: wall.settlement, seed },
+        period,
+        settings.descriptor.civilization
+      ),
+      castleLandM2 = (radius: number) => {
+        if (!wall.castle || fort || wall.wall === "none") return 0;
+        const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
+          glacis = castleGlacisWidth(side, bastionedCastle);
+        return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
+      },
       need = fitBastions(() => {
         const housing =
           walledScale(housingDwellings) *
@@ -397,7 +411,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             burgageLandFactor(settings)
           );
         return Math.sqrt(
-          housing ** 2 + ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility")) / Math.PI
+          housing ** 2 +
+            ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
         );
       });
     for (let attempt = 0; attempt < 3; attempt++) {

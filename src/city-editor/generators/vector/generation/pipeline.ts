@@ -1295,17 +1295,28 @@ function skeleton(
             settings.castle.relationship !== "detached" &&
             !options.castleUnplaced &&
             isVectorWallShape(shape) &&
-            !inner &&
-            !openCoast
+            !inner
           ) {
+            // A sea town's wall round its castle is opened on the waterfront as its plain line is (`outerSource`).
             const castle = integratedVectorCastleSite(
               next,
               settings,
               ringAt(rotation, outerScale),
-              options.castleAvoid
+              options.castleAvoid,
+              ring => {
+                if (!pathIsClosed(next.paths[id])) {
+                  const open = opened(ring);
+                  return open && { wall: open, closed: false };
+                }
+                return { wall: ring, closed: true };
+              }
             );
-            if (castle) {
-              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", true));
+            // On relief a castle that would stand apart on a height clearly above the town (C7) keeps to it.
+            if (
+              castle &&
+              !(next.environment?.relief && detachedVectorCastleSite(next, settings, options.castleAvoid))
+            ) {
+              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", castle.closed));
               next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
             }
           }

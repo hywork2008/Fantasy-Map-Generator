@@ -18,6 +18,8 @@ const NEIGHBOUR_METERS = 14;
 const WALL_METERS = 30;
 /** A street block this close to a gate lies by it: across the gate's own street from the opening. */
 const GATE_METERS = 15;
+/** A market funnel's disks stand within this of their gate (`marketFunnelDisks`: 0.78 of at most 72 m, and a radius). */
+const FUNNEL_GATE_METERS = 80;
 /** The widest glacis an approach band keeps (frontier 70 m aside): rural 30 m. */
 const SHANTY_GLACIS_METERS = 35;
 
@@ -103,14 +105,25 @@ export function assignVectorWards(
       // The market street of a town generated with approach commerce (P9f), and the gate wards: the street blocks by
       // each gate, by chance or by the gate's measured share of the cargo.
       commerce = vectorCommercePlan(doc),
+      // The market funnel inside a gate keeps houses off its street (`inMarketFunnel`), the further the longer the way
+      // to the plaza: the blocks by that gate stand past it.
+      funnelReach = (gate: Point) =>
+        Math.max(
+          0,
+          ...(commerce?.funnel ?? [])
+            .map(d => Math.hypot(d.center[0] - gate[0], d.center[1] - gate[1]) + d.radius)
+            .filter(r => r <= FUNNEL_GATE_METERS)
+        ),
       gateSpots = pickGateSpots(spots, {
         seed: doc.recipe.seed,
         gates: vectorTownGates(doc).map(g => g.point),
         walled: walls.length > 0,
-        touches: (spot, gate) =>
-          spot.polygon.some(
-            (p, i) => pointSegmentDistance(gate, p, spot.polygon[(i + 1) % spot.polygon.length]) <= GATE_METERS
-          ),
+        touches: (spot, gate) => {
+          const reach = GATE_METERS + funnelReach(gate);
+          return spot.polygon.some(
+            (p, i) => pointSegmentDistance(gate, p, spot.polygon[(i + 1) % spot.polygon.length]) <= reach
+          );
+        },
         commerce
       });
     const { wards, craftDomains } = assignWardMix(spots, {

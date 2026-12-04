@@ -229,10 +229,12 @@ export function integratedVectorCastleSite(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
   ring: Point[],
-  avoid: VectorPolygon[] = []
-): { site: VectorPolygon; wall: Point[] } | undefined {
-  // Not yet on relief (P8g's siting reads the ground): such a castle stands inside the town as before.
-  if (!settings.castle || !doc.site || doc.environment?.relief) return undefined;
+  avoid: VectorPolygon[] = [],
+  /** The wall's line round the castle as the town takes it (a sea town's opened on the waterfront), or nothing when
+   * the town cannot take that site. */
+  accept: (ring: Point[]) => { wall: Point[]; closed: boolean } | undefined = ring => ({ wall: ring, closed: true })
+): { site: VectorPolygon; wall: Point[]; closed: boolean } | undefined {
+  if (!settings.castle || !doc.site) return undefined;
   const { hub, preferred, sizes, angles } = castleSiting(doc, settings);
   if (preferred !== "edge") return undefined;
   const town = { outer: ring, holes: [] },
@@ -272,28 +274,53 @@ export function integratedVectorCastleSite(
     }
     return best;
   };
+  const candidate = (side: number, protrusion: number, angle: number) => {
+    const reach = reachAlong(angle) + side * (protrusion - 0.5);
+    if (reach < side * 0.6) return undefined;
+    const site = square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle);
+    if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) return undefined;
+    let curtain: Point[];
+    try {
+      curtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer));
+    } catch {
+      return undefined;
+    }
+    // The curtain stands partly out of the town, and the town keeps its land beside the castle.
+    const out = curtain.filter(p => !pointInPolygon(p, ring)).length;
+    if (out === 0 || out === curtain.length) return undefined;
+    const union = regionBoolean([town], [{ outer: curtain, holes: [] }], "union");
+    if (union.length !== 1 || union[0].holes.length || !simpleContour(union[0].outer, true)) return undefined;
+    // The wall is carried round the curtain's field side: each corner standing out of the town stays on its line.
+    const taken = accept(union[0].outer),
+      line = taken && [...taken.wall, ...(taken.closed ? [taken.wall[0]] : [])];
+    if (
+      !line ||
+      curtain.some(
+        p =>
+          !pointInPolygon(p, ring) &&
+          !line.some((a, i) => i > 0 && pointSegmentDistance(p, line[i - 1], a) < SHARED_WALL_METERS)
+      )
+    )
+      return undefined;
+    return { site, ...taken! };
+  };
+  // On natural relief the castle reads the ground, as inside the town (`reserveVectorCastle`): of the sites on the
+  // wall line, a stone castle takes the most prominent, a motte the low ground.
+  const height = doc.environment?.relief ? vectorTerrain(doc).heightAt : undefined,
+    motte = castleStyleOf(settings.castle.style, doc).style === "motte-bailey";
   for (const sz of sizes) {
     if (TARGET_AREA[sz] > townArea * CASTLE_TOWN_SHARE) continue;
     const side = Math.sqrt(TARGET_AREA[sz]);
+    let best: (NonNullable<ReturnType<typeof candidate>> & { score: number }) | undefined;
     for (const protrusion of CASTLE_PROTRUSIONS)
       for (const angle of angles) {
-        const reach = reachAlong(angle) + side * (protrusion - 0.5);
-        if (reach < side * 0.6) continue;
-        const site = square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle);
-        if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
-        let curtain: Point[];
-        try {
-          curtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer));
-        } catch {
-          continue;
-        }
-        // The curtain stands partly out of the town, and the town keeps its land beside the castle.
-        const out = curtain.filter(p => !pointInPolygon(p, ring)).length;
-        if (out === 0 || out === curtain.length) continue;
-        const union = regionBoolean([town], [{ outer: curtain, holes: [] }], "union");
-        if (union.length !== 1 || union[0].holes.length || !simpleContour(union[0].outer, true)) continue;
-        return { site, wall: union[0].outer };
+        const found = candidate(side, protrusion, angle);
+        if (!found) continue;
+        if (!height) return found;
+        const score = siteScore(found.site.outer, side, height, motte, height(hub));
+        if (!best || score > best.score) best = { ...found, score };
       }
+    if (best) return { site: best.site, wall: best.wall, closed: best.closed };
   }
   return undefined;
 }
@@ -1405,6 +1432,28 @@ export function vectorCastleProfile(
   if (profile.style !== "bastion-citadel" || integrated || settings.settlement === "fort")
     return { profile, replaced: false };
   return { profile: CASTLE_STYLE_PROFILES[INNER_CASTLE_STYLE], replaced: true };
+}
+
+/**
+ * Whether a town's castle will stand as a bastioned citadel with its esplanade, told before the town is laid out (to
+ * size its wall for it): by its style for the era and culture (`resolveCastleStyle`), on the wall's edge where
+ * `castleSiting` would draw it, or apart. In the town's middle it gives way to a medieval castle (`vectorCastleProfile`).
+ */
+export function expectedBastionedCastle(
+  settings: Pick<VectorGenerationSettings, "castle" | "settlement" | "seed">,
+  historicalPeriod: Parameters<typeof resolveCastleStyle>[0]["historicalPeriod"],
+  civilization: Parameters<typeof resolveCastleStyle>[0]["civilization"]
+): boolean {
+  const castle = settings.castle;
+  if (!castle) return false;
+  const style = resolveCastleStyle(
+    { historicalPeriod, civilization, burialProfile: undefined },
+    castle.style ? ({ castleStyle: castle.style } as never) : null
+  ).style;
+  if (style !== "bastion-citadel") return false;
+  if (settings.settlement === "fort" || castle.placement === "detached") return true;
+  const drawn = makeRng(`${settings.seed}:castle:placement`)() < 0.85;
+  return castle.position !== "auto" ? castle.position === "edge" : castle.relationship === "integrated" || drawn;
 }
 
 function castleStyleOf(style: string | undefined, doc: VectorCityDocument) {
