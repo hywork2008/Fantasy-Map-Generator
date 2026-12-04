@@ -177,13 +177,15 @@ describe("escort hire board", () => {
     expect(getCharacterPendingEscortApplication(10)).toBeNull();
   });
 
-  it("resigns active contract and forfeits escrow", () => {
+  it("resigns active contract and returns the escrow to the treasury", () => {
+    const treasuryAtPost = worldContext.pack.states[1].treasury as number;
     applyCharacterToEscortJob({ characterId: 10, postingId: 1 });
     tickEscortHiring(ESCORT_PLAYER_HIRE_LAG_DAYS, alwaysSuccessRng());
     expect(getCharacterEscortContract(10)).not.toBeNull();
     const resign = resignEscortJob(10);
     expect(resign.ok).toBe(true);
     expect(getCharacterEscortContract(10)).toBeNull();
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(treasuryAtPost, 5);
   });
 
   it("rejects dual apply while already pending", () => {

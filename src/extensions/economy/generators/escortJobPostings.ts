@@ -42,7 +42,6 @@ export const ESCORT_PLAYER_HIRE_LAG_DAYS = 5;
 export const ESCORT_ANON_HIRE_LAG_DAYS = 8;
 export const ESCORT_ANON_ROUND_DAYS = 12;
 export const ESCORT_INJURY_COOLDOWN_DAYS = 20;
-export const ESCORT_INJURY_WEALTH_LOSS = 0.4;
 export const ESCORT_BOARD_REFRESH_DAYS = 25;
 /** Soft treasury floor kept after escrow (same spirit as HUNT_RESERVE). */
 export const ESCORT_TREASURY_RESERVE = 2;

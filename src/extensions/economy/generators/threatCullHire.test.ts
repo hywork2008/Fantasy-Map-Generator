@@ -237,7 +237,7 @@ describe("threatCullHire PR-3a", () => {
     expect(getCullHireApplications()).toHaveLength(0);
   });
 
-  it("resign forfeits escrow and clears role", () => {
+  it("resign returns the escrow to the treasury and clears role", () => {
     const post = getCullJobPostings()[0];
     const treasuryAtPost = worldContext.pack.states![1].treasury as number;
     applyCharacterToCullJob({ characterId: 10, postingId: post.i });
@@ -248,8 +248,7 @@ describe("threatCullHire PR-3a", () => {
     const result = resignCullJob(10);
     expect(result.ok).toBe(true);
     expect(getCharacterCullContract(10)).toBeNull();
-    // Forfeit — treasury does not gain escrow back
-    expect(worldContext.pack.states![1].treasury).toBe(afterEscrow);
+    expect(worldContext.pack.states![1].treasury).toBeCloseTo(treasuryAtPost, 5);
     expect(worldContext.pack.characters![0].roles ?? []).toHaveLength(0);
   });
 
@@ -278,7 +277,7 @@ describe("threatCullHire PR-3a", () => {
     expect(applyCharacterToCullJob({ characterId: 10, postingId: post.i }).ok).toBe(false);
   });
 
-  it("refunds half escrow when target dies mid-mission", () => {
+  it("refunds the whole escrow when target dies mid-mission", () => {
     const post = getCullJobPostings()[0];
     applyCharacterToCullJob({ characterId: 10, postingId: post.i });
     tickCullHiring(CULL_PLAYER_HIRE_LAG_DAYS);
@@ -290,6 +289,6 @@ describe("threatCullHire PR-3a", () => {
     tickCullHiring(1);
 
     expect(getCharacterCullContract(10)).toBeNull();
-    expect(worldContext.pack.states![1].treasury).toBeCloseTo(treasuryAfterEscrow + escrow * 0.5, 5);
+    expect(worldContext.pack.states![1].treasury).toBeCloseTo(treasuryAfterEscrow + escrow, 5);
   });
 });

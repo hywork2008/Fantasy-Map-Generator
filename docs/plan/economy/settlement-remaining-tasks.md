@@ -119,13 +119,19 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - やること: 農村の家計（T19）と同じく、移った農村人口の割合で移動先の市場へ分ける（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.1）。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)、[newMarketProvisions.ts](../../../src/extensions/economy/generators/newMarketProvisions.ts)
 
-- [ ] **T23 護衛・駆除の契約の預け金と負傷出費（および編集で消えた国の交易遠征の元手）が消える**
+- [x] **T23 護衛・駆除の契約の預け金と負傷出費（および編集で消えた国の交易遠征の元手）が消える**（2026-12-04 に修正）
     - 分かっていること: 口座（`readMoneyBalances()`）の外に一時的に置かれるお金などの戻り先が欠けている（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.3）。
         - 護衛（`EscortActiveContract.escrow`）と駆除（`CullActiveContract.escrow`）の契約の預け金は、①受託者の辞退と事前検査の死亡・不在（`forfeit`）、②任務解決時の戦死（`outcome === "dead"`）と任務失敗（`outcome === "fail"`、こちらは `forfeit` も通らない）のどちらでも国庫へ戻らず消える。③掲示の失効（`refund_half`）でも半額しか国庫へ戻らず、残り半額が消える。
         - 護衛（`escort.injury`）と駆除（`cull.injury`）の両方の負傷（`applyInjury`）で、人物から引いたお金の受け取り先が無い。
         - 交易の海外遠征（`OverseasExpedition.buyCost`、`purpose === "trade"` のみ。植民は出航時の使い切り費用）は、編集操作で航海中に発注元の国が消えると、帰港時に船だけ返して元手と利益が消える。
     - やること: ①・②・③（掲示失効）とも発注元の国庫へ全額戻し、負傷出費は無くす（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 1、2026-12-04 決定）。消えた国の交易遠征の帰港分は港町を治める国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
     - 場所: [escortHire.ts](../../../src/extensions/economy/generators/escortHire.ts)、[threatCullHire.ts](../../../src/extensions/economy/generators/threatCullHire.ts)、[overseasRelations.ts](../../../src/extensions/economy/generators/overseasRelations.ts)
+    - 直し方:
+        - 戻し先は新しい `returnPublicFunds`（[publicFundReturn.ts](../../../src/extensions/economy/generators/publicFundReturn.ts)）に一本化した。発注元の国が生きていればその国庫へ、消えていれば掲示の町（遠征は母港の市場の中心町）を今治める国の国庫へ、無所属の町ならその町の金庫（`burg.treasury`）へ入れる。どれも無ければ同じチャネルで `external` に出す。承継国（§3.4）の決め方は T24 で入れるので、それまでは町を今治める国で代える。
+        - 護衛（`escort.refund`）・駆除（`threatCull.refund`）とも、報酬を払わずに終わる名前付きの契約（辞退・事前検査の死亡と不在・戦死・任務失敗・掲示失効）は預け金を全額戻す。
+        - 負傷は出費を無くし、クールダウンだけにした（`ESCORT_INJURY_WEALTH_LOSS`・`CULL_INJURY_WEALTH_LOSS` を削除）。
+        - 交易の遠征（`purpose === "trade"`）で航海中に発注元の国が消えた時は、損失の判定をせず帰港させ、遠い国が残っていれば元手と利益（倍率は受け取る国の国力で決める。無所属の港は国力 0）、残っていなければ元手だけを戻す。
+    - 計測はしていない（普段の地図の数値は、預け金が戻り負傷の出費が無くなる分だけ変わる）。
 
 ### 編集操作（削除・統合）で起きるもの
 
