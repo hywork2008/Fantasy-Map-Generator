@@ -9,6 +9,7 @@
  * River-Port Lab (`include: ["harbours"]`) and `scripts/harbourDiagnostics.mts`.
  */
 import type { WorldContext } from "../context/worldContext";
+import { Rivers } from "../generators/river-generator";
 import type { Burg, Route } from "../types/models";
 import type { HarbourQuayScope } from "../types/WorldState";
 import { BRIDGE_SKEW_MAX_DEGREES } from "../utils/bridgeSkewPolicy";
@@ -19,6 +20,8 @@ import { routeVessel } from "../utils/routeVessel";
 import { DrawnLand } from "./drawnLand";
 import { prepareHarbourLanes, WATER_LANE_CLEARANCE_METERS } from "./harbourLanes";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";
+import { riverCenterline } from "./riverCoastCut";
+import { evaluateRiverCubic } from "./riverCurveGeometry";
 import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
 import { SettlementGeometrySession } from "./settlementGeometrySession";
@@ -85,6 +88,63 @@ function routeHeadingAt(route: Route, point: readonly number[]): Point | null {
 }
 
 export { cellAtPoint } from "./harbourModel";
+
+/** River centreline as roads cross it (α 0.1 curve cut exactly at the coast), sampled; per river. */
+function crossingCentreline(world: World, riverId: number, cache: Map<number, Point[] | null>): Point[] | null {
+  if (cache.has(riverId)) return cache.get(riverId)!;
+  const river = world.pack.rivers.find(r => r.i === riverId);
+  let line: Point[] | null = null;
+  if (river && river.cells.length >= 2) {
+    const meandered = Rivers.addMeandering(
+      river.cells,
+      river.points?.length === river.cells.length ? river.points : null
+    );
+    const { points, cubics } = riverCenterline(world, river, meandered, undefined, 1, false);
+    line = [];
+    if (cubics && cubics.length === points.length - 1)
+      for (const cubic of cubics)
+        for (let k = 0; k <= 24; k++) line.push(evaluateRiverCubic(cubic, k / 24).point as Point);
+    else for (const p of points) line.push([p[0], p[1]]);
+  }
+  cache.set(riverId, line);
+  return line;
+}
+
+/** Unit tangent of a sampled line at its point nearest `at`. */
+function tangentNear(line: readonly Point[], at: readonly number[]): Point | null {
+  let best: Point | null = null,
+    bestDistance = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const t = Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / length ** 2));
+    const d = Math.hypot(at[0] - (a[0] + dx * t), at[1] - (a[1] + dy * t));
+    if (d < bestDistance) [best, bestDistance] = [[dx / length, dy / length], d];
+  }
+  return best;
+}
+
+/** The route segment holding a point: its index (into points, the segment's end) and length. */
+function segmentAt(route: Route, point: readonly number[]): { index: number; length: number; dir: Point } | null {
+  let best: { index: number; length: number; dir: Point } | null = null,
+    bestDistance = Infinity;
+  for (let i = 1; i < route.points.length; i++) {
+    const a = route.points[i - 1],
+      b = route.points[i];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length ** 2));
+    const d = Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dy * t));
+    if (d < bestDistance) [best, bestDistance] = [{ index: i, length, dir: [dx / length, dy / length] }, d];
+  }
+  return best;
+}
 
 /** Skew screening and drawn-coast position of each planned river crossing of a route. */
 export function routeCrossingChecks(
@@ -508,7 +568,13 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     for (const end of [route.points[0], route.points.at(-1)!]) {
       const town = burgAt(end);
       if (town && nearTown(end, town)) continue;
-      if (town) {
+      // A junction of a bank-graph road may lie in a town's cell on the other bank (H5).
+      const junctionEnd =
+        route.geometry === "bankGraph" &&
+        (pointsByCell.get(end[2]) ?? []).some(
+          q => q.route !== route && Math.hypot(q.p[0] - end[0], q.p[1] - end[1]) <= junction
+        );
+      if (town && !junctionEnd) {
         routeEndsOffTown++;
         keep(endRows, {
           route: route.i,
@@ -527,10 +593,12 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
         keep(danglingRows, { route: route.i, group: route.group, point: end, burg: town?.i ?? null });
       }
     }
-    for (const p of route.points) {
-      const town = burgAt(p);
-      if (town && nearTown(p, town)) touched.add(town.i!);
-    }
+    // Every town of the point's cell: two towns may name one cell (§17.5), `cells.burg` only one.
+    for (const p of route.points)
+      for (const id of townsPerCell.get(p[2]) ?? []) {
+        const town = pack.burgs[id];
+        if (nearTown(p, town)) touched.add(id);
+      }
   }
   // Towns sharing a landmass with another town but reached by no land road.
   const townsOnLandmass = new Map<number, number>();
@@ -542,6 +610,93 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
     unroaded++;
     keep(unroadedRows, { burg: b.i, name: b.name, cell: b.cell, port: Boolean(b.port) });
   }
+
+  // --- Banks, gates and crossings of land roads (H5, H8) ---
+  const harbourModel = world.options?.harbourModel === true;
+  const townsByCell = new Map<number, Burg[]>();
+  for (const b of burgs) townsByCell.set(b.cell, [...(townsByCell.get(b.cell) ?? []), b]);
+  let bankGraphRoutes = 0,
+    notAtGate = 0,
+    townLegs = 0,
+    skewOverMax = 0,
+    skewMeasured = 0,
+    offBridge = 0;
+  let maxSkew = 0;
+  const gateRows: unknown[] = [],
+    skewRows: unknown[] = [],
+    offBridgeRows: unknown[] = [];
+  const centrelines = new Map<number, Point[] | null>();
+  for (const route of landRoutes) {
+    if (route.geometry === "bankGraph") bankGraphRoutes++;
+    // H8: a road meets a town at a gate on its reserved circle (Rres), not across it.
+    if (harbourModel)
+      route.points.forEach((p, i) => {
+        const town = (townsByCell.get(p[2]) ?? []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) < 1e-7);
+        const reserved = town?.siteRadiusMeters;
+        if (!town || !(reserved && reserved > 0)) return;
+        for (const other of [route.points[i - 1], route.points[i + 1]]) {
+          if (!other) continue;
+          townLegs++;
+          const legMeters = Math.hypot(other[0] - p[0], other[1] - p[1]) * metres;
+          if (legMeters <= reserved + 1) continue;
+          notAtGate++;
+          keep(gateRows, {
+            route: route.i,
+            burg: town.i,
+            legMeters: Math.round(legMeters),
+            reservedMeters: Math.round(reserved)
+          });
+        }
+      });
+    // Crossing skew against the curve the river is drawn with, on the segment that crosses it.
+    for (const crossing of route.riverCrossings ?? []) {
+      const line = crossingCentreline(world, crossing.riverId, centrelines);
+      const tangent = line && tangentNear(line, crossing.point);
+      const segment = segmentAt(route, crossing.point);
+      if (!tangent || !segment) continue;
+      skewMeasured++;
+      const skew =
+        (Math.asin(Math.min(1, Math.abs(tangent[0] * segment.dir[0] + tangent[1] * segment.dir[1]))) * 180) / Math.PI;
+      maxSkew = Math.max(maxSkew, skew);
+      if (skew > BRIDGE_SKEW_MAX_DEGREES) {
+        skewOverMax++;
+        keep(skewRows, {
+          route: route.i,
+          riverId: crossing.riverId,
+          cell: crossing.cellId,
+          skewDegrees: round(skew, 1)
+        });
+      }
+      // A bank-graph road crosses only on its straight crossing: the abutments stand one approach
+      // (100 m, at least twice the width) beyond each bank. The planned width is the mean over a
+      // centreline piece, the crossing's the width at the point: allow twice the span.
+      if (route.geometry === "bankGraph") {
+        const width = crossing.plan?.widthMeters ?? 0;
+        const span = 2 * (width / 2 + Math.max(100, 2 * width));
+        if (segment.length * metres > 2 * span + 50) {
+          offBridge++;
+          keep(offBridgeRows, {
+            route: route.i,
+            riverId: crossing.riverId,
+            cell: crossing.cellId,
+            segmentMeters: Math.round(segment.length * metres),
+            widthMeters: round(width, 1)
+          });
+        }
+      }
+    }
+  }
+  // The final town against its reservation (§4.1): Rres is kept; a larger town overflows it.
+  let radiusOverflow = 0;
+  if (harbourModel)
+    for (const b of burgs)
+      if (
+        (b.siteRadiusMeters ?? 0) > 0 &&
+        burgCityRadiusMeters(pack, b, world.populationRate, world.urbanization) > b.siteRadiusMeters! + 1
+      )
+        radiusOverflow++;
+  const pruned: Record<string, number> = {};
+  for (const record of pack.prunedRoutes ?? []) pruned[record.reason] = (pruned[record.reason] ?? 0) + 1;
 
   // --- Crossings on physical river water (H9) ---
   const session = options.session ?? new SettlementGeometrySession();
@@ -643,6 +798,19 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       landRouteEndsOffTown: routeEndsOffTown,
       landRouteDanglingEnds: danglingEnds,
       townsWithoutLandRoad: unroaded,
+      bankGraphRoutes,
+      /** H8 on harbour-model maps: town legs longer than the town's reserved radius (no gate). */
+      routeNotAtGate: harbourModel ? notAtGate : null,
+      townLegs,
+      /** Towns whose final City Editor radius exceeds Rres (§4.1). */
+      radiusOverflow: harbourModel ? radiusOverflow : null,
+      /** Crossings skewed past BRIDGE_SKEW_MAX_DEGREES against the drawn river curve (exact). */
+      crossingSkewOverMax: skewOverMax,
+      crossingSkewMeasured: skewMeasured,
+      crossingSkewMaxDegrees: round(maxSkew, 1),
+      /** Bank-graph roads crossing a river on a segment other than a planned crossing. */
+      crossingsOffBridge: offBridge,
+      prunedRoutes: pruned,
       crossings,
       crossingsInSea: settlement.counts.crossingsInSea,
       crossingsOffPhysicalWater: offPhysical,
@@ -650,8 +818,8 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       approxSkewOverMax: settlement.counts.approxSkewOverMax
     },
     reasons: { portFlagWithoutHarbour: withoutHarbourReasons },
-    /** H8 (gates) and radiusOverflow need the harbour model; they are measured from stage H3. */
-    notYetMeasurable: ["routeNotAtGate", "radiusOverflow"],
+    /** routeNotAtGate and radiusOverflow are measured on harbour-model maps only (null elsewhere). */
+    notYetMeasurable: harbourModel ? [] : ["routeNotAtGate", "radiusOverflow"],
     details: {
       outsideHomeCell: settlement.outsideHomeCell.slice(0, limit),
       crowdedPairs: settlement.crowdedPairs.slice(0, limit),
@@ -667,6 +835,9 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       landRouteEndsOffTown: endRows,
       landRouteDanglingEnds: danglingRows,
       townsWithoutLandRoad: unroadedRows,
+      routeNotAtGate: gateRows,
+      crossingSkewOverMax: skewRows,
+      crossingsOffBridge: offBridgeRows,
       crossingsOffPhysicalWater: offPhysicalRows
     }
   };

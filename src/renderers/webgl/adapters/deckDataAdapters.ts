@@ -1427,7 +1427,8 @@ export function buildRoutePaths(
       path.length >= 3 &&
       !route.riverRoadConvergence &&
       !route.fixedSettlementApproach &&
-      route.geometry !== "waterMesh"
+      route.geometry !== "waterMesh" &&
+      route.geometry !== "bankGraph"
     ) {
       // FMG uses alpha 0.5 for searoutes, 0.1 for land routes
       const alpha = route.group === "searoutes" ? 0.5 : 0.1;

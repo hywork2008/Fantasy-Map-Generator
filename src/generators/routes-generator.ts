@@ -6,6 +6,7 @@ import type { ViewContext } from "../context/viewContext";
 import type { WorldContext } from "../context/worldContext";
 import { worldContext } from "../context/worldContext";
 import { getRaceById } from "../data/races";
+import { BankRouteGraph } from "../services/bankRouteGraph";
 import {
   type HarbourLanes,
   prepareHarbourLanes,
@@ -371,6 +372,8 @@ class RoutesModule {
   private riverAdjacency = new Set<string>();
   /** Sea quays lanes end at (harbour-model maps, H4); null on older maps and between generations. */
   private harbourLanes: HarbourLanes | null = null;
+  /** Land roads keep the river banks apart (harbour-model maps, H5); null on older maps and between generations. */
+  private bankGraph: BankRouteGraph | null = null;
   private riverPolygons = new Map<number, [number, number, number][]>();
   private riverCentrelines = new Map<number, RiverLaneCentreline>();
   private cellPolygonIndex = new Map<number, { riverId: number; polygonIdx: number }>();
@@ -830,7 +833,8 @@ class RoutesModule {
     connections,
     seaRouteGenerationMode,
     landMode = "roads",
-    landRouteGenerationMode
+    landRouteGenerationMode,
+    bankGraph = false
   }: {
     isWater: boolean;
     connections: Map<string, boolean>;
@@ -842,6 +846,8 @@ class RoutesModule {
      * elevationAware for new generation.
      */
     landRouteGenerationMode?: LandRouteGenerationMode;
+    /** Bank-graph roads (H5) may follow a river along its bank: the banks are separate nodes. */
+    bankGraph?: boolean;
   }) {
     const { pack, biomesData, grid, distanceScale } = this.worldContext;
     const sensitivity = landRouteSensitivity(landMode);
@@ -870,7 +876,7 @@ class RoutesModule {
       if (pack.cells.h[next] < 20) return Infinity; // ignore water cells
       // A route may reach a river port or cross one river cell, but it must
       // never use the navigable channel itself as a longitudinal road.
-      if (isNavigableRiverLeg(current, next)) return Infinity;
+      if (!bankGraph && isNavigableRiverLeg(current, next)) return Infinity;
 
       const habitability = biomesData.habitability[pack.cells.biomeCode[next]];
       if (!habitability) return Infinity; // inhabitable cells are not passable (e.g. glacier)
@@ -1012,6 +1018,17 @@ class RoutesModule {
     landRouteGenerationMode?: LandRouteGenerationMode;
   }) {
     const { pack } = this.worldContext;
+    if (!isWater && this.bankGraph)
+      return this.findBankPathSegments({
+        connections,
+        start,
+        exit,
+        stateId,
+        allowedStateIds,
+        allowedCells,
+        landMode,
+        landRouteGenerationMode
+      });
     const baseCost = this.createCostEvaluator({
       isWater,
       connections,
@@ -1031,6 +1048,64 @@ class RoutesModule {
     return segments;
   }
 
+  /**
+   * Bank-graph search (H5): nodes are the banks of the cells rivers divide; `start` and `exit` are
+   * nodes (`landNode`). Moves between cells cost what they cost on the cell graph; a crossing costs
+   * its length and its burden (bankRouteGraph.ts). Segments are node paths.
+   */
+  private findBankPathSegments({
+    connections,
+    start,
+    exit,
+    stateId,
+    allowedStateIds,
+    allowedCells,
+    landMode,
+    landRouteGenerationMode
+  }: {
+    connections: Map<string, boolean>;
+    start: number;
+    exit: number;
+    stateId?: number;
+    allowedStateIds?: ReadonlySet<number>;
+    allowedCells?: ReadonlySet<number>;
+    landMode?: LandRouteMode;
+    landRouteGenerationMode?: LandRouteGenerationMode;
+  }): number[][] {
+    const { pack } = this.worldContext;
+    const bank = this.bankGraph!;
+    const cellCost = this.createCostEvaluator({
+      isWater: false,
+      connections: new Map(),
+      landMode,
+      landRouteGenerationMode,
+      bankGraph: true
+    });
+    const getCost = (from: number, to: number) => {
+      const fromCell = bank.cellOf(from),
+        toCell = bank.cellOf(to);
+      if (allowedCells && !allowedCells.has(toCell)) return Infinity;
+      const state = pack.cells.state[toCell];
+      if (stateId && state !== 0 && state !== stateId) return Infinity;
+      if (allowedStateIds && state !== 0 && !allowedStateIds.has(state)) return Infinity;
+      let cost: number;
+      if (fromCell === toCell) cost = bank.crossing(from, to)?.cost ?? Infinity;
+      else {
+        cost = cellCost(fromCell, toCell);
+        if (cost === Infinity || !bank.edgeOpen(from, to)) return Infinity;
+      }
+      return connections.has(`${from}-${to}`) ? cost * 0.5 : cost;
+    };
+    const path = findPath(start, current => current === exit, getCost, bank.graph);
+    if (!path) return [];
+    return this.getRouteSegments(path, connections);
+  }
+
+  /** The node a town's land roads start and end at: its bank on harbour-model maps (H5), else its cell. */
+  private landNode(burg: Burg): number {
+    return this.bankGraph ? this.bankGraph.burgNode(burg) : burg.cell;
+  }
+
   private generateMainRoads(connections: Map<string, boolean>) {
     const { pack } = this.worldContext;
     TIME && console.time("generateMainRoads");
@@ -1042,8 +1117,8 @@ class RoutesModule {
       const points = roadHubs.map(burg => [burg.x, burg.y] as Point);
       const urquhartEdges = this.calculateUrquhartEdges(points);
       urquhartEdges.forEach(([fromId, toId]) => {
-        const start = roadHubs[fromId].cell;
-        const exit = roadHubs[toId].cell;
+        const start = this.landNode(roadHubs[fromId]);
+        const exit = this.landNode(roadHubs[toId]);
 
         const segments = this.findPathSegments({
           isWater: false,
@@ -1113,8 +1188,8 @@ class RoutesModule {
       const points = featureBurgs.map(burg => [burg.x, burg.y] as Point);
       const urquhartEdges = this.calculateUrquhartEdges(points);
       urquhartEdges.forEach(([fromId, toId]) => {
-        const start = featureBurgs[fromId].cell;
-        const exit = featureBurgs[toId].cell;
+        const start = this.landNode(featureBurgs[fromId]);
+        const exit = this.landNode(featureBurgs[toId]);
 
         const segments = this.findPathSegments({
           isWater: false,
@@ -1183,8 +1258,8 @@ class RoutesModule {
         const segments = this.findPathSegments({
           isWater: false,
           connections,
-          start: burgs[fromId].cell,
-          exit: burgs[toId].cell,
+          start: this.landNode(burgs[fromId]),
+          exit: this.landNode(burgs[toId]),
           allowedStateIds: unclaimedOnly,
           allowedCells,
           landMode: "trails"
@@ -1223,8 +1298,8 @@ class RoutesModule {
         const segments = this.findPathSegments({
           isWater: false,
           connections,
-          start: from.cell,
-          exit: to.cell,
+          start: this.landNode(from),
+          exit: this.landNode(to),
           allowedStateIds: new Set([from.state, to.state]),
           landMode: "trails"
         });
@@ -1271,8 +1346,8 @@ class RoutesModule {
         const segments = this.findPathSegments({
           isWater: false,
           connections,
-          start: from.cell,
-          exit: to.cell,
+          start: this.landNode(from),
+          exit: this.landNode(to),
           allowedStateIds: new Set([firstState.i, secondState.i]),
           landMode: "trails"
         });
@@ -1804,6 +1879,13 @@ class RoutesModule {
       );
     }
 
+    // Harbour-model maps (H5): land roads search a graph that keeps the river banks apart.
+    this.bankGraph = harbourModelEnabled(this.worldContext)
+      ? measureGenerationStep(
+          "bankRouteGraph",
+          () => new BankRouteGraph(this.worldContext, optionsStore.getState().distanceUnit)
+        )
+      : null;
     // Settlement-plan nodes and frontier outposts are population sites, not
     // route endpoints. Every generated network is based on actual burgs.
     const mainRoads = this.generateMainRoads(landConnections);
@@ -1823,27 +1905,44 @@ class RoutesModule {
     const riverRoutes = this.generateRiverRoutes();
     const pointsArray = this.preparePointsArray();
 
-    for (const { feature, cells, merged } of this.mergeRoutes(mainRoads)) {
-      if (merged) continue;
-      const points = this.getPoints("roads", cells!, pointsArray);
-      routes.push({ i: routes.length, group: "roads", feature, points, cells: cells! });
+    const landGroups: [Route["group"], Route[], boolean][] = [
+      ["roads", this.mergeRoutes(mainRoads), false],
+      ["trails", this.mergeRoutes([...trails, ...autonomousSettlementTrails]), false],
+      ["trails", this.mergeRoutes([...internationalTrails, ...peacefulNeighborTrails, ...allAdjacentStateTrails]), true]
+    ];
+    // Bank-graph roads (H5) keep a corner sharp where routes meet: at every route end and every node
+    // two routes share. Their other corners are rounded.
+    const sharp = new Set<number>();
+    if (this.bankGraph) {
+      const seen = new Set<number>();
+      for (const [, list] of landGroups)
+        for (const { cells, merged } of list) {
+          if (merged || !cells?.length) continue;
+          sharp.add(cells[0]);
+          sharp.add(cells.at(-1)!);
+          for (const node of new Set(cells)) {
+            if (seen.has(node)) sharp.add(node);
+            seen.add(node);
+          }
+        }
     }
-
-    for (const { feature, cells, merged } of this.mergeRoutes([...trails, ...autonomousSettlementTrails])) {
-      if (merged) continue;
-      const points = this.getPoints("trails", cells!, pointsArray);
-      routes.push({ i: routes.length, group: "trails", feature, points, cells: cells! });
-    }
-
-    for (const { feature, cells, merged } of this.mergeRoutes([
-      ...internationalTrails,
-      ...peacefulNeighborTrails,
-      ...allAdjacentStateTrails
-    ])) {
-      if (merged) continue;
-      const points = this.getPoints("trails", cells!, pointsArray);
-      routes.push({ i: routes.length, group: "trails", feature, points, cells: cells!, international: true });
-    }
+    for (const [group, list, international] of landGroups)
+      for (const { feature, cells, merged } of list) {
+        if (merged) continue;
+        const route: Route = this.bankGraph
+          ? {
+              i: routes.length,
+              group,
+              feature,
+              points: this.bankGraph.routePoints(cells!, sharp),
+              cells: cells!.map(node => this.bankGraph!.cellOf(node)).filter((cell, k, all) => cell !== all[k - 1]),
+              geometry: "bankGraph"
+            }
+          : { i: routes.length, group, feature, points: this.getPoints(group, cells!, pointsArray), cells: cells! };
+        if (international) route.international = true;
+        routes.push(route);
+      }
+    if (this.bankGraph) this.worldContext.pack.bankRoutes = this.bankGraph.record;
 
     const mergedSeaRoutes = this.mergeRoutes([
       ...seaRoutes,
@@ -1870,6 +1969,7 @@ class RoutesModule {
     this.snapJunctionEnds(routes);
     this.recordHarbourLanes();
     this.harbourLanes = null;
+    this.bankGraph = null;
     return routes;
   }
 
@@ -1986,7 +2086,9 @@ class RoutesModule {
     pack.prunedRoutes = prunedRoutes;
     pack.cells.routes = measureGenerationStep("buildLinks", () => this.buildLinks(pack.routes));
     // Physical land connections replace every generated land route, so their gaps need no detour.
-    if (!worldContext.options.landConnectionGeneration)
+    // Bank-graph roads (H5) cross rivers only where a crossing can be built: a pruned one is a
+    // planning mismatch to measure, not a gap to patch with cell-centre roads.
+    if (!worldContext.options.landConnectionGeneration && !harbourModelEnabled(worldContext))
       measureGenerationStep("repair-pruned-route-gaps", () => this.repairPrunedRouteGaps(prunedRoutes));
     if (worldContext.options.landConnectionGeneration) {
       const physical = measureGenerationStep("generateWorldLandConnections", () =>
@@ -2540,6 +2642,7 @@ class RoutesModule {
       points: number[][];
       riverRoadConvergence?: Route["riverRoadConvergence"];
       fixedSettlementApproach?: boolean;
+      geometry?: Route["geometry"];
     },
     pack?: PackedGraph
   ): number[][] {
@@ -2566,9 +2669,10 @@ class RoutesModule {
     pack?: PackedGraph
   ): string {
     if (registeredConnectionId !== undefined) return "";
-    // Water lanes laid on the drawn water (H4b) are drawn as stored: a curve would leave it.
-    if (riverRoadConvergence || fixedSettlementApproach || geometry === "waterMesh")
-      return this.getRenderPoints({ group, points, riverRoadConvergence, fixedSettlementApproach }, pack)
+    // Water lanes laid on the drawn water (H4b) and bank-graph roads (H5) are drawn as stored: a
+    // curve would leave the water, or cross a river off its bridge.
+    if (riverRoadConvergence || fixedSettlementApproach || geometry === "waterMesh" || geometry === "bankGraph")
+      return this.getRenderPoints({ group, points, riverRoadConvergence, fixedSettlementApproach, geometry }, pack)
         .map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`)
         .join("");
     const lineGen = line().curve(ROUTE_CURVES[group] ?? ROUTE_CURVES.default);

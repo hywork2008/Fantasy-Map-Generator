@@ -935,8 +935,11 @@ export interface Route {
   /**
    * "waterMesh": a water lane laid on the drawn water (stage H4b, docs/plan/fmg-harbour-model.md
    * §18): its points are the drawn line, so renderers join them straight instead of curving them.
+   * "bankGraph": a land road laid on the graph that keeps river banks apart (stage H5, §20): its
+   * points are the drawn line too (corners already rounded), and it crosses rivers only on its
+   * straight crossings.
    */
-  geometry?: "waterMesh";
+  geometry?: "waterMesh" | "bankGraph";
   /** A cross-State trade or pilgrimage trail, rather than State-maintained infrastructure. */
   international?: boolean;
   merged?: boolean;

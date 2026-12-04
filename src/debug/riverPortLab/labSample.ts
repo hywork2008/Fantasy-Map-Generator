@@ -259,7 +259,8 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
             harbours: harbourDiagnostics(worldContext, useOptionsState.getState().distanceUnit, { detailLimit: 0 })
               .counts,
             harbourSiting: pack.harbourSiting ?? null,
-            harbourLanes: pack.harbourLanes ?? null
+            harbourLanes: pack.harbourLanes ?? null,
+            bankRoutes: pack.bankRoutes ?? null
           }
         : {})
     },

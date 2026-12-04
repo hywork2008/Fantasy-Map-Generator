@@ -5,7 +5,9 @@ import type { Route } from "../types/models";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
 import { isSeaLane } from "../utils/routeVessel";
+import { crossingVessel } from "./bankRouteGraph";
 import type { PreparedWorldRiverRoads } from "./convergingWorldRiverRoads";
+import { harbourModelEnabled } from "./harbourSiting";
 import { riverCenterline } from "./riverCoastCut";
 import { evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";
 
@@ -119,6 +121,7 @@ export function resolveRiverCrossingsForRoutes(world: WorldContext, landRoutes: 
   const { pack } = world;
   for (const route of landRoutes) route.riverCrossings = [];
   if (!landRoutes.length) return;
+  const harbourModel = harbourModelEnabled(world);
   for (const river of pack.rivers ?? []) {
     if (river.cells.length < 2 || !Number.isFinite(river.widthFactor) || !Number.isFinite(river.sourceWidth)) continue;
     // The curve may bulge into a neighbouring cell: routes there can cross it too.
@@ -173,11 +176,15 @@ export function resolveRiverCrossingsForRoutes(world: WorldContext, landRoutes: 
               Rivers.getWidth(offset) * mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
             // A dry source tip (zero physical width) has no water to cross.
             if (!(widthMeters > 0)) continue;
-            const vessel = waterRoutes.some(isSeaLane)
-              ? SEA_SAILING_VESSEL
-              : waterRoutes.length || pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
-                ? RIVER_CARGO_VESSEL
-                : undefined;
+            // Harbour-model maps (H5): sea ships never sail a river, so a sea lane at an estuary
+            // town does not ask the river's bridges to clear them (bankRouteGraph plans the same).
+            const vessel = harbourModel
+              ? crossingVessel(world, cellId)
+              : waterRoutes.some(isSeaLane)
+                ? SEA_SAILING_VESSEL
+                : waterRoutes.length || pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
+                  ? RIVER_CARGO_VESSEL
+                  : undefined;
             const plan = planRiverCrossing({
               widthMeters,
               depthMeters: river.cellHydrology?.[cellId]?.waterDepth,

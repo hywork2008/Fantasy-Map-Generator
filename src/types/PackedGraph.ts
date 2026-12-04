@@ -172,6 +172,8 @@ export interface PackedGraph {
   harbourSiting?: import("../services/harbourSiting").HarbourSettlement;
   /** Debug record of the last harbour-model lane generation (services/harbourLanes.ts, H4b). */
   harbourLanes?: import("../services/harbourLanes").HarbourLaneRecord;
+  /** Debug record of the last bank-graph land road generation (services/bankRouteGraph.ts, H5). */
+  bankRoutes?: import("../services/bankRouteGraph").BankRouteRecord;
   religions: Religion[];
   zones: Zone[];
   markers: Marker[];

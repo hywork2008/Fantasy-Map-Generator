@@ -152,6 +152,9 @@ class BurgModule {
   private largePortPopulation = Infinity;
   /** Positions of already placed river sites, taken before port promotion moves the burg to the coast. */
   private reservedRiverSites = new Map<number, Point>();
+  /** Towns given Rres only for their road gates by the last shift (H5): a later shift siting them as
+   * harbours reserves their radius anew, not from this one. */
+  private gateOnlyReservations = new Set<number>();
 
   // Assign port feature ids to burgs and position them appropriately
   shift(options: BurgShiftOptions = {}) {
@@ -253,6 +256,11 @@ class BurgModule {
     this.resiteGiantWaterworksSettlements();
 
     const { cells, burgs } = this.worldContext.pack;
+    for (const id of this.gateOnlyReservations) {
+      delete burgs[id]?.siteRadiusMeters;
+      delete burgs[id]?.sitePopulation;
+    }
+    this.gateOnlyReservations.clear();
     const riversById = new Map(this.worldContext.pack.rivers.map(river => [river.i, river]));
     this.geometrySession = options.geometrySession ?? new SettlementGeometrySession();
     this.reservedRiverSites.clear();
@@ -324,11 +332,25 @@ class BurgModule {
               Math.hypot(footprint[1][0] - footprint[0][0], footprint[1][1] - footprint[0][1]) / 2;
         }
       // Harbour model (H3): a frontage without a quay in reach is dropped; nothing moves the town.
-      if (harbourModel)
+      if (harbourModel) {
         this.worldContext.pack.harbourSiting = settleHarbourPorts(
           this.worldContext,
           optionsStore.getState().distanceUnit
         );
+        // Every town reserves Rres (§4.1): its land roads meet it at gates on that circle (H5).
+        for (const burg of burgs) {
+          if (!burg.i || burg.removed || (burg.siteRadiusMeters ?? 0) > 0) continue;
+          const people = this.provisionalPopulation(burg);
+          burg.siteRadiusMeters = reservationRadiusMeters(
+            this.worldContext.pack,
+            burg,
+            people,
+            optionsStore.getState().initialPopulationSaturation
+          );
+          burg.sitePopulation = people;
+          this.gateOnlyReservations.add(burg.i);
+        }
+      }
       this.landmassPortBurgIds.clear();
     } finally {
       this.geometrySession = undefined;
@@ -1421,6 +1443,7 @@ class BurgModule {
     this.worldContext = worldContext;
     this.viewContext = viewContext;
     this.appServices = appServices;
+    this.gateOnlyReservations.clear();
     const { grid } = this.worldContext;
     const { pack } = state;
     TIME && console.time("generateBurgs");
