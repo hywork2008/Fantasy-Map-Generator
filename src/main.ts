@@ -1901,16 +1901,23 @@ export function isWetLand(moisture: number, temperature: number, height: number)
   return false;
 }
 
-export function rankCells() {
+/**
+ * Scores every cell's suitability (`s`) and capacity. On map generation it also clears the rural population and its
+ * cohorts, which the settlement pattern fills afterwards; `keepPopulation` leaves them as they are, for a Tools
+ * regeneration of towns or their population on a populated map (docs/plan/economy/regeneration-balance.md §13).
+ */
+export function rankCells(options: { keepPopulation?: boolean } = {}) {
   TIME && console.time("rankCells");
   const { cells: packCells, features } = worldContext.pack;
   packCells.s = new Int16Array(packCells.i.length);
-  packCells.pop = new Float32Array(packCells.i.length);
   packCells.capacity = new Float32Array(packCells.i.length);
-  packCells.children = new Float32Array(packCells.i.length);
-  packCells.maleAdults = new Float32Array(packCells.i.length);
-  packCells.femaleAdults = new Float32Array(packCells.i.length);
-  packCells.elders = new Float32Array(packCells.i.length);
+  if (!options.keepPopulation) {
+    packCells.pop = new Float32Array(packCells.i.length);
+    packCells.children = new Float32Array(packCells.i.length);
+    packCells.maleAdults = new Float32Array(packCells.i.length);
+    packCells.femaleAdults = new Float32Array(packCells.i.length);
+    packCells.elders = new Float32Array(packCells.i.length);
+  }
 
   const meanFlux = d3.median(packCells.fl.filter((f: number) => f)) ?? 0;
   const maxFlux = (d3.max(packCells.fl) ?? 0) + (d3.max(packCells.conf) ?? 0);

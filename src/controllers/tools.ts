@@ -383,7 +383,7 @@ function regenerateRivers(): void {
 
 export async function recalculatePopulation(): Promise<void> {
   legacyMutation(() => {
-    rankCells();
+    rankCells({ keepPopulation: true });
 
     worldContext.pack.burgs.forEach((b: Burg) => {
       if (!b.i || b.removed || b.lock) return;
@@ -775,7 +775,7 @@ async function regenerateBurgs(): Promise<void> {
     const pack = worldContext.pack;
     const { cells, burgs: packBurgs, states, provinces } = pack;
 
-    rankCells();
+    rankCells({ keepPopulation: true });
 
     worldContext.notes = worldContext.notes.filter((note: WorldNote) => {
       if (note.id.startsWith("burg")) {

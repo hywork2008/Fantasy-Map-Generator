@@ -1,7 +1,7 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませた。次は段 4（町・国・人口の再生成の計測）。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
+- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませ、段 4 の計測をした（§13）。§13.4 は同日に B に決めた。次は段 5（経済全体の初期化）で、その後に Burgs・Settlement Pattern・States・Population を初期化と組にする。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
 - 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
 - 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
 - 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない）
@@ -129,8 +129,9 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | 1 | 検査: §4.1 の 4 つを読む関数とテスト。市場の再生成に掛け、今は失敗することを確かめる | 数値が §3.1 と合う（2026-12-04 に済み。§10） |
 | 2 | 市場の組み替え（§4.2）。T4 の残りと T9 を閉じる | 検査が通る。3 回の再生成でも、直前と直後のお金の総額が同じ（2026-12-04 に済み。§11） |
 | 3 | 商品の編集（T13）と火薬時代の切り替え | 同上（2026-12-04 に済み。§12） |
-| 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表 |
+| 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表（2026-12-04 に計測。§13。§13.4 は B に決定。直しは段 5 の後） |
 | 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る |
+| 6 | 時間が始まった後の Burgs・Settlement Pattern・States・Population を、経済の初期化と組にする（§13.4） | 押した後の検査で、増減がすべて `external` に出る |
 
 T3（輸出倉庫の荷）は再生成しなくても起きるので、この計画と別に進められる。
 
@@ -335,4 +336,37 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 - **商品の値（`value`）の編集**: 時間が始まった後は、翌月の値段の計算から効く。持ち物の評価額が変わるのは §7 の 2 の C と同じ問題で、ここでは扱わない。
 - **火薬時代を切った後の装備**: マスケット銃などの金工の台帳と軍の在庫は残り、使われない。戻すと続きから使う。
 - **ブラウザ**: Military Options と Goods Editor からは動かしていない。
+
+## 13. 段 4 の計測（2026-12-04）
+
+### 13.1 測り方
+
+[measure.mts](../../analytics/regeneration-map-side-20261204/measure.mts) がブラウザで小さな地図を作る。条件は種 424242、`mapScope: province`、1,500 セル、Settlement pattern は Standard、Cultures set は European、拡張は characters・economy・nobility・shipbuilding。2 か月進めた後、Tools の再生成のボタンを 1 つずつ押す（`react-tool-action`、確認は省く）。押す前と後に `readRegenerationBalance()` を読み、`compareRegenerationBalance()` に掛ける。次の対象の前に 1 か月進める。読みは [seed-424242.jsonl](../../analytics/regeneration-map-side-20261204/seed-424242.jsonl)。`rankCells` を直す前の読みは `seed-424242-before-fix.jsonl`。
+
+前の対象の影響を受けたまま続けるので、Settlement Pattern の行は Burgs の後の世界での値になる。1 枚、1 回の計測。
+
+### 13.2 結果（害の大きい順）
+
+| 対象 | お金の総額（前 → 直後） | 破れ | そのほか |
+| --- | ---: | --- | --- |
+| Burgs | 889,146 → 379,879（−57%） | お金、持ち主 1,000 | 町の金庫（`burg.treasury`）が −509,267。町は 98 → 52、町の人口は 215 → 130。持ち主が無くなった記録は、委託中の町の品（`craftConsigned`）905、町の台帳 46、町の委託品の売上の未払い（`claims.craft`）44 など。翌月にさらに町の家計（`urbanHousehold`）が −194,370。町の棚の写しが市場の棚と合わなくなり、翌月の後も直らない（351 品目） |
+| Settlement Pattern | 180,522 → 170,329 | お金、債権、商品（棚の写し） | 町の金庫 −8,230、国庫 −1,964。Burgs の後に測ったので、棚の写しの破れは前から続くもの |
+| States | 916,227 → 889,223（−3%） | お金 | 国庫 −26,675、部門の財布 −329。国の記録を作り直し、ロックした国の番号も振り直す（`state.i = newId`）ので、国の番号で引く経済の記録が別の国を指しうる |
+| Population | 変わらない | なし | 町の人口を式で決め直す（215 → 528）。人の数は台帳を通らずに増える。修正前は農村の人口が 0 になった（§13.3） |
+| Rivers、Routes、Cultures、Religions、Provinces、Military | 変わらない | なし | 翌月の動きも、再生成しない月と同じ形 |
+
+### 13.3 直したこと
+
+- **農村の人口が消える**: `rankCells()`（[main.ts](../../../src/main.ts)）は、適地の点数（`cells.s`）を出す前に、農村の人口と年齢層の配列（`cells.pop`、`children`、`maleAdults`、`femaleAdults`、`elders`）を 0 で作り直す。地図の生成では、この後に開始時の集落（Settlement pattern）が人口を入れる。Tools の Population と Burgs も `rankCells()` を呼ぶので、押すと農村の人口が全部 0 になり、Settlement Pattern を押し直すまで戻らなかった（修正前の計測で、Population の後に 6,530 → 0）。`rankCells({ keepPopulation: true })` を足し、Tools からはこれを呼ぶ。修正後は 6,530 → 6,525（その月の動きの分）。時間が始まる前でも起きていた。
+
+### 13.4 決めること（2026-12-04 に決定、ユーザー: B。Population も同じ扱い）
+
+Burgs、Settlement Pattern、States は、町や国の記録を新しい物に入れ替える。お金と債権を移す先は、町や国が消えた時の帰属の規則（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.4）と同じ問いになる。その規則の一部（§4 の 2〜4）はまだ決まっていない。時間が始まった後に、この 3 つをどう扱うかを決める。
+
+- A. 時間が始まった後は使えなくする（§7 の 2 の A と同じ）。地図の生成直後だけ今と同じに動く。
+- B. 経済の初期化（段 5、§4.3）と組にする。押すと経済も開始時から作り直し、増減を `external` に記録する。
+- C. 組み替えにする。消える町・国の資産を §3.4 の規則で移す。§4 の 2〜4 を先に決める必要がある。番号を振り直すので、町と国の番号で引く記録すべての付け替えが要る。
+
+Population は、お金を動かさないが、人の数を台帳の外で変える。時間が始まった後の扱いは、同じ問いに含める。
+→ **B に決定。** Population も町・国と同じ扱いにする。初期化（段 5）が先に要るので、段 5 を済ませてから、時間が始まった後のこの 4 つを「経済の初期化と組」にする。時間が始まる前は今と同じに動く。
 
