@@ -5,6 +5,7 @@ import {
   computeOceanCurrentAnnualOffset,
   getOceanCurrentClimateStatus,
   isOceanCurrentClimateAnchored,
+  loadOceanCurrentClimateRaster,
   normalizeOceanCurrentClimate,
   type OceanCurrentClimateWorld,
   setOceanCurrentClimateRasterForTests
@@ -107,5 +108,10 @@ describe("ocean current climate correction", () => {
       expect.closeTo(1.5, 1)
     ]);
     expect(computeOceanCurrentAnnualOffset(world({ mode: "off" }))).toBeNull();
+  });
+
+  it("loads the baked raster from public/climate under Node (load path of the simulation host)", async () => {
+    setOceanCurrentClimateRasterForTests(undefined);
+    expect(await loadOceanCurrentClimateRaster()).not.toBeNull();
   });
 });

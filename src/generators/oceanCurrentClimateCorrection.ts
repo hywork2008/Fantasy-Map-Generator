@@ -148,6 +148,28 @@ export interface OceanCurrentClimateWorld {
  * Coordinates follow calculateTemperatures(): lat = latN − y/graphHeight·latT, lon = lonW + x/graphWidth·lonT.
  */
 export function computeOceanCurrentAnnualOffset(world: OceanCurrentClimateWorld): Float32Array | null {
+  return computeOceanCurrentOffset(world, "annual");
+}
+
+/**
+ * Seasonal half-amplitude change per grid cell, °C (strength applied, Earth's tilt), or null when inactive.
+ * cellClimateNormals adds it to the earth-like amplitude (docs §5.3).
+ */
+export function computeOceanCurrentAmplitudeOffset(world: OceanCurrentClimateWorld): Float32Array | null {
+  return computeOceanCurrentOffset(world, "amplitude");
+}
+
+/** Cache-key fragment for consumers of the offsets: settings plus whether the raster is loaded and valid. */
+export function oceanCurrentClimateKey(options: { oceanCurrentClimate?: unknown }): string {
+  const { mode, strength, region } = normalizeOceanCurrentClimate(options.oceanCurrentClimate);
+  if (mode === "off") return "off";
+  return `${mode}:${strength}:${region ?? ""}:${rasterCache ? rasterCache.tableHash : String(rasterCache)}`;
+}
+
+function computeOceanCurrentOffset(
+  world: OceanCurrentClimateWorld,
+  field: "annual" | "amplitude"
+): Float32Array | null {
   const { mapCoordinates: coords } = world;
   if (!getOceanCurrentClimateStatus(world.options, coords).active || !rasterCache) return null;
   const { latN, latT, lonW, lonT } = coords;
@@ -159,7 +181,7 @@ export function computeOceanCurrentAnnualOffset(world: OceanCurrentClimateWorld)
     const [x, y] = world.grid.points[i];
     const lat = latN! - (y / world.graphHeight) * latT!;
     const lon = lonW! + (x / world.graphWidth) * lonT!;
-    offset[i] = strength * sampleOceanCurrentClimateRaster(rasterCache, "annual", lon, lat);
+    offset[i] = strength * sampleOceanCurrentClimateRaster(rasterCache, field, lon, lat);
   }
   return offset;
 }

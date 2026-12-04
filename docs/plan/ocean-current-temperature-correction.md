@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）は実装済み。P3以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）は実装済み。P4以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -243,7 +243,7 @@ for each grid cell:
   - ロード: `temp` はセーブの値を使うので年平均の補正は要らない。ただし World Configurator で気温を計算し直すとき、P3 の `amplitudeOffset` を作るときに要るので、ロードの段で `await` する。アーカイブの読み込み（`loadChunkedWorldArchive`）と旧形式の読み込み（`stageLegacyMapData` の後）は [load.ts](../../src/io/load.ts)、Node の `loadArchive` は [simulation/host.ts](../../src/simulation/host.ts)。`mode` が `off` なら読まない。
   - World Configurator で `mode` を `off` から変えたとき: キャッシュが無ければ、読み終えてから再計算のイベント（[main.ts:516](../../src/main.ts#L516)）を出す。その経路の `calculateTemperatures()` は同期のまま。
   - 読み込みに失敗したとき、または表のハッシュがラスタと違うとき: 補正ゼロにして警告を出す（生成は止めない）。
-  - Node は `loadEarthRasterBytes` で `public/` から読む。`fmg:small`（ヘッドレスのブラウザ）では §5.5 の地図で動いた。
+  - Node は `loadEarthRasterBytes` で `public/` から読む。`fmg:small`（ヘッドレスのブラウザ）では §5.5 の地図で動いた。P2 の時点では Node のパスの解決（`resolvePublicPath`）が `./climate/…` を `public/heightmaps/climate/…` にしていて、Node のロード（`loadArchive`）ではラスタが読めず補正が無効だった。P3 で直した（§5.6）。
   - シミュレーションのコアの境界 lint（`lint:sim-boundary`）: `simulation/host.ts` から `earthRegions.ts` が読まれるようになり、出典の文の「…to the window.」が `window.` の参照と誤検出された。文を「…keeps the region's true shape.」に変えた。
 
 ### 5.3 つなぐ所
@@ -251,7 +251,7 @@ for each grid cell:
 | 消費者 | 変更 |
 | --- | --- |
 | `calculateTemperatures()` | `temp = 海面気温 − 標高低下 + slopeOffset + annualOffset` |
-| `cellClimateNormals`（月別気温） | 振幅に `amplitudeOffset` を足し、0.5 ℃未満にしない。キャッシュのキーに設定を入れる。`CLIMATE_MODEL_VERSION` を上げる |
+| `cellClimateNormals`（月別気温） | 振幅に `amplitudeOffset` を足し、0.5 ℃未満にしない。キャッシュのキーに設定を入れる。`CLIMATE_MODEL_VERSION` を上げる（P3 で実装、§5.6） |
 | 降水・海流の水温・バイオーム・氷・海路の氷結・作物 | 変更なし（`temp` を読むので自動で反映）。海流の `waterTemp` は補正込みの `temp` から移流される。海の `temp` にすでに暖流の効果が入っているので、移流で暖かさがもう一度運ばれる。FMG の海流は西岸境界流を作らず運ぶ量も小さいので、この二重の効果は許容する（P5 で海氷の範囲を見る） |
 | 気温レイヤー | 変更なし |
 
@@ -280,6 +280,36 @@ for each grid cell:
 - 人口は北極−6 ℃の回避策の地図（約750万人、dyes-lead-pewter §5）とほぼ同じ。
 - 全量出力: [raw/ocean-current-climate-20261205](../analytics/raw/ocean-current-climate-20261205/)（Git 管理外）。SHA-256: `world-2201.fmg` 768c04512ae47d3c7d47a6057bc2aa33c800cedf9dc6ba5e50de663e37333149、`world-2203.fmg` f80629c2ba4e2c1ac0e160fd1119ed9635be81850e746a2aba42d5fe44ea2dcf。ラスタは §4.1 と同じ（5f65c480…）。
 - テスト: [oceanCurrentClimateCorrection.test.ts](../../src/generators/oceanCurrentClimateCorrection.test.ts)（設定の正規化、`auto` の判定、無効の理由、セルの経度で引くことと強さの倍率）。
+
+### 5.6 P3 の結果（2026-12-05）
+
+**実装**:
+
+- `TemperatureCurve`（[earthlikeClimate.ts](../../src/utils/earthlikeClimate.ts)）に任意の `amplitudeOffsetC` を足した。`getTemperatureCurveParameters()` が振幅に足す。
+  - 表の値は地球の地軸の傾きでの値なので、基準の振幅と同じく `sin(傾き) / sin(23.5°)` を掛ける（傾き0なら効かない）。
+  - 下限は0.5 ℃（`MIN_OFFSET_AMPLITUDE_C`）。ただし、もとの振幅が0.5 ℃より小さいとき（赤道付近）は、もとの振幅を下限にする（補正で振幅を増やさない）。
+  - `CLIMATE_MODEL_VERSION` は `earthlike-seasonal-v3` に上げた。
+- `cellClimateNormals`（[cellClimateNormals.ts](../../src/generators/cellClimateNormals.ts)）: `computeOceanCurrentAmplitudeOffset()`（[oceanCurrentClimateCorrection.ts](../../src/generators/oceanCurrentClimateCorrection.ts)）でセルごとの振幅の補正を引き、月別気温の曲線に渡す。キャッシュのキーに `oceanCurrentClimateKey()`（設定と、ラスタを読めたか・表のハッシュ）を入れた。`CellClimateNormals` にも `amplitudeOffsetC` が入るので、`getDailyMeanTemperatureC(normals, …)` で日別の気温を引く所（作物など）にも同じ振幅が効く。月別の気温（`seasonalTemp`）は `cellClimateNormals` から作るので、そのまま反映される。
+- 暖房（[heating.ts](../../src/extensions/economy/generators/heating.ts)）の予備の計算（`seasonalTemp` が無いとき）も、`CellClimateNormals` の `amplitudeOffsetC` を渡す。
+- 変えないもの: 風（`cellWindClimate`）の季節の気圧の偏りと、降水の季節配分（`precipitationSeasonality`）は、緯度と大陸度だけの曲線のまま。どちらも曲線の形（符号・相対値）しか使わず、振幅を少し縮めても結果がほとんど変わらないため。
+- P2 の不具合の修正: Node の `resolvePublicPath`（[earthRegionHeightmap.ts](../../src/generators/earthRegionHeightmap.ts)）が `climate/` を `public/climate/` に解決するようにした。ブラウザ（fetch）は元から読めていた。
+- テスト: [earthlikeClimate.test.ts](../../src/utils/earthlikeClimate.test.ts)（振幅への加算・下限・赤道と傾き0）、[cellClimateNormals.test.ts](../../src/generators/cellClimateNormals.test.ts)（補正で季節の幅が縮み、年平均は変わらない。設定を変えるとキャッシュが作り直される）、[oceanCurrentClimateCorrection.test.ts](../../src/generators/oceanCurrentClimateCorrection.test.ts)（Node で実際のラスタを読める）。
+
+**britain の地図**（§5.5 の地図をそのまま読んだ。気温の年平均 `temp` はセーブの値なので変わらない）: [inspectMapClimate.mts](../../scripts/inspectMapClimate.mts) に、地点の最寒月・最暖月・振幅の補正量を足した。「補正なし」は振幅の補正量を戻した計算値。
+
+| 地点 | 振幅の補正 | 最寒月（種2201 / 2203） | 最暖月（種2201 / 2203） | 補正なしの最寒月・最暖月（種2201） | 実測の最寒月・最暖月（概数） |
+| --- | --- | --- | --- | --- | --- |
+| ロンドン | −2.8 | 4.9 / 4.6 | 17.0 / 17.4 | 2.1・19.8 | 5.5・19 |
+| ダブリン | −3.7 | 5.0 / 5.0 | 15.0 / 15.0 | 1.3・18.7 | 5.5・15.5 |
+| ヨーク | −3.2 | 3.2 / 3.3 | 16.7 / 16.7 | 0.0・19.9 | 4・17 |
+| エディンバラ | −3.6 | 2.4 / 2.5 | 13.6 / 13.5 | −1.2・17.2 | 4・15.5 |
+| インヴァネス | −4.1 | 0.1 / −0.8 | 11.8 / 10.8 | −4.0・15.9 | 4・14.5 |
+| ラーウィック | −4.6 | −1.4 / −1.4 | 9.4 / 9.4 | −6.0・14.0 | 4・12 |
+| カレー | −1.5 | 4.3 / 4.2 | 17.7 / 17.8 | 2.8・19.2 | 4.5・18 |
+
+- イングランド・アイルランドは、冬・夏とも実測に近づいた（ダブリンは両方とも実測とほぼ同じ）。
+- スコットランド北部は夏の幅は合うが、冬が実測より4〜5 ℃寒い。年平均が3〜4 ℃低い分（§5.5）がそのまま残る。振幅の問題ではない。
+- 全量出力: [raw/ocean-current-climate-20261205](../analytics/raw/ocean-current-climate-20261205/) の `p3-climate-2201.json`・`p3-climate-2203.json`（Git 管理外）。
 
 ## 6. 検証
 
@@ -337,7 +367,7 @@ for each grid cell:
 | P0（済） | 効果表 `oceanCurrentClimate.ts`（海流16件と内海1件）とテスト。値の列の数の不一致はモジュールの読み込み時に例外にする（`axis()`）。表のハッシュ `oceanCurrentClimateTableHash()` は同期の SHA-256（`sha256Bytes`）で、実行時（P2）にも使える |
 | P1（済） | `bakeOceanCurrentClimate.mts` とラスタ。都市の検査（17/17、§4.1） |
 | P2（済） | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・Node）・セーブとロード）。britain で年平均が約2.5 ℃から約9 ℃になった（§5.5）。設定の変更時の読み込みは P4 の UI と一緒に行う |
-| P3 | 季節振幅（`cellClimateNormals`・モデル版の更新） |
+| P3（済） | 季節振幅（`cellClimateNormals`・モデル版の更新、§5.6）。Node のロードでラスタが読めなかった P2 の不具合も直した |
 | P4 | World Configurator の UI・i18n |
 | P5 | 実地図での検証。britain の回避策（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)）を外して地図を作り直す。経済の計測の比較基準（britain の地図など）を同じコードで取り直す |
 | P6（任意） | 架空の地図向け: FMG の海流の `waterTemp` と基準の差を陸へ広げる方式（§2 の D）。海流が西岸境界流を作るようになってから |

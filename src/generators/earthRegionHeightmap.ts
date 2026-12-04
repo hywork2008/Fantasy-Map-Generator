@@ -17,7 +17,7 @@ const rasterCache = new Map<string, EarthRaster>();
 
 function resolvePublicPath(url: string): string {
   const rel = url.replace(/^\.\//, "");
-  if (rel.startsWith("heightmaps/")) return `public/${rel}`;
+  if (rel.startsWith("heightmaps/") || rel.startsWith("climate/")) return `public/${rel}`;
   if (rel.startsWith("public/")) return rel;
   return `public/heightmaps/${rel}`;
 }

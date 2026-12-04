@@ -5,6 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { getCellClimateNormals } from "../src/generators/cellClimateNormals";
 import { createNodeSimulationHost } from "../src/simulation/adapters/node";
 
 const [input, output, ...siteArgs] = process.argv.slice(2);
@@ -57,7 +58,10 @@ try {
       if (d < bestD) { bestD = d; best = id; }
     }
     const [x, y] = pack.cells.p[best];
-    return { ...site, cell: best, cellLat: round(latOf(y), 2), cellLon: round(lonOf(x), 2), height: pack.cells.h[best], temp: grid.cells.temp[pack.cells.g[best]], biome: biomesData.name[pack.cells.biomeCode[best]] };
+    const normals = getCellClimateNormals(world, pack.cells.g[best], host.simulation.currentYear);
+    const months = normals ? Array.from(normals.monthlyMeanTemperatureC) : [];
+    const monthly = normals ? { coldestMonth: round(Math.min(...months)), warmestMonth: round(Math.max(...months)), amplitudeOffset: round(normals.amplitudeOffsetC ?? 0) } : {};
+    return { ...site, cell: best, cellLat: round(latOf(y), 2), cellLon: round(lonOf(x), 2), height: pack.cells.h[best], temp: grid.cells.temp[pack.cells.g[best]], biome: biomesData.name[pack.cells.biomeCode[best]], ...monthly };
   });
   writeFileSync(output, `${JSON.stringify({
     input, inputSha256: hash(bytes), inspectorSha256: hash(readFileSync("scripts/inspectMapClimate.mts")),

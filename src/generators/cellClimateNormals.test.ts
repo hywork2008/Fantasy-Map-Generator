@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { WorldContext } from "../context/worldContext";
 import { ensureCellClimateNormals, getCellClimateNormals } from "./cellClimateNormals";
+import { setOceanCurrentClimateRasterForTests } from "./oceanCurrentClimateCorrection";
 
 function fixture(lonW = 170, lonT = 20): WorldContext {
   return {
@@ -27,7 +28,34 @@ function fixture(lonW = 170, lonT = 20): WorldContext {
     }
   } as unknown as WorldContext;
 }
+afterEach(() => setOceanCurrentClimateRasterForTests(undefined));
+
 describe("cell climate normals", () => {
+  it("narrows the seasonal swing by the ocean current amplitude offset and keeps the annual mean", () => {
+    const cells = 360 * 180;
+    setOceanCurrentClimateRasterForTests({
+      width: 360,
+      height: 180,
+      west: -180,
+      north: 90,
+      deg: 1,
+      tableHash: "0".repeat(64),
+      annual: new Int16Array(cells),
+      amplitude: new Int16Array(cells).fill(-300)
+    });
+    const world = fixture();
+    world.mapCoordinates.latN = 60; // cell 0 at 40°N, away from the flat equator
+    const swing = (values: ArrayLike<number>) => Math.max(...Array.from(values)) - Math.min(...Array.from(values));
+    const plain = getCellClimateNormals(world, 0, 2023)!;
+    expect(plain.amplitudeOffsetC).toBeUndefined();
+    world.options.oceanCurrentClimate = { mode: "earth", strength: 1 };
+    const corrected = getCellClimateNormals(world, 0, 2023)!;
+    expect(corrected.amplitudeOffsetC).toBeCloseTo(-3, 6);
+    expect(corrected.climateRevision).not.toBe(plain.climateRevision);
+    expect(swing(corrected.monthlyMeanTemperatureC)).toBeLessThan(swing(plain.monthlyMeanTemperatureC) - 4);
+    const mean = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a + b, 0) / 12;
+    expect(mean(corrected.monthlyMeanTemperatureC)).toBeCloseTo(mean(plain.monthlyMeanTemperatureC), 1);
+  });
   it("uses geographical distances across the date line and is invariant under longitude translation", () => {
     const a = getCellClimateNormals(fixture(), 0, 2024)!;
     const b = getCellClimateNormals(fixture(-10), 0, 2024)!;

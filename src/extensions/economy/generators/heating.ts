@@ -124,11 +124,12 @@ function createTemperatureReader(): (cellId: number) => number | null {
     const point = world.pack.cells.p?.[cellId];
     if (!point) return baseTemperature;
     const latitude = getLatitude(point[1], world.mapCoordinates, world.graphHeight);
-    const continentality = getCellClimateNormals(world, gridCellId, getSimulationYear())?.continentality ?? 0.5;
+    const normals = getCellClimateNormals(world, gridCellId, getSimulationYear());
     return getMonthlyMeanTemperaturesC({
       annualMeanTemperatureC: baseTemperature,
       latitudeDeg: latitude,
-      continentality,
+      continentality: normals?.continentality ?? 0.5,
+      amplitudeOffsetC: normals?.amplitudeOffsetC,
       year: getSimulationYear(),
       axialTiltDeg: world.options.axialTilt
     })[getEconomicMonth() - 1];
