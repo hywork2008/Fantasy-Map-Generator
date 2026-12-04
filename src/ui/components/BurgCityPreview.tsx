@@ -97,6 +97,8 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
         settings: {
           ...defaultGenerationSettings(),
           buildingPattern: "legacy" as const,
+          // CE opens with population facilities (its page defaults, which the handoff keeps), so the preview does too.
+          facilityLayout: "population" as const,
           ...structuredClone(share.settings),
           descriptor: share.descriptor,
           ...vectorHandoffSettings(share.descriptor, share.settings)
