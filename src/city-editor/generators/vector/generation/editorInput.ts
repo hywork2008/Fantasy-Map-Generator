@@ -173,19 +173,23 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // An FMG roadside village is laid along its roads too (plan §5.1), but its map was the population window of a
   // round town (about 400 m): its tofts stopped short of half their need. Its map is widened as a standalone
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
+  // A village with no land road of FMG's lays a street of its own (`layVillageStreet`), which runs as far as the
+  // village needs: its map is widened as a standalone village's, or the street stopped short of the window's edge.
   if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && settings.population) {
-    const roadReach = Math.max(
-      descriptor.frame.extentMeters / 2,
-      ...descriptor.roads
+    const landRoads = descriptor.roads
         .filter(r => r.group !== "searoutes")
         .flatMap(r => [r.path, ...(r.sharedBranches ?? []).map(b => b.path)])
-        .flatMap(path => path.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
-    );
+        .filter(path => path.length),
+      halfExtent = villageHalfExtentMeters(getUrbanDwellings(settings.population.targetPopulation)),
+      roadReach = landRoads.length
+        ? Math.max(
+            descriptor.frame.extentMeters / 2,
+            ...landRoads.flatMap(path => path.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
+          )
+        : halfExtent;
     descriptor.frame.extentMeters = Math.max(
       descriptor.frame.extentMeters,
-      Math.ceil(
-        2 * Math.min(roadReach, villageHalfExtentMeters(getUrbanDwellings(settings.population.targetPopulation)))
-      )
+      Math.ceil(2 * Math.min(roadReach, halfExtent))
     );
     // Its site is its centre, as a standalone village's (below), and a road's width more: on an FMG site the civic
     // centre moves off the roads through its centre (`vectorCivicOffset`). FMG's town radius may hold neither.

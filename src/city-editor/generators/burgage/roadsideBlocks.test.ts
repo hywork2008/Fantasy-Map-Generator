@@ -106,6 +106,39 @@ describe("planRoadsideBlocks", () => {
     expect(conflicts(gatedPlan, gated, streetHalfMin)).toBe(0);
   });
 
+  it("lays both sides of a road at a slant to its eased chord", () => {
+    // ce-meshless-fmg-20261204: burg 100 of 11-30. Past a bridge the road bends by a few metres and runs on straight;
+    // the eased chord starts before the bend, so the road leaves it at a slant. Each block's front kept the road's
+    // half width off it square across, but the road came nearer the front's corner from beyond the block's end, and
+    // every place along 440 m on that side was turned away.
+    const arm: RoadsideArm = {
+      id: "arm:fmg-branch:260:0:0",
+      points: [
+        [0, 0],
+        [-96.114, -227.23],
+        [-105.941, -229.083],
+        [-111.578, -230.146],
+        [-121.405, -231.999],
+        [-131.231, -233.852],
+        [-137.71, -234.508],
+        [-144.205, -234.05],
+        [-150.528, -232.492],
+        [-542.098, -99.642],
+        [-550.141, -97.639],
+        [-558.404, -96.991],
+        [-566.66, -97.718],
+        [-750, -129.334]
+      ]
+    };
+    const plan = planRoadsideBlocks({ seed: "202611300100", arms: [arm], need: 399 });
+    // Before, the left side stopped at 270 m west and took up again past 540 m.
+    for (const side of ["left", "right"])
+      expect(
+        plan.blocks.filter(b => b.side === side && b.tier === 1 && b.ring.some(p => p[0] < -300 && p[0] > -500)).length
+      ).toBeGreaterThan(1);
+    expect(conflicts(plan, [arm], streetHalfMin)).toBe(0);
+  });
+
   it("keeps clear of obstacles", () => {
     const river: Point[] = [
       [60, -300],

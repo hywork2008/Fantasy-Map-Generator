@@ -11,6 +11,7 @@ import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { unpackPoints } from "../fabric/pack";
 import { regionArea } from "../geometry/regions";
+import { samplePath } from "../geometry/sampling";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorCountryside } from "./forest";
@@ -222,6 +223,15 @@ describe("an FMG village (ce:perf on FMG maps, docs/analytics/ce-meshless-fmg-20
     const { source, city } = fmgVillage(400, []);
     expect(Object.keys(source.paths).filter(id => id.startsWith("village-street:"))).toHaveLength(2);
     expect(city.urban!.report.assignedDwellings).toBeGreaterThan(0);
+  });
+  it("with no land road, runs its street as far as it needs, not to the window's edge", () => {
+    // ce-meshless-fmg-20261204: burg 92 of 11-30 (a lake monastery of 478, no road) kept its 390 m map; its street
+    // stopped 85 m each way, 100 m short of the edge, and half its people found no toft.
+    const { source, city } = fmgVillage(480, []);
+    expect(source.frame.extentMeters).toBeGreaterThan(800);
+    const street = samplePath(source.paths["village-street:0"]).map(s => s.point);
+    expect(Math.hypot(street.at(-1)![0] - street[0][0], street.at(-1)![1] - street[0][1])).toBeGreaterThan(200);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
   it("as a port, has its quays on the shore beyond its centre, by a road from its street", () => {
     // Ablos (a trading post) stands short of the sea: its land is its centre alone, and its harbour found no shore.

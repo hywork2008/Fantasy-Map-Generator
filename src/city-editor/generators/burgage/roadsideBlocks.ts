@@ -324,8 +324,11 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       let s1 = Math.min(chord.length, s0 + length);
       // A tail too short for a toft joins the block.
       if (chord.length - s1 < shortestToft + cross) s1 = chord.length;
-      // The road strays up to the ease tolerance from its chord: the front keeps the road's half width off it.
-      const stray = roadStray(f, c.arm.points as Point[], s0 - cross, s1);
+      // The road strays up to the ease tolerance from its chord: the front keeps the road's half width off it. The
+      // stretch reaches a half width past the block's ends: a road at a slant to its chord comes nearer the front's
+      // corner from beyond it than square across, and was turned away by a hair at every place along the chord.
+      const reach = half.get(c.arm.id)!,
+        stray = roadStray(f, c.arm.points as Point[], s0 - cross - reach, s1 + reach);
       const onGreen = input.green?.armId === c.arm.id && chord.along + s0 < input.green.lengthMeters,
         t0 = Math.max(half.get(c.arm.id)! + stray, onGreen ? input.green!.widthMeters / 2 : 0);
       for (
