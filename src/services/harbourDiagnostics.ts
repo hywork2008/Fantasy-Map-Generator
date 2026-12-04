@@ -17,7 +17,7 @@ import { harbourQuayScope } from "../utils/harbourQuayScope";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { routeVessel } from "../utils/routeVessel";
 import { DrawnLand } from "./drawnLand";
-import { prepareHarbourLanes } from "./harbourLanes";
+import { prepareHarbourLanes, WATER_LANE_CLEARANCE_METERS } from "./harbourLanes";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";
 import { pointInWater } from "./riverPhysicalGeometry";
 import { routeRenderPoints } from "./routeRenderGeometry";
@@ -40,6 +40,8 @@ const LANE_SAMPLE_METERS = 50;
 const LANE_LAND_TOLERANCE_METERS = 100;
 /** River lane length allowed over the drawn sea (sampling slack at a coast quay). */
 const RIVER_LANE_SEA_TOLERANCE_METERS = 50;
+/** H4b: how far from each end (in clearances) a lane is still on its quay leg. */
+const QUAY_REACH_CLEARANCES = 8;
 /** A lane's last leg turning back by more than this toward its town is a fold-back. */
 const FOLD_BACK_DEGREES = 90;
 /** A land-route end farther than this beyond the town radius does not reach the town. */
@@ -329,6 +331,7 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
   const landRows: unknown[] = [];
   let laneCrossesLand = 0;
   let laneLandMeters = 0;
+  let laneTooCloseToLand = 0;
   const foldRows: unknown[] = [];
   let laneTerminalFoldBack = 0;
   const step = LANE_SAMPLE_METERS / metres;
@@ -394,8 +397,32 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       continue;
     }
 
-    // Sea lane as drawn: route render points, centripetal Catmull-Rom (ROUTE_CURVES.searoutes).
-    const curve = sampleCatmullRomPolyline(control, 0.5, false, step / 4);
+    // Sea lane as drawn: route render points, centripetal Catmull-Rom (ROUTE_CURVES.searoutes), or
+    // the stored line itself for lanes laid on the drawn water (H4b).
+    const curve = route.geometry === "waterMesh" ? control : sampleCatmullRomPolyline(control, 0.5, false, step / 4);
+    // H4b: away from its quays, a lane keeps half the clearance from the drawn land at least.
+    if (route.geometry === "waterMesh") {
+      const probe = WATER_LANE_CLEARANCE_METERS / 2 / metres;
+      const quayReach = (QUAY_REACH_CLEARANCES * WATER_LANE_CLEARANCE_METERS) / metres;
+      const first = curve[0],
+        last = curve.at(-1)!;
+      let tight = false;
+      for (let i = 1; i < curve.length && !tight; i++) {
+        const a = curve[i - 1],
+          b = curve[i];
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+        for (let k = 0; k < n && !tight; k++) {
+          const x = a[0] + ((b[0] - a[0]) * (k + 0.5)) / n,
+            y = a[1] + ((b[1] - a[1]) * (k + 0.5)) / n;
+          if (Math.hypot(x - first[0], y - first[1]) <= quayReach || Math.hypot(x - last[0], y - last[1]) <= quayReach)
+            continue;
+          for (let d = 0; d < 8 && !tight; d++)
+            if (land.onLand(x + Math.cos((d * Math.PI) / 4) * probe, y + Math.sin((d * Math.PI) / 4) * probe))
+              tight = true;
+        }
+      }
+      if (tight) laneTooCloseToLand++;
+    }
     let landMeters = 0;
     let near = 0;
     for (let i = 1; i < curve.length; i++) {
@@ -605,6 +632,8 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       riverLanes,
       laneCrossesLand,
       laneLandMeters: Math.round(laneLandMeters),
+      /** H4b lanes coming within half the clearance of the drawn land away from their ends. */
+      laneTooCloseToLand,
       laneTerminalFoldBack,
       riverLaneBeyondMouth,
       vesselMismatch,

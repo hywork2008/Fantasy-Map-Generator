@@ -6,10 +6,20 @@ import type { ViewContext } from "../context/viewContext";
 import type { WorldContext } from "../context/worldContext";
 import { worldContext } from "../context/worldContext";
 import { getRaceById } from "../data/races";
-import { type HarbourLanes, keepLaneOffLand, prepareHarbourLanes, seaLaneQuay } from "../services/harbourLanes";
+import {
+  type HarbourLanes,
+  prepareHarbourLanes,
+  RIVER_QUAY_LEG_MAX_METERS,
+  type RiverLaneCentreline,
+  riverLaneGeometry,
+  seaLaneEdgeOpen,
+  seaLaneGeometry,
+  seaLaneQuay
+} from "../services/harbourLanes";
 import { riverQuay } from "../services/harbourModel";
 import { harbourModelEnabled } from "../services/harbourSiting";
 import { riverCenterline, riverMouthAtCoast } from "../services/riverCoastCut";
+import { catmullRomRiverCubics } from "../services/riverCurveGeometry";
 import {
   NO_RIVER_ROAD_CONVERGENCE,
   resolveRiverCrossingsForRoutes,
@@ -58,6 +68,8 @@ import { buildRiverNavigationGraph, findDownstreamRiverPath } from "./riverNavig
 import { getSettlementBaseSize } from "./settlementSuitability";
 import type { Point } from "./voronoi";
 
+/** The river curve (riverCoastCut RIVER_CURVE_ALPHA): river lanes on harbour-model maps follow it. */
+const RIVER_LANE_CURVE_ALPHA = 0.1;
 const ROUTES_SHARP_ANGLE = 135;
 const ROUTES_VERY_SHARP_ANGLE = 115;
 
@@ -360,12 +372,14 @@ class RoutesModule {
   /** Sea quays lanes end at (harbour-model maps, H4); null on older maps and between generations. */
   private harbourLanes: HarbourLanes | null = null;
   private riverPolygons = new Map<number, [number, number, number][]>();
+  private riverCentrelines = new Map<number, RiverLaneCentreline>();
   private cellPolygonIndex = new Map<number, { riverId: number; polygonIdx: number }>();
 
   sync(): void {
     const { pack } = this.worldContext;
     this.riverAdjacency.clear();
     this.riverPolygons.clear();
+    this.riverCentrelines.clear();
     this.cellPolygonIndex.clear();
 
     for (const river of pack.rivers ?? []) {
@@ -384,10 +398,22 @@ class RoutesModule {
       // On coast-cut maps the river, and so its lanes, end at the drawn coast (H2, H4): a lane
       // projected onto the reach past the coast would sail out to sea and fold back.
       const meandered = Rivers.addMeandering(river.cells);
-      const polygon = riverMouthAtCoast(this.worldContext)
-        ? riverCenterline(this.worldContext, river, meandered, undefined, 1, false).points
-        : meandered;
+      const centreline = riverMouthAtCoast(this.worldContext)
+        ? riverCenterline(this.worldContext, river, meandered, undefined, 1, false)
+        : null;
+      const polygon = centreline?.points ?? meandered;
       this.riverPolygons.set(river.i, polygon);
+      // Harbour-model maps draw river lanes on the curve the physical water is built on (H4b).
+      if (harbourModelEnabled(this.worldContext))
+        this.riverCentrelines.set(river.i, {
+          points: polygon,
+          cubics: centreline
+            ? centreline.cubics
+            : catmullRomRiverCubics(
+                meandered.map(p => [p[0], p[1]] as const),
+                RIVER_LANE_CURVE_ALPHA
+              )
+        });
 
       let cursor = 0;
       for (const cell of river.cells) {
@@ -912,7 +938,13 @@ class RoutesModule {
       return pathCost;
     };
     if (!isWater) return getLandPathCost;
-    return seaRouteGenerationMode === "legacy" ? getLegacyWaterPathCost : getAugmentedWaterPathCost;
+    const getWaterCost = seaRouteGenerationMode === "legacy" ? getLegacyWaterPathCost : getAugmentedWaterPathCost;
+    // Harbour-model maps (H4b): water cells connect only through an edge the drawn coast leaves
+    // clear (a portal), so the cell path is one a lane can follow on the drawn water.
+    const lanes = this.harbourLanes;
+    if (!lanes) return getWaterCost;
+    return (current: number, next: number) =>
+      seaLaneEdgeOpen(lanes, current, next) ? getWaterCost(current, next) : Infinity;
   }
 
   private getRouteSegments(pathCells: number[], connections: Map<string, boolean>) {
@@ -1489,13 +1521,31 @@ class RoutesModule {
         const [x, y] = points[end];
         if (points.length > 2 && !this.harbourLanes.land.onLand(x, y)) points.splice(end, 1);
       }
+    // H4b: nor does it run out past its quay to the mouth and back (a hairpin over the sea).
+    if (this.harbourLanes) {
+      const { land } = this.harbourLanes;
+      while (points.length > 2 && !land.onLand(points[1][0], points[1][1])) points.splice(1, 1);
+      while (points.length > 2 && !land.onLand(points.at(-2)![0], points.at(-2)![1])) points.splice(-2, 1);
+    }
+    // H4b: drawn on the river's own centreline curve, not re-curved at α 0.5.
+    let lane = points;
+    if (this.harbourLanes) {
+      const metres = this.harbourLanes.metersPerMapUnit;
+      const curve = riverLaneGeometry(points, this.riverCentrelines, 20 / metres, RIVER_QUAY_LEG_MAX_METERS / metres);
+      if (!curve) {
+        this.harbourLanes.record.droppedRiverLanes++;
+        return;
+      }
+      lane = curve;
+    }
     return {
       i: -1,
       group: "searoutes",
       feature: sourcePortFeature,
       cells: nearest.cells,
-      points,
-      vessel: "river"
+      points: lane,
+      vessel: "river",
+      ...(this.harbourLanes ? { geometry: "waterMesh" as const } : {})
     };
   }
 
@@ -1634,14 +1684,24 @@ class RoutesModule {
     return junctions;
   }
 
-  /** Sea-lane control points: quay to quay, with reaches that would cut drawn land pinned (H4). */
+  /**
+   * Sea-lane points: on harbour-model maps the lane on the drawn water, quay to quay (H4b), or null
+   * when no clear water line follows the cell path (the lane is not generated); else cell anchors.
+   */
   private seaLanePoints(
     cells: number[],
     pointsArray: Point[],
-    junctions?: ReadonlySet<number>
-  ): [number, number, number][] {
-    const points = this.getPoints("searoutes", cells, pointsArray);
-    return this.harbourLanes ? keepLaneOffLand(this.harbourLanes, points, junctions).points : points;
+    junctions: ReadonlySet<number> = new Set()
+  ): [number, number, number][] | null {
+    if (!this.harbourLanes) return this.getPoints("searoutes", cells, pointsArray);
+    const points = seaLaneGeometry(this.harbourLanes, cells, junctions);
+    if (!points) this.harbourLanes.record.droppedLanes++;
+    return points;
+  }
+
+  /** Keeps the record of the last harbour-model lane generation for diagnostics. */
+  private recordHarbourLanes(): void {
+    if (this.harbourLanes) this.worldContext.pack.harbourLanes = this.harbourLanes.record;
   }
 
   private preparePointsArray(): Point[] {
@@ -1658,9 +1718,7 @@ class RoutesModule {
     const { pack } = this.worldContext;
     const data: [number, number, number][] = cells.map(cellId => {
       const burg = pack.burgs[pack.cells.burg[cellId]];
-      const quay = group === "searoutes" ? this.harbourLanes?.cellQuays.get(cellId) : undefined;
-      const position =
-        quay ?? (group === "searoutes" && burg?.port ? getPortAnchorPosition(pack, burg) : points[cellId]);
+      const position = group === "searoutes" && burg?.port ? getPortAnchorPosition(pack, burg) : points[cellId];
       return [...position, cellId] as [number, number, number];
     });
 
@@ -1797,7 +1855,9 @@ class RoutesModule {
     const junctions = this.seaLaneJunctions([...mergedSeaRoutes, ...routes.filter(isSeaLane)]);
     for (const { feature, cells, international } of mergedSeaRoutes) {
       const points = this.seaLanePoints(cells!, pointsArray, junctions);
+      if (!points) continue;
       const route: Route = { i: routes.length, group: "searoutes", feature, points, cells: cells!, vessel: "sea" };
+      if (this.harbourLanes) route.geometry = "waterMesh";
       if (international) route.international = true;
       routes.push(route);
     }
@@ -1808,6 +1868,7 @@ class RoutesModule {
     }
 
     this.snapJunctionEnds(routes);
+    this.recordHarbourLanes();
     this.harbourLanes = null;
     return routes;
   }
@@ -2222,7 +2283,13 @@ class RoutesModule {
     const sourceSegment = newSegments.find(segment => segment[0] === cellId);
     if (!sourceSegment) return;
 
-    return this.appendRoute("searoutes", sourcePort, sourceSegment);
+    const points = this.seaLanePoints(
+      sourceSegment,
+      this.preparePointsArray(),
+      new Set([...this.seaLaneJunctions(pack.routes.filter(isSeaLane)), sourceSegment.at(-1)!])
+    );
+    if (!points) return;
+    return this.appendRoute("searoutes", sourcePort, sourceSegment, points);
   }
 
   /**
@@ -2308,17 +2375,14 @@ class RoutesModule {
     return this.appendRoute("trails", pack.cells.f[cellId], pathCells);
   }
 
-  private appendRoute(group: "trails" | "searoutes" | "railways", feature: number, pathCells: number[]): Route {
+  private appendRoute(
+    group: "trails" | "searoutes" | "railways",
+    feature: number,
+    pathCells: number[],
+    lanePoints?: [number, number, number][]
+  ): Route {
     const { pack } = this.worldContext;
-    const pointsArray = this.preparePointsArray();
-    const points =
-      group === "searoutes"
-        ? this.seaLanePoints(
-            pathCells,
-            pointsArray,
-            new Set([...this.seaLaneJunctions(pack.routes.filter(isSeaLane)), pathCells.at(-1)!])
-          )
-        : this.getPoints(group, pathCells, pointsArray);
+    const points = lanePoints ?? this.getPoints(group, pathCells, this.preparePointsArray());
     const routeId = this.getNextId();
     // Keep the source cells for focused SVG and WebGL rendering. Generated
     // routes used to have only points, so a focus scope omitted valid geometry.
@@ -2328,7 +2392,8 @@ class RoutesModule {
       feature,
       points,
       cells: pathCells,
-      ...(group === "searoutes" ? { vessel: "sea" as const } : {})
+      ...(group === "searoutes" ? { vessel: "sea" as const } : {}),
+      ...(group === "searoutes" && this.harbourLanes ? { geometry: "waterMesh" as const } : {})
     };
     pack.routes.push(newRoute);
 
@@ -2488,18 +2553,21 @@ class RoutesModule {
       points,
       registeredConnectionId,
       riverRoadConvergence,
-      fixedSettlementApproach
+      fixedSettlementApproach,
+      geometry
     }: {
       group: string;
       points: number[][];
       registeredConnectionId?: number;
       riverRoadConvergence?: Route["riverRoadConvergence"];
       fixedSettlementApproach?: boolean;
+      geometry?: Route["geometry"];
     },
     pack?: PackedGraph
   ): string {
     if (registeredConnectionId !== undefined) return "";
-    if (riverRoadConvergence || fixedSettlementApproach)
+    // Water lanes laid on the drawn water (H4b) are drawn as stored: a curve would leave it.
+    if (riverRoadConvergence || fixedSettlementApproach || geometry === "waterMesh")
       return this.getRenderPoints({ group, points, riverRoadConvergence, fixedSettlementApproach }, pack)
         .map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`)
         .join("");

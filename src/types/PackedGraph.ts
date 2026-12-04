@@ -170,6 +170,8 @@ export interface PackedGraph {
   harbours?: import("./harbour").Harbour[];
   /** Debug record of the last harbour-model port check at generation (services/harbourSiting.ts). */
   harbourSiting?: import("../services/harbourSiting").HarbourSettlement;
+  /** Debug record of the last harbour-model lane generation (services/harbourLanes.ts, H4b). */
+  harbourLanes?: import("../services/harbourLanes").HarbourLaneRecord;
   religions: Religion[];
   zones: Zone[];
   markers: Marker[];

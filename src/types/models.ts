@@ -932,6 +932,11 @@ export interface Route {
    * bidirectional. Written by generation from stage H4; absent on older maps.
    */
   vessel?: "sea" | "river";
+  /**
+   * "waterMesh": a water lane laid on the drawn water (stage H4b, docs/plan/fmg-harbour-model.md
+   * §18): its points are the drawn line, so renderers join them straight instead of curving them.
+   */
+  geometry?: "waterMesh";
   /** A cross-State trade or pilgrimage trail, rather than State-maintained infrastructure. */
   international?: boolean;
   merged?: boolean;

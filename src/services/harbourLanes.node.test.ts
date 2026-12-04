@@ -1,6 +1,7 @@
 // @vitest-environment node
 /**
- * Water lanes from quay to quay, stage H4 (docs/plan/fmg-harbour-model.md §6, G6), on the golden fixture.
+ * Water lanes on the drawn water, stages H4 and H4b (docs/plan/fmg-harbour-model.md §6, §17, §18),
+ * on the golden fixture.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,7 +10,7 @@ import { createNodeSimulationHost } from "../simulation/adapters/node";
 import { optionsStore } from "../state/optionsStore";
 import { isSeaLane } from "../utils/routeVessel";
 import { harbourDiagnostics } from "./harbourDiagnostics";
-import { keepLaneOffLand, prepareHarbourLanes } from "./harbourLanes";
+import { prepareHarbourLanes, seaLaneEdgeOpen, seaLaneGeometry } from "./harbourLanes";
 import { deriveHarbours } from "./harbourModel";
 
 async function loadFixture() {
@@ -19,12 +20,12 @@ async function loadFixture() {
   return host;
 }
 
-it("ends sea lanes at sea quays and keeps the drawn lanes off the drawn land", async () => {
+it("lays sea lanes from quay to quay on clear drawn water", async () => {
   const host = await loadFixture();
   const world = host.world;
   const { pack } = world;
   const unit = optionsStore.getState().distanceUnit;
-  // As saved (before H4): lanes end at cell-edge anchors and are drawn on to the towns.
+  // As saved (before H4): lanes end at cell-edge anchors and are drawn as curves on to the towns.
   const before = harbourDiagnostics(world, unit, { detailLimit: 0 }).counts;
   world.options.harbourModel = true;
 
@@ -39,25 +40,32 @@ it("ends sea lanes at sea quays and keeps the drawn lanes off the drawn land", a
   for (const [burg, quay] of lanes.quays) expect(quay).toEqual(seaQuays.get(burg));
   expect(lanes.quays.size + Object.values(lanes.rejected).reduce((a, b) => a + b, 0)).toBe(seaQuays.size);
 
-  // Re-end the fixture's sea lanes at their quays (as generation does), then keep them off land.
-  let ends = 0;
-  for (const route of pack.routes.filter(isSeaLane)) {
-    const points = route.points.map(p => {
-      const quay = lanes.cellQuays.get(p[2]);
-      if (!quay) return p;
-      ends++;
-      return [quay[0], quay[1], p[2]] as [number, number, number];
-    });
-    const kept = keepLaneOffLand(lanes, points);
-    // The lane still starts and ends where it did: only interior points are added or moved.
-    expect(kept.points[0]).toEqual(points[0]);
-    expect(kept.points.at(-1)).toEqual(points.at(-1));
-    route.points = kept.points;
+  // Lay the fixture's sea lanes again along their cell paths, as generation does.
+  const seaLanes = pack.routes.filter(isSeaLane);
+  const junctions = new Set(
+    seaLanes.flatMap(r => [r.cells![0], r.cells!.at(-1)!]).filter(cell => pack.cells.h[cell] < 20)
+  );
+  let laid = 0;
+  for (const route of seaLanes) {
+    const path = route.cells!;
+    const open = path.every((cell, k) => !k || seaLaneEdgeOpen(lanes, path[k - 1], cell));
+    const points = open ? seaLaneGeometry(lanes, path, junctions) : null;
+    if (!points) {
+      pack.routes.splice(pack.routes.indexOf(route), 1);
+      continue;
+    }
+    laid++;
+    // Every cell of the path is named in order, and the lane ends at the ports' quays.
+    expect([...new Set(points.map(p => p[2]))]).toEqual([...new Set(path)]);
+    for (const end of [points[0], points.at(-1)!])
+      if (pack.cells.h[end[2]] >= 20) expect(end.slice(0, 2)).toEqual(lanes.cellQuays.get(end[2]));
+    route.points = points;
+    route.geometry = "waterMesh";
   }
-  expect(ends).toBeGreaterThan(0);
+  expect(laid).toBeGreaterThan(seaLanes.length / 2);
   const after = harbourDiagnostics(world, unit, { detailLimit: 0 }).counts;
   expect(before.laneCrossesLand).toBeGreaterThan(0);
   expect(after.laneCrossesLand).toBe(0);
-  expect(after.seaLanes).toBe(before.seaLanes);
+  expect(after.laneTooCloseToLand).toBe(0);
   host.dispose();
 }, 300_000);

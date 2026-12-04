@@ -1,36 +1,61 @@
 /**
- * Water lanes from quay to quay, stage H4 (docs/plan/fmg-harbour-model.md §6, G6).
+ * Water lanes on the drawn water, stages H4 and H4b (docs/plan/fmg-harbour-model.md §6, §17, §18).
  *
- * On maps generated with `options.harbourModel`:
+ * On maps generated with `options.harbourModel`, the cell graph still decides which water cells a
+ * sea lane passes (costs, era limits, States), but not where in those cells it runs:
  *
- * - a sea lane ends at its port's sea quay (the harbour read model's quay on the drawn shore), not
- *   at a point derived from the cell edge. A port opens sea lanes only when the leg from its quay to
- *   its haven water cell runs over drawn water (H4); otherwise the harbour stays, without lanes;
- * - where the drawn lane (centripetal Catmull-Rom, the SVG/WebGL curve) would cut drawn land, the
- *   offending reach is pinned to its straight chord by two collinear control points.
+ * - two water cells are neighbours for a lane only through a portal: a point of their shared edge
+ *   at least WATER_LANE_CLEARANCE_METERS from the drawn land (so the water there is at least
+ *   2 × clearance wide). An edge the drawn coast covers, or narrows below that, is closed;
+ * - a lane runs from its port's quay (on the drawn shore) out to clear water, through the portals
+ *   of its cell path and on to the other quay. Where the straight line between two of those points
+ *   would come closer to the land than the clearance, the lane is found on a grid of points one
+ *   clearance apart inside the cells around them (the cell is subdivided, as City Editor's mesh-first
+ *   generation does), then pulled straight and its corners rounded inside the clear water;
+ * - the lane is drawn as stored (`route.geometry = "waterMesh"`), with no further curve.
  *
- * The cell path search (costs, era limits) is unchanged; only the ends and the drawn curve change.
+ * River lanes follow the river's own centreline curve (Catmull-Rom α 0.1, as the drawn and the
+ * physical river) between the river quays.
  */
 import type { WorldContext } from "../context/worldContext";
 import type { Burg } from "../types/models";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { DrawnLand } from "./drawnLand";
 import { deriveHarbours } from "./harbourModel";
+import { evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";
 
 type Point = [number, number];
 type World = Readonly<WorldContext>;
 type LanePoint = [number, number, number];
 
-/** Sampling step of the quay leg and the drawn lane. */
-const LANE_SAMPLE_METERS = 25;
+/** Longest straight leg from a river quay to the river curve its lane follows (quays stand on the bank). */
+export const RIVER_QUAY_LEG_MAX_METERS = 1000;
+/** Least distance from a sea lane to the drawn land (docs §18.6, decided 2026-12-04). */
+export const WATER_LANE_CLEARANCE_METERS = 150;
+/** Narrowest water a sea lane passes: twice the clearance (a portal is a point that clear). */
+export const WATER_LANE_MIN_WIDTH_METERS = 2 * WATER_LANE_CLEARANCE_METERS;
 /** The quay stands on the drawn shore: the first metres of its leg may graze the coastline. */
 const QUAY_SLACK_METERS = 30;
-/** Fraction of a reach left curved at each end when it is pinned to its chord. */
-const PIN_FRACTION = 0.15;
-const PIN_PASSES = 3;
+/** How far from its quay a lane may look for clear water, in clearances. */
+const QUAY_EXIT_RINGS = 8;
+/** Grid nodes one local search may expand before it gives up. */
+const MAX_SEARCH_NODES = 250_000;
+/** Points per rounded corner. */
+const CORNER_SAMPLES = 6;
 
 /** Why a sea port opens no lanes (counted in `HarbourLanes.rejected`). */
-export type SeaLaneRejection = "no-sea-quay" | "no-haven" | "quay-leg-over-land";
+export type SeaLaneRejection = "no-sea-quay" | "no-haven" | "no-clear-water";
+
+export interface HarbourLaneRecord {
+  /** Sea ports opening no lanes, by reason. */
+  rejectedPorts: Partial<Record<SeaLaneRejection, number>>;
+  /** Lanes the cell path found but no clear water line could follow (not generated). */
+  droppedLanes: number;
+  /** River lanes not generated: a quay off the river curve the lane would follow. */
+  droppedRiverLanes: number;
+  /** Reaches routed on the subdivided grid because their straight line was not clear. */
+  gridReaches: number;
+}
 
 export interface HarbourLanes {
   /** Sea quay of every port that may open sea lanes, by burg id. */
@@ -40,46 +65,316 @@ export interface HarbourLanes {
   cellQuays: Map<number, Point>;
   rejected: Partial<Record<SeaLaneRejection, number>>;
   land: DrawnLand;
+  mesh: WaterLaneMesh;
   metersPerMapUnit: number;
   world: World;
+  record: HarbourLaneRecord;
 }
 
-/** True when the segment a→b stays off drawn land, ignoring `slack` map units at each listed end. */
-function segmentOverWater(
-  land: DrawnLand,
-  a: Point,
-  b: Point,
-  step: number,
-  slackFrom: readonly Point[],
-  slack: number
-): boolean {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const n = Math.max(1, Math.ceil(length / step));
-  for (let k = 0; k <= n; k++) {
-    const x = a[0] + ((b[0] - a[0]) * k) / n,
-      y = a[1] + ((b[1] - a[1]) * k) / n;
-    if (slackFrom.some(p => Math.hypot(x - p[0], y - p[1]) <= slack)) continue;
-    if (land.onLand(x, y)) return false;
+function range(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let k = from; k <= to; k++) out.push(k);
+  return out;
+}
+
+class MinHeap {
+  private keys: number[] = [];
+  private prio: number[] = [];
+  get size() {
+    return this.keys.length;
   }
-  return true;
+  push(key: number, priority: number) {
+    let i = this.keys.length;
+    this.keys.push(key);
+    this.prio.push(priority);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.prio[p] <= this.prio[i]) break;
+      this.swap(i, p);
+      i = p;
+    }
+  }
+  pop(): number | undefined {
+    if (!this.keys.length) return undefined;
+    const top = this.keys[0];
+    const lastKey = this.keys.pop()!,
+      lastPrio = this.prio.pop()!;
+    if (this.keys.length) {
+      this.keys[0] = lastKey;
+      this.prio[0] = lastPrio;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1,
+          r = l + 1;
+        let m = i;
+        if (l < this.keys.length && this.prio[l] < this.prio[m]) m = l;
+        if (r < this.keys.length && this.prio[r] < this.prio[m]) m = r;
+        if (m === i) break;
+        this.swap(i, m);
+        i = m;
+      }
+    }
+    return top;
+  }
+  private swap(a: number, b: number) {
+    [this.keys[a], this.keys[b]] = [this.keys[b], this.keys[a]];
+    [this.prio[a], this.prio[b]] = [this.prio[b], this.prio[a]];
+  }
 }
 
 /**
- * The sea quays lanes may end at. Ports whose harbour has no valid sea quay, or whose quay leg to
- * the haven cell crosses drawn land, are left out (they keep their harbour, without sea lanes).
+ * Clear water on a square grid one clearance apart: a node is clear when it and its eight
+ * neighbours are off the drawn land; any point is clear when the four nodes around it are.
+ */
+export class WaterLaneMesh {
+  readonly step: number;
+  private readonly landAt = new Map<number, boolean>();
+  private readonly clearAt = new Map<number, boolean>();
+  private readonly portals = new Map<string, Point | null>();
+  private readonly exits = new Map<string, Point[]>();
+  private readonly junctionPoints = new Map<number, Point | null>();
+
+  constructor(
+    private readonly world: World,
+    readonly land: DrawnLand,
+    readonly metersPerMapUnit: number
+  ) {
+    this.step = WATER_LANE_CLEARANCE_METERS / metersPerMapUnit;
+  }
+
+  private key(ix: number, iy: number): number {
+    return (ix + 4_000_000) * 8_000_000 + (iy + 4_000_000);
+  }
+
+  private nodeOnLand(ix: number, iy: number): boolean {
+    const k = this.key(ix, iy);
+    let v = this.landAt.get(k);
+    if (v === undefined) {
+      v = this.land.onLand(ix * this.step, iy * this.step);
+      this.landAt.set(k, v);
+    }
+    return v;
+  }
+
+  nodeClear(ix: number, iy: number): boolean {
+    const k = this.key(ix, iy);
+    let v = this.clearAt.get(k);
+    if (v === undefined) {
+      v = true;
+      for (let dx = -1; dx <= 1 && v; dx++)
+        for (let dy = -1; dy <= 1 && v; dy++) if (this.nodeOnLand(ix + dx, iy + dy)) v = false;
+      this.clearAt.set(k, v);
+    }
+    return v;
+  }
+
+  clear(x: number, y: number): boolean {
+    const fx = Math.floor(x / this.step),
+      fy = Math.floor(y / this.step);
+    return (
+      this.nodeClear(fx, fy) &&
+      this.nodeClear(fx + 1, fy) &&
+      this.nodeClear(fx, fy + 1) &&
+      this.nodeClear(fx + 1, fy + 1)
+    );
+  }
+
+  lineClear(a: readonly number[], b: readonly number[]): boolean {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n = Math.max(1, Math.ceil(length / (this.step / 2)));
+    for (let k = 0; k <= n; k++)
+      if (!this.clear(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n)) return false;
+    return true;
+  }
+
+  /** The segment from a quay stays off drawn land (no clearance), ignoring the first metres. */
+  overWater(quay: readonly number[], to: readonly number[]): boolean {
+    const slack = QUAY_SLACK_METERS / this.metersPerMapUnit;
+    const length = Math.hypot(to[0] - quay[0], to[1] - quay[1]);
+    const n = Math.max(1, Math.ceil(length / (this.step / 4)));
+    for (let k = 0; k <= n; k++) {
+      if ((length * k) / n <= slack) continue;
+      if (this.land.onLand(quay[0] + ((to[0] - quay[0]) * k) / n, quay[1] + ((to[1] - quay[1]) * k) / n)) return false;
+    }
+    return true;
+  }
+
+  /** True when a cell and all its neighbours are water: the drawn coast cannot reach its edges. */
+  private openWater(cell: number): boolean {
+    const { h, c } = this.world.pack.cells;
+    return h[cell] < 20 && (c[cell] ?? []).every(n => h[n] < 20);
+  }
+
+  /** Where a lane crosses from water cell a to b, or null when their shared edge is closed. */
+  portal(a: number, b: number): Point | null {
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (this.portals.has(key)) return this.portals.get(key)!;
+    const { cells, vertices } = this.world.pack;
+    let result: Point | null = null;
+    const shared = (cells.v[a] ?? []).filter(v => vertices.c[v]?.includes(b));
+    if (shared.length === 2) {
+      const [p, q] = shared.map(v => vertices.p[v]);
+      if (this.openWater(a) && this.openWater(b)) result = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      else {
+        // The longest clear run along the edge; its middle is the portal.
+        const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const n = Math.max(2, Math.ceil(length / (this.step / 2)));
+        let best: [number, number] | null = null,
+          start = -1;
+        for (let k = 0; k <= n + 1; k++) {
+          const ok = k <= n && this.clear(p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n);
+          if (ok && start < 0) start = k;
+          if (!ok && start >= 0) {
+            if (!best || k - 1 - start > best[1] - best[0]) best = [start, k - 1];
+            start = -1;
+          }
+        }
+        if (best) {
+          const t = (best[0] + best[1]) / 2 / n;
+          result = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        }
+      }
+    }
+    this.portals.set(key, result);
+    return result;
+  }
+
+  /**
+   * The clear points a quay reaches over drawn water on the nearest ring that has any (empty when
+   * none within QUAY_EXIT_RINGS clearances).
+   */
+  quayExits(quay: readonly number[]): readonly Point[] {
+    const key = `${quay[0]},${quay[1]}`;
+    const cached = this.exits.get(key);
+    if (cached) return cached;
+    const result: Point[] = [];
+    for (let ring = 1; ring <= QUAY_EXIT_RINGS && !result.length; ring++) {
+      const directions = 16 * ring;
+      for (let k = 0; k < directions; k++) {
+        const angle = (2 * Math.PI * k) / directions;
+        const p: Point = [quay[0] + Math.cos(angle) * ring * this.step, quay[1] + Math.sin(angle) * ring * this.step];
+        if (this.clear(p[0], p[1]) && this.overWater(quay, p)) result.push(p);
+      }
+    }
+    this.exits.set(key, result);
+    return result;
+  }
+
+  /** Where a lane leaves a quay for clear water: the reachable clear point nearest `toward`. */
+  quayExit(quay: readonly number[], toward?: readonly number[]): Point | null {
+    let best: Point | null = null,
+      bestDistance = Infinity;
+    for (const p of this.quayExits(quay)) {
+      const d = toward ? Math.hypot(p[0] - toward[0], p[1] - toward[1]) : 0;
+      if (d < bestDistance) [best, bestDistance] = [p, d];
+    }
+    return best;
+  }
+
+  /** The clear point nearest a water cell's centre, inside the cell: where lanes meet there. */
+  junctionPoint(cell: number): Point | null {
+    if (this.junctionPoints.has(cell)) return this.junctionPoints.get(cell)!;
+    const [cx, cy] = this.world.pack.cells.p[cell];
+    let result: Point | null = this.clear(cx, cy) ? [cx, cy] : null;
+    const ix = Math.round(cx / this.step),
+      iy = Math.round(cy / this.step);
+    for (let r = 1; r <= 200 && !result; r++) {
+      let best: Point | null = null,
+        bestDistance = Infinity;
+      for (let dx = -r; dx <= r; dx++)
+        for (const dy of Math.abs(dx) === r ? range(-r, r) : [-r, r]) {
+          const p: Point = [(ix + dx) * this.step, (iy + dy) * this.step];
+          if (!this.nodeClear(ix + dx, iy + dy) || this.land.cellOf(p[0], p[1]) !== cell) continue;
+          const d = Math.hypot(p[0] - cx, p[1] - cy);
+          if (d < bestDistance) [best, bestDistance] = [p, d];
+        }
+      result = best;
+    }
+    this.junctionPoints.set(cell, result);
+    return result;
+  }
+
+  /**
+   * A clear path from a to b over grid nodes whose cell is in `region` (8-neighbour A*), with a and
+   * b at its ends. Null when the region holds none.
+   */
+  gridPath(a: Point, b: Point, region: ReadonlySet<number>): Point[] | null {
+    const s = this.step;
+    const inRegion = (ix: number, iy: number) => region.has(this.land.cellOf(ix * s, iy * s) ?? -1);
+    const nearest = (p: Point): [number, number] | null => {
+      const ix = Math.round(p[0] / s),
+        iy = Math.round(p[1] / s);
+      let best: [number, number] | null = null,
+        bestDistance = Infinity;
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dy = -2; dy <= 2; dy++) {
+          const node: [number, number] = [ix + dx, iy + dy];
+          if (!this.nodeClear(node[0], node[1]) || !inRegion(node[0], node[1])) continue;
+          const d = Math.hypot(node[0] * s - p[0], node[1] * s - p[1]);
+          if (d < bestDistance) [best, bestDistance] = [node, d];
+        }
+      return best;
+    };
+    const from = nearest(a),
+      to = nearest(b);
+    if (!from || !to) return null;
+    const start = this.key(from[0], from[1]),
+      goal = this.key(to[0], to[1]);
+    const g = new Map<number, number>([[start, 0]]);
+    const parent = new Map<number, number>();
+    const coords = new Map<number, [number, number]>([[start, from]]);
+    const heap = new MinHeap();
+    heap.push(start, Math.hypot(to[0] - from[0], to[1] - from[1]));
+    const closed = new Set<number>();
+    while (heap.size) {
+      const current = heap.pop()!;
+      if (current === goal) break;
+      if (closed.has(current)) continue;
+      closed.add(current);
+      if (closed.size > MAX_SEARCH_NODES) return null;
+      const [cx, cy] = coords.get(current)!;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx,
+            ny = cy + dy;
+          const k = this.key(nx, ny);
+          if (closed.has(k) || !this.nodeClear(nx, ny) || !inRegion(nx, ny)) continue;
+          const cost = g.get(current)! + (dx && dy ? Math.SQRT2 : 1);
+          if (cost >= (g.get(k) ?? Infinity)) continue;
+          g.set(k, cost);
+          parent.set(k, current);
+          coords.set(k, [nx, ny]);
+          heap.push(k, cost + Math.hypot(to[0] - nx, to[1] - ny));
+        }
+    }
+    if (!g.has(goal)) return null;
+    const path: Point[] = [];
+    for (let k: number | undefined = goal; k !== undefined; k = parent.get(k)) {
+      const [ix, iy] = coords.get(k)!;
+      path.push([ix * s, iy * s]);
+    }
+    path.reverse();
+    return [a, ...path, b];
+  }
+}
+
+/**
+ * The sea quays lanes may end at. Ports whose harbour has no valid sea quay, or whose quay reaches
+ * no clear water over drawn water, are left out (they keep their harbour, without sea lanes).
  */
 export function prepareHarbourLanes(world: World, unit: string): HarbourLanes {
   const { pack } = world;
   const metres = mapUnitMeters(world.distanceScale, unit);
   const shapes = new Map();
   const land = new DrawnLand(world, metres, shapes);
+  const mesh = new WaterLaneMesh(world, land, metres);
   const quays = new Map<number, Point>();
   const cellQuays = new Map<number, Point>();
   const rejected: HarbourLanes["rejected"] = {};
   const reject = (reason: SeaLaneRejection) => {
     rejected[reason] = (rejected[reason] ?? 0) + 1;
   };
-  const step = LANE_SAMPLE_METERS / metres;
   for (const harbour of deriveHarbours(world, unit, { shapes })) {
     if (harbour.kind !== "sea" && harbour.kind !== "estuary") continue;
     const front = harbour.frontages.find(f => f.kind === "sea");
@@ -87,20 +382,27 @@ export function prepareHarbourLanes(world: World, unit: string): HarbourLanes {
       reject("no-sea-quay");
       continue;
     }
-    const haven = pack.cells.haven?.[harbour.cell];
-    if (!haven) {
+    if (!pack.cells.haven?.[harbour.cell]) {
       reject("no-haven");
       continue;
     }
-    const target = pack.cells.p[haven] as Point;
-    if (!segmentOverWater(land, front.quay, target, step, [front.quay], QUAY_SLACK_METERS / metres)) {
-      reject("quay-leg-over-land");
+    if (!mesh.quayExits(front.quay).length) {
+      reject("no-clear-water");
       continue;
     }
     quays.set(harbour.burg, front.quay);
     if (!cellQuays.has(harbour.cell)) cellQuays.set(harbour.cell, front.quay);
   }
-  return { quays, cellQuays, rejected, land, metersPerMapUnit: metres, world };
+  return {
+    quays,
+    cellQuays,
+    rejected,
+    land,
+    mesh,
+    metersPerMapUnit: metres,
+    world,
+    record: { rejectedPorts: rejected, droppedLanes: 0, droppedRiverLanes: 0, gridReaches: 0 }
+  };
 }
 
 /** The point a sea lane ends at for `burg`: its sea quay, when it may open lanes. */
@@ -108,263 +410,357 @@ export function seaLaneQuay(lanes: HarbourLanes, burg: Readonly<Burg> | undefine
   return burg?.i ? lanes.quays.get(burg.i) : undefined;
 }
 
-/** Cubic Bézier control points of the centripetal Catmull-Rom reach points[i]→points[i+1]
- * (end points repeated), as `sampleCatmullRomPolyline` and d3's curveCatmullRom.alpha(0.5). */
-function reachControls(points: readonly LanePoint[], i: number): [Point, Point, Point, Point] {
-  const at = (k: number) => points[Math.max(0, Math.min(points.length - 1, k))];
-  const p0 = at(i - 1),
-    p1 = at(i),
-    p2 = at(i + 1),
-    p3 = at(i + 2);
-  const d = (a: LanePoint, b: LanePoint) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1]));
-  const d01 = d(p0, p1),
-    d12 = d(p1, p2),
-    d23 = d(p2, p3);
-  let c1: Point = [p1[0], p1[1]],
-    c2: Point = [p2[0], p2[1]];
-  if (d12 > 1e-4) {
-    c1 =
-      d01 > 1e-4
-        ? [p1[0] + ((p2[0] - p0[0]) * d12) / (3 * (d01 + d12)), p1[1] + ((p2[1] - p0[1]) * d12) / (3 * (d01 + d12))]
-        : [p1[0] + (p2[0] - p1[0]) / 3, p1[1] + (p2[1] - p1[1]) / 3];
-    c2 =
-      d23 > 1e-4
-        ? [p2[0] - ((p3[0] - p1[0]) * d12) / (3 * (d12 + d23)), p2[1] - ((p3[1] - p1[1]) * d12) / (3 * (d12 + d23))]
-        : [p2[0] - (p2[0] - p1[0]) / 3, p2[1] - (p2[1] - p1[1]) / 3];
-  }
-  return [[p1[0], p1[1]], c1, c2, [p2[0], p2[1]]];
+/** A water edge a sea lane may take on the cell graph (land–water steps are the port's own). */
+export function seaLaneEdgeOpen(lanes: HarbourLanes, a: number, b: number): boolean {
+  const { h } = lanes.world.pack.cells;
+  if (h[a] >= 20 || h[b] >= 20) return true;
+  return lanes.mesh.portal(a, b) !== null;
 }
 
-function bezier([a, b, c, d]: [Point, Point, Point, Point], t: number): Point {
-  const u = 1 - t;
-  return [
-    u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
-    u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]
-  ];
+interface Anchor {
+  p: Point;
+  /** Index in the cell path of the cell the anchor stands in or enters. */
+  at: number;
+  /** Kept by straightening: quays, quay exits, junctions. */
+  fixed: boolean;
+  /** A quay: its leg to the next or previous anchor is checked over water, not for clearance. */
+  quay?: boolean;
 }
 
-function reachOverWater(
+/**
+ * The drawn sea lane along a cell path (port or junction cell at each end), or null when no clear
+ * water line follows it. `junctions` are water cells other lanes end at: the lane passes their
+ * junction point so the lanes meet.
+ */
+export function seaLaneGeometry(
   lanes: HarbourLanes,
+  path: readonly number[],
+  junctions: ReadonlySet<number>
+): LanePoint[] | null {
+  const { h } = lanes.world.pack.cells;
+  // A merged lane runs through ports: each stretch is quay to quay.
+  const stretches: number[][] = [];
+  let current: number[] = [];
+  path.forEach((cell, i) => {
+    current.push(cell);
+    if (h[cell] >= 20 && i > 0 && i < path.length - 1) {
+      stretches.push(current);
+      current = [cell];
+    }
+  });
+  stretches.push(current);
+  const out: LanePoint[] = [];
+  for (const stretch of stretches) {
+    const part = stretchGeometry(lanes, stretch, junctions);
+    if (!part) return null;
+    out.push(...(out.length ? part.slice(1) : part));
+  }
+  return out;
+}
+
+function stretchGeometry(
+  lanes: HarbourLanes,
+  cells: readonly number[],
+  junctions: ReadonlySet<number>
+): LanePoint[] | null {
+  const { mesh } = lanes;
+  const { h } = lanes.world.pack.cells;
+  const n = cells.length;
+  if (n < 2) return null;
+  // End anchors, from the end inwards: quay then its exit to clear water, or a junction point.
+  const interior: Anchor[] = [];
+  for (let k = 1; k < n; k++) {
+    const a = cells[k - 1],
+      b = cells[k];
+    if (h[a] < 20 && h[b] < 20) {
+      const portal = mesh.portal(a, b);
+      if (!portal) return null;
+      interior.push({ p: portal, at: k, fixed: false });
+    }
+    if (k < n - 1 && h[b] < 20 && junctions.has(b)) {
+      const junction = mesh.junctionPoint(b);
+      if (junction) interior.push({ p: junction, at: k, fixed: true });
+    }
+  }
+  // End anchors, from the end inwards: quay then its exit to clear water (the one facing the
+  // lane), or a junction point.
+  const endPoint = (cell: number): Point | null =>
+    h[cell] >= 20 ? (lanes.cellQuays.get(cell) ?? null) : mesh.junctionPoint(cell);
+  const endAnchors = (cell: number, at: number, toward: readonly number[]): Anchor[] | null => {
+    if (h[cell] >= 20) {
+      const quay = lanes.cellQuays.get(cell);
+      const exit = quay && mesh.quayExit(quay, toward);
+      if (!quay || !exit) return null;
+      return [
+        { p: quay, at, fixed: true, quay: true },
+        { p: exit, at, fixed: true }
+      ];
+    }
+    const junction = mesh.junctionPoint(cell);
+    return junction ? [{ p: junction, at, fixed: true }] : null;
+  };
+  const startPoint = endPoint(cells[0]),
+    endPointOfLane = endPoint(cells[n - 1]);
+  if (!startPoint || !endPointOfLane) return null;
+  const start = endAnchors(cells[0], 0, interior[0]?.p ?? endPointOfLane);
+  const end = endAnchors(cells[n - 1], n - 1, interior.at(-1)?.p ?? startPoint);
+  if (!start || !end) return null;
+  const anchors: Anchor[] = [...start, ...interior, ...end.reverse()];
+
+  // Join the anchors: straight where clear, else on the subdivided grid around them.
+  const line: { p: Point; at: number; fixed: boolean }[] = [{ p: anchors[0].p, at: anchors[0].at, fixed: true }];
+  for (let i = 1; i < anchors.length; i++) {
+    const from = anchors[i - 1],
+      to = anchors[i];
+    if (from.quay || to.quay) {
+      if (!mesh.overWater(from.quay ? from.p : to.p, from.quay ? to.p : from.p)) return null;
+      line.push({ p: to.p, at: to.at, fixed: true });
+      continue;
+    }
+    if (!mesh.lineClear(from.p, to.p)) {
+      const lo = Math.max(0, Math.min(from.at, to.at) - 1),
+        hi = Math.min(n - 1, Math.max(from.at, to.at) + 1);
+      let region = new Set(cells.slice(lo, hi + 1));
+      let via = mesh.gridPath(from.p, to.p, region);
+      if (!via) {
+        region = new Set([...region].flatMap(c => [c, ...(lanes.world.pack.cells.c[c] ?? [])]));
+        via = mesh.gridPath(from.p, to.p, region);
+      }
+      if (!via) return null;
+      lanes.record.gridReaches++;
+      for (const p of via.slice(1, -1)) line.push({ p, at: to.at, fixed: false });
+    }
+    line.push({ p: to.p, at: to.at, fixed: to.fixed });
+  }
+
+  // Pull the line straight between fixed points, then round its corners inside the clear water.
+  const pulled: typeof line = [line[0]];
+  let i = 0;
+  while (i < line.length - 1) {
+    // Fixed points (quays, quay exits, junctions) are never skipped, so quay legs stay as found.
+    let j = i + 1;
+    while (j + 1 < line.length && !line[j].fixed && mesh.lineClear(line[i].p, line[j + 1].p)) j++;
+    pulled.push(line[j]);
+    i = j;
+  }
+  const points: { p: Point; at: number }[] = [pulled[0]];
+  for (let k = 1; k < pulled.length - 1; k++) {
+    const corner = pulled[k].fixed ? null : roundCorner(mesh, pulled[k - 1].p, pulled[k].p, pulled[k + 1].p);
+    if (corner) for (const p of corner) points.push({ p, at: pulled[k].at });
+    else points.push(pulled[k]);
+  }
+  points.push(pulled.at(-1)!);
+  return assignCells(lanes, cells, points);
+}
+
+/** A quadratic Bézier from the corner's legs, kept when it stays in clear water (halved up to 3×). */
+function roundCorner(mesh: WaterLaneMesh, a: Point, b: Point, c: Point): Point[] | null {
+  const ab = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    bc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+  if (!ab || !bc) return null;
+  const cos = ((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1])) / (ab * bc);
+  if (cos < -0.996) return null; // almost straight
+  let cut = Math.min(ab, bc) / 2;
+  for (let attempt = 0; attempt < 4; attempt++, cut /= 2) {
+    const t1: Point = [b[0] + ((a[0] - b[0]) * cut) / ab, b[1] + ((a[1] - b[1]) * cut) / ab];
+    const t2: Point = [b[0] + ((c[0] - b[0]) * cut) / bc, b[1] + ((c[1] - b[1]) * cut) / bc];
+    const curve: Point[] = [];
+    for (let s = 0; s <= CORNER_SAMPLES; s++) {
+      const t = s / CORNER_SAMPLES,
+        u = 1 - t;
+      curve.push([u * u * t1[0] + 2 * u * t * b[0] + t * t * t2[0], u * u * t1[1] + 2 * u * t * b[1] + t * t * t2[1]]);
+    }
+    if (curve.every((p, k) => !k || mesh.lineClear(curve[k - 1], p))) return curve;
+  }
+  return null;
+}
+
+/**
+ * Cell ids along the lane: every point names a cell of the path, in order, and every cell of the
+ * path appears (repeating a point where the line skips a cell). Consumers that build cell graphs
+ * from consecutive route points (sea-route graph, links) keep seeing the cell path.
+ */
+function assignCells(lanes: HarbourLanes, cells: readonly number[], points: { p: Point }[]): LanePoint[] {
+  const out: LanePoint[] = [];
+  let k = 0;
+  points.forEach(({ p }, index) => {
+    let target = k;
+    if (index === points.length - 1) target = cells.length - 1;
+    else if (index > 0) {
+      const found = cells.indexOf(lanes.land.cellOf(p[0], p[1]) ?? -1, k);
+      if (found >= 0 && found < cells.length - 1) target = found;
+    }
+    for (; k < target; k++) out.push([p[0], p[1], cells[k]]);
+    out.push([p[0], p[1], cells[k]]);
+  });
+  return out;
+}
+
+/** A river's centreline as the physical water is built on it: its points and their α 0.1 cubics. */
+export interface RiverLaneCentreline {
+  points: readonly (readonly number[])[];
+  cubics: readonly RiverCubic[] | null;
+}
+
+/**
+ * A river lane drawn on the river's own centreline curve (the cubics the physical water is built
+ * on), not re-curved: reaches between two consecutive centreline points follow their cubic; each
+ * end leaves the quay straight to the nearest point of the curve. `step` is the sampling interval.
+ */
+export function riverLaneGeometry(
   points: readonly LanePoint[],
-  i: number,
-  quays: readonly Point[],
+  centrelines: ReadonlyMap<number, RiverLaneCentreline>,
+  step: number,
+  maxQuayLeg: number
+): LanePoint[] | null {
+  const lane = followRiverCurve(points, centrelines, step);
+  // A quay far off the curve the lane follows is on other water (a branch past the coast cut):
+  // the lane would leave the river to reach it.
+  const leg = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (lane.length < 2 || leg(lane[0], lane[1]) > maxQuayLeg || leg(lane.at(-1)!, lane.at(-2)!) > maxQuayLeg)
+    return null;
+  return lane;
+}
+
+function followRiverCurve(
+  points: readonly LanePoint[],
+  centrelines: ReadonlyMap<number, RiverLaneCentreline>,
   step: number
-): boolean {
-  const controls = reachControls(points, i);
-  const chord = Math.hypot(controls[3][0] - controls[0][0], controls[3][1] - controls[0][1]);
-  const n = Math.max(2, Math.ceil((chord * 1.5) / step));
-  const slack = QUAY_SLACK_METERS / lanes.metersPerMapUnit;
-  for (let k = 0; k <= n; k++) {
-    const [x, y] = bezier(controls, k / n);
-    if (quays.some(q => Math.hypot(x - q[0], y - q[1]) <= slack)) continue;
-    if (lanes.land.onLand(x, y)) return false;
-  }
-  return true;
-}
-
-export interface PinnedLane {
-  points: LanePoint[];
-  /** Quay legs shortened past a haven point the lane would fold back at. */
-  shortcuts: number;
-  /** Haven points pulled toward their neighbours' chord to ease a fold-back. */
-  pulls: number;
-  /** Reaches (or covered cell centres) routed through shared cell edges because they cross land. */
-  detours: number;
-  /** Reaches pinned to their chord. */
-  pinned: number;
-  /** Reaches whose drawn curve still crosses land after all of the above. */
-  overLand: number;
-}
-
-const FOLD_BACK_DEGREES = 90;
-/** Fractions of the way from a folding haven point to its neighbours' midpoint, tried in order. */
-const PULL_STEPS = [0.9, 0.75, 0.6, 0.45, 0.3, 0.15];
-/** Where a lane may cross a shared cell edge, midpoint first. */
-const EDGE_FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8];
-
-function turnDegrees(a: readonly number[], b: readonly number[], c: readonly number[]): number {
-  const ux = b[0] - a[0],
-    uy = b[1] - a[1],
-    vx = c[0] - b[0],
-    vy = c[1] - b[1];
-  const lu = Math.hypot(ux, uy),
-    lv = Math.hypot(vx, vy);
-  if (!lu || !lv) return 0;
-  return (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (lu * lv)))) * 180) / Math.PI;
-}
-
-/** Points along the Voronoi edge two cells share (midpoint first), or none when not neighbours. */
-function sharedEdgePoints(world: World, a: number, b: number): Point[] {
-  const { cells, vertices } = world.pack;
-  const shared = (cells.v[a] ?? []).filter(v => vertices.c[v]?.includes(b));
-  if (shared.length !== 2) return [];
-  const [p, q] = shared.map(v => vertices.p[v]);
-  if (!p || !q) return [];
-  return EDGE_FRACTIONS.map(t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as Point);
-}
-
-/**
- * The shortest one- or two-point detour from a to b over water, through points on the edge their
- * cells share (tried first) or vertices of either cell off the drawn land. Null when none exists.
- */
-function waterDetour(
-  lanes: HarbourLanes,
-  a: LanePoint,
-  b: LanePoint,
-  chordOverWater: (p: readonly number[], q: readonly number[]) => boolean
-): Point[] | null {
-  const shared = sharedEdgePoints(lanes.world, a[2], b[2]);
-  const mid = shared.find(m => chordOverWater(a, m) && chordOverWater(m, b));
-  if (mid) return [mid];
-  const { cells, vertices } = lanes.world.pack;
-  const candidates = [
-    ...shared,
-    ...[...new Set([...(cells.v[a[2]] ?? []), ...(cells.v[b[2]] ?? [])])].map(v => vertices.p[v] as Point)
-  ].filter(p => p && !lanes.land.onLand(p[0], p[1]));
-  const length = (path: readonly (readonly number[])[]) =>
-    path.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0] - path[k][0], p[1] - path[k][1]), 0);
-  let best: Point[] | null = null,
-    bestLength = Infinity;
-  const fromA = candidates.filter(c => chordOverWater(a, c));
-  const toB = new Set(candidates.filter(c => chordOverWater(c, b)));
-  for (const c of fromA)
-    if (toB.has(c) && length([a, c, b]) < bestLength) [best, bestLength] = [[c], length([a, c, b])];
-  if (best) return best;
-  for (const c1 of fromA)
-    for (const c2 of toB) {
-      if (c1 === c2) continue;
-      const total = length([a, c1, c2, b]);
-      if (total < bestLength && chordOverWater(c1, c2)) [best, bestLength] = [[c1, c2], total];
+): LanePoint[] {
+  const n = points.length;
+  if (n < 3) return points.map(p => [...p] as LanePoint);
+  const vertices = new Map<string, [number, number][]>();
+  for (const [river, line] of centrelines)
+    if (line.cubics?.length === line.points.length - 1)
+      line.points.forEach((p, k) => {
+        const key = `${p[0]},${p[1]}`;
+        if (!vertices.has(key)) vertices.set(key, []);
+        vertices.get(key)!.push([river, k]);
+      });
+  const at = (p: readonly number[]) => vertices.get(`${p[0]},${p[1]}`) ?? [];
+  const cubicOf = (river: number, k: number) => centrelines.get(river)!.cubics![k];
+  const sampleCubic = (c: RiverCubic, from: number, to: number, cell: number, out: LanePoint[]) => {
+    const length = Math.hypot(c[3][0] - c[0][0], c[3][1] - c[0][1]) * Math.abs(to - from);
+    const m = Math.max(2, Math.ceil(length / step));
+    for (let s = 0; s < m; s++) {
+      const [x, y] = evaluateRiverCubic(c, from + ((to - from) * s) / m).point;
+      out.push([x, y, cell]);
     }
-  return best;
-}
-
-/**
- * Keep a sea lane, as drawn, off the drawn land (§6.1, H4):
- *
- * 1. a quay leg that would fold back (turn by more than 90°) at the haven point goes straight to the
- *    next point when that leg is over water and the haven point is no junction of another lane;
- *    Otherwise that point is pulled toward the chord of its neighbours as far as the legs allow;
- * 2. a water-cell centre under the drawn land is replaced by points on the edges the cell shares
- *    with its neighbours on the lane;
- * 3. a reach whose straight chord between two water-cell centres crosses land (a fractal headland
- *    reaching into the cell) is routed through a point on the edge the two cells share, or failing
- *    that through one or two water-side vertices of the two cells (waterDetour);
- * 4. every reach whose curve still touches land gets two collinear control points at PIN_FRACTION
- *    from its ends, which makes the curve follow its chord. Repeated, because a pin changes the
- *    tangents of the neighbouring reaches.
- *
- * `junctions` are cells other lanes meet this one at: their points are never dropped.
- */
-export function keepLaneOffLand(
-  lanes: HarbourLanes,
-  input: readonly LanePoint[],
-  junctions: ReadonlySet<number> = new Set()
-): PinnedLane {
-  let points = input.map(p => [...p] as LanePoint);
-  const quays = [...lanes.quays.values()].filter(q =>
-    points.some(p => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9)
-  );
-  const isQuay = (p: readonly number[]) =>
-    quays.some(q => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9);
-  const step = LANE_SAMPLE_METERS / lanes.metersPerMapUnit;
-  const slack = QUAY_SLACK_METERS / lanes.metersPerMapUnit;
-  const chordOverWater = (a: readonly number[], b: readonly number[]) =>
-    segmentOverWater(lanes.land, [a[0], a[1]], [b[0], b[1]], step, quays, slack);
-
-  // 1. Quay legs that fold back at the haven point.
-  let shortcuts = 0,
-    pulls = 0;
-  for (const reversed of [false, true]) {
-    if (reversed) points.reverse();
-    while (
-      points.length >= 3 &&
-      isQuay(points[0]) &&
-      !junctions.has(points[1][2]) &&
-      !isQuay(points[1]) &&
-      turnDegrees(points[0], points[1], points[2]) > FOLD_BACK_DEGREES &&
-      chordOverWater(points[0], points[2])
-    ) {
-      points.splice(1, 1);
-      shortcuts++;
+  };
+  // Along one river's curve between two positions (segment index + t), segment by segment.
+  const sampleAlong = (river: number, from: number, to: number, cell: number, out: LanePoint[]) => {
+    const direction = to >= from ? 1 : -1;
+    let position = from;
+    while ((to - position) * direction > 1e-9) {
+      const segment = direction > 0 ? Math.floor(position + 1e-9) : Math.ceil(position - 1e-9) - 1;
+      const next = direction > 0 ? Math.min(to, segment + 1) : Math.max(to, segment);
+      sampleCubic(cubicOf(river, segment), position - segment, next - segment, cell, out);
+      position = next;
     }
-    // Still folding back (the next leg crosses land, e.g. two neighbour ports sharing one haven):
-    // pull the haven point toward the chord of its neighbours, as far as the legs stay over water.
-    if (
-      points.length >= 3 &&
-      isQuay(points[0]) &&
-      !junctions.has(points[1][2]) &&
-      !isQuay(points[1]) &&
-      turnDegrees(points[0], points[1], points[2]) > FOLD_BACK_DEGREES
-    ) {
-      const [a, p, c] = points;
-      const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
-      for (const t of PULL_STEPS) {
-        const q: LanePoint = [p[0] + (mid[0] - p[0]) * t, p[1] + (mid[1] - p[1]) * t, p[2]];
-        if (lanes.land.onLand(q[0], q[1]) || !chordOverWater(a, q) || !chordOverWater(q, c)) continue;
-        points[1] = q;
-        pulls++;
-        break;
+  };
+  const pointAt = (river: number, position: number): Point => {
+    const segment = Math.min(Math.floor(position), centrelines.get(river)!.points.length - 2);
+    return evaluateRiverCubic(cubicOf(river, segment), position - segment).point;
+  };
+  // The quay's leg: the nearest curve position on the given segments.
+  const nearestOn = (quay: readonly number[], river: number, segments: readonly number[]) => {
+    const line = centrelines.get(river)!;
+    let best: { position: number; d: number } | null = null;
+    for (const segment of segments) {
+      if (segment < 0 || segment >= line.points.length - 1) continue;
+      for (let s = 0; s <= 64; s++) {
+        const [x, y] = evaluateRiverCubic(cubicOf(river, segment), s / 64).point;
+        const d = Math.hypot(x - quay[0], y - quay[1]);
+        if (!best || d < best.d) best = { position: segment + s / 64, d };
       }
     }
-    if (reversed) points.reverse();
+    return best;
+  };
+  // Two lane points on one river's curve (a confluence point belongs to several rivers): the
+  // river where they are nearest along it. Lanes skip a river's meander points at confluences.
+  const reach = (a: readonly number[], b: readonly number[]): [number, number, number] | null => {
+    let best: [number, number, number] | null = null;
+    for (const [river, k] of at(a))
+      for (const [r2, k2] of at(b))
+        if (r2 === river && k2 !== k && (!best || Math.abs(k2 - k) < Math.abs(best[2] - best[1])))
+          best = [river, k, k2];
+    return best;
+  };
+
+  const out: LanePoint[] = [[...points[0]] as LanePoint];
+  // First and last centreline vertices of the lane.
+  let first = 1;
+  while (first < n - 1 && !at(points[first]).length) first++;
+  let last = n - 2;
+  while (last > 0 && !at(points[last]).length) last--;
+  if (first > last) return points.map(p => [...p] as LanePoint);
+  if (first === last) {
+    // One centreline point: both quays project onto the cubics on either side of it.
+    const [river, k] = at(points[first])[0];
+    const from = nearestOn(points[0], river, [k - 1, k])?.position ?? k,
+      to = nearestOn(points[n - 1], river, [k - 1, k])?.position ?? k;
+    sampleAlong(river, from, to, points[first][2], out);
+    const end = pointAt(river, to);
+    out.push([end[0], end[1], points[n - 1][2]], [...points[n - 1]] as LanePoint);
+    return out;
   }
 
-  // 2. Water-cell centres under the drawn land (a fractal coast covering the cell's site): pass
-  // through the edges the cell shares with its neighbours on the lane instead.
-  let detours = 0;
-  for (let i = points.length - 2; i >= 1; i--) {
-    const [prev, cur, next] = [points[i - 1], points[i], points[i + 1]];
-    if (isQuay(cur) || junctions.has(cur[2]) || !lanes.land.onLand(cur[0], cur[1])) continue;
-    const into = sharedEdgePoints(lanes.world, prev[2], cur[2]).filter(m => chordOverWater(prev, m)),
-      out = sharedEdgePoints(lanes.world, cur[2], next[2]).filter(m => chordOverWater(m, next));
-    const pair = into.flatMap(m1 => out.map(m2 => [m1, m2])).find(([m1, m2]) => chordOverWater(m1, m2));
-    if (!pair) continue;
-    points.splice(i, 1, ...pair.map(m => [m[0], m[1], cur[2]] as LanePoint));
-    detours++;
-  }
-
-  // 3. Chords across land: through the shared cell edge.
-  for (let i = points.length - 2; i >= 0; i--) {
-    const a = points[i],
-      b = points[i + 1];
-    if (a[2] === b[2] || chordOverWater(a, b)) continue;
-    const via = waterDetour(lanes, a, b, chordOverWater);
-    if (!via) continue;
-    points.splice(i + 1, 0, ...via.map(p => [p[0], p[1], a[2]] as LanePoint));
-    detours++;
-  }
-
-  // 4. Curves across land: pin the reach to its chord.
-  const pinnedReaches = new Set<string>();
-  let pinned = 0;
-  for (let pass = 0; pass < PIN_PASSES; pass++) {
-    const bad: number[] = [];
-    for (let i = 0; i < points.length - 1; i++) if (!reachOverWater(lanes, points, i, quays, step)) bad.push(i);
-    if (!bad.length) break;
-    let changed = false;
-    for (const i of bad.reverse()) {
-      const a = points[i],
-        b = points[i + 1];
-      const key = `${a[0]},${a[1]}>${b[0]},${b[1]}`;
-      // A reach already pinned (or a pin's own short end) cannot be straightened further.
-      if (pinnedReaches.has(key)) continue;
-      const lerp = (t: number, cell: number): LanePoint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, cell];
-      const q1 = lerp(PIN_FRACTION, a[2]),
-        q2 = lerp(1 - PIN_FRACTION, b[2]);
-      for (const [p, q] of [
-        [a, q1],
-        [q1, q2],
-        [q2, b]
-      ])
-        pinnedReaches.add(`${p[0]},${p[1]}>${q[0]},${q[1]}`);
-      points = [...points.slice(0, i + 1), q1, q2, ...points.slice(i + 1)];
-      pinned++;
-      changed = true;
+  // Each end leaves its quay for the nearest point of the curve beside its end point: on the
+  // outer side, or on the lane's own first (last) reach, which then starts (ends) there.
+  const reaches: ([number, number, number] | null)[] = [];
+  for (let i = first; i < last; i++) reaches.push(reach(points[i], points[i + 1]));
+  const starts = reaches.map(r => r?.[1] ?? 0),
+    ends = reaches.map(r => r?.[2] ?? 0);
+  const firstReach = reaches[0],
+    lastReach = reaches.at(-1)!;
+  // At a confluence the quay may stand on another river than the lane's end reach: the quay's
+  // own river is the one nearest it at the end point.
+  const nearestRiver = (quay: readonly number[], vertex: readonly number[], prefer: number) => {
+    let best: { river: number; k: number; position: number; d: number } | null = null;
+    for (const [river, k] of at(vertex)) {
+      const found = nearestOn(quay, river, [k - 1, k]);
+      if (found && (!best || found.d < best.d - 1e-9 || (found.d <= best.d + 1e-9 && river === prefer)))
+        best = { river, k, position: found.position, d: found.d };
     }
-    if (!changed) break;
+    return best;
+  };
+  if (firstReach) {
+    const [river, k, kNext] = firstReach;
+    const found = nearestRiver(points[0], points[first], river);
+    if (found && found.river !== river) sampleAlong(found.river, found.position, found.k, points[first][2], out);
+    else if (found) {
+      const from = found.position;
+      const inward = kNext > k ? from > k : from < k;
+      if (inward) starts[0] = from;
+      else sampleAlong(river, from, k, points[first][2], out);
+    }
   }
-  let overLand = 0;
-  for (let i = 0; i < points.length - 1; i++) if (!reachOverWater(lanes, points, i, quays, step)) overLand++;
-  return { points, shortcuts, pulls, detours, pinned, overLand };
+  let tail: { river: number; k: number; position: number } | null = null;
+  if (lastReach) {
+    const [river, kPrevious, k] = lastReach;
+    const found = nearestRiver(points[n - 1], points[last], river);
+    tail = found;
+    if (found && found.river === river) {
+      const inward = kPrevious < k ? found.position < k : found.position > k;
+      if (inward) {
+        // The quay stands beside the last reach; it ends there unless that is behind its start.
+        const start = starts.at(-1)!;
+        if ((found.position - start) * (k - kPrevious) > 0) ends[ends.length - 1] = found.position;
+        else tail = null;
+      }
+    }
+  }
+  reaches.forEach((r, index) => {
+    const a = points[first + index];
+    if (!r) out.push([...a] as LanePoint);
+    else sampleAlong(r[0], starts[index], ends[index], a[2], out);
+  });
+  if (lastReach && tail) {
+    if (tail.river !== lastReach[0] || ends[ends.length - 1] === tail.k)
+      sampleAlong(tail.river, tail.k, tail.position, points[last][2], out);
+    const end = pointAt(tail.river, tail.position);
+    out.push([end[0], end[1], points[n - 1][2]]);
+  } else out.push([...points[last]] as LanePoint);
+  out.push([...points[n - 1]] as LanePoint);
+  return out;
 }
