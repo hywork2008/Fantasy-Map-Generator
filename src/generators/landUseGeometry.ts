@@ -1,10 +1,12 @@
 type Point = [number, number];
 /** Collapse clipping roundoff at vertices while preserving representable thin parcels. */
+function sameCoordinate(a: number, b: number): boolean {
+  return Math.abs(a - b) <= Number.EPSILON * 4 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+function samePoint(a: Point, b: Point): boolean {
+  return sameCoordinate(a[0], b[0]) && sameCoordinate(a[1], b[1]);
+}
 function normalizePolygon(poly: Point[]): Point[] {
-  const samePoint = (a: Point, b: Point) =>
-    a.every(
-      (value, axis) => Math.abs(value - b[axis]) <= Number.EPSILON * 4 * Math.max(1, Math.abs(value), Math.abs(b[axis]))
-    );
   const result: Point[] = [];
   for (const p of poly) {
     const last = result.at(-1);
@@ -218,7 +220,16 @@ export function approximateSlope(
   return found ? result : undefined;
 }
 
+// landscapeNoise is called per vertex with the same world seed; remember the last hash.
+let lastHashedSeed: string | undefined;
+let lastSeedHash = 0;
 function hashSeed(seed: string): number {
+  if (seed === lastHashedSeed) return lastSeedHash;
+  lastSeedHash = hashSeedUncached(seed);
+  lastHashedSeed = seed;
+  return lastSeedHash;
+}
+function hashSeedUncached(seed: string): number {
   let hash = 2166136261;
   for (const char of seed) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return hash >>> 0;
