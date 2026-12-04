@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1〜T6・T11・T14〜T18 は済み。次は T25・T26（T16 で見つけた）。どちらも数値が変わるので、進める前にユーザーが決める。
+**進める順（おすすめ）**: T1〜T6・T11・T14〜T18・T25 は済み。次は T26（T16 で見つけた）。数値が変わるので、進める前にユーザーが決める。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18・T25・T26 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -299,7 +299,7 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
         - 市場の一覧ダイアログの追加・削除・セルの塗り替え（`markets.add`・`markets.remove`・`markets.assignCells`、[simulation.ts](../../../src/extensions/economy/simulation.ts)）の後に、採石場・火山・建設と鉱山を今の市場へ付け替える（`reanchorWorksToCatchments()`。町の創設と同じ処理をまとめた）。直す前は、12 月 31 日に市場を消すと、1 月 1 日の雇用の見直しと宿屋の建設が消えた市場を読んでいた（採石場 3・建設 9・鉱山 1）。雇用の見直しは 12 月分の決済より先に走る。創設のある年は、創設の付け替えが覆い隠していた。
     - 確かめたこと: 統合した月の終わりのずれは `handOver`・`windDown` とも 0。直した後、12 月 31 日の追加・削除の後の 1 月 1 日のずれは 0。`handOver` の 13 か月の残差は 1e-10 未満、宣言外 0。
     - テスト: [marketWorksReanchor.node.test.ts](../../../src/simulation/marketWorksReanchor.node.test.ts)（`sim-golden` で、統合の月の終わり、削除と追加の直後のずれ 0。直す前のコードでは削除の後に 49 件で落ちる）、[monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)（統合の段が `lordPurse` を宣言する）。
-    - 残り: `windDown` で畳まれない市場（T25）と、統合で 0.01 増える農村の財布（T26）。
+    - 残り: `windDown` で畳まれない市場（T25、済み）と、統合で 0.01 増える農村の財布（T26）。
 
 - [x] **T17 町の創設の後の番号を確かめる**（2026-12-05。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md) §7）
     - 地図: T14 の A と `sim-golden`。計測は [promotion-probe.mts](../../analytics/small-check-maps-20261205/promotion-probe.mts)。
@@ -324,10 +324,15 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
     - テスト: [earthRegionHeightmap.test.ts](../../../src/generators/earthRegionHeightmap.test.ts)（錠が無い 100 では火山 0、錠を付けた 100 では火山 1 つで、変わるのは火口の 1 セルだけ。直す前のコードでは落ちる）。
     - 残り: `islet` には置かない（陸地が最大 6 セルで、置く理由が無い）。
 
-- [ ] **T25 `windDown` で、自分の町と荷をやり取りする市場が畳まれない**
-    - 分かっていること: T14 の A を `{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"windDown"}` で進めると、市場 2 は 650-8 から 2 年近く畳む途中（`dissolving`）のまま。待たせているのは、ほとんどが自分の領域の町との間の隊商（`burg11 → market2`、`market2 → burg14` など）で、毎月新しく出る。`marketTrafficInFlight()`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）の `caravanNamesMarket` が、町が売り手・買い手の隊商も数える。
-    - 設計（[market-founding-viability.md](../market-founding-viability.md) §4.2）では、待つのは市場どうしの荷で、自分の町への荷は付け替える。関数の説明もそう書いている。
-    - `windDown` は既定（`dissolveCargo`、新しい地図で `windDown`）なので、既定の設定でも統合が起きにくい見込み。直すと統合が起きる地図で数値が変わるので、直す前に知らせて前後と対照を比べる。
+- [x] **T25 `windDown` で、自分の町と荷をやり取りする市場が畳まれない**（2026-12-05 に修正。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md) §6.4）
+    - 分かっていたこと: T14 の A を `{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"windDown"}` で進めると、市場 2 は 650-8 から 2 年近く畳む途中（`dissolving`）のまま。`marketTrafficInFlight()`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）が、町が売り手・買い手の隊商も数えていた。設計（[market-founding-viability.md](../market-founding-viability.md) §4.2）では、待つのは市場どうしの荷で、自分の町への荷は付け替える。
+    - 測って分かったこと: 650-11 からは市場どうしの荷は 0 件で、待たせていたのは町との隊商（34〜49 件）と、その隊商が借りた市場の荷車の予約（31〜49 件）・帳簿の使用中の数（26）だった。隊商の判定だけ直しても、予約と使用中の判定で止まる。
+    - 直したこと:
+        - `marketTrafficInFlight()` は、隊商は両端が市場のものだけ数える。運送の予約（`transportReservation`）は、町との隊商のものを数えない。帳簿の使用中の数（`transportInUse`）は、生きている予約が 1 つも無い時だけ数える（予約で説明できない使用中の数）。
+        - 統合（`dissolveMarket()`、[markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)）は、`windDown` でも `handOverTrade()` を呼び、残った町との隊商・予約・運送の手配元を取り込み先へ付け替える。運送の帳簿は前から両方式で取り込み先へ合算していたので、それとそろう。輸出の待ち荷の戻し（`returnSelfAddressedLots()`）は `handOver` だけのまま。
+    - 確かめたこと（A、同じ設定で 30 か月）: 市場 2 は 650-10 の終わり（市場どうしの荷が無くなった月）に、651-1-1 に創設された市場 4 は 651-3 の終わりに畳まれた。畳んだ直後、消えた市場を指す隊商・予約は 0（町との隊商 69 件・37 件を付け替えた）。30 か月を通して決済報告の残差は 1e-10 未満、宣言外 0。
+    - 数値への影響: 変わるのは、畳む途中の市場がある地図だけ。既定の設定（`dissolveWealthShare` 0.2・`dissolveMonths` 12・`dissolveCargo` `windDown`）で `sim-golden` 28 か月、2201・2203（`s2*-k2.8-opt2`）25 か月を進めると、財布の少ない月の連続は最大 6・10・5 か月で、畳む途中の市場は一度も出なかった。このため、校正用の地図では前後の数値は同じで、対照（`FMG_NUDGE`）の比較は行っていない。2201 の市場 23 は 10 か月まで続いたので、もっと長く進めると畳まれうる。
+    - テスト: [marketDissolution.test.ts](../../../src/extensions/economy/generators/marketDissolution.test.ts)（町との隊商と予約では待たない）、[markets-generator.test.ts](../../../src/extensions/economy/generators/markets-generator.test.ts)（既定の `windDown` で、町との隊商があっても畳み、隊商と予約を取り込み先へ付け替える）。直す前のコードでは、どちらも落ちる。
 - [ ] **T26 市場の統合で、農村の財布が 0.01 増える**
     - 分かっていること: A の `windDown` の 651-3（市場 4）と、`sim-golden` の `handOver` の 2 か月目（市場 4）で、決済報告の `ruralHousehold` の残差 0.01。統合の前後で全市場の合計が 0.01 増え、記帳されていない。
     - 原因（コードで確認）: `moveFarmHoldings()`（[householdWealth.ts](../../../src/extensions/economy/generators/householdWealth.ts)）は行き先ごとに `rn(財布 × 割合, 2)` を移すので、全部のセルが動くと合計が財布を超え、畳む市場に負の端数が残る。`absorbMarketHoldings()` は財布が正の時だけ移すので、負の端数が市場ごと消える。T19 の直し（固定した額を割合で分ける）から起きうるようになった見込み。市場の再生成で無くなる市場も同じ道を通る見込み。

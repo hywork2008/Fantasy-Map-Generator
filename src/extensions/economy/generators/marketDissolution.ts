@@ -114,8 +114,9 @@ export function updateLowRuralWealthMonths(
 
 /**
  * Trade with other markets still on the way: cargo, bookings, transport and expeditions. The
- * market's own deliveries are not counted (they are handed over). Merchant ships stay with their
- * market in Shipbuilding, so a market owning any is never dissolved. Null when nothing.
+ * market's own deliveries are not counted (they are handed over): its towns' caravans and the
+ * transport they booked. Merchant ships stay with their market in Shipbuilding, so a market owning
+ * any is never dissolved. Null when nothing.
  */
 export function marketTrafficInFlight(market: Market): string | null {
   const id = market.i;
@@ -124,23 +125,30 @@ export function marketTrafficInFlight(market: Market): string | null {
   const treasury = market.marketTreasury;
   if ((treasury?.tradeEscrow ?? 0) > 0) return "tradeEscrow";
   if ((treasury?.tradeCapitalLocked ?? 0) > 0) return "tradeCapitalLocked";
-  if (getCaravans().some(caravan => isLive(caravan) && caravanNamesMarket(caravan, id))) return "caravan";
+  const caravans = getCaravans().filter(caravan => isLive(caravan) && caravanNamesMarket(caravan, id));
+  if (caravans.some(isMarketTrade)) return "caravan";
   if (getExportStagingLots().some(lot => lot.marketId === id || lot.destinationMarketId === id)) return "exportStaging";
-  if (
-    getTransportReservations().some(
-      reservation =>
-        reservation.dispatcherMarketId === id && (reservation.state === "reserved" || reservation.state === "inTransit")
-    )
-  )
-    return "transportReservation";
+  const townCaravans = new Set(caravans.filter(caravan => !isMarketTrade(caravan)).map(caravan => caravan.i));
+  const bookings = getTransportReservations().filter(
+    reservation =>
+      reservation.dispatcherMarketId === id && (reservation.state === "reserved" || reservation.state === "inTransit")
+  );
+  if (bookings.some(reservation => !townCaravans.has(reservation.caravanId))) return "transportReservation";
   if (getOverseasExpeditions().some(expedition => expedition.portMarketId === id && !expedition.outcome))
     return "overseasExpedition";
-  if (ledger && [...ledger.landAssets, ...ledger.riverAssets].some(asset => asset.reserved > 0 || asset.inTransit > 0))
+  // Vehicles out with the towns' caravans are counted in the ledger too; they go with it.
+  if (
+    !bookings.length &&
+    ledger &&
+    [...ledger.landAssets, ...ledger.riverAssets].some(asset => asset.reserved > 0 || asset.inTransit > 0)
+  )
     return "transportInUse";
   return null;
 }
 
 const isLive = (caravan: Caravan) => caravan.state !== "arrived" && caravan.state !== "lost";
+/** Cargo between two markets; a caravan with a town at one end is a market's own delivery. */
+const isMarketTrade = (caravan: Caravan) => caravan.sellerType === "market" && caravan.buyerType === "market";
 const caravanNamesMarket = (caravan: Caravan, id: number) =>
   (caravan.sellerType === "market" && caravan.seller === id) ||
   (caravan.buyerType === "market" && caravan.buyer === id) ||
@@ -298,7 +306,10 @@ export function readdressTrade(next: (marketId: number) => number): void {
   for (const expedition of getOverseasExpeditions()) expedition.portMarketId = next(expedition.portMarketId);
 }
 
-/** Re-addresses a dissolved market's trade with other markets (the `handOver` setting). */
+/**
+ * Re-addresses a dissolved market's cargo on the way: its trade with other markets (the `handOver` setting) and its
+ * towns' caravans with the transport they booked (both settings; with `windDown` nothing else is left).
+ */
 export function handOverTrade(from: Market, into: Market): void {
   readdressTrade(id => (id === from.i ? into.i : id));
 }

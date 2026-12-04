@@ -173,6 +173,21 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
     expect(hasMarketTrafficInFlight(target)).toBe(true);
   });
 
+  it("does not wait for its towns' caravans or the carts they booked", () => {
+    const target = market(2, 0);
+    setMarkets([market(1, 0), target]);
+    // Each month brings new ones, so waiting for them kept a market winding down for years.
+    setCaravans([
+      { i: 7, seller: 3, sellerType: "burg", buyer: 2, buyerType: "market", state: "transit" },
+      { i: 8, seller: 2, sellerType: "market", buyer: 4, buyerType: "burg", state: "loading" }
+    ] as Caravan[]);
+    setTransportReservations([
+      { caravanId: 7, dispatcherMarketId: 2, state: "inTransit" },
+      { caravanId: 8, dispatcherMarketId: 2, state: "reserved" }
+    ] as TransportReservation[]);
+    expect(hasMarketTrafficInFlight(target)).toBe(false);
+  });
+
   it("a market winding down takes no new trade", () => {
     const winding = market(2, 0, { dissolving: true });
     expect(isMarketTradePermitted(market(1, 0), winding, 1)).toBe(false);

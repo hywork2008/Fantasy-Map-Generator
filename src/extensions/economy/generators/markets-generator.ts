@@ -2531,8 +2531,8 @@ export class MarketsModule {
   /**
    * Monthly: dissolves each market whose rural purse per head stayed below the world setting's
    * share of the median market's for its months (docs/plan/market-founding-viability.md §3.2).
-   * `windDown` first stops new trade with it and waits for the cargo on the way; `handOver`
-   * dissolves it at once. Returns the dissolved market ids.
+   * `windDown` first stops new trade with it and waits for the cargo between markets on the way
+   * (its towns' caravans are handed over); `handOver` dissolves it at once. Returns the dissolved market ids.
    */
   dissolveUnviableMarkets(): number[] {
     if (this.usesStateBoundedTerritories()) return [];
@@ -2592,10 +2592,9 @@ export class MarketsModule {
     moveFarmHoldings(previous, next);
     absorbMarketHoldings(market, into);
     handOverLocalDeliveries(market, into);
-    if (handOverCargo) {
-      handOverTrade(market, into);
-      ExportStaging.returnSelfAddressedLots();
-    }
+    // `windDown` waited for the trade with other markets: what is left is the towns' caravans.
+    handOverTrade(market, into);
+    if (handOverCargo) ExportStaging.returnSelfAddressedLots();
     markets.splice(index, 1);
     setDeals([]);
     this.invalidateTradeRouteCache();
