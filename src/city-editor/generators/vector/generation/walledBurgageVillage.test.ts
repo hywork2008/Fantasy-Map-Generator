@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import moury from "../../../data/fixtures/moury-walled-burgage-village-20261205.json";
+import rorysameizi from "../../../data/fixtures/rorysameizi-gate-stub-20261205.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import { generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban } from "./urban";
@@ -23,6 +24,15 @@ describe("FMG walled burgage villages (docs/analytics/ce-meshless-fmg-20261204.m
     expect(report.capacityInside).toBeLessThan(report.requiredDwellings * 0.7);
     expect(report.capacityOutside).toBeGreaterThanOrEqual(report.requiredDwellings - report.capacityInside);
     expect(report.unplacedPopulation).toBe(0);
+  });
+
+  // Rorysameizi (11-30 map, burg 74): a walled village on the coast. The way out of its south gate ends 41 m on, where
+  // FMG's road south starts; the growth plan gives that way the largest share, and its ribbon held 11 m of it. The
+  // ribbon runs on along the road the way joins.
+  it("runs a ribbon on along the road a short way from the gate joins", () => {
+    const { doc } = generate(rorysameizi);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("ribbon-extent");
   });
 
   it("opens a walled village on dense burgage plots on the descriptor's map when asked", () => {
