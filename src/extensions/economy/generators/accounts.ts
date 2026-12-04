@@ -252,6 +252,16 @@ export function reportMarketTreasuryGone(treasury: MarketTreasury | undefined, c
   if (treasury.tradeEscrow) ledger.post("tradeEscrow", channel, -treasury.tradeEscrow);
 }
 
+/**
+ * Posts money that comes from (negative) or goes to (positive) outside the world, the `external` account
+ * (docs/plan/economy/advance-time-economy-pipeline.md §4.3): the other kinds' change plus this sums to 0 over the
+ * moves it closes. Nothing is written. The economy's initialization posts what it removed and what it created
+ * (economyInitialization.ts).
+ */
+export function postExternal(delta: number, channel: string): void {
+  if (ledger && delta) ledger.post("external", channel, delta);
+}
+
 /** Adds `cents` (an integer, negative pays out) to a personal cash account. Returns the balance in cents. */
 export function postPersonalCash(account: PersonalCashAccount, cents: number, channel: string): number {
   account.balance += cents;

@@ -91,6 +91,27 @@ function bind(character: Character, account: PersonalCashAccount): void {
   });
   bindings.set(character, account);
 }
+/**
+ * Empties every personal cash account and role pool through the ledger and detaches each Character from its account,
+ * leaving a plain `wealth` of 0 and no `cashAccountId`. The economy's initialization runs it before it empties the
+ * slice that holds the accounts (economyInitialization.ts); initializeRosterCash opens them again afterwards.
+ */
+export function releaseAllPersonalCash(channel: string): void {
+  const s = readPersonalCash();
+  if (s) {
+    for (const account of Object.values(s.accounts)) if (account.balance) setPersonalCash(account, 0, channel);
+    for (const pool of Object.values(s.pools)) {
+      const held = poolBalance(pool);
+      if (held) postPersonalPoolCash(-held, channel);
+    }
+  }
+  for (const character of getCharacters()) {
+    if (!character.cashAccountId && !bindings.has(character)) continue;
+    Object.defineProperty(character, "wealth", { value: 0, writable: true, enumerable: true, configurable: true });
+    delete character.cashAccountId;
+    bindings.delete(character);
+  }
+}
 function accountForSlot(slot: PersonSlot): PersonalCashAccount {
   const s = ledger();
   const previous = Object.values(s.accounts).find(a => a.ownerSlotId === slot.id);

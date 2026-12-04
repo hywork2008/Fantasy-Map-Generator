@@ -1,5 +1,5 @@
 import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
+import type { Burg, State } from "../../hostTypes";
 import { gauss, measureTickStep, rn, TIME } from "../../hostUtils";
 import { getDeals, getSimulationContext, getSimulationYear, getWorldContext } from "../economyContext";
 import { getAcademyBonus } from "./academyKnowledge";
@@ -149,8 +149,17 @@ export class TaxesModule {
    * salesTax set, so the block above never re-enters — still gets importDuty backfilled from its
    * own (possibly user-edited) salesTax on the next call, the same load-time backfill pattern
    * `index.tsx`'s `registerMapReinitHook` already uses for this method as a whole.
+   *
+   * `seedMissingTreasuries` (the economy's initialization, economyInitialization.ts) also gives the start reserve to
+   * a State that keeps its rates but whose treasury was cleared. The load-time backfill leaves it off: a State made
+   * in play without a treasury must not receive money from nowhere.
    */
-  defineTaxRates(): void {
+  defineTaxRates({ seedMissingTreasuries = false }: { seedMissingTreasuries?: boolean } = {}): void {
+    const seedTreasury = (state: State) => {
+      const population = (state.rural || 0) + (state.urban || 0);
+      const profile = getEconomyStartProfile(this.worldContext.options);
+      setStateCash(state, rn(population * profile.stateTreasuryPerPopulation, 2), "state.seed");
+    };
     for (const state of this.worldContext.pack.states) {
       if (!state.i) continue;
 
@@ -158,10 +167,8 @@ export class TaxesModule {
         const { salesTax, pollTax } = DEFAULT_TAX_BY_FORM[state.form || ""] || DEFAULT_TAX;
         state.salesTax = rn(gauss(salesTax, salesTax * 0.15, salesTax * 0.5, salesTax * 1.5, 4), 2);
         state.pollTax = rn(gauss(pollTax, pollTax * 0.15, pollTax * 0.5, pollTax * 1.5, 4), 2);
-        const population = (state.rural || 0) + (state.urban || 0);
-        const profile = getEconomyStartProfile(this.worldContext.options);
-        setStateCash(state, rn(population * profile.stateTreasuryPerPopulation, 2), "state.seed");
-      }
+        seedTreasury(state);
+      } else if (seedMissingTreasuries && state.treasury === undefined && !state.removed) seedTreasury(state);
 
       if (state.importDuty === undefined) {
         state.importDuty = rn(state.salesTax * IMPORT_DUTY_SALES_TAX_SHARE, 2);

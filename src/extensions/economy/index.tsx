@@ -627,7 +627,8 @@ export function init(api: ExtensionAPI): void {
     tab: "tools",
     section: "regenerate",
     label: "Economy",
-    tooltip: "Rebuild market territories, production, trade deals, and taxes from the current goods and markets",
+    tooltip:
+      "Rebuild the whole economy from its start, as a new map makes it: money, goods, debts, cargo, buildings and knowledge go back to the start; the Goods table is kept",
     onClick: () => {
       withRegenerateConfirmation("Economy", "regenerateEconomy", () => regenerate("economy"));
     }

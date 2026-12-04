@@ -1,10 +1,10 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませ、段 4 の計測をした（§13）。§13.4 は同日に B に決めた。次は段 5（経済全体の初期化）で、その後に Burgs・Settlement Pattern・States・Population を初期化と組にする。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
+- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませ、段 4 の計測をした（§13）。§13.4 は同日に B に決めた。同日、段 5（経済全体の初期化、§14）を済ませた。次は段 6 で、時間が始まった後の Burgs・Settlement Pattern・States・Population を初期化と組にする。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
 - 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
 - 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
-- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない）
+- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない。段 5 は `initialization-*.jsonl`）
 
 ## 1. 問題
 
@@ -69,7 +69,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | Tools と Markets Overview の Markets | `regenerateMarketNetwork`（後者は設定により `Production.produce` も） | 荷は組み替え、資金は初期化 | **組み替え**（決定） |
 | Goods Editor の商品の編集 | 同じ + `Production.produce` | 同じ | 市場を作り直さない（T13）。2026-12-04 に済み（§12） |
 | 火薬時代の切り替え | 商品・市場・軍の資源・生産 | 同じ | 商品の表だけ更新。2026-12-04 に済み（§12） |
-| Tools の Economy | 経済のほぼ全部 | 初期化だが、荷・町や国の金庫・家計が残る | **初期化**（§4.3） |
+| Tools の Economy | 経済のほぼ全部 | 初期化だが、荷・町や国の金庫・家計が残る | **初期化**（§4.3）。2026-12-04 に済み（§14） |
 | Tools の Production | 生産・徴税・金工 | 余分の 1 か月 | §7 の 2。時間が始まった後は断る（2026-12-04、§12） |
 | Tools の Goods、Minerals、Currency | 商品の分布、鉱床、造幣 | 直後の総量は変わらない | 今のまま。翌月以降を確かめる |
 | Tools の Burgs | ロックしない町を新しい記録にし、番号を振り直す | 関数の中に、町の金庫・市場・家計の引き継ぎが無い（読んだだけ） | 未定（§5 の 4） |
@@ -122,6 +122,8 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 
 `economy` は、途中の荷・輸出倉庫・予約・債権・注文に加え、護衛・駆除の契約（`escortActiveContracts`、`cullActiveContracts`）と航海中の海外遠征（`overseasExpeditions`）を先に片付け、お金と所持品の持ち主（町・国・家計・ギルド・商会・人物）をどこまで開始時に戻すかを決めてから作る。今は一部だけが戻るので、繰り返すとお金が増える。§7 の 1 と [orphaned-asset-attribution.md](orphaned-asset-attribution.md)。
 
+2026-12-04 に決定（ユーザー）: 経済の状態は全部作り直す。時間が始まった後に作られた建物・知識・家畜の群れも開始時に戻る。結果は §14。
+
 ## 5. 進める順
 
 | 段 | 内容 | 完了の条件 |
@@ -130,7 +132,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | 2 | 市場の組み替え（§4.2）。T4 の残りと T9 を閉じる | 検査が通る。3 回の再生成でも、直前と直後のお金の総額が同じ（2026-12-04 に済み。§11） |
 | 3 | 商品の編集（T13）と火薬時代の切り替え | 同上（2026-12-04 に済み。§12） |
 | 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表（2026-12-04 に計測。§13。§13.4 は B に決定。直しは段 5 の後） |
-| 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る |
+| 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る（2026-12-04 に済み。§14） |
 | 6 | 時間が始まった後の Burgs・Settlement Pattern・States・Population を、経済の初期化と組にする（§13.4） | 押した後の検査で、増減がすべて `external` に出る |
 
 T3（輸出倉庫の荷）は再生成しなくても起きるので、この計画と別に進められる。
@@ -248,7 +250,7 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 
 ### 11.1 変えたこと
 
-- **市場の再生成を組み替えにした。** `regenerateMarketNetwork()` は `repartitionMarkets()`（[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts)）を呼ぶ。Tools と Markets Overview の Markets、Goods Editor、火薬時代の切り替えはどれもここを通る。`economy` の初期化（`replaceMarkets()`）は変えていない（段 5）。
+- **市場の再生成を組み替えにした。** `regenerateMarketNetwork()` は `repartitionMarkets()`（[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts)）を呼ぶ。Tools と Markets Overview の Markets、Goods Editor、火薬時代の切り替えはどれもここを通る。`economy` の初期化（`replaceMarkets()`）は変えていない（段 5）。段 5 で `replaceMarkets()` は使われなくなり、消した。
     1. 中心の町は今と同じ選び方（`Markets.planMarketCenters()`。`createMarkets` から、記録を作らずに中心だけを返す部分を分けた。乱数の引き方は同じ）。
     2. 仮の番号で領域を計算し（`previewTerritories`、書き込まない）、古い中心がどの新しい領域に入るかを見る。新しい領域に古い中心が 1 つ以上あれば、中心が同じ市場、無ければ中心が最も近い市場が、記録と番号を残す（§4.2 の 2 の「1 対 1 の時だけ」より広い。2 つ入る時も 1 つは残す）。残りは吸収する。古い中心がどの領域にも入らない市場は、農地を最も多く受け取る市場へ吸収する。古い中心の無い領域は、新しい番号の市場になる。
     3. 領域を塗り、農村の家計・自家亜麻・自家羊毛を、塗る前の額で一度に分ける（`moveFarmHoldings`）。穀物と塩は `moveProvisionsToNewMarkets` で新しい市場へ移す。
@@ -370,3 +372,70 @@ Burgs、Settlement Pattern、States は、町や国の記録を新しい物に�
 Population は、お金を動かさないが、人の数を台帳の外で変える。時間が始まった後の扱いは、同じ問いに含める。
 → **B に決定。** Population も町・国と同じ扱いにする。初期化（段 5）が先に要るので、段 5 を済ませてから、時間が始まった後のこの 4 つを「経済の初期化と組」にする。時間が始まる前は今と同じに動く。
 
+
+## 14. 段 5 の結果（2026-12-04）
+
+### 14.1 決めたこと（2026-12-04、ユーザー: 全部作り直す）
+
+初期化で、経済のスライスを空にし、地図の生成と同じ手順で作り直す。開始時と同じになり、生成と同じコードを通るので食い違わない。段 6 で町や国の番号が変わっても、古い番号を指す建物が残らない。時間が始まった後に作った鉄道・工場・知識・家畜の群れは消える。消えるお金と物は台帳に出す。
+
+選ばなかった案: お金と物だけを戻し、建物・知識・群れ・耕地の整備を残す。今の範囲（鉱山・宿・上水・金工などの一部だけを作り直す）のまま漏れを直す。
+
+### 14.2 変えたこと
+
+- **入口**: コマンド `regenerate` の `economy`（Tools の Economy）は、`initializeEconomy()`（[simulation.ts](../../../src/extensions/economy/simulation.ts)）を呼ぶ。`goods`・`minerals`・`currency`・`production`・`markets` は変えていない。
+- **手順**（[economyInitialization.ts](../../../src/extensions/economy/generators/economyInitialization.ts)）:
+    1. 片付け（`clearEconomyForInitialization`）。
+        - お金: 口座をすべて accounts.ts の関数で 0 にする（チャネル `economy.initialize.reset`）。市場の現金・運転資金・取り置き、農村と町の家計、ギルド、領主・州・教区の財布、町の金庫、国庫・君主の家政の財布・部局の財布、人物の現金（個人の現金口座と役職の溜め、結び付いていない人物の `wealth`）。人物は口座との結び付き（`cashAccountId` と `wealth` の accessor）も外す（`releaseAllPersonalCash`）。
+        - 国の欄: お金と借金に当たる欄を消し、新しい地図の国と同じにする（`STATE_MONEY_FIELDS`。`treasury`・`householdPurse`・`departmentBalances`・国債 `publicDebt`・信用プール `creditPoolBalance`・外債 `foreignDebt`・`foreignLoans`・債務不履行の印・利率など）。正統性・不満・借金によるクーデターの危険など、政治の状態は国の歴史として残す。町の金庫（`burg.treasury`）も消す。
+        - 人物の所持品（`Character.inventory`、省略中の席の `PersonSlot.retainedAssets.inventory`）を空にする。装備（`loadout`・`kit`）は残す。
+        - 商品: 市場の棚と穀倉を、在庫が消えたものとして商品の台帳に出す。
+        - 消したお金の総額（口座と、口座の外のお金）を `external` への出金として出す。
+        - 他の拡張に知らせる（イベント `fmg:economy-reinitializing`）。Shipbuilding は商船の注文（`merchantHullOrders`）を捨てる。
+        - 経済のスライスを空にする。商品の表（`goods`）だけ残す。Goods Editor で使い手が直した表は、経済の状態ではなく規則なので。スライスの物そのものは入れ替えない。`pack.caravans` などの古い欄と町の `production` は、スライスの物に結び付いた accessor で読み書きする（`bindExtensionStateSlices`）。入れ替えると結び付きが切れ、無いキーの配列を読むと保存されない空の配列が返り、隊商が 1 つも残らなかった。キーを消してから、新しい地図と同じ既定値を入れ直す。
+    2. 作り直し: 地図の生成と同じ手順。生成の手順を 3 つの関数（`generateEconomyBeforeProduction`・`generateEconomyAfterProduction`・`generateEconomyAfterCommerce`）に分け、地図の生成（map-ready タスク）と初期化の両方から呼ぶ。地図の生成との違いは次のとおり。
+        - 生産は `Production.produce()` で、「交易の生成を省く」設定は見ない。人物の商いは同期で合わせる。
+        - 国庫は `Taxes.defineTaxRates({ seedMissingTreasuries: true })`。税率を残した国にも開始時の国庫を作る（地図の生成と読み込み時の補いは、今までどおり税率の無い国だけ）。
+        - 人物の現金は、map-ready タスク `economy.personalCash` と同じく `initializeRosterCash(buildWorldRoster())`（町の家計から払う）。
+        - 画面への `ECONOMY_INITIALIZED_EVENT` は出さない。これは Balance History の最初の行を作り直すため。
+        - 決済報告の期間は切らない（`restartSettlementPeriod()` を呼ばない）。初期化は翌月の報告に入る。
+    3. 締め（`closeEconomyInitialization`）: 今あるお金の総額（口座と、口座の外のお金）を `external` からの入金として出す（チャネル `economy.initialize.seed`）。商品は、作り直しの手順が台帳に出した分を除いた在庫を、入ったものとして出す。
+- **直した不具合**:
+    - 開始時の市場の現金と運転資金（`seedFoodLedgerBootstrap`）が台帳に出ていなかった。チャネル `market.seed` で出す。値は変わらない。前の金庫は `reportMarketTreasuryGone` で出す。
+    - 商船の持ち主（`recordMerchantHullOwnership`）: 母港の町がどの市場の中心でもない時、町の番号を市場の番号として記録していた。母港の町の市場にする。市場が無ければ記録しない。初期化で市場の中心が変わると、2 か所の町の番号を指す 45 隻が出た。普段の遊びでも、母港が中心でなければ起きる。
+- **消したもの**: `replaceMarkets()` と、それだけを試す `marketRegeneration.test.ts`（5 件）。付け替えの関数は、組み替えと月の中の統合で使っており、`marketDissolution.test.ts` と検査のテストで試している。
+- **画面**: Tools の Economy の説明文を、新しい動きに合わせた（英語の元と `en.json`・`ja.json`）。
+
+### 14.3 計測
+
+変更前（`sim-golden` を 1 か月進めた後に Economy）は、口座の増減のうち台帳に出ない分があった。農村の家計 −34,730（前の財布を黙って捨て、`rural.seed` で作り直す）、市場の現金 +4,211、運転資金 −116。お金の総額は 60,735 → 60,989。1 か月空けた 2 回目は 60,909 → 66,670。町・国・人物のお金は戻らなかった。
+
+変更後（読みは `initialization-*.jsonl`）:
+
+| 地図 | 回 | お金の総額（直前 → 直後） | `external`（片付け / 締め） |
+| --- | --- | ---: | ---: |
+| `sim-golden`（1 か月） | 1 | 60,735 → 44,634 | +60,735 / −44,634 |
+| | 2（1 か月後） | 46,295 → 44,635 | +46,295 / −44,635 |
+| 2101（3 か月） | 1 | 892,305 → 661,033 | +892,305 / −661,033 |
+| | 2（1 か月後） | 648,830 → 660,870 | +648,830 / −660,870 |
+
+どの回も、口座の種類ごとに残高の変化と台帳の額が合い、口座の外のお金を含めた総額の変化は `external` の額の符号を変えたものと合う。直後に持ち主の欠けは無く、固定した資金と取り置きの帳簿の側と荷の側も合う。翌月の決済報告（期間に初期化を含む）の残差は、お金・商品とも 0。直後の総額は回によらずほぼ同じで、開始時の額に戻る。T9 のような積み上がりは無い。
+
+普段の遊びの数値は変わらない。変更前の木で作った Node の黄金値に、0・30・365 日とも一致した（リポジトリの `__golden__/node.json` は、変更前から一致していない）。
+
+### 14.4 テスト
+
+[regenerationBalance.node.test.ts](../../../src/simulation/regenerationBalance.node.test.ts) に、初期化を 1 か月空けて 2 回行う検査を足した。毎回、口座の種類ごとの増減が台帳に出た額と合うこと、総額の変化と `external` の額が合うこと、`external` の片付けが直前の総額で締めが直後の総額であること、持ち主の欠けが無いこと、帳簿の側と荷の側が合うこと、翌月の決済報告の残差が 0 であることを見る。`REGEN_MAP`・`REGEN_MONTHS` で 2101 も通した。
+
+### 14.5 残したこと
+
+- **消えるもの**: 決定どおり、時間が始まった後の建物・知識・群れ・人物の技能（`individualSkills`）も消える。造船の船体（`hulls`）は Shipbuilding の物なので残る。商船の持ち主は、作り直しの時に今の市場から付け直す。
+- **年ごとの処理の関門**（`annualGateYears`）も消えるので、今年の年ごとの処理が次の時間送りでもう一度動く。新しい地図と同じ扱いだが、経済の外の年ごとの処理とずれるかは確かめていない。
+- **商品の台帳**: 作り直しの手順の在庫の書き込みが、台帳を通っているかは見ていない。作った後の在庫と台帳に出た額の差を、`economy.initialize.seed` で一度に出す。そのため、商品の残差 0 は、片付けと締めの間の書き込みを 1 つずつ確かめたことにはならない。お金は書き込みごとに確かめている。
+- **債権**: 市場の債権・国債・外債は、スライスと国の欄と一緒に消える。決済報告の債権の欄（期首と期末）に差として出るが、台帳は無い。
+- **口座でないお金**: ギルド支部の金庫（`chapter.treasury`）は数えていない（`moneyBalances.ts` の注記と同じ）。
+- **確かめていないこと**: 2101 と `sim-golden` だけで測った。ブラウザでは動かしていない。商人の船・海外遠征・塩の荷の多い地図、遠距離交易（`fmg-long-distance-trade`、新しい地図の既定は `on`）が `off` の地図、Settlement pattern が Standard でない地図も見ていない。
+
+### 14.6 段 6 へ
+
+時間が始まった後の Burgs・Settlement Pattern・States・Population を、押した後に `initializeEconomy()` を続けて呼ぶ形にする（§13.4 の B）。町・国の番号が変わった後に初期化するので、古い番号を指す経済の記録は残らない。経済の外で町・国の番号を指す記録（Nobility、Characters、Shipbuilding）は、段 6 で調べる。

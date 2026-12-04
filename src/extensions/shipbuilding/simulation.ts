@@ -40,7 +40,12 @@ import {
   runShipyardTick,
   sailMerchantHullInBallast
 } from "./generators/shipyardQueue";
-import { clearShipbuildingContext, getWorldContext, initShipbuildingContext } from "./shipbuildingContext";
+import {
+  clearShipbuildingContext,
+  getShipbuildingRuntimeState,
+  getWorldContext,
+  initShipbuildingContext
+} from "./shipbuildingContext";
 
 /**
  * Shipbuilding simulation entry (docs/plan/simulation-core-separation.md §7, S5): shipyard state,
@@ -265,6 +270,13 @@ function register(api: SimulationExtensionAPI): () => void {
     const detail = (event as CustomEvent<{ marketId?: unknown; homeBurgId?: unknown }>).detail;
     if (typeof detail?.marketId !== "number" || typeof detail.homeBurgId !== "number") return;
     orderMerchantHull(detail.marketId, detail.homeBurgId);
+  });
+
+  // The economy is made again from its start: the markets that asked for hulls are gone
+  // (docs/plan/economy/regeneration-balance.md §14).
+  on("fmg:economy-reinitializing", () => {
+    if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+    getShipbuildingRuntimeState().merchantHullOrders = undefined;
   });
 
   on("fmg:economy-markets-readdressed", (event: Event) => {

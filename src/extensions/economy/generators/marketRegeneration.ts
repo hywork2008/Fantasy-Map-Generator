@@ -13,7 +13,6 @@ import {
   type CancelledClaims,
   noCancelledClaims,
   readdressMarketHoldings,
-  readdressStandingRecords,
   readdressTrade
 } from "./marketDissolution";
 import { clearFlowDiagnostics } from "./marketFlowDiagnostics";
@@ -26,53 +25,7 @@ import { MineOperations } from "./mineOperations";
 import { Minting } from "./minting";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { markRetailInventoryDirty } from "./retailInventory";
-import { SaltLogistics } from "./saltLogistics";
 import { SmelterOperations } from "./smelterOperations";
-
-/** The market whose centre lies nearest to a cell, for a place that no market's territory covers. */
-function nearestMarketId(cell: number): number | undefined {
-  const { burgs, cells } = getWorldContext().pack;
-  const [x, y] = cells.p[cell];
-  let best: number | undefined;
-  let bestDistance = Infinity;
-  for (const market of getMarkets()) {
-    const center = burgs[market.centerBurgId];
-    const dx = center.x - x;
-    const dy = center.y - y;
-    const distance = dx * dx + dy * dy;
-    if (distance >= bestDistance) continue;
-    best = market.i;
-    bestDistance = distance;
-  }
-  return best;
-}
-
-/**
- * Replaces the markets and their territories in a world that already runs. Ids are dealt out anew, so cargo still on
- * the way is re-addressed to the market that now serves the old one's centre, not to whichever took its number. Warehouse
- * lots left with one market at both ends go back to its shelves; a caravan already loaded delivers there.
- */
-export function replaceMarkets(): void {
-  const { burgs } = getWorldContext().pack;
-  const centerCells = new Map(getMarkets().map(market => [market.i, burgs[market.centerBurgId]?.cell]));
-  Markets.generate(true);
-  const marketByCell = getMarketCellColumn();
-  const next = (id: number) => {
-    const cell = centerCells.get(id);
-    if (cell === undefined) return id;
-    return marketByCell[cell] || nearestMarketId(cell) || id;
-  };
-  readdressTrade(next);
-  readdressStandingRecords(next);
-  ExportStaging.returnSelfAddressedLots();
-  reanchorBurgWorks();
-  Minting.reanchorMints();
-  MetallurgWork.realignOrders();
-  // Both read the old ids as the new markets': the houses' agents, and the trade that sizes the vehicle fleets.
-  clearMerchantIntelligence();
-  clearFlowDiagnostics();
-  SaltLogistics.generate();
-}
 
 /** What a re-partition did: the market ids founded, each absorbed id with the id that took it, and claims cancelled. */
 export interface RepartitionResult {

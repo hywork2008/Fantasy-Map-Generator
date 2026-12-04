@@ -93,6 +93,7 @@ import {
   DEVELOPMENT_POTENTIAL_LOAD_REPAIR_VERSION,
   DevelopmentPotential
 } from "./generators/developmentPotential";
+import { clearEconomyForInitialization, closeEconomyInitialization } from "./generators/economyInitialization";
 import { ElectrolysisPlants } from "./generators/electrolysisPlants";
 import {
   applyCharacterToEscortJob,
@@ -211,7 +212,7 @@ import {
 import { LNGPlants } from "./generators/lngPlants";
 import { clearFlowDiagnostics } from "./generators/marketFlowDiagnostics";
 import { clearMarketManagers, syncMarketManagers } from "./generators/marketManagers";
-import { regenerateMarketNetwork, replaceMarkets } from "./generators/marketRegeneration";
+import { regenerateMarketNetwork } from "./generators/marketRegeneration";
 import { Markets } from "./generators/markets-generator";
 import { MartialDisciplineKnowledge } from "./generators/martialDisciplineKnowledge";
 import { MartialIndividualMastery } from "./generators/martialIndividualMastery";
@@ -659,6 +660,133 @@ function synchronizePlayerCommerce(): void {
   measureTickStep("production:planRetail", () => planRetailReplenishment());
 }
 
+/** Runs one step of the economy's generation; the map-ready task times and logs each. */
+type GenerationStep = <T>(label: string, fn: () => T) => T;
+
+/**
+ * The economy's generation up to the first production: the same steps for a new map (the "Preparing economy"
+ * map-ready task) and for the economy's initialization (initializeEconomy, docs/plan/economy/regeneration-balance.md
+ * §14). `seedMissingTreasuries` gives the start reserve to the States whose treasury the initialization cleared.
+ */
+function generateEconomyBeforeProduction(step: GenerationStep, { seedMissingTreasuries = false } = {}): void {
+  // A new map reuses state ids from 0 — any voyage income buffered against the
+  // previous map's states must not carry over.
+  step("clearVoyageIncome", () => clearVoyageIncome());
+  step("clearStrategicProcurementExpenses", () => clearStrategicProcurementExpenses());
+  step("clearTreasuryAllocationSnapshots", () => clearTreasuryAllocationSnapshots());
+  step("clearPublicWorksSettlements", () => clearPublicWorksSettlements());
+  step("clearStateFiscalReports", () => clearStateFiscalReports());
+  step("StrategicProcurement.clear", () => StrategicProcurement.clear());
+  step("TradeAnimation.clearRouteCache", () => TradeAnimation.clearRouteCache());
+  step("MineralResources.generate", () => MineralResources.generate());
+  // Deterministic river-siting scan (docs/plan/dam-flood-control-and-hydropower.md §3).
+  step("DamSites.generate", () => DamSites.generate());
+  step("Dams.clear", () => Dams.clear());
+  // Same rationale (docs/plan/river-levee-and-flood-damage.md §3.2).
+  step("LeveeSites.generate", () => LeveeSites.generate());
+  step("Levees.clear", () => Levees.clear());
+  // Goods before DevelopmentPotential (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase
+  // B follow-up): DevelopmentPotential.generate() -> storeAgriculture() ->
+  // allocateRuralOccupations() calls calculateHusbandryDemand()/calculateViticultureDemand(),
+  // both of which read getGoods() to find Cattle/Sheep/.../Grapes. Running DevelopmentPotential
+  // first meant getGoods() was still empty on every fresh generation, so husbandryRequiredWorkers/
+  // viticultureRequiredWorkers (and so every grazed-species fauna stock and Grapes/Wine output)
+  // were silently 0 for the map's entire first year, self-correcting only once
+  // updateAnnualAgriculture() re-ran on the first "Advance Time" tick (found via live-map
+  // verification while diagnosing "Cattle/Sheep never appear").
+  step("Goods.generate", () => Goods.generate());
+  step("DevelopmentPotential.generate", () => DevelopmentPotential.generate());
+  step("Markets.generate", () => Markets.generate());
+  step("SaltLogistics.generate", () => SaltLogistics.generate());
+  // Seed every eligible cell's fauna stock now rather than waiting for the first annual
+  // tick (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase G): without this, a stock
+  // entry only gets created lazily on that cell's first hunting/husbandry draw, so cells
+  // that hadn't been assigned a hunter yet showed "Wild: 0" in CellInfo next to same-biome
+  // neighbors already in the thousands — an artifact of allocation order, not ecology. This
+  // call unconditionally seeds every land cell at ~60% of its actual carrying capacity
+  // (initializeStock(), same as the annual update does), matching what the first Advance
+  // Time tick would have produced anyway.
+  step("updateAnnualFaunaCohorts", () => updateAnnualFaunaCohorts());
+  // Pasture, herders and herds start settled together, like towns and people
+  // (docs/plan/livestock-world-birth-herds.md, B1).
+  step("settleWorldBirthHerds", () => settleWorldBirthHerds(() => DevelopmentPotential.replanWorldBirth()));
+  step("MerchantTransportAssets.requestMerchantHullSnapshot", () =>
+    MerchantTransportAssets.requestMerchantHullSnapshot()
+  );
+  step("MineOperations.generate", () => MineOperations.generate());
+  step("SmelterOperations.generate", () => SmelterOperations.generate());
+  step("QuarryOperations.generate", () => QuarryOperations.generate());
+  step("VolcanicOperations.generate", () => VolcanicOperations.generate());
+  step("ConstructionOperations.generate", () => ConstructionOperations.generate());
+  step("settleStartProvisioning", () => settleStartProvisioning());
+  step("Minting.generate", () => Minting.generate());
+  step("MilitaryResources.generate", () => MilitaryResources.generate());
+  step("TradeSecurity.generate", () => TradeSecurity.generate());
+  step("OverseasRelations.generate", () => OverseasRelations.generate());
+  step("Taxes.defineTaxRates", () => Taxes.defineTaxRates({ seedMissingTreasuries }));
+  step("FoodProduction.seedFoodLedgerBootstrap", () => FoodProduction.seedFoodLedgerBootstrap());
+}
+
+/** The economy's generation between the first production and the player commerce's first sync. */
+function generateEconomyAfterProduction(step: GenerationStep): void {
+  // Fresh maps have mines/craft already staffed, but administration, construction, and
+  // the basic/service employment summary only exist after this reconcile. Use the
+  // initial path so a settled starting world is not 75% urban-unemployed on day one.
+  step("reconcileAnnualBasicEmploymentWorkers", () => reconcileAnnualBasicEmploymentWorkers({ initial: true }));
+  step("settleMonthlyHeating", () => settleMonthlyHeating());
+  step("settleForestGlasshouses", () => settleForestGlasshouses());
+  step("Taxes.collectTaxes", () => Taxes.collectTaxes());
+  step("MetallurgWork.generate", () => MetallurgWork.generate());
+  step("MetallurgWork.settleMonthly", () => MetallurgWork.settleMonthly());
+  // Production has now observed this map's real metallurgy practitioners. Bootstrap the
+  // first guild masters immediately rather than waiting for the player's first Advance
+  // Time action; GuildTreasury then gives every new master both workshop capital and a
+  // personal starting purse in this same generation transaction.
+  step("GuildKnowledge.settleAnnual", () => GuildKnowledge.settleAnnual());
+  const guildSuccessions = step("GuildSuccession.settleAnnual", () => GuildSuccession.settleAnnual());
+  step("GuildTreasury.seedNewGuildWorkingCapital", () => {
+    for (const { burgId, domain } of guildSuccessions) {
+      GuildTreasury.seedNewGuildWorkingCapital(burgId, domain);
+    }
+  });
+  step("FortificationMastery.generate", () => FortificationMastery.generate());
+}
+
+/** The economy's generation after the player commerce's first sync, ending with the start money. */
+function generateEconomyAfterCommerce(step: GenerationStep): void {
+  step("GuildChapters.seedAfterGenerate", () => GuildChapters.seedAfterGenerate());
+  step("InnFacilities.generate", () => InnFacilities.generate());
+  step("InnStays.clear", () => InnStays.clear());
+  step("UrbanWater.generate", () => UrbanWater.generate());
+  step("RegionalWaterAuthority.generate", () => RegionalWaterAuthority.generate());
+  // Threat cull / pest job board (docs/plan/player-threat-cull-jobs.md PR-2).
+  step("rebuildCullJobPostings", () => rebuildCullJobPostings({ clearAll: true }));
+  // Escort (護衛) job board — all culture sets.
+  step("rebuildEscortJobPostings", () => rebuildEscortJobPostings({ clearAll: true }));
+  // Last of the generation money: guild capital, chapters and the first production are seeded above.
+  step("settleStartMoney", () => settleStartMoney());
+}
+
+/**
+ * The economy's initialization (`初期化`, docs/plan/economy/regeneration-balance.md §4.3, §14): Tools' Economy in a
+ * world that already has an economy. Everything the economy holds is cleared and made again with the steps a new map
+ * takes, the map, towns, States and people staying. The money removed and made, and the stock, are posted to the
+ * ledgers (economyInitialization.ts), so the settlement period runs on: Balance History shows the initialization.
+ */
+function initializeEconomy(api: SimulationExtensionAPI): void {
+  invalidateLivestockBodyPolicyCache();
+  const initialization = clearEconomyForInitialization();
+  const step: GenerationStep = (_label, fn) => fn();
+  generateEconomyBeforeProduction(step, { seedMissingTreasuries: true });
+  Production.produce();
+  generateEconomyAfterProduction(step);
+  synchronizePlayerCommerce();
+  generateEconomyAfterCommerce(step);
+  // The personal cash map-ready task's work: the people's purses, paid from the towns' households.
+  if (api.isExtensionEnabled("characters")) initializeRosterCash(buildWorldRoster());
+  closeEconomyInitialization(initialization);
+}
+
 /**
  * Same refresh as synchronizePlayerCommerce() (identical output — planRetailReplenishment's
  * cost dwarfs syncMarketMerchantPortfolios' in every profiled run), but awaits
@@ -931,13 +1059,17 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         throw new Error(PRODUCTION_REGENERATION_AFTER_START);
       }
 
+      if (value.target === "economy") {
+        initializeEconomy(api);
+        return { changed: true, result: { target: value.target } };
+      }
       // Goods before DevelopmentPotential — see the matching comment at the main generation call
       // site (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase B follow-up): DevelopmentPotential
       // reads getGoods() (via calculateHusbandryDemand()/calculateViticultureDemand()) to find
       // Cattle/Sheep/.../Grapes, which is empty on the very first "economy" regenerate before Goods
       // has ever been generated.
-      if (value.target === "economy" || value.target === "goods") Goods.generate();
-      if (value.target === "economy" || value.target === "minerals") {
+      if (value.target === "goods") Goods.generate();
+      if (value.target === "minerals") {
         MineralResources.generate();
         DevelopmentPotential.generate();
         // See the matching comment at the main generation call site — reseeds any cell whose fauna
@@ -952,48 +1084,30 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         LeveeSites.generate();
         Levees.clear(); // Discard Levees built on the old site ids before they're regenerated.
       }
-      // "economy" endows its new markets further down, once the sites and tax rates they depend on are there.
       const repartition = value.target === "markets" ? regenerateMarketNetwork() : undefined;
-      if (value.target === "economy") replaceMarkets();
-      if (value.target === "economy") {
-        InnFacilities.generate();
-        InnStays.clear();
-        clearNavyWagesOwed();
-        UrbanWater.generate();
-        // Phase 3 (docs/plan/modern-urban-water-treatment-and-governance.md §9, §14): no scheme
-        // survives a regenerate, same as UrbanWater.generate() just above.
-        RegionalWaterAuthority.generate();
-      }
-      if (value.target === "economy" || value.target === "minerals") MineOperations.generate();
-      if (value.target === "economy" || value.target === "minerals") SmelterOperations.generate();
+      if (value.target === "minerals") MineOperations.generate();
+      if (value.target === "minerals") SmelterOperations.generate();
       // Quarries are a separate site model from ore (docs/plan/urban-construction-industry.md
       // §3.2, decision D3) but regenerate together with the other physical extraction sites.
-      if (value.target === "economy" || value.target === "minerals") QuarryOperations.generate();
+      if (value.target === "minerals") QuarryOperations.generate();
       // Depends on MineralResources' "volcanic" GeologicalProvinceKind cells, regenerated just
       // above under the same target gate (docs/plan/urban-construction-industry.md §3.4,
       // docs/plan/volcanic-biome-goods.md §3.3).
-      if (value.target === "economy" || value.target === "minerals") VolcanicOperations.generate();
+      if (value.target === "minerals") VolcanicOperations.generate();
       // Construction depends on QuarryOperations' hasQuarryAccess snapshot, so it regenerates
       // right after (docs/plan/urban-construction-industry.md §3.3).
-      if (value.target === "economy" || value.target === "minerals") ConstructionOperations.generate();
-      if (value.target === "economy") FortificationMastery.generate();
-      if (value.target === "economy" || value.target === "currency") Minting.generate();
-      if (value.target === "economy") MilitaryResources.generate();
-      if (value.target === "economy") TradeSecurity.generate();
-      if (value.target === "economy") OverseasRelations.generate();
-      if (value.target === "economy") Taxes.defineTaxRates();
-      if (value.target === "economy" || value.target === "production") {
+      if (value.target === "minerals") ConstructionOperations.generate();
+      if (value.target === "currency") Minting.generate();
+      if (value.target === "production") {
         FoodProduction.seedFoodLedgerBootstrap();
         Production.produce();
         reconcileAnnualBasicEmploymentWorkers({ initial: true });
         Taxes.collectTaxes();
-        if (value.target === "economy") MetallurgWork.generate();
-        else MetallurgWork.fulfillFromMarkets();
+        MetallurgWork.fulfillFromMarkets();
         MetallurgWork.settleMonthly();
         requestMetallurgMaterials();
         MetallurgWork.refreshMaterialForecasts();
       }
-      if (value.target === "economy") GuildChapters.seedAfterGenerate();
       synchronizePlayerCommerce();
       // The markets' re-partition moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
       if (value.target !== "markets") restartSettlementPeriod();
@@ -1759,62 +1873,7 @@ function register(api: SimulationExtensionAPI): () => void {
         if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) {
           TIME && console.time("generateEconomy");
           try {
-            // A new map reuses state ids from 0 — any voyage income buffered against the
-            // previous map's states must not carry over.
-            step("clearVoyageIncome", () => clearVoyageIncome());
-            step("clearStrategicProcurementExpenses", () => clearStrategicProcurementExpenses());
-            step("clearTreasuryAllocationSnapshots", () => clearTreasuryAllocationSnapshots());
-            step("clearPublicWorksSettlements", () => clearPublicWorksSettlements());
-            step("clearStateFiscalReports", () => clearStateFiscalReports());
-            step("StrategicProcurement.clear", () => StrategicProcurement.clear());
-            step("TradeAnimation.clearRouteCache", () => TradeAnimation.clearRouteCache());
-            step("MineralResources.generate", () => MineralResources.generate());
-            // Deterministic river-siting scan (docs/plan/dam-flood-control-and-hydropower.md §3).
-            step("DamSites.generate", () => DamSites.generate());
-            step("Dams.clear", () => Dams.clear());
-            // Same rationale (docs/plan/river-levee-and-flood-damage.md §3.2).
-            step("LeveeSites.generate", () => LeveeSites.generate());
-            step("Levees.clear", () => Levees.clear());
-            // Goods before DevelopmentPotential (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase
-            // B follow-up): DevelopmentPotential.generate() -> storeAgriculture() ->
-            // allocateRuralOccupations() calls calculateHusbandryDemand()/calculateViticultureDemand(),
-            // both of which read getGoods() to find Cattle/Sheep/.../Grapes. Running DevelopmentPotential
-            // first meant getGoods() was still empty on every fresh generation, so husbandryRequiredWorkers/
-            // viticultureRequiredWorkers (and so every grazed-species fauna stock and Grapes/Wine output)
-            // were silently 0 for the map's entire first year, self-correcting only once
-            // updateAnnualAgriculture() re-ran on the first "Advance Time" tick (found via live-map
-            // verification while diagnosing "Cattle/Sheep never appear").
-            step("Goods.generate", () => Goods.generate());
-            step("DevelopmentPotential.generate", () => DevelopmentPotential.generate());
-            step("Markets.generate", () => Markets.generate());
-            step("SaltLogistics.generate", () => SaltLogistics.generate());
-            // Seed every eligible cell's fauna stock now rather than waiting for the first annual
-            // tick (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase G): without this, a stock
-            // entry only gets created lazily on that cell's first hunting/husbandry draw, so cells
-            // that hadn't been assigned a hunter yet showed "Wild: 0" in CellInfo next to same-biome
-            // neighbors already in the thousands — an artifact of allocation order, not ecology. This
-            // call unconditionally seeds every land cell at ~60% of its actual carrying capacity
-            // (initializeStock(), same as the annual update does), matching what the first Advance
-            // Time tick would have produced anyway.
-            step("updateAnnualFaunaCohorts", () => updateAnnualFaunaCohorts());
-            // Pasture, herders and herds start settled together, like towns and people
-            // (docs/plan/livestock-world-birth-herds.md, B1).
-            step("settleWorldBirthHerds", () => settleWorldBirthHerds(() => DevelopmentPotential.replanWorldBirth()));
-            step("MerchantTransportAssets.requestMerchantHullSnapshot", () =>
-              MerchantTransportAssets.requestMerchantHullSnapshot()
-            );
-            step("MineOperations.generate", () => MineOperations.generate());
-            step("SmelterOperations.generate", () => SmelterOperations.generate());
-            step("QuarryOperations.generate", () => QuarryOperations.generate());
-            step("VolcanicOperations.generate", () => VolcanicOperations.generate());
-            step("ConstructionOperations.generate", () => ConstructionOperations.generate());
-            step("settleStartProvisioning", () => settleStartProvisioning());
-            step("Minting.generate", () => Minting.generate());
-            step("MilitaryResources.generate", () => MilitaryResources.generate());
-            step("TradeSecurity.generate", () => TradeSecurity.generate());
-            step("OverseasRelations.generate", () => OverseasRelations.generate());
-            step("Taxes.defineTaxRates", () => Taxes.defineTaxRates());
-            step("FoodProduction.seedFoodLedgerBootstrap", () => FoodProduction.seedFoodLedgerBootstrap());
+            generateEconomyBeforeProduction(step);
             const isCancelled = () => !context.isCurrent() || !api.isExtensionEnabled(ECONOMY_EXTENSION_ID);
             // A user-controlled preference (Options > Generation, "Skip trade route generation")
             // defers Markets.runGlobalTrade()/Caravans.spawnFromDeals() — the data the Trade
@@ -1834,44 +1893,12 @@ function register(api: SimulationExtensionAPI): () => void {
               })
             );
             if (!completed || isCancelled()) return;
-            // Fresh maps have mines/craft already staffed, but administration, construction, and
-            // the basic/service employment summary only exist after this reconcile. Use the
-            // initial path so a settled starting world is not 75% urban-unemployed on day one.
-            step("reconcileAnnualBasicEmploymentWorkers", () =>
-              reconcileAnnualBasicEmploymentWorkers({ initial: true })
-            );
-            step("settleMonthlyHeating", () => settleMonthlyHeating());
-            step("settleForestGlasshouses", () => settleForestGlasshouses());
-            step("Taxes.collectTaxes", () => Taxes.collectTaxes());
-            step("MetallurgWork.generate", () => MetallurgWork.generate());
-            step("MetallurgWork.settleMonthly", () => MetallurgWork.settleMonthly());
-            // Production has now observed this map's real metallurgy practitioners. Bootstrap the
-            // first guild masters immediately rather than waiting for the player's first Advance
-            // Time action; GuildTreasury then gives every new master both workshop capital and a
-            // personal starting purse in this same generation transaction.
-            step("GuildKnowledge.settleAnnual", () => GuildKnowledge.settleAnnual());
-            const guildSuccessions = step("GuildSuccession.settleAnnual", () => GuildSuccession.settleAnnual());
-            step("GuildTreasury.seedNewGuildWorkingCapital", () => {
-              for (const { burgId, domain } of guildSuccessions) {
-                GuildTreasury.seedNewGuildWorkingCapital(burgId, domain);
-              }
-            });
-            step("FortificationMastery.generate", () => FortificationMastery.generate());
+            generateEconomyAfterProduction(step);
             const commerceSynced = await stepAsync("synchronizePlayerCommerceIncrementally", () =>
               synchronizePlayerCommerceIncrementally({ isCancelled })
             );
             if (!commerceSynced || isCancelled()) return;
-            step("GuildChapters.seedAfterGenerate", () => GuildChapters.seedAfterGenerate());
-            step("InnFacilities.generate", () => InnFacilities.generate());
-            step("InnStays.clear", () => InnStays.clear());
-            step("UrbanWater.generate", () => UrbanWater.generate());
-            step("RegionalWaterAuthority.generate", () => RegionalWaterAuthority.generate());
-            // Threat cull / pest job board (docs/plan/player-threat-cull-jobs.md PR-2).
-            step("rebuildCullJobPostings", () => rebuildCullJobPostings({ clearAll: true }));
-            // Escort (護衛) job board — all culture sets.
-            step("rebuildEscortJobPostings", () => rebuildEscortJobPostings({ clearAll: true }));
-            // Last of the generation money: guild capital, chapters and the first production are seeded above.
-            step("settleStartMoney", () => settleStartMoney());
+            generateEconomyAfterCommerce(step);
             // Balance History's first row and the redraw happen in the view (ECONOMY_INITIALIZED_EVENT).
             api.events.dispatchEvent(new CustomEvent(ECONOMY_INITIALIZED_EVENT));
           } finally {

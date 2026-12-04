@@ -116,7 +116,7 @@ const sum = (values: Iterable<number>): number => {
   return total;
 };
 
-function readOffAccountMoney(): OffAccountMoney {
+export function readOffAccountMoney(): OffAccountMoney {
   return {
     transportOrderWages: sum(getTransportAssetOrders().map(order => order.reservedWages ?? 0)),
     escortEscrow: sum(getEscortActiveContracts().map(contract => contract.escrow)),

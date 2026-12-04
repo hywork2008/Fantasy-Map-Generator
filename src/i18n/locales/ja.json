@@ -4015,7 +4015,7 @@
     "actions": {
       "economy-regenerate-economy": {
         "label": "経済",
-        "tooltip": "現在の産物と市場から、市場領域・生産・取引・税を作り直します"
+        "tooltip": "経済全体を、新しい地図と同じ手順で開始時から作り直します。お金・商品・借金・途中の荷・建物・知識は開始時に戻り、商品の表は残ります"
       },
       "economy-regenerate-currency": {
         "label": "通貨",
