@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
+import hrimaroWalled from "../../../data/fixtures/hrimaro-wall-at-river-20261204.json";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
 import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
@@ -57,7 +59,13 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     // Eigenesvog: its wall stops at the shore, so it had no town outline for a port quarter.
     ["Eigenesvog", eigenesvog],
     // Hrafjorni: the shore turns toward the village; a quayside square to it touched the water at the point only.
-    ["Hrafjorni", hrafjorni]
+    ["Hrafjorni", hrafjorni],
+    // ce-meshless-fmg-20261204.md: walled towns. Champiervil: the nearest road outside its wall crosses the wall to
+    // the quay and no street finds a water gate; a road farther along reaches the quay round the wall.
+    ["Champiervil", champiervil],
+    // Hrimaro (harbour-model map): its wall runs 20 m from the river; the harbour road through its water gate ended
+    // at the wall, with the quays outside it.
+    ["Hrimaro", hrimaroWalled]
   ])("gives %s's port a harbour on the port quarter's last try", (_, share) => {
     const doc = skeleton(share);
     expect(doc.environment?.harbor).toBeDefined();

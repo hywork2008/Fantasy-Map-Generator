@@ -38,6 +38,8 @@ const WALL_GLACIS_METERS = 25;
 /** A quayside keeps this far off a wall it lies under (a port's sea wall). */
 const QUAYSIDE_WALL_METERS = 4;
 const OPEN_SEAM_METERS = 2;
+/** A harbour road ending nearer its shore than this leaves no quay before it. */
+const QUAYSIDE_MIN_ROAD_END_METERS = 8;
 /** The passage of a water gate through a sea wall to the quays. */
 const WATER_GATE_METERS = 5;
 
@@ -192,6 +194,13 @@ function raise(
       // A village's roads, precincts or castle can take the nearest stretch, or bar every way to it: the next free
       // stretches are tried in turn.
       options = (() => {
+        // On the last try a walled town's nearest shore can lie under its wall, with no room for a quay outside it: the
+        // stretches along the shore, where it runs away from the wall, are tried after it.
+        if (fallback && wall && !village && !openWall)
+          return [nearest, ...candidates.filter(c => c.inland && c.d <= PORT_REACH_METERS && free(c, taken()))].slice(
+            0,
+            VILLAGE_QUAYSIDE_TRIES
+          );
         if (!village && !openWall) return [nearest];
         const regions = taken(),
           open = candidates.filter(c => c.inland && c.d <= PORT_REACH_METERS && free(c, regions));
@@ -205,6 +214,17 @@ function raise(
         );
       })();
     for (const chosen of options) if (layQuayside(chosen)) break;
+    /** How far inland from `shore` along `u` the town wall runs (Infinity where the line misses it). */
+    function wallDistance(shore: Point, u: Point): number {
+      const far: Point = [shore[0] + u[0] * QUAYSIDE.depth * 2, shore[1] + u[1] * QUAYSIDE.depth * 2];
+      let best = Infinity;
+      for (const line of walls)
+        for (let i = 1; i < line.length; i++) {
+          const hit = segmentSegmentHit(shore, far, line[i - 1], line[i]);
+          if (hit) best = Math.min(best, Math.hypot(hit.point[0] - shore[0], hit.point[1] - shore[1]));
+        }
+      return best;
+    }
     function layQuayside(chosen: { shore: Point; d: number; inland?: Point }): boolean {
       const shore = chosen.shore,
         best = chosen.d,
@@ -215,8 +235,12 @@ function raise(
           shore[1] + t[1] * along + u[1] * inland
         ],
         quayside = quaysideAt(shore, u),
-        // The road ends behind the quays, a street their cart paths reach.
-        end = at(0, QUAYSIDE.roadEnd);
+        // The road ends behind the quays, a street their cart paths reach. On the last try, a walled town's wall can
+        // run nearer the shore than that: the road ends on the strip between, off the wall, where the quays are.
+        underWall = fallback && wall ? wallDistance(shore, u) : Infinity,
+        roadEnd = Math.min(QUAYSIDE.roadEnd, underWall - QUAYSIDE_WALL_METERS - HARBOR_ROAD_HALF_METERS - 1),
+        end = at(0, roadEnd);
+      if (roadEnd < QUAYSIDE_MIN_ROAD_END_METERS) return false;
       // The harbour road: from the nearest point of a road to the quayside (a walled town's from outside its wall),
       // crossing no wall. An open town's street may lead it straight out of the town.
       const outside = (p: Point) => !wall || !pointInPolygon(p, town!),
@@ -244,7 +268,7 @@ function raise(
       const crosses = (a: Point, b: Point) =>
           walls.filter(line => line.slice(1).some((q, i) => segmentsIntersect(a, b, line[i], q))).length,
         // Else a walled town's street goes out through a water gate in its wall, on the line to the quay.
-        gate =
+        waterGate =
           wall && (!start || crosses(start.point, end))
             ? (() => {
                 const reserved = [...featureReservations(next), ...Object.values(next.placements).map(p => p.site)],
@@ -328,7 +352,7 @@ function raise(
             },
             surface = pathSurface(road);
           if (regionsOverlap([surface], featureReservations(next), 1e-3)) return undefined;
-          if ((gate || village) && regionsOverlap([surface], placed, 1e-3)) return undefined;
+          if ((waterGate || village) && regionsOverlap([surface], placed, 1e-3)) return undefined;
           if (
             regionBoolean([surface], water, "intersection").reduce((n, r) => n + regionArea(r), 0) >
             HARBOR_ROAD_HALF_METERS * 2 * 2
@@ -336,21 +360,27 @@ function raise(
             return undefined;
           return road;
         };
-      let from = gate ?? start,
+      let gate = waterGate,
+        from = gate ?? start,
         road =
           from && (gate || !crosses(from.point, end))
             ? roadThrough(gate ? [gate.point, gate.crossing, end] : [from.point, end])
             : undefined;
       // A village's nearest street can lead its harbour road across its churchyard or castle: the nearest that does not.
-      if (!road && (village || openWall) && !gate)
-        for (const s of starts.slice(1, VILLAGE_ROAD_STARTS)) {
+      // On the last try, so can a walled town's: the nearest road outside its wall can cross the wall to the quay, and
+      // no street finds a water gate clear of its precincts; a farther road outside reaches the quay round the wall.
+      if (!road && (village || openWall || (fallback && wall)) && (!gate || (fallback && wall))) {
+        const outsideStarts = fallback && wall && !village && !openWall ? starts : starts.slice(1);
+        for (const s of outsideStarts.slice(0, VILLAGE_ROAD_STARTS)) {
           if (crosses(s.point, end)) continue;
           road = roadThrough([s.point, end]);
           if (road) {
             from = s;
+            gate = undefined;
             break;
           }
         }
+      }
       if (!from || !road) return false;
       const id = road.id;
       const out = gate ? gate.crossing : from.point,
