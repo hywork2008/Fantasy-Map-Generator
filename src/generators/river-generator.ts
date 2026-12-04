@@ -20,7 +20,8 @@ import {
   physicalRiverWidth,
   riverDisplayOffset,
   riverDrawOffset,
-  riverExitPoint
+  riverExitPoint,
+  riverPathDecimals
 } from "../utils/riverShape";
 import { Lakes } from "./lakes";
 import { Names } from "./names-generator";
@@ -528,7 +529,7 @@ class RiverModule {
     let left = this.lineGen(riverPointsLeft) || "";
     left = left.substring(left.indexOf("C"));
 
-    return round(right + left, 1);
+    return round(right + left, riverPathDecimals(drawZoom));
   }
 
   specify(worldContext: WorldContext, viewContext: Readonly<ViewContext>, appServices: AppServices, state: WorldState) {

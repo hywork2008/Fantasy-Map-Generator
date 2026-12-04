@@ -106,6 +106,17 @@ export function riverDrawOffset(displayOffset: number, zoom: number): number {
   return Math.max(physicalRiverWidth(displayOffset) / 2, displayOffset / z);
 }
 
+/**
+ * Decimals for the SVG river path at a drawing zoom. The path was always rounded to 0.1 map units
+ * (0.1 px at zoom 1); at H2b's drawn widths a zoomed-in river is only a few hundredths of a unit
+ * wide, so that grid snapped both banks onto the same points and the river vanished in pieces.
+ * One more decimal per decade of zoom keeps the rounding at or under 0.1 px on screen.
+ */
+export function riverPathDecimals(drawZoom: number | undefined): number {
+  if (drawZoom === undefined || !Number.isFinite(drawZoom) || drawZoom <= 1) return 1;
+  return 1 + Math.ceil(Math.log10(drawZoom) - 1e-9);
+}
+
 /** Zoom levels rivers are redrawn at: quarter octaves (each step ×1.19), so panning never redraws. */
 export function riverDrawZoom(scale: number): number {
   if (!Number.isFinite(scale) || scale <= 1) return 1;

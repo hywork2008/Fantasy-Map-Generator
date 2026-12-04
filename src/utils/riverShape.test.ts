@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { meanderRiverPoints, physicalRiverWidth, riverDrawOffset, riverDrawZoom, riverExitPoint } from "./riverShape";
+import { rn } from "./numberUtils";
+import {
+  meanderRiverPoints,
+  physicalRiverWidth,
+  riverDrawOffset,
+  riverDrawZoom,
+  riverExitPoint,
+  riverPathDecimals
+} from "./riverShape";
 
 describe("drawn river width (docs/plan/fmg-harbour-model.md §6.4, H2b)", () => {
   it("draws the display width at zoom 1 and below", () => {
@@ -30,6 +38,26 @@ describe("drawn river width (docs/plan/fmg-harbour-model.md §6.4, H2b)", () => 
     expect(riverDrawZoom(2.1)).toBe(2);
     expect(riverDrawZoom(2.4)).toBeCloseTo(2 ** 1.25, 10);
     expect(riverDrawZoom(Number.NaN)).toBe(1);
+  });
+
+  it("rounds the SVG path finely enough that a zoomed-in river keeps its width", () => {
+    expect(riverPathDecimals(undefined)).toBe(1);
+    expect(riverPathDecimals(1)).toBe(1);
+    expect(riverPathDecimals(2)).toBe(2);
+    expect(riverPathDecimals(10)).toBe(2);
+    expect(riverPathDecimals(64)).toBe(3);
+    for (const zoom of [1, 1.19, 2, 4, 9.5, 16, 64, 128, 1000]) {
+      const z = riverDrawZoom(zoom);
+      // the rounding step stays at or under 0.1 px on screen
+      expect(10 ** -riverPathDecimals(z) * z).toBeLessThanOrEqual(0.1 + 1e-9);
+      // a thin river's banks do not snap onto one point (they did with a fixed 0.1 grid)
+      for (const offset of [0.1, 0.2, 0.5]) {
+        const half = riverDrawOffset(offset, z);
+        const d = riverPathDecimals(z);
+        const x = 123.456789;
+        expect(rn(x + half, d) - rn(x - half, d)).toBeGreaterThan(0);
+      }
+    }
   });
 });
 
