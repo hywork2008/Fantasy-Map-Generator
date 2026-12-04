@@ -91,7 +91,9 @@ export function getRuralPopulationByMarket(column: ArrayLike<number>): Map<numbe
  * regeneration-balance.md §4.2 step 3, settlement-remaining-tasks.md T19, T22). A market without a granary yet gets
  * an empty one to hold the cash. Before, a new market's purse was taken from every market pro rata to its cash, so a
  * town founded in one State drew farm money from its neighbour's richest market (docs/plan/money-supply-mint.md
- * §11.10); and a dissolved market's whole purse went to the first market that took its farms.
+ * §11.10); and a dissolved market's whole purse went to the first market that took its farms. Each move is capped
+ * by what is left of the former amount: rounding every share up could otherwise move more than the purse held and
+ * leave the former market a negative remainder (settlement-remaining-tasks.md T26).
  */
 export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<number>): void {
   if (!isEconomyContextReady() || previous.length !== next.length) return;
@@ -135,12 +137,14 @@ export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<nu
     const from = markets.get(fromId);
     const total = people.get(fromId) ?? 0;
     const amounts = held.get(fromId)!;
+    const left = { ...amounts };
     if (!from || !(total > 0)) continue;
     for (const [toId, points] of byTo) {
       const to = markets.get(toId);
       if (!to) continue;
       const share = points / total;
-      const purse = rn(amounts.purse * share, 2);
+      const purse = Math.min(rn(amounts.purse * share, 2), left.purse);
+      left.purse = rn(left.purse - Math.max(0, purse), 2);
       if (purse > 0 && from.foodLedger) {
         to.foodLedger ??= emptyFoodLedger();
         setRuralHouseholdCash(
@@ -154,12 +158,14 @@ export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<nu
           "rural.farmMove"
         );
       }
-      const flax = rn(amounts.flax * share, 4);
+      const flax = Math.min(rn(amounts.flax * share, 4), left.flax);
+      left.flax = rn(left.flax - Math.max(0, flax), 4);
       if (flax > 0) {
         from.gardenFlaxStock = rn((from.gardenFlaxStock ?? 0) - flax, 4);
         to.gardenFlaxStock = rn((to.gardenFlaxStock ?? 0) + flax, 4);
       }
-      const wool = rn(amounts.wool * share, 4);
+      const wool = Math.min(rn(amounts.wool * share, 4), left.wool);
+      left.wool = rn(left.wool - Math.max(0, wool), 4);
       if (wool > 0) {
         from.homeWoolStock = rn((from.homeWoolStock ?? 0) - wool, 4);
         to.homeWoolStock = rn((to.homeWoolStock ?? 0) + wool, 4);

@@ -138,7 +138,7 @@ npx tsx $P <A>.fmg '' "23,d30,nodemo,add:42,d1"
 - 統合の段は月の生産の後に走るので、月の終わりのずれ 0 は段の中の `reanchorBurgWorks()` と `MineOperations.reanchorOperations()` が効いた結果。
 - `sim-golden` でも同じ設定（`handOver`）で 1 か月目に市場 5、2 か月目に市場 4 が畳まれた。2 か月目に `ruralHousehold` 0.01 の残差が出た。
 
-### 6.2 新しく見つかったこと（1 つ目は T25 で直した）
+### 6.2 新しく見つかったこと（1 つ目は T25、2 つ目は T26 で直した）
 
 - **`windDown` で、自分の領域の町と荷をやり取りする市場が畳まれない。** 市場 2 を待たせていたのは、ほとんどが自分の町との間の隊商（`burg11 → market2`、`market2 → burg14` など）で、毎月新しく出る。`marketTrafficInFlight()` の `caravanNamesMarket` が、売り手・買い手が町の隊商も数える。設計（[market-founding-viability.md](../plan/market-founding-viability.md) §4.2）では、待つのは市場どうしの荷で、自分の町への荷は付け替える。§4.1 の「M2 は一度も畳まなかった」（町への荷）と同じ形が、`windDown` にも残っている見込み。`windDown` は既定なので、既定の設定でも統合が起きにくい。
 - **統合で農村の財布が 0.01 増える。** 地図 A の 651-3 は、市場 4 を畳む前後で全市場の合計が 44,417.53 → 44,417.54、記帳の差 0.01。`moveFarmHoldings()` は行き先ごとに `rn(財布 × 割合, 2)` を移すので、全部のセルが動くと合計が財布を超え、畳む市場に負の端数が残る（コードで確認）。`absorbMarketHoldings()` は財布が正の時だけ移すので、負の端数は市場ごと消える。
@@ -165,6 +165,22 @@ npx tsx $P <A>.fmg '' "23,d30,nodemo,add:42,d1"
 
 - 雇用の見直し（`economy.annualUrbanLabor`）はその日の tick の中、12 月分の決済は日の終わり（day finalizer）なので、見直しが先に走る。T15 の見込みどおりだった。
 - 創設のある年は、創設の付け替えが覆い隠していた（12 月 31 日の操作でも 1 月 1 日のずれは 0）。
+
+### 6.5 T26 の直しの後（2026-12-05）
+
+`moveFarmHoldings()` が行き先ごとに移す額を、元の額のうちまだ移していない残りで頭打ちにした（[settlement-remaining-tasks.md](../plan/economy/settlement-remaining-tasks.md) T26）。
+
+```sh
+npx tsx $P tests/fixtures/sim-golden.fmg '{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"handOver"}' 3
+```
+
+| | 直す前 | 直した後 |
+| --- | --- | --- |
+| 1064-3-1（市場 4 を畳む）の農村の財布の合計 | 0.01 増える | 25,284.53 → 25,284.53 |
+| 決済報告の残差（3 か月） | 2 か月目に `ruralHousehold` 0.01 | 1e-10 未満 |
+| 宣言外 | 0 | 0 |
+
+地図 A の `windDown`（651-3）は、地図を作り直す必要があるので流していない。
 
 ## 7. T17: 町の創設の後の番号（2026-12-05）
 
