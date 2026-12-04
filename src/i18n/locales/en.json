@@ -4029,6 +4029,7 @@
         "modes": {
           "auto": "Auto (Earth templates)",
           "earth": "Earth currents",
+          "simulated": "Simulated",
           "off": "Off"
         },
         "strength": "Current strength:",
@@ -4039,7 +4040,9 @@
           "currentsAndMore": "{{first}} and {{count}} more",
           "noCurrent": "no current nearby",
           "off": "Ocean current correction is off",
-          "notEarthRegion": "Not applied: the map was not generated from an Earth region template",
+          "activeSimulated": "Applied: simulated (from the solved currents)",
+          "activeSimulatedWithLand": "Applied: simulated (from the solved currents). Land mean {{delta}} °C",
+          "needsBetaGyre": "Not applied: not an Earth region template map, and the currents have no western intensification. Choose Simulated to apply",
           "moved": "Not applied: latitude, longitude or map size differ from the Earth region template. Choose Earth currents to apply anyway",
           "rasterUnavailable": "Not applied: the ocean current climate data could not be loaded"
         },

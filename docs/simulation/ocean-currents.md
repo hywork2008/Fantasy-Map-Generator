@@ -203,6 +203,13 @@ with the map because currents are recomputed on load; absent = `"wind-drag"`) se
   strong-current tail (90th percentile) matches wind-drag on the same maps. Gyre interiors are
   slower and western boundary currents faster than anything in wind-drag, so
   `ambientCurrentSpeed`-based enclosure reads more of the open ocean as calm.
+- **Temperature consumer.** The simulated ocean current climate correction
+  (`src/generators/oceanCurrentGyreClimate.ts`, `oceanCurrentClimateMode` `"simulated"`, or `"auto"`
+  off the anchored Earth templates when the dynamics are `"beta-gyre"`) advects the latitude baseline
+  sea temperature along `currentAngle`/`currentSpeed` and adds the anomaly in
+  `calculateTemperatures()` (docs/plan/ocean-current-gyre-climate.md §3). This is why `solveFlow()`
+  runs before temperatures; the `fmg:world-recalculate` handler also refreshes temps/prec/biomes
+  after a `currents` recompute when that correction is active.
 
 ---
 

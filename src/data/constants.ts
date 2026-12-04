@@ -186,6 +186,38 @@ export const OceanCurrentConstants = {
  * Not specific to ocean currents — any future caller of the solver (e.g. a heightmap-driven wind
  * field, if ever picked back up) shares these.
  */
+/**
+ * Simulated ocean current climate correction (`src/generators/oceanCurrentGyreClimate.ts`,
+ * docs/plan/ocean-current-gyre-climate.md §3): the latitude baseline sea temperature advected to a
+ * steady state along the solved flow, its anomaly spread inland. All values are uncalibrated
+ * initial candidates; P6-5 fits them on the `atlantics` template against the Earth raster.
+ */
+export const SimulatedCurrentClimateConstants = {
+  /** Along-flow e-folding distance back to the baseline at `RELAX_REFERENCE_SPEED`, km (scales with speed). */
+  RELAX_LENGTH_KM: 2000,
+  /**
+   * `currentSpeed` at which the relaxation length is `RELAX_LENGTH_KM`: about the 90th percentile of
+   * solved ocean speeds (docs/plan/ocean-current-gyre-climate.md §2.6), i.e. a boundary current.
+   */
+  RELAX_REFERENCE_SPEED: 50,
+  /** Cap on speed / `RELAX_REFERENCE_SPEED` so the fastest jets do not carry heat without limit. */
+  RELAX_MAX_SPEED_RATIO: 2,
+  /** Steady-state iteration stops when no ocean cell changes by more than this, °C. */
+  RELAX_TOLERANCE_C: 0.01,
+  RELAX_MAX_PASSES: 400,
+  /** Inland e-folding distance with no wind along the step, km. */
+  INLAND_REACH_KM: 400,
+  /** Reach multiplier per unit of (smoothed) wind blowing along the step: onshore wind carries sea air far. */
+  WIND_REACH_GAIN: 1.5,
+  /** Floor for the inland reach when the wind blows offshore, km. */
+  INLAND_REACH_MIN_KM: 200,
+  /** Entering a cell at or above this height multiplies the carried weight by `BARRIER_FACTOR`. */
+  BARRIER_HEIGHT: 62,
+  BARRIER_FACTOR: 0.5,
+  /** Seasonal half-amplitude change per °C of warm anomaly (negative: milder winters). Cold side: 0. */
+  AMPLITUDE_PER_WARM_C: 0.45
+} as const;
+
 export const FluidSolverConstants = {
   /**
    * BGK single relaxation time (tau). Must stay strictly above 0.5 — the collision operator is

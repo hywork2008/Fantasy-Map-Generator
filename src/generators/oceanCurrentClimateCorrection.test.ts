@@ -80,11 +80,14 @@ describe("ocean current climate correction", () => {
   it("explains why the correction is inactive", () => {
     setOceanCurrentClimateRasterForTests(longitudeRaster());
     const auto = { mode: "auto", strength: 1, region: "britain" };
-    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: auto }, BRITAIN_WINDOW)).toEqual({ active: true });
+    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: auto }, BRITAIN_WINDOW)).toEqual({
+      active: true,
+      source: "raster"
+    });
     expect(getOceanCurrentClimateStatus({}, BRITAIN_WINDOW)).toEqual({ active: false, reason: "off" });
     expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: { mode: "auto" } }, BRITAIN_WINDOW)).toEqual({
       active: false,
-      reason: "not-earth-region"
+      reason: "needs-beta-gyre"
     });
     expect(
       getOceanCurrentClimateStatus({ oceanCurrentClimate: auto }, { ...BRITAIN_WINDOW, latN: 40, latS: 27.3 })
@@ -92,11 +95,37 @@ describe("ocean current climate correction", () => {
     // "earth" samples wherever the map was moved.
     expect(
       getOceanCurrentClimateStatus({ oceanCurrentClimate: { mode: "earth" } }, { ...BRITAIN_WINDOW, latN: 40 })
-    ).toEqual({ active: true });
+    ).toEqual({ active: true, source: "raster" });
     setOceanCurrentClimateRasterForTests(null);
     expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: auto }, BRITAIN_WINDOW)).toEqual({
       active: false,
       reason: "raster-unavailable"
+    });
+  });
+
+  it("uses the simulated anomaly off the Earth templates when the currents have western intensification", () => {
+    setOceanCurrentClimateRasterForTests(longitudeRaster());
+    const auto = { mode: "auto", strength: 1, region: "britain" };
+    const moved = { ...BRITAIN_WINDOW, latN: 40, latS: 27.3 };
+    const gyre = { oceanCurrentDynamics: "beta-gyre" };
+    // An anchored Earth template keeps the raster even with beta-gyre currents.
+    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: auto, ...gyre }, BRITAIN_WINDOW)).toEqual({
+      active: true,
+      source: "raster"
+    });
+    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: auto, ...gyre }, moved)).toEqual({
+      active: true,
+      source: "simulated"
+    });
+    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: { mode: "auto" }, ...gyre }, moved)).toEqual({
+      active: true,
+      source: "simulated"
+    });
+    // "simulated" runs on wind-drag currents too, and needs no raster.
+    setOceanCurrentClimateRasterForTests(null);
+    expect(getOceanCurrentClimateStatus({ oceanCurrentClimate: { mode: "simulated" } }, BRITAIN_WINDOW)).toEqual({
+      active: true,
+      source: "simulated"
     });
   });
 

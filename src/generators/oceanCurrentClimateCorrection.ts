@@ -1,7 +1,8 @@
 /**
- * Warm/cold ocean current temperature correction for Earth-region maps
- * (docs/plan/ocean-current-temperature-correction.md §5). The baked anomaly raster is sampled at each
- * grid cell's latitude/longitude and added to the annual temperature in calculateTemperatures().
+ * Warm/cold ocean current temperature correction (docs/plan/ocean-current-temperature-correction.md §5).
+ * Earth-region maps sample the baked anomaly raster at each grid cell's latitude/longitude ("raster"
+ * source); other maps can use the anomaly simulated from the solved currents ("simulated" source,
+ * docs/plan/ocean-current-gyre-climate.md §3). The annual offset is added in calculateTemperatures().
  */
 import { getEarthRegion } from "../data/earthRegions";
 import {
@@ -16,11 +17,14 @@ import {
   sampleOceanCurrentClimateRaster
 } from "../data/oceanCurrentClimateRaster";
 import { loadEarthRasterBytes } from "./earthRegionHeightmap";
+import { normalizeOceanCurrentDynamics } from "./oceanCurrentDynamics";
+import { computeSimulatedCurrentClimate, type SimulatedCurrentClimateWorld } from "./oceanCurrentGyreClimate";
 
-export type OceanCurrentClimateMode = "auto" | "earth" | "off";
+export type OceanCurrentClimateMode = "auto" | "earth" | "simulated" | "off";
 export const OCEAN_CURRENT_CLIMATE_MODES = [
   "auto",
   "earth",
+  "simulated",
   "off"
 ] as const satisfies readonly OceanCurrentClimateMode[];
 export const OCEAN_CURRENT_CLIMATE_STRENGTH_MAX = 1.5;
@@ -79,9 +83,14 @@ export function isOceanCurrentClimateAnchored(regionId: string | undefined, coor
   );
 }
 
+/** "raster": the baked Earth anomaly. "simulated": the anomaly from the solved currents (D method). */
+export type OceanCurrentClimateSource = "raster" | "simulated";
+
 export type OceanCurrentClimateStatus =
-  | { readonly active: true }
-  | { readonly active: false; readonly reason: "off" | "not-earth-region" | "moved" | "raster-unavailable" };
+  | { readonly active: true; readonly source: OceanCurrentClimateSource }
+  | { readonly active: false; readonly reason: "off" | "needs-beta-gyre" | "moved" | "raster-unavailable" };
+
+type OceanCurrentClimateStatusOptions = { oceanCurrentClimate?: unknown; oceanCurrentDynamics?: unknown };
 
 let rasterCache: OceanCurrentClimateRaster | null | undefined;
 let rasterLoading: Promise<OceanCurrentClimateRaster | null> | undefined;
@@ -125,26 +134,38 @@ export function setOceanCurrentClimateRasterForTests(raster: OceanCurrentClimate
   rasterLoading = undefined;
 }
 
+/**
+ * Which correction applies (docs/plan/ocean-current-gyre-climate.md §4). `auto`: the raster on an
+ * anchored Earth-region map, otherwise the simulated anomaly when the currents are `beta-gyre` (the
+ * wind-drag field carries heat the wrong way). `simulated` runs on either current dynamics.
+ */
 export function getOceanCurrentClimateStatus(
-  options: { oceanCurrentClimate?: unknown },
+  options: OceanCurrentClimateStatusOptions,
   coords: MapWindow
 ): OceanCurrentClimateStatus {
   const settings = normalizeOceanCurrentClimate(options.oceanCurrentClimate);
   if (settings.mode === "off") return { active: false, reason: "off" };
-  if (settings.mode === "auto") {
-    if (!settings.region) return { active: false, reason: "not-earth-region" };
-    if (!isOceanCurrentClimateAnchored(settings.region, coords)) return { active: false, reason: "moved" };
+  if (settings.mode === "simulated") return { active: true, source: "simulated" };
+  if (settings.mode === "auto" && !isOceanCurrentClimateAnchored(settings.region, coords)) {
+    if (normalizeOceanCurrentDynamics(options.oceanCurrentDynamics) === "beta-gyre")
+      return { active: true, source: "simulated" };
+    return { active: false, reason: settings.region ? "moved" : "needs-beta-gyre" };
   }
   if (!rasterCache) return { active: false, reason: "raster-unavailable" };
-  return { active: true };
+  return { active: true, source: "raster" };
 }
 
 export interface OceanCurrentClimateWorld {
-  readonly options: { oceanCurrentClimate?: unknown };
+  readonly options: OceanCurrentClimateStatusOptions & Partial<SimulatedCurrentClimateWorld["options"]>;
   readonly mapCoordinates: { latN?: number; latS?: number; latT?: number; lonW?: number; lonE?: number; lonT?: number };
   readonly graphWidth: number;
   readonly graphHeight: number;
-  readonly grid: { readonly points: readonly (readonly [number, number])[] };
+  /** `features` and `cells` are read by the simulated source only. */
+  readonly grid: {
+    readonly points: readonly (readonly [number, number])[];
+    readonly features?: SimulatedCurrentClimateWorld["grid"]["features"];
+    readonly cells?: Partial<SimulatedCurrentClimateWorld["grid"]["cells"]>;
+  };
 }
 
 /**
@@ -163,11 +184,17 @@ export function computeOceanCurrentAmplitudeOffset(world: OceanCurrentClimateWor
   return computeOceanCurrentOffset(world, "amplitude");
 }
 
-/** Cache-key fragment for consumers of the offsets: settings plus whether the raster is loaded and valid. */
-export function oceanCurrentClimateKey(options: { oceanCurrentClimate?: unknown }): string {
+/**
+ * Cache-key fragment for consumers of the offsets: settings, whether the raster is loaded and valid,
+ * and for the simulated source the current dynamics plus `currentsKey` (a hash of the solved currents,
+ * which the simulated anomaly is built from).
+ */
+export function oceanCurrentClimateKey(options: OceanCurrentClimateStatusOptions, currentsKey = ""): string {
   const { mode, strength, region } = normalizeOceanCurrentClimate(options.oceanCurrentClimate);
   if (mode === "off") return "off";
-  return `${mode}:${strength}:${region ?? ""}:${rasterCache ? rasterCache.tableHash : String(rasterCache)}`;
+  const dynamics = normalizeOceanCurrentDynamics(options.oceanCurrentDynamics);
+  const simulated = mode === "simulated" || (mode === "auto" && dynamics === "beta-gyre");
+  return `${mode}:${strength}:${region ?? ""}:${rasterCache ? rasterCache.tableHash : String(rasterCache)}${simulated ? `:${dynamics}:${currentsKey}` : ""}`;
 }
 
 function computeOceanCurrentOffset(
@@ -175,11 +202,14 @@ function computeOceanCurrentOffset(
   field: "annual" | "amplitude"
 ): Float32Array | null {
   const { mapCoordinates: coords } = world;
-  if (!getOceanCurrentClimateStatus(world.options, coords).active || !rasterCache) return null;
+  const status = getOceanCurrentClimateStatus(world.options, coords);
+  if (!status.active) return null;
+  const { strength } = normalizeOceanCurrentClimate(world.options.oceanCurrentClimate);
+  if (status.source === "simulated") return simulatedOffset(world, field, strength);
+  if (!rasterCache) return null;
   const { latN, latT, lonW, lonT } = coords;
   if (![latN, latT, lonW, lonT].every(Number.isFinite) || !(world.graphWidth > 0) || !(world.graphHeight > 0))
     return null;
-  const { strength } = normalizeOceanCurrentClimate(world.options.oceanCurrentClimate);
   const offset = new Float32Array(world.grid.points.length);
   for (let i = 0; i < offset.length; i++) {
     const [x, y] = world.grid.points[i];
@@ -187,6 +217,24 @@ function computeOceanCurrentOffset(
     const lon = lonW! + (x / world.graphWidth) * lonT!;
     offset[i] = strength * sampleOceanCurrentClimateRaster(rasterCache, field, lon, lat);
   }
+  return offset;
+}
+
+function simulatedOffset(
+  world: OceanCurrentClimateWorld,
+  field: "annual" | "amplitude",
+  strength: number
+): Float32Array | null {
+  const { options, grid } = world;
+  const cells = grid.cells;
+  if (!grid.features || !cells?.h || !cells.f || !cells.c || !options.winds) return null;
+  if (![options.temperatureEquator, options.temperatureNorthPole, options.temperatureSouthPole].every(Number.isFinite))
+    return null;
+  const simulated = computeSimulatedCurrentClimate(world as unknown as SimulatedCurrentClimateWorld);
+  if (!simulated) return null;
+  const source = simulated[field];
+  const offset = new Float32Array(source.length);
+  for (let i = 0; i < offset.length; i++) offset[i] = strength * source[i];
   return offset;
 }
 
@@ -253,7 +301,8 @@ export function summarizeOceanCurrentClimate(
 ): OceanCurrentClimateSummary {
   const status = getOceanCurrentClimateStatus(world.options, world.mapCoordinates);
   if (!status.active) return { status, effectIds: [], landMeanC: null };
-  const effectIds = listOceanCurrentEffectsNearWindow(world.mapCoordinates).map(effect => effect.id);
+  const effectIds =
+    status.source === "raster" ? listOceanCurrentEffectsNearWindow(world.mapCoordinates).map(effect => effect.id) : [];
   const offset = computeOceanCurrentAnnualOffset(world);
   const heights = world.grid.cells?.h;
   let sum = 0;

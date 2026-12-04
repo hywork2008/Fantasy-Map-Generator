@@ -222,7 +222,7 @@ export interface OceanCurrentClimateEffect {
 - `auto` が働く条件（`isOceanCurrentClimateAnchored(region, mapCoordinates)`）: 保存した `region` が地球の地域テンプレートで、地図の座標 `latN`・`latS`・`lonW`・`lonE` がそのテンプレートの範囲と0.25度以内で一致する。
   - 設計の初版はオプションの `mapSize`・`latitude`・`longitude` を `climateAnchor` と比べる案だったが、セーブにはテンプレート名が無く、地図の座標は残る。P-1 の後は、初期位置のときだけ座標がテンプレートの範囲と一致するので、座標で比べる。緯度・経度を動かした地図も、Province・Islet の範囲の地図（経度の幅が縮む）も、同じ判定で外れる。
   - 重なりの割合では判定しない。テンプレートの範囲が窓に丸ごと入っていても、緯度を動かせば地形と座標はずれるため。
-  - 状態は `getOceanCurrentClimateStatus()` が返す: 有効、または無効の理由（`off`・`not-earth-region`・`moved`・`raster-unavailable`）。World Configurator はこれを表示する（P4）。
+  - 状態は `getOceanCurrentClimateStatus()` が返す: 有効、または無効の理由（`off`・`not-earth-region`・`moved`・`raster-unavailable`）。P6-3 で、有効な状態に `source`（`raster` / `simulated`）を足し、`not-earth-region` を `needs-beta-gyre` に替えた（[ocean-current-gyre-climate.md §3.4](ocean-current-gyre-climate.md)）。World Configurator はこれを表示する（P4）。
 - 旧セーブ: 設定が無ければ `off` と読む。`temp` はセーブの値をそのまま使うので、見た目も変わらない。
 
 ### 5.2 計算（`src/generators/oceanCurrentClimateCorrection.ts`）

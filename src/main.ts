@@ -74,6 +74,7 @@ import { Names } from "./generators/names-generator";
 import {
   buildOceanCurrentClimateOptions,
   computeOceanCurrentAnnualOffset,
+  getOceanCurrentClimateStatus,
   preloadOceanCurrentClimate
 } from "./generators/oceanCurrentClimateCorrection";
 import { normalizeOceanCurrentDynamics } from "./generators/oceanCurrentDynamics";
@@ -177,6 +178,7 @@ import { layerIsOn } from "./utils/layerUtils";
 import { scopedMapSize, scopedStatesNumber } from "./utils/mapScope";
 import { getElementById } from "./utils/nodeUtils";
 import { riverDrawZoom } from "./utils/riverShape";
+import { seaLevelTemperatureC } from "./utils/seaLevelTemperature";
 import { cleanupData } from "./versioning";
 
 const UINT16_MAX = _TMP.UINT16_MAX;
@@ -509,7 +511,7 @@ export async function initMain(drawMap: boolean = true): Promise<void> {
 
 function registerWorldRecalculateHandler(): void {
   document.addEventListener("fmg:world-recalculate", (e: Event) => {
-    const { coords, temps, prec, currents, biomes, climate } = (
+    const detail = (
       e as CustomEvent<{
         coords?: boolean;
         temps?: boolean;
@@ -520,12 +522,19 @@ function registerWorldRecalculateHandler(): void {
         climate?: boolean;
       }>
     ).detail;
+    const { coords, currents, climate } = detail;
+    let { temps, prec, biomes } = detail;
     if (coords) calculateMapCoordinates();
     // Currents read no temperature and temperatures may read currents (docs/plan/
     // ocean-current-gyre-climate.md §5.2): solve the flow first, advect waterTemp after prec.
     // Live recompute (not a full generation): use the lower iteration tier for responsiveness
     // (see FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE).
-    if (currents) OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");
+    if (currents) {
+      OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");
+      // The simulated correction builds temperatures from the solved flow: refresh everything downstream.
+      const status = getOceanCurrentClimateStatus(worldContext.options, worldContext.mapCoordinates);
+      if (status.active && status.source === "simulated") temps = prec = biomes = true;
+    }
     if (temps) calculateTemperatures();
     if (climate || temps) {
       advanceSeasonalClimate({ world: worldContext, simulation: simulationContext });
@@ -1796,29 +1805,20 @@ export function calculateTemperatures() {
   // size, so the module-level canvas size would misplace latitude rows (the ocean current offset reads worldContext too).
   const { graphHeight } = worldContext;
 
-  const { temperatureEquator, temperatureNorthPole, temperatureSouthPole } = options;
-  const tropics = [16, -20];
-  const tropicalGradient = 0.15;
-
-  const tempNorthTropic = temperatureEquator - tropics[0] * tropicalGradient;
-  const northernGradient = (tempNorthTropic - temperatureNorthPole) / (90 - tropics[0]);
-
-  const tempSouthTropic = temperatureEquator + tropics[1] * tropicalGradient;
-  const southernGradient = (tempSouthTropic - temperatureSouthPole) / (90 + tropics[1]);
-
   const rawExp = useOptionsState.getState().heightExponent;
   const exponent = Number.isFinite(rawExp) && rawExp >= 1 && rawExp <= 5 ? rawExp : 1.8;
 
   // Annual mean of the slope-aspect offset is baked in so biomes and glaciers see shaded/sunny
   // flanks (docs/plan/wind-aspect-climate-variability.md §3.4); monthly deviation is applied in cellClimateNormals.
   const slopeOffset = computeWorldTerrainAspect(worldContext, exponent).annualOffsetC;
-  // Warm/cold ocean currents on Earth-region maps (docs/plan/ocean-current-temperature-correction.md §5.3).
+  // Warm/cold ocean currents: the Earth raster (docs/plan/ocean-current-temperature-correction.md §5.3) or the
+  // simulated flow's advected sea temperature (docs/plan/ocean-current-gyre-climate.md §3).
   const currentOffset = computeOceanCurrentAnnualOffset(worldContext);
 
   for (let rowCellId = 0; rowCellId < gridCells.i.length; rowCellId += worldContext.grid.cellsX) {
     const [, y] = worldContext.grid.points[rowCellId];
     const rowLatitude = worldContext.mapCoordinates.latN! - (y / graphHeight) * worldContext.mapCoordinates.latT!;
-    const tempSeaLevel = calculateSeaLevelTemp(rowLatitude);
+    const tempSeaLevel = seaLevelTemperatureC(rowLatitude, options);
     DEBUG.temperature && console.info(`${rn(rowLatitude)}° sea temperature: ${rn(tempSeaLevel)}°C`);
 
     for (let cellId = rowCellId; cellId < rowCellId + worldContext.grid.cellsX; cellId++) {
@@ -1826,15 +1826,6 @@ export function calculateTemperatures() {
       const currentC = currentOffset ? currentOffset[cellId] : 0;
       gridCells.temp[cellId] = minmax(tempSeaLevel - tempAltitudeDrop + slopeOffset[cellId] + currentC, -128, 127);
     }
-  }
-
-  function calculateSeaLevelTemp(latitude: number) {
-    const isTropical = latitude <= 16 && latitude >= -20;
-    if (isTropical) return temperatureEquator - Math.abs(latitude) * tropicalGradient;
-
-    return latitude > 0
-      ? tempNorthTropic - (latitude - tropics[0]) * northernGradient
-      : tempSouthTropic + (latitude - tropics[1]) * southernGradient;
   }
 
   function getAltitudeTemperatureDrop(h: number) {

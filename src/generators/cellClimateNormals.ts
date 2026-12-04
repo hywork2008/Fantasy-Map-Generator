@@ -74,6 +74,12 @@ function fallbackLatitude(world: WorldContext, cell: number): number {
   );
 }
 
+/** The solved currents the simulated ocean current correction is built from. */
+function currentsKey(world: WorldContext): string {
+  const { currentAngle, currentSpeed } = world.grid.cells;
+  return currentAngle && currentSpeed ? String(hash(currentSpeed, hash(currentAngle))) : "none";
+}
+
 /** Runtime-only cache; old saved monthly buckets cannot validate this model's derived fields. */
 export function ensureCellClimateNormals(world: WorldContext, year: number): ClimateCache {
   const previous = cache.get(world);
@@ -82,7 +88,7 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
   const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
   const variability = normalizeClimateVariability(world.options.climateVariability);
   const globalAnomaly = getGlobalClimateAnomaly(variability, world.seed ?? "", year);
-  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options)}:${year}`;
+  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options, currentsKey(world))}:${year}`;
   if (previous?.key === key) return previous;
   const geography =
     previous?.geography.key === geoKey ? previous.geography : (ensureClimateGeography(world, geoKey) as Geography);

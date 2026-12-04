@@ -923,7 +923,7 @@ type Translate = TFunction;
 
 const OCEAN_CURRENT_INACTIVE_KEYS = {
   off: "off",
-  "not-earth-region": "notEarthRegion",
+  "needs-beta-gyre": "needsBetaGyre",
   moved: "moved",
   "raster-unavailable": "rasterUnavailable"
 } as const;
@@ -937,6 +937,14 @@ function formatOceanCurrentStatus(summary: OceanCurrentClimateSummary | null, t:
   const { status } = summary;
   if (!status.active)
     return t(`dialogs.worldConfig.oceanCurrentClimate.status.${OCEAN_CURRENT_INACTIVE_KEYS[status.reason]}`);
+  if (status.source === "simulated") {
+    const delta = summary.landMeanC === null ? null : rn(summary.landMeanC, 1);
+    return delta === null
+      ? t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulated")
+      : t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulatedWithLand", {
+          delta: formatSignedDelta(delta)
+        });
+  }
   const [first, ...rest] = summary.effectIds;
   const currents = !first
     ? t("dialogs.worldConfig.oceanCurrentClimate.status.noCurrent")
@@ -951,8 +959,12 @@ function formatOceanCurrentStatus(summary: OceanCurrentClimateSummary | null, t:
     ? t("dialogs.worldConfig.oceanCurrentClimate.status.active", { currents })
     : t("dialogs.worldConfig.oceanCurrentClimate.status.activeWithLand", {
         currents,
-        delta: `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${Math.abs(delta)}`
+        delta: formatSignedDelta(delta)
       });
+}
+
+function formatSignedDelta(delta: number): string {
+  return `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${Math.abs(delta)}`;
 }
 
 function formatOceanCurrentEffectList(summary: OceanCurrentClimateSummary | null, t: Translate): string {
