@@ -9,6 +9,8 @@
  * extension command, player-facing quotes, tests) keeps calling the synchronous originals and
  * is unaffected.
  */
+
+import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
 import { yieldToHost } from "../../../simulation/ports";
 
 export interface IncrementalBatchOptions {
@@ -35,10 +37,13 @@ export async function runBatchedYielding<T>(
   while (index < items.length) {
     if (isCancelled()) return false;
     const frameStart = performance.now();
-    do {
-      fn(items[index]);
-      index++;
-    } while (index < items.length && performance.now() - frameStart < frameBudgetMs);
+    // One synchronous batch: the climate inputs cannot change inside it, so its caches validate once.
+    withFrozenClimateInputs(() => {
+      do {
+        fn(items[index]);
+        index++;
+      } while (index < items.length && performance.now() - frameStart < frameBudgetMs);
+    });
     if (index < items.length) await yieldToHost();
   }
   return true;

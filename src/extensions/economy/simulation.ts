@@ -1,3 +1,4 @@
+import { withFrozenClimateInputs } from "../../generators/climateInputScope";
 import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "../../runtime/calendarDuration";
 import type { DataTopic } from "../../runtime/worldRuntime";
 import { registerDayFinalizer } from "../../runtime/worldRuntime";
@@ -1915,7 +1916,8 @@ function register(api: SimulationExtensionAPI): () => void {
       const step = <T>(label: string, fn: () => T): T => {
         const startedAt = performance.now();
         try {
-          return fn();
+          // Each step runs synchronously: the climate inputs cannot change inside it (climateInputScope.ts).
+          return withFrozenClimateInputs(fn);
         } finally {
           console.log(`[Preparing economy] ${label}: ${Math.round(performance.now() - startedAt)} ms`);
         }

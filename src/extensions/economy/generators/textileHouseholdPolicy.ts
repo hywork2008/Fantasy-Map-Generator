@@ -56,12 +56,10 @@ export function getBlanketsPerHousehold(temperatureC: number): number {
   return 2 + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
 }
 
-/** Real full-time adult equivalents to meet a cell's own steady replacement targets. */
-export function getRuralTextileRequiredWorkers(
-  world: Readonly<WorldContext>,
-  cellId: number,
-  goods: readonly Good[]
-): number {
+/** Labour per wardrobe and per blanket lot by the home routes the goods allow; the same for every cell. */
+export type RuralTextileLaborRates = { readonly garmentLabor: number; readonly blanketLabor: number };
+
+export function getRuralTextileLaborRates(goods: readonly Good[]): RuralTextileLaborRates {
   const chains = getRuralTextileChains(goods);
   const garments = chains.filter(chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name));
   const linenLabor = Math.max(
@@ -82,6 +80,19 @@ export function getRuralTextileRequiredWorkers(
     0,
     ...chains.filter(chain => chain.product.name === "Wool Blankets").map(chain => chain.laborPerProduct)
   );
+  return { garmentLabor, blanketLabor };
+}
+
+/**
+ * Real full-time adult equivalents to meet a cell's own steady replacement targets. A pass over many cells
+ * passes `rates` from getRuralTextileLaborRates once, since the routes do not depend on the cell.
+ */
+export function getRuralTextileRequiredWorkers(
+  world: Readonly<WorldContext>,
+  cellId: number,
+  goods: readonly Good[],
+  { garmentLabor, blanketLabor }: RuralTextileLaborRates = getRuralTextileLaborRates(goods)
+): number {
   const cells = world.pack.cells;
   const people = Math.max(0, cells.pop[cellId] ?? 0) * Math.max(1, world.populationRate || 1);
   const temperature = world.grid?.cells?.temp?.[cells.g?.[cellId]] ?? 10;
