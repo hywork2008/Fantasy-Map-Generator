@@ -1,10 +1,10 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませ、段 4 の計測をした（§13）。§13.4 は同日に B に決めた。同日、段 5（経済全体の初期化、§14）を済ませた。次は段 6 で、時間が始まった後の Burgs・Settlement Pattern・States・Population を初期化と組にする。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
+- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませ、段 4 の計測をした（§13）。§13.4 は同日に B に決めた。同日、段 5（経済全体の初期化、§14）と段 6（時間が始まった後の Burgs・Settlement Pattern・States・Population を初期化と組にする、§15）を済ませた。次は §15.4 の決めること。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
 - 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
 - 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
-- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない。段 5 は `initialization-*.jsonl`）
+- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない。段 5 は `initialization-*.jsonl`。段 6 はブラウザで [regeneration-settlements-20261204](../../analytics/regeneration-settlements-20261204/)）
 
 ## 1. 問題
 
@@ -72,10 +72,10 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | Tools の Economy | 経済のほぼ全部 | 初期化だが、荷・町や国の金庫・家計が残る | **初期化**（§4.3）。2026-12-04 に済み（§14） |
 | Tools の Production | 生産・徴税・金工 | 余分の 1 か月 | §7 の 2。時間が始まった後は断る（2026-12-04、§12） |
 | Tools の Goods、Minerals、Currency | 商品の分布、鉱床、造幣 | 直後の総量は変わらない | 今のまま。翌月以降を確かめる |
-| Tools の Burgs | ロックしない町を新しい記録にし、番号を振り直す | 関数の中に、町の金庫・市場・家計の引き継ぎが無い（読んだだけ） | 未定（§5 の 4） |
-| Tools の Population | 町の人口を計算し直す | 関数の中に、家計や在庫を合わせる処理が無い（読んだだけ） | 未定 |
-| Tools の States | 国の記録を作り直す。ロックした国は番号が変わる。ほかの国は新しい記録で、国庫の項目が無い | 同上 | 未定 |
-| Tools の Settlement Pattern | 町・国・道・宗教・州・軍を作り直す | 同上 | 初期化が自然。未定 |
+| Tools の Burgs | ロックしない町を新しい記録にし、番号を振り直す | 関数の中に、町の金庫・市場・家計の引き継ぎが無い（読んだだけ） | 時間が始まった後は初期化と組（§13.4 B）。2026-12-04 に済み（§15） |
+| Tools の Population | 町の人口を計算し直す | 関数の中に、家計や在庫を合わせる処理が無い（読んだだけ） | 同上（§15） |
+| Tools の States | 国の記録を作り直す。ロックした国は番号が変わる。ほかの国は新しい記録で、国庫の項目が無い | 同上 | 同上（§15） |
+| Tools の Settlement Pattern | 町・国・道・宗教・州・軍を作り直す | 同上 | 同上（§15） |
 | Tools の Provinces、Cultures、Religions、Routes、Rivers、Military | 州、文化、宗教、道、川、軍 | 経済への影響は調べていない | 未定 |
 | World Configurator の適用（`updateWorld()`） | 気温・降水・海流・川（`Rivers.generate`）・バイオーム（`Biomes.define`）を作り直す。時間が始まった後も使える | 経済へ知らせない。家畜の目標はその都度今のバイオームを読むが、地図上の特産品（`goodColumn`）は古いまま。お金と物の総量は変わらない | 環境の変化への移行（[regeneration-after-start.md](regeneration-after-start.md)） |
 
@@ -133,7 +133,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | 3 | 商品の編集（T13）と火薬時代の切り替え | 同上（2026-12-04 に済み。§12） |
 | 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表（2026-12-04 に計測。§13。§13.4 は B に決定。直しは段 5 の後） |
 | 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る（2026-12-04 に済み。§14） |
-| 6 | 時間が始まった後の Burgs・Settlement Pattern・States・Population を、経済の初期化と組にする（§13.4） | 押した後の検査で、増減がすべて `external` に出る |
+| 6 | 時間が始まった後の Burgs・Settlement Pattern・States・Population を、経済の初期化と組にする（§13.4） | 押した後の検査で、増減がすべて `external` に出る（2026-12-04 に済み。§15） |
 
 T3（輸出倉庫の荷）は再生成しなくても起きるので、この計画と別に進められる。
 
@@ -439,3 +439,56 @@ Population は、お金を動かさないが、人の数を台帳の外で変え
 ### 14.6 段 6 へ
 
 時間が始まった後の Burgs・Settlement Pattern・States・Population を、押した後に `initializeEconomy()` を続けて呼ぶ形にする（§13.4 の B）。町・国の番号が変わった後に初期化するので、古い番号を指す経済の記録は残らない。経済の外で町・国の番号を指す記録（Nobility、Characters、Shipbuilding）は、段 6 で調べる。
+
+## 15. 段 6 の結果（2026-12-04）
+
+### 15.1 変えたこと
+
+- **Tools の 4 つのボタンをイベントで挟む**（[tools.ts](../../../src/controllers/tools.ts) の `rebuildSettlements`）。Burgs・Settlement Pattern・States・Population の前に `fmg:settlements-rebuilding`、後に `fmg:settlements-rebuilt`（`SETTLEMENTS_REBUILDING_EVENT`・`SETTLEMENTS_REBUILT_EVENT`、[events.ts](../../../src/simulation/events.ts)）を出す。作り直しが例外で止まっても、後のイベントは必ず出す。核は経済を知らず、知らせるだけ。
+- **経済はイベントを受けて、初期化を 2 つに分けて行う**（[simulation.ts](../../../src/extensions/economy/simulation.ts)、コマンド `economy.settlements.rebuild`）。
+    - `begin`（前のイベント）: 片付け（`clearEconomyForInitialization`）。古い町と国がまだお金を持っている間に、口座を 0 にして `external` へ出す。
+    - `finish`（後のイベント）: 地図の生成と同じ手順で作り直し、締める（`closeEconomyInitialization`）。新しい町と国に開始時のお金が入る。
+    - 時間が始まる前（`isUnadvancedWorld()`）と、経済がオフの時は何もしない（§13.4 の決定どおり、今と同じ）。
+    - 片付けを地図の作り直しの後にすると、町の記録が入れ替わった時点で町の金庫が、国の記録が入れ替わった時点で国庫が、台帳を通らずに消える。そのため前後に分けた。コミットは入れ子にできない（`WorldRuntime` は同期の再入を断る）ので、片付け・地図の作り直し・作り直しの 3 つは別々のコミットになる。間に時間は進まない。
+- `initializeEconomy()` は `beginEconomyInitialization()` と `finishEconomyInitialization()` を続けて呼ぶ形にした。Tools の Economy の動きは変わらない。
+- 町・国の番号を経済の記録が指すことは無くなる。片付けで経済のスライスを空にし（町ごとの `production` も既定値に戻す）、新しい番号で作り直すため。
+- Biomes Editor も `recalculatePopulation()` を呼ぶが、Tools のボタンではないので挟んでいない。States Editor・Province Editor・Cultures Editor の作り直しも同じ。
+
+### 15.2 テスト
+
+[regenerationBalance.node.test.ts](../../../src/simulation/regenerationBalance.node.test.ts) に、時間が始まった後に 2 つのイベントの間で国の記録をお金の欄の無い新しい記録へ入れ替える検査を足した。Tools は画面側で Node では動かないので、States の入れ替えと同じ形をテストの中で作る。段 5 と同じ検査（口座の種類ごとの増減が台帳と合う、総額の変化が `external` と合う、片付けが直前の総額で締めが直後の総額、持ち主の欠けが無い、帳簿の側と荷の側が合う、翌月の決済報告の残差が 0）を見る。段 5 の検査はこのために関数へ出した。片付けを外すと、国庫 −1,758、部局の財布 −312、君主の家政の財布 −5 が台帳に出ずに失敗することを確かめた。
+
+### 15.3 計測（ブラウザ）
+
+[measure.mts](../../analytics/regeneration-settlements-20261204/measure.mts)。地図の条件は段 4 と同じ（種 424242、`mapScope: province`、1,500 セル、Settlement pattern は Standard、Cultures set は European）。時間が始まる前に States を 1 回押し、そのあと 1 か月ずつ空けて 4 つを押す。押す前後に `readRegenerationBalance()` とお金の台帳（`startMoneyFlowTotals()`）を読み、翌月の決済報告の残差を見る。読みは [seed-424242.jsonl](../../analytics/regeneration-settlements-20261204/seed-424242.jsonl)。1 枚、1 回の計測。
+
+| 対象 | 時間 | お金の総額（直前 → 直後） | `external`（片付け / 締め） | 台帳に出ない増減 | 町・市場 | 翌月の残差（お金 / 商品） |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| States | 始まる前 | 920,328 → 862,530 | なし | 国庫 −57,503、部局 −199、君主の家政 −96 | 98・4 → 98・4 | **57,503** / 0 |
+| Population | 始まった後 | 861,974 → 1,318,713 | +861,974 / −1,318,713 | なし | 98・4 → 98・4 | 0 / 0 |
+| States | 同上 | 1,314,998 → 1,191,110 | +1,314,998 / −1,191,110 | なし | 98・4 → 98・4 | 0 / 0 |
+| Burgs | 同上 | 1,187,398 → 1,014,110 | +1,187,398 / −1,014,110 | なし | 98・4 → 82・5 | 0 / 0 |
+| Settlement Pattern | 同上 | 1,010,519 → 1,196,293 | +1,010,519 / −1,196,293 | なし | 82・5 → 98・3 | 0 / 0 |
+
+- 時間が始まった後の 4 つは、どれも増減がすべて `external` に出た。持ち主の欠けも 0。段 4（§13.2）の Burgs の町の金庫 −509,267 や、翌月の町の家計 −194,370 のような、台帳に出ない減りは無くなった。
+- 直後の総額は、作り直した後の町の数と人口で決まる。Population は町の人口を式で決め直す（210 → 477）ので、開始時のお金も増える。
+- 押した時の画面の記録に、生産で材料を買えなかったという記録（`Failed to acquire … for production of Liquor`、Population で 5 件、States で 2 件）が出た。初期化の中の生産（`Production.produce()`）が出す普段の記録で、残差は 0。
+- 時間が始まる前の States は、決定どおり今と同じに動く。地図の生成の後には経済がもう作られているので、国庫が台帳に出ずに消え、翌月の決済報告に同じ額の残差が出る。§15.4 の 1。
+
+### 15.4 決めること
+
+1. **時間が始まる前の Burgs・Settlement Pattern・States・Population。** 時間が始まる前でも、地図の生成の最後（map-ready の経済の準備）で経済は作られている。そのため §15.3 のとおり、押すと町の金庫や国庫が台帳に出ずに消え、最初の月の決済報告に残差が出る。古い番号を指す経済の記録（市場の中心、町ごとの台帳など）も残る。
+    - A. 今のまま（§13.4 の決定どおり）。
+    - B. 時間が始まる前も、経済の初期化と組にする。時間が始まる前の初期化は、地図を作り直したのと同じ結果になる。
+    - 案: B。時間が始まる前は失う物（建物・知識・群れ）が無いので、作り直しても困らない。
+2. **経済の外で町・国の番号を指す記録**（下の §15.5）を、この計画で扱うか、別の計画にするか。経済のお金と物の保存とは別の問いで、時間が始まる前にも起きる。
+
+### 15.5 残したこと
+
+- **経済の外で町・国の番号を指す記録**: Characters・Nobility・Shipbuilding は、Tools の Burgs・States の作り直しを受け取らない（`fmg:refresh-editors` も、`simulation.burgs`・`simulation.states` の知らせも聞いていない）。番号は古いまま残り、別の町や国の番号として読まれうる。コードを読んで調べた（実測はまだ）。
+    - Characters: 人物の国と町（`Character.state`、`location`、`CharacterOrigin.homeBurgId` など）、称号（`TitleHolding.entityId`）、名簿の組織と役（`state:<番号>:court:ruler`、`burg:<番号>`）。名簿は地図の生成と読み込みの時にしか作られない。国の番号が振り直されると、`getRulerId` が別の国の君主の席を読む。
+    - Nobility: 国ごとの君主（`rulerIdByState`）、所領（`holdings` の `stateId`・`burgIds`・`seatBurgId`）。所領は毎日の更新で、領土が変わった国の分だけ作り直される。町の番号だけが変わった国の所領と、無くなった国の所領は残る。
+    - Shipbuilding: 町ごとの造船の列（`queues`、`surplusQueues`）、国ごとの技術点（`stateTechPoints`）、船体の持ち主と母港（`ShipHull.ownerId`・`homeBurgId` など）、商船の注文の母港（`MerchantHullOrder.homeBurgId`）。商船の注文は、初期化の知らせ（`fmg:economy-reinitializing`）で捨てる。
+    - 人物の現金は、作り直しの最後に `initializeRosterCash(buildWorldRoster())` が今の名簿で払う。名簿が古い番号のままでも、お金の保存は §15.3 のとおり崩れない。
+- **確かめていないこと**: 種 424242 の小さな地図 1 枚、1 回だけ。国が 2 つで、ロックした町と国は無い。ロックした国の番号の振り直し、遠距離交易（`fmg-long-distance-trade`、新しい地図の既定は `on`）が `off` の地図、Settlement pattern が Standard でない地図は見ていない。
+

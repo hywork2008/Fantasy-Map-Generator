@@ -38,6 +38,11 @@ import { GenerationPipeline } from "../services/generationPipeline";
 import { SettlementGeometrySession } from "../services/settlementGeometrySession";
 import { clearMainTip, tip } from "../services/tooltipService";
 import { viewLayerService as view } from "../services/viewLayerService";
+import {
+  SETTLEMENTS_REBUILDING_EVENT,
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementsRebuildDetail
+} from "../simulation/events";
 import { getSimulationHost } from "../simulation/host";
 import { useBurgsOverviewState } from "../store/burgsOverviewState";
 import { dialogStore } from "../store/dialogState";
@@ -298,11 +303,8 @@ function processFeatureRegeneration(
     );
     if (!layerIsOn("toggleRoutes")) toggleRoutes();
   } else if (button === "regenerateRivers") regenerateRivers();
-  else if (button === "regeneratePopulation") recalculatePopulation();
-  else if (button === "regenerateStates") regenerateStates();
-  else if (button === "regenerateSettlementPattern") regenerateSettlementPattern();
+  else if (SETTLEMENT_REBUILDS[button]) void rebuildSettlements(button, SETTLEMENT_REBUILDS[button]);
   else if (button === "regenerateProvinces") regenerateProvinces();
-  else if (button === "regenerateBurgs") regenerateBurgs();
   else if (button === "regenerateEmblems") regenerateEmblems();
   else if (button === "regenerateReligions") regenerateReligions();
   else if (button === "regenerateCultures") regenerateCultures();
@@ -310,6 +312,28 @@ function processFeatureRegeneration(
   else if (button === "regenerateIce") regenerateIce();
   else if (button === "regenerateMarkers") regenerateMarkers();
   else if (button === "regenerateZones") regenerateZones(event);
+}
+
+/** The Tools buttons that remake the towns, the States or the population: the economy is told around them. */
+const SETTLEMENT_REBUILDS: Record<string, () => void | Promise<void>> = {
+  regenerateBurgs: () => regenerateBurgs(),
+  regenerateSettlementPattern: () => regenerateSettlementPattern(),
+  regenerateStates: () => regenerateStates(),
+  regeneratePopulation: () => recalculatePopulation()
+};
+
+/**
+ * Runs one of SETTLEMENT_REBUILDS between SETTLEMENTS_REBUILDING_EVENT and SETTLEMENTS_REBUILT_EVENT: once time has
+ * started, Economy clears itself before and is made again after (docs/plan/economy/regeneration-balance.md §15).
+ */
+async function rebuildSettlements(target: string, rebuild: () => void | Promise<void>): Promise<void> {
+  const detail: SettlementsRebuildDetail = { target };
+  document.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILDING_EVENT, { detail }));
+  try {
+    await rebuild();
+  } finally {
+    document.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILT_EVENT, { detail }));
+  }
 }
 
 // ─── Emblem editor opener ────────────────────────────────────────────────────

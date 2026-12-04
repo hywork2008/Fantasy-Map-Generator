@@ -8,7 +8,8 @@
  * after time has started (§7.2 A).
  *
  * The economy's initialization (§5 step 5, §14) may change the totals: every account's change is posted, the money
- * removed and made goes through `external`, and the month after it settles with no residual.
+ * removed and made goes through `external`, and the month after it settles with no residual. Tools' rebuild of the
+ * towns, States or population after time has started (§5 step 6, §15) initializes the economy around it: the same.
  *
  * REGEN_MAP, REGEN_MONTHS and REGEN_OUT measure another map: the readings are written to REGEN_OUT as JSON lines.
  */
@@ -34,6 +35,7 @@ import {
 } from "../extensions/economy/generators/settlementReport";
 import { getShipbuildingRuntimeState } from "../extensions/shipbuilding/shipbuildingContext";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
+import { SETTLEMENTS_REBUILDING_EVENT, SETTLEMENTS_REBUILT_EVENT, simEvents } from "./events";
 
 const MAP = process.env.REGEN_MAP ?? resolve(__dirname, "../../tests/fixtures/sim-golden.fmg");
 const MONTHS = Number(process.env.REGEN_MONTHS ?? 1);
@@ -168,6 +170,59 @@ function externalByChannel(byStep: Map<string, Map<string, Map<string, number>>>
   return out;
 }
 
+/**
+ * The initialization's check: every account kind's change was posted, `external` took all the money there was and
+ * gave all there is now, no owner is missing and the books agree with the cargo.
+ */
+function expectInitializationPosted(
+  round: number,
+  before: RegenerationBalance,
+  after: RegenerationBalance,
+  byStep: Map<string, Map<string, Map<string, number>>>
+): void {
+  const posted = postedByKind(byStep);
+  const gaps = unposted(before, after, byStep);
+  // The kinds' changes and the money held outside the accounts are what `external` gave.
+  const net = after.money - before.money + (posted.external ?? 0);
+  expect({ round, gaps }).toEqual({ round, gaps: {} });
+  expect({ round, net: Math.abs(net) < Math.max(0.01, 1e-6 * before.money) }).toEqual({ round, net: true });
+  const external = externalByChannel(byStep);
+  const close = (a: number, b: number) => Math.abs(a - b) < Math.max(0.01, 1e-6 * Math.abs(b));
+  expect({
+    round,
+    removed: close(external[ECONOMY_INITIALIZATION_RESET] ?? 0, before.money),
+    made: close(external[ECONOMY_INITIALIZATION_SEED] ?? 0, -after.money)
+  }).toEqual({ round, removed: true, made: true });
+  expect({ round, missingOwners: after.missingOwners }).toEqual({ round, missingOwners: [] });
+  expect({ round, books: compareRegenerationBalance(after, after) }).toEqual({ round, books: [] });
+}
+
+/**
+ * Runs `act`, then a month: that month settles with `act` in its period, every move of money and goods posted. The
+ * reports are listened to from before `act`, so the period they close holds it.
+ */
+async function expectSettlesAfter(
+  round: number,
+  host: ReturnType<typeof createNodeSimulationHost>,
+  act: () => void
+): Promise<void> {
+  const reports: MonthlySettlementReport[] = [];
+  const stopReports = startSettlementReports(report => reports.push(report));
+  try {
+    act();
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stopReports();
+  }
+  expect(reports.length).toBeGreaterThan(0);
+  for (const report of reports)
+    expect({ round, money: report.conservation.money, goods: report.conservation.goods }).toEqual({
+      round,
+      money: expect.closeTo(0, 6),
+      goods: expect.closeTo(0, 6)
+    });
+}
+
 it("posts all the economy's initialization moves, the money removed and made through `external`", async () => {
   const bytes = readFileSync(MAP);
   const host = createNodeSimulationHost();
@@ -175,9 +230,7 @@ it("posts all the economy's initialization moves, the money removed and made thr
   await advanceWorld(host, { months: MONTHS });
 
   for (let round = 1; round <= 2; round++) {
-    const reports: MonthlySettlementReport[] = [];
-    const stopReports = startSettlementReports(report => reports.push(report));
-    try {
+    await expectSettlesAfter(round, host, () => {
       const before = read();
       const flows = startMoneyFlowTotals();
       try {
@@ -186,40 +239,74 @@ it("posts all the economy's initialization moves, the money removed and made thr
         flows.stop();
       }
       const after = read();
-      const posted = postedByKind(flows.totals.byStep);
-      const gaps = unposted(before, after, flows.totals.byStep);
-      // The kinds' changes and the money held outside the accounts are what `external` gave.
-      const net = after.money - before.money + (posted.external ?? 0);
-      if (OUT)
+      if (OUT) {
+        const posted = postedByKind(flows.totals.byStep);
         appendFileSync(
           OUT,
           `${JSON.stringify({ map: MAP, months: MONTHS, round, initialization: true, before, after, posted })}\n`
         );
-      expect({ round, gaps }).toEqual({ round, gaps: {} });
-      expect({ round, net: Math.abs(net) < Math.max(0.01, 1e-6 * before.money) }).toEqual({ round, net: true });
-      // `external` took all the money there was and gave all there is now.
-      const external = externalByChannel(flows.totals.byStep);
-      const close = (a: number, b: number) => Math.abs(a - b) < Math.max(0.01, 1e-6 * Math.abs(b));
-      expect({
-        round,
-        removed: close(external[ECONOMY_INITIALIZATION_RESET] ?? 0, before.money),
-        made: close(external[ECONOMY_INITIALIZATION_SEED] ?? 0, -after.money)
-      }).toEqual({ round, removed: true, made: true });
-      expect({ round, missingOwners: after.missingOwners }).toEqual({ round, missingOwners: [] });
-      expect({ round, books: compareRegenerationBalance(after, after) }).toEqual({ round, books: [] });
-
-      // The month after it settles with the initialization in its period: every move of money and goods was posted.
-      await advanceWorld(host, { months: 1 });
-    } finally {
-      stopReports();
-    }
-    expect(reports.length).toBeGreaterThan(0);
-    for (const report of reports)
-      expect({ round, money: report.conservation.money, goods: report.conservation.goods }).toEqual({
-        round,
-        money: expect.closeTo(0, 6),
-        goods: expect.closeTo(0, 6)
-      });
+      }
+      expectInitializationPosted(round, before, after, flows.totals.byStep);
+    });
   }
+  host.dispose();
+}, 1_200_000);
+
+/**
+ * Tools' States after time has started (§15): the old State records go with their treasuries and debts, as
+ * recreateStates() (controllers/tools.ts) leaves them, between the two settlements events. The economy cleared
+ * before the swap posts what the old States held; made again after it, it seeds the new ones.
+ */
+it("initializes the economy around a rebuild of the States after time has started", async () => {
+  const bytes = readFileSync(MAP);
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  await advanceWorld(host, { months: MONTHS });
+
+  await expectSettlesAfter(1, host, () => {
+    const pack = getWorldContext().pack;
+    const before = read();
+    expect(before.accounts.state).toBeGreaterThan(0);
+    const flows = startMoneyFlowTotals();
+    const detail = { target: "regenerateStates" };
+    try {
+      simEvents.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILDING_EVENT, { detail }));
+      // The rebuild: each State a new record holding only its place on the map, no money or debt.
+      pack.states = pack.states.map(state =>
+        state.i && !state.removed
+          ? ({
+              i: state.i,
+              name: state.name,
+              type: state.type,
+              capital: state.capital,
+              center: state.center,
+              culture: state.culture,
+              expansionism: state.expansionism,
+              coa: state.coa,
+              color: state.color,
+              form: state.form,
+              formName: state.formName,
+              fullName: state.fullName,
+              provinces: state.provinces,
+              neighbors: state.neighbors,
+              diplomacy: state.diplomacy,
+              campaigns: state.campaigns,
+              cells: state.cells,
+              area: state.area,
+              burgs: state.burgs,
+              rural: state.rural,
+              urban: state.urban,
+              pole: state.pole
+            } as typeof state)
+          : state
+      );
+      simEvents.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILT_EVENT, { detail }));
+    } finally {
+      flows.stop();
+    }
+    const after = read();
+    expectInitializationPosted(1, before, after, flows.totals.byStep);
+    expect(after.accounts.state).toBeGreaterThan(0);
+  });
   host.dispose();
 }, 1_200_000);

@@ -1,7 +1,7 @@
 import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "../../runtime/calendarDuration";
 import type { DataTopic } from "../../runtime/worldRuntime";
 import { registerDayFinalizer } from "../../runtime/worldRuntime";
-import { simEvents } from "../../simulation/events";
+import { SETTLEMENTS_REBUILDING_EVENT, SETTLEMENTS_REBUILT_EVENT, simEvents } from "../../simulation/events";
 import { isRepairAtVersion, markRepairAtVersion } from "../../simulation/loadRepairs";
 import { prepareMasterReference } from "../../simulation/masterReference";
 import { uiPreferencesStore } from "../../state/uiPreferencesStore";
@@ -93,7 +93,11 @@ import {
   DEVELOPMENT_POTENTIAL_LOAD_REPAIR_VERSION,
   DevelopmentPotential
 } from "./generators/developmentPotential";
-import { clearEconomyForInitialization, closeEconomyInitialization } from "./generators/economyInitialization";
+import {
+  clearEconomyForInitialization,
+  closeEconomyInitialization,
+  type EconomyInitialization
+} from "./generators/economyInitialization";
 import { ElectrolysisPlants } from "./generators/electrolysisPlants";
 import {
   applyCharacterToEscortJob,
@@ -454,6 +458,9 @@ let _unregisterMarketColorCommand: (() => void) | null = null;
 let _unregisterProductionSettlementCommand: (() => void) | null = null;
 let _unregisterRegenerateCommand: (() => void) | null = null;
 let _unregisterGunpowderRefreshCommand: (() => void) | null = null;
+let _unregisterSettlementsRebuildCommand: (() => void) | null = null;
+/** The economy cleared while Tools rebuilds the towns, the States or the population (settlements.rebuild). */
+let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
@@ -774,8 +781,17 @@ function generateEconomyAfterCommerce(step: GenerationStep): void {
  * ledgers (economyInitialization.ts), so the settlement period runs on: Balance History shows the initialization.
  */
 function initializeEconomy(api: SimulationExtensionAPI): void {
+  finishEconomyInitialization(api, beginEconomyInitialization());
+}
+
+/** The initialization's first half: the economy cleared, its money posted as going to `external`. */
+function beginEconomyInitialization(): EconomyInitialization {
   invalidateLivestockBodyPolicyCache();
-  const initialization = clearEconomyForInitialization();
+  return clearEconomyForInitialization();
+}
+
+/** The initialization's second half: the economy made again with a new map's steps, its money from `external`. */
+function finishEconomyInitialization(api: SimulationExtensionAPI, initialization: EconomyInitialization): void {
   const step: GenerationStep = (_label, fn) => fn();
   generateEconomyBeforeProduction(step, { seedMissingTreasuries: true });
   Production.produce();
@@ -1112,6 +1128,31 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       // The markets' re-partition moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
       if (value.target !== "markets") restartSettlementPeriod();
       return { changed: true, result: { target: value.target, ...(repartition ? { repartition } : {}) } };
+    }
+  });
+  // Tools' Burgs, Settlement Pattern, States and Population after time has started (regeneration-balance.md §13.4 B,
+  // §15): "begin" clears the economy while the old towns and States still hold their money, "finish" makes it again
+  // on the new ones. Each is its own commit, so the rebuild between them is a commit of its own too.
+  _unregisterSettlementsRebuildCommand = api.registerExtensionCommand({
+    extensionId: ECONOMY_EXTENSION_ID,
+    name: "settlements.rebuild",
+    execute: value => {
+      if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID))
+        throw new Error("Economy must be enabled to rebuild settlements");
+      const phase = (value as { phase?: unknown } | undefined)?.phase;
+      if (phase === "begin") {
+        if (pendingSettlementsInitialization) throw new Error("economy.settlements.rebuild has already begun");
+        pendingSettlementsInitialization = beginEconomyInitialization();
+        return { changed: true };
+      }
+      if (phase === "finish") {
+        const initialization = pendingSettlementsInitialization;
+        if (!initialization) throw new Error("economy.settlements.rebuild has not begun");
+        pendingSettlementsInitialization = null;
+        finishEconomyInitialization(api, initialization);
+        return { changed: true };
+      }
+      throw new Error('economy.settlements.rebuild needs { phase: "begin" | "finish" }');
     }
   });
   _unregisterGunpowderRefreshCommand = api.registerExtensionCommand({
@@ -1909,6 +1950,24 @@ function register(api: SimulationExtensionAPI): () => void {
         console.log(`[Preparing economy] task total: ${Math.round(performance.now() - taskStartedAt)} ms`);
       }
     }
+  });
+
+  // Before time starts the towns, States and population are rebuilt as before, the economy left as it is.
+  on(SETTLEMENTS_REBUILDING_EVENT, () => {
+    if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID) || isUnadvancedWorld()) return;
+    api.dispatchExtensionCommand({
+      extensionId: ECONOMY_EXTENSION_ID,
+      name: "settlements.rebuild",
+      payload: { phase: "begin" }
+    });
+  });
+  on(SETTLEMENTS_REBUILT_EVENT, () => {
+    if (!pendingSettlementsInitialization) return;
+    api.dispatchExtensionCommand({
+      extensionId: ECONOMY_EXTENSION_ID,
+      name: "settlements.rebuild",
+      payload: { phase: "finish" }
+    });
   });
 
   on("fmg:gunpowder-era-changed", () => {
@@ -2737,6 +2796,10 @@ function register(api: SimulationExtensionAPI): () => void {
     _unregisterRegenerateCommand = null;
     _unregisterGunpowderRefreshCommand?.();
     _unregisterGunpowderRefreshCommand = null;
+    _unregisterSettlementsRebuildCommand?.();
+    _unregisterSettlementsRebuildCommand = null;
+    pendingSettlementsInitialization?.stopStockWatch();
+    pendingSettlementsInitialization = null;
     _unregisterMineProspectingCommand?.();
     _unregisterMineProspectingCommand = null;
     _unregisterJobsApplyCommand?.();
