@@ -1,3 +1,4 @@
+import type { OceanCurrentClimateOptions } from "../generators/oceanCurrentClimateCorrection";
 import type { PackedGraph } from "../types/PackedGraph";
 import type { ClimateVariabilityOptions } from "../utils/climateVariability";
 import type { BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "./biome";
@@ -112,6 +113,11 @@ export interface WorldOptions {
    * (`src/utils/climateVariability.ts`). Absent in older saves, which means "off".
    */
   climateVariability?: ClimateVariabilityOptions;
+  /**
+   * Warm/cold ocean current temperature correction for Earth-region maps
+   * (docs/plan/ocean-current-temperature-correction.md). Absent in older saves, which means "off".
+   */
+  oceanCurrentClimate?: OceanCurrentClimateOptions;
   stateLabelsMode: "auto" | "short" | "full";
   /** Copy of the Options → Map name, stored for `.fmg` archives. */
   mapName?: string;

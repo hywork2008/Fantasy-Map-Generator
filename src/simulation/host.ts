@@ -1,6 +1,7 @@
 import { appServices } from "../context/appServices";
 import { type SimulationContext, simulationContext } from "../context/simulationContext";
 import { type WorldContext, worldContext } from "../context/worldContext";
+import { preloadOceanCurrentClimate } from "../generators/oceanCurrentClimateCorrection";
 import {
   advanceTime,
   registerSimulationSystem,
@@ -222,6 +223,7 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
         blob: new Blob([data as BlobPart]),
         header: data.subarray(0, 4)
       });
+      await preloadOceanCurrentClimate(validated.document.world.options);
       applySimulationTimeline(
         validated.document.simulation,
         validated.document.world.seed,

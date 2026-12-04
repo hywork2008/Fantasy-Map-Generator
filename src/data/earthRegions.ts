@@ -203,7 +203,7 @@ export const JAPAN_REGION: EarthRegion = {
     ]
   },
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -229,7 +229,7 @@ export const BRITAIN_REGION: EarthRegion = {
   topology: { keepStraits: BRITAIN_STRAITS },
   previewPng: "./heightmaps/britain.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). British Isles and in-frame neighbors are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). British Isles and in-frame neighbors are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -256,7 +256,7 @@ export const MEDITERRANEAN_SEA_REGION: EarthRegion = {
   topology: { keepStraits: MEDITERRANEAN_STRAITS },
   previewPng: "./heightmaps/mediterranean-sea.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame Mediterranean islands and neighboring shores are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame Mediterranean islands and neighboring shores are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -282,7 +282,7 @@ export const EUROPE_CENTRAL_REGION: EarthRegion = {
   topology: { keepStraits: EUROPE_CENTRAL_STRAITS },
   previewPng: "./heightmaps/europe-central.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame industrial-core land and Channel neighbors are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame industrial-core land and Channel neighbors are kept; the canvas keeps the region's true shape."
 };
 
 /**

@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）は実装済み。P2以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）は実装済み。P3以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -212,19 +212,17 @@ export interface OceanCurrentClimateEffect {
 
 ### 5.1 設定
 
-`options.oceanCurrentClimate`（World Configurator、セーブに保存）:
+`worldContext.options.oceanCurrentClimate`（型 `OceanCurrentClimateOptions`、セーブに保存）。生成時に、オプションストアの `oceanCurrentClimateMode`（新しい地図での既定値 `"auto"`）・`oceanCurrentClimateStrength`（既定値 1）と、選んだ高さ地図のテンプレート（地球の地域テンプレートのときだけ `region` に残す）から作る（`buildOceanCurrentClimateOptions`）。ストアの2つのキーは `localStorage` に保存され、`fmg:small` の `--local-storage` でも指定できる。World Configurator の UI は P4。
 
 | 項目 | 値 | 既定 |
 | --- | --- | --- |
 | `mode` | `"auto"`（地球の地域テンプレートで座標が一致するときだけ） / `"earth"`（地図の緯度・経度で常に引く） / `"off"` | `"auto"` |
 | `strength` | 0〜1.5（効果の倍率） | 1 |
 
-- `auto` が働く条件: `getEarthRegion(options.template)` があり、かつ地図の大きさ・位置がテンプレートの初期位置のまま。
-  - `mapSize` が `climateAnchor.mapSize` と相対0.1%以内で一致する。Province・Islet の範囲の地図（`scopedMapSize` で縮む）は一致しないので働かない。
-  - 中央の緯度（`latitude`）が `climateAnchor.latitude` と0.25度以内。
-  - 中央の経度（`longitudeShiftToCenter` で度に直した値）が、`climateAnchor.longitude` を同じく度に直した値と0.25度以内。
+- `auto` が働く条件（`isOceanCurrentClimateAnchored(region, mapCoordinates)`）: 保存した `region` が地球の地域テンプレートで、地図の座標 `latN`・`latS`・`lonW`・`lonE` がそのテンプレートの範囲と0.25度以内で一致する。
+  - 設計の初版はオプションの `mapSize`・`latitude`・`longitude` を `climateAnchor` と比べる案だったが、セーブにはテンプレート名が無く、地図の座標は残る。P-1 の後は、初期位置のときだけ座標がテンプレートの範囲と一致するので、座標で比べる。緯度・経度を動かした地図も、Province・Islet の範囲の地図（経度の幅が縮む）も、同じ判定で外れる。
   - 重なりの割合では判定しない。テンプレートの範囲が窓に丸ごと入っていても、緯度を動かせば地形と座標はずれるため。
-  - 条件を満たさないときは補正ゼロで、World Configurator に理由を出す（例: 「緯度を動かしたので海流補正は無効」）。判定は純粋な関数 `isOceanCurrentClimateAnchored(options, region, scope)` にする。
+  - 状態は `getOceanCurrentClimateStatus()` が返す: 有効、または無効の理由（`off`・`not-earth-region`・`moved`・`raster-unavailable`）。World Configurator はこれを表示する（P4）。
 - 旧セーブ: 設定が無ければ `off` と読む。`temp` はセーブの値をそのまま使うので、見た目も変わらない。
 
 ### 5.2 計算（`src/generators/oceanCurrentClimateCorrection.ts`）
@@ -237,14 +235,16 @@ for each grid cell:
   amplitudeOffset[cell] = strength · bilinear(raster.amplitudeC, lon, lat)
 ```
 
+- 実装: [oceanCurrentClimateCorrection.ts](../../src/generators/oceanCurrentClimateCorrection.ts) の `computeOceanCurrentAnnualOffset()`。セルごとに自分の点の x・y で引く。
 - 座標は `mapCoordinates` をそのまま使う。`auto` が働くのは初期位置のときだけで、P-1 の後はその位置で `mapCoordinates` がテンプレートの範囲と一致する（§1.2）。`earth` モードは動かした後の座標で引く（利用者の選んだ結果）。
 - 結果は `Float32Array` 2本。キャッシュのキーは `cellClimateNormals` と同じ方式（地図ID・座標・`oceanCurrentClimate` 設定・ラスタの版）。セーブには入れない。
 - **ラスタの読み込み**（非同期）。読み込んだラスタはメモリにキャッシュし、同期の処理はキャッシュだけを読む。
-  - 生成: パイプラインの `calculateTemperatures` の前に読み終える（地域ラスタの読み込みと同じ段で `await` する）。
-  - ロード: `temp` はセーブの値を使うので年平均の補正は要らない。ただし `amplitudeOffset` はセーブしないので、最初の `ensureCellClimateNormals` より前に `await` する。読み終える前に月別気温を作ると、後で値が変わるため。
+  - 生成: パイプラインの `calculateTemperatures` の直前で `await preloadOceanCurrentClimate(worldContext.options)`（[main.ts](../../src/main.ts)）。
+  - ロード: `temp` はセーブの値を使うので年平均の補正は要らない。ただし World Configurator で気温を計算し直すとき、P3 の `amplitudeOffset` を作るときに要るので、ロードの段で `await` する。アーカイブの読み込み（`loadChunkedWorldArchive`）と旧形式の読み込み（`stageLegacyMapData` の後）は [load.ts](../../src/io/load.ts)、Node の `loadArchive` は [simulation/host.ts](../../src/simulation/host.ts)。`mode` が `off` なら読まない。
   - World Configurator で `mode` を `off` から変えたとき: キャッシュが無ければ、読み終えてから再計算のイベント（[main.ts:516](../../src/main.ts#L516)）を出す。その経路の `calculateTemperatures()` は同期のまま。
-  - 読み込みに失敗したとき: 補正ゼロにして警告を出す（生成は止めない）。
-  - Node（`npm run sim`・`fmg:small`）は `loadEarthRasterBytes` で `public/` から読む。P2 で動くことを確かめる。
+  - 読み込みに失敗したとき、または表のハッシュがラスタと違うとき: 補正ゼロにして警告を出す（生成は止めない）。
+  - Node は `loadEarthRasterBytes` で `public/` から読む。`fmg:small`（ヘッドレスのブラウザ）では §5.5 の地図で動いた。
+  - シミュレーションのコアの境界 lint（`lint:sim-boundary`）: `simulation/host.ts` から `earthRegions.ts` が読まれるようになり、出典の文の「…to the window.」が `window.` の参照と誤検出された。文を「…keeps the region's true shape.」に変えた。
 
 ### 5.3 つなぐ所
 
@@ -263,6 +263,23 @@ for each grid cell:
 - 「強さ」: 0〜150%。
 - 状態の行: 「適用中: 北大西洋海流ほか2件。陸の平均 +6.1 ℃」または無効の理由。
 - 変更時は、他の気温設定と同じ経路で気温・降水を計算し直す（[main.ts:516](../../src/main.ts#L516)）。
+
+### 5.5 P2 の結果（2026-12-05）
+
+§1.3 と同じ設定（[storage-britain.json](../analytics/raw/britain-maps-20261130/storage-britain.json)、北極−18 ℃、Settlement pattern は Standard）・同じ種で、`--scope world` の britain を作った。`oceanCurrentClimateMode` は既定の `auto`。補正なしは §1.3 の地図（海流の補正の前のコード）。
+
+| | 種2201 補正なし | 種2201 補正あり | 種2203 補正なし | 種2203 補正あり |
+| --- | --- | --- | --- | --- |
+| 人の住むセルの年平均（人口加重） | 2.5 ℃ | 9.1 ℃ | 2.4 ℃ | 9.0 ℃ |
+| 人口 | 356万 | 761万 | 340万 | 782万 |
+| 北緯49〜54度の陸の年平均 | 1.2〜4.4 ℃ | 8.3〜10.7 ℃ | 1.2〜4.3 ℃ | 8.3〜10.6 ℃ |
+| 北緯58〜61度 | −1.5〜0 ℃ | 0.5〜5.8 ℃ | −0.5〜0 ℃ | 3.9〜5.3 ℃ |
+
+- 地点のセル（補正あり、2枚とも）: ロンドン・カレー11 ℃（実測ロンドン11.3 ℃）、ダブリン・コーク・ヨーク10 ℃、エディンバラ8 ℃、インヴァネス5〜6 ℃、ラーウィック4 ℃。スコットランド北部は実測（インヴァネス約9 ℃・ラーウィック約7.5 ℃）より3〜4 ℃寒い。標高による低下と、FMG の基準が北で下がる分が残る。
+- 人の多いバイオーム（補正あり）: 温帯雨林30〜33%、川辺の林21〜27%、温帯の落葉樹林15〜18%。寒い草原は29%・13%から6%・4%に、タイガは18%・22%から2%未満に減った。§6.2 の「北緯49〜54度で年平均8〜11 ℃」は満たす。「温帯の落葉樹林が主」は満たさない（温帯雨林が主）。雨の多さで決まる分で、気温の補正の範囲外。
+- 人口は北極−6 ℃の回避策の地図（約750万人、dyes-lead-pewter §5）とほぼ同じ。
+- 全量出力: [raw/ocean-current-climate-20261205](../analytics/raw/ocean-current-climate-20261205/)（Git 管理外）。SHA-256: `world-2201.fmg` 768c04512ae47d3c7d47a6057bc2aa33c800cedf9dc6ba5e50de663e37333149、`world-2203.fmg` f80629c2ba4e2c1ac0e160fd1119ed9635be81850e746a2aba42d5fe44ea2dcf。ラスタは §4.1 と同じ（5f65c480…）。
+- テスト: [oceanCurrentClimateCorrection.test.ts](../../src/generators/oceanCurrentClimateCorrection.test.ts)（設定の正規化、`auto` の判定、無効の理由、セルの経度で引くことと強さの倍率）。
 
 ## 6. 検証
 
@@ -299,7 +316,7 @@ for each grid cell:
 ### 6.2 テスト
 
 - `oceanCurrentClimate.test.ts`: 表の形（頂点が2つ以上、経緯度の範囲、値の列の数が1か頂点の数、確度・出典がある）。焼いたラスタのヘッダのハッシュが表のハッシュと一致すること。
-- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタで双線形補間、`isOceanCurrentClimateAnchored`（初期位置で真、緯度を0.3度動かす・`mapSize` を変える・Province の範囲・架空の地図で偽）、`strength` の倍率。
+- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタでセルの経度で引くこと、`isOceanCurrentClimateAnchored`（テンプレートの範囲で真、緯度を動かす・Province の範囲・テンプレートが無いときに偽）、無効の理由、`strength` の倍率。
 - 焼いたラスタの検査（スクリプトの最後に出す）: §6.1 の都市で「ラスタの値 − 表で狙う偏差」が ±1.5 ℃以内。
 - 実際の地図: `britain`・`atlantics`・`japan`・`europe-central`・`mediterranean-sea` を同じ種で補正の有無で作り、人の住むセルの年平均・バイオームの割合・海氷の範囲を比べる。britain は北極−18 ℃のまま、北緯49〜54度で年平均8〜11 ℃・温帯の落葉樹林が主になることを確かめる（P-1 後の補正なしの値は §1.3）。集計は [inspectMapClimate.mts](../../scripts/inspectMapClimate.mts) を使う。
 - `europe` の東端（東経40〜47.5度、ウラルの手前）: north-atlantic-drift の内陸到達2500 km がどれだけ届くか（+4 ℃を超えるなら内陸到達を縮める）。§3.2 の「入れないもの」にある「シベリアの寒さ」と食い違わないかを見る。
@@ -319,7 +336,7 @@ for each grid cell:
 | P-1（済） | 地域テンプレートの緯度の引き伸ばしを直す（§1.2）。britain の気温を取り直した（§1.3） |
 | P0（済） | 効果表 `oceanCurrentClimate.ts`（海流16件と内海1件）とテスト。値の列の数の不一致はモジュールの読み込み時に例外にする（`axis()`）。表のハッシュ `oceanCurrentClimateTableHash()` は同期の SHA-256（`sha256Bytes`）で、実行時（P2）にも使える |
 | P1（済） | `bakeOceanCurrentClimate.mts` とラスタ。都市の検査（17/17、§4.1） |
-| P2 | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・設定の変更・Node）・セーブとロード） |
+| P2（済） | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・Node）・セーブとロード）。britain で年平均が約2.5 ℃から約9 ℃になった（§5.5）。設定の変更時の読み込みは P4 の UI と一緒に行う |
 | P3 | 季節振幅（`cellClimateNormals`・モデル版の更新） |
 | P4 | World Configurator の UI・i18n |
 | P5 | 実地図での検証。britain の回避策（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)）を外して地図を作り直す。経済の計測の比較基準（britain の地図など）を同じコードで取り直す |

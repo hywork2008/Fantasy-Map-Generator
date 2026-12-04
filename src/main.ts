@@ -71,6 +71,11 @@ import { LavaFlows } from "./generators/lavaFlows";
 import { Markers } from "./generators/markers-generator";
 import { Military } from "./generators/military-generator";
 import { Names } from "./generators/names-generator";
+import {
+  buildOceanCurrentClimateOptions,
+  computeOceanCurrentAnnualOffset,
+  preloadOceanCurrentClimate
+} from "./generators/oceanCurrentClimateCorrection";
 import { OceanCurrents } from "./generators/oceanCurrents";
 import { generateAnnualPrecipitation } from "./generators/precipitationModel";
 import { Provinces } from "./generators/provinces-generator";
@@ -1175,6 +1180,11 @@ function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
     useOptionsState.getState(),
     useOptionsState.getState().year
   );
+  worldContext.options.oceanCurrentClimate = buildOceanCurrentClimateOptions(
+    useOptionsState.getState().oceanCurrentClimateMode,
+    useOptionsState.getState().oceanCurrentClimateStrength,
+    useOptionsState.getState().template
+  );
   worldContext.options.ruralEcosystemDetail = useOptionsState.getState().ruralEcosystemDetail;
   worldContext.options.winterLivestockSlaughter = useOptionsState.getState().winterLivestockSlaughter;
   worldContext.options.economyStartMode = useOptionsState.getState().economyStartMode;
@@ -1250,6 +1260,8 @@ function getGenerationStages(): Array<() => Promise<void>> {
       if (viewContext.renderMap) step("OceanLayers", () => OceanLayers());
       step("defineMapSize", defineMapSize);
       step("calculateMapCoordinates", calculateMapCoordinates);
+      // calculateTemperatures() reads the ocean-current raster synchronously.
+      await preloadOceanCurrentClimate(worldContext.options);
       step("calculateTemperatures", calculateTemperatures);
       step("generatePrecipitation", generatePrecipitation);
       const state = getWorldState();
@@ -1774,6 +1786,8 @@ export function calculateTemperatures() {
   // Annual mean of the slope-aspect offset is baked in so biomes and glaciers see shaded/sunny
   // flanks (docs/plan/wind-aspect-climate-variability.md §3.4); monthly deviation is applied in cellClimateNormals.
   const slopeOffset = computeWorldTerrainAspect(worldContext, exponent).annualOffsetC;
+  // Warm/cold ocean currents on Earth-region maps (docs/plan/ocean-current-temperature-correction.md §5.3).
+  const currentOffset = computeOceanCurrentAnnualOffset({ ...worldContext, graphWidth, graphHeight });
 
   for (let rowCellId = 0; rowCellId < gridCells.i.length; rowCellId += worldContext.grid.cellsX) {
     const [, y] = worldContext.grid.points[rowCellId];
@@ -1783,7 +1797,8 @@ export function calculateTemperatures() {
 
     for (let cellId = rowCellId; cellId < rowCellId + worldContext.grid.cellsX; cellId++) {
       const tempAltitudeDrop = getAltitudeTemperatureDrop(gridCells.h[cellId]);
-      gridCells.temp[cellId] = minmax(tempSeaLevel - tempAltitudeDrop + slopeOffset[cellId], -128, 127);
+      const currentC = currentOffset ? currentOffset[cellId] : 0;
+      gridCells.temp[cellId] = minmax(tempSeaLevel - tempAltitudeDrop + slopeOffset[cellId] + currentC, -128, 127);
     }
   }
 

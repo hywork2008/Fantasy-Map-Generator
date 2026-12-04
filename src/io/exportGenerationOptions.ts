@@ -4,6 +4,7 @@ import {
   resolveRacePersonNameMapping
 } from "../data/racePersonNameConfig";
 import { setAllowedCharacterRaceKeys } from "../extensions/characters/charactersContext";
+import { OCEAN_CURRENT_CLIMATE_MODES } from "../generators/oceanCurrentClimateCorrection";
 import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "../generators/siteSuitability";
 import { tip } from "../services/tooltipService";
 import { generationProgressStore } from "../store/generationProgressState";
@@ -92,6 +93,7 @@ const NUMBER_KEYS = [
   "climateVariabilityPeriodYears",
   "climateVariabilityDepthC",
   "climateVariabilityVolcanicPerCentury",
+  "oceanCurrentClimateStrength",
   "mapSize",
   "latitude",
   "longitude",
@@ -249,6 +251,8 @@ export function sanitizeGenerationOptions(raw: unknown): Partial<GenerationOptio
   if (climateVariabilityStart) updates.climateVariabilityStart = climateVariabilityStart;
   const climateVariabilityMode = asAllowedString(raw.climateVariabilityMode, CLIMATE_VARIABILITY_MODES);
   if (climateVariabilityMode) updates.climateVariabilityMode = climateVariabilityMode;
+  const oceanCurrentClimateMode = asAllowedString(raw.oceanCurrentClimateMode, OCEAN_CURRENT_CLIMATE_MODES);
+  if (oceanCurrentClimateMode) updates.oceanCurrentClimateMode = oceanCurrentClimateMode;
 
   if ("biomeRegionProfile" in raw) {
     const biomeRegionProfile = asAllowedString(raw.biomeRegionProfile, BIOME_REGION_PROFILES);
