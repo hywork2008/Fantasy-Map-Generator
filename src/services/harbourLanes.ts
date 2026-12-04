@@ -122,14 +122,53 @@ class MinHeap {
   }
 }
 
+const TILE_SHIFT = 6;
+const TILE = 1 << TILE_SHIFT;
+const TILE_MASK = TILE - 1;
+const TILE_OFFSET = 1 << 13;
+const TILE_SPAN = 1 << 14;
+const NODE_LAND_KNOWN = 1,
+  NODE_LAND = 2,
+  NODE_CLEAR_KNOWN = 4,
+  NODE_CLEAR = 8;
+/** Cell steps from the nearest land cell beyond which DrawnLand cannot place the coast. */
+const DEEP_WATER_DEPTH = 3;
+
+/** Breadth-first cell steps from land, capped at DEEP_WATER_DEPTH (land cells 0). */
+function waterDepths(world: World): Uint8Array {
+  const { h, c } = world.pack.cells;
+  const depth = new Uint8Array(h.length).fill(DEEP_WATER_DEPTH);
+  let frontier: number[] = [];
+  for (let i = 0; i < h.length; i++)
+    if (h[i] >= 20) {
+      depth[i] = 0;
+      frontier.push(i);
+    }
+  for (let d = 1; d < DEEP_WATER_DEPTH && frontier.length; d++) {
+    const next: number[] = [];
+    for (const cell of frontier)
+      for (const n of c[cell] ?? [])
+        if (depth[n] > d) {
+          depth[n] = d;
+          next.push(n);
+        }
+    frontier = next;
+  }
+  return depth;
+}
+
 /**
  * Clear water on a square grid one clearance apart: a node is clear when it and its eight
  * neighbours are off the drawn land; any point is clear when the four nodes around it are.
  */
 export class WaterLaneMesh {
   readonly step: number;
-  private readonly landAt = new Map<number, boolean>();
-  private readonly clearAt = new Map<number, boolean>();
+  /** Grid node states by tile of TILE × TILE nodes (bits: NODE_*); small integer tile keys. */
+  private readonly tiles = new Map<number, Uint8Array>();
+  /** Water cells by how many cell steps away the nearest land cell is (land cells 0). */
+  private readonly depth: Uint8Array;
+  /** Coarse sampling interval of `lineClear`: a quarter of the mean cell spacing. */
+  private readonly deepStride: number;
   private readonly portals = new Map<string, Point | null>();
   private readonly exits = new Map<string, Point[]>();
   private readonly junctionPoints = new Map<number, Point | null>();
@@ -140,32 +179,56 @@ export class WaterLaneMesh {
     readonly metersPerMapUnit: number
   ) {
     this.step = WATER_LANE_CLEARANCE_METERS / metersPerMapUnit;
+    this.depth = waterDepths(world);
+    const spacing = Math.sqrt((world.graphWidth * world.graphHeight) / Math.max(1, world.pack.cells.i.length));
+    this.deepStride = Math.max(this.step, spacing / 4);
   }
 
+  /** A point in a water cell whose cell neighbourhood (two cells out) is all water: DrawnLand
+   * answers water for every point within a clearance of it, without drawing the coast. */
+  private deep(x: number, y: number): boolean {
+    const cell = this.land.cellOf(x, y);
+    return cell !== undefined && this.depth[cell] >= DEEP_WATER_DEPTH;
+  }
+
+  /** A grid node's key in a search. */
   private key(ix: number, iy: number): number {
     return (ix + 4_000_000) * 8_000_000 + (iy + 4_000_000);
   }
 
-  private nodeOnLand(ix: number, iy: number): boolean {
-    const k = this.key(ix, iy);
-    let v = this.landAt.get(k);
-    if (v === undefined) {
-      v = this.land.onLand(ix * this.step, iy * this.step);
-      this.landAt.set(k, v);
+  private tile(ix: number, iy: number): Uint8Array {
+    const key = ((ix >> TILE_SHIFT) + TILE_OFFSET) * TILE_SPAN + ((iy >> TILE_SHIFT) + TILE_OFFSET);
+    let tile = this.tiles.get(key);
+    if (!tile) {
+      tile = new Uint8Array(TILE * TILE);
+      this.tiles.set(key, tile);
     }
-    return v;
+    return tile;
+  }
+
+  private nodeOnLand(ix: number, iy: number): boolean {
+    const tile = this.tile(ix, iy);
+    const i = ((ix & TILE_MASK) << TILE_SHIFT) | (iy & TILE_MASK);
+    const state = tile[i];
+    if (state & NODE_LAND_KNOWN) return (state & NODE_LAND) !== 0;
+    const land = this.land.onLand(ix * this.step, iy * this.step);
+    tile[i] = state | NODE_LAND_KNOWN | (land ? NODE_LAND : 0);
+    return land;
   }
 
   nodeClear(ix: number, iy: number): boolean {
-    const k = this.key(ix, iy);
-    let v = this.clearAt.get(k);
-    if (v === undefined) {
-      v = true;
-      for (let dx = -1; dx <= 1 && v; dx++)
-        for (let dy = -1; dy <= 1 && v; dy++) if (this.nodeOnLand(ix + dx, iy + dy)) v = false;
-      this.clearAt.set(k, v);
+    const tile = this.tile(ix, iy);
+    const i = ((ix & TILE_MASK) << TILE_SHIFT) | (iy & TILE_MASK);
+    const state = tile[i];
+    if (state & NODE_CLEAR_KNOWN) return (state & NODE_CLEAR) !== 0;
+    let clear = this.deep(ix * this.step, iy * this.step);
+    if (!clear) {
+      clear = true;
+      for (let dx = -1; dx <= 1 && clear; dx++)
+        for (let dy = -1; dy <= 1 && clear; dy++) if (this.nodeOnLand(ix + dx, iy + dy)) clear = false;
     }
-    return v;
+    tile[i] = tile[i] | NODE_CLEAR_KNOWN | (clear ? NODE_CLEAR : 0);
+    return clear;
   }
 
   clear(x: number, y: number): boolean {
@@ -180,10 +243,25 @@ export class WaterLaneMesh {
   }
 
   lineClear(a: readonly number[], b: readonly number[]): boolean {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const n = Math.max(1, Math.ceil(length / (this.step / 2)));
-    for (let k = 0; k <= n; k++)
-      if (!this.clear(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n)) return false;
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    // One fine sample per grid square: each checks the four nodes around it, each clear of land
+    // for a whole step around. Stretches between two coarse samples in deep cells are open sea
+    // (DrawnLand answers water everywhere near them) and are not sampled finely.
+    const coarse = Math.max(1, Math.ceil(length / this.deepStride));
+    const fine = Math.max(1, Math.ceil(length / this.step));
+    let deepBefore = this.deep(a[0], a[1]);
+    for (let i = 0; i < coarse; i++) {
+      const t1 = (i + 1) / coarse;
+      const deepAfter = this.deep(a[0] + dx * t1, a[1] + dy * t1);
+      if (!deepBefore || !deepAfter) {
+        const from = Math.floor((i / coarse) * fine),
+          to = Math.ceil(t1 * fine);
+        for (let k = from; k <= to; k++) if (!this.clear(a[0] + (dx * k) / fine, a[1] + (dy * k) / fine)) return false;
+      }
+      deepBefore = deepAfter;
+    }
     return true;
   }
 
@@ -214,11 +292,13 @@ export class WaterLaneMesh {
     const shared = (cells.v[a] ?? []).filter(v => vertices.c[v]?.includes(b));
     if (shared.length === 2) {
       const [p, q] = shared.map(v => vertices.p[v]);
-      if (this.openWater(a) && this.openWater(b)) result = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      const middle: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      // A clear middle is a portal; only edges the coast narrows need the longest clear run.
+      if ((this.openWater(a) && this.openWater(b)) || this.clear(middle[0], middle[1])) result = middle;
       else {
         // The longest clear run along the edge; its middle is the portal.
         const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        const n = Math.max(2, Math.ceil(length / (this.step / 2)));
+        const n = Math.max(2, Math.ceil(length / this.step));
         let best: [number, number] | null = null,
           start = -1;
         for (let k = 0; k <= n + 1; k++) {
@@ -538,8 +618,24 @@ function stretchGeometry(
   let i = 0;
   while (i < line.length - 1) {
     // Fixed points (quays, quay exits, junctions) are never skipped, so quay legs stay as found.
+    // The farthest point seen from line[i] up to the next fixed one: the whole run first, else a
+    // binary search (each accepted line is tested clear; a missed shortcut only keeps a corner).
+    let limit = i + 1;
+    while (limit + 1 < line.length && !line[limit].fixed) limit++;
     let j = i + 1;
-    while (j + 1 < line.length && !line[j].fixed && mesh.lineClear(line[i].p, line[j + 1].p)) j++;
+    if (limit > j) {
+      if (mesh.lineClear(line[i].p, line[limit].p)) j = limit;
+      else {
+        let lo = i + 1,
+          hi = limit - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (mesh.lineClear(line[i].p, line[mid].p)) lo = mid;
+          else hi = mid - 1;
+        }
+        j = lo;
+      }
+    }
     pulled.push(line[j]);
     i = j;
   }
