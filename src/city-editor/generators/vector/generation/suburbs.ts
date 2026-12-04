@@ -3,6 +3,7 @@ import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
+import { burgageLandFactor } from "../../burgage/profiles";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
 import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "../../suburbanLanduse";
@@ -409,7 +410,10 @@ export function vectorRibbonShortfall(
   if (!site || !outerWallRing(doc, true)) return { dwellings: 0, riverside: 0 };
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
-    interior = Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9;
+    // Burgage plots take their yards with them: the interior holds that many times fewer houses (`burgageLandFactor`).
+    interior =
+      (Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9) /
+      burgageLandFactor(doc.context.requestedSettings ?? {});
   // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
   // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
   return {

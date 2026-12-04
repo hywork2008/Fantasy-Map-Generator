@@ -23,7 +23,7 @@ process.on("message", async request => {
           burgId => process.send({ type: "export-progress", burgId }))
       : request.engine === "meshless"
         ? await measureMeshlessCityPerformance(request.row, request.render, sample => process.send({ type: "progress", sample }),
-            request.svgPath ? svg => writeFileSync(request.svgPath, svg) : undefined)
+            request.svgPath ? svg => writeFileSync(request.svgPath, svg) : undefined, request.overrides ?? {})
         : await measureCityPerformance(request.row, request.render, sample => process.send({ type: "progress",
           sample: { phase: sample.phase, elapsedMs: sample.elapsedMs, attempt: sample.attempt,
             ...(sample.failure ? { failure: { reason: sample.failure.reason, message: sample.failure.message, details: sample.failure.details } } : {}) } }),

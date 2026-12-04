@@ -99,7 +99,7 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
           buildingPattern: "legacy" as const,
           ...structuredClone(share.settings),
           descriptor: share.descriptor,
-          ...vectorHandoffSettings(share.descriptor)
+          ...vectorHandoffSettings(share.descriptor, share.settings)
         }
       };
       const { source, task } = vectorCityRequest(editorInput, defaultVectorCityChoices(editorInput), () => {

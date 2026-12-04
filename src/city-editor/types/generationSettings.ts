@@ -115,6 +115,13 @@ export interface GenerationSettings {
    */
   approachGrowthSource?: "neighbors" | "traffic";
   /**
+   * The plots an FMG village above 1,000 people inside a wall opens the meshless editor with
+   * (`vectorHandoffSettings`). `burgage` (default): burgage plots with yards, on a map wide enough for the roadside
+   * beyond its gates to house the people its wall does not. `burgage-dense`: dense burgage plots, which house more
+   * inside the wall on the descriptor's own map (docs/analytics/ce-meshless-fmg-20261204.md).
+   */
+  walledVillagePlots?: "burgage" | "burgage-dense";
+  /**
    * Place the market street, merchant quarters and gate wards from each gate's
    * measured cargo (docs/plan/approach-commerce-quarters.md §6.1). Unset and
    * "off" keep the layout from before that switch. Saved on the generation recipe

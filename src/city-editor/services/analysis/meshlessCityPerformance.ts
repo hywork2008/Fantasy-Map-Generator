@@ -5,6 +5,7 @@ import { vectorHandoffSettings } from "../../generators/vector/generation/handof
 import { generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
 import { generateVectorUrban } from "../../generators/vector/generation/urban";
 import { validateVectorDocument } from "../../generators/vector/validation/document";
+import type { GenerationSettings } from "../../types/generation";
 import type { VectorCityDocument } from "../../types/vector/document";
 import { parseIncomingPayload } from "../io/incomingCity";
 import { cityEditorSettings } from "../io/shareRequest";
@@ -21,7 +22,7 @@ export interface MeshlessStageTiming {
  * with `handoff`, then the generation panel's Generate city with its default choices; the Burg Editor preview builds
  * the same one).
  */
-export function meshlessHandoffRequest(shareJson: string) {
+export function meshlessHandoffRequest(shareJson: string, overrides: Partial<GenerationSettings> = {}) {
   const share = parseIncomingPayload(shareJson);
   if (!share?.descriptor) throw new Error("Invalid CE share_json");
   const descriptor = share.descriptor;
@@ -40,11 +41,12 @@ export function meshlessHandoffRequest(shareJson: string) {
     measureBlockSize: share.measureBlockSize === true,
     biome: descriptor.biome
   });
-  const editorInput = {
-    seed: share.seed,
-    frame,
-    settings: { ...cityEditorSettings(share), ...vectorHandoffSettings(descriptor) }
-  };
+  const opened = { ...cityEditorSettings(share), ...overrides },
+    editorInput = {
+      seed: share.seed,
+      frame,
+      settings: { ...opened, ...vectorHandoffSettings(descriptor, opened) }
+    };
   const request = vectorCityRequest(editorInput, defaultVectorCityChoices(editorInput), () => {
     throw new Error("Missing city site");
   });
@@ -95,7 +97,9 @@ export async function measureMeshlessCityPerformance(
   row: Record<string, string>,
   render = false,
   progress?: (sample: { phase: string; elapsedMs: number; attempt: number }) => void,
-  svgSink?: (svg: string) => void
+  svgSink?: (svg: string) => void,
+  /** Settings the city is opened with in place of the share's (`--setting`). */
+  overrides: Partial<GenerationSettings> = {}
 ) {
   const started = performance.now();
   const timings: Record<string, number> = {};
@@ -127,7 +131,9 @@ export async function measureMeshlessCityPerformance(
       port: !!burg.port,
       riverPort: burg.waterAccess?.port.river === true
     };
-    const { share, source, task, editorInput } = measure("inputMs", () => meshlessHandoffRequest(row.share_json));
+    const { share, source, task, editorInput } = measure("inputMs", () =>
+      meshlessHandoffRequest(row.share_json, overrides)
+    );
     context = {
       ...context,
       seed: share.seed,

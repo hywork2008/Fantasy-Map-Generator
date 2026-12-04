@@ -42,6 +42,11 @@ export interface VectorEditorGenerationInput {
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
+/** Half the frame of a walled FMG town on burgage plots in site radii: wide enough for the roadside beyond its gates
+ * to house the people its wall does not (its growth budget, and the land its blocks leave open behind single rows of
+ * plots). The least value at which the nine walled burgage villages of the two measured maps housed everyone their
+ * roadside had to (2026-12-05; at 3 one still left 3 dwellings, at 2.5 two left 25). */
+const WALLED_BURGAGE_REACH = 3.5;
 
 /** An FMG road's width as the generator lays it (`DEFAULT_VECTOR_GENERATION.roadWidthMeters`). */
 const FMG_ROAD_WIDTH_METERS = 5;
@@ -410,6 +415,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       descriptor.frame.cityRadiusMeters = radius;
       descriptor.frame.extentMeters = Math.max(descriptor.frame.extentMeters, Math.ceil(radius * 2.4));
     }
+    // A walled town on burgage plots houses the rest of its people on the roadside beyond its gates (its growth budget
+    // and the plots its blocks leave open): the map reaches far enough for those ribbons, or they stop at its edge.
+    if (settings.plotFabric === "burgage" && wall.wall !== "none")
+      descriptor.frame.extentMeters = Math.max(
+        descriptor.frame.extentMeters,
+        Math.ceil(descriptor.frame.cityRadiusMeters * 2 * WALLED_BURGAGE_REACH)
+      );
   }
   if (!native || input.lotOccupancy === undefined || !settings.population) return build(meshRadius);
   // The mesh plan sizes cells for the mesh editor's lots. The native site is sized for the CE perimeter lots it

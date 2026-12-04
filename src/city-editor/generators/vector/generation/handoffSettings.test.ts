@@ -23,4 +23,16 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     // A roadside village too large for its plan opens as a town.
     expect(vectorHandoffSettings(burg("village", 2500, false)).plotFabric).toBe("compact-medium");
   });
+
+  it("opens a walled village above 1,000 people on dense burgage plots when asked", () => {
+    const dense = { walledVillagePlots: "burgage-dense" } as const;
+    expect(vectorHandoffSettings(burg("village", 1500, true), dense).plotFabric).toBe("burgage-dense");
+    expect(vectorHandoffSettings(burg("village", 1500, true), { walledVillagePlots: "burgage" }).plotFabric).toBe(
+      "burgage"
+    );
+    // Other walled burgs and open villages keep their plots.
+    expect(vectorHandoffSettings(burg("village", 800, true), dense).plotFabric).toBe("burgage-village");
+    expect(vectorHandoffSettings(burg("trading_post", 400, true), dense).plotFabric).toBe("burgage");
+    expect(vectorHandoffSettings(burg("town", 3000, true), dense).plotFabric).toBe("compact-medium");
+  });
 });
