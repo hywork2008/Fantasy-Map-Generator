@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { physicalRiverWidth, riverDrawOffset, riverDrawZoom } from "./riverShape";
+import { meanderRiverPoints, physicalRiverWidth, riverDrawOffset, riverDrawZoom, riverExitPoint } from "./riverShape";
 
 describe("drawn river width (docs/plan/fmg-harbour-model.md §6.4, H2b)", () => {
   it("draws the display width at zoom 1 and below", () => {
@@ -30,5 +30,42 @@ describe("drawn river width (docs/plan/fmg-harbour-model.md §6.4, H2b)", () => 
     expect(riverDrawZoom(2.1)).toBe(2);
     expect(riverDrawZoom(2.4)).toBeCloseTo(2 ** 1.25, 10);
     expect(riverDrawZoom(Number.NaN)).toBe(1);
+  });
+});
+
+describe("riverExitPoint (docs/plan/fmg-harbour-model.md §21.3)", () => {
+  it("drops the perpendicular to the nearest border by default", () => {
+    expect(riverExitPoint([12, 1], [16, 5], 100, 50)).toEqual([12, 0]);
+  });
+  it("continues the last reach to the border on harbour-model maps", () => {
+    expect(riverExitPoint([12, 1], [16, 5], 100, 50, true)).toEqual([11, 0]);
+  });
+  it("keeps the perpendicular when the reach runs nearly along the border", () => {
+    expect(riverExitPoint([50, 1], [60, 1.5], 100, 50, true)).toEqual([50, 0]);
+  });
+  it("returns the centre itself for a centre on the border", () => {
+    expect(riverExitPoint([30, 50], [32, 40], 100, 50, true)).toEqual([30, 50]);
+  });
+});
+
+describe("meanderRiverPoints dropCoincidentExit", () => {
+  const input = {
+    cells: [0, 1, -1],
+    points: [
+      [0, 0],
+      [3, 3],
+      [3, 3]
+    ] as [number, number][],
+    flux: [10, 20],
+    heights: [30, 25]
+  };
+  it("keeps a zero-length exit by default", () => {
+    expect(meanderRiverPoints(input).at(-1)).toEqual([3, 3, 20]);
+    expect(meanderRiverPoints(input).at(-2)?.slice(0, 2)).toEqual([3, 3]);
+  });
+  it("ends the river at the last centre when asked", () => {
+    const points = meanderRiverPoints({ ...input, dropCoincidentExit: true });
+    expect(points.at(-1)).toEqual([3, 3, 20]);
+    expect(points.at(-2)?.slice(0, 2)).not.toEqual([3, 3]);
   });
 });

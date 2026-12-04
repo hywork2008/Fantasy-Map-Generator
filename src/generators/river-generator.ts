@@ -15,7 +15,13 @@ import type { River } from "../types/models";
 import type { WorldState } from "../types/WorldState";
 import { each, rn, round, rw } from "../utils";
 import { TIME, WARN } from "../utils/debug";
-import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverDrawOffset } from "../utils/riverShape";
+import {
+  meanderRiverPoints,
+  physicalRiverWidth,
+  riverDisplayOffset,
+  riverDrawOffset,
+  riverExitPoint
+} from "../utils/riverShape";
 import { Lakes } from "./lakes";
 import { Names } from "./names-generator";
 import { refreshRiverHydrology } from "./riverHydrology";
@@ -398,7 +404,13 @@ class RiverModule {
   ): [number, number, number][] {
     const { fl, h } = this.worldContext.pack.cells;
     return meanderRiverPoints(
-      { cells: riverCells, points: this.getRiverPoints(riverCells, riverPoints), flux: fl, heights: h },
+      {
+        cells: riverCells,
+        points: this.getRiverPoints(riverCells, riverPoints),
+        flux: fl,
+        heights: h,
+        dropCoincidentExit: this.worldContext.options?.harbourModel === true
+      },
       meandering
     );
   }
@@ -424,19 +436,22 @@ class RiverModule {
 
     const { p } = pack.cells;
     return riverCells.map((cell, i) => {
-      if (cell === -1) return this.getBorderPoint(riverCells[i - 1]);
+      if (cell === -1) return this.getBorderPoint(riverCells[i - 1], riverCells[i - 2]);
       return p[cell];
     });
   }
 
-  getBorderPoint(i: number): [number, number] {
+  /** Where the river leaving the map at cell `i` meets the border; `before` is the previous cell
+   * of the course (harbour-model maps continue that reach, riverExitPoint). */
+  getBorderPoint(i: number, before?: number): [number, number] {
     const { pack } = this.worldContext;
-    const [x, y] = pack.cells.p[i];
-    const min = Math.min(y, worldContext.graphHeight - y, x, worldContext.graphWidth - x);
-    if (min === y) return [x, 0];
-    else if (min === worldContext.graphHeight - y) return [x, worldContext.graphHeight];
-    else if (min === x) return [0, y];
-    return [worldContext.graphWidth, y];
+    return riverExitPoint(
+      pack.cells.p[i],
+      before !== undefined && before >= 0 ? pack.cells.p[before] : undefined,
+      worldContext.graphWidth,
+      worldContext.graphHeight,
+      this.worldContext.options?.harbourModel === true
+    );
   }
 
   getOffset({

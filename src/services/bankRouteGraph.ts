@@ -122,6 +122,8 @@ export interface BankRouteRecord {
   townsOffPart: number;
   /** Towns standing in river water (no river site found): their roads start at the water's edge. */
   townsInWater: number;
+  /** Ids of those towns (for the harbour-siting audit, docs/plan/fmg-harbour-model.md §21). */
+  townsInWaterIds: number[];
   /** Gates added (road legs meeting a town at its reserved circle). */
   gates: number;
   ms: number;
@@ -177,6 +179,7 @@ export class BankRouteGraph {
       blockedEdges: 0,
       townsOffPart: 0,
       townsInWater: 0,
+      townsInWaterIds: [],
       gates: 0,
       ms: 0
     };
@@ -222,6 +225,7 @@ export class BankRouteGraph {
       const wet = this.wetRadius([burg.x, burg.y], margin);
       if (wet) {
         this.record.townsInWater++;
+        this.record.townsInWaterIds.push(burg.i);
         this.wetTowns.set(`${burg.x},${burg.y}`, Math.max((burg.siteRadiusMeters ?? 0) / this.metersPerMapUnit, wet));
       }
       // One point per node: the cell's own town (`cells.burg`) when two towns claim one cell.

@@ -104,6 +104,7 @@ export function burgUrbanMorphology(
     waterfrontResolved:
       !(burg.waterAccess?.river ?? Boolean(pack.cells.r?.[burg.cell])) ||
       burg.riverSiteStatus?.status === "placed" ||
+      burg.riverSiteStatus?.status === "inland" ||
       Boolean(burg.riverPlacement)
   });
   const history = simulation.burgs?.[burg.i!]?.urbanPopulationHistory ?? [];

@@ -1,7 +1,7 @@
 import type { WorldContext } from "../context/worldContext";
 import type { River } from "../types/models";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset } from "../utils/riverShape";
+import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverExitPoint } from "../utils/riverShape";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { findRiverCoastCut, riverCenterline, riverMouthAtCoast } from "./riverCoastCut";
 import { buildCubicRiverAxis } from "./riverCurveGeometry";
@@ -20,6 +20,8 @@ interface WorldRiverSource {
   sourceWidth: number;
   source: "points" | "cells";
   warnings: "points-length-mismatch"[];
+  /** Harbour-model maps: see meanderRiverPoints. Absent elsewhere, so legacy source keys stay. */
+  dropCoincidentExit?: boolean;
 }
 function resolveSource(
   world: Readonly<WorldContext>,
@@ -41,6 +43,9 @@ function resolveSource(
     return { reason: "invalid-source" };
   if (river.cells.length > maxPoints) return { reason: "source-budget" };
   const { p, fl, h } = world.pack.cells;
+  // Harbour-model maps (§21.3 of docs/plan/fmg-harbour-model.md): the exit continues the last reach,
+  // and an exit on top of the last centre is dropped (meanderSource).
+  const alongCourse = world.options?.harbourModel === true;
   const source = river.points?.length === river.cells.length ? "points" : "cells";
   const warnings: "points-length-mismatch"[] = river.points && source === "cells" ? ["points-length-mismatch"] : [];
   const points: RiverPoint[] = [],
@@ -68,9 +73,9 @@ function resolveSource(
         const [x, y] = previous;
         const distances = [y, world.graphHeight - y, x, world.graphWidth - x];
         if (distances.some(d => !Number.isFinite(d) || d < 0)) return { reason: "invalid-source" };
-        const border = distances.indexOf(Math.min(...distances));
-        point =
-          border === 0 ? [x, 0] : border === 1 ? [x, world.graphHeight] : border === 2 ? [0, y] : [world.graphWidth, y];
+        // The same exit as the drawn river (Rivers.getBorderPoint).
+        const before = i >= 2 && river.cells[i - 2] >= 0 ? p[river.cells[i - 2]] : undefined;
+        point = riverExitPoint(previous, before, world.graphWidth, world.graphHeight, alongCourse);
       }
       cells.push(-1);
       flux.push(fl[river.cells[i - 1]]);
@@ -102,11 +107,18 @@ function resolveSource(
     widthFactor: river.widthFactor,
     sourceWidth: river.sourceWidth,
     source,
-    warnings
+    warnings,
+    ...(alongCourse ? { dropCoincidentExit: true } : {})
   };
 }
 const meanderSource = (source: WorldRiverSource) =>
-  meanderRiverPoints({ cells: source.cells, points: source.points, flux: source.flux, heights: source.heights });
+  meanderRiverPoints({
+    cells: source.cells,
+    points: source.points,
+    flux: source.flux,
+    heights: source.heights,
+    dropCoincidentExit: source.dropCoincidentExit
+  });
 
 /** Points and metre cubics the physical geometry is built from: the river ends at the drawn
  * coast on maps with `riverMouthAtCoast` (riverCoastCut), else the full meandered river. */

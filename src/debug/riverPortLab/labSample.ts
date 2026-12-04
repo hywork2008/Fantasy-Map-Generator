@@ -216,6 +216,12 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
         population: burg.population,
         sitePopulation: burg.sitePopulation ?? null,
         siteRadiusMeters: burg.siteRadiusMeters ?? null,
+        x: burg.x,
+        y: burg.y,
+        riverSiteStatus: burg.riverSiteStatus ?? null,
+        riverPlaced: burg.riverPlacement
+          ? { riverId: burg.riverPlacement.riverId, widthMeters: burg.riverPlacement.widthMeters }
+          : null,
         port: Boolean(burg.port),
         capital: Boolean(burg.capital),
         siteKindIntended: intended,
@@ -242,6 +248,9 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
       labOptions: pack.riverPortLab?.options ?? null,
       shortfall: pack.riverPortLab?.shortfall ?? null,
       cells: cells.i.length,
+      graphWidth: worldContext.graphWidth,
+      graphHeight: worldContext.graphHeight,
+      metersPerMapUnit,
       landCells: Array.from(cells.h).filter(h => h >= 20).length,
       riverCount: pack.rivers?.length ?? 0,
       burgCount: liveBurgs().length,

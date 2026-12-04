@@ -353,7 +353,11 @@ export interface Burg {
     accessWidthMeters?: number;
     accessFootprintMeters?: [number, number][];
   };
-  riverSiteStatus?: { riverId: number; status: "placed" | "unresolved"; reason?: string };
+  /** placed: on a bank of the river; unresolved: no bank found, the town stays where it was (it may
+   * stand in the river); inland: no bank in its own cell, so the town stands on dry land in that
+   * cell, clear of the river (harbour-model maps, docs/plan/fmg-harbour-model.md §21.3). `reason`
+   * is why no bank was found. */
+  riverSiteStatus?: { riverId: number; status: "placed" | "unresolved" | "inland"; reason?: string };
   /**
    * Reserved town radius Rres (docs/plan/fmg-harbour-model.md §4.1), on maps with
    * `options.harbourModel`: the waterfront town was sited for this radius, from its provisional

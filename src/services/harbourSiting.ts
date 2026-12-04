@@ -74,6 +74,11 @@ function insideRing(p: readonly number[], ring: readonly (readonly number[])[]):
  * toward the cell centre by Rres − min(20 m, Rres/4), so the reserved town reaches the quay strip.
  * Null when that point is not on the drawn land of the town's own cell (H1).
  */
+/** Cells along the border reach past it; a town stays on the map (docs/plan/fmg-harbour-model.md §21.3). */
+function onMap(world: World, p: Point): boolean {
+  return p[0] >= 0 && p[1] >= 0 && p[0] <= world.graphWidth && p[1] <= world.graphHeight;
+}
+
 export function sitedShoreTown(
   world: World,
   cellId: number,
@@ -98,7 +103,7 @@ export function sitedShoreTown(
     if (!length) return null;
     const gap = Math.min(length * 0.9, inland);
     const point: Point = [edgeMidpoint[0] + (dx / length) * gap, edgeMidpoint[1] + (dy / length) * gap];
-    if (cellAtPoint(world, point[0], point[1], cellId) !== cellId) return null;
+    if (cellAtPoint(world, point[0], point[1], cellId) !== cellId || !onMap(world, point)) return null;
     return { point: [Math.round(point[0] * 1e4) / 1e4, Math.round(point[1] * 1e4) / 1e4], quay: edgeMidpoint };
   }
   const lake = water.type === "lake";
@@ -141,7 +146,7 @@ export function sitedShoreTown(
     const gap = Math.min(length, inland * factor);
     const point: Point = [quay[0] + (dx / length) * gap, quay[1] + (dy / length) * gap];
     if (insideRing(point, ring) === lake) continue;
-    if (cellAtPoint(world, point[0], point[1], cellId) !== cellId) continue;
+    if (cellAtPoint(world, point[0], point[1], cellId) !== cellId || !onMap(world, point)) continue;
     return { point: [Math.round(point[0] * 1e4) / 1e4, Math.round(point[1] * 1e4) / 1e4], quay };
   }
   return null;

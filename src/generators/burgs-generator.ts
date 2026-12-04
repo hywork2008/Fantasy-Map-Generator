@@ -107,6 +107,8 @@ const MIN_OVERSEAS_RURAL_POP = 1;
 const MIN_PORT_INLAND_GAP = 2;
 /** Bank sampling step for a river-mouth (sea and river) port site. */
 const DUAL_PORT_ALONG_STEP_METERS = 20;
+/** Grid of the dry-land search for a town that gives up its river (inland, §21.3): steps per cell side. */
+const INLAND_GRID_STEPS = 24;
 
 interface StrategicContext {
   frontiers: Map<number, FrontierSegment[]>;
@@ -1178,6 +1180,8 @@ class BurgModule {
       } else otherWater.push(resolved.geometry.water);
     }
     const terrain = session.terrain(world, bounds);
+    const onMap = (p: RiverPoint) =>
+      p[0] >= 0 && p[1] >= 0 && p[0] <= world.graphWidth * scale && p[1] <= world.graphHeight * scale;
     const search = {
       geometry: target.geometry,
       origin: originMeters,
@@ -1189,6 +1193,8 @@ class BurgModule {
       otherWater,
       supports: (footprint: readonly RiverPoint[], access: readonly RiverPoint[], point: RiverPoint) => {
         if (harbourModel && cellAtPoint(world, point[0] / scale, point[1] / scale, cellId) !== cellId) return false;
+        // Cells along the border reach past it; the town and its reservation stay on the map.
+        if (harbourModel && ![...footprint, point].every(onMap)) return false;
         if (
           narrowed &&
           (!insideSurvey(point, populationWindowMeters(radius) / 2) ||
@@ -1243,7 +1249,8 @@ class BurgModule {
         if (
           !coveredByTerrainCells(
             footprint,
-            covering.map(t => t.ring)
+            covering.map(t => t.ring),
+            { nonConvex: harbourModel }
           )
         )
           return false;
@@ -1266,6 +1273,52 @@ class BurgModule {
           })
         );
       }
+    };
+    // Harbour model (§21.3 of docs/plan/fmg-harbour-model.md): a town that finds no bank in its own
+    // cell gives up the river and stands on dry land in that cell, clear of the river water by
+    // Rres + the bank gap, rather than staying on the centreline. Estuary towns (a coast to keep)
+    // and re-sitings of existing towns keep the old outcome.
+    const inland = (reason: string): Point | null => {
+      if (!harbourModel || !burg || burgOverride || shore) return null;
+      const waters = [target.geometry.water, ...otherWater];
+      const clearance = radius + 20;
+      const square = (p: RiverPoint, half: number): RiverPoint[] => [
+        [p[0] - half, p[1] - half],
+        [p[0] + half, p[1] - half],
+        [p[0] + half, p[1] + half],
+        [p[0] - half, p[1] + half]
+      ];
+      const onLand = (p: RiverPoint) => {
+        const cell = cellAtPoint(world, p[0] / scale, p[1] / scale, cellId);
+        return cell !== null && cells.h[cell] >= 20 && cells.f[cell] === cells.f[cellId];
+      };
+      const dry = (p: RiverPoint) => {
+        if (cellAtPoint(world, p[0] / scale, p[1] / scale, cellId) !== cellId) return false;
+        if (narrowed && !insideSurvey(p, clearance)) return false;
+        const b = { minX: p[0] - clearance, maxX: p[0] + clearance, minY: p[1] - clearance, maxY: p[1] + clearance };
+        if (unresolvedBounds.some(w => w.minX <= b.maxX && w.maxX >= b.minX && w.minY <= b.maxY && w.maxY >= b.minY))
+          return false;
+        const reserved = square(p, clearance);
+        if (waters.some(w => footprintTouchesWater(reserved, w))) return false;
+        return square(p, radius).every(q => onMap(q) && onLand(q));
+      };
+      const ring = polygon.map(([x, y]) => [x * scale, y * scale] as RiverPoint);
+      const minX = Math.min(...ring.map(p => p[0])),
+        maxX = Math.max(...ring.map(p => p[0])),
+        minY = Math.min(...ring.map(p => p[1])),
+        maxY = Math.max(...ring.map(p => p[1]));
+      const step = Math.max(radius, Math.max(maxX - minX, maxY - minY) / INLAND_GRID_STEPS);
+      const origin: RiverPoint = [source[0] * scale, source[1] * scale];
+      const candidates: RiverPoint[] = [origin];
+      for (let x = minX + step / 2; x < maxX; x += step)
+        for (let y = minY + step / 2; y < maxY; y += step) candidates.push([x, y]);
+      const distance = (p: RiverPoint) => Math.hypot(p[0] - origin[0], p[1] - origin[1]);
+      candidates.sort((a, b) => distance(a) - distance(b));
+      const site = candidates.find(dry);
+      if (!site) return null;
+      delete burg.riverPlacement;
+      burg.riverSiteStatus = { riverId: river.i, status: "inland", reason };
+      return [site[0] / scale, site[1] / scale];
     };
     const existingOrigin: Point = [source[0] * scale, source[1] * scale];
     const connectionSupported = (point: RiverPoint): boolean => {
@@ -1320,7 +1373,8 @@ class BurgModule {
                 cells.f[t.id] === cells.f[cellId] &&
                 (!cells.state || cells.state[t.id] === cells.state[cellId])
             )
-            .map(t => t.ring)
+            .map(t => t.ring),
+          { nonConvex: harbourModel }
         )
       );
     };
@@ -1386,7 +1440,7 @@ class BurgModule {
         return (
           this.adoptRiverSite(fallback.site, terrain, burg, river.i, scale, false) ?? unresolved("missing-terrain")
         );
-      return unresolved(result.reason);
+      return inland(result.reason) ?? unresolved(result.reason);
     }
     return this.adoptRiverSite(result.site, terrain, burg, river.i, scale, !!shore) ?? unresolved("missing-terrain");
   }

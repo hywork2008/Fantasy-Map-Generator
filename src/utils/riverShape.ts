@@ -1,6 +1,39 @@
 import { pow } from "../simulation/deterministicMath";
 import { rn } from "./numberUtils";
 
+/**
+ * Where a river that runs off the map (`cells` ending in -1) meets the map border.
+ *
+ * Legacy rule: the foot of the perpendicular from the last cell centre to the nearest border.
+ * Harbour-model maps (`alongCourse`, docs/plan/fmg-harbour-model.md §21.3) continue the last reach
+ * (previous centre → last centre) to the border instead, so the exit stub does not turn sharply
+ * and fold the physical banks. A continuation longer than 3× the perpendicular (a river running
+ * nearly parallel to the border) keeps the perpendicular.
+ */
+export function riverExitPoint(
+  last: readonly [number, number],
+  before: readonly [number, number] | undefined,
+  width: number,
+  height: number,
+  alongCourse = false
+): [number, number] {
+  const [x, y] = last;
+  const min = Math.min(y, height - y, x, width - x);
+  const perpendicular: [number, number] =
+    min === y ? [x, 0] : min === height - y ? [x, height] : min === x ? [0, y] : [width, y];
+  if (!alongCourse || !before) return perpendicular;
+  const dx = x - before[0],
+    dy = y - before[1];
+  const t = Math.min(
+    dx < 0 ? -x / dx : dx > 0 ? (width - x) / dx : Infinity,
+    dy < 0 ? -y / dy : dy > 0 ? (height - y) / dy : Infinity
+  );
+  if (!Number.isFinite(t) || t < 0) return perpendicular;
+  const reach = Math.hypot(dx * t, dy * t);
+  if (reach > 3 * Math.hypot(perpendicular[0] - x, perpendicular[1] - y) + 1e-9) return perpendicular;
+  return [x + dx * t, y + dy * t];
+}
+
 /** Existing FMG shape/width rules, shared without a mutable Rivers singleton. */
 export function meanderRiverPoints(
   input: {
@@ -8,6 +41,9 @@ export function meanderRiverPoints(
     points: readonly (readonly [number, number])[];
     flux: ArrayLike<number>;
     heights: ArrayLike<number>;
+    /** Harbour-model maps: an exit point on top of the last centre (a cell centre on the map
+     * border) is a zero-length reach with no tangent; the river ends at that centre. */
+    dropCoincidentExit?: boolean;
   },
   meandering = 0.5
 ): [number, number, number][] {
@@ -21,7 +57,7 @@ export function meanderRiverPoints(
     if (i === points.length - 1) break;
     const [x2, y2] = points[i + 1];
     if (cells[i + 1] === -1) {
-      result.push([x2, y2, flux[cell]]);
+      if (!(input.dropCoincidentExit && x2 === x1 && y2 === y1)) result.push([x2, y2, flux[cell]]);
       break;
     }
     const distanceSquared = pow(x2 - x1, 2) + pow(y2 - y1, 2);
