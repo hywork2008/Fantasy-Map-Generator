@@ -108,8 +108,23 @@ export function layoutVectorWells(
     const candidates = solids.search(boxOf(polygon, pad)).map(s => s.polygon);
     return candidates.length > 0 && regionsOverlap([{ outer: polygon, holes: [] }], candidates, 1e-3);
   };
-  const lines = (list: { points: Point[]; widthMeters: number }[], polygon: Point[], clearance: number) =>
-    list.some(l => nearLine(polygon, l.points, l.widthMeters / 2 + clearance));
+  // Each road's and wall's pieces, indexed: `nearLine` holds for a line when it holds for one of its pieces, and a
+  // piece outside the polygon's box padded by its reach can neither end inside it nor come within that reach.
+  const indexed = (list: { points: Point[]; widthMeters: number }[]) => {
+      const tree = new RBush<Box & { a: Point; b: Point; half: number }>();
+      tree.load(
+        list.flatMap(l =>
+          l.points.slice(1).map((b, i) => ({ ...boxOf([l.points[i], b]), a: l.points[i], b, half: l.widthMeters / 2 }))
+        )
+      );
+      return { tree, half: Math.max(0, ...list.map(l => l.widthMeters / 2)) };
+    },
+    roadPieces = indexed(roads),
+    wallPieces = indexed(walls);
+  const lines = (pieces: ReturnType<typeof indexed>, polygon: Point[], clearance: number) =>
+    pieces.tree
+      .search(boxOf(polygon, pieces.half + clearance))
+      .some(e => nearLine(polygon, [e.a, e.b], e.half + clearance));
   const lanes = (polygon: Point[]) =>
     fabricLinesNear(fabric, boxOf(polygon), 8).some(l => nearLine(polygon, l.points, l.widthMeters / 2));
   const site: DomesticWaterSite = {
@@ -131,9 +146,9 @@ export function layoutVectorWells(
       );
     },
     hitsRoutes: (polygon, clearance, kinds) =>
-      (!kinds || kinds.includes("road")) && lines(roads, polygon, clearance)
+      (!kinds || kinds.includes("road")) && lines(roadPieces, polygon, clearance)
         ? true
-        : (!kinds || kinds.includes("wall")) && lines(walls, polygon, clearance),
+        : (!kinds || kinds.includes("wall")) && lines(wallPieces, polygon, clearance),
     hitsBlocked: polygon =>
       overlaps(polygon) ||
       claimed.some(

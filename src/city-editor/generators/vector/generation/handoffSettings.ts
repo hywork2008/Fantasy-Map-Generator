@@ -13,12 +13,15 @@ const WALLED_VILLAGE_POPULATION = 1000;
  * The settings an FMG city opens the meshless editor with (P9k-1, the user's decision 2026-11-30): the plot pattern
  * by its burg group and wall, and a round town wall.
  * - Capital, city, town: compact plots on medium blocks (block edge multiplier 1.5).
- * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards.
+ * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards, or dense
+ *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
  * - Fort, monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
  * A roadside village too large for its plan, and any other group, opens as a town.
  */
 export function vectorHandoffSettings(
-  descriptor: BurgSiteDescriptor
+  descriptor: BurgSiteDescriptor,
+  /** The settings the city is opened with. */
+  settings: Pick<GenerationSettings, "walledVillagePlots"> = {}
 ): Pick<GenerationSettings, "plotFabric" | "wallShape"> {
   const { group, walls, population } = descriptor.burg,
     // Its block edge multiplier is the pattern's own 1.5 (`COMPACT_BLOCK_SCALE`), the generation panel's default.
@@ -28,7 +31,7 @@ export function vectorHandoffSettings(
     ? town
     : VILLAGE_GROUPS.has(group)
       ? walls && population > WALLED_VILLAGE_POPULATION
-        ? { plotFabric: "burgage" as PlotFabric }
+        ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
         : village
       : ["fort", "monastery", "caravanserai", "trading_post"].includes(group)
         ? walls

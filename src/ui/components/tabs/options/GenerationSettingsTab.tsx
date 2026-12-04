@@ -859,6 +859,24 @@ export const GenerationSettingsTab: React.FC = () => {
             </td>
           </tr>
 
+          <tr data-tip={t("generation.harbourQuayScopeTip")}>
+            <td>
+              <LockIconButton id="harbourQuayScope" />
+            </td>
+            <th>{t("generation.harbourQuayScope")}</th>
+            <td colSpan={2}>
+              <select
+                value={options.harbourQuayScope}
+                onChange={e =>
+                  updateOptionAndLock("harbourQuayScope", e.target.value as typeof options.harbourQuayScope)
+                }
+              >
+                <option value="cellAndAdjacentWater">{t("generation.harbourQuayScopes.cellAndAdjacentWater")}</option>
+                <option value="homeCell">{t("generation.harbourQuayScopes.homeCell")}</option>
+              </select>
+            </td>
+          </tr>
+
           <tr
             data-tip={t("generation.initialPolityRealmSizeTip")}
             style={{

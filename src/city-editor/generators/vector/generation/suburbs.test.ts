@@ -75,9 +75,13 @@ describe("the town beyond its wall grows along the gate roads (gate-ribbon plan 
     const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }).document;
     return generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: actual, lotOccupancy: 1 });
   };
-  // Every street block beyond the wall lies on a strip along an approach, past its glacis.
+  // Every street block beyond the wall lies on a strip along an approach, past its glacis. An approach whose own road
+  // ends short of its ribbon runs on along the road it joins (`raiseVectorRibbonLand`).
   const onApproaches = (city: ReturnType<typeof town>) => {
-    const { bands } = vectorApproachBands(city),
+    const bands = [
+        ...vectorApproachBands(city).bands,
+        ...vectorApproachBands(city, { openWall: true, chain: true }).bands
+      ],
       ring = samplePath(city.paths["auto-wall"]).map(s => s.point);
     for (const cell of Object.values(city.fabric!.cells)) {
       const c = polygonCentroid(unpackPoints(cell.ring, cell.origin));

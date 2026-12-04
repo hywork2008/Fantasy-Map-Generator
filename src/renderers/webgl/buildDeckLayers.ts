@@ -28,6 +28,7 @@ import { getWorldLandConnectionCurrent } from "../../services/worldLandConnectio
 import { useOptionsState } from "../../store/optionsState";
 import { usePopulationOverviewState } from "../../store/populationOverviewState";
 import type { ExtensionWebglIconDatum, ExtensionWebglPathDatum } from "../../types/extension-api";
+import { riverDrawZoom } from "../../utils/riverShape";
 import { isCellInScope } from "../core/focusScope";
 import { EMBLEM_ICON_RASTER_SIZE } from "../emblem-renderer";
 import {
@@ -963,7 +964,12 @@ export function buildDeckLayers(
         ? createLandMaskedPolygonLayer<DeckRiverPolygon>({
             id: "fmg-webgl-rivers",
             data: getCachedDeckData("polygon:rivers", signatures.byLayer.rivers, () =>
-              buildRiverPolygons(worldContext, viewContext.focusScope, riverPaint.color)
+              buildRiverPolygons(
+                worldContext,
+                viewContext.focusScope,
+                riverPaint.color,
+                riverDrawZoom(viewContext.scale)
+              )
             ),
             coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
             getPolygon: datum => datum.polygon,
@@ -973,7 +979,12 @@ export function buildDeckLayers(
         : new SolidPolygonLayer<DeckRiverPolygon>({
             id: "fmg-webgl-rivers",
             data: getCachedDeckData("polygon:rivers", signatures.byLayer.rivers, () =>
-              buildRiverPolygons(worldContext, viewContext.focusScope, riverPaint.color)
+              buildRiverPolygons(
+                worldContext,
+                viewContext.focusScope,
+                riverPaint.color,
+                riverDrawZoom(viewContext.scale)
+              )
             ),
             coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
             getPolygon: datum => datum.polygon,
@@ -1809,7 +1820,9 @@ function buildLayerSignatures(
     "rivers",
     "toggleRivers",
     ["map.networks", "presentation.styles"],
-    () => `${mapId}|${scope}|${riversSignature(pack.rivers)}|${colorSignature(styles.riverPaint.color)}`
+    () =>
+      `${mapId}|${scope}|${riversSignature(pack.rivers)}|${colorSignature(styles.riverPaint.color)}|zoom:${riverDrawZoom(viewContext.scale)}`,
+    `zoom:${riverDrawZoom(viewContext.scale)}`
   );
   setIfActive(
     "borders",

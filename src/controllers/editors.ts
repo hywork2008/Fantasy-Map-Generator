@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { zoomTo } from "../actions";
 import { worldContext } from "../context/worldContext";
+import { findFeatureUnderCoastline } from "../services/svgHitPriority";
 import { viewLayerService as view } from "../services/viewLayerService";
 import { useColorPickerDialogState } from "../store/colorPickerDialogState";
 import { elSelected, setElSelected } from "../store/editorState";
@@ -81,6 +82,20 @@ function clicked(this: Element, event: MouseEvent): void {
   }
 
   if (shouldSuppressWebglPickChooserClick(event)) return;
+
+  // The coastline's wide transparent hit stroke paints above #rivers; let a smaller feature
+  // under the pointer (river, or route in a legacy layer order) win over the coastline.
+  if (grand?.id === "coastline") {
+    const under = findFeatureUnderCoastline(el, event.clientX, event.clientY);
+    if (under?.kind === "route") {
+      RoutesEditor.editRoute(under.el.id);
+      return;
+    }
+    if (under?.kind === "river") {
+      RiversEditor.editRiver(under.el.id);
+      return;
+    }
+  }
 
   if (grand?.id === "emblems") EmblemsEditor.editEmblem(undefined, undefined, el ?? undefined);
   else if (parent?.id === "rivers") RiversEditor.editRiver(el!.id);

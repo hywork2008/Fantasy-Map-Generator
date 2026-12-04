@@ -74,6 +74,7 @@ import { EditorBus } from "../utils/editorBus";
 import { layerIsOn } from "../utils/layerUtils";
 import { gridDensityCells, scopedStatesNumber } from "../utils/mapScope";
 import { getElementById, getElementBySelector, getElementsBySelector } from "../utils/nodeUtils";
+import { riverDrawZoom } from "../utils/riverShape";
 import { overviewBurgs } from "./burgs-overview";
 import { openChartsOverview } from "./charts-overview";
 import { editDiplomacy, openRelationsHistory } from "./diplomacy-editor";
@@ -1359,7 +1360,12 @@ function addRiverOnClick(event: MouseEvent): void {
     packRivers.push(createdRiver);
   }
 
-  const path = GenerationPipeline.Rivers.getRiverPath(meanderedPoints, widthFactor, sourceWidth);
+  const path = GenerationPipeline.Rivers.getRiverPath(
+    meanderedPoints,
+    widthFactor,
+    sourceWidth,
+    riverDrawZoom(viewContext.scale)
+  );
   const id = `river${riverId}`;
   const riversG = view.viewbox.select("#rivers");
   riversG.append("path").attr("id", id).attr("d", path);

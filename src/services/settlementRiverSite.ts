@@ -296,9 +296,62 @@ export function nearestSettlementBank(geometry: PhysicalRiverGeometry, origin: R
 
 /** Exact coverage by the packed graph's convex, disjoint land cells.
  * Corner tests alone miss a missing cell or an unsupported hole inside a city. */
+/**
+ * A simple ring as triangles (ear clipping), for clipping against a non-convex cell. Repeated
+ * vertices are dropped first. A ring that will not triangulate is returned as it is.
+ */
+export function ringTriangles(ring: readonly RiverPoint[]): RiverPoint[][] {
+  const points = ring.filter((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    return p[0] !== q[0] || p[1] !== q[1];
+  });
+  if (points.length <= 3) return points.length === 3 ? [points] : [];
+  let doubled = 0;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i],
+      q = points[(i + 1) % points.length];
+    doubled += p[0] * q[1] - q[0] * p[1];
+  }
+  const orientation = Math.sign(doubled);
+  if (!orientation) return [];
+  const cross = (a: RiverPoint, b: RiverPoint, c: RiverPoint) =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const triangles: RiverPoint[][] = [];
+  const open = points.map((_, i) => i);
+  while (open.length > 3) {
+    let cut = -1;
+    for (let k = 0; k < open.length && cut < 0; k++) {
+      const a = points[open[(k + open.length - 1) % open.length]],
+        b = points[open[k]],
+        c = points[open[(k + 1) % open.length]];
+      if (orientation * cross(a, b, c) <= 0) continue;
+      const blocked = open.some(j => {
+        const p = points[j];
+        if (p === a || p === b || p === c) return false;
+        return (
+          orientation * cross(a, b, p) >= 0 && orientation * cross(b, c, p) >= 0 && orientation * cross(c, a, p) >= 0
+        );
+      });
+      if (!blocked) cut = k;
+    }
+    if (cut < 0) return [[...ring]];
+    triangles.push([
+      points[open[(cut + open.length - 1) % open.length]],
+      points[open[cut]],
+      points[open[(cut + 1) % open.length]]
+    ]);
+    open.splice(cut, 1);
+  }
+  triangles.push(open.map(i => points[i]));
+  return triangles;
+}
+
 export function coveredByTerrainCells(
   footprint: readonly RiverPoint[],
-  rings: readonly (readonly RiverPoint[])[]
+  rings: readonly (readonly RiverPoint[])[],
+  /** Harbour-model maps: cells whose rounded vertices make them non-convex (or repeat a vertex) are
+   * clipped as triangles; the half-plane clip below is exact only for convex rings (§21.3). */
+  options: { nonConvex?: boolean } = {}
 ): boolean {
   const area = (polygon: readonly RiverPoint[]) => {
     if (polygon.length < 3) return 0;
@@ -313,7 +366,7 @@ export function coveredByTerrainCells(
   const wanted = Math.abs(area(footprint));
   if (!Number.isFinite(wanted) || wanted <= 0) return false;
   let covered = 0;
-  for (const ring of rings) {
+  for (const ring of options.nonConvex ? rings.flatMap(ringTriangles) : rings) {
     const signed = area(ring);
     if (!Number.isFinite(signed) || signed === 0) continue;
     const sign = Math.sign(signed);

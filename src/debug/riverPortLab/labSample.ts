@@ -7,6 +7,7 @@ import { worldContext } from "../../context/worldContext";
 import { getConstrainedNetworkConnections } from "../../generators/constrainedLandNetwork";
 import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
 import { updateBurgWaterAccess } from "../../services/burgWaterAccess";
+import { harbourDiagnostics } from "../../services/harbourDiagnostics";
 import { getWorldLandConnectionCurrent } from "../../services/worldLandConnectionRuntime";
 import { useOptionsState } from "../../store/optionsState";
 import type { Burg } from "../../types/models";
@@ -22,7 +23,8 @@ export interface LabSampleFilter {
   /** Burgs whose intended or actual site kind is listed. */
   siteKind?: LabSiteKind[];
 }
-export type LabSampleInclude = "descriptor" | "fmg";
+/** harbours: the map's harbour-model baseline counts (docs/plan/fmg-harbour-model.md §7). */
+export type LabSampleInclude = "descriptor" | "fmg" | "harbours";
 
 export interface LabBridgeSummary {
   /** landConnections: adopted world bridges (each once); descriptor: crossings converged per burg
@@ -212,6 +214,14 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
         name: burg.name,
         cell: burg.cell,
         population: burg.population,
+        sitePopulation: burg.sitePopulation ?? null,
+        siteRadiusMeters: burg.siteRadiusMeters ?? null,
+        x: burg.x,
+        y: burg.y,
+        riverSiteStatus: burg.riverSiteStatus ?? null,
+        riverPlaced: burg.riverPlacement
+          ? { riverId: burg.riverPlacement.riverId, widthMeters: burg.riverPlacement.widthMeters }
+          : null,
         port: Boolean(burg.port),
         capital: Boolean(burg.capital),
         siteKindIntended: intended,
@@ -238,15 +248,30 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
       labOptions: pack.riverPortLab?.options ?? null,
       shortfall: pack.riverPortLab?.shortfall ?? null,
       cells: cells.i.length,
+      graphWidth: worldContext.graphWidth,
+      graphHeight: worldContext.graphHeight,
+      metersPerMapUnit,
       landCells: Array.from(cells.h).filter(h => h >= 20).length,
       riverCount: pack.rivers?.length ?? 0,
       burgCount: liveBurgs().length,
       historicalPeriod: worldContext.options.historicalPeriod ?? null,
+      initialPopulationSaturation: useOptionsState.getState().initialPopulationSaturation,
+      populationRate: worldContext.populationRate,
+      urbanization: worldContext.urbanization,
       bridgeViolations: bridgeData
         ? summarizeBridges(bridgeData.bridges, "landConnections")
         : include.includes("descriptor")
           ? summarizeBridges(descriptorBridges, "descriptor")
-          : null
+          : null,
+      ...(include.includes("harbours")
+        ? {
+            harbours: harbourDiagnostics(worldContext, useOptionsState.getState().distanceUnit, { detailLimit: 0 })
+              .counts,
+            harbourSiting: pack.harbourSiting ?? null,
+            harbourLanes: pack.harbourLanes ?? null,
+            bankRoutes: pack.bankRoutes ?? null
+          }
+        : {})
     },
     burgs
   };

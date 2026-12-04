@@ -91,6 +91,54 @@ describe("planRoadsideBlocks", () => {
     expect(conflicts(plan, arms, streetHalfMin)).toBe(0);
   });
 
+  it("lays both sides of a straight road whose second leg starts at a point near the centre", () => {
+    // ce-meshless-fmg-20261204: FMG's bank-graph roads carry a gate point on the town's reserved circle. The leg past
+    // it runs a few centimetres off the eased chord with no vertex beside the blocks; every block on that side was
+    // refused as touching the road, and the side stayed empty.
+    const end: Point = [750, -680.4];
+    const gated: RoadsideArm[] = [{ id: "gated", points: [[0, 0], [74.1, -67.2], end] }];
+    const straight: RoadsideArm[] = [{ id: "gated", points: [[0, 0], end] }];
+    const gatedPlan = planRoadsideBlocks({ seed: "v1-gate", arms: gated, need: 300 });
+    const straightPlan = planRoadsideBlocks({ seed: "v1-gate", arms: straight, need: 300 });
+    expect(gatedPlan.shortfall).toBe(straightPlan.shortfall);
+    for (const side of ["left", "right"])
+      expect(gatedPlan.blocks.filter(b => b.side === side && b.tier === 1).length).toBeGreaterThan(2);
+    expect(conflicts(gatedPlan, gated, streetHalfMin)).toBe(0);
+  });
+
+  it("lays both sides of a road at a slant to its eased chord", () => {
+    // ce-meshless-fmg-20261204: burg 100 of 11-30. Past a bridge the road bends by a few metres and runs on straight;
+    // the eased chord starts before the bend, so the road leaves it at a slant. Each block's front kept the road's
+    // half width off it square across, but the road came nearer the front's corner from beyond the block's end, and
+    // every place along 440 m on that side was turned away.
+    const arm: RoadsideArm = {
+      id: "arm:fmg-branch:260:0:0",
+      points: [
+        [0, 0],
+        [-96.114, -227.23],
+        [-105.941, -229.083],
+        [-111.578, -230.146],
+        [-121.405, -231.999],
+        [-131.231, -233.852],
+        [-137.71, -234.508],
+        [-144.205, -234.05],
+        [-150.528, -232.492],
+        [-542.098, -99.642],
+        [-550.141, -97.639],
+        [-558.404, -96.991],
+        [-566.66, -97.718],
+        [-750, -129.334]
+      ]
+    };
+    const plan = planRoadsideBlocks({ seed: "202611300100", arms: [arm], need: 399 });
+    // Before, the left side stopped at 270 m west and took up again past 540 m.
+    for (const side of ["left", "right"])
+      expect(
+        plan.blocks.filter(b => b.side === side && b.tier === 1 && b.ring.some(p => p[0] < -300 && p[0] > -500)).length
+      ).toBeGreaterThan(1);
+    expect(conflicts(plan, [arm], streetHalfMin)).toBe(0);
+  });
+
   it("keeps clear of obstacles", () => {
     const river: Point[] = [
       [60, -300],
@@ -117,5 +165,31 @@ describe("planRoadsideBlocks", () => {
     const single = planRoadsideBlocks({ seed: "v1-single", arms: through.slice(0, 1), need: 667 });
     expect(single.shortfall).toBeGreaterThan(0);
     expect(single.reasons).toEqual(["village-capacity"]);
+  });
+
+  it("takes a village lane's plots only once its road can take no more, counting its road distance from the branch", () => {
+    // ce-meshless-fmg-20261204 (the user's decision 2026-12-05): a dead-end village takes lanes square to its road.
+    const road = through.slice(0, 1),
+      lanes: RoadsideArm[] = [
+        { id: "lane-n", points: line([60, 600]).map(p => [60, p[1]] as Point), lane: true, from: 60 },
+        { id: "lane-s", points: line([60, -600]).map(p => [60, p[1]] as Point), lane: true, from: 60 }
+      ],
+      alone = planRoadsideBlocks({ seed: "lanes", arms: road, need: 100000 }).dwellings;
+    // Fewer than the road takes: no lane holds a plot.
+    const small = planRoadsideBlocks({ seed: "lanes", arms: [...road, ...lanes], need: 200 });
+    expect(small.shortfall).toBe(0);
+    expect(small.blocks.filter(b => b.armId.startsWith("lane"))).toHaveLength(0);
+    // More than the road alone takes: the lanes take the rest, nearest the road first.
+    const large = planRoadsideBlocks({ seed: "lanes", arms: [...road, ...lanes], need: alone + 60 });
+    expect(large.shortfall).toBe(0);
+    const onLanes = large.blocks.filter(b => b.armId.startsWith("lane"));
+    expect(onLanes.length).toBeGreaterThan(0);
+    // The lanes are laid after both rows of the road: the road keeps most of what it took alone (it gives up the
+    // ground the lanes cross), and the lanes run only as far as the rest needs, not their whole 600 m.
+    expect(large.blocks.filter(b => b.armId === "e").reduce((n, b) => n + b.plots.length, 0)).toBeGreaterThan(
+      alone * 0.85
+    );
+    expect(Math.max(...onLanes.flatMap(b => b.ring.map(p => Math.abs(p[1]))))).toBeLessThan(450);
+    expect(conflicts(large, [...road, ...lanes], streetHalfMin)).toBe(0);
   });
 });

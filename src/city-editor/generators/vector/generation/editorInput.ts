@@ -15,7 +15,7 @@ import { featureReservations } from "../environmentState";
 import { regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
-import { castleGlacisWidth, castleSizeArea, garrisonCastleSize } from "./castle";
+import { castleGlacisWidth, castleSizeArea, expectedBastionedCastle, garrisonCastleSize } from "./castle";
 import { fortHousehold, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
@@ -42,6 +42,11 @@ export interface VectorEditorGenerationInput {
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
+/** Half the frame of a walled FMG town on burgage plots in site radii: wide enough for the roadside beyond its gates
+ * to house the people its wall does not (its growth budget, and the land its blocks leave open behind single rows of
+ * plots). The least value at which the nine walled burgage villages of the two measured maps housed everyone their
+ * roadside had to (2026-12-05; at 3 one still left 3 dwellings, at 2.5 two left 25). */
+const WALLED_BURGAGE_REACH = 3.5;
 
 /** An FMG road's width as the generator lays it (`DEFAULT_VECTOR_GENERATION.roadWidthMeters`). */
 const FMG_ROAD_WIDTH_METERS = 5;
@@ -173,19 +178,23 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // An FMG roadside village is laid along its roads too (plan §5.1), but its map was the population window of a
   // round town (about 400 m): its tofts stopped short of half their need. Its map is widened as a standalone
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
+  // A village with no land road of FMG's lays a street of its own (`layVillageStreet`), which runs as far as the
+  // village needs: its map is widened as a standalone village's, or the street stopped short of the window's edge.
   if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && settings.population) {
-    const roadReach = Math.max(
-      descriptor.frame.extentMeters / 2,
-      ...descriptor.roads
+    const landRoads = descriptor.roads
         .filter(r => r.group !== "searoutes")
         .flatMap(r => [r.path, ...(r.sharedBranches ?? []).map(b => b.path)])
-        .flatMap(path => path.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
-    );
+        .filter(path => path.length),
+      halfExtent = villageHalfExtentMeters(getUrbanDwellings(settings.population.targetPopulation)),
+      roadReach = landRoads.length
+        ? Math.max(
+            descriptor.frame.extentMeters / 2,
+            ...landRoads.flatMap(path => path.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
+          )
+        : halfExtent;
     descriptor.frame.extentMeters = Math.max(
       descriptor.frame.extentMeters,
-      Math.ceil(
-        2 * Math.min(roadReach, villageHalfExtentMeters(getUrbanDwellings(settings.population.targetPopulation)))
-      )
+      Math.ceil(2 * Math.min(roadReach, halfExtent))
     );
     // Its site is its centre, as a standalone village's (below), and a road's width more: on an FMG site the civic
     // centre moves off the roads through its centre (`vectorCivicOffset`). FMG's town radius may hold neither.
@@ -377,6 +386,20 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         isCompactV2Fabric(settings.plotFabric) && settings.facilityLayout === "population"
           ? Math.max(1, Math.round(townDwellings * 0.87))
           : townDwellings,
+      // The castle's precinct and the open ground before it take the houses' land too, as on a synthesized site
+      // (`townCastleM2` below): a bastioned citadel's esplanade alone took a quarter of a town's wall (burg 211). Its
+      // esplanade is counted only for the castle that will stand as one: on the wall's edge, in its style.
+      bastionedCastle = expectedBastionedCastle(
+        { castle: wall.castle, settlement: wall.settlement, seed },
+        period,
+        settings.descriptor.civilization
+      ),
+      castleLandM2 = (radius: number) => {
+        if (!wall.castle || fort || wall.wall === "none") return 0;
+        const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
+          glacis = castleGlacisWidth(side, bastionedCastle);
+        return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
+      },
       need = fitBastions(() => {
         const housing =
           walledScale(housingDwellings) *
@@ -388,7 +411,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             burgageLandFactor(settings)
           );
         return Math.sqrt(
-          housing ** 2 + ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility")) / Math.PI
+          housing ** 2 +
+            ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
         );
       });
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -406,6 +430,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       descriptor.frame.cityRadiusMeters = radius;
       descriptor.frame.extentMeters = Math.max(descriptor.frame.extentMeters, Math.ceil(radius * 2.4));
     }
+    // A walled town on burgage plots houses the rest of its people on the roadside beyond its gates (its growth budget
+    // and the plots its blocks leave open): the map reaches far enough for those ribbons, or they stop at its edge.
+    if (settings.plotFabric === "burgage" && wall.wall !== "none")
+      descriptor.frame.extentMeters = Math.max(
+        descriptor.frame.extentMeters,
+        Math.ceil(descriptor.frame.cityRadiusMeters * 2 * WALLED_BURGAGE_REACH)
+      );
   }
   if (!native || input.lotOccupancy === undefined || !settings.population) return build(meshRadius);
   // The mesh plan sizes cells for the mesh editor's lots. The native site is sized for the CE perimeter lots it

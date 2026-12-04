@@ -106,6 +106,8 @@ export const DATA_FIELD_OWNERSHIP: readonly DataFieldOwnership[] = [
   map("pack.lavaFlows", "map.physical", "lava-flow.id", ["cell.id"], "cascade"),
   map("pack.routes", "map.networks", "route.id", ["cell.id", "feature.id"], "cascade"),
   map("pack.prunedRoutes", "map.networks", "route.id", ["cell.id", "feature.id"], "cascade"),
+  // Harbour model (docs/plan/fmg-harbour-model.md §4): written from stage H3; derived read-only before.
+  map("pack.harbours", "map.settlements", "harbour.id", ["burg.id", "cell.id", "feature.id", "river.id"], "cascade"),
   map("pack.ice", "map.physical", "ice.id", ["cell.id"], "cascade"),
   map("pack.markers", "map.annotations", "marker.id", ["cell.id"], "cascade"),
   map("pack.zones", "map.annotations", "zone.id", ["cell.id"], "cascade"),

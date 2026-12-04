@@ -369,6 +369,45 @@ function assertNetworkReferences(pack: Record<string, unknown>, cellCount: numbe
   }
 }
 
+const HARBOUR_KINDS = new Set(["sea", "lake", "river", "estuary"]);
+const HARBOUR_VESSELS = new Set(["sea", "river"]);
+
+function assertHarbourPoint(value: unknown, name: string): void {
+  if (value === null) return;
+  if (!Array.isArray(value) || value.length !== 2 || !value.every(isFiniteNumber))
+    throw new Error(`Archive ${name} must be null or a finite [x, y]`);
+}
+
+/** Optional `pack.harbours` (docs/plan/fmg-harbour-model.md §4); absent on maps before stage H3. */
+function assertHarbourReferences(pack: Record<string, unknown>, cellCount: number): void {
+  if (pack.harbours === undefined) return;
+  assertEntityTableArray(pack.harbours, "pack.harbours");
+  const burgs = Array.isArray(pack.burgs) ? pack.burgs.length : 0;
+  const features = Array.isArray(pack.features) ? pack.features.length : 0;
+  const rivers = new Set(
+    (Array.isArray(pack.rivers) ? pack.rivers : []).flatMap(river => (isRecord(river) ? [river.i] : []))
+  );
+  for (const [index, harbour] of pack.harbours.entries()) {
+    const name = `pack.harbours[${index}]`;
+    if (!isRecord(harbour)) throw new Error(`Archive ${name} must be an object`);
+    if (harbour.i !== index) throw new Error(`Archive ${name}.i must equal its index`);
+    if (!HARBOUR_KINDS.has(harbour.kind as string)) throw new Error(`Archive ${name}.kind is invalid`);
+    if (typeof harbour.burg !== "number" || typeof harbour.cell !== "number")
+      throw new Error(`Archive ${name} must name its burg and cell`);
+    assertOptionalReference(harbour, "burg", burgs, name);
+    assertOptionalReference(harbour, "cell", cellCount, name);
+    if (harbour.waterFeature !== null) assertOptionalReference(harbour, "waterFeature", features, name);
+    if (harbour.riverId !== undefined && !rivers.has(harbour.riverId))
+      throw new Error(`Archive ${name}.riverId references missing river ${String(harbour.riverId)}`);
+    assertHarbourPoint(harbour.quay, `${name}.quay`);
+    assertHarbourPoint(harbour.normal, `${name}.normal`);
+    if (!Array.isArray(harbour.vessels) || !harbour.vessels.every(v => HARBOUR_VESSELS.has(v as string)))
+      throw new Error(`Archive ${name}.vessels is invalid`);
+    if (harbour.status !== "valid" && harbour.status !== "invalid")
+      throw new Error(`Archive ${name}.status is invalid`);
+  }
+}
+
 function typedArrayType(value: TypedArray): TypedArrayType {
   const type = value.constructor.name as TypedArrayType;
   if (!TYPED_ARRAY_TYPES.has(type)) throw new Error(`Unsupported typed array ${value.constructor.name}`);
@@ -1138,6 +1177,7 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
       assertEntityReferences(cells.province, pack.provinces.length, "pack.cells.province");
     assertEntityTableReferences(pack, cellCount);
     assertNetworkReferences(pack, cellCount);
+    assertHarbourReferences(pack, cellCount);
   }
   assertValidExtensionStateSlices(world as WorldContext, simulation as unknown as SimulationContext);
   // Registered dynamic / built-in validators run after the host-known field checks.

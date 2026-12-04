@@ -1,4 +1,5 @@
 import { pointer } from "d3";
+import { viewContext } from "../context/viewContext";
 import type { WorldContext } from "../context/worldContext";
 import { refreshRiverHydrology } from "../generators/riverHydrology";
 import { createRiverCommand, setRiverFlux } from "../runtime/worldRuntime";
@@ -13,6 +14,7 @@ import { findCell, last, rn } from "../utils";
 import { EditorBus } from "../utils/editorBus";
 import { getPackPolygon } from "../utils/graphUtils";
 import { layerIsOn } from "../utils/layerUtils";
+import { riverDrawZoom } from "../utils/riverShape";
 import { interactionManager } from "./interactionManager";
 import { toggleCells, toggleRivers } from "./layers";
 import { cellsDensityMap } from "./options";
@@ -130,7 +132,15 @@ export function addRiver(): void {
     .select("#rivers")
     .append("path")
     .attr("id", id)
-    .attr("d", GenerationPipeline.Rivers.getRiverPath(meanderedPoints, widthFactor, sourceWidth));
+    .attr(
+      "d",
+      GenerationPipeline.Rivers.getRiverPath(
+        meanderedPoints,
+        widthFactor,
+        sourceWidth,
+        riverDrawZoom(viewContext.scale)
+      )
+    );
 
   EditorBus.editRiver(id);
   closeRiverCreator();

@@ -19,6 +19,7 @@ import {
 } from "../types/models";
 import type { UrbanMorphologyProfile } from "../types/urbanMorphology";
 import type { WorldNote } from "../types/WorldState";
+import { isRiverLane } from "../utils/routeVessel";
 import { validUrbanMorphology } from "../utils/urbanMorphology";
 import type { OpaqueExtensionChunk } from "./extensionArchiveTypes";
 import { createExtensionWorldReadView, type ExtensionWorldReadView } from "./extensionReadModel";
@@ -2049,7 +2050,7 @@ class LegacyWorldRuntime implements WorldRuntime {
   }
 
   private connectRoute(route: Route): void {
-    if (route.navigation === "river") return;
+    if (isRiverLane(route)) return;
     const routeMap = this.world.pack.cells.routes;
     for (let index = 0; index < route.points.length - 1; index++) {
       const from = route.points[index][2];

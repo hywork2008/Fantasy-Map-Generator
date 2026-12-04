@@ -208,12 +208,12 @@ async function handleLab(path, request, response) {
   if (job && request.method === "DELETE" && !job[2]) return json(response, 200, labJobs.cancel(job[1]));
   if (path === "/api/lab/generate" && request.method === "POST") {
     const body = await readJson(request);
-    const { seed, cells, lab, filter, include, timeoutMs } = body;
+    const { seed, cells, lab, filter, include, timeoutMs, options } = body;
     if (seed !== undefined && !/^\d+$/.test(String(seed))) return json(response, 400, { error: "seed must be numeric" });
-    if (include !== undefined && !(Array.isArray(include) && include.every(i => ["descriptor", "fmg"].includes(i))))
-      return json(response, 400, { error: 'include must list "descriptor" and/or "fmg"' });
+    if (include !== undefined && !(Array.isArray(include) && include.every(i => ["descriptor", "fmg", "harbours"].includes(i))))
+      return json(response, 400, { error: 'include must list "descriptor", "fmg" and/or "harbours"' });
     const started = performance.now();
-    const result = await labPool.generate({ seed: seed === undefined ? undefined : String(seed), cells, lab, filter, include, timeoutMs });
+    const result = await labPool.generate({ seed: seed === undefined ? undefined : String(seed), cells, lab, filter, include, timeoutMs, options });
     log(`lab seed=${result.map.seed} burgs=${result.burgs.length}/${result.map.burgCount} ${Math.round(performance.now() - started)}ms`);
     return json(response, 200, result);
   }

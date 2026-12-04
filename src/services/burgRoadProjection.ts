@@ -88,7 +88,9 @@ export function collectBurgRouteLegs(
       const point = points[i];
       if (point[2] !== burg.cell) continue;
       const d = Math.hypot(point[0] - burg.x, point[1] - burg.y);
-      if (route.riverRoadConvergence && d >= 1e-7) continue;
+      // A bank-graph road (H5) passes its towns' points exactly; one that only crosses the town's
+      // cell on another bank part (ending at a junction across the river) does not reach the town.
+      if ((route.riverRoadConvergence || route.geometry === "bankGraph") && d >= 1e-7) continue;
       if (index === -1 || d < Math.hypot(points[index][0] - burg.x, points[index][1] - burg.y)) index = i;
     }
     if (index < 0) {

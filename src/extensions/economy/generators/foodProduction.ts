@@ -214,7 +214,7 @@ function getGrainPurchaseCap(
   const twelveMonths = annualPurchaseDemand * (STORAGE_CAP_MONTHS / 12) + (annualPurchaseDemand * periodMonths) / 12;
   const { grainPurchaseCap, stapleCarryoverMonths } = getMarketSettings();
   const seen = ledger.offeredIntakeByMonth?.length === 12 ? ledger.offeredIntakeByMonth : undefined;
-  const complete = seen?.every(o => o >= 0);
+  const complete = seen?.every(o => o >= 0) === true;
   const offers =
     complete || harvestProfile?.length !== 12
       ? seen

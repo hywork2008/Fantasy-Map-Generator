@@ -159,6 +159,8 @@ function debugIndex(api: string) {
       cell: `${api}/cells/{id}`,
       route: `${api}/routes/{id}`,
       settlementDiagnostics: `${api}/diagnostics/settlement?minSeparationRadii=2  (towns outside their cell, crowded pairs, bridges in the sea or over the skew limit)`,
+      harbours: `${api}/harbours[?burg=]  (docs/plan/fmg-harbour-model.md §4: one harbour per water a port town faces, its quay, vessels and H2/H3 verdict; derived read-only from the port flags)`,
+      harbourDiagnostics: `${api}/diagnostics/harbours?detailLimit=50[&quayScope=homeCell]  (docs/plan/fmg-harbour-model.md §7: port flags without a waterfront, lanes over land or folding back, river lanes past the mouth, orphan/mismatched lanes, roads not reaching towns, bridges off physical water)`,
       archive: `${api}/archive  (the .fmg; open it in FMG to look at the same world)`,
       observe: `${api}/observe/{sample|routes|approaches|corridors|markets|staticInfo|goods|gates[?burg=]|wealth|farmland|samples|burgs/{id}/growth}  (docs/plan/approach-traffic-observatory.md §5; docs/plan/farmland-area-estimation.md)`
     }
@@ -305,6 +307,10 @@ async function route(request: IncomingMessage, response: ServerResponse) {
   if (method === "GET") {
     const n = Number(entityId);
     if (sub === "debug" && !entityId) return send(response, 200, debugIndex(`${base(request)}/api/sim/channels/${id}`));
+    if (sub === "harbours" && !entityId)
+      return send(response, 200, await call(id, { type: "debug", view: "harbourList", params: Object.fromEntries(url.searchParams) }));
+    if (sub === "diagnostics" && entityId === "harbours")
+      return send(response, 200, await call(id, { type: "debug", view: "harbours", params: Object.fromEntries(url.searchParams) }));
     if (sub === "diagnostics" && entityId === "settlement")
       return send(response, 200, await call(id, { type: "debug", view: "settlement", params: Object.fromEntries(url.searchParams) }));
     if (sub === "cells" && entityId !== undefined && !view) {

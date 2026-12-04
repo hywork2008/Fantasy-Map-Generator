@@ -3,6 +3,7 @@ import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
+import { burgageLandFactor } from "../../burgage/profiles";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "../../geom";
 import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
 import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "../../suburbanLanduse";
@@ -409,7 +410,10 @@ export function vectorRibbonShortfall(
   if (!site || !outerWallRing(doc, true)) return { dwellings: 0, riverside: 0 };
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
-    interior = Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9;
+    // Burgage plots take their yards with them: the interior holds that many times fewer houses (`burgageLandFactor`).
+    interior =
+      (Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9) /
+      burgageLandFactor(doc.context.requestedSettings ?? {});
   // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
   // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
   return {
@@ -492,6 +496,11 @@ export function raiseVectorRibbonLand(
   const none = { document: doc, unplacedLength: 0 };
   if (!site) return none;
   const approachBands = vectorApproachBands(doc, { openWall: true, chain: outskirts }),
+    // Each approach run on along the road its far end meets (`chain`), for a band whose own road ends before its
+    // ribbon does: a short way from the gate to a junction, beyond which the road it joins leads on (burg 74).
+    chained = new Map(
+      (outskirts ? [] : vectorApproachBands(doc, { openWall: true, chain: true }).bands).map(b => [b.groupId, b.points])
+    ),
     // An open town's roadside grows from the edge of its own land (P9e).
     open = !outerWallRing(doc, true) && !!approachBands.open,
     ring = outerWallRing(doc, true) ?? (open ? approachBands.ring : undefined);
@@ -530,12 +539,17 @@ export function raiseVectorRibbonLand(
       extra =
         (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + slack : 0) +
         (riverside > 0 && banks.includes(band) ? riverside / banks.length / RIBBON_DWELLINGS_PER_METER : 0);
-    // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold.
-    const { points: line, along } = resampled(band.points, 5),
+    // A road by the tanners' bank keeps half its ribbon: its land would mostly stand empty (`vectorSuburbanLots`).
+    const wanted = band.length * (nearTanneries(band.points.slice(0, TANNERY_REACH_SAMPLES)) ? 0.5 : 1) + extra,
+      own = resampled(band.points, 5),
+      // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold. A band
+      // whose own road ends short of its ribbon runs on along the road that road joins.
+      { points: line, along } =
+        own.along.at(-1)! < band.clearance + wanted && chained.has(band.groupId)
+          ? resampled(chained.get(band.groupId)!, 5)
+          : own,
       inFrame = (q: Point) =>
         Math.abs(q[0]) <= half - RIBBON_HALF_METERS && Math.abs(q[1]) <= half - RIBBON_HALF_METERS,
-      // A road by the tanners' bank keeps half its ribbon: its land would mostly stand empty (`vectorSuburbanLots`).
-      wanted = band.length * (nearTanneries(band.points.slice(0, TANNERY_REACH_SAMPLES)) ? 0.5 : 1) + extra,
       kept = line.map((q, i) => along[i] >= band.clearance && along[i] <= band.clearance + wanted && inFrame(q)),
       first = kept.indexOf(true),
       last = first < 0 ? -1 : kept.indexOf(false, first) < 0 ? kept.length - 1 : kept.indexOf(false, first) - 1;

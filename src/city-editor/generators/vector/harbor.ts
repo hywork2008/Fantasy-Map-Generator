@@ -5,7 +5,7 @@ import type { VectorCityDocument } from "../../types/vector/document";
 import type { VectorPolygon } from "../../types/vector/generation";
 import type { VectorHarborPlan, VectorHarborShip } from "../../types/vector/harbor";
 import { cargoShipGeometry, polygonsOverlap, shipFootprint, solveCargoBerth } from "../harborCargo";
-import { polygonHarborWaterField, SEA_CHANNEL_HALF_WIDTH } from "../harborNavigation";
+import { type HarborWaterField, polygonHarborWaterField, SEA_CHANNEL_HALF_WIDTH } from "../harborNavigation";
 import { validShipDisplayState } from "../shipDisplayState";
 import { defenseAccessSurface } from "./defense";
 import { evaluateAnchor } from "./geometry/curves";
@@ -24,8 +24,13 @@ const circle = (p: Point, r: number): VectorPolygon => ({
   ]),
   holes: []
 });
-const inside = (p: VectorPolygon[], domain: VectorPolygon[]) =>
-  regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < 1e-5;
+const inside = (p: VectorPolygon[], domain: VectorPolygon[], tolerance = 1e-5) =>
+  regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < tolerance;
+/**
+ * A shore's land is cut from the site's land by the polygon kernel, which rounds its coordinates: against the
+ * navigation land it can stand out by a few hundred-thousandths of a square metre where a long coast is cut.
+ */
+const LAND_ROUNDING_M2 = 1e-3;
 
 /**
  * Whether a body of `vectorHarborWater` takes quays: a standalone site's port toggles name the sea and the rivers
@@ -56,21 +61,30 @@ export function vectorHarborWater(doc: VectorCityDocument): { polygon: VectorPol
   ];
 }
 
+/**
+ * The solvers built lately, by their inputs: a document is validated at every stage, and each ship's check builds
+ * the raster again for the same water, piers and other ships. A solver is only read.
+ */
+const navigationCache = new Map<string, HarborWaterField>();
+const NAVIGATION_CACHE_SIZE = 32;
 /** Rebuild the shared raster solver from polygon ownership and depth, with no source document. */
 export function vectorHarborNavigation(plan: VectorHarborPlan, minimumDepth = 0, movingShipId?: string) {
-  const n = plan.navigation;
-  return polygonHarborWaterField(
-    n.extentMeters,
-    n.initialWater,
-    [
+  const n = plan.navigation,
+    masks = [
       ...n.land.map(polygon => ({ polygon, water: false })),
       ...n.water.map(polygon => ({ polygon, water: true })),
       ...n.depths.filter(d => d.depthMeters < minimumDepth).map(d => ({ polygon: d.polygon, water: false })),
       ...plan.piers.map(p => ({ polygon: p.polygon, water: false })),
       ...plan.ships.filter(s => s.id !== movingShipId).map(s => ({ polygon: vectorShipFootprint(s, 2), water: false }))
     ],
-    n.openBoundary
-  );
+    key = JSON.stringify([n.extentMeters, n.initialWater, n.openBoundary, masks]);
+  let field = navigationCache.get(key);
+  if (!field) {
+    field = polygonHarborWaterField(n.extentMeters, n.initialWater, masks, n.openBoundary);
+    if (navigationCache.size >= NAVIGATION_CACHE_SIZE) navigationCache.delete(navigationCache.keys().next().value!);
+  } else navigationCache.delete(key);
+  navigationCache.set(key, field);
+  return field;
 }
 
 /** An active operation is a solved physical connection, not merely a saved berth ID. */
@@ -289,7 +303,12 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
     const hasLand = (key: string) => p.lands.some(l => l.id === key),
       hasWater = (key: string) => n.depths.some(d => d.id === key);
     stage = "land-and-access";
-    if (p.lands.some(l => !keys(l, ["id", "polygon"]) || !polygon(l.polygon) || !inside([l.polygon], n.land))) fail();
+    if (
+      p.lands.some(
+        l => !keys(l, ["id", "polygon"]) || !polygon(l.polygon) || !inside([l.polygon], n.land, LAND_ROUNDING_M2)
+      )
+    )
+      fail();
     for (const s of p.spaces)
       if (
         !keys(s, ["id", "landId", "kind", "polygon"]) ||

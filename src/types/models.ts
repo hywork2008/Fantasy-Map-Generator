@@ -353,7 +353,20 @@ export interface Burg {
     accessWidthMeters?: number;
     accessFootprintMeters?: [number, number][];
   };
-  riverSiteStatus?: { riverId: number; status: "placed" | "unresolved"; reason?: string };
+  /** placed: on a bank of the river; unresolved: no bank found, the town stays where it was (it may
+   * stand in the river); inland: no bank in its own cell, so the town stands on dry land in that
+   * cell, clear of the river (harbour-model maps, docs/plan/fmg-harbour-model.md §21.3). `reason`
+   * is why no bank was found. */
+  riverSiteStatus?: { riverId: number; status: "placed" | "unresolved" | "inland"; reason?: string };
+  /**
+   * Reserved town radius Rres (docs/plan/fmg-harbour-model.md §4.1), on maps with
+   * `options.harbourModel`: the waterfront town was sited for this radius, from its provisional
+   * population × HARBOUR_RESERVATION_FACTOR. The final population only shrinks the town inside it;
+   * the town is never moved again, and its waterfront is checked against this radius.
+   */
+  siteRadiusMeters?: number;
+  /** The provisional population (people) `siteRadiusMeters` was reserved from, before × the factor. */
+  sitePopulation?: number;
   /** Set when this port fails the waterfront check (src/services/waterfrontSettlement.ts):
    * FMG placement must be fixed; City Editor never moves the water to the town. */
   waterfrontCheck?: { status: "failed"; issues: import("./waterfrontSettlement").WaterfrontIssue[] };
@@ -912,10 +925,25 @@ export interface Route {
   points: [number, number, number][];
   cells?: number[];
   /**
-   * A visual-only route that follows the directed RiverNavigationGraph. It is
-   * deliberately excluded from `pack.cells.routes`, which is bidirectional.
+   * Legacy marker of a river lane (maps generated before stage H4). Read the vessel of any
+   * water lane with `routeVessel` (utils/routeVessel.ts), never this field directly.
    */
   navigation?: "river";
+  /**
+   * The vessel that sails a water lane (group "searoutes"; docs/plan/fmg-harbour-model.md §6.3):
+   * "sea" for sea-going ships, "river" for river craft. A river lane follows the directed
+   * RiverNavigationGraph and is deliberately excluded from `pack.cells.routes`, which is
+   * bidirectional. Written by generation from stage H4; absent on older maps.
+   */
+  vessel?: "sea" | "river";
+  /**
+   * "waterMesh": a water lane laid on the drawn water (stage H4b, docs/plan/fmg-harbour-model.md
+   * §18): its points are the drawn line, so renderers join them straight instead of curving them.
+   * "bankGraph": a land road laid on the graph that keeps river banks apart (stage H5, §20): its
+   * points are the drawn line too (corners already rounded), and it crosses rivers only on its
+   * straight crossings.
+   */
+  geometry?: "waterMesh" | "bankGraph";
   /** A cross-State trade or pilgrimage trail, rather than State-maintained infrastructure. */
   international?: boolean;
   merged?: boolean;

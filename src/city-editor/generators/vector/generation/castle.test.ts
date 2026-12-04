@@ -242,6 +242,22 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(Object.values(urban.connections.gates).some(g => g.wallPathId === curtain.id)).toBe(true);
     expect(urban.urban!.report.unplacedPopulation).toBe(0);
   });
+  // On relief a castle on the town's edge stood inside the wall: the wall was carried round no castle there, and an
+  // age-of-exploration castle gave way to a medieval one, its esplanade with it (docs/analytics/ce-meshless-fmg-20261204.md).
+  it("carries the town wall round a castle on its edge on relief too, on the highest ground the wall line offers", () => {
+    const { urban } = city("k2", false, "highMedieval", { elevationPreset: "slope", elevationRelief: 1 }),
+      castle = urban.environment!.features[CASTLE_FEATURE_ID],
+      ground = vectorTerrain(urban).heightAt,
+      ring = castle.boundary.outer,
+      centre: [number, number] = [
+        ring.reduce((n, p) => n + p[0], 0) / ring.length,
+        ring.reduce((n, p) => n + p[1], 0) / ring.length
+      ];
+    expect(urban.generation!.settings.castle?.placement).toBeUndefined();
+    expect(pathIsClosed(urban.paths[`${CASTLE_FEATURE_ID}:curtain`])).toBe(false);
+    expect(ground(centre)).toBeGreaterThan(ground(urban.site!.center) + 5);
+    expect(urban.urban!.report.unplacedPopulation).toBe(0);
+  });
   it("makes a fort of a small castle town with no wall: garrison in the castle, houses for the rest (castle overhaul C2)", () => {
     const seed = "c0-0",
       settings = {

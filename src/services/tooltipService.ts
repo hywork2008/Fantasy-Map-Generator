@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { worldContext } from "../context/worldContext";
 import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "../data/coastalHabitatCatalog";
+import { findFeatureUnderCoastline } from "../services/svgHitPriority";
 import { viewLayerService as view } from "../services/viewLayerService";
 import { setHoverNotesState } from "../store/hoverNotesState";
 import { useToastStore } from "../store/toastStore";
@@ -144,8 +145,14 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     return;
   }
 
-  if (group === "rivers") {
-    const river = +(e.target as HTMLElement).id.slice(5);
+  // The coastline's wide hit stroke paints above #rivers; show the river (or route) beneath it instead.
+  const underCoastline =
+    group === "coastline" ? findFeatureUnderCoastline(e.target as Element, e.clientX, e.clientY) : null;
+  const hoverTarget = (underCoastline?.el ?? e.target) as HTMLElement;
+  const hoverGroup = underCoastline ? (underCoastline.kind === "river" ? "rivers" : "routes") : group;
+
+  if (hoverGroup === "rivers") {
+    const river = +hoverTarget.id.slice(5);
     const r = worldContext.pack.rivers.find(r => r.i === river);
     const name = r ? `${r.name} ${r.type}` : "";
     tip(`${name}. Click to edit`);
@@ -154,8 +161,8 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     return;
   }
 
-  if (group === "routes") {
-    const routeId = +(e.target as HTMLElement).id.slice(5);
+  if (hoverGroup === "routes") {
+    const routeId = +hoverTarget.id.slice(5);
     const route = worldContext.pack.routes.find(route => route.i === routeId);
     if (route) {
       if (route.name) {

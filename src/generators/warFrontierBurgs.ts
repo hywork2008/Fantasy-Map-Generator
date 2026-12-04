@@ -1,6 +1,7 @@
 import { findNavalExpeditionRoute } from "../services/warRouteFinder";
 import type { Burg } from "../types/models";
 import type { PackedGraph } from "../types/PackedGraph";
+import { isSeaLane } from "../utils/routeVessel";
 import { buildSeaRouteGraph, findSeaRouteDistance } from "./seaRouteGraph";
 
 export interface TacticalTargetResult {
@@ -22,7 +23,7 @@ export function areStatesSeaConnected(pack: PackedGraph, stateA: number, stateB:
   if (!portsA.length || !portsB.length) return false;
 
   // If routes are already generated, check charted sea route connectivity
-  const hasSearoutes = pack.routes?.some(r => r.group === "searoutes" && r.navigation !== "river");
+  const hasSearoutes = pack.routes?.some(isSeaLane);
   if (hasSearoutes) {
     const seaGraph = buildSeaRouteGraph(pack);
     for (const pa of portsA) {

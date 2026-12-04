@@ -1994,6 +1994,12 @@
       "pinned": "Pinned coast",
       "drawn": "Follow drawn coast"
     },
+    "harbourQuayScope": "Harbour quay area",
+    "harbourQuayScopeTip": "Where a harbour's quay may lie on the drawn shore. Town cell and adjacent water (default) also accepts the drawn shore inside the water cell next to the town, because the drawn coast often bulges past the cell edge. Town cell only accepts the shore inside the town's own cell; fewer towns keep their harbour.",
+    "harbourQuayScopes": {
+      "cellAndAdjacentWater": "Town cell and adjacent water",
+      "homeCell": "Town cell only"
+    },
     "initialPolityRealmSize": "Starting realm (cells)",
     "initialPolityRealmSizeTip": "How many land cells each state owns at generation. 1 is the capital only (one city). Higher values grow a compact core around the capital, up to 30 cells, and stay inside the oikoumene. Oikoumene land share still decides how much countryside is populated; this slider only decides how much of it starts as state land.",
     "sizeVariety": "Size variety",

@@ -11,6 +11,7 @@ import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { defaultPopulationSettings } from "../../populationPlan";
 import { unpackPoints } from "../fabric/pack";
 import { regionArea } from "../geometry/regions";
+import { samplePath } from "../geometry/sampling";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorCountryside } from "./forest";
@@ -218,10 +219,56 @@ describe("an FMG village (ce:perf on FMG maps, docs/analytics/ce-meshless-fmg-20
     const report = city.urban!.report;
     expect(report.unplacedPopulation).toBeLessThanOrEqual(report.targetPopulation * 0.1);
   });
+  it("too large for its one road, takes lanes of its own square to it, as far as its last toft", () => {
+    // ce-meshless-fmg-20261204 (the user's decision 2026-12-05): burgs 100, 275, 434 and 482 of 11-30, where FMG's
+    // road ends, held about 1,500 people on it and left the rest (up to a third) unhoused.
+    const road = [
+        [0, 0],
+        [-750, 459.1]
+      ] as Point[],
+      { source, city } = fmgVillage(1900, [
+        { ...fixture.descriptor.roads[1], path: road } as BurgSiteDescriptor["roads"][number]
+      ]);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+    const lanes = Object.values(city.paths).filter(p => p.id.startsWith("village-lane:"));
+    expect(lanes.length).toBeGreaterThan(0);
+    expect(city.urban!.ownedPaths).toEqual(expect.arrayContaining(lanes.map(p => p.id)));
+    const along: Point = [road[1][0] / Math.hypot(...road[1]), road[1][1] / Math.hypot(...road[1])],
+      edge = source.frame.extentMeters / 2;
+    for (const lane of lanes) {
+      const [a, b] = [samplePath(lane)[0].point, samplePath(lane).at(-1)!.point],
+        length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // Off FMG's road, square to it, short of the map's edge: no way through the village.
+      expect(nearestOnPolyline(a, road).dist).toBeLessThan(0.5);
+      expect(Math.abs(((b[0] - a[0]) * along[0] + (b[1] - a[1]) * along[1]) / length)).toBeLessThan(0.2);
+      expect(Math.max(Math.abs(b[0]), Math.abs(b[1]))).toBeLessThan(edge - 100);
+      // It ends at its last toft.
+      const last = Math.max(
+        ...Object.values(city.fabric!.cells)
+          .filter(c => c.id.includes(`arm:${lane.id}:`))
+          .flatMap(c =>
+            unpackPoints(c.ring, c.origin).map(
+              p => ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / length
+            )
+          )
+      );
+      expect(last).toBeLessThan(length + 0.01);
+      expect(last).toBeGreaterThan(length - 30);
+    }
+  });
   it("takes a street of its own where FMG reaches it only by sea", () => {
     const { source, city } = fmgVillage(400, []);
     expect(Object.keys(source.paths).filter(id => id.startsWith("village-street:"))).toHaveLength(2);
     expect(city.urban!.report.assignedDwellings).toBeGreaterThan(0);
+  });
+  it("with no land road, runs its street as far as it needs, not to the window's edge", () => {
+    // ce-meshless-fmg-20261204: burg 92 of 11-30 (a lake monastery of 478, no road) kept its 390 m map; its street
+    // stopped 85 m each way, 100 m short of the edge, and half its people found no toft.
+    const { source, city } = fmgVillage(480, []);
+    expect(source.frame.extentMeters).toBeGreaterThan(800);
+    const street = samplePath(source.paths["village-street:0"]).map(s => s.point);
+    expect(Math.hypot(street.at(-1)![0] - street[0][0], street.at(-1)![1] - street[0][1])).toBeGreaterThan(200);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
   it("as a port, has its quays on the shore beyond its centre, by a road from its street", () => {
     // Ablos (a trading post) stands short of the sea: its land is its centre alone, and its harbour found no shore.

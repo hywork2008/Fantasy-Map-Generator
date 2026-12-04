@@ -1,9 +1,10 @@
 import type { WorldContext } from "../context/worldContext";
 import type { River } from "../types/models";
 import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset } from "../utils/riverShape";
+import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverExitPoint } from "../utils/riverShape";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
-import { buildCatmullRomRiverAxis, catmullRomRiverCubics } from "./riverCurveGeometry";
+import { findRiverCoastCut, riverCenterline, riverMouthAtCoast } from "./riverCoastCut";
+import { buildCubicRiverAxis } from "./riverCurveGeometry";
 import type { RiverPoint } from "./riverGeometry";
 import type { RiverGeometryBounds } from "./riverGeometryBounds";
 import type { PhysicalWaterPolygon } from "./riverPhysicalGeometry";
@@ -19,6 +20,8 @@ interface WorldRiverSource {
   sourceWidth: number;
   source: "points" | "cells";
   warnings: "points-length-mismatch"[];
+  /** Harbour-model maps: see meanderRiverPoints. Absent elsewhere, so legacy source keys stay. */
+  dropCoincidentExit?: boolean;
 }
 function resolveSource(
   world: Readonly<WorldContext>,
@@ -40,6 +43,9 @@ function resolveSource(
     return { reason: "invalid-source" };
   if (river.cells.length > maxPoints) return { reason: "source-budget" };
   const { p, fl, h } = world.pack.cells;
+  // Harbour-model maps (§21.3 of docs/plan/fmg-harbour-model.md): the exit continues the last reach,
+  // and an exit on top of the last centre is dropped (meanderSource).
+  const alongCourse = world.options?.harbourModel === true;
   const source = river.points?.length === river.cells.length ? "points" : "cells";
   const warnings: "points-length-mismatch"[] = river.points && source === "cells" ? ["points-length-mismatch"] : [];
   const points: RiverPoint[] = [],
@@ -67,9 +73,9 @@ function resolveSource(
         const [x, y] = previous;
         const distances = [y, world.graphHeight - y, x, world.graphWidth - x];
         if (distances.some(d => !Number.isFinite(d) || d < 0)) return { reason: "invalid-source" };
-        const border = distances.indexOf(Math.min(...distances));
-        point =
-          border === 0 ? [x, 0] : border === 1 ? [x, world.graphHeight] : border === 2 ? [0, y] : [world.graphWidth, y];
+        // The same exit as the drawn river (Rivers.getBorderPoint).
+        const before = i >= 2 && river.cells[i - 2] >= 0 ? p[river.cells[i - 2]] : undefined;
+        point = riverExitPoint(previous, before, world.graphWidth, world.graphHeight, alongCourse);
       }
       cells.push(-1);
       flux.push(fl[river.cells[i - 1]]);
@@ -101,9 +107,53 @@ function resolveSource(
     widthFactor: river.widthFactor,
     sourceWidth: river.sourceWidth,
     source,
-    warnings
+    warnings,
+    ...(alongCourse ? { dropCoincidentExit: true } : {})
   };
 }
+const meanderSource = (source: WorldRiverSource) =>
+  meanderRiverPoints({
+    cells: source.cells,
+    points: source.points,
+    flux: source.flux,
+    heights: source.heights,
+    dropCoincidentExit: source.dropCoincidentExit
+  });
+
+/** Points and metre cubics the physical geometry is built from: the river ends at the drawn
+ * coast on maps with `riverMouthAtCoast` (riverCoastCut), else the full meandered river. */
+function centerline(
+  world: Readonly<WorldContext>,
+  river: Readonly<River>,
+  source: WorldRiverSource,
+  scale: number,
+  alpha: number
+) {
+  const { points, cubics, end } = riverCenterline(world, river, meanderSource(source), alpha, scale);
+  return { points, cubics, end };
+}
+
+/** The last point of a coast-cut river stands inside its original reach: interpolate its width
+ * (computed as the dropped next point's) back to that position. */
+function settleEndWidth(widths: number[], end: { arcFraction: number } | null | undefined): number[] {
+  if (end && widths.length >= 2) {
+    const last = widths.length - 1;
+    widths[last] = widths[last - 1] + (widths[last] - widths[last - 1]) * end.arcFraction;
+  }
+  return widths;
+}
+
+/** Cache-key part for the coast cut; empty on maps without `riverMouthAtCoast`, so legacy keys stay. */
+function coastCutKey(
+  world: Readonly<WorldContext>,
+  river: Readonly<River>,
+  source: WorldRiverSource | { reason: string }
+): unknown[] {
+  if (!riverMouthAtCoast(world) || "reason" in source) return [];
+  const cut = findRiverCoastCut(world, river, meanderSource(source));
+  return [["coast-cut", cut ? [cut.segment, cut.point] : null]];
+}
+
 /** Exact physical inputs, before meandering and curve construction. Metadata such as
  * name, basin and type does not participate. Resolve only this river's cells so
  * unrelated cell edits retain its sampled sections. Legacy in-place edits remain visible. */
@@ -113,11 +163,13 @@ export function worldRiverGeometrySourceKey(
   unit: string,
   settings: WorldRiverGeometrySettings
 ): string {
+  const source = resolveSource(world, river, settings.maxSourcePoints);
   return JSON.stringify([
     river.i,
-    resolveSource(world, river, settings.maxSourcePoints),
+    source,
     mapUnitMeters(world.distanceScale, unit),
-    settings
+    settings,
+    ...coastCutKey(world, river, source)
   ]);
 }
 
@@ -132,32 +184,40 @@ export function prepareWorldRiverGeometry(
   const scale = mapUnitMeters(world.distanceScale, unit);
   if (!Number.isFinite(scale) || scale <= 0) return { reason: "invalid-scale" as const };
   if ("reason" in source) return source;
-  const points = meanderRiverPoints({
-    cells: source.cells,
-    points: source.points,
-    flux: source.flux,
-    heights: source.heights
-  });
+  const { points, cubics: curves, end } = centerline(world, river, source, scale, settings.curveAlpha);
   if (points.length > settings.maxSourcePoints) return { reason: "source-budget" as const };
-  const curves = catmullRomRiverCubics(
-    points.map(p => [p[0] * scale, p[1] * scale]),
-    settings.curveAlpha
-  );
   if (!curves?.length) return { reason: "invalid-curve" as const };
   let flux = 0;
-  const widths = points.map((p, i) => {
-    flux = Math.max(flux, p[2]);
-    return (
-      physicalRiverWidth(
-        riverDisplayOffset({ flux, pointIndex: i, widthFactor: source.widthFactor, startingWidth: source.sourceWidth })
-      ) * scale
-    );
-  });
+  const widths = settleEndWidth(
+    points.map((p, i) => {
+      flux = Math.max(flux, p[2]);
+      return (
+        physicalRiverWidth(
+          riverDisplayOffset({
+            flux,
+            pointIndex: i,
+            widthFactor: source.widthFactor,
+            startingWidth: source.sourceWidth
+          })
+        ) * scale
+      );
+    }),
+    end
+  );
   if (widths.some(w => !Number.isFinite(w) || w < 0) || !widths.some(w => w > 0))
     return { reason: "invalid-width" as const };
   return { curves, widths, scale, source: source.source, warnings: source.warnings };
 }
 function buildResolvedGeometry(
+  line: (
+    source: WorldRiverSource,
+    scale: number,
+    alpha: number
+  ) => {
+    points: [number, number, number][];
+    cubics: import("./riverCurveGeometry").RiverCubic[] | null;
+    end: { arcFraction: number } | null;
+  },
   riverId: number,
   geometryVersion: number,
   source: ReturnType<typeof resolveSource>,
@@ -173,12 +233,7 @@ function buildResolvedGeometry(
   };
   if (!Number.isFinite(metersPerMapUnit) || metersPerMapUnit <= 0) return { ...base, reason: "invalid-scale" };
   if ("reason" in source) return { ...base, reason: source.reason };
-  const meandered = meanderRiverPoints({
-    cells: source.cells,
-    points: source.points,
-    flux: source.flux,
-    heights: source.heights
-  });
+  const { points: meandered, cubics, end } = line(source, metersPerMapUnit, settings.curveAlpha);
   if (meandered.length > settings.maxSourcePoints) return { ...base, reason: "source-budget" };
   const widths: number[] = [];
   let flux = 0;
@@ -195,14 +250,11 @@ function buildResolvedGeometry(
       return { ...base, reason: "invalid-width" };
     widths.push(widthMeters);
   }
+  settleEndWidth(widths, end);
   if (!widths.some(width => width > 0)) return { ...base, reason: "invalid-width" };
-  const built = buildCatmullRomRiverAxis(
-    riverId,
-    geometryVersion,
-    meandered.map(([x, y]) => [x * metersPerMapUnit, y * metersPerMapUnit]),
-    settings.curveAlpha,
-    settings.precision
-  );
+  const built = cubics
+    ? buildCubicRiverAxis(riverId, geometryVersion, cubics, settings.precision)
+    : ({ reason: "invalid-curve" } as const);
   if (!("axis" in built)) return { ...base, reason: built.reason };
   const axis = built.axis;
   // Widths depend on the original meander samples, never on display subdivisions.
@@ -231,6 +283,7 @@ export function buildWorldRiverGeometry(
   settings: WorldRiverGeometrySettings
 ): WorldRiverGeometryResult {
   return buildResolvedGeometry(
+    (resolved, scale, alpha) => centerline(world, river, resolved, scale, alpha),
     river.i,
     geometryVersion,
     resolveSource(world, river, settings.maxSourcePoints),
@@ -250,17 +303,8 @@ export function worldRiverOccupiedBounds(
   const source = resolveSource(world, river, settings.maxSourcePoints);
   const scale = mapUnitMeters(world.distanceScale, unit);
   if ("reason" in source || !Number.isFinite(scale) || scale <= 0) return null;
-  const points = meanderRiverPoints({
-    cells: source.cells,
-    points: source.points,
-    flux: source.flux,
-    heights: source.heights
-  });
+  const { points, cubics: curves } = centerline(world, river, source, scale, settings.curveAlpha);
   if (points.length > settings.maxSourcePoints) return null;
-  const curves = catmullRomRiverCubics(
-    points.map(p => [p[0] * scale, p[1] * scale]),
-    settings.curveAlpha
-  );
   if (!curves?.length) return null;
   let flux = 0,
     halfWidth = 0;
@@ -440,7 +484,8 @@ export class WorldRiverGeometryRegistry {
       settings.banks.maxChordErrorMeters,
       settings.banks.maxSamples,
       settings.maxSourcePoints,
-      ...(settings.banks.allowDrySource ? ["dry-source-tip"] : [])
+      ...(settings.banks.allowDrySource ? ["dry-source-tip"] : []),
+      ...coastCutKey(world, river, source)
     ]);
     let entries = this.entries.get(world.pack);
     if (!entries) {
@@ -454,7 +499,16 @@ export class WorldRiverGeometryRegistry {
     }
     if (!Number.isSafeInteger(this.nextVersion) || this.nextVersion >= Number.MAX_SAFE_INTEGER)
       throw new RangeError("River geometry version allocator exhausted");
-    const result = freezeResult(buildResolvedGeometry(river.i, this.nextVersion++, source, scale, settings));
+    const result = freezeResult(
+      buildResolvedGeometry(
+        (resolved, metres, alpha) => centerline(world, river, resolved, metres, alpha),
+        river.i,
+        this.nextVersion++,
+        source,
+        scale,
+        settings
+      )
+    );
     entries.set(river.i, { key, result });
     this.buildCount++;
     return result;

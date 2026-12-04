@@ -206,10 +206,15 @@ export function routeRenderPoints(
     points: number[][];
     riverRoadConvergence?: Route["riverRoadConvergence"];
     fixedSettlementApproach?: boolean;
+    geometry?: Route["geometry"];
   },
   distanceUnit: string
 ): number[][] {
-  if (route.group === "searoutes") return seaRouteToPortBurgs(world.pack, route.points);
+  // Harbour-model maps (H4) end every water lane at its quay; the town's own ground is not the lane's.
+  if (route.group === "searoutes")
+    return world.options?.harbourModel === true ? route.points : seaRouteToPortBurgs(world.pack, route.points);
+  // Bank-graph roads (H5) are stored as drawn: snapping them to cell anchors would undo their banks.
+  if (route.geometry === "bankGraph") return route.points;
   const points =
     route.riverRoadConvergence || route.fixedSettlementApproach
       ? route.points

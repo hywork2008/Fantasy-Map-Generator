@@ -6,27 +6,22 @@
  */
 import type { WorldContext } from "../../src/context/worldContext";
 import { getBurgSiteDescriptor } from "../../src/services/burgSiteDescriptor";
+import {
+  cellAtPoint,
+  harbourDiagnostics,
+  routeCrossingChecks,
+  settlementDiagnostics as worldSettlementDiagnostics
+} from "../../src/services/harbourDiagnostics";
+import { burgHarbours, getHarbours } from "../../src/services/harbourModel";
 import { burgCityRadiusMeters, drawnShoreNearBurg, waterfrontIssues } from "../../src/services/waterfrontSettlement";
-import { siteWithinHomeCell } from "../../src/services/settlementSiteBounds";
 import { optionsStore } from "../../src/state/optionsStore";
 import type { Burg, Route } from "../../src/types/models";
-import { BRIDGE_SKEW_MAX_DEGREES } from "../../src/utils/bridgeSkewPolicy";
 import type { FractalizedShape } from "../../src/utils/coastlineFractal";
 import { mapUnitMeters } from "../../src/utils/mapUnitMeters";
 
 type Point = [number, number];
 const status = (message: string, code: number) => Object.assign(new Error(message), { status: code });
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
-
-function insidePolygon(p: readonly number[], ring: readonly (readonly number[])[]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i],
-      b = ring[j];
-    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
-  }
-  return inside;
-}
 
 export function createDebugViews(getWorld: () => WorldContext) {
   const shapes = new Map<number, FractalizedShape | null>();
@@ -38,13 +33,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
   };
   const liveBurgs = () => world().pack.burgs.filter((b): b is Burg => Boolean(b?.i) && !b.removed);
 
-  /** The pack cell whose polygon holds the point: the hint, its neighbours, then a full scan. */
-  function cellAt(x: number, y: number, hint: number): number | null {
-    const { cells } = world().pack;
-    for (const id of [hint, ...(cells.c[hint] ?? [])]) if (insidePolygon([x, y], polygon(id))) return id;
-    for (let id = 0; id < cells.i.length; id++) if (insidePolygon([x, y], polygon(id))) return id;
-    return null;
-  }
+  const cellAt = (x: number, y: number, hint: number) => cellAtPoint(world(), x, y, hint);
 
   function cell(cellId: number) {
     const { pack } = world();
@@ -93,69 +82,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
       }));
   }
 
-  /** River heading at a crossing cell, from the neighbouring cells on the river path (approximate). */
-  function riverHeading(riverId: number, cellId: number): Point | null {
-    const river = world().pack.rivers.find(r => r.i === riverId);
-    const path = river?.cells ?? [];
-    const at = path.indexOf(cellId);
-    if (at < 0) return null;
-    const { p } = world().pack.cells;
-    const a = p[path[Math.max(0, at - 1)]],
-      b = p[path[Math.min(path.length - 1, at + 1)]];
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return length ? [(b[0] - a[0]) / length, (b[1] - a[1]) / length] : null;
-  }
-
-  function routeHeadingAt(route: Route, point: readonly number[]): Point | null {
-    let best: Point | null = null,
-      bestDistance = Infinity;
-    for (let i = 1; i < route.points.length; i++) {
-      const a = route.points[i - 1],
-        b = route.points[i];
-      const dx = b[0] - a[0],
-        dy = b[1] - a[1];
-      const length = Math.hypot(dx, dy);
-      if (!length) continue;
-      const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length ** 2));
-      const d = Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dy * t));
-      if (d < bestDistance) [best, bestDistance] = [[dx / length, dy / length], d];
-    }
-    return best;
-  }
-
-  function crossingReport(route: Route) {
-    const w = world();
-    const metres = scale();
-    return (route.riverCrossings ?? []).map(crossing => {
-      const river = riverHeading(crossing.riverId, crossing.cellId);
-      const road = routeHeadingAt(route, crossing.point);
-      // Skew = angle between the road and the river normal (AGENTS.md: bridges cross at right angles).
-      // The river heading comes from cell centres, not the meandered channel: a screening hint only;
-      // /burgs/{id}/site carries the exact axis CE uses.
-      const skew =
-        river && road
-          ? round((Math.asin(Math.min(1, Math.abs(river[0] * road[0] + river[1] * road[1]))) * 180) / Math.PI, 1)
-          : null;
-      const shore = drawnShoreNearBurg(
-        w,
-        { cell: crossing.cellId, x: crossing.point[0], y: crossing.point[1] } as Burg,
-        metres,
-        1e7,
-        shapes
-      );
-      const inSea = w.pack.cells.h[crossing.cellId] < 20 || (shore ? !shore.onLand(crossing.point) : false);
-      return {
-        riverId: crossing.riverId,
-        cellId: crossing.cellId,
-        point: crossing.point,
-        kind: crossing.plan?.kind ?? null,
-        widthMeters: crossing.plan?.widthMeters ?? null,
-        approxSkewDegrees: skew,
-        skewOverMax: skew !== null && skew > BRIDGE_SKEW_MAX_DEGREES,
-        inSea
-      };
-    });
-  }
+  const crossingReport = (route: Route) => routeCrossingChecks(world(), route, scale(), shapes);
 
   function burgContext(burgId: number) {
     const w = world();
@@ -187,6 +114,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
         drawnShore: shore ? { distanceMeters: Math.round(shore.distanceMeters), point: shore.point, onLand: shore.onLand([burg.x, burg.y]) } : null,
         waterfrontIssues: waterfrontIssues(w, burg, radius, metres, shapes)
       },
+      harbours: burgHarbours(w, optionsStore.getState().distanceUnit, burg.i!),
       homeCell: cell(burg.cell),
       underCell: physical !== null && physical !== burg.cell ? cell(physical) : null,
       nearbyBurgs: nearbyBurgs(burg),
@@ -202,51 +130,12 @@ export function createDebugViews(getWorld: () => WorldContext) {
   }
 
   /** World-wide settlement defects (docs/plan/estuary-port-pair-relocation.md §2). */
-  function settlementDiagnostics(minSeparationRadii = 2) {
-    const w = world();
-    const { pack } = w;
-    const metres = scale();
-    const burgs = liveBurgs();
-    const radius = new Map(burgs.map(b => [b.i!, burgCityRadiusMeters(pack, b, w.populationRate, w.urbanization)]));
-    const outsideHomeCell = burgs.flatMap(b => {
-      const under = cellAt(b.x, b.y, b.cell);
-      if (under === b.cell) return [];
-      // Same allowance as relocation (settlementSiteBounds.ts): R/2 into an empty land neighbour.
-      const tolerated = siteWithinHomeCell(pack, b.cell, b.i, [b.x, b.y], radius.get(b.i!)! / metres);
-      return [{ burg: b.i, name: b.name, homeCell: b.cell, cellUnderBurg: under, underIsWater: under !== null && pack.cells.h[under] < 20, tolerated }];
-    });
-    // FMG keeps one burg per cell; a pair whose towns sit closer than the neighbour spacing
-    // FMG intended (here: a fraction of the original cell-centre distance) has been pulled together.
-    const crowded: unknown[] = [];
-    for (let a = 0; a < burgs.length; a++)
-      for (let b = a + 1; b < burgs.length; b++) {
-        const A = burgs[a],
-          B = burgs[b];
-        const d = Math.hypot(A.x - B.x, A.y - B.y);
-        const pa = pack.cells.p[A.cell],
-          pb = pack.cells.p[B.cell];
-        const original = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]);
-        const minMeters = minSeparationRadii * (radius.get(A.i!)! + radius.get(B.i!)!);
-        if (d < original * 0.5 || d * metres < minMeters)
-          crowded.push({
-            burgs: [A.i, B.i],
-            names: [A.name, B.name],
-            cells: [A.cell, B.cell],
-            distanceMeters: Math.round(d * metres),
-            cellCenterDistanceMeters: Math.round(original * metres),
-            ratioToCellSpacing: round(d / original, 3)
-          });
-      }
-    const all = pack.routes.flatMap(route => crossingReport(route).map(c => ({ route: route.i, group: route.group, ...c })));
-    const crossings = all.filter(c => c.inSea);
-    return {
-      metersPerMapUnit: metres,
-      counts: { burgs: burgs.length, outsideHomeCell: outsideHomeCell.filter(b => !b.tolerated).length, crowdedPairs: crowded.length, crossingsInSea: crossings.length, approxSkewOverMax: all.filter(c => c.skewOverMax).length },
-      outsideHomeCell,
-      crowdedPairs: crowded,
-      crossingsInSea: crossings
-    };
-  }
+  const settlementDiagnostics = (minSeparationRadii = 2) =>
+    worldSettlementDiagnostics(world(), optionsStore.getState().distanceUnit, minSeparationRadii, shapes);
+
+  /** Harbour-model baseline (docs/plan/fmg-harbour-model.md §7). */
+  const harbours = (detailLimit = 50, quayScope?: "cellAndAdjacentWater" | "homeCell") =>
+    harbourDiagnostics(world(), optionsStore.getState().distanceUnit, { detailLimit, quayScope });
 
   function burgSite(burgId: number) {
     const descriptor = getBurgSiteDescriptor(burgId);
@@ -254,5 +143,11 @@ export function createDebugViews(getWorld: () => WorldContext) {
     return descriptor;
   }
 
-  return { cell, burgContext, burgSite, settlementDiagnostics };
+  /** Harbour read model (docs/plan/fmg-harbour-model.md §4, stage H1), optionally one town's. */
+  const harbourList = (burgId?: number) => {
+    const all = getHarbours(world(), optionsStore.getState().distanceUnit);
+    return burgId === undefined ? all : all.filter(h => h.burg === burgId);
+  };
+
+  return { cell, burgContext, burgSite, settlementDiagnostics, harbours, harbourList };
 }

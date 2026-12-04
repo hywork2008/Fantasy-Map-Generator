@@ -18,6 +18,7 @@ import { mapUnitMeters } from "../utils/mapUnitMeters";
 import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
 import { populationWindowMeters } from "../utils/requiredSiteBounds";
 import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
+import { isRiverLane, isSeaLane } from "../utils/routeVessel";
 import { bridgePassageFootprint } from "./bridgePassageGeometry";
 import {
   clearCoastalRouteGeometry,
@@ -153,7 +154,7 @@ function key(world: WorldContext, unit: string) {
     p.burgs?.map(b => b && [b.i, b.x, b.y, b.cell, b.population, b.removed, b.state]),
     // Skew allowance rises with each state's technology (bridgeSkewPolicy.ts).
     p.states?.map(s => s && !s.removed && [getStateBridgeSkewLimit(s.i), getStateBridgeSkewLimit(s.i, "timber")]),
-    p.routes?.map(r => [r.i, r.group, r.points, r.lock, r.registeredConnectionId, r.navigation, r.cells])
+    p.routes?.map(r => [r.i, r.group, r.points, r.lock, r.registeredConnectionId, r.navigation, r.vessel, r.cells])
   ]);
 }
 
@@ -340,7 +341,7 @@ export function ensureConvergingWorldRiverRoads(
         const waterRoutes = world.pack.routes.filter(
           r => r.group === "searoutes" && (r.cells ?? r.points.map(p => p[2])).some(c => riverCells.includes(c))
         );
-        const vessel = waterRoutes.some(r => r.navigation !== "river")
+        const vessel = waterRoutes.some(isSeaLane)
           ? SEA_SAILING_VESSEL
           : waterRoutes.length || world.pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
             ? RIVER_CARGO_VESSEL
@@ -520,7 +521,7 @@ export function ensureConvergingWorldRiverRoads(
   if (restored || result.changedRoutes.length) {
     const links: Record<number, Record<number, number>> = {};
     for (const route of world.pack.routes) {
-      if (route.navigation === "river") continue;
+      if (isRiverLane(route)) continue;
       for (let i = 1; i < route.points.length; i++) {
         const a = route.points[i - 1][2],
           b = route.points[i][2];

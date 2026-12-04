@@ -198,6 +198,27 @@ export interface WorldOptions {
    */
   portCoastPlacement?: PortCoastPlacement;
   /**
+   * Where a harbour's quay may lie (docs/plan/fmg-harbour-model.md H2). `cellAndAdjacentWater`
+   * (default; also assumed when absent): on the drawn shore inside the town's cell or a water cell
+   * next to it, since the drawn coast often bulges past the cell edge. `homeCell`: inside the
+   * town's cell only.
+   */
+  harbourQuayScope?: HarbourQuayScope;
+  /**
+   * Rivers end at the drawn coast (docs/plan/fmg-harbour-model.md G2, stage H2): the physical
+   * river polygon, its road crossings and City Editor's banks stop where the drawn centreline
+   * leaves the land for the sea. Set on every new map; absent on maps generated before it,
+   * which keep their river geometry unchanged.
+   */
+  riverMouthAtCoast?: boolean;
+  /**
+   * Harbour model siting (docs/plan/fmg-harbour-model.md G3–G5, stage H3): waterfront towns are
+   * sited once for a reserved radius inside their own cell, a port that has no quay in reach is
+   * dropped, and nothing moves the towns after generation. Set on every new map; absent on maps
+   * generated before it, which keep the legacy placement and load repair.
+   */
+  harbourModel?: boolean;
+  /**
    * Georeference of an Earth-region template (Japan, Britain, ...), stored at generation so a
    * loaded map can turn map pixels back into longitude/latitude for local real-DEM terrain.
    * Absent for procedural templates and for maps generated before it existed.
@@ -309,3 +330,6 @@ export interface WorldState {
 
 /** See `WorldState.options.portCoastPlacement`. */
 export type PortCoastPlacement = "pinned" | "drawn";
+
+/** See `WorldState.options.harbourQuayScope`. */
+export type HarbourQuayScope = "cellAndAdjacentWater" | "homeCell";

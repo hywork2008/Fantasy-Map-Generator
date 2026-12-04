@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildPolylineRiverAxis } from "./riverGeometry";
+import { buildPolylineRiverAxis, type RiverPoint } from "./riverGeometry";
 import { footprintTouchesWater, pointInWater } from "./riverPhysicalGeometry";
 import { buildPhysicalRiverGeometry } from "./riverPhysicalGeometryBuilder";
-import { coveredByTerrainCells, findRiverSettlementSite, nearestSettlementBank } from "./settlementRiverSite";
+import {
+  coveredByTerrainCells,
+  findRiverSettlementSite,
+  nearestSettlementBank,
+  ringTriangles
+} from "./settlementRiverSite";
 
 function fixture() {
   const axis = buildPolylineRiverAxis(7, 1, [
@@ -166,5 +171,42 @@ describe("physical settlement bank reservation", () => {
     });
     expect(findRiverSettlementSite({ ...input, maxMoveMeters: 1 })).toEqual({ reason: "no-dry-site" });
     expect(findRiverSettlementSite({ ...input, radiusMeters: Number.NaN })).toEqual({ reason: "invalid-settings" });
+  });
+});
+
+describe("non-convex terrain cells (docs/plan/fmg-harbour-model.md §21.3)", () => {
+  // A cell whose rounded vertices left a notch at (19, 11)-(19, 10) and a repeated vertex.
+  const notched: RiverPoint[] = [
+    [13, 28],
+    [11, 25],
+    [19, 11],
+    [19, 10],
+    [26, 13],
+    [26, 13],
+    [19, 26]
+  ];
+  const footprint: RiverPoint[] = [
+    [18.77, 20.78],
+    [18.9, 20.75],
+    [18.92, 20.88],
+    [18.79, 20.91]
+  ];
+  const area = (ring: readonly RiverPoint[]) =>
+    Math.abs(
+      ring.reduce((sum, p, i) => {
+        const q = ring[(i + 1) % ring.length];
+        return sum + p[0] * q[1] - q[0] * p[1];
+      }, 0)
+    ) / 2;
+
+  it("splits the ring into triangles of the same area", () => {
+    const triangles = ringTriangles(notched);
+    expect(triangles.every(t => t.length === 3)).toBe(true);
+    expect(triangles.reduce((sum, t) => sum + area(t), 0)).toBeCloseTo(area(notched), 9);
+  });
+
+  it("covers a footprint behind the notch only when clipping the triangles", () => {
+    expect(coveredByTerrainCells(footprint, [notched])).toBe(false);
+    expect(coveredByTerrainCells(footprint, [notched], { nonConvex: true })).toBe(true);
   });
 });

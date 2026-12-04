@@ -75,6 +75,8 @@ interface Potential {
 }
 
 interface Candidate {
+  /** On a village's own lane: taken after every plot on the roads. */
+  lane: boolean;
   cost: number;
   order: number;
   gain: number;
@@ -106,7 +108,7 @@ const quad = (f: Frame, s0: number, s1: number, t0: number, t1: number): Point[]
 function chordsOf(arm: RoadsideArm, profile: VillageToftProfile): Chord[] {
   const line = simplifyPolyline(arm.points as Point[], profile.easeToleranceMeters),
     chords: Chord[] = [];
-  let along = 0;
+  let along = arm.from ?? 0;
   for (let i = 1; i < line.length && along < profile.armMeters.max; i++) {
     const a = line[i - 1],
       b = line[i],
@@ -166,6 +168,33 @@ function roadAcross(f: Frame, at: number, front: number, road: readonly Point[])
         road as Point[]
       ).point
     : [f.origin[0] + f.u[0] * at + f.v[0] * best, f.origin[1] + f.u[1] * at + f.v[1] * best];
+}
+
+/**
+ * How far the road runs to the frame's side of its chord (`t`, never below 0) between `s = from` and `s = to`. A
+ * leg crossing the stretch counts where it enters and leaves it, not only at its vertices: a leg off the chord by a
+ * few centimetres with no vertex in the stretch (a straight road with a gate point near the centre) still puts the
+ * road that far into the block's front.
+ */
+function roadStray(f: Frame, road: readonly Point[], from: number, to: number): number {
+  const local = road.map(p => {
+    const x = p[0] - f.origin[0],
+      y = p[1] - f.origin[1];
+    return [x * f.u[0] + y * f.u[1], x * f.v[0] + y * f.v[1]] as const;
+  });
+  const lo = from - EPS,
+    hi = to + EPS;
+  let stray = 0;
+  const inside = (s: number) => s >= lo && s <= hi;
+  for (const [s, t] of local) if (inside(s)) stray = Math.max(stray, t);
+  for (let i = 1; i < local.length; i++) {
+    const [s0, t0] = local[i - 1],
+      [s1, t1] = local[i];
+    if (s0 === s1) continue;
+    for (const s of [lo, hi])
+      if ((s0 - s) * (s1 - s) < 0) stray = Math.max(stray, t0 + ((t1 - t0) * (s - s0)) / (s1 - s0));
+  }
+  return stray;
 }
 
 const edges = (ring: Point[]) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as const);
@@ -297,17 +326,11 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       let s1 = Math.min(chord.length, s0 + length);
       // A tail too short for a toft joins the block.
       if (chord.length - s1 < shortestToft + cross) s1 = chord.length;
-      // The road strays up to the ease tolerance from its chord: the front keeps the road's half width off it.
-      const stray = Math.max(
-        0,
-        ...c.arm.points
-          .map(p => [
-            (p[0] - f.origin[0]) * f.u[0] + (p[1] - f.origin[1]) * f.u[1],
-            (p[0] - f.origin[0]) * f.v[0] + (p[1] - f.origin[1]) * f.v[1]
-          ])
-          .filter(([s]) => s >= s0 - cross - EPS && s <= s1 + EPS)
-          .map(([, t]) => t)
-      );
+      // The road strays up to the ease tolerance from its chord: the front keeps the road's half width off it. The
+      // stretch reaches a half width past the block's ends: a road at a slant to its chord comes nearer the front's
+      // corner from beyond it than square across, and was turned away by a hair at every place along the chord.
+      const reach = half.get(c.arm.id)!,
+        stray = roadStray(f, c.arm.points as Point[], s0 - cross - reach, s1 + reach);
       const onGreen = input.green?.armId === c.arm.id && chord.along + s0 < input.green.lengthMeters,
         t0 = Math.max(half.get(c.arm.id)! + stray, onGreen ? input.green!.widthMeters / 2 : 0);
       for (
@@ -348,47 +371,57 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
     }
     return next();
   };
-  const open = new Set(cursors);
-  while (open.size) {
-    const c = [...open].reduce((best, x) => {
-      const da = (x.chords[x.chord]?.along ?? Infinity) + x.s,
-        db = (best.chords[best.chord]?.along ?? Infinity) + best.s;
-      return da < db ? x : best;
-    });
-    if (!step(c)) open.delete(c);
-  }
+  const layTier1 = (open: Set<Cursor>) => {
+    while (open.size) {
+      const c = [...open].reduce((best, x) => {
+        const da = (x.chords[x.chord]?.along ?? Infinity) + x.s,
+          db = (best.chords[best.chord]?.along ?? Infinity) + best.s;
+        return da < db ? x : best;
+      });
+      if (!step(c)) open.delete(c);
+    }
+  };
 
   // Tier 2 on the back lanes, behind each tier-1 block, shallower and less regular (§5.5).
   const tier2: Potential[] = [];
-  for (const p of tier1) {
-    const rng = makeRng(`${input.seed}:roadside:${p.id}:t2`),
-      [dMin, dMax] = profile.depthMeters.tier2,
-      front = p.t0 + p.depth + p.backLane,
-      length = p.widths.reduce((n, w) => n + w, 0);
-    for (let depth = drawIn(rng, [dMin, dMax]); depth >= dMin - EPS; depth -= DEPTH_STEP_METERS) {
-      const claim = quad(p.frame, p.s0, p.s0 + length, front, front + depth);
-      if (!free(claim)) continue;
-      const widths = fillLength(
-        length,
-        () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
-        profile.tier2FrontageMeters[0] * 0.8
-      );
-      if (!widths) break;
-      claims.push(claim);
-      tier2.push({
-        ...p,
-        id: p.id.replace(":t1:", ":t2:"),
-        tier: 2,
-        t0: front,
-        depth,
-        backLane: 0,
-        crossLane: 0,
-        widths: widths.map(w => w.width),
-        parent: p
-      });
-      break;
+  const layTier2 = (row: readonly Potential[]) => {
+    for (const p of row) {
+      const rng = makeRng(`${input.seed}:roadside:${p.id}:t2`),
+        [dMin, dMax] = profile.depthMeters.tier2,
+        front = p.t0 + p.depth + p.backLane,
+        length = p.widths.reduce((n, w) => n + w, 0);
+      for (let depth = drawIn(rng, [dMin, dMax]); depth >= dMin - EPS; depth -= DEPTH_STEP_METERS) {
+        const claim = quad(p.frame, p.s0, p.s0 + length, front, front + depth);
+        if (!free(claim)) continue;
+        const widths = fillLength(
+          length,
+          () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
+          profile.tier2FrontageMeters[0] * 0.8
+        );
+        if (!widths) break;
+        claims.push(claim);
+        tier2.push({
+          ...p,
+          id: p.id.replace(":t1:", ":t2:"),
+          tier: 2,
+          t0: front,
+          depth,
+          backLane: 0,
+          crossLane: 0,
+          widths: widths.map(w => w.width),
+          parent: p
+        });
+        break;
+      }
     }
-  }
+  };
+  // The roads' blocks first, both rows; then a village's lanes, on the ground the roads leave.
+  const laneArms = new Set(arms.filter(a => a.lane).map(a => a.id));
+  layTier1(new Set(cursors.filter(c => !laneArms.has(c.arm.id))));
+  layTier2(tier1);
+  const roadBlocks = tier1.length;
+  layTier1(new Set(cursors.filter(c => laneArms.has(c.arm.id))));
+  layTier2(tier1.slice(roadBlocks));
 
   // Take the plots by weighted road distance (§5.6).
   const candidates: Candidate[] = [],
@@ -396,12 +429,14 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       profile.cost[kind].weight * along + profile.cost[kind].base;
   let order = 0;
   for (const p of [...tier1, ...tier2]) {
+    const lane = laneArms.has(p.armId);
     let s = p.s0;
     p.widths.forEach((w, k) => {
       const along = p.along + s + w / 2;
       s += w;
       if (p.tier === 2) {
         candidates.push({
+          lane,
           cost: cost("tier2", along + p.parent!.depth),
           order: order++,
           gain: dwellingsOf(w),
@@ -412,6 +447,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         return;
       }
       candidates.push({
+        lane,
         cost: cost(along <= profile.armMeters.first ? "first" : "beyond", along),
         order: order++,
         gain: dwellingsOf(w),
@@ -423,6 +459,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         quarters = 4 * dwellingsOf(w / 4) - 2 * dwellingsOf(w / 2);
       if (w / 2 >= profile.minFrontageMeters && halves > 0)
         candidates.push({
+          lane,
           cost: cost("split", along),
           order: order++,
           gain: halves,
@@ -432,6 +469,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         });
       if (w / 4 >= profile.minFrontageMeters && halves > 0 && quarters > 0)
         candidates.push({
+          lane,
           cost: cost("secondSplit", along),
           order: order++,
           gain: quarters,
@@ -441,7 +479,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         });
     });
   }
-  candidates.sort((a, b) => a.cost - b.cost || a.order - b.order);
+  candidates.sort((a, b) => Number(a.lane) - Number(b.lane) || a.cost - b.cost || a.order - b.order);
   /** Plots taken from the front of each potential, and each tier-1 plot's pieces. */
   const taken = new Map<Potential, number>(),
     pieces = new Map<string, number>();

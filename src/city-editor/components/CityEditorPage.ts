@@ -3513,7 +3513,10 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     });
     const descriptor = generation.generateSettings.descriptor;
     if (handoff && descriptor) {
-      Object.assign(session.generationInput.settings, vectorHandoffSettings(descriptor));
+      Object.assign(
+        session.generationInput.settings,
+        vectorHandoffSettings(descriptor, session.generationInput.settings)
+      );
       session.generateOnOpen = true;
     }
     session.sourceDescriptor ??= generation.generateSettings.descriptor;

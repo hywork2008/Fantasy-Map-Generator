@@ -1,7 +1,7 @@
 import FlatQueue from "flatqueue";
 import { getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-
+import { isRiverLane } from "../../../utils/routeVessel";
 import { buildRiverNavigationGraph } from "../../hostCore";
 import type { Burg, PackedGraph } from "../../hostTypes";
 import { downloadFile, getFileName, openDialog } from "../../hostUi";
@@ -277,6 +277,9 @@ function buildTradeRouteGraph(pack: PackedGraph): TradeRouteGraph {
 
   for (const route of pack.routes ?? []) {
     if (!TRADE_ROUTE_GROUPS.has(route.group)) continue;
+    // River travel is directed: it comes from RiverNavigationGraph below, never from the charted
+    // river lanes, which run both ways here and were once counted as sea edges (fmg-harbour-model §12.4).
+    if (isRiverLane(route)) continue;
     const kind: TradeRouteKind = route.group === "searoutes" ? "sea" : "land";
 
     const points = route.points;

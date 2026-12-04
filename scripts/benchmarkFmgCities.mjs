@@ -15,7 +15,8 @@ const SETTING_OVERRIDES = {
   townWallRings: ["single", "double"],
   townWallDefensePolicy: ["legacy", "closed"],
   innerWallState: ["standing", "razed"],
-  generationMethod: ["mesh-first", "skeleton-first"]
+  generationMethod: ["mesh-first", "skeleton-first"],
+  walledVillagePlots: ["burgage", "burgage-dense"]
 };
 if (args.includes("--help")) { console.log(usage); process.exit(0); }
 let stopping = false;
@@ -206,7 +207,9 @@ async function main() {
   const input = resolve(inputArg), output = resolve(outputArg);
   const format = extname(input).toLowerCase();
   if (![".fmg", ".csv"].includes(format)) throw new Error("Input must be .fmg or housing/CE input .csv");
-  if (engine === "meshless" && Object.keys(overrides).length) throw new Error("--setting applies to --engine mesh only");
+  // The meshless handoff takes only the settings it opens an FMG city with.
+  if (engine === "meshless" && Object.keys(overrides).some(key => key !== "walledVillagePlots"))
+    throw new Error("--setting applies to --engine mesh only, but walledVillagePlots");
   if (list && (format !== ".fmg" || render || repeat !== 1 || warm || jobs !== 1 || Object.keys(overrides).length))
     throw new Error("--list requires .fmg and cannot use --render, --repeat, --warm, --jobs or --setting");
   const paths = [output, `${output}.meta.json`, ...(!list ? [`${output}.summary.json`, ...(format === ".fmg" ? [`${output}.inputs.csv`] : [])] : [])];

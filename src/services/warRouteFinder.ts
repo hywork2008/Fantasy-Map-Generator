@@ -4,6 +4,7 @@ import { buildLandRouteGraph, findLandRoutePath } from "../generators/landRouteG
 import { buildSeaRouteGraph, findSeaRoutePath } from "../generators/seaRouteGraph";
 import type { PackedGraph } from "../types/PackedGraph";
 import { findPath } from "../utils/pathUtils";
+import { isSeaLane } from "../utils/routeVessel";
 
 /**
  * Finds off-road land cells path between start and end cell (avoids ocean/water).
@@ -177,7 +178,7 @@ export function findNavalExpeditionRoute(
   // Collect charted sea route cells to discount their traversal cost
   const seaRouteCells = new Set<number>();
   for (const route of pack.routes ?? []) {
-    if (route.group === "searoutes" && route.navigation !== "river") {
+    if (isSeaLane(route)) {
       for (const pt of route.points) {
         if (pt[2] !== undefined) seaRouteCells.add(pt[2]);
       }

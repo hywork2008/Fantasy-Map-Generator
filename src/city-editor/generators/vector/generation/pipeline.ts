@@ -26,7 +26,7 @@ import { featureReservations } from "../environmentState";
 import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "../geometry/curves";
 import { pathIntersections } from "../geometry/intersections";
 import { bridgeGeometry, distance, gateOpening, nearestRoadAnchor, unit, widthAt } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionContains, regionsOverlap } from "../geometry/regions";
 import { compactRing, offsetRing } from "../geometry/routing";
 import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
@@ -663,6 +663,34 @@ const PORT_PULLBACK_METERS = 40;
  * the free land, so an end closer to it (an approach run down to the bank beside a bridge) is moved back along the
  * road to its first sample that keeps it, within PORT_PULLBACK_METERS; the stub beyond stays the road's own.
  */
+/** The roads joined end to end (an end within a metre of the other road) to `reached`, these included. */
+function joinedRoads(reached: VectorPath[], roads: VectorPath[]): Set<string> {
+  const joined = new Set(reached.map(r => r.id)),
+    lines = new Map(roads.map(r => [r.id, samplePath(r).map(s => s.point)]));
+  const meets = (p: Point, line: Point[]) => line.slice(1).some((b, i) => pointSegmentDistance(p, line[i], b) <= 1);
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const road of roads) {
+      if (joined.has(road.id)) continue;
+      const line = lines.get(road.id)!,
+        ends = [line[0], line.at(-1)!];
+      if (
+        [...joined].some(
+          id =>
+            ends.some(p => meets(p, lines.get(id)!)) ||
+            lines
+              .get(id)!
+              .filter((_, k, l) => k === 0 || k === l.length - 1)
+              .some(p => meets(p, line))
+        )
+      ) {
+        joined.add(road.id);
+        grown = true;
+      }
+    }
+  }
+  return joined;
+}
 function portClearOfEdges(road: VectorPath, end: CurveAnchor, free: VectorPolygon[], clearance: number): CurveAnchor {
   const edgeGap = (p: Point) => {
     let gap = Infinity;
@@ -925,8 +953,9 @@ function skeleton(
       innerScale = Math.sqrt(inner?.share ?? 1);
     wallSides = sides;
     const attempts: { rotation: number; scale: number }[] = [];
-    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too. */
-    const resized: { rotation: number; scale: number }[] = [];
+    /** Outlines drawn further in or out, tried only after every other outline failed without a moat too: found only
+     * then, as testing them is as costly as testing every turn. */
+    let resized: () => { rotation: number; scale: number }[] = () => [];
     // A wall holding a share of the town (P9h-3) takes in the civic centre, as the old-town wall does: it grows from
     // the share's size until it clears the plaza, church and churchyard, at most to the whole town's.
     const wallShareScales =
@@ -968,11 +997,30 @@ function skeleton(
     // mesh editor's harbour wards lie outside the wall on the shore cells.
     const seaRings = doc.site!.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
       seaClearance = settings.port && seaWater && !openCoast && vectorPortWater(doc)() ? SEA_WALL_QUAYSIDE_METERS : 6;
+    // The sea's edges near the town, for the distance tests every outline makes (a coast ring can run for tens of
+    // kilometres): a point inside `seaReach` of the centre is nearer an edge kept than `SEA_NEAR_MARGIN` to any other.
+    const seaReach = Math.max(half, halfY) * 2,
+      SEA_NEAR_MARGIN = seaClearance + 2,
+      nearSea = seaRings
+        .flatMap(w => [w.outer, ...w.holes])
+        .flatMap(r => r.map((a, i): [Point, Point] => [a, r[(i + 1) % r.length]]))
+        .filter(([a, b]) =>
+          [0, 1].every(
+            k =>
+              Math.max(a[k], b[k]) >= center[k] - seaReach - SEA_NEAR_MARGIN &&
+              Math.min(a[k], b[k]) <= center[k] + seaReach + SEA_NEAR_MARGIN
+          )
+        ),
+      // The same crossing test as `containsRegion`, visiting only the edges at the point's height.
+      inSea = seaRings.map(regionContains),
+      /** Whether `p` lies within `gap` (at most `SEA_NEAR_MARGIN`) of the sea's edge. */
+      nearSeaEdge = (p: Point, gap: number) =>
+        Math.abs(p[0] - center[0]) <= seaReach && Math.abs(p[1] - center[1]) <= seaReach
+          ? nearSea.some(([a, b]) => distanceToSegment(p, a, b) < gap)
+          : seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < gap));
     const clearOfSea = (ring: Point[]): Point[] => {
       if (!seaRings.length) return ring;
-      const wet = (p: Point) =>
-        containsRegion(seaRings, p) ||
-        seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < seaClearance));
+      const wet = (p: Point) => inSea.some(contains => contains(p)) || nearSeaEdge(p, seaClearance);
       const dense = densify([...ring, ring[0]], 4);
       if (!dense.some(wet)) return ring;
       const pulled = dense.map(p => {
@@ -1016,9 +1064,7 @@ function skeleton(
     const opened = (ring: Point[]): Point[] | undefined => {
       const dense = densify([...ring, ring[0]], 4).slice(0, -1),
         n = dense.length,
-        seaside = dense.map(p =>
-          seaRings.some(w => [w.outer, ...w.holes].some(r => ringDistance(p, r) < seaClearance + 1.5))
-        );
+        seaside = dense.map(p => nearSeaEdge(p, seaClearance + 1.5));
       if (!seaside.some(Boolean) || seaside.every(Boolean)) return undefined;
       // The longest run of the line along the sea, walked from a dry point so no run is split across the seam.
       const startAt = seaside.findIndex(w => !w);
@@ -1189,14 +1235,15 @@ function skeleton(
       // Last, drawn further in or out: a fixed FMG bridge lying across the wall's band at every size above is left
       // outside the town, or taken inside it. Only outlines clear of every road, river and deck are tried; a moat
       // is dropped before the wall is resized.
-      if (!wallShareScales)
-        resized.push(
-          ...[0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
+      if (!wallShareScales) {
+        let found: { rotation: number; scale: number }[] | undefined;
+        resized = () =>
+          (found ??= [0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
             Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale })).filter(({ rotation }) =>
               steepEnough(wallPath(outerSource(rotation, scale)))
             )
-          )
-        );
+          ));
+      }
     }
     // A preset outline cannot turn; eased in or out a little it meets a river or road that grazes it (a meandering
     // river can run along it) at a steeper angle (docs/plan/ce-outskirts-workshop-sizes.md §8.23).
@@ -1215,12 +1262,15 @@ function skeleton(
         diagnostics.push({ code: "town-moat-unplaced", entityId: TOWN_MOAT_ID, severity: "warning" });
       // A bastioned town's roads enter through its curtains where any turn allows it; otherwise through a bastion,
       // whose ground then stays open (`reserveVectorBastions`).
-      const outlines = withMoat ? attempts : [...attempts, ...resized],
-        tries =
-          shape === "bastioned"
-            ? [true, false].flatMap(curtainGates => outlines.map(a => ({ ...a, curtainGates })))
-            : outlines.map(a => ({ ...a, curtainGates: false }));
-      for (const { rotation, scale: outerScale, curtainGates } of tries) {
+      function* outlines() {
+        yield* attempts;
+        if (!withMoat) yield* resized();
+      }
+      function* tries() {
+        for (const curtainGates of shape === "bastioned" ? [true, false] : [false])
+          for (const a of outlines()) yield { ...a, curtainGates };
+      }
+      for (const { rotation, scale: outerScale, curtainGates } of tries()) {
         try {
           const tried = new Set(extended);
           let next = structuredClone(start);
@@ -1245,17 +1295,28 @@ function skeleton(
             settings.castle.relationship !== "detached" &&
             !options.castleUnplaced &&
             isVectorWallShape(shape) &&
-            !inner &&
-            !openCoast
+            !inner
           ) {
+            // A sea town's wall round its castle is opened on the waterfront as its plain line is (`outerSource`).
             const castle = integratedVectorCastleSite(
               next,
               settings,
               ringAt(rotation, outerScale),
-              options.castleAvoid
+              options.castleAvoid,
+              ring => {
+                if (!pathIsClosed(next.paths[id])) {
+                  const open = opened(ring);
+                  return open && { wall: open, closed: false };
+                }
+                return { wall: ring, closed: true };
+              }
             );
-            if (castle) {
-              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", true));
+            // On relief a castle that would stand apart on a height clearly above the town (C7) keeps to it.
+            if (
+              castle &&
+              !(next.environment?.relief && detachedVectorCastleSite(next, settings, options.castleAvoid))
+            ) {
+              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", castle.closed));
               next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
             }
           }
@@ -1449,7 +1510,8 @@ function skeleton(
   const free = freeLand(doc);
   if (!containsRegion(free, center)) throw new Error("site-center-blocked");
   const ports: Point[] = [[...center]],
-    bindings: CurveAnchor[][] = [[]];
+    bindings: CurveAnchor[][] = [[]],
+    portRoads: (VectorPath | undefined)[] = [undefined];
   for (const road of Object.values(doc.paths).filter(
     p => p.role === "road" && !pathIsClosed(p) && !extended.has(p.id)
   )) {
@@ -1461,6 +1523,7 @@ function skeleton(
       const port = portClearOfEdges(road, a, free, settings.roadWidthMeters / 2 + settings.clearanceMeters + 0.011);
       ports.push(evaluateAnchor(road, port));
       bindings.push([port]);
+      portRoads.push(road);
     }
   }
   const required = ports.length;
@@ -1523,6 +1586,13 @@ function skeleton(
     required
   );
   timed("road-search");
+  // A road whose end meets a road the search did reach (a fixed bridge's approach where FMG's road ends, on the edge
+  // of the town's land) is joined to the town by that road, though no way of its own reaches its end.
+  const joined = joinedRoads(
+    portRoads.filter((r, i): r is VectorPath => !!r && !route.unreachable.includes(i)),
+    Object.values(doc.paths).filter(p => p.role === "road")
+  );
+  route.unreachable = route.unreachable.filter(i => !(i < required && portRoads[i] && joined.has(portRoads[i]!.id)));
   if (route.unreachable.some(i => i < required)) {
     const castleSite = doc.regions[CASTLE_SITE_ID];
     throw castleSite
@@ -1681,8 +1751,17 @@ function skeleton(
     // Where no harbour can be raised with it, the town's own shore is tried without it.
     const landward = doc,
       port = raiseVectorPortLand(doc),
-      tries = port.document === landward ? [port] : [port, { document: landward, reachMeters: undefined }];
-    for (const tried of tries) {
+      tries: (() => { document: VectorCityDocument; reachMeters?: number } | undefined)[] =
+        port.document === landward ? [() => port] : [() => port, () => ({ document: landward })];
+    // Last, a port quarter laid as a fallback (`raiseVectorPortLand`): where the town's edge runs too near the shore,
+    // its wall stops at the shore, or the shore turns before a village.
+    tries.push(() => {
+      const fallback = raiseVectorPortLand(landward, true);
+      return fallback.document === landward ? undefined : fallback;
+    });
+    for (const next of tries) {
+      const tried = next();
+      if (!tried) continue;
       const avoid: Point[] = [];
       let failure = "harbor-geometry";
       doc = tried.document;
