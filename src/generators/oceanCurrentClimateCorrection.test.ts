@@ -5,10 +5,12 @@ import {
   computeOceanCurrentAnnualOffset,
   getOceanCurrentClimateStatus,
   isOceanCurrentClimateAnchored,
+  listOceanCurrentEffectsNearWindow,
   loadOceanCurrentClimateRaster,
   normalizeOceanCurrentClimate,
   type OceanCurrentClimateWorld,
-  setOceanCurrentClimateRasterForTests
+  setOceanCurrentClimateRasterForTests,
+  summarizeOceanCurrentClimate
 } from "./oceanCurrentClimateCorrection";
 
 const BRITAIN_WINDOW = {
@@ -108,6 +110,25 @@ describe("ocean current climate correction", () => {
       expect.closeTo(1.5, 1)
     ]);
     expect(computeOceanCurrentAnnualOffset(world({ mode: "off" }))).toBeNull();
+  });
+
+  it("summarizes the nearby currents and the mean offset over land for the World Configurator", () => {
+    const near = listOceanCurrentEffectsNearWindow(BRITAIN_WINDOW).map(effect => effect.id);
+    expect(near[0]).toBe("north-atlantic-drift");
+    expect(near).not.toContain("kuroshio");
+
+    setOceanCurrentClimateRasterForTests(longitudeRaster());
+    const base = world({ mode: "auto", strength: 1, region: "britain" });
+    // Only the first and last cells are land: lon −11.5 and 3.0 → mean −4.25.
+    const summary = summarizeOceanCurrentClimate({ ...base, grid: { ...base.grid, cells: { h: [30, 10, 30] } } });
+    expect(summary.status.active).toBe(true);
+    expect(summary.effectIds[0]).toBe("north-atlantic-drift");
+    expect(summary.landMeanC).toBeCloseTo(-4.25, 1);
+    expect(summarizeOceanCurrentClimate(world({ mode: "off" }))).toEqual({
+      status: { active: false, reason: "off" },
+      effectIds: [],
+      landMeanC: null
+    });
   });
 
   it("loads the baked raster from public/climate under Node (load path of the simulation host)", async () => {

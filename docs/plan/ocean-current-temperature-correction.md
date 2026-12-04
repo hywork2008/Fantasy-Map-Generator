@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）は実装済み。P4以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）・P4（World Configurator の UI、§5.7）は実装済み。P5以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -311,6 +311,34 @@ for each grid cell:
 - スコットランド北部は夏の幅は合うが、冬が実測より4〜5 ℃寒い。年平均が3〜4 ℃低い分（§5.5）がそのまま残る。振幅の問題ではない。
 - 全量出力: [raw/ocean-current-climate-20261205](../analytics/raw/ocean-current-climate-20261205/) の `p3-climate-2201.json`・`p3-climate-2203.json`（Git 管理外）。
 
+### 5.7 P4 の結果（2026-12-05）
+
+**実装**（[WorldConfiguratorDialog.tsx](../../src/ui/dialogs/WorldConfiguratorDialog.tsx)）: 南極の気温の行の下に3行を足した。
+
+- 「海流」（`oceanCurrentClimateMode`）: 自動（地球のテンプレート） / 地球の海流 / オフ。ロックのアイコン付き。
+- 「海流の強さ」（`oceanCurrentClimateStrength`）: 0〜150%（5%刻み）。オフのときは操作できない。
+- 状態の行: 「適用中：北大西洋海流ほか1件。陸の平均 +6.1 °C」、または無効の理由（オフ・地域テンプレートの地図でない・位置が違う・ラスタを読めない）。ツールチップに近くの海流をすべて出す。
+
+**動作**:
+
+- 表示する値は地図の設定（`worldContext.options.oceanCurrentClimate`）。旧セーブは `off` と読む（§5.1）。
+- 変更すると地図の設定を書き換え、オプションストアの2つのキーにも入れてロックする（他の気温の入力と同じく、次の新しい地図にも引き継ぐ）。`region` は地図の設定のまま残す。
+- 再計算は他の気温の設定と同じ経路（`updateWorld`、地形の段の確認中は `updateClimateDuringStagedGeneration`）。「auto-apply changes」がオフなら「Update world」を押すまで再計算しない。
+- `off` から変えたときにラスタがまだ無ければ（`getLoadedOceanCurrentClimateRaster()` が `undefined`）、`loadOceanCurrentClimateRaster()` を待ってから再計算する（§5.2）。
+- 状態の行は、ダイアログを開いたとき・再計算の後（`fmg:world-configurator-updated`）・設定の変更時に作り直す。緯度・経度を動かした直後は再計算が終わるまで前の状態が残る。
+
+**状態の行の計算**（[oceanCurrentClimateCorrection.ts](../../src/generators/oceanCurrentClimateCorrection.ts)）:
+
+- `summarizeOceanCurrentClimate()`: 状態（`getOceanCurrentClimateStatus()`）、近くの海流、陸（高さ20以上のグリッドのセル）の年平均の補正量の平均（強さ込み）。
+- 近くの海流（`listOceanCurrentEffectsNearWindow()`）: 効果表の軸を0.5度刻みに分け、地図の範囲までの最短距離が `seaHalfWidthKm + inlandReachKm` 以内の効果を近い順に並べる。ラスタは効果ごとの内訳を持たないので、名前は「効きうる海流」の目安。北大西洋海流は内陸到達距離が2000 km あるため、`arabia` などの遠い地図にも末尾に入る。先頭（最も近い海流）だけを行に出し、残りは件数にしたのはこのため。
+- 地域テンプレートごとの一覧（近い順）: `britain` 北大西洋海流・イルミンガー海流、`japan`・`east-asia` 黒潮・対馬海流・親潮、`mediterranean-sea` 地中海・カナリア海流・北大西洋海流、`europe-central` 北大西洋海流。
+
+**i18n**: `dialogs.worldConfig.oceanCurrentClimate`（[en.json](../../src/i18n/locales/en.json)・[ja.json](../../src/i18n/locales/ja.json)）。海流の名前は効果表の `id` をキーにした `currents.<id>`。既存の気温の入力は英語の直書きのままで、本段階では直していない。
+
+**ブラウザでの確認**（ヘッドレスの Chromium、britain の既定の範囲、種2201、北極−18 ℃）: 開いた直後は「Applied: North Atlantic Drift and 1 more. Land mean +6.4 °C」で、陸の年平均（`temp`、高さ20以上のグリッドのセル）は8.71 ℃。オフで1.79 ℃、自動に戻して8.71 ℃、強さ50%で5.17 ℃（状態の行は+3.2 °C）。`localStorage` には `auto`・`0.5` が入った。緯度を40度に動かすと「Not applied: … differ from the Earth region template」になり、「地球の海流」に変えるとカナリア海流ほか2件・+1.2 °C になった。ページのエラーは無し。
+
+**テスト**: [oceanCurrentClimateCorrection.test.ts](../../src/generators/oceanCurrentClimateCorrection.test.ts) に、britain の範囲で北大西洋海流が先頭に来て黒潮が入らないこと、陸のセルだけで平均を取ること、オフのときの要約を足した。
+
 ## 6. 検証
 
 ### 6.1 都市の年平均（概数）
@@ -368,7 +396,7 @@ for each grid cell:
 | P1（済） | `bakeOceanCurrentClimate.mts` とラスタ。都市の検査（17/17、§4.1） |
 | P2（済） | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・Node）・セーブとロード）。britain で年平均が約2.5 ℃から約9 ℃になった（§5.5）。設定の変更時の読み込みは P4 の UI と一緒に行う |
 | P3（済） | 季節振幅（`cellClimateNormals`・モデル版の更新、§5.6）。Node のロードでラスタが読めなかった P2 の不具合も直した |
-| P4 | World Configurator の UI・i18n |
+| P4（済） | World Configurator の UI・i18n（§5.7）。設定の変更時のラスタの読み込みもここで行う |
 | P5 | 実地図での検証。britain の回避策（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)）を外して地図を作り直す。経済の計測の比較基準（britain の地図など）を同じコードで取り直す |
 | P6（任意） | 架空の地図向け: FMG の海流の `waterTemp` と基準の差を陸へ広げる方式（§2 の D）。海流が西岸境界流を作るようになってから |
 

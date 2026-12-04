@@ -4,7 +4,11 @@
  * grid cell's latitude/longitude and added to the annual temperature in calculateTemperatures().
  */
 import { getEarthRegion } from "../data/earthRegions";
-import { oceanCurrentClimateTableHash } from "../data/oceanCurrentClimate";
+import {
+  OCEAN_CURRENT_CLIMATE_EFFECTS,
+  type OceanCurrentClimateEffect,
+  oceanCurrentClimateTableHash
+} from "../data/oceanCurrentClimate";
 import {
   decodeOceanCurrentClimateRaster,
   OCEAN_CURRENT_RASTER_PATH,
@@ -184,4 +188,82 @@ function computeOceanCurrentOffset(
     offset[i] = strength * sampleOceanCurrentClimateRaster(rasterCache, field, lon, lat);
   }
   return offset;
+}
+
+const KM_PER_DEG = 111.2;
+/** Step used to densify current axes when measuring their distance to the map window. */
+const AXIS_STEP_DEG = 0.5;
+
+/** Shortest distance (km, flat-earth per point) from a lon/lat point to the lat/lon window; 0 inside. */
+function distanceToWindowKm(lon: number, lat: number, coords: Required<MapWindow>): number {
+  const clampedLat = Math.min(Math.max(lat, coords.latS), coords.latN);
+  let best = Infinity;
+  for (const shift of [-360, 0, 360]) {
+    const shifted = lon + shift;
+    const clampedLon = Math.min(Math.max(shifted, coords.lonW), coords.lonE);
+    const dy = (lat - clampedLat) * KM_PER_DEG;
+    const dx = (shifted - clampedLon) * KM_PER_DEG * Math.cos((((lat + clampedLat) / 2) * Math.PI) / 180);
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
+
+/**
+ * Effects whose axis comes within reach (sea half-width + inland e-folding distance) of the map window,
+ * nearest first. Used to name the currents in the World Configurator status line (docs §5.4).
+ */
+export function listOceanCurrentEffectsNearWindow(
+  coords: MapWindow,
+  effects: readonly OceanCurrentClimateEffect[] = OCEAN_CURRENT_CLIMATE_EFFECTS
+): OceanCurrentClimateEffect[] {
+  const { latN, latS, lonW, lonE } = coords;
+  if (![latN, latS, lonW, lonE].every(Number.isFinite)) return [];
+  const window = { latN: latN!, latS: latS!, lonW: lonW!, lonE: lonE! };
+  const near: { effect: OceanCurrentClimateEffect; distance: number }[] = [];
+  for (const effect of effects) {
+    let distance = Infinity;
+    for (let i = 0; i < effect.path.length; i++) {
+      const a = effect.path[i];
+      const b = effect.path[Math.min(i + 1, effect.path.length - 1)];
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.lon - a.lon, b.lat - a.lat) / AXIS_STEP_DEG));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        distance = Math.min(
+          distance,
+          distanceToWindowKm(a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t, window)
+        );
+      }
+    }
+    if (distance <= effect.seaHalfWidthKm + effect.inlandReachKm) near.push({ effect, distance });
+  }
+  return near.sort((a, b) => a.distance - b.distance).map(entry => entry.effect);
+}
+
+export interface OceanCurrentClimateSummary {
+  readonly status: OceanCurrentClimateStatus;
+  /** Effect ids near the map window, nearest first; empty when inactive. */
+  readonly effectIds: readonly string[];
+  /** Mean annual offset over land grid cells (h ≥ 20), °C; null when inactive or without land. */
+  readonly landMeanC: number | null;
+}
+
+/** Status plus what the active correction does on this map, for the World Configurator (docs §5.4). */
+export function summarizeOceanCurrentClimate(
+  world: OceanCurrentClimateWorld & { readonly grid: { readonly cells?: { readonly h?: ArrayLike<number> } } }
+): OceanCurrentClimateSummary {
+  const status = getOceanCurrentClimateStatus(world.options, world.mapCoordinates);
+  if (!status.active) return { status, effectIds: [], landMeanC: null };
+  const effectIds = listOceanCurrentEffectsNearWindow(world.mapCoordinates).map(effect => effect.id);
+  const offset = computeOceanCurrentAnnualOffset(world);
+  const heights = world.grid.cells?.h;
+  let sum = 0;
+  let count = 0;
+  if (offset && heights) {
+    for (let i = 0; i < offset.length; i++) {
+      if (heights[i] < 20) continue;
+      sum += offset[i];
+      count++;
+    }
+  }
+  return { status, effectIds, landMeanC: count ? sum / count : null };
 }

@@ -4016,7 +4016,47 @@
       "equator": "赤道：",
       "equatorTip": "赤道の気温を設定します",
       "northPole": "北極：",
-      "northPoleTip": "北極の年平均気温を設定します"
+      "northPoleTip": "北極の年平均気温を設定します",
+      "oceanCurrentClimate": {
+        "mode": "海流：",
+        "modeTip": "暖流・寒流（メキシコ湾流・黒潮・フンボルト海流など）による気温の偏りを、地球の実測に基づく補正図で加えます。自動は、地球の地域テンプレートを元の緯度・経度のまま使った地図だけに効きます",
+        "modes": {
+          "auto": "自動（地球のテンプレート）",
+          "earth": "地球の海流",
+          "off": "オフ"
+        },
+        "strength": "海流の強さ：",
+        "strengthTip": "海流による気温補正の倍率。100%が地球の推定値です",
+        "status": {
+          "active": "適用中：{{currents}}",
+          "activeWithLand": "適用中：{{currents}}。陸の平均 {{delta}} °C",
+          "currentsAndMore": "{{first}}ほか{{count}}件",
+          "noCurrent": "近くに海流なし",
+          "off": "海流による気温補正はオフです",
+          "notEarthRegion": "適用なし：地球の地域テンプレートから作った地図ではありません",
+          "moved": "適用なし：緯度・経度・地図の大きさが地球の地域テンプレートと違います。適用するには「地球の海流」を選びます",
+          "rasterUnavailable": "適用なし：海流の気候データを読み込めませんでした"
+        },
+        "currents": {
+          "north-atlantic-drift": "北大西洋海流",
+          "irminger": "イルミンガー海流",
+          "gulf-stream": "メキシコ湾流",
+          "alaska": "アラスカ海流",
+          "kuroshio": "黒潮",
+          "tsushima": "対馬海流",
+          "east-australian": "東オーストラリア海流",
+          "agulhas": "アガラス海流",
+          "brazil": "ブラジル海流",
+          "california": "カリフォルニア海流",
+          "humboldt": "フンボルト海流",
+          "benguela": "ベンゲラ海流",
+          "canary": "カナリア海流",
+          "labrador": "ラブラドル海流",
+          "oyashio": "親潮",
+          "somali-oman-upwelling": "ソマリア・オマーン沖の湧昇",
+          "mediterranean": "地中海（内海）"
+        }
+      }
     }
   },
   "extensions": {
