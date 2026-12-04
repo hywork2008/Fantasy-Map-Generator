@@ -6,9 +6,11 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { startDevServer } from "./lib/viteDevServer.mjs";
 
-const REQUIREMENTS = ["burg", "sea-port", "river-port", "river-burg", "river", "road", "province"];
+const REQUIREMENTS = ["burg", "sea-port", "river-port", "river-burg", "river", "road", "province", "volcanic-works", "dissolvable-market", "promotion"];
+/** Requirements read from the economy extension; they need --wait-extensions. */
+const ECONOMY_REQUIREMENTS = ["volcanic-works", "dissolvable-market"];
 const usage = `Usage: npm run fmg:small -- <out-dir> [--scope province|islet|world] [--count 1] [--seed 1,2,3 | --start-seed 1000 --tries 50]
-         [--cells 500] [--islet-land 0..6] [--require ${REQUIREMENTS.join(",")}] [--max-burgs N]
+         [--cells 500] [--islet-land 0..6] [--require ${REQUIREMENTS.join(",")}] [--max-burgs N] [--min-markets N]
          [--local-storage settings.json] [--width 1920] [--height 1080] [--url http://host/Fantasy-Map-Generator/]
          [--timeout-ms 120000] [--headed] [--wait-extensions] [--lab '{"riverDensity":4}' | --lab default]`;
 const args = process.argv.slice(2);
@@ -42,8 +44,8 @@ function waitForMap(page, timeoutMs, waitExtensions) {
 }
 
 /** What the map offers for CE/route verification; ports follow src/utils/burgPorts.ts. */
-function summarizeMap(page) {
-  return page.evaluate(() => {
+function summarizeMap(page, withEconomy) {
+  return page.evaluate(async withEconomy => {
     const { world } = window.fmg;
     const { pack, grid } = world;
     const live = list => (list ?? []).filter(item => item?.i && !item.removed);
@@ -62,8 +64,36 @@ function summarizeMap(page) {
     });
     const routeGroups = {};
     for (const route of pack.routes ?? []) routeGroups[route.group] = (routeGroups[route.group] ?? 0) + 1;
+    // Economy works for settlement checks (docs/plan/economy/settlement-remaining-tasks.md T14).
+    let economy = null;
+    if (withEconomy) {
+      const economyPath = "/Fantasy-Map-Generator/extensions/economy/";
+      const context = await import(/* @vite-ignore */ `${economyPath}economyContext.ts`);
+      const { marketTrafficInFlight } = await import(/* @vite-ignore */ `${economyPath}generators/marketDissolution.ts`);
+      const volcanic = context.getVolcanicOperations();
+      const markets = context.getMarkets();
+      economy = {
+        markets: markets.length,
+        // Only these can be dissolved: marketDissolution.ts skips capital centres, and a market
+        // owning merchant ships (Shipbuilding) is never dissolved.
+        dissolvableMarkets: markets.filter(
+          market => !pack.burgs[market.centerBurgId]?.capital && marketTrafficInFlight(market) !== "merchantShips"
+        ).length,
+        volcanicWorks: volcanic.filter(operation => operation.active).length,
+        sulfurWorks: volcanic.filter(operation => operation.active && operation.sulfurNeighborCount > 0).length,
+        obsidianWorks: volcanic.filter(operation => operation.active && operation.obsidianNeighborCount > 0).length,
+        quarries: context.getQuarryOperations().length
+      };
+    }
+    // A village would become a town on the next 1 January (src/generators/demography-simulator.ts).
+    const demography = await import(/* @vite-ignore */ "/Fantasy-Map-Generator/generators/demography-simulator.ts");
+    const promotionCandidates = demography.getSettlementPromotionCandidates(world, window.fmg.simulation).length;
+    const { currentYear, currentMonth, currentDay } = window.fmg.simulation;
     return {
       seed: world.seed,
+      date: `${currentYear}-${currentMonth}-${currentDay}`,
+      template: world.options?.template ?? null,
+      volcanoes: grid.volcanoes?.length ?? 0,
       scope: grid.scope ?? null,
       graph: { width: world.graphWidth, height: world.graphHeight },
       cells: {
@@ -77,16 +107,18 @@ function summarizeMap(page) {
         states: live(pack.states).length,
         provinces: live(pack.provinces).length,
         cultures: live(pack.cultures).length,
-        rivers: pack.rivers?.length ?? 0
+        rivers: pack.rivers?.length ?? 0,
+        promotionCandidates
       },
       routeGroups,
+      economy,
       burgs
     };
-  });
+  }, withEconomy);
 }
 
-function missingRequirements(summary, required, maxBurgs) {
-  const { burgs, counts, routeGroups } = summary;
+function missingRequirements(summary, required, maxBurgs, minMarkets) {
+  const { burgs, counts, routeGroups, economy } = summary;
   const has = {
     burg: burgs.length > 0,
     "sea-port": burgs.some(b => b.seaPort),
@@ -94,10 +126,14 @@ function missingRequirements(summary, required, maxBurgs) {
     "river-burg": burgs.some(b => b.onRiver),
     river: counts.rivers > 0,
     road: (routeGroups.roads ?? 0) > 0,
-    province: counts.provinces > 0
+    province: counts.provinces > 0,
+    "volcanic-works": (economy?.volcanicWorks ?? 0) > 0,
+    "dissolvable-market": (economy?.markets ?? 0) >= 2 && (economy?.dissolvableMarkets ?? 0) > 0,
+    promotion: counts.promotionCandidates > 0
   };
   const missing = required.filter(key => !has[key]);
   if (maxBurgs !== undefined && burgs.length > maxBurgs) missing.push(`burgs<=${maxBurgs}`);
+  if (minMarkets !== undefined && (economy?.markets ?? 0) < minMarkets) missing.push(`markets>=${minMarkets}`);
   return missing;
 }
 
@@ -113,6 +149,7 @@ async function main() {
   let isletLand;
   let required = [];
   let maxBurgs;
+  let minMarkets;
   let storageFile;
   let width = 1920;
   let height = 1080;
@@ -137,6 +174,7 @@ async function main() {
     else if (flag === "--islet-land") isletLand = Number(value(flag));
     else if (flag === "--require") required = value(flag).split(",");
     else if (flag === "--max-burgs") maxBurgs = Number(value(flag));
+    else if (flag === "--min-markets") minMarkets = Number(value(flag));
     else if (flag === "--local-storage") storageFile = resolve(value(flag));
     else if (flag === "--width") width = Number(value(flag));
     else if (flag === "--height") height = Number(value(flag));
@@ -153,6 +191,9 @@ async function main() {
   if (!["province", "islet", "world"].includes(scope)) throw new Error("--scope must be province, islet or world");
   const unknown = required.filter(key => !REQUIREMENTS.includes(key));
   if (unknown.length) throw new Error(`Unknown --require: ${unknown.join(",")}`);
+  const needsEconomy = minMarkets !== undefined || required.some(key => ECONOMY_REQUIREMENTS.includes(key));
+  if (needsEconomy && !waitExtensions) throw new Error("--min-markets and --require volcanic-works need --wait-extensions");
+  const withEconomy = waitExtensions;
   for (const [key, val] of Object.entries({ count, startSeed, tries, width, height, timeoutMs }))
     if (!Number.isSafeInteger(val) || val < 1) throw new Error(`Invalid ${key}`);
   if (seeds?.some(seed => !/^\d+$/.test(seed))) throw new Error("--seed requires numeric seeds");
@@ -208,9 +249,11 @@ async function main() {
         await context.close();
         continue;
       }
-      const summary = await summarizeMap(page);
-      const missing = missingRequirements(summary, required, maxBurgs);
-      const line = `seed=${seed} burgs=${summary.counts.burgs} rivers=${summary.counts.rivers} land=${summary.cells.gridLand}/${summary.cells.grid} ${elapsedMs}ms`;
+      const summary = await summarizeMap(page, withEconomy);
+      const missing = missingRequirements(summary, required, maxBurgs, minMarkets);
+      const { economy } = summary;
+      const economyLine = economy ? ` markets=${economy.markets}(dissolvable ${economy.dissolvableMarkets}) volcanic=${economy.volcanicWorks}` : "";
+      const line = `seed=${seed} burgs=${summary.counts.burgs} rivers=${summary.counts.rivers} promotion=${summary.counts.promotionCandidates}${economyLine} land=${summary.cells.gridLand}/${summary.cells.grid} ${elapsedMs}ms`;
       if (missing.length) {
         log(`${line} skipped (missing ${missing.join(",")})`);
         await context.close();

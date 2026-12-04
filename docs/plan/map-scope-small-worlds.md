@@ -61,7 +61,8 @@ worldConfigurator の size（mapSize）は地球に占める割合を変える�
 ```
 npm run fmg:small -- <out-dir> [--scope province|islet|world] [--count 1]
     [--seed 1,2,3 | --start-seed 1000 --tries 50] [--cells 500] [--islet-land 0..6]
-    [--require burg,sea-port,river-port,river-burg,river,road,province] [--max-burgs N]
+    [--require burg,sea-port,river-port,river-burg,river,road,province,volcanic-works,dissolvable-market,promotion]
+    [--max-burgs N] [--min-markets N] [--wait-extensions]
     [--local-storage settings.json] [--url http://127.0.0.1:5173/Fantasy-Map-Generator/]
 ```
 
@@ -70,6 +71,11 @@ npm run fmg:small -- <out-dir> [--scope province|islet|world] [--count 1]
 - `--local-storage` で設定パターンや文化セットなどをロックできる（例: `{"initialSettlementPattern":"standard"}`）。
 - `--scope world` は通常の世界を作る（遠距離交易の計測用、long-distance-merchant-reach-capital.md §11.2）。密度は `--local-storage` の `points`（例 `"1"` で 2,500 セル）で決める。
 - 経済を含む地図には、`--local-storage` に `fmg-extensions`（`characters`・`economy`・`nobility`・`shipbuilding` を有効）が要る。新しいブラウザの context では economy が無効のまま生成される。
+- 経済の確認用の条件（2026-12-05、[settlement-remaining-tasks.md](economy/settlement-remaining-tasks.md) T14）。`--wait-extensions` を付けると、経済の値（市場の数、火山の採取場の数など）も `small-maps.jsonl` と記録の行に出る。
+    - `volcanic-works`: 動いている火山の採取場（`VolcanicOperation.active`）がある。`--wait-extensions` が要る。
+    - `dissolvable-market`: 市場が 2 つ以上あり、畳まれうる市場がある。中心が首都でなく、商船を持たない市場（`marketDissolution.ts` はどちらも畳まない）。`--wait-extensions` が要る。
+    - `promotion`: 次の 1 月 1 日に村が町になる候補がある（`getSettlementPromotionCandidates()`）。生成の時点の見込みで、その日に必ず創設されるとは限らない。
+    - `--min-markets N`: 市場が N 以上。`--wait-extensions` が要る。
 
 実測（M 系 Mac、dev サーバー）:
 

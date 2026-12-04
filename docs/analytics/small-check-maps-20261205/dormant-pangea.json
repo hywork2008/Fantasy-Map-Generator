@@ -1,0 +1,8 @@
+{
+  "fmg-extensions": "{\"state\":{\"enabledExtensions\":{\"characters\":true,\"economy\":true,\"nobility\":true,\"shipbuilding\":true}},\"version\":0}",
+  "initialSettlementPattern": "standard",
+  "culturesSet": "european",
+  "template": "pangea",
+  "volcanismChance": "100",
+  "volcanoActiveChance": "0"
+}

@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1〜T6・T11 は済み。次は T14 から始める小さな地図での確認。
+**進める順（おすすめ）**: T1〜T6・T11・T14 は済み。次は T15（T14 の地図で火山の採取を確かめる）。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -271,29 +271,33 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
 - 火山: 「Volcanism chance %」は `volcanismChance`（既定 30）、「Active volcano chance %」は `volcanoActiveChance`（既定 25）。候補の山が無いテンプレートでも、一番高い陸地のセルが候補になる。
     - **効くのは手順を組み立てるテンプレート（`heightmapTemplates`）だけ。** Precreated（校正に使う `britain` などの地球の地域と、画像の地図）と `islet` では、100 でも火山は 0（T18）。火山の確認には `template` を `heightmapTemplates` の名前で固定する。
 
-- [ ] **T14 確認用の小さな地図をそろえる（要るなら Map scope を新設する）**
-    - やること: 下の条件を満たす最小の地図を探し、シード・設定・セル数・1 か月の決済にかかる時間を表にして残す。
-        - 火山の採取場がある（T15）。
-        - 市場が 2 つ以上あり、1 つが畳まれる（T16）。
-        - 進める間に新しい町ができる（T17）。
-    - まず `province` でセル数を小さい方から試す。見込み: 市場が 1 つしかできない、町が火山の隣にできない、などで条件がそろわないことがある。国の数の上限（2）が邪魔になる時も含め、その時に Map scope の新設か、条件を指定する設定の追加を考える。
-    - `fmg:small` の `--require` は町・港・川・道・州しか選べない。「火山の採取場」「市場の数」を足すと、シードの探索が自動になる。
-    - 場所: [mapScope.ts](../../../src/utils/mapScope.ts)、[generateSmallMaps.mjs](../../../scripts/generateSmallMaps.mjs)
+- [x] **T14 確認用の小さな地図をそろえる**（2026-12-05。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md)）
+    - 結果: Map scope の新設も、条件を指定する設定の追加も要らなかった。`province` で次の 2 枚を使う。作り方は記録の §1。
+
+    | 名前 | 使う所 | 設定 | セル数 | シード | 町 | 市場（畳まれうる） | 火山の採取場 | 1 か月 |
+    | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+    | A | T15・T16・T17 | `pangea`、火山 100・活火山 100 | 700 | 9 | 47 | 3（1） | 1（硫黄・黒曜石あり） | 1.0 秒 |
+    | B | T15（休火山） | `pangea`、火山 100・活火山 0 | 500 | 3 | 11 | 1（0） | 2（火山灰だけ） | 0.7 秒 |
+
+    - 地図 A を 13 か月進めると（統合を早める設定）、650-8 に市場が 1 つ畳まれ、651-1-1 に町が 1 つできた。採石場・火山・建設の番号のずれは毎月 0、決済報告の残差は 1e-10 未満。
+    - `fmg:small` に条件を足した: `--require volcanic-works`・`dissolvable-market`・`promotion` と `--min-markets N`（[map-scope-small-worlds.md](../map-scope-small-worlds.md) §4）。
+    - 分かったこと: 市場の間隔（`getMarketGenerationSpacing()`）のため、500 セル前後では市場が 1 つになりやすい。首都が中心の市場と、商船を持つ市場（造船が有効な時）は畳まれないので、海岸の多い `highIsland` では統合が起きにくい（記録の §3.2）。
 
 - [ ] **T15 火山の採取を実際の地図で確かめる**
     - 分かっていること: `sim-golden` には火山の採取場が 0 件。`134643ffc`（`moves` の漏れ）と `164093559`（市場番号）は、どちらも単体テストだけ。採取場ができるのは、隣のセルが火山の地質にある町。
-    - 地図: `{"template":"<heightmapTemplates の名前>","volcanismChance":"100","volcanoActiveChance":"100"}` を渡す。`britain` は使えない（T18）。休火山（`"volcanoActiveChance":"0"`）も 1 枚作る。硫黄と黒曜石が採れるかは、周りのバイオーム（`lavaField`・`volcanicBarrens`）で決まる。
+    - 地図: T14 の A（活火山）と B（休火山）。`britain` は使えない（T18）。硫黄と黒曜石が採れるかは、周りのバイオーム（`lavaField`・`volcanicBarrens`）で決まる。B は火山灰だけ。
     - 確かめること: 数か月進めて、火山灰・硫黄・黒曜石が町の今の市場へ納まる。決済報告の残差がほぼ 0 で、`undeclaredMoves` が無い。`markets` の再生成の直後に、採取場の `marketId` のずれが 0。
 
 - [ ] **T16 市場の統合の後の番号を確かめる**
     - 分かっていること: `Markets.dissolveUnviableMarkets` の後に `reanchorBurgWorks()` を呼ぶが、専用のテストが無く、実際の統合でも試していない。
-    - 地図: 市場が 2 つ以上あるもの。領域が国境で決まる設定（`usesStateBoundedTerritories`）では統合が起きない。
+    - 地図: T14 の A。領域が国境で決まる設定（`usesStateBoundedTerritories`）では統合が起きない。首都が中心の市場と、商船を持つ市場も畳まれない。
+    - T14 で見つけたこと: A を `{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"handOver"}` で進めると、統合した月（650-8）に宣言外の動きが 1 件出る（段 `Markets.dissolveUnviableMarkets`、行き先 `lordPurse`、経路 `market.dissolution`、3,005.42）。段の `moves`（[monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts)）に `lordPurse` が無い。残差は 0 なので、宣言の漏れだけの見込み。
     - 設定: `fmg-market-settings` の `dissolveWealthShare`（既定 0.2、上限 1）を上げ、`dissolveMonths`（既定 12、下限 1）を下げると、早く起きる見込み。`dissolveCargo` の `windDown` と `handOver` の両方を試す。
     - 確かめること: 統合した月の終わりに、採石場・火山・建設のずれが 0。次の 1 月の雇用の見直しと宿屋の建設が、今の市場を使う。決済報告の残差がほぼ 0。専用のテストも足す。
 
 - [ ] **T17 町の創設の後の番号を確かめる**
     - 分かっていること: `fmg:settlement-promoted` の処理で `reanchorBurgWorks()` を呼ぶが、専用のテストが無い。`sim-golden` の 24 か月目の市場の新設では、月末のずれは 0 だった。ただし毎月の生産の段でも直るので、この呼び出しが効いたかは分けて見ていない。
-    - 地図: 進める間に村が町になるもの。開拓の設定（`initialSettlementPattern` の Frontier）が候補。
+    - 地図: T14 の A（651-1-1 に町が 1 つできる）。Standard の設定でも、毎年 1 月 1 日に創設が起きる。
     - 確かめること: 創設のその日のうちに、新しい領域に入った町の採石場・建設のずれが 0。専用のテストも足す。
 
 - [ ] **T18 Precreated の地図（`britain` など）にも火山を置けるようにする**
@@ -316,7 +320,7 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
 - 再生成の確認ダイアログのボタン（ボタンが呼ぶ処理は確かめた）。
 - `moves` を宣言していない段のうち、条件がそろった時だけ動くもの。書き込みの検索はしたが、実測していない。火山の採取と輸出倉庫の初期在庫で、この種の漏れが 2 件見つかった。
 - 輸出倉庫の「初期在庫は済み」の印が無い、実際の古い保存データ。印を外して再現しただけ。
-- ブラウザの記録に出る `Failed to acquire … units of Wheat … for production of Liquor` の原因。
+- ブラウザの記録に出る `Failed to acquire … units of Wheat … for production of Liquor` の原因。T14 の地図 A でも、`npm run sim` で Rye について 3 回出た（650-8、650-12）。
 
 ## 8. この確認で直したもの（参考）
 
