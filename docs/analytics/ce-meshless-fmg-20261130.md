@@ -171,7 +171,7 @@ burg 7 Holga（首都、人口16,674、海と川2本に面する円形市壁）�
 
 ## 次の課題
 
-1. burg 24（橋の斜角、FMG側の渡河計画）。
+1. ~~burg 24（橋の斜角、FMG側の渡河計画）。~~ FMG側の港モデル（H5）で直した。新しい地図での確認は [ce-meshless-fmg-20261204.md](ce-meshless-fmg-20261204.md)。
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261130/`）
 

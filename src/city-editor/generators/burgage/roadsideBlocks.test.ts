@@ -91,6 +91,21 @@ describe("planRoadsideBlocks", () => {
     expect(conflicts(plan, arms, streetHalfMin)).toBe(0);
   });
 
+  it("lays both sides of a straight road whose second leg starts at a point near the centre", () => {
+    // ce-meshless-fmg-20261204: FMG's bank-graph roads carry a gate point on the town's reserved circle. The leg past
+    // it runs a few centimetres off the eased chord with no vertex beside the blocks; every block on that side was
+    // refused as touching the road, and the side stayed empty.
+    const end: Point = [750, -680.4];
+    const gated: RoadsideArm[] = [{ id: "gated", points: [[0, 0], [74.1, -67.2], end] }];
+    const straight: RoadsideArm[] = [{ id: "gated", points: [[0, 0], end] }];
+    const gatedPlan = planRoadsideBlocks({ seed: "v1-gate", arms: gated, need: 300 });
+    const straightPlan = planRoadsideBlocks({ seed: "v1-gate", arms: straight, need: 300 });
+    expect(gatedPlan.shortfall).toBe(straightPlan.shortfall);
+    for (const side of ["left", "right"])
+      expect(gatedPlan.blocks.filter(b => b.side === side && b.tier === 1).length).toBeGreaterThan(2);
+    expect(conflicts(gatedPlan, gated, streetHalfMin)).toBe(0);
+  });
+
   it("keeps clear of obstacles", () => {
     const river: Point[] = [
       [60, -300],

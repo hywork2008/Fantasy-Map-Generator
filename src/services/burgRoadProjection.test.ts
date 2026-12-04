@@ -86,6 +86,34 @@ describe("read-only CE road projection", () => {
     expect(collectBurgRouteLegs(context, burg)).toEqual([]);
     expect(unresolved).toEqual(["rendered_origin_not_found"]);
   });
+  it("takes a bank-graph road only where it passes the town point, not one ending across the river in its cell", () => {
+    // ce-meshless-fmg-20261204: a trail ending at a junction on the far bank part of the town's cell
+    // was taken as the town's approach and clipped to an empty path outside the window.
+    const { context, burg } = fixture();
+    context.pack.routes = [
+      {
+        i: 1,
+        group: "trails",
+        geometry: "bankGraph",
+        points: [
+          [10, -10, 3],
+          [5, 0, 0],
+          [5, 0, 0]
+        ]
+      } as Route,
+      {
+        i: 2,
+        group: "trails",
+        geometry: "bankGraph",
+        points: [
+          [0, 0, 0],
+          [10, 0, 2]
+        ]
+      } as Route
+    ];
+    expect(collectBurgRouteLegs(context, burg).map(l => l.route.i)).toEqual([2]);
+    expect(collectBurgRoadEntries(context, burg, options).map(e => e.routeId)).toEqual([2]);
+  });
   it("merges shared approaches while retaining each far-bank branch and destination", () => {
     const { context, burg } = fixture();
     context.pack.routes = [

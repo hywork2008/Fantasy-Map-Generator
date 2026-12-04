@@ -168,6 +168,33 @@ function roadAcross(f: Frame, at: number, front: number, road: readonly Point[])
     : [f.origin[0] + f.u[0] * at + f.v[0] * best, f.origin[1] + f.u[1] * at + f.v[1] * best];
 }
 
+/**
+ * How far the road runs to the frame's side of its chord (`t`, never below 0) between `s = from` and `s = to`. A
+ * leg crossing the stretch counts where it enters and leaves it, not only at its vertices: a leg off the chord by a
+ * few centimetres with no vertex in the stretch (a straight road with a gate point near the centre) still puts the
+ * road that far into the block's front.
+ */
+function roadStray(f: Frame, road: readonly Point[], from: number, to: number): number {
+  const local = road.map(p => {
+    const x = p[0] - f.origin[0],
+      y = p[1] - f.origin[1];
+    return [x * f.u[0] + y * f.u[1], x * f.v[0] + y * f.v[1]] as const;
+  });
+  const lo = from - EPS,
+    hi = to + EPS;
+  let stray = 0;
+  const inside = (s: number) => s >= lo && s <= hi;
+  for (const [s, t] of local) if (inside(s)) stray = Math.max(stray, t);
+  for (let i = 1; i < local.length; i++) {
+    const [s0, t0] = local[i - 1],
+      [s1, t1] = local[i];
+    if (s0 === s1) continue;
+    for (const s of [lo, hi])
+      if ((s0 - s) * (s1 - s) < 0) stray = Math.max(stray, t0 + ((t1 - t0) * (s - s0)) / (s1 - s0));
+  }
+  return stray;
+}
+
 const edges = (ring: Point[]) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as const);
 
 /** Distance from a segment to a convex ring: zero when it enters the ring. */
@@ -298,16 +325,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       // A tail too short for a toft joins the block.
       if (chord.length - s1 < shortestToft + cross) s1 = chord.length;
       // The road strays up to the ease tolerance from its chord: the front keeps the road's half width off it.
-      const stray = Math.max(
-        0,
-        ...c.arm.points
-          .map(p => [
-            (p[0] - f.origin[0]) * f.u[0] + (p[1] - f.origin[1]) * f.u[1],
-            (p[0] - f.origin[0]) * f.v[0] + (p[1] - f.origin[1]) * f.v[1]
-          ])
-          .filter(([s]) => s >= s0 - cross - EPS && s <= s1 + EPS)
-          .map(([, t]) => t)
-      );
+      const stray = roadStray(f, c.arm.points as Point[], s0 - cross, s1);
       const onGreen = input.green?.armId === c.arm.id && chord.along + s0 < input.green.lengthMeters,
         t0 = Math.max(half.get(c.arm.id)! + stray, onGreen ? input.green!.widthMeters / 2 : 0);
       for (
