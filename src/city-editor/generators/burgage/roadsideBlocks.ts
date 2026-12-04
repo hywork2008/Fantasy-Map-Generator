@@ -75,6 +75,8 @@ interface Potential {
 }
 
 interface Candidate {
+  /** On a village's own lane: taken after every plot on the roads. */
+  lane: boolean;
   cost: number;
   order: number;
   gain: number;
@@ -106,7 +108,7 @@ const quad = (f: Frame, s0: number, s1: number, t0: number, t1: number): Point[]
 function chordsOf(arm: RoadsideArm, profile: VillageToftProfile): Chord[] {
   const line = simplifyPolyline(arm.points as Point[], profile.easeToleranceMeters),
     chords: Chord[] = [];
-  let along = 0;
+  let along = arm.from ?? 0;
   for (let i = 1; i < line.length && along < profile.armMeters.max; i++) {
     const a = line[i - 1],
       b = line[i],
@@ -369,47 +371,57 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
     }
     return next();
   };
-  const open = new Set(cursors);
-  while (open.size) {
-    const c = [...open].reduce((best, x) => {
-      const da = (x.chords[x.chord]?.along ?? Infinity) + x.s,
-        db = (best.chords[best.chord]?.along ?? Infinity) + best.s;
-      return da < db ? x : best;
-    });
-    if (!step(c)) open.delete(c);
-  }
+  const layTier1 = (open: Set<Cursor>) => {
+    while (open.size) {
+      const c = [...open].reduce((best, x) => {
+        const da = (x.chords[x.chord]?.along ?? Infinity) + x.s,
+          db = (best.chords[best.chord]?.along ?? Infinity) + best.s;
+        return da < db ? x : best;
+      });
+      if (!step(c)) open.delete(c);
+    }
+  };
 
   // Tier 2 on the back lanes, behind each tier-1 block, shallower and less regular (§5.5).
   const tier2: Potential[] = [];
-  for (const p of tier1) {
-    const rng = makeRng(`${input.seed}:roadside:${p.id}:t2`),
-      [dMin, dMax] = profile.depthMeters.tier2,
-      front = p.t0 + p.depth + p.backLane,
-      length = p.widths.reduce((n, w) => n + w, 0);
-    for (let depth = drawIn(rng, [dMin, dMax]); depth >= dMin - EPS; depth -= DEPTH_STEP_METERS) {
-      const claim = quad(p.frame, p.s0, p.s0 + length, front, front + depth);
-      if (!free(claim)) continue;
-      const widths = fillLength(
-        length,
-        () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
-        profile.tier2FrontageMeters[0] * 0.8
-      );
-      if (!widths) break;
-      claims.push(claim);
-      tier2.push({
-        ...p,
-        id: p.id.replace(":t1:", ":t2:"),
-        tier: 2,
-        t0: front,
-        depth,
-        backLane: 0,
-        crossLane: 0,
-        widths: widths.map(w => w.width),
-        parent: p
-      });
-      break;
+  const layTier2 = (row: readonly Potential[]) => {
+    for (const p of row) {
+      const rng = makeRng(`${input.seed}:roadside:${p.id}:t2`),
+        [dMin, dMax] = profile.depthMeters.tier2,
+        front = p.t0 + p.depth + p.backLane,
+        length = p.widths.reduce((n, w) => n + w, 0);
+      for (let depth = drawIn(rng, [dMin, dMax]); depth >= dMin - EPS; depth -= DEPTH_STEP_METERS) {
+        const claim = quad(p.frame, p.s0, p.s0 + length, front, front + depth);
+        if (!free(claim)) continue;
+        const widths = fillLength(
+          length,
+          () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
+          profile.tier2FrontageMeters[0] * 0.8
+        );
+        if (!widths) break;
+        claims.push(claim);
+        tier2.push({
+          ...p,
+          id: p.id.replace(":t1:", ":t2:"),
+          tier: 2,
+          t0: front,
+          depth,
+          backLane: 0,
+          crossLane: 0,
+          widths: widths.map(w => w.width),
+          parent: p
+        });
+        break;
+      }
     }
-  }
+  };
+  // The roads' blocks first, both rows; then a village's lanes, on the ground the roads leave.
+  const laneArms = new Set(arms.filter(a => a.lane).map(a => a.id));
+  layTier1(new Set(cursors.filter(c => !laneArms.has(c.arm.id))));
+  layTier2(tier1);
+  const roadBlocks = tier1.length;
+  layTier1(new Set(cursors.filter(c => laneArms.has(c.arm.id))));
+  layTier2(tier1.slice(roadBlocks));
 
   // Take the plots by weighted road distance (§5.6).
   const candidates: Candidate[] = [],
@@ -417,12 +429,14 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       profile.cost[kind].weight * along + profile.cost[kind].base;
   let order = 0;
   for (const p of [...tier1, ...tier2]) {
+    const lane = laneArms.has(p.armId);
     let s = p.s0;
     p.widths.forEach((w, k) => {
       const along = p.along + s + w / 2;
       s += w;
       if (p.tier === 2) {
         candidates.push({
+          lane,
           cost: cost("tier2", along + p.parent!.depth),
           order: order++,
           gain: dwellingsOf(w),
@@ -433,6 +447,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         return;
       }
       candidates.push({
+        lane,
         cost: cost(along <= profile.armMeters.first ? "first" : "beyond", along),
         order: order++,
         gain: dwellingsOf(w),
@@ -444,6 +459,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         quarters = 4 * dwellingsOf(w / 4) - 2 * dwellingsOf(w / 2);
       if (w / 2 >= profile.minFrontageMeters && halves > 0)
         candidates.push({
+          lane,
           cost: cost("split", along),
           order: order++,
           gain: halves,
@@ -453,6 +469,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         });
       if (w / 4 >= profile.minFrontageMeters && halves > 0 && quarters > 0)
         candidates.push({
+          lane,
           cost: cost("secondSplit", along),
           order: order++,
           gain: quarters,
@@ -462,7 +479,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         });
     });
   }
-  candidates.sort((a, b) => a.cost - b.cost || a.order - b.order);
+  candidates.sort((a, b) => Number(a.lane) - Number(b.lane) || a.cost - b.cost || a.order - b.order);
   /** Plots taken from the front of each potential, and each tier-1 plot's pieces. */
   const taken = new Map<Potential, number>(),
     pieces = new Map<string, number>();

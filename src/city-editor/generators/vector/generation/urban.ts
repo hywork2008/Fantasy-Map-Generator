@@ -654,6 +654,7 @@ function* vectorUrbanSteps(
           )
           .reduce((n, r) => n + (/:(guild|inn|hall)/.test(r.id) ? 2 : 1), 0) * VILLAGE_FACILITY_ROOM
     });
+    ownedPaths.push(...village.lanePaths);
     villageCore = VILLAGE_CORE_SHARE * village.reach;
     // The town's land is the village's own: its workshops stand on its tofts, beyond the centre's small site.
     // Kept as separate pieces: their union may touch itself where two blocks meet at a corner.

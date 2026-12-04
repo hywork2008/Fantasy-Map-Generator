@@ -1,16 +1,18 @@
 import { growthRandom } from "../../../../utils/urbanMorphology";
 import type { BurgagePlot, RoadsideArm, RoadsideVillagePlan } from "../../../types/contracts/burgage";
 import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
 import type { VectorPark } from "../../../types/vector/urban";
 import { tidyRing } from "../../burgage/frame";
+import { VILLAGE_TOFT_PROFILE } from "../../burgage/profiles";
 import { planRoadsideBlocks } from "../../burgage/roadsideBlocks";
-import { azimuthToVec, convexHull, nearestOnPolyline, polygonCentroid } from "../../geom";
+import { azimuthToVec, convexHull, nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
 import { makeRng } from "../../prng";
 import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
 import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
+import { nearestRoadAnchor } from "../geometry/network";
 import { containsRegion, regionArea } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
@@ -177,6 +179,8 @@ export interface VillagePerimeter {
   reach: number;
   /** The street green's lawns, drawn as a park's (plan V5); absent when the village has none. */
   green?: VectorPark;
+  /** Lanes laid out of the centre for tofts the roads could not take (`layVillageLanes`), added to the document. */
+  lanePaths: string[];
 }
 
 /** The roadside village for `required` dwellings as CE perimeter districts. */
@@ -191,32 +195,40 @@ export function planVillagePerimeter(
     protectedRegions?: VectorPolygon[];
   }
 ): VillagePerimeter {
-  const arms = villageArms(doc),
-    obstacles: Point[][] = [
-      ...featureReservations(doc).map(r => r.outer),
-      ...Object.values(doc.regions)
-        .filter(r => r.kind !== "district")
-        .map(r => r.outer),
-      ...Object.values(doc.placements).map(p => p.site.outer),
-      ...allVectorWater(doc).map(w => w.outer),
-      // The civic centre's lanes and any road the arms do not follow.
-      ...Object.values(doc.paths)
-        .filter(p => p.role === "road" && p.width.leftMeters + p.width.rightMeters < MAIN_ROAD_MIN_WIDTH_METERS)
-        .map(p => pathSurface(p).outer),
-      ...(options.protectedRegions ?? []).map(r => r.outer)
-    ];
+  let arms: RoadsideArm[] = villageArms(doc);
+  const obstacles: Point[][] = [
+    ...featureReservations(doc).map(r => r.outer),
+    ...Object.values(doc.regions)
+      .filter(r => r.kind !== "district")
+      .map(r => r.outer),
+    ...Object.values(doc.placements).map(p => p.site.outer),
+    ...allVectorWater(doc).map(w => w.outer),
+    // The civic centre's lanes and any road the arms do not follow.
+    ...Object.values(doc.paths)
+      .filter(p => p.role === "road" && p.width.leftMeters + p.width.rightMeters < MAIN_ROAD_MIN_WIDTH_METERS)
+      .map(p => pathSurface(p).outer),
+    ...(options.protectedRegions ?? []).map(r => r.outer)
+  ];
   // Houses drawn at or above the occupancy stay unbuilt (CE lot occupancy), so the plan lays that many more.
   const occupancy = Math.min(1, Math.max(0.1, options.lotOccupancy)),
     need = Math.ceil((required * VILLAGE_NEED_MARGIN) / occupancy) + (options.facilityPlots ?? 0);
-  const green = villageGreen(doc.recipe.seed, arms);
-  const plan = planRoadsideBlocks({
-    ...(green ? { green } : {}),
-    seed: doc.recipe.seed,
-    arms,
-    need,
-    obstacles,
-    halfExtentMeters: doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS
-  });
+  const green = villageGreen(doc.recipe.seed, arms),
+    halfExtentMeters = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
+    planOn = (on: readonly RoadsideArm[]) =>
+      planRoadsideBlocks({
+        ...(green ? { green } : {}),
+        seed: doc.recipe.seed,
+        arms: on,
+        need,
+        obstacles,
+        halfExtentMeters
+      });
+  let plan = planOn(arms);
+  const lanes = plan.shortfall ? layVillageLanes(doc, arms, obstacles, plan, planOn) : { arms: [], paths: [] };
+  if (lanes.arms.length) {
+    arms = [...arms, ...lanes.arms];
+    plan = planOn(arms);
+  }
   const parcel = (ring: Point[], id: string): VectorBlock => {
     const outer = ring.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
     return { id, outer, holes: [], areaMeters2: regionArea({ outer, holes: [] }), frontage: [], reachable: true };
@@ -310,9 +322,175 @@ export function planVillagePerimeter(
           return outer.length >= 3 && simpleContour(outer, true) ? [{ outer, holes: [] }] : [];
         })
     ],
-    reach: Math.max(0, ...plan.blocks.flatMap(b => b.ring.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]))))
+    reach: Math.max(0, ...plan.blocks.flatMap(b => b.ring.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))),
+    lanePaths: lanes.paths
   };
 }
+
+const VILLAGE_LANE_PREFIX = "village-lane:";
+/** A village lane's width: narrower than an approach road (5 m), and still a road the tofts are laid along. */
+const VILLAGE_LANE_METERS = MAIN_ROAD_MIN_WIDTH_METERS;
+/** A lane stops this far short of water, a reserved site or another road. */
+const VILLAGE_LANE_CLEARANCE_METERS = 2;
+/** Along a lane, the steps it is tried at, and the stretch out of the junction where the roads it leaves are not
+ * counted as in its way. */
+const VILLAGE_LANE_STEP_METERS = 2;
+const VILLAGE_LANE_JUNCTION_METERS = 15;
+/** A lane shorter than this takes no block of tofts. */
+const VILLAGE_LANE_MIN_METERS = 60;
+/** The main road's heading where a lane leaves it: from there to this far along it. */
+const VILLAGE_LANE_HEADING_METERS = 60;
+/** A lane leaves the main road no further than this from the centre. */
+const VILLAGE_LANE_BRANCH_METERS = 150;
+
+/**
+ * Lanes of a village its roads cannot take (ce-meshless-fmg-20261204, the user's decision 2026-12-05): FMG's roads
+ * are the roads between places, not a village's own. A village where FMG's road ends (one arm, about 1,500 people
+ * at most, plan §5.6) takes a lane either way off its main road, square to it, as near the centre as the lane clears
+ * the centre's reserved ground, and lays tofts along it as along a road, taken only once the roads can take no more.
+ * Each lane runs no further than its last toft, short of water, reserved ground, other roads and the map's edge (as
+ * `layVillageStreet`'s), so it reads as the village's own and not as a way through. A lane holding no toft is not
+ * laid. The lanes are added to `doc`, joined to the main road, and returned as arms with their path ids.
+ */
+function layVillageLanes(
+  doc: VectorCityDocument,
+  arms: readonly RoadsideArm[],
+  obstacles: readonly Point[][],
+  before: RoadsideVillagePlan,
+  planOn: (arms: readonly RoadsideArm[]) => RoadsideVillagePlan
+): { arms: RoadsideArm[]; paths: string[] } {
+  const none = { arms: [], paths: [] };
+  if (!arms.length) return none;
+  const length = (a: RoadsideArm) =>
+      a.points.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - a.points[i][0], p[1] - a.points[i][1]), 0),
+    main = arms.reduce((best, a) => (length(a) > length(best) ? a : best)).points as Point[],
+    mainLength = length({ id: "", points: main });
+  /** The point `s` along the main road from the centre. */
+  const alongMain = (s: number): Point => {
+    for (let i = 1, run = 0; i < main.length; i++) {
+      const d = Math.hypot(main[i][0] - main[i - 1][0], main[i][1] - main[i - 1][1]);
+      if (run + d >= s && d > 0) {
+        const k = (s - run) / d;
+        return [main[i - 1][0] + (main[i][0] - main[i - 1][0]) * k, main[i - 1][1] + (main[i][1] - main[i - 1][1]) * k];
+      }
+      run += d;
+    }
+    return main.at(-1)!;
+  };
+  const rings = obstacles.map(ring => ({ ring, box: ringBox(ring) })),
+    roads = Object.values(doc.paths)
+      .filter(p => p.role === "road")
+      .map(p => ({ points: samplePath(p).map(x => x.point), half: Math.max(p.width.leftMeters, p.width.rightMeters) })),
+    edge = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS - VILLAGE_STREET_EDGE_METERS,
+    lane = VILLAGE_LANE_METERS / 2,
+    keep = lane + VILLAGE_LANE_CLEARANCE_METERS;
+  const clear = (p: Point, along: number) =>
+    Math.abs(p[0]) <= edge &&
+    Math.abs(p[1]) <= edge &&
+    rings.every(
+      ({ ring, box }) =>
+        p[0] < box[0] - keep ||
+        p[0] > box[2] + keep ||
+        p[1] < box[1] - keep ||
+        p[1] > box[3] + keep ||
+        (!pointInPolygon(p, ring) && nearestOnPolyline(p, [...ring, ring[0]]).dist >= keep)
+    ) &&
+    (along < VILLAGE_LANE_JUNCTION_METERS || roads.every(r => nearestOnPolyline(p, r.points).dist >= keep + r.half));
+  /** How far a lane runs clear from `from` along `v`. */
+  const run = (from: Point, v: Point) => {
+    let reach = 0;
+    for (let d = VILLAGE_LANE_STEP_METERS; d <= VILLAGE_TOFT_PROFILE.armMeters.max; d += VILLAGE_LANE_STEP_METERS) {
+      if (!clear([from[0] + v[0] * d, from[1] + v[1] * d], d)) break;
+      reach = d;
+    }
+    return reach;
+  };
+  const lanes: RoadsideArm[] = [];
+  for (const side of [1, -1])
+    for (let s = 0; s <= Math.min(VILLAGE_LANE_BRANCH_METERS, mainLength); s += VILLAGE_LANE_STEP_METERS) {
+      const from = alongMain(s),
+        ahead = alongMain(s + VILLAGE_LANE_HEADING_METERS),
+        heading = Math.hypot(ahead[0] - from[0], ahead[1] - from[1]);
+      if (heading < EPS_METERS) break;
+      const v: Point = [(-side * (ahead[1] - from[1])) / heading, (side * (ahead[0] - from[0])) / heading],
+        reach = run(from, v);
+      if (reach < VILLAGE_LANE_MIN_METERS) continue;
+      lanes.push({
+        id: `arm:${VILLAGE_LANE_PREFIX}${lanes.length}`,
+        points: [from, [from[0] + v[0] * reach, from[1] + v[1] * reach]],
+        lane: true,
+        from: s
+      });
+      break;
+    }
+  if (!lanes.length) return none;
+  const after = planOn([...arms, ...lanes]);
+  if (after.dwellings <= before.dwellings) return none;
+  // Each lane runs to the far end of the last block laid on it.
+  const laid: RoadsideArm[] = [],
+    paths: string[] = [];
+  for (const arm of lanes) {
+    const [a, b] = arm.points,
+      total = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      dir: Point = [(b[0] - a[0]) / total, (b[1] - a[1]) / total],
+      reach = Math.min(
+        total,
+        Math.max(
+          0,
+          ...after.blocks
+            .filter(block => block.armId === arm.id)
+            .flatMap(block => block.ring.map(p => (p[0] - a[0]) * dir[0] + (p[1] - a[1]) * dir[1]))
+        )
+      );
+    if (reach < VILLAGE_LANE_MIN_METERS) continue;
+    const end: Point = [a[0] + dir[0] * reach, a[1] + dir[1] * reach];
+    let id = arm.id.slice("arm:".length);
+    while (doc.paths[id]) id += "x";
+    doc.paths[id] = {
+      id,
+      role: "road",
+      revision: 0,
+      origin: "automatic",
+      editPolicy: "editable",
+      source: curveSource([a, end], "polyline", false),
+      width: { leftMeters: lane, rightMeters: lane, stations: [] }
+    };
+    const road = Object.values(doc.paths)
+      .filter(
+        p =>
+          p.role === "road" &&
+          !paths.includes(p.id) &&
+          p.id !== id &&
+          p.width.leftMeters + p.width.rightMeters >= MAIN_ROAD_MIN_WIDTH_METERS
+      )
+      .map(p => ({
+        p,
+        dist: nearestOnPolyline(
+          a,
+          samplePath(p).map(x => x.point)
+        ).dist
+      }))
+      .reduce<{ p: VectorPath; dist: number } | undefined>(
+        (best, x) => (!best || x.dist < best.dist ? x : best),
+        undefined
+      );
+    joinVectorGenerationAnchors(doc, [
+      ...(road && road.dist <= JUNCTION_METERS ? [nearestRoadAnchor(road.p, a)] : []),
+      { pathId: id, segmentId: "segment:0", t: 0 }
+    ]);
+    laid.push({ ...arm, points: [a, end] });
+    paths.push(id);
+  }
+  return { arms: laid, paths };
+}
+
+const EPS_METERS = 1e-6;
+
+const ringBox = (ring: readonly Point[]) => {
+  const xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+};
 
 /** Share of villages laid round a street green, on their longest road out of the centre: the plan has no rule for
  * which villages had one (§5.2), so the seed decides. */

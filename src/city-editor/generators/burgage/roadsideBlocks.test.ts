@@ -166,4 +166,30 @@ describe("planRoadsideBlocks", () => {
     expect(single.shortfall).toBeGreaterThan(0);
     expect(single.reasons).toEqual(["village-capacity"]);
   });
+
+  it("takes a village lane's plots only once its road can take no more, counting its road distance from the branch", () => {
+    // ce-meshless-fmg-20261204 (the user's decision 2026-12-05): a dead-end village takes lanes square to its road.
+    const road = through.slice(0, 1),
+      lanes: RoadsideArm[] = [
+        { id: "lane-n", points: line([60, 600]).map(p => [60, p[1]] as Point), lane: true, from: 60 },
+        { id: "lane-s", points: line([60, -600]).map(p => [60, p[1]] as Point), lane: true, from: 60 }
+      ],
+      alone = planRoadsideBlocks({ seed: "lanes", arms: road, need: 100000 }).dwellings;
+    // Fewer than the road takes: no lane holds a plot.
+    const small = planRoadsideBlocks({ seed: "lanes", arms: [...road, ...lanes], need: 200 });
+    expect(small.shortfall).toBe(0);
+    expect(small.blocks.filter(b => b.armId.startsWith("lane"))).toHaveLength(0);
+    // More than the road alone takes: the lanes take the rest, nearest the road first.
+    const large = planRoadsideBlocks({ seed: "lanes", arms: [...road, ...lanes], need: alone + 60 });
+    expect(large.shortfall).toBe(0);
+    const onLanes = large.blocks.filter(b => b.armId.startsWith("lane"));
+    expect(onLanes.length).toBeGreaterThan(0);
+    // The lanes are laid after both rows of the road: the road keeps most of what it took alone (it gives up the
+    // ground the lanes cross), and the lanes run only as far as the rest needs, not their whole 600 m.
+    expect(large.blocks.filter(b => b.armId === "e").reduce((n, b) => n + b.plots.length, 0)).toBeGreaterThan(
+      alone * 0.85
+    );
+    expect(Math.max(...onLanes.flatMap(b => b.ring.map(p => Math.abs(p[1]))))).toBeLessThan(450);
+    expect(conflicts(large, [...road, ...lanes], streetHalfMin)).toBe(0);
+  });
 });

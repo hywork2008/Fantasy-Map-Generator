@@ -66,6 +66,10 @@ export interface BurgageCellPlan {
 export interface RoadsideArm {
   id: string;
   points: Point[];
+  /** A village's own lane (`layVillageLanes`): its plots are taken only once the roads can take no more. */
+  lane?: boolean;
+  /** Road distance from the centre to the arm's first point: a lane leaves its road this far out. */
+  from?: number;
 }
 
 /** A street block of a roadside village (plan §5.3, §5.5): a rectangle on one side of an arm, fronting the road
