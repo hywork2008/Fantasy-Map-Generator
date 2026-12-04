@@ -3,6 +3,8 @@
  * initialize the economy around them once time has started. Generates a small map (as stage 4's measure.mts), presses
  * one button before time starts (the economy must be left as it is), advances, then presses each button: reads the
  * §4.1 balance and the money ledger around the press, and the next month's settlement report residuals.
+ * Stage 7 (§16): PEOPLE and SHIPS set the Simulation settings for the rebuild (`initialize` / `repoint`), and each
+ * reading lists the records that name a town, State or province that does not exist (`dangling`).
  * Run from the repository root: npx tsx docs/analytics/regeneration-settlements-20261204/measure.mts <out.jsonl> [seed]
  */
 import { appendFileSync, writeFileSync } from "node:fs";
@@ -14,6 +16,8 @@ const SEED = process.argv[3] ?? "424242";
 const EXT = ["characters", "economy", "nobility", "shipbuilding"];
 const BEFORE_START = process.env.BEFORE_START ?? "States";
 const TARGETS = (process.env.TARGETS ?? "Population,States,Burgs,SettlementPattern").split(",");
+const PEOPLE = process.env.PEOPLE ?? "initialize";
+const SHIPS = process.env.SHIPS ?? "repoint";
 writeFileSync(OUT, "");
 const server = await startDevServer();
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -57,9 +61,12 @@ try {
     poll();
   });
   await page.waitForFunction(() => ((window as any).__r ?? 0) >= 1, undefined, { timeout: 300000 });
-  await page.evaluate(async () => {
+  await page.evaluate(async ([people, ships]) => {
     const { useUiPreferencesState } = await import(/* @vite-ignore */ "/Fantasy-Map-Generator/store/uiPreferencesState.ts");
     useUiPreferencesState.getState().setDontAskRegenerateFeature(true);
+    const { useOptionsState } = await import(/* @vite-ignore */ "/Fantasy-Map-Generator/store/optionsState.ts");
+    useOptionsState.getState().setOption("settlementRebuildPeople", people);
+    useOptionsState.getState().setOption("settlementRebuildShips", ships);
     const E = "/Fantasy-Map-Generator/extensions/economy/generators/";
     const { startSettlementReports } = await import(/* @vite-ignore */ E + "settlementReport.ts");
     const w = window as any;
@@ -67,7 +74,7 @@ try {
     startSettlementReports((report: any) =>
       w.__reports.push({ money: report.conservation.money, goods: report.conservation.goods })
     );
-  });
+  }, [PEOPLE, SHIPS]);
 
   const read = () =>
     page.evaluate(async () => {
@@ -81,7 +88,44 @@ try {
       });
       const burgs = pack.burgs.filter((b: any) => b?.i && !b.removed);
       const states = pack.states.filter((s: any) => s?.i && !s.removed);
+      // Records naming a town, State or province that does not exist (§16).
+      const live = {
+        burg: new Set(burgs.map((b: any) => b.i)),
+        state: new Set(states.map((s: any) => s.i)),
+        province: new Set(pack.provinces.filter((p: any) => p?.i && !p.removed).map((p: any) => p.i))
+      } as Record<string, Set<number>>;
+      const dangling: Record<string, number> = {};
+      const miss = (kind: string, id: unknown, what: string) => {
+        if (typeof id === "number" && id > 0 && !live[kind].has(id)) dangling[what] = (dangling[what] ?? 0) + 1;
+      };
+      const ext = (window as any).fmg?.simulation?.extensions ?? {};
+      const { getCharacters } = await import(/* @vite-ignore */ E + "characters/charactersContext.ts");
+      const { readRoster } = await import(/* @vite-ignore */ E + "characters/roster/runtime.ts");
+      for (const c of getCharacters() as any[]) {
+        if (c.dead) continue;
+        miss("state", c.state, "character.state");
+        miss("burg", c.location, "character.location");
+        for (const t of c.titles ?? []) if (t.entityType !== "holding") miss(t.entityType, t.entityId, `title.${t.entityType}`);
+      }
+      const roster = readRoster();
+      for (const o of roster?.organizations ?? []) {
+        if (o.archived) continue;
+        const m = /^(state|burg|province):(\d+)/.exec(o.id);
+        if (m) miss(m[1], Number(m[2]), `roster.${m[1]}`);
+      }
+      const { getHoldingsLedger } = await import(/* @vite-ignore */ E + "nobility/nobilityContext.ts");
+      for (const h of getHoldingsLedger() as any[]) if (h.retiredYear === undefined) miss("state", h.stateId, "holding.state");
+      const ships = getShipbuildingRuntimeState();
+      for (const hull of Object.values(ships.hulls) as any[]) {
+        miss("burg", hull.homeBurgId, "hull.home");
+        miss(hull.owner === "state" ? "state" : "burg", hull.ownerId, "hull.owner");
+      }
+      for (const id of Object.keys(ships.queues)) miss("burg", Number(id), "shipyard.queue");
+      void ext;
       return {
+        dangling,
+        living: (getCharacters() as any[]).filter(c => !c.dead).length,
+        hulls: Object.keys(ships.hulls).length,
         balance,
         world: {
           tick: (window as any).fmg.simulation?.tickCount,
@@ -149,8 +193,14 @@ try {
     const reports = await takeReports();
     const row = {
       seed: SEED,
+      people: PEOPLE,
+      ships: SHIPS,
       target,
       started,
+      danglingBefore: before.dangling,
+      danglingAfter: after.dangling,
+      livingPeople: [before.living, after.living],
+      hulls: [before.hulls, after.hulls],
       worldBefore: before.world,
       worldAfter: after.world,
       moneyBefore: before.balance.money,
@@ -173,6 +223,9 @@ try {
       `burgs ${before.world.burgs} -> ${after.world.burgs}`,
       `states ${before.world.states} -> ${after.world.states}`,
       `residuals ${JSON.stringify(reports)}`,
+      `dangling ${JSON.stringify(after.dangling)}`,
+      `people ${before.living} -> ${after.living}`,
+      `hulls ${before.hulls} -> ${after.hulls}`,
       `errors ${row.errors.length}`
     );
   };

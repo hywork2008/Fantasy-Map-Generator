@@ -16,6 +16,10 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { simulationContext } from "../context/simulationContext";
+import { worldContext } from "../context/worldContext";
+import { getCharacters as getCharacterList } from "../extensions/characters/charactersContext";
+import { playerCharacterStore } from "../extensions/characters/state/playerCharacterStore";
 import { getCaravans, getGoods, getMarkets, getWorldContext } from "../extensions/economy/economyContext";
 import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
 import {
@@ -34,8 +38,10 @@ import {
   startSettlementReports
 } from "../extensions/economy/generators/settlementReport";
 import { getShipbuildingRuntimeState } from "../extensions/shipbuilding/shipbuildingContext";
+import { bindExtensionStateSlices } from "../runtime/extensionStateSlices";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
-import { SETTLEMENTS_REBUILDING_EVENT, SETTLEMENTS_REBUILT_EVENT, simEvents } from "./events";
+import { simEvents } from "./events";
+import { runSettlementsRebuild, type SettlementPack } from "./settlementRebuild";
 
 const MAP = process.env.REGEN_MAP ?? resolve(__dirname, "../../tests/fixtures/sim-golden.fmg");
 const MONTHS = Number(process.env.REGEN_MONTHS ?? 1);
@@ -214,6 +220,11 @@ async function expectSettlesAfter(
   } finally {
     stopReports();
   }
+  expectNoResidual(round, reports);
+}
+
+/** The settlement reports close with no money or goods residual. */
+function expectNoResidual(round: number, reports: MonthlySettlementReport[]): void {
   expect(reports.length).toBeGreaterThan(0);
   for (const report of reports)
     expect({ round, money: report.conservation.money, goods: report.conservation.goods }).toEqual({
@@ -221,6 +232,60 @@ async function expectSettlesAfter(
       money: expect.closeTo(0, 6),
       goods: expect.closeTo(0, 6)
     });
+}
+
+type PackState = ReturnType<typeof getWorldContext>["pack"]["states"][number];
+
+/** A State as recreateStates() (controllers/tools.ts) makes it: its place on the map, no money or debt. */
+function statePlaceOnly(state: PackState): PackState {
+  const {
+    i,
+    name,
+    type,
+    capital,
+    center,
+    culture,
+    expansionism,
+    coa,
+    color,
+    form,
+    formName,
+    fullName,
+    provinces,
+    neighbors,
+    diplomacy,
+    campaigns,
+    cells,
+    area,
+    burgs,
+    rural,
+    urban,
+    pole
+  } = state;
+  return {
+    i,
+    name,
+    type,
+    capital,
+    center,
+    culture,
+    expansionism,
+    coa,
+    color,
+    form,
+    formName,
+    fullName,
+    provinces,
+    neighbors,
+    diplomacy,
+    campaigns,
+    cells,
+    area,
+    burgs,
+    rural,
+    urban,
+    pole
+  } as PackState;
 }
 
 it("posts all the economy's initialization moves, the money removed and made through `external`", async () => {
@@ -263,50 +328,171 @@ it("initializes the economy around a rebuild of the States after time has starte
   await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   await advanceWorld(host, { months: MONTHS });
 
-  await expectSettlesAfter(1, host, () => {
-    const pack = getWorldContext().pack;
-    const before = read();
-    expect(before.accounts.state).toBeGreaterThan(0);
-    const flows = startMoneyFlowTotals();
-    const detail = { target: "regenerateStates" };
-    try {
-      simEvents.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILDING_EVENT, { detail }));
-      // The rebuild: each State a new record holding only its place on the map, no money or debt.
-      pack.states = pack.states.map(state =>
-        state.i && !state.removed
-          ? ({
-              i: state.i,
-              name: state.name,
-              type: state.type,
-              capital: state.capital,
-              center: state.center,
-              culture: state.culture,
-              expansionism: state.expansionism,
-              coa: state.coa,
-              color: state.color,
-              form: state.form,
-              formName: state.formName,
-              fullName: state.fullName,
-              provinces: state.provinces,
-              neighbors: state.neighbors,
-              diplomacy: state.diplomacy,
-              campaigns: state.campaigns,
-              cells: state.cells,
-              area: state.area,
-              burgs: state.burgs,
-              rural: state.rural,
-              urban: state.urban,
-              pole: state.pole
-            } as typeof state)
-          : state
-      );
-      simEvents.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILT_EVENT, { detail }));
-    } finally {
-      flows.stop();
-    }
-    const after = read();
-    expectInitializationPosted(1, before, after, flows.totals.byStep);
-    expect(after.accounts.state).toBeGreaterThan(0);
-  });
+  const pack = getWorldContext().pack;
+  const before = read();
+  expect(before.accounts.state).toBeGreaterThan(0);
+  const flows = startMoneyFlowTotals();
+  const reports: MonthlySettlementReport[] = [];
+  const stopReports = startSettlementReports(report => reports.push(report));
+  try {
+    await runSettlementsRebuild({
+      target: "regenerateStates",
+      people: "repoint",
+      ships: "repoint",
+      pack: () => pack as unknown as SettlementPack,
+      bind: () => bindExtensionStateSlices(worldContext, simulationContext),
+      dispatch: event => simEvents.dispatchEvent(event),
+      // Each State a new record holding only its place on the map, no money or debt.
+      rebuild: () => {
+        pack.states = pack.states.map(state => (state.i && !state.removed ? statePlaceOnly(state) : state));
+      }
+    });
+  } finally {
+    flows.stop();
+  }
+  const after = read();
+  expectInitializationPosted(1, before, after, flows.totals.byStep);
+  expect(after.accounts.state).toBeGreaterThan(0);
+  try {
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stopReports();
+  }
+  expectNoResidual(1, reports);
+  host.dispose();
+}, 1_200_000);
+
+/** Swaps two States' ids across the pack, keeping their records: as a locked State renumbered by Tools' States. */
+function swapStateIds(a: number, b: number): void {
+  const pack = worldContext.pack;
+  const swap = (id: number | undefined) => (id === a ? b : id === b ? a : id);
+  const states = pack.states;
+  [states[a], states[b]] = [states[b], states[a]];
+  states[a].i = a;
+  states[b].i = b;
+  for (const state of states)
+    if (state?.diplomacy) [state.diplomacy[a], state.diplomacy[b]] = [state.diplomacy[b], state.diplomacy[a]];
+  const cells = pack.cells.state;
+  for (let cell = 0; cell < cells.length; cell++) cells[cell] = swap(cells[cell])!;
+  for (const burg of pack.burgs) if (burg?.i) burg.state = swap(burg.state);
+  for (const province of pack.provinces) if (province?.i) province.state = swap(province.state)!;
+}
+
+/** Who holds each State's ruler seat in the roster, by State id. */
+function rulerSeats(): Record<number, number | undefined> {
+  const roster = simulationContext.extensions.characters?.roster as
+    | {
+        appointments: { roleId: string; slotId: string; endYear?: number }[];
+        slots: { id: string; characterId?: number }[];
+      }
+    | undefined;
+  const out: Record<number, number | undefined> = {};
+  for (const appointment of roster?.appointments ?? []) {
+    const match = /^state:(\d+):court:ruler$/.exec(appointment.roleId);
+    if (!match || appointment.endYear !== undefined) continue;
+    out[Number(match[1])] = roster!.slots.find(slot => slot.id === appointment.slotId)?.characterId;
+  }
+  return out;
+}
+
+const hullsByStateOwner = (): Record<number, number> => {
+  const out: Record<number, number> = {};
+  for (const hull of Object.values(getShipbuildingRuntimeState().hulls))
+    if (hull.owner === "state") out[hull.ownerId] = (out[hull.ownerId] ?? 0) + 1;
+  return out;
+};
+
+/**
+ * Tools' States renumbering two locked States (§16): with people and ships re-pointed, the ruler seats, the people's
+ * State and the navies follow their State to its new id; the economy is initialized around it as in §15.
+ */
+it("re-points the people and the ships when the States are renumbered", async () => {
+  const bytes = readFileSync(MAP);
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  await advanceWorld(host, { months: MONTHS });
+
+  const seatsBefore = rulerSeats();
+  const naviesBefore = hullsByStateOwner();
+  const statesBefore = new Map(getCharacterList().map(c => [c.i, c.state]));
+  expect(Object.keys(seatsBefore).length).toBeGreaterThan(1);
+  const before = read();
+  const flows = startMoneyFlowTotals();
+  const reports: MonthlySettlementReport[] = [];
+  const stopReports = startSettlementReports(report => reports.push(report));
+  try {
+    await runSettlementsRebuild({
+      target: "regenerateStates",
+      people: "repoint",
+      ships: "repoint",
+      pack: () => worldContext.pack as unknown as SettlementPack,
+      bind: () => bindExtensionStateSlices(worldContext, simulationContext),
+      dispatch: event => simEvents.dispatchEvent(event),
+      rebuild: () => swapStateIds(1, 2)
+    });
+  } finally {
+    flows.stop();
+  }
+  const after = read();
+  expectInitializationPosted(1, before, after, flows.totals.byStep);
+
+  const swapped = (id: number) => (id === 1 ? 2 : id === 2 ? 1 : id);
+  const seatsAfter = rulerSeats();
+  for (const [stateId, ruler] of Object.entries(seatsBefore))
+    expect({ state: swapped(Number(stateId)), ruler: seatsAfter[swapped(Number(stateId))] }).toEqual({
+      state: swapped(Number(stateId)),
+      ruler
+    });
+  for (const character of getCharacterList())
+    if (statesBefore.has(character.i)) expect(character.state).toBe(swapped(statesBefore.get(character.i)!));
+  const naviesAfter = hullsByStateOwner();
+  for (const [stateId, count] of Object.entries(naviesBefore))
+    expect(naviesAfter[swapped(Number(stateId))]).toBe(count);
+
+  try {
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    stopReports();
+  }
+  expectNoResidual(1, reports);
+  host.dispose();
+}, 1_200_000);
+
+/**
+ * The defaults' other side (§16): people initialized keep only the player character and build the roster again on the
+ * new States; ships initialized are seeded again as a new map's first fleets, owned by live States.
+ */
+it("initializes the people and the ships around a rebuild of the States", async () => {
+  const bytes = readFileSync(MAP);
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  await advanceWorld(host, { months: MONTHS });
+
+  expect(getCharacterList().length).toBeGreaterThan(1);
+  const before = read();
+  const flows = startMoneyFlowTotals();
+  try {
+    await runSettlementsRebuild({
+      target: "regenerateStates",
+      people: "initialize",
+      ships: "initialize",
+      pack: () => worldContext.pack as unknown as SettlementPack,
+      bind: () => bindExtensionStateSlices(worldContext, simulationContext),
+      dispatch: event => simEvents.dispatchEvent(event),
+      rebuild: () => swapStateIds(1, 2)
+    });
+  } finally {
+    flows.stop();
+  }
+  const after = read();
+  expectInitializationPosted(1, before, after, flows.totals.byStep);
+  // Only the player character: the one kept, or the one a new map picks (refreshPlayerCharacterSelection).
+  const player = playerCharacterStore.getState().playerCharacterId;
+  expect(getCharacterList().map(c => c.i)).toEqual(player === null ? [] : [player]);
+  const live = new Set(worldContext.pack.states.filter(s => s.i && !s.removed).map(s => s.i));
+  const navies = hullsByStateOwner();
+  expect(Object.keys(navies).length).toBeGreaterThan(0);
+  for (const stateId of Object.keys(navies)) expect(live.has(Number(stateId))).toBe(true);
+  expect(Object.keys(rulerSeats()).every(stateId => live.has(Number(stateId)))).toBe(true);
   host.dispose();
 }, 1_200_000);

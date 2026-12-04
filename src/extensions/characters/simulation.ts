@@ -1,9 +1,15 @@
 import { prepareMasterReference } from "../../simulation/masterReference";
+import {
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementIdMap,
+  type SettlementsRebuiltDetail
+} from "../../simulation/settlementRebuild";
 import { simulationView } from "../../simulation/viewPort";
 import { canRemoveCharacterFinance } from "./financialLifecycle";
 import { isReferenceEvaluation } from "./reference/evaluation";
 import { registerRosterCommands } from "./roster/commands";
 import { registerRosterLifecycle, registerRosterWatches } from "./roster/lifecycle";
+import { rebuildPeople } from "./roster/settlementRebuild";
 import "./types"; // activate module augmentation for PackedGraph.characters
 
 import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
@@ -147,6 +153,29 @@ function register(api: SimulationExtensionAPI): () => void {
   const onWorldLoaded = () => {
     if (api.isExtensionEnabled("characters")) api.requestMapReadyTask("characters.roster");
   };
+  // Tools' rebuild of the towns or States: the people re-pointed or made again, as the user's setting says, before the
+  // economy is made again on the roster (docs/plan/economy/regeneration-balance.md §16.4).
+  const unregisterSettlementsRebuildCommand = api.registerExtensionCommand({
+    extensionId: CHARACTERS_EXTENSION_ID,
+    name: "settlements.rebuild",
+    topics: ["extension.characters", "extension.nobility"],
+    execute: value => {
+      const { mode, ids } = (value ?? {}) as { mode?: unknown; ids?: SettlementIdMap };
+      if ((mode !== "repoint" && mode !== "initialize") || !ids)
+        throw new Error('characters.settlements.rebuild needs { mode: "repoint" | "initialize", ids }');
+      return { changed: true, result: rebuildPeople(mode, ids) };
+    }
+  });
+  const onSettlementsRebuilt = (event: Event) => {
+    const detail = (event as CustomEvent<SettlementsRebuiltDetail>).detail;
+    if (detail?.phase !== "records" || !api.isExtensionEnabled("characters") || isReferenceEvaluation()) return;
+    api.dispatchExtensionCommand({
+      extensionId: CHARACTERS_EXTENSION_ID,
+      name: "settlements.rebuild",
+      payload: { mode: detail.people, ids: detail.ids }
+    });
+  };
+  api.events.addEventListener(SETTLEMENTS_REBUILT_EVENT, onSettlementsRebuilt);
   api.events.addEventListener("fmg:world-loaded", onWorldLoaded);
 
   const unregisterClearCommand = api.registerExtensionCommand({
@@ -309,6 +338,8 @@ function register(api: SimulationExtensionAPI): () => void {
     unsubscribe();
     unregisterSkillModifier();
     api.events.removeEventListener("fmg:world-loaded", onWorldLoaded);
+    api.events.removeEventListener(SETTLEMENTS_REBUILT_EVENT, onSettlementsRebuilt);
+    unregisterSettlementsRebuildCommand();
     unregisterRosterInitialization();
     unregisterRosterLifecycle();
     unregisterRosterWatches();

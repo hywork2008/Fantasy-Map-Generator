@@ -80,18 +80,3 @@ export function connectSimulationEventsToDocument(target: Document = document): 
     }
   });
 }
-
-/**
- * Told by Tools before and after it rebuilds the towns, the States or the population (Burgs, Settlement Pattern,
- * States, Population). Dispatched on `document` and relayed here; `detail` is a {@link SettlementsRebuildDetail}.
- * Economy clears itself before the rebuild and makes itself again after it once time has started, so the money and
- * goods the old towns and States held are posted as going to `external` (docs/plan/economy/regeneration-balance.md
- * §13.4 B, §15). The "rebuilt" event always follows the "rebuilding" one, even when the rebuild throws.
- */
-export const SETTLEMENTS_REBUILDING_EVENT = "fmg:settlements-rebuilding";
-export const SETTLEMENTS_REBUILT_EVENT = "fmg:settlements-rebuilt";
-
-export interface SettlementsRebuildDetail {
-  /** The Tools button: regenerateBurgs, regenerateSettlementPattern, regenerateStates or regeneratePopulation. */
-  readonly target: string;
-}

@@ -1,9 +1,14 @@
 import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "../../runtime/calendarDuration";
 import type { DataTopic } from "../../runtime/worldRuntime";
 import { registerDayFinalizer } from "../../runtime/worldRuntime";
-import { SETTLEMENTS_REBUILDING_EVENT, SETTLEMENTS_REBUILT_EVENT, simEvents } from "../../simulation/events";
+import { simEvents } from "../../simulation/events";
 import { isRepairAtVersion, markRepairAtVersion } from "../../simulation/loadRepairs";
 import { prepareMasterReference } from "../../simulation/masterReference";
+import {
+  SETTLEMENTS_REBUILDING_EVENT,
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementsRebuiltDetail
+} from "../../simulation/settlementRebuild";
 import { uiPreferencesStore } from "../../state/uiPreferencesStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
 import { buildWorldRoster } from "../characters/roster/build";
@@ -1130,7 +1135,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       return { changed: true, result: { target: value.target, ...(repartition ? { repartition } : {}) } };
     }
   });
-  // Tools' Burgs, Settlement Pattern, States and Population after time has started (regeneration-balance.md §13.4 B,
+  // Tools' Burgs, Settlement Pattern, States and Population (regeneration-balance.md §13.4 B, §15.4 1 B,
   // §15): "begin" clears the economy while the old towns and States still hold their money, "finish" makes it again
   // on the new ones. Each is its own commit, so the rebuild between them is a commit of its own too.
   _unregisterSettlementsRebuildCommand = api.registerExtensionCommand({
@@ -1952,16 +1957,19 @@ function register(api: SimulationExtensionAPI): () => void {
     }
   });
 
-  // Before time starts the towns, States and population are rebuilt as before, the economy left as it is.
+  // Before time starts too (regeneration-balance.md §15.4 1, B): the economy made at the map's generation holds the
+  // old towns' and States' money. One not made yet (no markets) is left to the map-ready task.
   on(SETTLEMENTS_REBUILDING_EVENT, () => {
-    if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID) || isUnadvancedWorld()) return;
+    if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID) || !getMarkets().length) return;
     api.dispatchExtensionCommand({
       extensionId: ECONOMY_EXTENSION_ID,
       name: "settlements.rebuild",
       payload: { phase: "begin" }
     });
   });
-  on(SETTLEMENTS_REBUILT_EVENT, () => {
+  // Made again after the people's records (the records phase): the people's purses are paid from the roster it left.
+  on(SETTLEMENTS_REBUILT_EVENT, event => {
+    if ((event as CustomEvent<SettlementsRebuiltDetail>).detail?.phase !== "economy") return;
     if (!pendingSettlementsInitialization) return;
     api.dispatchExtensionCommand({
       extensionId: ECONOMY_EXTENSION_ID,

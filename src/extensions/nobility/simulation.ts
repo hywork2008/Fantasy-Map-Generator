@@ -2,6 +2,7 @@ import { isReferenceEvaluation } from "../characters/reference/evaluation";
 import { registerReferenceTitleNames } from "../characters/reference/roster";
 import { buildWorldRoster, registerRosterProvider } from "../characters/roster/build";
 import { readRoster } from "../characters/roster/runtime";
+import { registerSettlementRebuildHandler } from "../characters/roster/settlementRebuild";
 import { seedMissingCharacterWealth } from "../economy/generators/characterStipends";
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
@@ -41,6 +42,7 @@ import { StrategicPlanner } from "./generators/strategic-planner";
 import { clearNobilityContext, getHoldingsLedger, initNobilityContext } from "./nobilityContext";
 import { refreshPlayerCharacterSelection } from "./playerCharacterFocus";
 import { clearPendingPlayerTravel, tickPlayerTravel } from "./playerTravel";
+import { rebuildNobilityRecords } from "./settlementRebuild";
 import { NOBILITY_TICK_SYSTEM_IDS, NOBILITY_TICK_TOPIC_CONTRACTS, type NobilityTickSystemId } from "./tickSystemIds";
 
 /**
@@ -104,6 +106,15 @@ function regenerateNobilityData(_mode: NobilityRegenerationMode, _randomSeed?: s
 function register(api: SimulationExtensionAPI): () => void {
   initNobilityContext(api);
   const unregisterRosterProvider = registerRosterProvider(buildNobilityRoster);
+  // Tools' rebuild of the towns or States (docs/plan/economy/regeneration-balance.md §16.4).
+  const unregisterSettlementRebuild = registerSettlementRebuildHandler((mode, ids) => {
+    if (!api.isExtensionEnabled(NOBILITY_EXTENSION_ID)) return undefined;
+    rebuildNobilityRecords(mode, ids);
+    return () => {
+      refreshPlayerCharacterSelection();
+      notifyCourtChanged();
+    };
+  });
   const unregisterTitleNames = registerReferenceTitleNames((title, stateId) => {
     const state = api.worldContext.pack.states[stateId];
     if (title.entityType === "state" && title.landed && state)
@@ -413,6 +424,7 @@ function register(api: SimulationExtensionAPI): () => void {
     // Reverse order: the registry refuses to remove a system another one still declares `after`.
     while (_unregisterTickSystems.length) _unregisterTickSystems.pop()?.();
     unregisterRosterProvider();
+    unregisterSettlementRebuild();
     unregisterTitleNames();
     clearNobilityContext();
   };

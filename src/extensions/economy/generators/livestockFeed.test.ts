@@ -39,7 +39,6 @@ import { getRuralNeedLots } from "./foodConstants";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getGrazedCarryingCapacity } from "./husbandry";
 import {
   GRAIN_FEED_HAY_EQUIVALENT,

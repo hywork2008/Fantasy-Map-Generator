@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import { pointer, quadtree } from "d3";
 import { getWorldState } from "../actions";
 import type { AppServices } from "../context/appServices";
+import { simulationContext } from "../context/simulationContext";
 import type { ViewContext } from "../context/viewContext";
 import { viewContext } from "../context/viewContext";
 import type { WorldContext } from "../context/worldContext";
@@ -33,17 +34,14 @@ import {
 } from "../renderers";
 import { COArenderer } from "../renderers/emblem-renderer";
 import { appendMarkerToLayer } from "../renderers/index";
+import { bindExtensionStateSlices } from "../runtime/extensionStateSlices";
 import { legacyMutation } from "../runtime/worldRuntime";
 import { GenerationPipeline } from "../services/generationPipeline";
 import { SettlementGeometrySession } from "../services/settlementGeometrySession";
 import { clearMainTip, tip } from "../services/tooltipService";
 import { viewLayerService as view } from "../services/viewLayerService";
-import {
-  SETTLEMENTS_REBUILDING_EVENT,
-  SETTLEMENTS_REBUILT_EVENT,
-  type SettlementsRebuildDetail
-} from "../simulation/events";
 import { getSimulationHost } from "../simulation/host";
+import { runSettlementsRebuild, type SettlementPack } from "../simulation/settlementRebuild";
 import { useBurgsOverviewState } from "../store/burgsOverviewState";
 import { dialogStore } from "../store/dialogState";
 import { elSelected, modules } from "../store/editorState";
@@ -323,17 +321,21 @@ const SETTLEMENT_REBUILDS: Record<string, () => void | Promise<void>> = {
 };
 
 /**
- * Runs one of SETTLEMENT_REBUILDS between SETTLEMENTS_REBUILDING_EVENT and SETTLEMENTS_REBUILT_EVENT: once time has
- * started, Economy clears itself before and is made again after (docs/plan/economy/regeneration-balance.md §15).
+ * Runs one of SETTLEMENT_REBUILDS between SETTLEMENTS_REBUILDING_EVENT and the SETTLEMENTS_REBUILT_EVENT phases,
+ * which carry the map from the old town, State and province ids to the new ones and the user's choices for the people
+ * and the ships (simulation/settlementRebuild.ts, docs/plan/economy/regeneration-balance.md §15, §16).
  */
 async function rebuildSettlements(target: string, rebuild: () => void | Promise<void>): Promise<void> {
-  const detail: SettlementsRebuildDetail = { target };
-  document.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILDING_EVENT, { detail }));
-  try {
-    await rebuild();
-  } finally {
-    document.dispatchEvent(new CustomEvent(SETTLEMENTS_REBUILT_EVENT, { detail }));
-  }
+  const { settlementRebuildPeople: people, settlementRebuildShips: ships } = useOptionsState.getState();
+  await runSettlementsRebuild({
+    target,
+    people,
+    ships,
+    rebuild,
+    pack: () => worldContext.pack as unknown as SettlementPack,
+    bind: () => bindExtensionStateSlices(worldContext, simulationContext),
+    dispatch: event => document.dispatchEvent(event)
+  });
 }
 
 // ─── Emblem editor opener ────────────────────────────────────────────────────
