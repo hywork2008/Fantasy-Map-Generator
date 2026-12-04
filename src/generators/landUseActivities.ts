@@ -187,8 +187,21 @@ export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget
         if (polygonArea(tile) > 1e-9) pieces.push(tile);
       }
     }
-  const noise = (p: Point) =>
-    landscapeNoise((p[0] * Math.sqrt(areaScale) * 100) / 5000, (p[1] * Math.sqrt(areaScale) * 100) / 5000, seed);
+  // The threshold search below contours the same pieces many times; each vertex's noise is fixed, so
+  // compute it once per vertex (keyed by the vertex array, which the pieces share across passes).
+  const noiseByVertex = new Map<Point, number>();
+  const noise = (p: Point) => {
+    let value = noiseByVertex.get(p);
+    if (value === undefined) {
+      value = landscapeNoise(
+        (p[0] * Math.sqrt(areaScale) * 100) / 5000,
+        (p[1] * Math.sqrt(areaScale) * 100) / 5000,
+        seed
+      );
+      noiseByVertex.set(p, value);
+    }
+    return value;
+  };
   const metersPerUnit = Math.sqrt(areaScale) * 100;
   // World-coherent (no per-cell salt) so neighbouring cells of similar size continue the same clusters.
   const cropNoise = createFieldNoise(`${seed}:crop-layout`, pow(2, Math.round(Math.log2(step * metersPerUnit * 3))));
