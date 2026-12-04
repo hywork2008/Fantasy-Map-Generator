@@ -1,11 +1,15 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { curveSource } from "../../generators/vector/editing/paths";
 import { syntheticVectorInput } from "../../generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
 import { containsRegion, regionArea } from "../../generators/vector/geometry/regions";
+import { samplePath } from "../../generators/vector/geometry/sampling";
+import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
 import { vectorPickOwner } from "./picking";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
+import { vectorStructures } from "./structureMassing";
 
 const city = generateVectorSkeleton(syntheticVectorInput("p2-walls", 220, true), {
   ...DEFAULT_VECTOR_GENERATION,
@@ -53,6 +57,40 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
     expect(wallMesh).toBeDefined();
     expect(new THREE.Box3().setFromObject(wallMesh!).max.y).toBeGreaterThan(4);
     scene.dispose();
+  });
+});
+
+describe("a wall run out into a river", () => {
+  it("is founded on the river's bed instead of standing on the water", () => {
+    const doc = structuredClone(city),
+      water = [...vectorWaterSurfaces(doc).values()],
+      river = Object.values(doc.paths).find(p => p.role === "river")!,
+      line = samplePath(river).map(q => q.point),
+      // The middle of the river, and the way it runs there.
+      [a, b] = [line[Math.floor((line.length - 1) / 2)], line[Math.floor((line.length - 1) / 2) + 1]],
+      inRiver: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      next = b,
+      len = Math.hypot(next[0] - inRiver[0], next[1] - inRiver[1]),
+      side: [number, number] = [-(next[1] - inRiver[1]) / len, (next[0] - inRiver[0]) / len],
+      dry: [number, number] = [inRiver[0] + side[0] * 60, inRiver[1] + side[1] * 60];
+    expect(containsRegion(water, inRiver)).toBe(true);
+    expect(containsRegion(water, dry)).toBe(false);
+    for (const id of Object.keys(doc.connections.gates)) delete doc.connections.gates[id];
+    for (const id of Object.keys(doc.connections.circuits)) delete doc.connections.circuits[id];
+    for (const id of Object.keys(doc.connections.bridges)) delete doc.connections.bridges[id];
+    doc.paths["auto-wall"] = { ...doc.paths["auto-wall"], source: curveSource([dry, inRiver], "polyline", false) };
+    const run = vectorStructures(doc)
+      .find(s => s.owner === "auto-wall")!
+      .parts.find(p => p.kind === "wall" && p.centerline)!;
+    const levels = run.centerline!.map((p, i) => ({
+      wet: containsRegion(water, p),
+      base: run.baseElevationsMeters![i],
+      top: run.topElevationsMeters![i]
+    }));
+    expect(levels.find(l => l.wet)!.base).toBeLessThan(-2);
+    expect(levels[0].base).toBe(0);
+    // The walk stays level over the footing.
+    expect(new Set(levels.map(l => l.top)).size).toBe(1);
   });
 });
 

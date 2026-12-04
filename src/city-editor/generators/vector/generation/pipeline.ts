@@ -69,6 +69,7 @@ import {
 import { raiseVectorMonasteries } from "./monasteries";
 import { raiseVectorPortLand } from "./portLand";
 import { raiseVectorQuayWarehouses } from "./quayWarehouses";
+import { riverBankWall, riverBankWallScale } from "./riverBankWall";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
@@ -1167,10 +1168,51 @@ function skeleton(
       kept.reverse();
       return kept.filter((p, i) => i === 0 || distance(p, kept[i - 1]) > 0.05);
     };
-    /** The outer wall's line: the ring, or opened on the sea side. */
+    // A wall on one bank of a river runs straight down to the bank and leaves the waterfront open (the user's decision
+    // 2026-12-05), drawn in so it holds the land its closed outline would. Not for a bastioned trace, an old-town wall
+    // or a town moat, which keep their circuit, nor a share of the town.
+    const riverWater =
+        isVectorWallShape(shape) &&
+        shape !== "bastioned" &&
+        !openCoast &&
+        !inner &&
+        !settings.townMoat &&
+        wallScale === 1
+          ? (() => {
+              const represented = new Set(doc.site!.water.flatMap(w => (w.riverPathId ? [w.riverPathId] : [])));
+              return [
+                ...doc.site!.water.filter(w => w.riverPathId).flatMap(w => w.polygons),
+                ...Object.values(doc.paths)
+                  .filter(p => p.role === "river" && p.id !== TOWN_MOAT_ID && !represented.has(p.id))
+                  .map(pathSurface)
+              ];
+            })()
+          : [],
+      halfWallWidth = settings.wallMaterial ? VECTOR_WALL_WIDTH_METERS[settings.wallMaterial] / 2 : 1,
+      riverScales = new Map<number, number | undefined>();
+    /** The scale a wall opened on the river is drawn in by, or undefined when it is not opened. */
+    const riverScale = (scale: number) => {
+      if (!riverWater.length) return undefined;
+      if (!riverScales.has(scale))
+        riverScales.set(
+          scale,
+          riverBankWallScale(k => ringAt(0, scale * k), center, siteDomain, riverWater, halfWallWidth)
+        );
+      return riverScales.get(scale);
+    };
+    /** The outline the outer wall follows: on a river bank, drawn in (`riverScale`). */
+    const outerRing = (rotation: number, scale = 1) => ringAt(rotation, scale * (riverScale(scale) ?? 1));
+    /** The wall's line on that outline: opened on the sea side, or on the river bank. */
+    const openLine = (ring: Point[], scale: number) =>
+      openCoast
+        ? opened(ring)
+        : riverScale(scale) !== undefined
+          ? riverBankWall(ring, center, riverWater, halfWallWidth)
+          : undefined;
+    /** The outer wall's line: the ring, or opened on the sea side or the river bank. */
     const outerSource = (rotation: number, scale = 1) => {
-      const ring = ringAt(rotation, scale),
-        open = openCoast ? opened(ring) : undefined;
+      const ring = outerRing(rotation, scale),
+        open = openLine(ring, scale);
       return open ? curveSource(open, "polyline", false) : curveSource(ring, "polyline", true);
     };
     const preset = (pathId: string, scale: number) =>
@@ -1297,15 +1339,16 @@ function skeleton(
             isVectorWallShape(shape) &&
             !inner
           ) {
-            // A sea town's wall round its castle is opened on the waterfront as its plain line is (`outerSource`).
+            // A sea or river-bank town's wall round its castle is opened on the waterfront as its plain line is
+            // (`outerSource`).
             const castle = integratedVectorCastleSite(
               next,
               settings,
-              ringAt(rotation, outerScale),
+              outerRing(rotation, outerScale),
               options.castleAvoid,
               ring => {
                 if (!pathIsClosed(next.paths[id])) {
-                  const open = opened(ring);
+                  const open = openLine(ring, outerScale);
                   return open && { wall: open, closed: false };
                 }
                 return { wall: ring, closed: true };
