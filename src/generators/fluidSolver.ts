@@ -66,6 +66,13 @@ export interface FluidLattice {
   forceX: Float32Array;
   /** Per-cell driving body force, y component (lattice units). */
   forceY: Float32Array;
+  /**
+   * Optional per-cell Coriolis parameter f (lattice units, 1/step). When set, every fluid cell
+   * also feels the velocity-dependent Coriolis force `(-f·uy, +f·ux)` — with screen y pointing
+   * south, a positive f turns flow to the right (northern hemisphere). Left undefined, the solve
+   * is unchanged. See docs/plan/ocean-current-gyre-climate.md §2.2 (beta-plane without f0).
+   */
+  coriolis?: Float32Array;
 }
 
 /** Allocates a `width*height` lattice at rest (uniform density 1, zero velocity, no obstacles/forcing). */
@@ -126,7 +133,7 @@ export function setForce(lattice: FluidLattice, x: number, y: number, fx: number
  * driven regions a genuine steady state instead of accelerating forever.
  */
 export function step(lattice: FluidLattice, relaxationTime: number, drag = 0): void {
-  const { width, height, f, ux, uy, rho, obstacle, forceX, forceY } = lattice;
+  const { width, height, f, ux, uy, rho, obstacle, forceX, forceY, coriolis } = lattice;
   const n = width * height;
   const invTau = 1 / relaxationTime;
   const forceCoeff = 1 - 0.5 * invTau;
@@ -170,12 +177,33 @@ export function step(lattice: FluidLattice, relaxationTime: number, drag = 0): v
     // explicit per-iteration friction term.
     const preForceUx = mx / rhoLocal;
     const preForceUy = my / rhoLocal;
-    const fx = forceX[idx] - drag * preForceUx;
-    const fy = forceY[idx] - drag * preForceUy;
-    // Guo forcing: the macroscopic velocity itself is shifted by half the applied force so the
-    // force's effect is centered on this timestep rather than lagging by one.
-    const uxLocal = (mx + 0.5 * fx) / rhoLocal;
-    const uyLocal = (my + 0.5 * fy) / rhoLocal;
+    let fx: number;
+    let fy: number;
+    let uxLocal: number;
+    let uyLocal: number;
+    const fc = coriolis ? coriolis[idx] : 0;
+    if (fc === 0) {
+      fx = forceX[idx] - drag * preForceUx;
+      fy = forceY[idx] - drag * preForceUy;
+      // Guo forcing: the macroscopic velocity itself is shifted by half the applied force so the
+      // force's effect is centered on this timestep rather than lagging by one.
+      uxLocal = (mx + 0.5 * fx) / rhoLocal;
+      uyLocal = (my + 0.5 * fy) / rhoLocal;
+    } else {
+      // Coriolis rotates momentum without changing energy; an explicit estimate amplifies
+      // inertial oscillations by sqrt(1 + f²) per step, which drag only damps while f² < 2·drag.
+      // Solve drag and Coriolis against the Guo half-step velocity itself (Crank-Nicolson):
+      //   rho·u = m + ½(F − drag·u + f·(−uy, ux))  →  a 2×2 linear system per cell.
+      const a = rhoLocal + 0.5 * drag;
+      const b = 0.5 * fc;
+      const px = mx + 0.5 * forceX[idx];
+      const py = my + 0.5 * forceY[idx];
+      const det = a * a + b * b;
+      uxLocal = (a * px - b * py) / det;
+      uyLocal = (a * py + b * px) / det;
+      fx = forceX[idx] - drag * uxLocal - fc * uyLocal;
+      fy = forceY[idx] - drag * uyLocal + fc * uxLocal;
+    }
     rho[idx] = rhoLocal;
     ux[idx] = uxLocal;
     uy[idx] = uyLocal;

@@ -1,0 +1,230 @@
+# 海流の西岸強化と、海流の水温による気温補正（架空の地図用）
+
+作成日: 2026-12-05
+状態: P6-0（試作と計測、§2.5）は済み。A（LBM にβ項）で進める。P6-1 以降は未着手。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて推奨案に決まった。
+
+関連: [海流仕様](../simulation/ocean-currents.md)、[海流調査](ocean-current-system-investigation.md)、[斜面方位・小氷期・風](wind-aspect-climate-variability.md)
+
+## 0. 結論
+
+- 親の計画の P6（§2 の D 方式: FMG の海流の水温 `waterTemp` と基準の差を陸へ広げる）には、「海流が西岸境界流を作るようになってから」という前提がある。今の海流はこれを満たさない（§1）。そこで P6 を2つに分ける。
+  1. **海流の西岸強化**: 流体ソルバー（[fluidSolver.ts](../../src/generators/fluidSolver.ts)）に、緯度で変わるコリオリ力（β効果）を足す。風の帯の境目をなめらかにして、風の応力に回転（curl）を持たせる。こうすると、湾流・黒潮のような西岸の強い流れと、亜熱帯・亜寒帯の環流ができる。設定は `oceanCurrentDynamics`（`"wind-drag"` / `"beta-gyre"`）。
+  2. **D 方式の気温補正**: 解いた流れで「基準の海面水温」を定常になるまで運び、基準との差（海の偏差）を求め、陸へ広げる。気温の補正のモード（`oceanCurrentClimateMode`）に `"simulated"` を足す。
+- 海の偏差は `temp` ではなく基準の折れ線（`calculateTemperatures` の海面気温）から作る。こうすると気温 → 海流 → 気温の循環が起きず、ロードしても二重に足されない（§5.1）。
+- 流れは航路の速さ・湾の囲まれ具合・海岸の生息地の分類にも使われる。西岸強化は気温の補正とは別の設定にし、新しい地図での既定値は検証（P6-5）が済むまで `"wind-drag"`（今のまま）にする案（§9）。
+- 最初に合成の箱の海で試作し（P6-0）、西岸強化が出るか・LBM の圧縮性の誤差が許せる範囲か・回数が足りるかを測ってから実装する。
+
+## 1. 現状
+
+| 項目 | 現状 | 参照 |
+| --- | --- | --- |
+| 流れの解き方 | D2Q9 格子ボルツマン法（LBM）。外力は `options.winds` の6本の風の帯（30度ごとに向きが一定、大きさ一定）。線形の抵抗 `DRAG_COEFFICIENT` 0.003。上下・左右とも周期境界。1500回（生成・ロード）/ 400回（その場の再計算） | [oceanCurrents.ts](../../src/generators/oceanCurrents.ts)、[constants.ts](../../src/data/constants.ts) の `OceanCurrentConstants`・`FluidSolverConstants` |
+| コリオリ力 | 無い。「Coriolis-driven gyres / thermohaline circulation remain out of scope」 | [ocean-currents.md §0](../simulation/ocean-currents.md) |
+| 水温 `waterTemp` | `temp` を流れに沿って4回だけ移流する（1回あたり上流のセルへ最大 `TEMP_ADVECTION_WEIGHT` 寄せる）。熱は数セルしか運ばれない | [oceanCurrents.ts:142-172](../../src/generators/oceanCurrents.ts#L142-L172) |
+| 生成の順 | `calculateTemperatures` → `generatePrecipitation` → `OceanCurrents.generate` → `applyOceanCurrentEnclosure` → 川 → バイオーム → 氷 | [main.ts:1274-1292](../../src/main.ts#L1274-L1292) |
+| ロード | 海流はセーブに入らず、ロードで計算し直す（`"full"`）。`temp` はセーブの値 | [load.ts:647](../../src/io/load.ts#L647) |
+| 海流を読むもの | 交易路の日数（`tradeRouteDuration`）・隊商（`caravanMovement`）・軍の移動（`regimentMovement`）・湾の囲まれ具合（`applyOceanCurrentEnclosure`、既定 `enclosureCalculationMode: "oceanCurrentsAmbient"`）・海岸の生息地（`coastalHabitatAssignment`）・海流レイヤー・セル情報 | |
+
+**西岸強化が起きない理由**: 西岸強化は「風の応力の回転」と「緯度でコリオリ力が増えること（β）」がそろって起きる（Stommel 1948）。今のソルバーには β が無い。さらに、風の帯は30度ごとに向きが一定なので、帯の中では回転が0で、境目に集中する。地図の緯度の範囲が1本の帯に収まると（多くの架空の地図・地域の地図）、β を足しても環流はできない。
+
+**今の `waterTemp` を D 方式にそのまま使えない理由**: 4回の移流では熱が数セルしか動かない。北大西洋海流のように数千 km 運ぶ効果は出ない。また `waterTemp` は `temp` から作るので、補正を `temp` に足すと、次の再計算で補正の上に補正が重なる。
+
+## 2. 西岸強化の方式
+
+### 2.1 比べた案
+
+| 案 | 内容 | 長所 | 短所 |
+| --- | --- | --- | --- |
+| **A. LBM に β 項を足す（推奨）** | Guo の外力に、コリオリ力 `(−f·uy, f·ux)`（画面の y は南向き）を足す。`f = β·(y − y中央)` とし、地図の中央の f0 は入れない（§2.2） | ソルバーは1つのまま。島・海峡・湾の形がそのまま効く。足すのは外力の1項だけ | LBM は弱圧縮性で、コリオリ力と釣り合う圧力の勾配が密度のずれ（δρ）になる。f が大きいと δρ が大きくなり、低マッハの前提を外れる。上下の周期境界で f が跳ぶ |
+| B. Stommel の流線関数を解く | 定常の `r∇²ψ + β∂ψ/∂x = curl τ` を SOR などで解き、`u = −∂ψ/∂y, v = ∂ψ/∂x` | 線形で安定。西岸強化が必ず出る。速い | 陸を `ψ = 0` にすると、島や別の大陸の間の海峡を抜ける正味の流れ（周南極流など）が作れない（島ごとの ψ を決める island rule が要る）。LBM の流れとどう合わせるかが別の問題になる |
+| C. 今の流れに西岸の流れを後から足す | 海盆の西岸を見つけ、極向きの流れを手で足す | 簡単 | 手作りの決まりで、海盆の形に答えない。親の計画が D を見送った理由（作り物）と同じ |
+
+A を採る。P6-0 で §2.4 の条件を満たせなければ B を試す。
+
+### 2.2 A の式
+
+画面の座標（x は東、y は南が正）で、北半球で流れを右へ曲げる力は:
+
+```text
+Fx = −f · uy
+Fy = +f · ux
+f(y) = β_lattice · (y_c − y)     （y_c は地図の中央の行。北ほど y が小さいので、北ほど f が正で大きい）
+```
+
+- **解き方（P6-0 で決めた）**: コリオリ力と抵抗は、Guo の半ステップの速度に対して半陰的（Crank–Nicolson）に解く。`ρu = m + ½(F − r·u + f·(−uy, ux))` をセルごとの2×2の連立方程式として解く（`FluidLattice.coriolis`、[fluidSolver.ts](../../src/generators/fluidSolver.ts)）。前の時刻の速度で陽に足すと、慣性振動が1回ごとに √(1+f²) 倍に増え、抵抗で減るのは f² < 2r の間だけになる（r = 0.003 で f < 0.077。§2.5）。`coriolis` が無いセル・無い格子は今の計算のまま。
+- **f0 を入れない理由**: 発散の無い流れでは、f0 の項は渦度の式から消え、圧力の勾配を作るだけ。LBM ではその圧力が密度のずれになり、誤差になる。β だけ残せば渦度の式（西岸強化を作る部分）は同じで、δρ は地図の上下の端の f だけで決まる。赤道をまたぐ地図でも同じ式でよい（β の向きは北半球・南半球とも同じで、地球の f = 2Ω sin φ を中央の行で線形にしたもの）。
+- **β の大きさ**: Stommel の境界層の幅 `δ_S = r / β` を、実際の距離 `STOMMEL_WIDTH_KM`（初期候補 100 km。湾流の幅は約 50〜100 km）にそろえる。セルの大きさ `Δx`（km、`distanceScale` とグラフの点の間隔から出す）で、`β_lattice = DRAG_COEFFICIENT · Δx / STOMMEL_WIDTH_KM`。ただし δ_S が2セルを下回らないようにする（格子で解けないため）。さらに、最も遅いロスビー波が海盆を横切る回数を `ROSSBY_CROSSING_STEPS`（2,500回）以内に抑える: 中央から Δy 行の長いロスビー波は西へ `c = c_s² / (β·Δy²)` セル/回で進むので、`β ≤ ROSSBY_CROSSING_STEPS · c_s² / (海の幅のセル数 · (行数/2)²)`。点の数の多い地図ほど境界層が広くなる（§2.5）。
+- **外力の大きさ（P6-0 で決めた）**: `beta-gyre` では風の外力を 0.0003 から 0.0001 に下げる（密度のずれを抑えるため。流れはほぼ線形なので形は変わらない）。出力の速さは `LATTICE_SPEED_REFERENCE` を同じ割合で下げて戻す。環流の内部は `wind-drag` より遅く（同じ外力で平均の流速が約1/3）、西岸は速い。`currentSpeed` の尺度の合わせ方（平均で合わせるか、開けた海の理論値で合わせるか）は P6-1 で実際の地図を見て決める。
+- **地図の範囲が狭いとき**: 地図の大きさが海盆より小さいと、西岸強化は地図の外で起きる。それは正しい（地図の外は解かない）。地図に西岸が無ければ、何も起きない。
+- **上下の境界**: β がオンのときは、一番上と一番下の行を壁（bounce-back）にする。周期のままだと、上下の端で f が `+βH/2` から `−βH/2` へ跳ぶ。左右は周期のまま（東西につながる海は、地球の周南極流のように一周する）。
+
+### 2.3 風の帯をなめらかにする
+
+`beta-gyre` のときだけ、各セルの風の向きを、隣り合う帯の中心（15・45・75度）の間で向きのベクトルを cos で補間して作る。
+
+- 貿易風（東から）と偏西風（西から）の境目（30度）では、2つのベクトルが打ち消し合って風が弱くなり、帯の中心で最も強くなる。地球の帯ごとの平均の風の応力（30度付近で0、15度と45度付近で最大）に近い形になり、どの緯度でも風の応力の回転ができる。
+- 帯の向き（`options.winds`）はユーザーの設定のまま。大きさは補間の結果で決まる（今は一定）。
+- `wind-drag` のときは今のまま（向きが一定で、帯の境目で切り替わる）。
+
+### 2.4 P6-0 の試作で測ること
+
+合成の箱の海（陸に囲まれた長方形、緯度の範囲は北緯15〜60度、Δx = 30 km と 15 km）と、架空の地図2枚（種は §8 の条件で選ぶ）で、`wind-drag` と `beta-gyre` を比べる。
+
+| 指標 | 合格の目安 |
+| --- | --- |
+| 西岸強化: 亜熱帯の環流で、西の端10%の最大の極向きの流速 ÷ 東の端10%の最大の赤道向きの流速 | 3以上 |
+| 密度のずれ（海のセルの ρ − 1 の絶対値の最大） | 0.05未満 |
+| 収束: 1500回と3000回の流速の差（海のセルの平均 ÷ 平均の流速） | 5%未満 |
+| 時間: 生成の `OceanCurrents.generate` | `wind-drag` の1.3倍以内 |
+
+δρ が大きいときの手当て: 外力と抵抗を同じ割合で小さくして格子の流速を下げる（出力の速さは `LATTICE_SPEED_REFERENCE` で戻す）、`STOMMEL_WIDTH_KM` を広げる。収束しないとき（ロスビー波が海盆を横切る時間が足りない）は回数を増やすか、`beta-gyre` のときだけ初期値を Stommel の解（B）にする。どれでも満たせなければ B に切り替える。
+
+### 2.5 P6-0 の結果（2026-12-05）
+
+試作: [probeOceanGyre.mts](../../scripts/probeOceanGyre.mts)（`npx tsx scripts/probeOceanGyre.mts <Δx km …> [--lat S,N] [--width-km] [--force] [--drag] [--stommel-km] [--cross-steps] [--iterations]`）。陸の壁で囲んだ箱の海に、既定の風の帯（`[225, 45, 225, 315, 135, 315]`）をかけ、3つを比べた: `wind-drag`（今の流れ）、`smooth`（なめらかな風の帯だけ）、`beta-gyre`（なめらかな風の帯とβ項）。西岸強化の比は箱の中央の6割の行で測った。抵抗は今の 0.003、緩和時間 0.7、1500回。
+
+**途中で直したこと**:
+
+1. 外力 0.0003（今の値）では、`beta-gyre` の密度のずれが 0.116（Δx 30 km）。`wind-drag` でも閉じた箱では 0.081 ある（風が海面を片側へ寄せる分）。外力を 0.0001 にすると 0.036 になり、西岸強化の比は変わらなかった（13.2 → 12.2）。
+2. コリオリ力を陽に足すと、収束が遅い（1500回と3000回の差 8%）。抵抗と外力を2倍にすると f が境目（f² < 2r）を超えて発散した。半陰的に直した（§2.2）。
+3. Δx 15 km（335×336）では、境界層の幅 100 km のままだと 1500回で収束しない（37%）。ロスビー波が海盆を横切る回数（約12,800回）が足りないため。横切る回数の上限を足した（§2.2）。
+
+**最終の設定**（外力 0.0001、境界層の幅 100 km、横切る回数の上限 2,500回）:
+
+| 箱 | 大きさ | 境界層（セル） | 西岸強化の比（`wind-drag` → `beta-gyre`） | 密度のずれ | 収束（`wind-drag` / `beta-gyre`） | 時間（`wind-drag` → `beta-gyre`） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 北緯15〜60度・幅5000 km・Δx 30 km | 169×169 | 4.2 | 1.06 → 10.6 | 0.034 | 1.5% / 3.1% | 1.96 → 2.14 秒 |
+| 同・Δx 15 km | 335×336 | 33.4 | 0.97 → 4.2 | 0.042 | 6.2% / 3.1% | 8.1 → 8.1 秒 |
+| 南緯20〜北緯30度・Δx 30 km | 169×187 | 5.1 | 0.93 → 9.0 | 0.054 | 4.6% / 4.2% | 2.5 → 2.6 秒 |
+| 北緯40〜55度・幅1500 km・Δx 10 km | 152×169 | 10 | 0.96 → 2.8（3000回で 4.5） | 0.032 | 94% / 23%（3000回で 2%） | 1.8 → 1.9 秒 |
+
+- 西岸強化は、どの箱でも出た。`smooth` だけでは出ない（比 0.9〜1.0）ので、β項が効いている。
+- 密度のずれは、今の外力の `wind-drag`（Δx 15 km の箱で 0.152）より小さい。0.05 の目安は赤道をまたぐ箱で少し超えた（0.054）。今の流れのほうが大きいので、目安は「今の `wind-drag` 以下」に読み替える。
+- 時間はほぼ変わらない（+0〜9%）。
+- 狭い箱（1本の風の帯に収まる）は、1500回では収束しない。`smooth` でも同じなので、β項ではなく、閉じた箱で海面の片寄りが揺れて収まらないため。今の `wind-drag` ではこの箱にほとんど流れが無い（平均の流速 0.0004）。3000回では収束し、比 4.5。`beta-gyre` の回数を増やすかは P6-1 で実際の地図を見て決める。
+- Δx 15 km の箱では、上限で境界層が 33 セル（約 500 km）に広がり、比は 4.2 に下がる。点の数の多い地図では西岸の流れが太く弱めになる。
+- 架空の地図での確認は、ソルバーを `oceanCurrents.ts` へつないでから（P6-1）行う。
+
+**結論**: A（LBM にβ項）のまま進める。B へは切り替えない。
+
+**ついでに見つけたこと**: 既定の風の帯 225°（北緯0〜30度）は、`oceanCurrents.ts` の外力の向き（画面の y は南向き）では北西向きになる。地球の貿易風は南西向きに吹く。東西の成分（西向き）は合っているので、西岸強化（風の応力の回転は東西の成分で決まる）には効かない。南北の成分の向きは、降水（`generatePrecipitation`）の風の向きの読み方と合わせて別に確かめる。
+
+## 3. D 方式: 海の偏差
+
+### 3.1 定常の移流と緩和
+
+基準の海面水温 `T_eq(y)`（`calculateTemperatures` の行ごとの海面気温。標高を引く前の値）を、解いた流れで定常になるまで運ぶ。海は運ばれた先で大気と熱をやりとりし、距離 `L_relax` で基準へ戻る。
+
+```text
+u · ∇T = −(|u| / L_relax) · (T − T_eq)     （海のセル）
+```
+
+- 風上差分で、上流のセルの値から決める。`T_i = (T_eq,i + a·T_up) / (1 + a)`、`a = L_relax / Δs`（Δs はセルの間の距離）を、変化が0.01 ℃未満になるまで回す（最大 `RELAX_MAX_PASSES`）。上流は今の移流と同じく、流れの向きと最もそろう隣のセル。
+- 流れの遅い所（`currentSpeed` が小さい）は、`a` に `speed / BASE_SPEED` を掛けて弱める。ほとんど動かない入り江では基準のままになる。
+- `L_relax` は初期候補 2000 km（北大西洋海流の暖かさがノルウェー沖まで届く距離）。§8 の `atlantics` で合わせる。
+- 海の偏差 `a_sea = T − T_eq`。整数にしない（`Float32Array`）。
+- 解く流れは、量子化した `currentAngle`・`currentSpeed`（`grid.cells` に残る値）を使う。ソルバーの中間の値を持ち回らなくてよく、ロード後・World Configurator からも同じ値を作れる。
+
+### 3.2 陸へ広げる
+
+親の計画のラスタの焼き方（[ocean-current-temperature-correction.md §4](ocean-current-temperature-correction.md) の2）と同じ形を、グリッドのセルで行う。
+
+- 海岸の海のセルから、重みが最も大きく残る経路で陸へ広げる（Dijkstra の変形）。1歩ごとに `exp(−歩幅 / inlandReach)` を掛け、高さが `barrierHeight` を越えるセルに入るたびに `barrierFactor` を掛ける。値は出発した海のセルの `a_sea` を引き継ぐ。
+- **風上・風下で届く距離を変える**: 偏西風の帯の大陸西岸では海の空気が内陸まで入り、東岸ではほとんど入らない（北西ヨーロッパと北アメリカ東岸の違い）。1歩ごとの `inlandReach` を、その緯度の風（§2.3 と同じなめらかにした風）の向きと歩く向きの cos で変える: `inlandReach = INLAND_REACH_KM · (1 + WIND_REACH_GAIN · cosθ)` を `[INLAND_REACH_MIN_KM, …]` で切る。
+- 初期候補: `INLAND_REACH_KM` 400 km、`WIND_REACH_GAIN` 1.5（風下で1000 km、風上で200 km の下限）、障壁は高さ 62（`HIGHLAND_MIN`）で ×0.5。
+- 陸のセルの補正 `annualOffset = strength · a_land`。海のセルは `strength · a_sea`。
+
+### 3.3 季節振幅
+
+暖かい海に面した海岸は冬が暖かく、夏はあまり変わらない（親の計画の表で、北大西洋海流は年平均 +7.5 ℃ に半振幅 −4 ℃）。D 方式では海流ごとの値が無いので、偏差から決める。
+
+```text
+amplitudeOffset = −AMPLITUDE_PER_WARM_C · max(a, 0)     （初期候補 0.45。+7.5 ℃ で −3.4 ℃）
+```
+
+寒流の側は0にする（親の計画の表でも、カリフォルニア海流 −3.5 ℃とフンボルト海流 0 ℃で揃わない）。下限・傾きの扱いは P3 と同じ（`amplitudeOffsetC`）。
+
+## 4. 設定
+
+| キー（オプションストア / `worldContext.options`） | 値 | 新しい地図での既定値 | 旧セーブ |
+| --- | --- | --- | --- |
+| `oceanCurrentDynamics` / `options.oceanCurrentDynamics` | `"wind-drag"`（今の流れ） / `"beta-gyre"`（β と、なめらかな風の帯） | `"wind-drag"`（§9 の1） | `"wind-drag"` |
+| `oceanCurrentClimateMode` / `options.oceanCurrentClimate.mode` | 今の `"auto"` / `"earth"` / `"off"` に `"simulated"`（D 方式）を足す | `"auto"`（変えない） | `"off"`（変えない） |
+
+- 海流はロードで計算し直すので、`oceanCurrentDynamics` はセーブに入れる。旧セーブに無ければ `"wind-drag"` と読み、海流は今と同じになる。
+- `auto` の働き（§9 の2）: 地球の地域テンプレートで座標が一致すれば、今の B 方式（ラスタ）。それ以外で `oceanCurrentDynamics` が `"beta-gyre"` なら D 方式。どちらでもなければ補正なし。状態の理由に `needs-beta-gyre`（`wind-drag` のため D 方式を使わない）を足す。
+- `"simulated"` を選び、`oceanCurrentDynamics` が `"wind-drag"` のときも、計算はする（風の帯の流れでも偏差は出る）。状態の行に「西岸強化なしの流れで計算」と出す。
+- 調整値（`STOMMEL_WIDTH_KM`・`L_relax`・`INLAND_REACH_KM`・`WIND_REACH_GAIN`・`AMPLITUDE_PER_WARM_C`）は `OceanCurrentConstants` に置く。P6-5 で `atlantics` に合わせた後、実地図で意味のある範囲を選ばせたくなったら、World Configurator に出すかを決める。
+
+## 5. つなぐ所
+
+### 5.1 生成の順
+
+`OceanCurrents.generate` を2つに分ける。
+
+1. `OceanCurrents.solveFlow`: 流れだけを解き、`currentAngle`・`currentSpeed`・`ambientCurrentSpeed` を書く。読むのは高さ・地物・座標・風・`oceanCurrentDynamics` だけで、`temp` を読まない。
+2. `OceanCurrents.advectWaterTemp`: 今の `waterTemp` の移流（`temp` から、4回）。
+
+```text
+calculateMapCoordinates
+→ OceanCurrents.solveFlow               （前へ動かす）
+→ preloadOceanCurrentClimate
+→ calculateTemperatures                 （B または D の annualOffset を足す）
+→ generatePrecipitation
+→ OceanCurrents.advectWaterTemp
+→ Features.applyOceanCurrentEnclosure → 川 → バイオーム → 氷
+```
+
+- `solveFlow` は `temp` を読まないので、前へ動かしても `wind-drag` の流れは変わらない（P6-2 で、同じ種の地図の `currentAngle`・`currentSpeed`・`waterTemp` のハッシュが変わらないことを確かめる）。
+- D 方式の `annualOffset` は `computeSimulatedCurrentAnnualOffset(worldContext)` が流れと基準の折れ線から作り、`temp` を読まない。そのため `calculateTemperatures` を何度呼んでも重ならない。
+- 降水は補正込みの `temp` を読む（B 方式と同じ）。
+
+### 5.2 再計算の経路
+
+| 経路 | 変更 |
+| --- | --- |
+| `fmg:world-recalculate`（[main.ts:509](../../src/main.ts#L509)） | 順を `coords → currents（solveFlow）→ temps → prec → currents（advectWaterTemp）` にする。D 方式が働くときは、`currents` が立てば `temps`・`prec` も立てる（風の帯を変えると気温が変わるため） |
+| 高さの編集（[heightmapEditor.ts](../../src/controllers/heightmapEditor.ts) の2か所） | 今の `OceanCurrents.generate` の呼び出しを、`solveFlow` と `advectWaterTemp` に分けて同じ所で呼ぶ。高さの編集で気温を計算し直す経路は今と同じ |
+| 再サンプル（[resample.ts:508](../../src/generators/resample.ts#L508)） | 同上 |
+| ロード（[load.ts:647](../../src/io/load.ts#L647)） | 同上。`temp` はセーブの値。D 方式の `amplitudeOffset`（`cellClimateNormals`）は、ロード後に流れから作る（キャッシュのキーに `oceanCurrentDynamics` と流れのハッシュを入れる） |
+
+### 5.3 流れを読むもの（`beta-gyre` のときに変わる）
+
+| 消費者 | 影響 | 確かめること（P6-5） |
+| --- | --- | --- |
+| 交易路の日数・隊商・軍の移動 | 西岸の速い流れの上り・下りで日数が変わる | 交易路の日数の分布（同じ地図の `wind-drag` と比べる） |
+| 湾の囲まれ具合（`oceanCurrentsAmbient`） | 環流の中心は流れが遅い。外海が「囲まれた」と読まれないか | 港・海岸の生息地の数の変化 |
+| 海流レイヤー | 環流が見える | 目で見る |
+
+## 6. World Configurator
+
+- 「海流」の行（`oceanCurrentClimateMode`）に「シミュレーション」（`simulated`）を足す。
+- 「海流の動き」（`oceanCurrentDynamics`）の行を足す: 風だけ / 西岸強化あり。ロックのアイコン付き。変えると `currents`・`temps`・`prec`・`biomes` を再計算する。
+- 状態の行: D 方式では「適用中: シミュレーション。陸の平均 +x.x °C、最大 +y.y °C」。近くの海流の名前は出さない（効果表が無いため）。
+
+## 7. テスト
+
+- [fluidSolver.test.ts](../../src/generators/fluidSolver.test.ts): β 項。流れの無い所に力が出ないこと、東向きの流れが北半球側（`y < y_c`）で南へ曲がること、上下の壁で質量が保たれること。
+- [oceanCurrents.test.ts](../../src/generators/oceanCurrents.test.ts): 合成の箱の海で、`beta-gyre` の西岸の極向きの流れが東岸より強いこと（§2.4 の比の目安）。`wind-drag` の結果が分割（§5.1）の前後で同じこと。
+- `oceanCurrentGyreClimate.test.ts`（新）: 極向きの流れの下流で偏差が正・赤道向きで負になること、風下へ遠くまで届くこと、障壁で弱まること、`temp` を変えても `annualOffset` が変わらないこと。
+- `oceanCurrentClimateCorrection.test.ts`: `auto` の判定に D 方式が入ること、`needs-beta-gyre` の理由。
+
+## 8. 段階
+
+| 段階 | 内容 |
+| --- | --- |
+| P6-0（済） | 試作と計測（§2.4・§2.5）。合成の箱の海で A のまま進めると決めた。ソルバーに半陰的なコリオリ力（`FluidLattice.coriolis`）を足した。架空の地図での確認は P6-1 へ回した |
+| P6-1 | 西岸強化の実装。架空の地図2枚での §2.4 の確認、`currentSpeed` の尺度、`beta-gyre` の回数を含む（β 項・上下の壁・なめらかな風の帯・`oceanCurrentDynamics` の設定とセーブ） |
+| P6-2 | 生成の順の分割（§5.1・§5.2）。`wind-drag` の流れと水温が変わらないことを確かめる |
+| P6-3 | D 方式の計算（§3）と `calculateTemperatures`・`cellClimateNormals` への組み込み |
+| P6-4 | モード `simulated`・`auto` の判定・World Configurator の UI・i18n（§4・§6） |
+| P6-5 | 検証: ① `atlantics` で `earth`（B）と `simulated`（D）を同じ種で比べ、親の計画 §6.1 の都市（ブレスト・ベルゲン・ヌアディブ・ナイン・ニューヨーク）で差が±2 ℃以内になるよう `L_relax`・`INLAND_REACH_KM`・`WIND_REACH_GAIN` を合わせる。② 架空の地図（Settlement pattern は Standard、陸が東西に分かれて海盆を作る種を選ぶ。無ければ Map scope を足して作る）で人口・バイオーム・氷・交易路の日数・港の数を `wind-drag` と比べる。③ その結果で §9 の1を決め直す |
+
+## 9. 決めること
+
+ユーザーの決定（2026-12-05）: 4つとも推奨案で進める。
+
+1. `oceanCurrentDynamics` の新しい地図での既定値。推奨は、P6-5 までは `"wind-drag"`（今の地図の航路・港・経済の計測を変えない）。P6-5 の後に `"beta-gyre"` にするかを決める。
+2. `auto` で架空の地図に D 方式を効かせるか。推奨は「`beta-gyre` のときだけ効かせる」（§4）。`wind-drag` の流れでは熱の運び方が現実と合わず、親の計画が D を見送った理由がそのまま残るため。
+3. 地球の地域テンプレートで `beta-gyre` を選べるようにするか。推奨は選べるようにする（気温は B のラスタのまま、流れだけが変わる。航路が現実の海流に近づく）。
+4. 季節振幅（§3.3）を寒流の側にも付けるか。推奨は付けない（初版）。

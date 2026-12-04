@@ -138,4 +138,22 @@ describe("fluidSolver", () => {
     expect(Array.from(a.ux)).toEqual(Array.from(b.ux));
     expect(Array.from(a.uy)).toEqual(Array.from(b.uy));
   });
+
+  it("turns eastward flow to the right (screen-south) for positive f and stays stable at a large f", () => {
+    // Open periodic lattice, uniform eastward force, uniform f: the steady state of
+    // F - drag·u + f·(-uy, ux) = 0 is u = F·(drag, f) / (drag² + f²) — a right turn, and the
+    // semi-implicit Coriolis keeps it bounded even where f² >> 2·drag.
+    const size = 8;
+    const lattice = createLattice(size, size);
+    const force = 0.0002;
+    const f = 0.15;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) setForce(lattice, x, y, force, 0);
+    lattice.coriolis = new Float32Array(size * size).fill(f);
+
+    run(lattice, 1500, TAU, DRAG);
+
+    const denom = DRAG * DRAG + f * f;
+    expect(lattice.ux[27]).toBeCloseTo((force * DRAG) / denom, 5);
+    expect(lattice.uy[27]).toBeCloseTo((force * f) / denom, 5);
+  });
 });

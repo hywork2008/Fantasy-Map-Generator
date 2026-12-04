@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）・P4（World Configurator の UI、§5.7）は実装済み。P5（実地図での検証、§5.8）は済み。P6は未着手。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）・P4（World Configurator の UI、§5.7）は実装済み。P5（実地図での検証、§5.8）は済み。P6は前提（海流の西岸強化）が満たされていないため、前提ごと [ocean-current-gyre-climate.md](ocean-current-gyre-climate.md) で設計した（未着手）。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -478,7 +478,7 @@ SHA-256:
 | P3（済） | 季節振幅（`cellClimateNormals`・モデル版の更新、§5.6）。Node のロードでラスタが読めなかった P2 の不具合も直した |
 | P4（済） | World Configurator の UI・i18n（§5.7）。設定の変更時のラスタの読み込みもここで行う |
 | P5（済） | 実地図での検証（§5.8）。`calculateTemperatures` がキャンバスの大きさで経度・緯度を出していた不具合を直した。britain の回避策（北極−6 ℃）を外した経済の計測の地図を作り、基準を同じコードで取り直した |
-| P6（任意） | 架空の地図向け: FMG の海流の `waterTemp` と基準の差を陸へ広げる方式（§2 の D）。海流が西岸境界流を作るようになってから |
+| P6（任意） | 架空の地図向け: FMG の海流の `waterTemp` と基準の差を陸へ広げる方式（§2 の D）。海流が西岸境界流を作るようになってから。今の海流にはβ効果が無く西岸強化が起きないので、西岸強化（P6-0〜P6-2）と D 方式（P6-3〜P6-5）に分け、[ocean-current-gyre-climate.md](ocean-current-gyre-climate.md) で設計した |
 
 ## 9. 決めること
 
