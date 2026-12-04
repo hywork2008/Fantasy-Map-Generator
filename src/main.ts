@@ -7,7 +7,7 @@ import {
   getEarthMapLatitudeSpan,
   getTemperateLatitudeBound
 } from "./data/earthConfig";
-import { getEarthRegion, getTemplateDistanceScale } from "./data/earthRegions";
+import { getEarthRegion, getTemplateDistanceScale, getTemplateLatitudeSpan } from "./data/earthRegions";
 import { isFantasyCulturesSet } from "./data/raceCivicStance";
 import {
   beginGenerationProfile,
@@ -1745,7 +1745,10 @@ export function calculateMapCoordinates() {
   // Live World Configurator edits must be able to move that window — e.g. put a
   // Japan-shaped heightmap at the pole or on the equator — so coordinates always
   // follow the current mapSize / latitude / longitude options.
-  worldContext.mapCoordinates = computeMapCoordinates(options, worldContext.graphWidth, worldContext.graphHeight);
+  const { graphWidth, graphHeight } = worldContext;
+  // Earth-region graphs keep their true km shape, so the span comes from the template (not lonT · h/w).
+  const latitudeSpan = getTemplateLatitudeSpan(options.template, options.mapSize, graphWidth, graphHeight);
+  worldContext.mapCoordinates = computeMapCoordinates(options, graphWidth, graphHeight, latitudeSpan);
 }
 
 // ─── Temperature model ────────────────────────────────────────────────────────

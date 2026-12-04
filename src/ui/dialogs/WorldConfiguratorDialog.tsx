@@ -15,7 +15,7 @@ import {
   unwrapLongitudeForRange,
   wrapLongitude
 } from "../../data/earthConfig";
-import { getTemplateDistanceScale } from "../../data/earthRegions";
+import { getTemplateDistanceScale, getTemplateLatitudeSpan } from "../../data/earthRegions";
 import { useDialogState } from "../../store/dialogState";
 import { useGenerationProgressState } from "../../store/generationProgressState";
 import { useOptionsState } from "../../store/optionsState";
@@ -48,6 +48,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
   const temperatureSouthPole = useWorldConfiguratorFormStore(state => state.temperatureSouthPole);
   const axialTilt = useWorldConfiguratorFormStore(state => state.axialTilt);
   const mapSize = useOptionsState(s => s.mapSize);
+  const template = useOptionsState(s => s.template);
   const latitude = useOptionsState(s => s.latitude);
   const longitude = useOptionsState(s => s.longitude);
   const prec = useOptionsState(s => s.prec);
@@ -59,7 +60,12 @@ export const WorldConfiguratorDialog: React.FC = () => {
     longitudeSlider.min,
     longitudeSlider.max
   );
-  const latitudeSlider = mapLatitudeSliderRange(mapSize, worldContext.graphWidth, worldContext.graphHeight);
+  const latitudeSlider = mapLatitudeSliderRange(
+    mapSize,
+    worldContext.graphWidth,
+    worldContext.graphHeight,
+    getTemplateLatitudeSpan(template, mapSize, worldContext.graphWidth, worldContext.graphHeight)
+  );
   const sliderLatitude = minmax(latitude, latitudeSlider.min, latitudeSlider.max);
   const rangeControlValues = useMemo(
     () => [

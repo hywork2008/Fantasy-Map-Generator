@@ -1,7 +1,8 @@
 # 暖流・寒流による気温補正（地球の地域テンプレート用）
 
 作成日: 2026-12-01
-状態: 設計のみ。未実装。表の値はすべて未較正の初期候補値。§9の決定事項はユーザー回答待ち。
+改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）は実装済み。P0以降は未実装。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、
@@ -12,7 +13,7 @@
 - 地球の地域テンプレート（`britain`・`japan`・`atlantics` など、[earthRegions.ts](../../src/data/earthRegions.ts)）を選んだ地図では、セルの実緯度・実経度が分かる。そこで、**主な暖流・寒流ごとに「海岸での年平均気温の偏差」と「季節振幅の増減」を表にし、そこから全球の補正ラスタを前もって焼き、生成時にセルの緯度・経度で引いて気温に足す**。
 - 補正は `calculateTemperatures()` で、斜面方位の補正（`slopeOffset`）と同じ形で `grid.cells.temp` に足す。降水・海流・バイオーム・氷・作物はすべて `temp` を読むので、下流は変えなくてよい。
 - 季節振幅の増減（冬を暖め夏はあまり変えない、など）は `cellClimateNormals` の振幅に足す。
-- 既定は「自動」。地図が地球の地域テンプレートで、かつ地図の緯度・経度の窓がテンプレートの実際の範囲と重なっているときだけ働く。架空の地図・緯度を動かした地図では働かない（実際の経度と地形が一致しないため）。
+- 既定は「自動」。地図が地球の地域テンプレートで、かつ地図の大きさ・緯度・経度がテンプレートの初期位置（`climateAnchor`）のままのときだけ働く（§5.1）。架空の地図・緯度や経度を動かした地図・Province や Islet の範囲の地図では働かない（実際の緯度・経度と地形が一致しないため）。
 - `britain` では、北緯52度の年平均が約3.9 ℃（今）から約10.4 ℃になる見込み。北極の気温を−6 ℃に下げる回避策（[dyes-lead-pewter-1300.md §5](dyes-lead-pewter-1300.md)）は不要になる。
 
 ## 1. 現状
@@ -20,16 +21,61 @@
 | 項目 | 現状 | 参照 |
 | --- | --- | --- |
 | 年平均気温 | 緯度だけの折れ線（赤道27 ℃、北回帰16°まで0.15 ℃/度、そこから北極−18 ℃まで一直線）＋標高による低下＋斜面方位の補正。経度は使わない | [main.ts:1753-1803](../../src/main.ts#L1753-L1803) |
-| 地図の座標 | `computeMapCoordinates()` が `mapSize`・`latitude`・`longitude` から `latN/latS/lonW/lonE` を出す。地球の地域テンプレートでは `climateAnchor` がこれらの初期値を与え、`lonW/lonE` は実経度になる（例: britain は西経11.5〜東経3.0度） | [earthConfig.ts:85-101](../../src/data/earthConfig.ts#L85-L101)、[main.ts:1684-1700](../../src/main.ts#L1684-L1700) |
+| 地図の座標 | `computeMapCoordinates()` が `mapSize`・`latitude`・`longitude` から `latN/latS/lonW/lonE` を出す。地球の地域テンプレートでは `climateAnchor` がこれらの初期値を与え、その位置では `latN/latS/lonW/lonE` がテンプレートの範囲（実際の緯度・経度）になる（例: britain は北緯49〜61.7度・西経11.5〜東経3.0度。緯度は P-1 で直した、§1.2） | [earthConfig.ts:85-101](../../src/data/earthConfig.ts#L85-L101)、[main.ts:1684-1700](../../src/main.ts#L1684-L1700) |
 | 季節振幅 | 緯度と大陸度（海岸からの距離、300 km で e 倍）で海洋性・大陸性の振幅を補間。海流は使わない | [earthlikeClimate.ts:17-33](../../src/utils/earthlikeClimate.ts#L17-L33)、[cellClimateGeography.ts:101-137](../../src/generators/cellClimateGeography.ts#L101-L137) |
 | 海流 | `options.winds` を外力にした格子ボルツマン法で流れを解き、`waterTemp` は `temp` を流れに沿って移流したもの。**陸の気温には戻していない**。また `calculateTemperatures()` より後に動く | [ocean-currents.md](../simulation/ocean-currents.md)、[main.ts:1250-1256](../../src/main.ts#L1250-L1256) |
 | 保存 | `grid.cells.temp` はセーブに入る。ロード時に気温は計算し直さない | [load.ts:631](../../src/io/load.ts#L631) |
 
-**britain での症状**（[dyes-lead-pewter-1300.md §5](dyes-lead-pewter-1300.md)）: 北緯48〜52度で年平均2〜5 ℃、バイオームは温帯雨林・寒い草原・タイガ。実際のイングランドは約9〜11 ℃。
+**britain での症状**（P-1 の後に取り直した値、§1.3）: 人の住むセルの年平均は約2.4 ℃。ロンドン・カレーの位置で4 ℃、ダブリン・ヨークで2 ℃、エディンバラ・インヴァネス・ラーウィックで−1〜1 ℃。人の多いバイオームは寒い草原（`Cold steppe & forest-steppe`）・タイガ・温帯の針葉樹林・温帯の落葉樹林。実際のイングランドは約9〜11 ℃。（P-1 の前の値は [dyes-lead-pewter-1300.md §5](dyes-lead-pewter-1300.md) の「北緯48〜52度で2〜5 ℃」。これは引き伸ばされた緯度での値）
 
 ### 1.1 なぜ北緯だけだと冷えるのか
 
 緯度帯の平均気温（帯状平均）は、ユーラシア・北アメリカの内陸の寒さを含む。北西ヨーロッパは北大西洋海流と偏西風で、この平均より年平均で5〜14 ℃暖かい（気温偏差、isanomaly）。逆に、亜熱帯の大陸西岸は寒流と湧昇で3〜6 ℃冷たい。FMG の折れ線は帯状平均に近いので、この偏差がそのまま抜けている。
+
+### 1.2 P-1: 地域テンプレートの緯度の引き伸ばし（修正済み）
+
+**不具合**: 地球の地域テンプレートのグラフは、本当の形（km の縦横比、`earthRegionFitGraph`）で作る。ところが緯度の幅 `latT` は「経度の幅 × 高さ／幅」（`getEarthMapLatitudeSpan`）で、度と度を1対1に扱っていた。このため、緯度の幅が実際の約 1/cos(中央の緯度) 倍に引き伸ばされていた。`--scope world` に限らず、既定の地図でも起きる。
+
+| テンプレート | 実際の範囲（緯度） | 修正前の地図の窓 | 修正後 |
+| --- | --- | --- | --- |
+| britain | 49〜61.7 | 44.3〜66.5 | 49〜61.7 |
+| europe | 34〜71.5 | 22〜83.6 | 34〜71.5 |
+| japan | 29.9〜46.6 | 27.7〜48.8 | 29.9〜46.6 |
+| europe-central | 45.5〜54.3 | 43.1〜56.7 | 45.5〜54.3 |
+| alps | 43.5〜48.6 | 42.4〜49.7 | 43.5〜48.6 |
+
+（1920×1080 の窓に合わせたグラフ、`climateAnchor` の値で計算。経度はもともと正しい）
+
+影響していたもの: `mapCoordinates` から緯度を引くものすべて。気温（`calculateTemperatures`）、季節振幅・日の長さ（`cellClimateNormals`）、気候帯（`climateZones`）、水車（`millCapacity`）、気候災害（`climateDisasters`）、World Configurator の子午線の長さ（km）。britain では、ロンドン（実際は北緯51.5度）が地図上は北緯48.6度として計算されていた。
+
+**修正**:
+
+- `getTemplateLatitudeSpan()`（[earthRegions.ts](../../src/data/earthRegions.ts)）を足した。地球の地域テンプレートでは、緯度の幅を「グラフの高さ（km）÷ 緯度1度の km」で出す。`getTemplateDistanceScale()` と同じく、テンプレートの中央の緯度の cos を掛ける。`climateAnchor` の位置ではテンプレートの範囲と一致する。それ以外のテンプレート（架空の地図）は今のまま。
+- `computeMapCoordinates()`・`mapLatitudeSliderRange()`（[earthConfig.ts](../../src/data/earthConfig.ts)）は、緯度の幅を引数で受け取れるようにした（省略時は今の式）。`calculateMapCoordinates()`（[main.ts](../../src/main.ts)）と World Configurator の緯度スライダーがこれを渡す。
+- 緯度を動かしたとき（例: 日本の形を極に置く）も、幅は km で決まるので同じ度数のまま。経度の幅（`mapSize` で決まる）は今のまま変えない。
+- テスト: すべての地域テンプレートで、`climateAnchor` の位置の `latN`・`latS` がテンプレートの範囲に一致することを [earthConfig.test.ts](../../src/data/earthConfig.test.ts) で確かめる。
+
+**旧セーブ**: `mapCoordinates` はセーブから読み（[load.ts:589](../../src/io/load.ts#L589)）、`temp` も計算し直さないので、開いただけでは変わらない。World Configurator で座標・気温を計算し直したときに、新しい緯度の窓になる。
+
+**残る作業**: 経済の計測の比較基準（britain の np6 地図など）は、同じコードで取り直す。海流の補正（P2）の後にまとめて行う。
+
+### 1.3 P-1 後の britain（2026-12-05）
+
+作り方: `npm run fmg:small -- docs/analytics/raw/britain-maps-20261205 --scope world --count 2 --seed 2201,2203 --local-storage …/storage-britain.json --wait-extensions`。設定は前回の試しの地図と同じ（[storage-britain.json](../analytics/raw/britain-maps-20261130/storage-britain.json)、北極−18 ℃、Settlement pattern は Standard）。集計は `npx tsx scripts/inspectMapClimate.mts <地図> <出力> <経度,緯度,名前 …>`（[inspectMapClimate.mts](../../scripts/inspectMapClimate.mts)、読むだけで世界を進めない）。
+
+| 地図 | 緯度の窓 | 人口 | 人の住むセルの年平均（人口加重） |
+| --- | --- | --- | --- |
+| 修正前（種2201、2026-11-30 のコード） | 44.3〜66.5 | 443万 | 3.8 ℃ |
+| 修正後 種2201 | 49〜61.7 | 356万 | 2.5 ℃ |
+| 修正後 種2203 | 49〜61.7 | 340万 | 2.4 ℃ |
+
+- `--scope world` でも緯度の窓はテンプレートの範囲（49〜61.7）になった。dyes-lead-pewter §5 の「北緯22〜66.5度」は、緯度の幅 `latT`（22.2）を南端と読み違えたもので、実際は44.3〜66.5だった（P-1 と同じ不具合）。
+- 地点のセル（修正後、2枚とも）: ロンドン4 ℃、カレー4 ℃、コーク2 ℃、ダブリン2 ℃、ヨーク2 ℃、エディンバラ0〜1 ℃、インヴァネス−1〜0 ℃、ラーウィック0 ℃。標高の低いセルでは、§6.1 の「FMG 今」（ロンドン4.2 ℃・ダブリン3.1 ℃）とほぼ合う（`temp` は整数 ℃）。修正前の地図の同じ緯度のセルは、実際には別の場所なので比べない。
+- 人の多いバイオーム（人口の割合）: 種2201 は寒い草原29%・温帯雨林18%・タイガ18%・温帯の落葉樹林16%、種2203 は温帯の落葉樹林26%・タイガ22%・温帯の針葉樹林19%・寒い草原13%。修正前（温帯雨林24%・寒い草原24%・温帯の落葉樹林17%・タイガ12%）よりタイガが増えた。
+- 人口は修正前より2割ほど減った。南端（北緯44〜49度の暖かい所）が無くなったため。
+- 全量出力: [raw/britain-maps-20261205](../analytics/raw/britain-maps-20261205/)（Git 管理外）。SHA-256: `world-2201.fmg` aa270a33766d10defedba3ebf31ec61d00e6aa3f572b1fcfc06abf59329575e5、`world-2203.fmg` 8525452fa8f8ec69b92d776ec76ec6b685539b62e0bb3602946f41bcf400bd3d、修正前 `trial/world-2201.fmg` 07adcc3b5c219c5b79dcb8625bc23915aef82946b8cf13dd45abe04121997bc8。
+
+結論: §6.1 の「FMG 今」の列は、P-1 の後の地図にそのまま当てはまる。海流の補正で足す量（ロンドン +6.5〜7 ℃）の見込みは変わらない。
 
 ## 2. 方式の比較
 
@@ -58,7 +104,7 @@ export interface OceanCurrentClimateVertex {
 
 export interface OceanCurrentClimateEffect {
   readonly id: string;
-  readonly kind: "warm" | "cold";
+  readonly kind: "warm" | "cold" | "inland-sea";  // inland-sea: 内海の蓄熱（§3.3）
   readonly path: readonly OceanCurrentClimateVertex[];  // 海流の軸。下流の向きに並べる
   readonly seaHalfWidthKm: number;    // 軸から横への広がり（ガウス型の幅）
   readonly inlandReachKm: number;     // 陸での e 倍の減衰距離
@@ -71,6 +117,7 @@ export interface OceanCurrentClimateEffect {
 
 - 値は**現実の帯状平均との差**として決める（FMG の基準の折れ線との差ではない）。FMG の基準が帯状平均とずれる問題は §7 で別に扱う。
 - 頂点の間は軸に沿って線形補間する。
+- 表の列に値が1つだけのときは全頂点で同じ値とする。複数のときは頂点と同じ数を書く（テストで確かめる）。
 - 半振幅の符号は「その半球の夏 − 冬」の半分。北大西洋海流は冬に大きく暖めるので負、カリフォルニア海流は夏に大きく冷やすので負。
 
 ### 3.2 初期候補値
@@ -79,7 +126,7 @@ export interface OceanCurrentClimateEffect {
 
 | id | 種類 | 軸（経度, 緯度 → …） | 年平均の偏差 ℃ | 半振幅 ℃ | 海の幅 km | 内陸到達 km | 障壁 | 主なテンプレート | 確度 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| north-atlantic-drift | 暖 | (−45,45)→(−25,50)→(−10,52)→(−6,57)→(3,62)→(12,68)→(17,72)→(35,71)→(12,78) | +2 → +4 → +6.5 → +7 → +9 → +13 → +13 → +10 → +12 | −2 → −4 → −4 → −5 → −5 → −6 | 500 | 2500 | 1500 m ×0.7 | britain・europe・europe-central・atlantics・alps | 高 |
+| north-atlantic-drift | 暖 | (−45,45)→(−25,50)→(−10,52)→(−6,57)→(3,62)→(12,68)→(17,72)→(35,71)→(12,78) | +2 → +4 → +6.5 → +7 → +9 → +13 → +13 → +10 → +12 | −2 → −3 → −4 → −4 → −5 → −5 → −6 → −6 → −6 | 500 | 2500 | 1500 m ×0.7 | britain・europe・europe-central・atlantics・alps | 高 |
 | irminger | 暖 | (−30,58)→(−22,63)→(−18,66) | +8 → +10 → +9 | −5 | 300 | 300 | 1000 m ×0.5 | atlantics・europe | 中 |
 | gulf-stream | 暖 | (−80,26)→(−75,35)→(−65,39)→(−50,42) | +1.5 → +2.5 → +3 → +3 | −1 | 250 | 80 | なし | atlantics・caribbean | 中 |
 | alaska | 暖 | (−130,48)→(−131,53)→(−136,57)→(−148,59)→(−160,56) | +4.5 → +5.5 → +6 → +5 → +4 | −4 | 400 | 200 | 1500 m ×0.3 | （北アメリカ西岸。今のテンプレートには無い） | 高 |
@@ -96,6 +143,19 @@ export interface OceanCurrentClimateEffect {
 | oyashio | 寒 | (163,55)→(155,48)→(146,43)→(142,39) | −3 → −4 → −4.5 → −2.5 | 0 | 300 | 100 | 1000 m ×0.5 | japan・east-asia | 中 |
 | somali-oman-upwelling | 寒 | (51,10)→(55,17)→(58,20) | −0.5 → −1 → −0.5 | −3 | 250 | 60 | 800 m ×0.3 | arabia・indian-ocean | 低 |
 
+### 3.3 内海（§9 の決定4）
+
+地中海は、海流ではなく内海の蓄熱と冬の暖かい海面で、帯状平均より年平均で約3 ℃暖かい（ローマ +3.4 ℃、アテネ +3.3 ℃、§6.1）。種類 `inland-sea` として同じ形の効果表に入れる。軸は海盆の中心線を東へたどり、海の幅を広くとって海盆全体を覆う。焼き方・混ぜ方は海流と同じ（§4）。
+
+| id | 種類 | 軸（経度, 緯度 → …） | 年平均の偏差 ℃ | 半振幅 ℃ | 海の幅 km | 内陸到達 km | 障壁 | 主なテンプレート | 確度 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mediterranean | 内海 | (−5,36)→(3,38.5)→(12,39)→(18,37)→(25,35.5)→(33,34) | +2.5 → +3 → +3.5 → +3.5 → +3.5 → +3 | −1.5 | 450 | 150 | 1000 m ×0.5 | mediterranean-sea・ancient-rome・europe・arabia・atlantics | 低 |
+
+- 値はローマ・アテネの偏差に合わせた概数。夏の乾燥（亜熱帯高気圧）の効果も混ざるので確度は低い。P1 の都市の検査で見直す。
+- 障壁はアルプス・ピレネー・ディナル・アトラスで、内陸へは広げない。北側のポー平野やローヌ谷は内陸到達150 km の範囲で少し届く。
+- 黒海・カスピ海・バルト海は入れない（陸の気温への効果が1 ℃前後か、冬に凍って効かない）。
+- §7-1（基準の折れ線の偏り、北緯20〜45度で3〜4 ℃低い）は別の計画で直す。それまでは、この補正を足しても地中海の地図は実測より約3 ℃寒い。
+
 **入れないもの**（理由）:
 
 - 東グリーンランド海流: 寒流だが、グリーンランド東岸の気温偏差は帯状平均より高い（北大西洋全体の暖かさが勝つ）。氷床の標高のほうが効く。
@@ -107,11 +167,14 @@ export interface OceanCurrentClimateEffect {
 
 既存の地域ラスタの焼き方（[bakeBritainEarthRaster.mjs](../../scripts/bakeBritainEarthRaster.mjs) の Natural Earth の陸地と Terrarium の標高）を使う。
 
-1. **格子**: 全球 0.5°（720×360）。陸地の判定は Natural Earth 10m、標高は Terrarium の低ズーム（z4 程度）。
-2. **海の値**: 各海セルで、各効果の軸までの距離 `d`（球面、km）を求め、重み `w = exp(−(d / seaHalfWidthKm)²)`、軸上の最寄り点で補間した `annualC`・`amplitudeC` を取る。重なりは `Σ w·v / max(1, Σ w)` で混ぜる（重なっても足し上がらず、離れれば0に戻る）。
-3. **陸への広がり**: 海の値を出発点に、陸のセルへ「減衰が最も小さい経路」で広げる（Dijkstra の変形。優先度は `|v|·exp(−距離/inlandReachKm)·障壁係数` の大きい順）。標高が `barrierM` を越えるセルに入るたびに `barrierFactor` を掛ける（アンデス・カスケード・スカンジナビア山脈が沿岸に効果を閉じ込める）。暖流と寒流が同じ陸セルに届くときは絶対値の大きいほうを採る。
-4. **出力**: `public/climate/ocean-current-anomaly.bin`。ヘッダ（版・格子・効果表のハッシュ）＋ `annualC` と `amplitudeC` を Int8（0.1 ℃単位、±12.7 ℃）で2枚。約0.5 MB。
-5. **再現性**: 効果表のハッシュをヘッダに入れ、実行時に `oceanCurrentClimate.ts` のハッシュと違えば警告して補正を使わない（表を直してラスタを焼き忘れる事故を防ぐ）。
+1. **格子**: 全球 0.25°（1440×720、1セル約28 km）。内陸到達が60 km の効果（kuroshio・tsushima・california など）でも、海岸から2セル以上の勾配が出る細かさにする。陸地の判定は Natural Earth 10m、標高は Terrarium の低ズーム（z5 程度）。
+2. **効果ごとの重み**: 効果 k ごとに、各格子セルの重み `w_k`（0〜1）と値 `v_k`（`annualC`・`amplitudeC`）を求める。
+   - 海セル: 軸までの球面距離 `d` から `w_k = exp(−(d / seaHalfWidthKm)²)`。`v_k` は軸上の最寄り点で補間した値。
+   - 陸セル: 海セルを出発点に、効果ごとに「重みが最も大きく残る経路」で広げる（Dijkstra の変形。`w_k` の大きい順に確定する）。1歩ごとに `exp(−歩幅 / inlandReachKm)` を掛け、標高が `barrierM` を越えるセルに入るたびに `barrierFactor` を掛ける（アンデス・カスケード・スカンジナビア山脈が沿岸に効果を閉じ込める）。`v_k` は出発した海セルの値を引き継ぐ。
+   - 効果ごとに別々に広げるので、内陸到達・障壁はその効果の値を使う。0.25°の格子に16件でも数分で終わる。
+3. **混ぜ方**: 海も陸も同じ式 `Σ w_k·v_k / max(1, Σ w_k)` で混ぜる（重なっても足し上がらず、離れれば0に戻る）。海と陸で式を変えないので、海岸で値が跳ばない。暖流と寒流が同じ所に届けば打ち消し合う。
+4. **出力**: `public/climate/ocean-current-anomaly.bin`。ヘッダ（版・格子・効果表のハッシュ）＋ `annualC` と `amplitudeC` を Int16（0.01 ℃単位）で2枚。約4 MB。north-atlantic-drift の +13 ℃（トロムソで狙う偏差は +13.9 ℃）も切れずに入る。大きさが問題になれば、陸の無い南緯60度より南を除く（約3.6 MB）。
+5. **再現性**: 効果表のハッシュは、表を決まった形の JSON（キーを並べ替え、数値はそのまま）にして SHA-256 で計算する。ファイルの文字列（コメント・書式）には依らない。焼いたラスタのヘッダのハッシュと表のハッシュが一致することを `oceanCurrentClimate.test.ts` で確かめ、表を直してラスタを焼き忘れたらテストが落ちるようにする。実行時に違ったとき（古いキャッシュなど）は、警告を出して補正をゼロにする。
 
 ## 5. 実行時
 
@@ -124,7 +187,12 @@ export interface OceanCurrentClimateEffect {
 | `mode` | `"auto"`（地球の地域テンプレートで座標が一致するときだけ） / `"earth"`（地図の緯度・経度で常に引く） / `"off"` | `"auto"` |
 | `strength` | 0〜1.5（効果の倍率） | 1 |
 
-- `auto` が働く条件: `getEarthRegion(options.template)` があり、かつ `mapCoordinates` の窓とテンプレートの `west/east/south/north` の重なりが、テンプレート範囲の80%以上。条件を満たさないときは補正ゼロで、World Configurator に理由を出す（例: 「緯度を動かしたので海流補正は無効」）。
+- `auto` が働く条件: `getEarthRegion(options.template)` があり、かつ地図の大きさ・位置がテンプレートの初期位置のまま。
+  - `mapSize` が `climateAnchor.mapSize` と相対0.1%以内で一致する。Province・Islet の範囲の地図（`scopedMapSize` で縮む）は一致しないので働かない。
+  - 中央の緯度（`latitude`）が `climateAnchor.latitude` と0.25度以内。
+  - 中央の経度（`longitudeShiftToCenter` で度に直した値）が、`climateAnchor.longitude` を同じく度に直した値と0.25度以内。
+  - 重なりの割合では判定しない。テンプレートの範囲が窓に丸ごと入っていても、緯度を動かせば地形と座標はずれるため。
+  - 条件を満たさないときは補正ゼロで、World Configurator に理由を出す（例: 「緯度を動かしたので海流補正は無効」）。判定は純粋な関数 `isOceanCurrentClimateAnchored(options, region, scope)` にする。
 - 旧セーブ: 設定が無ければ `off` と読む。`temp` はセーブの値をそのまま使うので、見た目も変わらない。
 
 ### 5.2 計算（`src/generators/oceanCurrentClimateCorrection.ts`）
@@ -137,8 +205,14 @@ for each grid cell:
   amplitudeOffset[cell] = strength · bilinear(raster.amplitudeC, lon, lat)
 ```
 
+- 座標は `mapCoordinates` をそのまま使う。`auto` が働くのは初期位置のときだけで、P-1 の後はその位置で `mapCoordinates` がテンプレートの範囲と一致する（§1.2）。`earth` モードは動かした後の座標で引く（利用者の選んだ結果）。
 - 結果は `Float32Array` 2本。キャッシュのキーは `cellClimateNormals` と同じ方式（地図ID・座標・`oceanCurrentClimate` 設定・ラスタの版）。セーブには入れない。
-- ラスタの読み込みは非同期なので、生成パイプラインの `calculateTemperatures` の前に読み終える（地域ラスタの読み込みと同じ段で読む）。
+- **ラスタの読み込み**（非同期）。読み込んだラスタはメモリにキャッシュし、同期の処理はキャッシュだけを読む。
+  - 生成: パイプラインの `calculateTemperatures` の前に読み終える（地域ラスタの読み込みと同じ段で `await` する）。
+  - ロード: `temp` はセーブの値を使うので年平均の補正は要らない。ただし `amplitudeOffset` はセーブしないので、最初の `ensureCellClimateNormals` より前に `await` する。読み終える前に月別気温を作ると、後で値が変わるため。
+  - World Configurator で `mode` を `off` から変えたとき: キャッシュが無ければ、読み終えてから再計算のイベント（[main.ts:516](../../src/main.ts#L516)）を出す。その経路の `calculateTemperatures()` は同期のまま。
+  - 読み込みに失敗したとき: 補正ゼロにして警告を出す（生成は止めない）。
+  - Node（`npm run sim`・`fmg:small`）は `loadEarthRasterBytes` で `public/` から読む。P2 で動くことを確かめる。
 
 ### 5.3 つなぐ所
 
@@ -146,7 +220,7 @@ for each grid cell:
 | --- | --- |
 | `calculateTemperatures()` | `temp = 海面気温 − 標高低下 + slopeOffset + annualOffset` |
 | `cellClimateNormals`（月別気温） | 振幅に `amplitudeOffset` を足し、0.5 ℃未満にしない。キャッシュのキーに設定を入れる。`CLIMATE_MODEL_VERSION` を上げる |
-| 降水・海流の水温・バイオーム・氷・海路の氷結・作物 | 変更なし（`temp` を読むので自動で反映）。海流の `waterTemp` は補正込みの `temp` から移流される |
+| 降水・海流の水温・バイオーム・氷・海路の氷結・作物 | 変更なし（`temp` を読むので自動で反映）。海流の `waterTemp` は補正込みの `temp` から移流される。海の `temp` にすでに暖流の効果が入っているので、移流で暖かさがもう一度運ばれる。FMG の海流は西岸境界流を作らず運ぶ量も小さいので、この二重の効果は許容する（P5 で海氷の範囲を見る） |
 | 気温レイヤー | 変更なし |
 
 ### 5.4 World Configurator
@@ -180,6 +254,8 @@ for each grid cell:
 | ナイン（ラブラドル） | 56.5 | −2.7 | 1.3 | −4.0 | 1.3 | −4.0 |
 | 根室 | 43.3 | 6.6 | 11.3 | −4.7 | 8.9 | −2.3 |
 | 鹿児島 | 31.6 | 18.8 | 19.4 | −0.6 | 15.6 | +3.2 |
+| ローマ | 41.9 | 15.7 | 12.3 | +3.4 | 9.7 | +6.0 |
+| アテネ | 38.0 | 18.5 | 15.2 | +3.3 | 11.9 | +6.6 |
 | ダーバン | −29.9 | 21.0 | 18.6 | +2.4 | 18.1 | +2.9 |
 
 読み方:
@@ -190,15 +266,16 @@ for each grid cell:
 
 ### 6.2 テスト
 
-- `oceanCurrentClimate.test.ts`: 表の形（頂点が2つ以上、経緯度の範囲、確度・出典がある）と、ハッシュの安定。
-- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタで双線形補間、`auto` の条件（重なり80%の境目、テンプレート外は0）、`strength` の倍率。
+- `oceanCurrentClimate.test.ts`: 表の形（頂点が2つ以上、経緯度の範囲、値の列の数が1か頂点の数、確度・出典がある）。焼いたラスタのヘッダのハッシュが表のハッシュと一致すること。
+- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタで双線形補間、`isOceanCurrentClimateAnchored`（初期位置で真、緯度を0.3度動かす・`mapSize` を変える・Province の範囲・架空の地図で偽）、`strength` の倍率。
 - 焼いたラスタの検査（スクリプトの最後に出す）: §6.1 の都市で「ラスタの値 − 表で狙う偏差」が ±1.5 ℃以内。
-- 実際の地図: `britain`・`atlantics`・`japan`・`europe-central` を同じ種で補正の有無で作り、人の住むセルの年平均・バイオームの割合・海氷の範囲を比べる。britain は北極−18 ℃のまま、北緯49〜54度で年平均8〜11 ℃・温帯の落葉樹林が主になることを確かめる。
+- 実際の地図: `britain`・`atlantics`・`japan`・`europe-central`・`mediterranean-sea` を同じ種で補正の有無で作り、人の住むセルの年平均・バイオームの割合・海氷の範囲を比べる。britain は北極−18 ℃のまま、北緯49〜54度で年平均8〜11 ℃・温帯の落葉樹林が主になることを確かめる（P-1 後の補正なしの値は §1.3）。集計は [inspectMapClimate.mts](../../scripts/inspectMapClimate.mts) を使う。
+- `europe` の東端（東経40〜47.5度、ウラルの手前）: north-atlantic-drift の内陸到達2500 km がどれだけ届くか（+4 ℃を超えるなら内陸到達を縮める）。§3.2 の「入れないもの」にある「シベリアの寒さ」と食い違わないかを見る。
 
 ## 7. 範囲外・別の計画にするもの
 
-1. **FMG の基準の折れ線の偏り**: 北緯20〜45度で3〜4 ℃低く、65度より北で高い（§6.1）。`mediterranean-sea`・`ancient-rome`・`arabia`・`caribbean` に効く。地球の地域テンプレートでは、帯状平均の表（10度刻み）を基準にし、ユーザーの赤道・北極・南極の設定でその表を伸び縮みさせる案がある。海流の補正とは独立して直せる。
-2. **地中海の暖かさ**（アテネ・ローマで帯状平均より+3 ℃）: 海流ではなく内海の蓄熱。効果表に「内海」の種類を足せば同じ仕組みで扱える（§9 の決定4）。
+1. **FMG の基準の折れ線の偏り**（§9 の決定3で別の計画にする。本計画の後に続けて行う）: 北緯20〜45度で3〜4 ℃低く、65度より北で高い（§6.1）。`mediterranean-sea`・`ancient-rome`・`arabia`・`caribbean` に効く。地球の地域テンプレートでは、帯状平均の表（10度刻み）を基準にし、ユーザーの赤道・北極・南極の設定でその表を伸び縮みさせる案がある。海流の補正とは独立して直せる。
+2. ~~**地中海の暖かさ**~~: §9 の決定4で本計画に入れた（§3.3）。
 3. **寒流による乾燥・霧**（アタカマ・ナミブ・バハ）: 降水の補正。気温と同じラスタの仕組みに降水の倍率を足す形で後から入れられる。
 4. **大陸東岸の冬の寒さ・シベリアの寒さ**: 大陸の寒気の効果で、海流ではない。
 5. **年ごとの変動**（エルニーニョなど）: 小氷期の全球偏差（[wind-aspect-climate-variability.md](wind-aspect-climate-variability.md) のトラックL）と同じ形で後から足せる。
@@ -207,18 +284,28 @@ for each grid cell:
 
 | 段階 | 内容 |
 | --- | --- |
-| P0 | 効果表 `oceanCurrentClimate.ts` とテスト |
+| P-1（済） | 地域テンプレートの緯度の引き伸ばしを直す（§1.2）。britain の気温を取り直した（§1.3） |
+| P0 | 効果表 `oceanCurrentClimate.ts`（海流16件と内海1件）とテスト |
 | P1 | `bakeOceanCurrentClimate.mjs` とラスタ。都市の検査 |
-| P2 | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・セーブとロード） |
+| P2 | 実行時の補正（設定・`auto` の判定・`calculateTemperatures` への組み込み・ラスタの読み込み（生成・ロード・設定の変更・Node）・セーブとロード） |
 | P3 | 季節振幅（`cellClimateNormals`・モデル版の更新） |
 | P4 | World Configurator の UI・i18n |
-| P5 | 実地図での検証。britain の回避策（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)）を外して地図を作り直す |
+| P5 | 実地図での検証。britain の回避策（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)）を外して地図を作り直す。経済の計測の比較基準（britain の地図など）を同じコードで取り直す |
 | P6（任意） | 架空の地図向け: FMG の海流の `waterTemp` と基準の差を陸へ広げる方式（§2 の D）。海流が西岸境界流を作るようになってから |
 
 ## 9. 決めること
 
-1. **既定を「自動」にするか**: 自動にすると、地球の地域テンプレートで同じ種から作った地図の気温・バイオームが今と変わる（旧セーブは変わらない）。推奨は自動。
-2. **季節振幅（P3）を初版に入れるか**: 入れないと、britain の冬が実際より寒く夏が暑いまま残る（作物の作付けに効く）。推奨は入れる。
-3. **基準の折れ線の偏り（§7-1）を同時に直すか**: 地中海・アラビア・カリブの地図では海流の補正より効果が大きい。推奨は別の計画にして続けて行う。
-4. **地中海の「内海」効果を表に入れるか**。
-5. **`--scope world` で britain の緯度が北緯22〜66.5度になる問題**（[dyes-lead-pewter-1300.md §5](dyes-lead-pewter-1300.md)）: この状態では `auto` の重なりの条件を満たさず、補正は働かない。先にこちらを直すか、`fmg:small` では `mode: "earth"` を使うか。
+ユーザーの決定（2026-12-05）:
+
+1. 既定は「自動」（`mode: "auto"`）。地球の地域テンプレートで同じ種から作った地図の気温・バイオームは今と変わる。旧セーブは `off` と読むので変わらない。
+2. 季節振幅（P3）は初版に入れる。
+3. 基準の折れ線の偏り（§7-1）は別の計画にし、本計画の後に続けて行う。
+4. 地中海の「内海」効果は効果表に入れる（§3.3）。
+5. ~~`--scope world` で britain の緯度が北緯22〜66.5度になる問題~~: 実際は北緯44.3〜66.5度で、既定の地図でも起きる緯度の引き伸ばしだった。P-1（§1.2）で直し、`--scope world` でも49〜61.7度になることを確かめた（§1.3）。
+
+元の問い:
+
+1. 既定を「自動」にするか（推奨は自動）。
+2. 季節振幅（P3）を初版に入れるか（推奨は入れる）。
+3. 基準の折れ線の偏り（§7-1）を同時に直すか（推奨は別の計画にして続けて行う）。
+4. 地中海の「内海」効果を表に入れるか。
