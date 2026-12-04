@@ -521,6 +521,11 @@ function registerWorldRecalculateHandler(): void {
       }>
     ).detail;
     if (coords) calculateMapCoordinates();
+    // Currents read no temperature and temperatures may read currents (docs/plan/
+    // ocean-current-gyre-climate.md §5.2): solve the flow first, advect waterTemp after prec.
+    // Live recompute (not a full generation): use the lower iteration tier for responsiveness
+    // (see FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE).
+    if (currents) OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");
     if (temps) calculateTemperatures();
     if (climate || temps) {
       advanceSeasonalClimate({ world: worldContext, simulation: simulationContext });
@@ -529,9 +534,7 @@ function registerWorldRecalculateHandler(): void {
     }
     if (prec) generatePrecipitation();
     if (currents) {
-      // Live recompute (not a full generation): use the lower iteration tier for responsiveness
-      // (see FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE).
-      OceanCurrents.generate(worldContext, viewContext, appServices, getWorldState(), "live");
+      OceanCurrents.advectWaterTemp(worldContext, getWorldState());
       Features.applyOceanCurrentEnclosure();
     }
     if (biomes) {
@@ -1277,12 +1280,15 @@ function getGenerationStages(): Array<() => Promise<void>> {
       if (viewContext.renderMap) step("OceanLayers", () => OceanLayers());
       step("defineMapSize", defineMapSize);
       step("calculateMapCoordinates", calculateMapCoordinates);
+      const state = getWorldState();
+      // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
+      // them (docs/plan/ocean-current-gyre-climate.md §5.1). waterTemp is advected afterwards.
+      step("OceanCurrents.solveFlow", () => OceanCurrents.solveFlow(worldContext, viewContext, appServices, state));
       // calculateTemperatures() reads the ocean-current raster synchronously.
       await preloadOceanCurrentClimate(worldContext.options);
       step("calculateTemperatures", calculateTemperatures);
       step("generatePrecipitation", generatePrecipitation);
-      const state = getWorldState();
-      step("OceanCurrents.generate", () => OceanCurrents.generate(worldContext, viewContext, appServices, state));
+      step("OceanCurrents.advectWaterTemp", () => OceanCurrents.advectWaterTemp(worldContext, state));
       // Options → Generation "Enclosure calculation" may prefer the current-speed-based score
       // over the fixed-radius heuristic markupPack() already assigned; Rivers/Biomes/Features
       // below read pack.cells.enclosure, so this must run before them.

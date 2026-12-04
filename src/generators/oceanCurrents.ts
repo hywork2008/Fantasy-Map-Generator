@@ -70,6 +70,16 @@ class OceanCurrentsModule {
   viewContext: Readonly<ViewContext> = viewContext;
   appServices: AppServices = appServices;
 
+  /**
+   * Resolved velocity of the last `solveFlow()`, in the app's 0-255 speed scale before
+   * quantization, kept so `advectWaterTemp()` advects along exactly the field it solved.
+   */
+  private lastFlow?: { grid: WorldState["grid"]; isOceanCell: Uint8Array; vx: Float32Array; vy: Float32Array };
+
+  /**
+   * Full recompute: `solveFlow()` then `advectWaterTemp()`. For callers whose `grid.cells.temp`
+   * is already final (map load, or paths that do not recompute temperature in between).
+   */
   public generate(
     worldContext: WorldContext,
     viewContext: Readonly<ViewContext>,
@@ -77,7 +87,23 @@ class OceanCurrentsModule {
     state: WorldState,
     iterationTier: "full" | "live" = "full"
   ): void {
-    TIME && console.time("OceanCurrents.generate");
+    this.solveFlow(worldContext, viewContext, appServices, state, iterationTier);
+    this.advectWaterTemp(worldContext, state);
+  }
+
+  /**
+   * Solves the current field and writes `currentAngle`, `currentSpeed` and `ambientCurrentSpeed`.
+   * Reads heights, features, coordinates and winds only — never `grid.cells.temp` — so it can run
+   * before `calculateTemperatures()` (docs/plan/ocean-current-gyre-climate.md §5.1).
+   */
+  public solveFlow(
+    worldContext: WorldContext,
+    viewContext: Readonly<ViewContext>,
+    appServices: AppServices,
+    state: WorldState,
+    iterationTier: "full" | "live" = "full"
+  ): void {
+    TIME && console.time("OceanCurrents.solveFlow");
     this.worldContext = worldContext;
     this.viewContext = viewContext;
     this.appServices = appServices;
@@ -88,20 +114,16 @@ class OceanCurrentsModule {
 
     const currentAngle = new Uint16Array(n);
     const currentSpeed = new Uint8Array(n);
-    const waterTemp = new Int8Array(n);
-
-    // Land/lake cells carry no current, and mirror the already-computed air/sea-level
-    // temperature so consumers get a sensible "surface temperature" everywhere.
-    waterTemp.set(cells.temp);
+    const vx = new Float32Array(n);
+    const vy = new Float32Array(n);
 
     const isOceanCell = this.classifyOceanCells();
-    const hasOcean = isOceanCell.some(Boolean);
-    if (!hasOcean) {
+    this.lastFlow = { grid, isOceanCell, vx, vy };
+    if (!isOceanCell.some(Boolean)) {
       grid.cells.currentAngle = currentAngle;
       grid.cells.currentSpeed = currentSpeed;
-      grid.cells.waterTemp = waterTemp;
       grid.cells.ambientCurrentSpeed = new Uint8Array(n);
-      TIME && console.timeEnd("OceanCurrents.generate");
+      TIME && console.timeEnd("OceanCurrents.solveFlow");
       return;
     }
 
@@ -147,19 +169,49 @@ class OceanCurrentsModule {
 
     // Convert the solver's internal lattice-unit velocity into the app's 0-255-ish speed scale
     // (the same scale the previous heuristic's BASE_SPEED-seeded vectors already used, so
-    // TEMP_ADVECTION_WEIGHT/BASE_SPEED normalization below needs no changes).
+    // TEMP_ADVECTION_WEIGHT/BASE_SPEED normalization in advectWaterTemp() needs no changes).
     const speedScale =
       OceanCurrentConstants.BASE_SPEED /
       (betaGyre
         ? OceanCurrentConstants.BETA_GYRE_LATTICE_SPEED_REFERENCE
         : OceanCurrentConstants.LATTICE_SPEED_REFERENCE);
-    const vx = new Float32Array(n);
-    const vy = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       if (!isOceanCell[i]) continue;
       vx[i] = lattice.ux[i] * speedScale;
       vy[i] = lattice.uy[i] * speedScale;
+      const speed = Math.hypot(vx[i], vy[i]);
+      const angleDeg = (Math.atan2(vy[i], vx[i]) * 180) / Math.PI;
+      currentAngle[i] = Math.round((angleDeg + 360) % 360);
+      currentSpeed[i] = Math.round(minmax(speed, 0, 255));
     }
+
+    grid.cells.currentAngle = currentAngle;
+    grid.cells.currentSpeed = currentSpeed;
+    grid.cells.ambientCurrentSpeed = this.computeAmbientCurrentSpeed(currentSpeed, isOceanCell);
+
+    TIME && console.timeEnd("OceanCurrents.solveFlow");
+  }
+
+  /**
+   * Writes `grid.cells.waterTemp` by advecting `grid.cells.temp` along the field `solveFlow()`
+   * resolved; run it after `calculateTemperatures()`. Land and lake cells mirror `temp`. If the
+   * last solve was for another grid (a different map), the field is rebuilt from the quantized
+   * `currentAngle`/`currentSpeed` instead.
+   */
+  public advectWaterTemp(worldContext: WorldContext, state: WorldState): void {
+    TIME && console.time("OceanCurrents.advectWaterTemp");
+    this.worldContext = worldContext;
+    const { grid } = state;
+    const { cells, points } = grid;
+    const n = cells.i.length;
+    const flow =
+      this.lastFlow?.grid === grid && this.lastFlow.vx.length === n ? this.lastFlow : this.flowFromCells(grid);
+    const { isOceanCell, vx, vy } = flow;
+
+    // Land/lake cells carry no current, and mirror the already-computed air/sea-level
+    // temperature so consumers get a sensible "surface temperature" everywhere.
+    const waterTemp = new Int8Array(n);
+    waterTemp.set(cells.temp);
 
     // Advect: carry the latitude-baseline sea temperature along the resolved current field so
     // warm equatorial water is pulled poleward and cold polar water is pulled equatorward,
@@ -199,20 +251,27 @@ class OceanCurrentsModule {
     }
 
     for (let i = 0; i < n; i++) {
-      if (!isOceanCell[i]) continue;
-      const speed = Math.hypot(vx[i], vy[i]);
-      const angleDeg = (Math.atan2(vy[i], vx[i]) * 180) / Math.PI;
-      currentAngle[i] = Math.round((angleDeg + 360) % 360);
-      currentSpeed[i] = Math.round(minmax(speed, 0, 255));
-      waterTemp[i] = Math.round(minmax(temp[i], -128, 127));
+      if (isOceanCell[i]) waterTemp[i] = Math.round(minmax(temp[i], -128, 127));
     }
-
-    grid.cells.currentAngle = currentAngle;
-    grid.cells.currentSpeed = currentSpeed;
     grid.cells.waterTemp = waterTemp;
-    grid.cells.ambientCurrentSpeed = this.computeAmbientCurrentSpeed(currentSpeed, isOceanCell);
 
-    TIME && console.timeEnd("OceanCurrents.generate");
+    TIME && console.timeEnd("OceanCurrents.advectWaterTemp");
+  }
+
+  /** Velocity field rebuilt from the quantized per-cell current (fallback for `advectWaterTemp()`). */
+  private flowFromCells(grid: WorldState["grid"]) {
+    const n = grid.cells.i.length;
+    const vx = new Float32Array(n);
+    const vy = new Float32Array(n);
+    const { currentAngle, currentSpeed } = grid.cells;
+    if (currentAngle && currentSpeed) {
+      for (let i = 0; i < n; i++) {
+        const angle = (currentAngle[i] * Math.PI) / 180;
+        vx[i] = currentSpeed[i] * Math.cos(angle);
+        vy[i] = currentSpeed[i] * Math.sin(angle);
+      }
+    }
+    return { grid, isOceanCell: this.classifyOceanCells(), vx, vy };
   }
 
   /**

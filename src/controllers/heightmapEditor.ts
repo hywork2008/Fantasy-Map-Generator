@@ -439,15 +439,16 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
       addLakesInDeepDepressions();
       openNearSeaLakes();
     }
+    // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
+    // them (docs/plan/ocean-current-gyre-climate.md §5.1). Live tier: see ITERATIONS_LIVE_RECOMPUTE.
+    GenerationPipeline.OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");
     calculateTemperatures();
     generatePrecipitation();
     reGraph();
     GenerationPipeline.Features.markupPack();
 
     const state = getWorldState();
-    // Live in-editor recompute: use the lower iteration tier for responsiveness (see
-    // FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE).
-    GenerationPipeline.OceanCurrents.generate(worldContext, viewContext, appServices, state, "live");
+    GenerationPipeline.OceanCurrents.advectWaterTemp(worldContext, state);
     GenerationPipeline.Features.applyOceanCurrentEnclosure();
     GenerationPipeline.Rivers.generate(worldContext, viewContext, appServices, state, erosionAllowed);
 
@@ -555,13 +556,14 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
 
     GenerationPipeline.Features.markupGrid();
     if (erosionAllowed) addLakesInDeepDepressions();
+    // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
+    // them (docs/plan/ocean-current-gyre-climate.md §5.1). Live tier: see ITERATIONS_LIVE_RECOMPUTE.
+    GenerationPipeline.OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");
     calculateTemperatures();
     generatePrecipitation();
     reGraph();
     GenerationPipeline.Features.markupPack();
-    // Live in-editor recompute: use the lower iteration tier for responsiveness (see
-    // FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE).
-    GenerationPipeline.OceanCurrents.generate(worldContext, viewContext, appServices, getWorldState(), "live");
+    GenerationPipeline.OceanCurrents.advectWaterTemp(worldContext, getWorldState());
     GenerationPipeline.Features.applyOceanCurrentEnclosure();
 
     if (erosionAllowed) {

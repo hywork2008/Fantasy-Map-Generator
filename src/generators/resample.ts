@@ -504,8 +504,7 @@ class Resampler {
 
     OceanLayers();
     calculateMapCoordinates();
-    calculateTemperatures();
-    OceanCurrents.generate(this.worldContext, this.viewContext, this.appServices, {
+    const currentsState = {
       pack: worldContext.pack,
       grid: worldContext.grid,
       seed,
@@ -513,11 +512,16 @@ class Resampler {
       nameBases,
       biomesData,
       notes: worldContext.notes
-    });
+    };
+    // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
+    // them (docs/plan/ocean-current-gyre-climate.md §5.1).
+    OceanCurrents.solveFlow(this.worldContext, this.viewContext, this.appServices, currentsState);
+    calculateTemperatures();
+    OceanCurrents.advectWaterTemp(this.worldContext, currentsState);
 
     reGraph();
     Features.markupPack();
-    // OceanCurrents.generate() ran above, before pack existed; apply its enclosure overlay now
+    // OceanCurrents ran above, before pack existed; apply its enclosure overlay now
     // that markupPack() has set the pack.cells.enclosure baseline (see docs/simulation/ocean-currents.md §6).
     Features.applyOceanCurrentEnclosure();
     Ice.generate(this.worldContext, this.viewContext, this.appServices, {

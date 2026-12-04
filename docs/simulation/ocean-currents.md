@@ -187,8 +187,9 @@ with the map because currents are recomputed on load; absent = `"wind-drag"`) se
   instead of only at the 30° tier borders. Bearings are read as "blows toward" compass bearings
   (`src/utils/windClimate.ts`), as `"wind-drag"` also does since 2026-12-05 (`tieredWindVector()`).
   Before that, `"wind-drag"` read them as math angles, reversing the southern belts' zonal
-  components and every meridional one; currents are recomputed on load, so older maps pick up the
-  corrected field when opened (plan §2.7).
+  components and every meridional one. Archive `.fmg` maps keep their saved currents until
+  something recomputes them (World Configurator, heightmap edit, resample); positional saves
+  recompute on load (plan §2.7, §5.4).
 - **Beta-plane Coriolis** (`FluidLattice.coriolis`, `applyBetaPlane()`): `f = β·(y_c − y)`, zero
   at the middle row (an f0 would only add geostrophic pressure, i.e. density error). Drag and
   Coriolis are solved semi-implicitly against the Guo half-step velocity, because an explicit term
@@ -211,7 +212,12 @@ Ocean currents are a pure, deterministic function of already-generated data (`gr
 `grid.cells.f`/`grid.features`, `grid.cells.c`, `grid.points`, `options.winds`,
 `worldContext.mapCoordinates`, `worldContext.graphHeight`) — never randomized, never manually
 edited by the user. Every place that already recomputes `calculateTemperatures()` /
-`generatePrecipitation()` together now also calls `OceanCurrents.generate()`:
+`generatePrecipitation()` together also recomputes the currents. Since 2026-12-05 this is split in
+two (docs/plan/ocean-current-gyre-climate.md §5.4): `OceanCurrents.solveFlow()` writes
+`currentAngle`/`currentSpeed`/`ambientCurrentSpeed` without reading `temp` and runs **before**
+`calculateTemperatures()` (so temperature may depend on the flow), and
+`OceanCurrents.advectWaterTemp()` writes `waterTemp` from the final `temp` afterwards.
+`OceanCurrents.generate()` runs both, for the positional load path where `temp` is already final:
 
 | Call site | Trigger | Iteration tier |
 | :--- | :--- | :--- |
@@ -219,13 +225,15 @@ edited by the user. Every place that already recomputes `calculateTemperatures()
 | `src/main.ts`, `fmg:world-recalculate` handler (new `currents` detail flag) | WorldConfigurator wind-belt clicks, temperature slider changes, latitude/longitude shifts, "Update world" button — all now also pass `currents: true` (`src/controllers/world-configurator.ts`'s `updateClimateData()`) | `"live"` |
 | `src/controllers/heightmapEditor.ts`, both heightmap-edit recompute paths | Heightmap Erase-mode edits | `"live"` |
 | `src/generators/resample.ts`, `Resampler.process()` | "Assist Mode" / resampling from another map | `"full"` (default) |
-| `src/io/load.ts`, right after `Features.markupPack()` | Loading a saved `.fmg` map | `"full"` (default) |
+| `src/io/load.ts`, right after `Features.markupPack()` | Loading a positional (legacy) save; archive `.fmg` maps restore the arrays from `grid.cells` instead | `"full"` (default) |
 
-`OceanCurrents.generate()`'s optional 5th parameter (`"full" | "live"`, default `"full"`) selects
+`solveFlow()`/`generate()`'s optional 5th parameter (`"full" | "live"`, default `"full"`) selects
 between `FluidSolverConstants.ITERATIONS_FULL_GENERATION`/`ITERATIONS_LIVE_RECOMPUTE` (§2.2).
 
 ### Why load.ts recomputes instead of restoring from the save file
 
+This applies to the positional (legacy) format only: the archive `.fmg` format serializes
+`grid.cells` wholesale, currents included, and restores them on load without recomputing.
 `currentAngle`/`currentSpeed`/`waterTemp` are **not** part of the positional `.fmg` save format.
 Since the field is a pure deterministic function of data that *is* already restored by the time
 `Features.markupPack()` runs during load, recomputing it there is guaranteed to reproduce exactly

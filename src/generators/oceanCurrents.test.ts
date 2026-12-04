@@ -338,4 +338,41 @@ describe("OceanCurrents.generate", () => {
       expect(westEastRatio(basin("wind-drag"))).toBeLessThan(1.5);
     });
   });
+
+  describe("solveFlow / advectWaterTemp split (docs/plan/ocean-current-gyre-climate.md §5.1)", () => {
+    const fixture = {
+      cellsX: 12,
+      cellsY: 8,
+      isLand: (x: number, y: number) => x >= 8 && y < 4,
+      temps: (x: number, y: number) => 5 + x + y,
+      winds: [90, 90, 90, 90, 90, 90] as [number, number, number, number, number, number]
+    };
+    const snapshot = (cells: ReturnType<typeof generate>) => ({
+      angle: Array.from(cells.currentAngle),
+      speed: Array.from(cells.currentSpeed),
+      ambient: Array.from(cells.ambientCurrentSpeed),
+      water: Array.from(cells.waterTemp)
+    });
+    const state = () => ({ grid: worldContext.grid, options: { winds: fixture.winds } }) as unknown as WorldState;
+
+    it("solves the same flow whatever grid.cells.temp holds", () => {
+      const reference = snapshot(generate(fixture));
+      worldContext.grid.cells.temp = new Int8Array(worldContext.grid.cells.i.length).fill(-40);
+      OceanCurrents.solveFlow(worldContext, viewContext, appServices, state());
+      expect(Array.from(worldContext.grid.cells.currentAngle)).toEqual(reference.angle);
+      expect(Array.from(worldContext.grid.cells.currentSpeed)).toEqual(reference.speed);
+      expect(Array.from(worldContext.grid.cells.ambientCurrentSpeed)).toEqual(reference.ambient);
+    });
+
+    it("advects waterTemp from the temperature present when advectWaterTemp runs", () => {
+      const reference = snapshot(generate(fixture));
+      const n = worldContext.grid.cells.i.length;
+      const baseline = Int8Array.from(worldContext.grid.cells.temp);
+      worldContext.grid.cells.temp = new Int8Array(n).fill(0);
+      OceanCurrents.solveFlow(worldContext, viewContext, appServices, state());
+      worldContext.grid.cells.temp = baseline; // temperature computed after the flow
+      OceanCurrents.advectWaterTemp(worldContext, state());
+      expect(Array.from(worldContext.grid.cells.waterTemp)).toEqual(reference.water);
+    });
+  });
 });

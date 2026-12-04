@@ -1,7 +1,7 @@
 # 海流の西岸強化と、海流の水温による気温補正（架空の地図用）
 
 作成日: 2026-12-05
-状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。`wind-drag` の風の向きの読み違いを直した（§2.7）。P6-2 以降は未着手。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて決まった（1〜4は推奨案、5は「直す」）。
+状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。`wind-drag` の風の向きの読み違いを直した（§2.7）。P6-2（生成の順の分割、§5.4）は済み。P6-3 以降は未着手。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて決まった（1〜4は推奨案、5は「直す」）。
 
 関連: [海流仕様](../simulation/ocean-currents.md)、[海流調査](ocean-current-system-investigation.md)、[斜面方位・小氷期・風](wind-aspect-climate-variability.md)
 
@@ -22,7 +22,7 @@
 | コリオリ力 | 無い。「Coriolis-driven gyres / thermohaline circulation remain out of scope」 | [ocean-currents.md §0](../simulation/ocean-currents.md) |
 | 水温 `waterTemp` | `temp` を流れに沿って4回だけ移流する（1回あたり上流のセルへ最大 `TEMP_ADVECTION_WEIGHT` 寄せる）。熱は数セルしか運ばれない | [oceanCurrents.ts:142-172](../../src/generators/oceanCurrents.ts#L142-L172) |
 | 生成の順 | `calculateTemperatures` → `generatePrecipitation` → `OceanCurrents.generate` → `applyOceanCurrentEnclosure` → 川 → バイオーム → 氷 | [main.ts:1274-1292](../../src/main.ts#L1274-L1292) |
-| ロード | 海流はセーブに入らず、ロードで計算し直す（`"full"`）。`temp` はセーブの値 | [load.ts:647](../../src/io/load.ts#L647) |
+| ロード | アーカイブ形式（今の `.fmg`）は `grid.cells` の海流（`currentAngle`・`currentSpeed`・`waterTemp`・`ambientCurrentSpeed`）と `temp` をセーブから読み、計算し直さない。古い位置形式だけ、ロードで海流を計算し直す（`"full"`）。（初版では「セーブに入らない」と書いていた。P6-2 で誤りと分かった、§5.4） | [load.ts:647](../../src/io/load.ts#L647) |
 | 海流を読むもの | 交易路の日数（`tradeRouteDuration`）・隊商（`caravanMovement`）・軍の移動（`regimentMovement`）・湾の囲まれ具合（`applyOceanCurrentEnclosure`、既定 `enclosureCalculationMode: "oceanCurrentsAmbient"`）・海岸の生息地（`coastalHabitatAssignment`）・海流レイヤー・セル情報 | |
 
 **西岸強化が起きない理由**: 西岸強化は「風の応力の回転」と「緯度でコリオリ力が増えること（β）」がそろって起きる（Stommel 1948）。今のソルバーには β が無い。さらに、風の帯は30度ごとに向きが一定なので、帯の中では回転が0で、境目に集中する。地図の緯度の範囲が1本の帯に収まると（多くの架空の地図・地域の地図）、β を足しても環流はできない。
@@ -163,18 +163,18 @@ f(y) = β_lattice · (y_c − y)     （y_c は地図の中央の行。北ほど
 - テスト（[oceanCurrents.test.ts](../../src/generators/oceanCurrents.test.ts)）の風は数学の角度で書かれていたので、同じ向きの方位に書き直した（東 0 → 90、北寄り 260 → 350）。方位45°の試験は、コメントの「北東の陸へ向かう」に合うようになった（前は画面で南東へ吹いていた）。
 - 試作スクリプト [probeOceanGyre.mts](../../scripts/probeOceanGyre.mts) の `wind-drag` も正しい読み方にした。
 
-**変わったもの**: 海流はセーブに入らず、ロードで計算し直す（[load.ts](../../src/io/load.ts)、湾の囲まれ具合 `applyOceanCurrentEnclosure` も作り直す）。そのため、新しい地図だけでなく、**既存の `.fmg` を開いたときの海流・湾の囲まれ具合・交易路の海の区間の日数（`tradeRouteDuration`）・軍の移動**が変わる。町・港の位置はセーブの値のままで変わらない。
+**変わったもの**: 新しい地図の海流・湾の囲まれ具合・交易路の海の区間の日数（`tradeRouteDuration`）・軍の移動。既存の地図は、アーカイブ形式（今の `.fmg`）なら海流をセーブから読むので変わらない（P6-2 で確かめた、§5.4）。変わるのは、World Configurator・高さの編集・再サンプルで海流を計算し直したときと、古い位置形式の地図をロードしたとき（[load.ts](../../src/io/load.ts)、湾の囲まれ具合 `applyOceanCurrentEnclosure` も作り直す）。（初版のこの段落は「既存の `.fmg` を開くと変わる」と誤っていた）
 
 | 地図 | 速さ 中央値・上位10%点・最大（前 → 後） | `ambientCurrentSpeed` の中央値 | 西岸 ÷ 東岸 | 南半球の西岸の南北の流速（北向きが正） |
 | --- | --- | --- | --- | --- |
 | `oldWorld` 種2302 | 24・61・83 → 14・46・69 | 25 → 17 | 0.96 → 0.94 | +5.8 → −6.5 |
 | `continents` 種2301 | 30・56・73 → 31・81・124 | 31 → 31 | 0.92 → 0.63 | +4.4 → +0.1 |
-| `britain` 経済の基準の地図（`p5/maps/econ-s2201`） | 35・85・137 → 32・72・98 | 36 → 32 | — | — |
+| `britain` 経済の基準の地図（`p5/maps/econ-s2201`、計算し直したとき） | 35・85・137 → 32・72・98 | 36 → 32 | — | — |
 
 - `britain` は全域が北緯30〜60度の帯（方位45°）で、外力が南東向きから北東向き（偏西風の向き）に変わった。
 - `wind-drag` の流れは、両半球で向きが鏡写しになった（北半球と南半球で環流の回り方が逆）。西岸強化は無いまま（比 0.6〜0.9）。
 - `beta-gyre` の速さの尺度（§2.6、上位10%点を `wind-drag` に合わせた1/1.75）は、直した後の `wind-drag` の上位10%点（46・81、平均63.5）とも同じくらい（`beta-gyre` は 51・67、平均59）なので変えない。
-- **経済の計測の基準**（§5.8 の親の計画、`p5/econ/ocean-2201.json`・`ocean-2203.json`）は、同じ地図でも海流が変わったので、今後の計測と比べる前に今のコードで取り直す必要がある。
+- **経済の計測の基準**（§5.8 の親の計画、`p5/econ/ocean-2201.json`・`ocean-2203.json`）: 基準の地図はアーカイブ形式で、ロードしても海流は直す前の値（35・85・137）のまま。計測は海流を計算し直さないので、基準は取り直さなくてよい。新しく作る地図だけが直した後の海流になる。
 
 全量出力: [raw/ocean-gyre-20261205/wind-fix](../analytics/raw/ocean-gyre-20261205/wind-fix/)（Git 管理外。前のコードの値は `britain-2201-before.json`、§2.6 の `*-probe.json`）。
 
@@ -220,7 +220,7 @@ amplitudeOffset = −AMPLITUDE_PER_WARM_C · max(a, 0)     （初期候補 0.45�
 | `oceanCurrentDynamics` / `options.oceanCurrentDynamics` | `"wind-drag"`（今の流れ） / `"beta-gyre"`（β と、なめらかな風の帯） | `"wind-drag"`（§9 の1） | `"wind-drag"` |
 | `oceanCurrentClimateMode` / `options.oceanCurrentClimate.mode` | 今の `"auto"` / `"earth"` / `"off"` に `"simulated"`（D 方式）を足す | `"auto"`（変えない） | `"off"`（変えない） |
 
-- 海流はロードで計算し直すので、`oceanCurrentDynamics` はセーブに入れる。旧セーブに無ければ `"wind-drag"` と読み、海流は今と同じになる。
+- 海流を計算し直す経路（World Configurator・高さの編集・再サンプル・古い位置形式のロード）で同じ流れを作れるよう、`oceanCurrentDynamics` はセーブに入れる。旧セーブに無ければ `"wind-drag"` と読み、海流は今と同じになる。
 - `auto` の働き（§9 の2）: 地球の地域テンプレートで座標が一致すれば、今の B 方式（ラスタ）。それ以外で `oceanCurrentDynamics` が `"beta-gyre"` なら D 方式。どちらでもなければ補正なし。状態の理由に `needs-beta-gyre`（`wind-drag` のため D 方式を使わない）を足す。
 - `"simulated"` を選び、`oceanCurrentDynamics` が `"wind-drag"` のときも、計算はする（風の帯の流れでも偏差は出る）。状態の行に「西岸強化なしの流れで計算」と出す。
 - 調整値（`STOMMEL_WIDTH_KM`・`L_relax`・`INLAND_REACH_KM`・`WIND_REACH_GAIN`・`AMPLITUDE_PER_WARM_C`）は `OceanCurrentConstants` に置く。P6-5 で `atlantics` に合わせた後、実地図で意味のある範囲を選ばせたくなったら、World Configurator に出すかを決める。
@@ -255,7 +255,7 @@ calculateMapCoordinates
 | `fmg:world-recalculate`（[main.ts:509](../../src/main.ts#L509)） | 順を `coords → currents（solveFlow）→ temps → prec → currents（advectWaterTemp）` にする。D 方式が働くときは、`currents` が立てば `temps`・`prec` も立てる（風の帯を変えると気温が変わるため） |
 | 高さの編集（[heightmapEditor.ts](../../src/controllers/heightmapEditor.ts) の2か所） | 今の `OceanCurrents.generate` の呼び出しを、`solveFlow` と `advectWaterTemp` に分けて同じ所で呼ぶ。高さの編集で気温を計算し直す経路は今と同じ |
 | 再サンプル（[resample.ts:508](../../src/generators/resample.ts#L508)） | 同上 |
-| ロード（[load.ts:647](../../src/io/load.ts#L647)） | 同上。`temp` はセーブの値。D 方式の `amplitudeOffset`（`cellClimateNormals`）は、ロード後に流れから作る（キャッシュのキーに `oceanCurrentDynamics` と流れのハッシュを入れる） |
+| ロード | アーカイブ形式は海流と `temp` をセーブから読む（計算し直さない）。古い位置形式（[load.ts:647](../../src/io/load.ts#L647)）は `temp` がセーブの値なので `generate`（`solveFlow` と `advectWaterTemp` を続けて呼ぶ）のまま。D 方式の `amplitudeOffset`（`cellClimateNormals`）は、ロード後に流れから作る（キャッシュのキーに `oceanCurrentDynamics` と流れのハッシュを入れる） |
 
 ### 5.3 流れを読むもの（`beta-gyre` のときに変わる）
 
@@ -264,6 +264,32 @@ calculateMapCoordinates
 | 交易路の日数・隊商・軍の移動 | 西岸の速い流れの上り・下りで日数が変わる | 交易路の日数の分布（同じ地図の `wind-drag` と比べる） |
 | 湾の囲まれ具合（`oceanCurrentsAmbient`） | 環流の中心は流れが遅い。外海が「囲まれた」と読まれないか | 港・海岸の生息地の数の変化 |
 | 海流レイヤー | 環流が見える | 目で見る |
+
+### 5.4 P6-2 の結果（2026-12-05）
+
+**実装**（[oceanCurrents.ts](../../src/generators/oceanCurrents.ts)）:
+
+- `OceanCurrents.solveFlow()`: 流れを解き、`currentAngle`・`currentSpeed`・`ambientCurrentSpeed` を書く。`temp` を読まない。量子化する前の流速（`vx`・`vy`）をモジュールに残す。
+- `OceanCurrents.advectWaterTemp()`: その流速で `temp` を移流して `waterTemp` を書く。残した流速が別のグリッドのもの（別の地図）なら、`currentAngle`・`currentSpeed` から作り直す。
+- `OceanCurrents.generate()`: 2つを続けて呼ぶ（古い位置形式のロード・試作スクリプト用）。
+
+**呼ぶ所**:
+
+| 経路 | 順 |
+| --- | --- |
+| 生成（[main.ts](../../src/main.ts) の `getGenerationStages`） | `calculateMapCoordinates → solveFlow → preloadOceanCurrentClimate → calculateTemperatures → generatePrecipitation → advectWaterTemp → applyOceanCurrentEnclosure` |
+| `fmg:world-recalculate`（[main.ts](../../src/main.ts)） | `coords → solveFlow（currents のとき）→ temps → prec → advectWaterTemp・applyOceanCurrentEnclosure（currents のとき）`。D 方式で `currents` から `temps` を立てるのは P6-3 |
+| 高さの編集（[heightmapEditor.ts](../../src/controllers/heightmapEditor.ts) の2か所） | `markupGrid → 湖 → solveFlow → calculateTemperatures → generatePrecipitation → reGraph → markupPack → advectWaterTemp → applyOceanCurrentEnclosure` |
+| 再サンプル（[resample.ts](../../src/generators/resample.ts)） | `calculateMapCoordinates → solveFlow → calculateTemperatures → advectWaterTemp` |
+| 古い位置形式のロード（[load.ts](../../src/io/load.ts)） | `generate`（変えない） |
+
+**確かめたこと**: `oldWorld` 種2302（§2.6 と同じ設定）を、分ける前のコード（`2c843bf76`）で2回、分けた後のコードで1回作った。分ける前の2回は、作った時刻・地図ID・処理時間（`pack.bankRoutes.ms`）だけが違い、生成は決定的。分けた後の地図は、型付き配列がアーカイブに入る順が変わった（`solveFlow` が `temp` より先に海流の配列を書くため）だけで、`temp`・`prec`・`precHalf`・`currentAngle`・`currentSpeed`・`waterTemp`・`ambientCurrentSpeed` のチェックサムはすべて同じ。地図の JSON（`map/world.json`）も、配列の置き場所・時刻・地図ID・処理時間のほかは同じ。
+
+**分かったこと（設計の誤り）**: 今のアーカイブ形式の `.fmg` は、海流の配列を `grid.cells` の中にセーブし、ロードで計算し直さない（Node で britain の経済の基準の地図を読むと `currentSpeed` は 35・85・137 で、§2.7 の修正の前の値）。ロードで計算し直すのは古い位置形式だけ。§1 の表・§2.7・§4・§5.2 を直した。§2.7 の「経済の計測の基準を取り直す」は不要になった。
+
+全量出力: [raw/ocean-gyre-20261205/p6-2](../analytics/raw/ocean-gyre-20261205/p6-2/)（Git 管理外）。
+
+テスト: [oceanCurrents.test.ts](../../src/generators/oceanCurrents.test.ts)（`temp` を変えても `solveFlow` の結果が同じ、`solveFlow` の後に入れた `temp` から `advectWaterTemp` が移流する）。
 
 ## 6. World Configurator
 
@@ -284,7 +310,7 @@ calculateMapCoordinates
 | --- | --- |
 | P6-0（済） | 試作と計測（§2.4・§2.5）。合成の箱の海で A のまま進めると決めた。ソルバーに半陰的なコリオリ力（`FluidLattice.coriolis`）を足した。架空の地図での確認は P6-1 へ回した |
 | P6-1（済） | 西岸強化の実装（β 項・上下の壁・なめらかな風の帯・`oceanCurrentDynamics` の設定とセーブ）。架空の地図2枚で確かめ、`currentSpeed` の尺度（上位10%点を合わせる）と回数（1500回のまま）を決めた。`beta-gyre` の風の向きの読み方を直した（§2.6）。`wind-drag` の読み方も直した（§2.7） |
-| P6-2 | 生成の順の分割（§5.1・§5.2）。`wind-drag` の流れと水温が変わらないことを確かめる |
+| P6-2（済） | 生成の順の分割（§5.1・§5.2・§5.4）。同じ種の地図で、海流・水温・気温・降水の配列が変わらないことを確かめた |
 | P6-3 | D 方式の計算（§3）と `calculateTemperatures`・`cellClimateNormals` への組み込み |
 | P6-4 | モード `simulated`・`auto` の判定・World Configurator の UI・i18n（§4・§6） |
 | P6-5 | 検証: ① `atlantics` で `earth`（B）と `simulated`（D）を同じ種で比べ、親の計画 §6.1 の都市（ブレスト・ベルゲン・ヌアディブ・ナイン・ニューヨーク）で差が±2 ℃以内になるよう `L_relax`・`INLAND_REACH_KM`・`WIND_REACH_GAIN` を合わせる。② 架空の地図（Settlement pattern は Standard、陸が東西に分かれて海盆を作る種を選ぶ。無ければ Map scope を足して作る）で人口・バイオーム・氷・交易路の日数・港の数を `wind-drag` と比べる。③ その結果で §9 の1を決め直す |
