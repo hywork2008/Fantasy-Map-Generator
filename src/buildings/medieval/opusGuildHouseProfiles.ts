@@ -6,13 +6,15 @@
 
 import type { EnclosedGuildRole } from "./enclosedGuildTrades";
 import {
+  normalizeStreetHouseSides,
   OPUS_WORKHOME_CULTURES,
   OPUS_WORKHOME_FRONTS,
   type OpusStreetHouseSpec,
   type OpusStreetLayout,
   type OpusWorkhomeOpening,
   opusStreetShell,
-  opusStreetWindows
+  opusStreetWindows,
+  streetHouseSidesKey
 } from "./opusWorkhomeProfiles";
 
 export interface OpusGuildHouseSpec extends OpusStreetHouseSpec {
@@ -52,12 +54,16 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const grid = (v: number) => Math.round(v * 100) / 100;
 
 export function normalizeOpusGuildHouseSpec(spec: OpusGuildHouseSpec): OpusGuildHouseSpec {
+  const { sides: given, ...rest } = spec,
+    storeys = spec.storeys === 2 ? 2 : 3,
+    sides = normalizeStreetHouseSides(given, storeys);
   return {
-    ...spec,
+    ...rest,
     widthMeters: grid(clamp(spec.widthMeters, OPUS_GUILD_HOUSE_MIN_WIDTH, OPUS_GUILD_HOUSE_MAX_WIDTH)),
     depthMeters: grid(clamp(spec.depthMeters, OPUS_GUILD_HOUSE_MIN_DEPTH, OPUS_GUILD_HOUSE_MAX_DEPTH)),
     entranceFace: OPUS_WORKHOME_FRONTS[spec.culture].face ?? spec.entranceFace,
-    storeys: spec.storeys === 2 ? 2 : 3
+    storeys,
+    ...(sides ? { sides } : {})
   };
 }
 
@@ -73,7 +79,8 @@ export function opusGuildHouseSpecKey(spec: OpusGuildHouseSpec): string {
     s.entranceFace,
     s.door,
     s.shade,
-    s.mirror ? "r" : "l"
+    s.mirror ? "r" : "l",
+    ...streetHouseSidesKey(s.sides)
   ].join("|");
 }
 
@@ -136,7 +143,8 @@ export type OpusGuildHouseExterior = Pick<
   OpusGuildHouseSpec,
   "culture" | "entranceFace" | "storeys" | "door" | "shade"
 > &
-  Partial<Pick<OpusGuildHouseSpec, "widthMeters" | "depthMeters" | "mirror">>;
+  /** The sides are display-only and never saved. */
+  Partial<Pick<OpusGuildHouseSpec, "widthMeters" | "depthMeters" | "mirror" | "sides">>;
 
 export const OPUS_GUILD_HOUSE_WIDTH_STEP = 0.25;
 export const OPUS_GUILD_HOUSE_DEPTH_STEP = 0.5;

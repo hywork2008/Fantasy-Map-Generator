@@ -372,7 +372,144 @@ export function raiseStreetHouse(
   // The hearth's stack rises against the party wall away from the door.
   const stackX = l.spec.mirror ? l.x0 + 0.45 : l.x1 - 0.45;
   k.chimneyStack(stackX, l.z0 + 1.2, roof.ridgeY + 0.5, 0.7, 0.6, l.stoneGround ? "stone" : "brick");
+  exposedSides(k, l, heights, front1, top, roof.rise);
   return { front1, top };
+}
+
+/** Members and fittings on a seen side stand this far proud of the wall at most: an eaves front keeps 5 cm of plot. */
+const SIDE_PROUD = 0.04;
+
+/**
+ * The side walls a street house shows where no neighbour hides them (docs/plan/ce-workhome-exposed-sides.md §4):
+ * from its first seen storey up, the finish's timbers, quoins or battens, a small window on the first upper storey
+ * seen, the gable's frame, and the hearth's flue as a chimney breast. Nothing changes the model's height, and
+ * nothing leaves the plot: the side keeps only its verge or eaves margin.
+ */
+function exposedSides(
+  k: TradeKit,
+  l: OpusStreetLayout,
+  heights: readonly number[],
+  front1: number,
+  top: number,
+  rise: number
+) {
+  const sides = l.spec.sides;
+  if (!sides) return;
+  // Each storey: its walls' height and the depth it spans (the upper storeys over the jetty).
+  const levels: { y0: number; y1: number; z1: number }[] = [{ y0: PLINTH, y1: l.ground, z1: l.z1 }];
+  let y = l.ground + 0.2;
+  for (const h of heights) {
+    levels.push({ y0: y, y1: y + h, z1: front1 });
+    y += h;
+  }
+  const margin = l.spec.widthMeters / 2 + l.x0,
+    chimneyRight = !l.spec.mirror;
+  for (const [from, x, out] of [
+    [sides.left, l.x0, -1],
+    [sides.right, l.x1, 1]
+  ] as const) {
+    if (from === undefined) continue;
+    // Members and gable timbers are set into the wall so their outer faces stop SIDE_PROUD out.
+    const memberFace = x - out * 0.03,
+      seen = levels.slice(from),
+      lit = Math.max(from, 1) < levels.length ? levels[Math.max(from, 1)] : undefined,
+      window = lit && {
+        u: (l.z0 + lit.z1) / 2,
+        y: lit.y0 + 1.3,
+        w: 0.6,
+        h: 0.75
+      };
+    seen.forEach((level, i) => {
+      const ground = from + i === 0,
+        openings: WallOpening[] =
+          window && level === lit
+            ? [
+                {
+                  a: window.u - window.w / 2,
+                  b: window.u + window.w / 2,
+                  y0: window.y - window.h / 2,
+                  y1: window.y + window.h / 2
+                }
+              ]
+            : [];
+      if (l.finish === "frame" && !(ground && l.stoneGround))
+        k.framing("z", l.z0, level.z1, memberFace, out, level.y0, level.y1, openings, 1.6);
+      else if (l.finish === "boarding" && k.high && !(ground && l.stoneGround))
+        for (let u = l.z0 + 0.3; u < level.z1 - 0.1; u += 0.5)
+          k.box(
+            "board-batten",
+            [x + out * 0.015, (level.y0 + level.y1) / 2, u],
+            [0.03, level.y1 - level.y0, 0.06],
+            "oak"
+          );
+      else if (k.high && !ground)
+        k.box(
+          "string-course",
+          [x + out * 0.02, level.y0 + 0.05, (l.z0 + level.z1) / 2],
+          [0.04, 0.1, level.z1 - l.z0],
+          "stone"
+        );
+    });
+    // Masonry and a stone ground storey: dressed quoins at the corners of the walls seen.
+    if (k.high)
+      for (const level of seen) {
+        const stone = l.finish === "masonry" || (level === levels[0] && l.stoneGround);
+        if (!stone) continue;
+        for (let yy = level.y0, n = 0; yy < level.y1 - 0.2; yy += 0.36, n++)
+          for (const [z, dir] of [
+            [l.z0, 1],
+            [level.z1, -1]
+          ] as const) {
+            const long = n % 2 === 0 ? 0.5 : 0.3;
+            k.box("quoin", [x + out * 0.015, yy + 0.16, z + (dir * long) / 2], [0.03, 0.3, long], "stone");
+          }
+      }
+    if (window) {
+      k.box("side-window", [x + out * 0.005, window.y, window.u], [0.01, window.h, window.w], "dark");
+      if (k.high) {
+        const frame = l.finish === "masonry" ? "stone" : "oak";
+        for (const s of [-1, 1]) {
+          k.box(
+            "side-window-jamb",
+            [x + out * 0.02, window.y, window.u + s * (window.w / 2 + 0.04)],
+            [0.04, window.h + 0.16, 0.08],
+            frame
+          );
+          k.box(
+            "side-window-head",
+            [x + out * 0.02, window.y + s * (window.h / 2 + 0.04), window.u],
+            [0.04, 0.08, window.w],
+            frame
+          );
+        }
+      }
+    }
+    // An eaves front's gable stands over the side; its frame is seen once the top storey is.
+    if (l.ridge === "x") {
+      const half = (front1 - l.z0) / 2,
+        c = (front1 + l.z0) / 2;
+      if (l.finish === "frame") k.gableFrame("x", x - out * 0.07, out, c, half, top, rise);
+      else if (l.finish === "boarding" && k.high)
+        for (let u = l.z0 + 0.3; u < front1 - 0.1; u += 0.5) {
+          const h = rise * (1 - Math.abs(u - c) / half) - 0.05;
+          if (h > 0.1) k.box("board-batten", [x + out * 0.015, top + h / 2, u], [0.03, h, 0.06], "oak");
+        }
+    }
+    // The hearth's flue rises in this wall: its breast stands out under the eaves, or up the gable under the verge.
+    if (chimneyRight === out > 0) {
+      // Proud of the timbers' faces, so the breast hides those behind it.
+      const proud = Math.max(SIDE_PROUD + 0.01, Math.min(0.3, margin)),
+        z = l.z0 + 1.2,
+        reach = l.ridge === "x" ? top + (rise * Math.max(0, z - 0.45 - l.z0)) / ((front1 - l.z0) / 2) - 0.05 : top,
+        y0 = seen[0].y0 - (from === 0 ? PLINTH : 0);
+      k.box(
+        "chimney-breast",
+        [x + (out * (proud - 0.02)) / 2, (y0 + reach) / 2, z],
+        [proud + 0.02, reach - y0, 0.9],
+        l.stoneGround ? "stone" : "brick"
+      );
+    }
+  }
 }
 
 /** The Opus shop-house workhome of a spec (plan §4): street front only, no interior ledger. */

@@ -8,7 +8,9 @@ import {
   isOpusGuildHouseExterior,
   type OpusGuildHouseExterior,
   opusGuildHouseEnvelope,
-  opusGuildHouseModel
+  opusGuildHouseLayout,
+  opusGuildHouseModel,
+  opusGuildHouseSpecOf
 } from "./opusGuildHouseProfiles";
 import {
   isOpusRearWorksExterior,
@@ -20,7 +22,9 @@ import {
   isOpusWorkhomeExterior,
   type OpusWorkhomeExterior,
   opusWorkhomeEnvelope,
-  opusWorkhomeModel
+  opusWorkhomeLayout,
+  opusWorkhomeModel,
+  opusWorkhomeSpecOf
 } from "./opusWorkhomeProfiles";
 
 export type StreetHouseExterior = OpusWorkhomeExterior | OpusGuildHouseExterior | OpusRearWorksExterior;
@@ -56,4 +60,29 @@ export function streetHouseEnvelope(modelId: string, exterior?: StreetHouseExter
     : kind === "rear-works"
       ? opusRearWorksEnvelope(exterior as OpusRearWorksExterior | undefined)
       : opusWorkhomeEnvelope(modelId, exterior as OpusWorkhomeExterior | undefined);
+}
+
+/**
+ * The wall tops of a shop-house's or a guild house's storeys over its base, ground storey first (the last is its
+ * eave), for CE to tell which storeys its neighbours hide (docs/plan/ce-workhome-exposed-sides.md §3). Undefined for
+ * a rear works, whose sides are always drawn.
+ */
+export function streetHouseStoreyTops(modelId: string, exterior: StreetHouseExterior): number[] | undefined {
+  const kind = streetHouseKind(modelId);
+  const layout =
+    kind === "workhome"
+      ? opusWorkhomeLayout(opusWorkhomeSpecOf(modelId, exterior as OpusWorkhomeExterior)!)
+      : kind === "guild-house"
+        ? opusGuildHouseLayout(opusGuildHouseSpecOf(modelId, exterior as OpusGuildHouseExterior)!)
+        : undefined;
+  if (!layout) return undefined;
+  const heights =
+    "heights" in layout ? (layout.heights as number[]) : Array(layout.spec.storeys - 1).fill(layout.upper);
+  const tops = [layout.ground];
+  let y = layout.ground + 0.2;
+  for (const h of heights) {
+    y += h;
+    tops.push(y);
+  }
+  return tops;
 }

@@ -4,12 +4,15 @@ import type { MedievalModel } from "./modelKit";
 import { OPUS_REAR_TRADES, type OpusRearTrade } from "./opusRearWorksProfiles";
 import {
   createOpusWorkhome,
+  OPEN_SIDES,
   OPUS_WORKHOME_CULTURES,
   OPUS_WORKHOME_PRESET_ENVELOPES,
   type OpusWorkhomeCulture,
   type OpusWorkhomeSpec,
   opusShopHouseModelId,
-  opusWorkhomePreset
+  opusWorkhomePreset,
+  STREET_HOUSE_SIDES_FIELD,
+  streetHouseSidesOf
 } from "./opusWorkhome";
 import { WORKHOME_FORMS } from "./workhomeShell";
 import {
@@ -50,9 +53,11 @@ const codexStudies: MedievalModel[] = WORKHOME_TRADE_COMBINATIONS.map(({ role, f
       door: values.door === "ajar" ? "ajar" : "closed",
       storeys: values.storeys === "3" ? 3 : 2,
       entranceFace: values.face === "gable" ? "gable" : "eave",
-      mirror: values.side === "right"
+      mirror: values.side === "right",
+      sides: streetHouseSidesOf(values.sides)
     });
-  const preset = opusWorkhomePreset(role, form);
+  // MV shows the house standing alone, its side walls seen (docs/plan/ce-workhome-exposed-sides.md §5).
+  const preset = opusWorkhomePreset(role, form, { sides: OPEN_SIDES });
   return {
     id,
     task: 51,
@@ -151,7 +156,8 @@ const codexStudies: MedievalModel[] = WORKHOME_TRADE_COMBINATIONS.map(({ role, f
             { id: "left", label: "Left" },
             { id: "right", label: "Right" }
           ]
-        }
+        },
+        STREET_HOUSE_SIDES_FIELD
       ],
       applies: variant => opusIds.has(variant),
       create: (variant, values) => createOpusWorkhome(spec(values), variant.includes("@high#") ? "high" : "low")
@@ -183,7 +189,7 @@ const SHOP_NAMES: Record<OpusRearTrade, string> = {
 const shopHouses: MedievalModel[] = OPUS_REAR_TRADES.map(trade => {
   const id = opusShopHouseModelId(trade),
     family = `medieval.${id}`,
-    preset = opusWorkhomePreset(trade, "standard"),
+    preset = opusWorkhomePreset(trade, "standard", { sides: OPEN_SIDES }),
     spec = (values: Readonly<Record<string, string>>): OpusWorkhomeSpec =>
       opusWorkhomePreset(trade, "standard", {
         culture: values.culture as OpusWorkhomeCulture,
@@ -191,7 +197,8 @@ const shopHouses: MedievalModel[] = OPUS_REAR_TRADES.map(trade => {
         shop: values.shop === "closed" ? "closed" : "open",
         storeys: values.storeys === "3" ? 3 : 2,
         entranceFace: values.face === "gable" ? "gable" : "eave",
-        mirror: values.side === "right"
+        mirror: values.side === "right",
+        sides: streetHouseSidesOf(values.sides)
       });
   return {
     id,
@@ -262,7 +269,8 @@ const shopHouses: MedievalModel[] = OPUS_REAR_TRADES.map(trade => {
             { id: "left", label: "Left" },
             { id: "right", label: "Right" }
           ]
-        }
+        },
+        STREET_HOUSE_SIDES_FIELD
       ],
       applies: () => true,
       create: (variant, values) => createOpusWorkhome(spec(values), variant.includes("@high#") ? "high" : "low")

@@ -51,6 +51,7 @@ import { fabricDoorFrontage } from "./fabricDoors";
 import { createVectorLandscapeTrees } from "./landscapeTrees";
 import { STONE_COLOR } from "./reliefYards";
 import type { VectorRenderData, VectorRenderSurface } from "./renderData";
+import { placedStreetHouseSides, streetHouseSideNeighbours } from "./streetHouseSides";
 import { projectTerrainGeometry } from "./terrainGeometry";
 import { villageWorkshop3d } from "./villageHouses";
 
@@ -948,6 +949,8 @@ export function createVectorScene(
       });
       roadsDrawn = true;
     }
+    // The buildings a street house's side walls may stand against (docs/plan/ce-workhome-exposed-sides.md §3.2).
+    const sideNeighbours = data.villageProfile ? [] : streetHouseSideNeighbours(data.surfaces);
     for (const surface of data.surfaces) {
       if (replacedByBv(surface)) continue;
       if (surface.pieceRole === "pier" && data.piers?.some(p => p.id === surface.id) && !data.terrain) continue;
@@ -1083,7 +1086,11 @@ export function createVectorScene(
               ? { ...p.exterior, culture: vectorTownCulture(data.wallProfile) }
               : p.exterior,
           recultured = !!front && front.culture !== p.exterior?.culture,
-          workhome = front ?? (opusWorkhomeModel(p.modelId) ? ("codex" as const) : undefined),
+          // Side walls no neighbour hides are drawn as seen (docs/plan/ce-workhome-exposed-sides.md): display-only.
+          sides = front && placedStreetHouseSides(p, front, surface.elevationMeters, sideNeighbours),
+          workhome =
+            (front && sides ? { ...front, sides } : front) ??
+            (opusWorkhomeModel(p.modelId) ? ("codex" as const) : undefined),
           definition =
             placementDefinition(p.modelId, level, p.appearance?.palette, {
               activity: p.appearance?.activity,

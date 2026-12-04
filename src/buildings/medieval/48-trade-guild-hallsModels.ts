@@ -10,7 +10,13 @@ import {
   opusGuildHouseModelId,
   opusGuildHousePreset
 } from "./opusGuildHouse";
-import { OPUS_WORKHOME_CULTURES, type OpusWorkhomeCulture } from "./opusWorkhomeProfiles";
+import {
+  OPEN_SIDES,
+  OPUS_WORKHOME_CULTURES,
+  type OpusWorkhomeCulture,
+  STREET_HOUSE_SIDES_FIELD,
+  streetHouseSidesOf
+} from "./opusWorkhomeProfiles";
 
 /** New families: existing arcade halls and all saved variant identities remain untouched. */
 const enclosedHalls: MedievalModel[] = ENCLOSED_GUILD_TRADES.map(({ id: role, name }) => {
@@ -43,7 +49,8 @@ const OPUS = "Claude Opus 5.5" as const;
 const guildHouses: MedievalModel[] = ENCLOSED_GUILD_TRADES.map(({ id: role, name }) => {
   const id = opusGuildHouseModelId(role),
     family = `medieval.${id}`,
-    preset = opusGuildHousePreset(role),
+    // MV shows the house standing alone, its side walls seen (docs/plan/ce-workhome-exposed-sides.md §5).
+    preset = opusGuildHousePreset(role, { sides: OPEN_SIDES }),
     spec = (values: Readonly<Record<string, string>>): OpusGuildHouseSpec =>
       opusGuildHousePreset(role, {
         culture: values.culture as OpusWorkhomeCulture,
@@ -51,7 +58,8 @@ const guildHouses: MedievalModel[] = ENCLOSED_GUILD_TRADES.map(({ id: role, name
         storeys: values.storeys === "2" ? 2 : 3,
         entranceFace: values.face === "eave" ? "eave" : "gable",
         door: values.door === "ajar" ? "ajar" : "closed",
-        mirror: values.side === "right"
+        mirror: values.side === "right",
+        sides: streetHouseSidesOf(values.sides)
       });
   return {
     id,
@@ -124,7 +132,8 @@ const guildHouses: MedievalModel[] = ENCLOSED_GUILD_TRADES.map(({ id: role, name
             { id: "left", label: "Left" },
             { id: "right", label: "Right" }
           ]
-        }
+        },
+        STREET_HOUSE_SIDES_FIELD
       ],
       applies: () => true,
       create: (variant, values) => createOpusGuildHouse(spec(values), variant.includes("@high#") ? "high" : "low")

@@ -45,6 +45,52 @@ export interface OpusWorkhomeSpec {
   shade: 0 | 1 | 2;
   /** Door on the left (false) or the right (true), seen from the street. */
   mirror: boolean;
+  /** Side walls left open to view; both party walls when absent. */
+  sides?: StreetHouseSides;
+}
+
+/**
+ * Side walls a street house shows (docs/plan/ce-workhome-exposed-sides.md): per side, the first storey seen (0 the
+ * ground storey); a side left out is a party wall hidden by its neighbour. Left is -X, seen from the street. CE
+ * judges it from the neighbours when it draws; it is never saved.
+ */
+export interface StreetHouseSides {
+  left?: number;
+  right?: number;
+}
+
+/** Both sides seen from the ground: a house standing alone, as MV shows it. */
+export const OPEN_SIDES: StreetHouseSides = { left: 0, right: 0 };
+
+/** MV's choice of the side walls of an Opus street house (plan §5): alone, over lower neighbours, or in a row. */
+export const STREET_HOUSE_SIDES_FIELD = {
+  id: "sides",
+  label: "Side walls",
+  default: "0",
+  options: [
+    { id: "0", label: "Seen from the ground (standing alone)" },
+    { id: "1", label: "Seen above the ground storey (lower neighbours)" },
+    { id: "party", label: "Party walls (in a row)" }
+  ]
+};
+
+export const streetHouseSidesOf = (value: string | undefined): StreetHouseSides | undefined =>
+  value === "party" ? undefined : value === "1" ? { left: 1, right: 1 } : OPEN_SIDES;
+
+/** Sides on whole storeys below `storeys`, without party walls; undefined when both are party walls. */
+export function normalizeStreetHouseSides(sides: StreetHouseSides | undefined, storeys: number) {
+  const level = (v: number | undefined) =>
+    v === undefined || !Number.isFinite(v) ? undefined : Math.min(storeys - 1, Math.max(0, Math.floor(v)));
+  const left = level(sides?.left),
+    right = level(sides?.right);
+  return left === undefined && right === undefined
+    ? undefined
+    : { ...(left !== undefined ? { left } : {}), ...(right !== undefined ? { right } : {}) };
+}
+
+/** The sides' part of a spec key: empty for two party walls, so those keys stay as they were. */
+export function streetHouseSidesKey(sides: StreetHouseSides | undefined): string[] {
+  return sides ? [`sides:${sides.left ?? "-"}/${sides.right ?? "-"}`] : [];
 }
 
 /** Narrowest frontage: a shop window and a door side by side (Bennell p.193; Poultry p.56). */
@@ -141,6 +187,7 @@ export interface OpusStreetHouseSpec {
   entranceFace: "gable" | "eave";
   shade: 0 | 1 | 2;
   mirror: boolean;
+  sides?: StreetHouseSides;
 }
 
 export interface OpusStreetLayout extends OpusStreetShell {
@@ -167,13 +214,17 @@ const grid = (v: number) => Math.round(v * 100) / 100;
 export function normalizeOpusWorkhomeSpec(spec: OpusWorkhomeSpec): OpusWorkhomeSpec {
   const widthMeters = grid(clamp(spec.widthMeters, OPUS_WORKHOME_MIN_WIDTH, OPUS_WORKHOME_MAX_WIDTH));
   const face = OPUS_WORKHOME_FRONTS[spec.culture].face ?? spec.entranceFace;
+  const { sides: given, ...rest } = spec,
+    storeys = spec.storeys === 3 && widthMeters >= OPUS_WORKHOME_TALL_WIDTH ? 3 : 2,
+    sides = normalizeStreetHouseSides(given, storeys);
   return {
-    ...spec,
+    ...rest,
     widthMeters,
     depthMeters: grid(clamp(spec.depthMeters, 8, 12)),
     entranceFace: face,
-    storeys: spec.storeys === 3 && widthMeters >= OPUS_WORKHOME_TALL_WIDTH ? 3 : 2,
-    fronts: spec.fronts === 2 && widthMeters >= OPUS_WORKHOME_DOUBLE_FRONT_WIDTH ? 2 : 1
+    storeys,
+    fronts: spec.fronts === 2 && widthMeters >= OPUS_WORKHOME_DOUBLE_FRONT_WIDTH ? 2 : 1,
+    ...(sides ? { sides } : {})
   };
 }
 
@@ -191,7 +242,8 @@ export function opusWorkhomeSpecKey(spec: OpusWorkhomeSpec): string {
     s.door,
     s.sign,
     s.shade,
-    s.mirror ? "r" : "l"
+    s.mirror ? "r" : "l",
+    ...streetHouseSidesKey(s.sides)
   ].join("|");
 }
 
@@ -329,8 +381,8 @@ export type OpusWorkhomeExterior = Pick<
   "culture" | "entranceFace" | "storeys" | "shop" | "door" | "sign" | "shade"
 > &
   /** A workhome fitted to its burgage plot (W4): its frontage and depth on their grids, and its door side. Without
-   * them it keeps its Codex form's envelope with the door on the left. */
-  Partial<Pick<OpusWorkhomeSpec, "widthMeters" | "depthMeters" | "mirror">>;
+   * them it keeps its Codex form's envelope with the door on the left. The sides are display-only and never saved. */
+  Partial<Pick<OpusWorkhomeSpec, "widthMeters" | "depthMeters" | "mirror" | "sides">>;
 
 /** Grids of a plot-fitted workhome, so a town shares few models (plan §4.2). */
 export const OPUS_WORKHOME_WIDTH_STEP = 0.25;
