@@ -124,7 +124,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
         - 護衛（`EscortActiveContract.escrow`）と駆除（`CullActiveContract.escrow`）の契約の預け金は、①受託者の辞退と事前検査の死亡・不在（`forfeit`）、②任務解決時の戦死（`outcome === "dead"`）と任務失敗（`outcome === "fail"`、こちらは `forfeit` も通らない）のどちらでも国庫へ戻らず消える。③掲示の失効（`refund_half`）でも半額しか国庫へ戻らず、残り半額が消える。
         - 護衛（`escort.injury`）と駆除（`cull.injury`）の両方の負傷（`applyInjury`）で、人物から引いたお金の受け取り先が無い。
         - 交易の海外遠征（`OverseasExpedition.buyCost`、`purpose === "trade"` のみ。植民は出航時の使い切り費用）は、編集操作で航海中に発注元の国が消えると、帰港時に船だけ返して元手と利益が消える。
-    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 1（掲示失効の残り半分と負傷出費の扱い）を決めた後、①・②は発注元の国庫へ全額戻し、消えた国の交易遠征の帰港分は港町を治める国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
+    - やること: ①・②・③（掲示失効）とも発注元の国庫へ全額戻し、負傷出費は無くす（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 1、2026-12-04 決定）。消えた国の交易遠征の帰港分は港町を治める国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
     - 場所: [escortHire.ts](../../../src/extensions/economy/generators/escortHire.ts)、[threatCullHire.ts](../../../src/extensions/economy/generators/threatCullHire.ts)、[overseasRelations.ts](../../../src/extensions/economy/generators/overseasRelations.ts)
 
 ### 編集操作（削除・統合）で起きるもの
@@ -136,7 +136,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
         - `Markets.removeMarket` は隣に市場があっても現金・運転資金・在庫・穀倉・農村の家計を `market.removed` で捨てる。
         - `removeState` は国の記録を `{ i, removed: true }` に置き換えるため、家政・部門の財布と国債が台帳を通らず消え、国庫も参照が外れる。州の削除（`removeState` と `removeEntity("province")`）も同じく置き換わり、州の領主の財布（`lordPurse["province:<id>"]`）が持ち主のいないキーになる。
         - `mergeStates` と `removeBurg` は元の記録に `removed = true` を立てるだけで、お金と債務が誰にも移らず死蔵される（`readMoneyBalances()` は `removed` も数えるので決済報告の残差には出ない）。
-    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 2〜4 を決めた後、同 §2.2・§3.1・§3.4 の統治形態（`state.form`）別の復帰規則に従い、引き継ぐ市場・承継先へ移す。[regeneration-balance.md](regeneration-balance.md) の段 4 と合わせて進める。
+    - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 2〜4（2026-12-04 決定）と同 §2.2・§3.1・§3.4 の統治形態（`state.form`）別の復帰規則に従い、引き継ぐ市場・承継先へ移す。[regeneration-balance.md](regeneration-balance.md) の段 4 と合わせて進める。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（`removeMarket`）、[rightsOwnership.ts](../../../src/extensions/economy/generators/rightsOwnership.ts)、[worldRuntime.ts](../../../src/runtime/worldRuntime.ts)
 
 ## 2. 輸出倉庫

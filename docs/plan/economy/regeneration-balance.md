@@ -364,7 +364,7 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 
 ### 13.4 決めること（2026-12-04 に決定、ユーザー: B。Population も同じ扱い）
 
-Burgs、Settlement Pattern、States は、町や国の記録を新しい物に入れ替える。お金と債権を移す先は、町や国が消えた時の帰属の規則（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.4）と同じ問いになる。その規則の一部（§4 の 2〜4）はまだ決まっていない。時間が始まった後に、この 3 つをどう扱うかを決める。
+Burgs、Settlement Pattern、States は、町や国の記録を新しい物に入れ替える。お金と債権を移す先は、町や国が消えた時の帰属の規則（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.4）と同じ問いになる。その規則の §4 の 2〜4 は 2026-12-04 に決まった。時間が始まった後に、この 3 つをどう扱うかを決める。
 
 - A. 時間が始まった後は使えなくする（§7 の 2 の A と同じ）。地図の生成直後だけ今と同じに動く。
 - B. 経済の初期化（段 5、§4.3）と組にする。押すと経済も開始時から作り直し、増減を `external` に記録する。
