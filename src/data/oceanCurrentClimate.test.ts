@@ -1,9 +1,16 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   OCEAN_CURRENT_CLIMATE_EFFECTS,
   type OceanCurrentClimateEffect,
   oceanCurrentClimateTableHash
 } from "./oceanCurrentClimate";
+import {
+  decodeOceanCurrentClimateRaster,
+  encodeOceanCurrentClimateRaster,
+  sampleOceanCurrentClimateRaster
+} from "./oceanCurrentClimateRaster";
 
 describe("ocean current climate effects", () => {
   it("keeps every effect well-formed", () => {
@@ -41,5 +48,28 @@ describe("ocean current climate effects", () => {
     const [first, ...rest] = OCEAN_CURRENT_CLIMATE_EFFECTS;
     const edited = [{ ...first, inlandReachKm: first.inlandReachKm + 1 }, ...rest];
     expect(oceanCurrentClimateTableHash(edited)).not.toBe(hash);
+  });
+});
+
+describe("baked ocean current climate raster", () => {
+  const bytes = new Uint8Array(readFileSync(path.resolve(process.cwd(), "public/climate/ocean-current-anomaly.bin")));
+  const raster = decodeOceanCurrentClimateRaster(bytes);
+
+  it("was baked from the current effect table", () => {
+    // Re-bake with `npx tsx scripts/bakeOceanCurrentClimate.mts` after editing OCEAN_CURRENT_CLIMATE_EFFECTS.
+    expect(raster.tableHash).toBe(oceanCurrentClimateTableHash());
+    expect(raster.width * raster.deg).toBe(360);
+    expect(raster.height * raster.deg).toBe(180);
+  });
+
+  it("round-trips through the encoder", () => {
+    expect(encodeOceanCurrentClimateRaster(raster)).toEqual(bytes);
+  });
+
+  it("warms Britain and cools the Benguela coast", () => {
+    expect(sampleOceanCurrentClimateRaster(raster, "annual", -0.13, 51.51)).toBeGreaterThan(4);
+    expect(sampleOceanCurrentClimateRaster(raster, "amplitude", -0.13, 51.51)).toBeLessThan(0);
+    expect(sampleOceanCurrentClimateRaster(raster, "annual", 14.51, -22.96)).toBeLessThan(-2);
+    expect(sampleOceanCurrentClimateRaster(raster, "annual", 100, -80)).toBe(0);
   });
 });

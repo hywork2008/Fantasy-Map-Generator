@@ -78,8 +78,8 @@ export const OCEAN_CURRENT_CLIMATE_EFFECTS: readonly OceanCurrentClimateEffect[]
     path: axis(
       [
         [-45, 45],
-        [-25, 50],
-        [-10, 52],
+        [-25, 48],
+        [-10, 50],
         [-6, 57],
         [3, 62],
         [12, 68],
@@ -87,11 +87,11 @@ export const OCEAN_CURRENT_CLIMATE_EFFECTS: readonly OceanCurrentClimateEffect[]
         [35, 71],
         [12, 78]
       ],
-      [2, 4, 6.5, 7, 9, 13, 13, 10, 12],
+      [2, 4, 7.5, 8, 10, 14.5, 14.5, 10, 12],
       [-2, -3, -4, -4, -5, -5, -6, -6, -6]
     ),
     seaHalfWidthKm: 500,
-    inlandReachKm: 2500,
+    inlandReachKm: 2000,
     barrierM: 1500,
     barrierFactor: 0.7,
     confidence: "high",
@@ -165,7 +165,7 @@ export const OCEAN_CURRENT_CLIMATE_EFFECTS: readonly OceanCurrentClimateEffect[]
         [138, 34],
         [145, 36]
       ],
-      [1, 1.5, 1.5, 1.5],
+      [1, 1, 1.5, 1.5],
       -1
     ),
     seaHalfWidthKm: 200,
