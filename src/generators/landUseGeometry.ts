@@ -29,7 +29,32 @@ export function signedArea(poly: Point[]): number {
 }
 export const polygonArea = (poly: Point[]) => Math.abs(signedArea(poly));
 /** Sutherland-Hodgman for convex Voronoi cells and rectangular tiles. */
+function boundsDisjoint(a: Point[], b: Point[]): boolean {
+  let ax0 = Infinity,
+    ay0 = Infinity,
+    ax1 = -Infinity,
+    ay1 = -Infinity;
+  for (const p of a) {
+    if (p[0] < ax0) ax0 = p[0];
+    if (p[0] > ax1) ax1 = p[0];
+    if (p[1] < ay0) ay0 = p[1];
+    if (p[1] > ay1) ay1 = p[1];
+  }
+  let bx0 = Infinity,
+    by0 = Infinity,
+    bx1 = -Infinity,
+    by1 = -Infinity;
+  for (const p of b) {
+    if (p[0] < bx0) bx0 = p[0];
+    if (p[0] > bx1) bx1 = p[0];
+    if (p[1] < by0) by0 = p[1];
+    if (p[1] > by1) by1 = p[1];
+  }
+  return ax1 <= bx0 || bx1 <= ax0 || ay1 <= by0 || by1 <= ay0;
+}
 export function clipConvex(subject: Point[], clip: Point[]): Point[] {
+  // Normalizing only drops vertices, so disjoint raw bounds stay disjoint: skip the work for far pairs.
+  if (boundsDisjoint(subject, clip)) return [];
   subject = normalizePolygon(subject);
   clip = normalizePolygon(clip);
   if (!polygonArea(subject) || !polygonArea(clip)) return [];

@@ -22,7 +22,7 @@ import { getMilkOutput } from "./dairy";
 import { getRuralNeedLots } from "./foodConstants";
 import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
-import { isGoodEnabled } from "./goods-generator";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
@@ -31,7 +31,7 @@ import {
   calculateHusbandryDemand,
   getArableWinterFodderKg,
   getForageAreaHectares,
-  getGrazedCarryingCapacity
+  getGrazedCarryingCapacityReader
 } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import { getLivestockBodyProfile } from "./livestockBodyPolicy";
@@ -99,11 +99,17 @@ function emptyLedger(): LivestockFeedLedger {
 function getWinteredHerdAnnualNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   const goods = getGoods();
+  // Nothing changes inside the loop, so the cell's capacities are reckoned once, when first needed.
+  let capacity: ReturnType<typeof getGrazedCarryingCapacityReader> | undefined;
+  const capacityOf = (good: Good) => {
+    capacity ??= getGrazedCarryingCapacityReader(cellId);
+    return capacity(good);
+  };
   return Object.entries(getCellFeedBySpecies(cellId)).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     const good = goods.find(row => row.name === name);
-    const supported = good && isGoodEnabled(good) ? getGrazedCarryingCapacity(cellId, good) : 0;
+    const supported = good && isGoodEnabled(good) ? capacityOf(good) : 0;
     return sum + Math.max(heads, supported) * kg;
   }, 0);
 }

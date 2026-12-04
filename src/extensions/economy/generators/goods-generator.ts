@@ -171,8 +171,15 @@ export function getDemandTargets(population: number): number[] {
 const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets"]);
 
 /** The Goods the gunpowder-era setting (`gunpowderEraEnabled`) switches on and off. */
+const gunpowderEraByName = new Map<string, boolean>();
 export function isGunpowderEraGood(good: Pick<Good, "name">): boolean {
-  return GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase());
+  // Called per good on every isGoodEnabled check; remember each name instead of lower-casing it each time.
+  let result = gunpowderEraByName.get(good.name);
+  if (result === undefined) {
+    result = GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase());
+    gunpowderEraByName.set(good.name, result);
+  }
+  return result;
 }
 
 /**

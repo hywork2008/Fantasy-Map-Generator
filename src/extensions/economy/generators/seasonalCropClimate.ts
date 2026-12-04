@@ -23,6 +23,22 @@ const readers = new WeakMap<
   { year: number; grid: WorldContext["grid"]; pack: WorldContext["pack"]; read: AgriculturalClimateReader }
 >();
 
+/**
+ * Snapshots of the last host climate revision, shared by later passes over the same map and year. A host normal
+ * is fixed by its revision, cell and year, and the snapshots are immutable, so the crop plans cached against them
+ * (getSeasonalCropPlan) carry over too: the world-birth rounds re-plan the land several times in one go.
+ */
+const sharedSnapshots = new WeakMap<
+  WorldContext,
+  {
+    revision: number;
+    year: number;
+    pack: WorldContext["pack"];
+    gridIds: ArrayLike<number> | undefined;
+    cells: Map<number, AgriculturalClimate>;
+  }
+>();
+
 /** One host validation per agricultural pass, rather than one full-world hash per crop. */
 export function createAgriculturalClimateReader(
   world: Readonly<WorldContext>,
@@ -32,12 +48,39 @@ export function createAgriculturalClimateReader(
     world.grid?.cells?.i?.length && world.grid.points?.length && world.graphHeight > 0
       ? createCellClimateNormalsReader(world as WorldContext, year)
       : undefined;
-  const cells = new Map<number, AgriculturalClimate>();
+  let cells: Map<number, AgriculturalClimate> | undefined;
   const read: AgriculturalClimateReader = id => {
-    const existing = cells.get(id);
+    const existing = cells?.get(id);
     if (existing) return existing;
     const grid = world.pack.cells.g?.[id] ?? id;
-    const climate = hostRead?.(grid) ?? {
+    const hostClimate = hostRead?.(grid);
+    if (!cells) {
+      // The first read names the host revision this pass sees.
+      const revision = hostClimate?.climateRevision;
+      const shared = sharedSnapshots.get(world as WorldContext);
+      if (
+        revision !== undefined &&
+        shared?.revision === revision &&
+        shared.year === year &&
+        shared.pack === world.pack &&
+        shared.gridIds === world.pack.cells.g
+      )
+        cells = shared.cells;
+      else {
+        cells = new Map();
+        if (revision !== undefined)
+          sharedSnapshots.set(world as WorldContext, {
+            revision,
+            year,
+            pack: world.pack,
+            gridIds: world.pack.cells.g,
+            cells
+          });
+      }
+      const kept = cells.get(id);
+      if (kept) return kept;
+    }
+    const climate = hostClimate ?? {
       year,
       // Minimal fixtures / pre-map contexts have no geographical seasonality. This is
       // a constant monthly climate, not the former regional representative calendar.
