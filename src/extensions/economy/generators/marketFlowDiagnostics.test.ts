@@ -72,6 +72,7 @@ vi.mock("../economyContext", () => ({
     options: { year: 1000, month: 3, day: 15 }
   }),
   getSimulationYear: () => 1000,
+  getEconomicMonth: () => 3,
   getSimulationMonth: () => 3,
   getSimulationDay: () => 15
 }));

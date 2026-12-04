@@ -11,8 +11,7 @@ import {
   getMetallurgNextWorkOrderId,
   getMetallurgToolsUnitScaleVersion,
   getMetallurgWorkOrders,
-  getSimulationMonth,
-  getSimulationYear,
+  getSettlementRunMonth,
   getWorldContext,
   setMetallurgAssetLedgers,
   setMetallurgMaterialForecasts,
@@ -70,7 +69,8 @@ type ProductPlan = {
 };
 
 function currentMonthIndex(): number {
-  return getSimulationYear() * MONTHS_PER_YEAR + getSimulationMonth() - 1;
+  const { year, month } = getSettlementRunMonth();
+  return year * MONTHS_PER_YEAR + month - 1;
 }
 
 function ownerKey(ownerKind: MetallurgOwnerKind, ownerId: number, productGoodId: number): string {
@@ -364,16 +364,20 @@ export class MetallurgWorkModule {
     return true;
   }
 
-  /** Reconciles one month of new demand and leaves fulfillment for Phase 2. */
-  settleMonthly(): boolean {
+  /**
+   * Points orders at the market that serves their owner now: a State's supply market, a Burg's own market. A Burg's
+   * completed order moves too, for next month's need reopens the same record. Returns whether any moved.
+   */
+  realignOrders(): boolean {
     const month = currentMonthIndex();
-    const assets = getMetallurgAssetLedgers();
+    const { burgs } = getWorldContext().pack;
     const existingOrders = getMetallurgWorkOrders();
     const alignedOrders = existingOrders.map(order => {
-      if (order.ownerKind !== "state" || order.status === "completed") return order;
-      const supplyMarketId = MilitaryResources.getSupplyMarketId(order.ownerId);
-      if (!supplyMarketId || order.destinationMarketId === supplyMarketId) return order;
-      return { ...order, destinationMarketId: supplyMarketId, updatedMonth: month };
+      if (order.ownerKind === "state" && order.status === "completed") return order;
+      const marketId =
+        order.ownerKind === "state" ? MilitaryResources.getSupplyMarketId(order.ownerId) : burgs[order.ownerId]?.market;
+      if (!marketId || order.destinationMarketId === marketId) return order;
+      return { ...order, destinationMarketId: marketId, updatedMonth: month };
     });
     const ordersRetargeted = alignedOrders.some((order, index) => order !== existingOrders[index]);
     if (ordersRetargeted) {
@@ -381,6 +385,14 @@ export class MetallurgWorkModule {
       const goodsById = new Map(getGoods().map(good => [good.i, good]));
       setMetallurgMaterialForecasts(this.buildMaterialForecasts(alignedOrders, goodsById));
     }
+    return ordersRetargeted;
+  }
+
+  /** Reconciles one month of new demand and leaves fulfillment for Phase 2. */
+  settleMonthly(): boolean {
+    const month = currentMonthIndex();
+    const assets = getMetallurgAssetLedgers();
+    const ordersRetargeted = this.realignOrders();
     if (assets.length && assets.every(asset => asset.lastSettledMonth >= month)) return ordersRetargeted;
 
     const goodsByName = new Map(getGoods().map(good => [good.name, good]));
@@ -394,7 +406,7 @@ export class MetallurgWorkModule {
       assets.map(asset => [ownerKey(asset.ownerKind, asset.ownerId, asset.productGoodId), asset])
     );
     const nextAssets = [...assets];
-    const orders = [...alignedOrders];
+    const orders = [...getMetallurgWorkOrders()];
     const ordersByKey = new Map(
       orders.map(order => [orderKey(order.ownerKind, order.ownerId, order.productGoodId, order.kind), order])
     );

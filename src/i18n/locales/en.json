@@ -1474,7 +1474,6 @@
         "Dates": "Dates",
         "Dogs": "Dogs",
         "Dried Fruits": "Dried Fruits",
-        "Dyes": "Dyes",
         "Woad": "Woad",
         "Madder": "Madder",
         "Kermes": "Kermes",
@@ -1653,7 +1652,10 @@
         "Habergeon": "Habergeon",
         "Jack": "Jack",
         "Brigandine": "Brigandine",
-        "Poleaxe": "Poleaxe"
+        "Poleaxe": "Poleaxe",
+        "Horseshoes": "Horseshoes",
+        "Nails": "Nails",
+        "Cauldrons": "Cauldrons"
       }
     },
     "water": {
@@ -2073,6 +2075,14 @@
     "autonomous": "Autonomous",
     "playerDirected": "Player-directed",
     "peace": "Peace (calibration)",
+    "settlementRebuildPeople": "People when towns are rebuilt",
+    "settlementRebuildPeopleTip": "What Tools' Burgs, Settlement Pattern, States and Population do to the people. Initialize makes the people, dynasties and organizations again as a new map does, keeping the player character. Re-point keeps everyone and moves their homes, titles and seats to the new towns and States that stand where the old ones were; a title with nothing to carry it on becomes a past title.",
+    "settlementRebuildPeople_initialize": "Initialize",
+    "settlementRebuildPeople_repoint": "Re-point",
+    "settlementRebuildShips": "Ships when towns are rebuilt",
+    "settlementRebuildShipsTip": "What Tools' Burgs, Settlement Pattern, States and Population do to the ships and shipyards. Re-point keeps the ships and moves their owners and ports to the new towns and States; a shipyard queue with no town to carry it on is dropped. Initialize makes the shipyards and the first fleets again as a new map does: ships built since the start are lost.",
+    "settlementRebuildShips_repoint": "Re-point",
+    "settlementRebuildShips_initialize": "Initialize",
     "warFrequency": "War Frequency",
     "warFrequencyTip": "Multiplier for how quickly autonomous wars mature. 1.0 is default (wars take roughly a generation to brew). 0.0 prevents autonomous escalation. 2.0 means frequent wars.",
     "technologyDevelopmentSpeed": "Technology development speed",
@@ -4013,7 +4023,7 @@
     "actions": {
       "economy-regenerate-economy": {
         "label": "Economy",
-        "tooltip": "Rebuild market territories, production, trade deals, and taxes from the current goods and markets"
+        "tooltip": "Rebuild the whole economy from its start, as a new map makes it: money, goods, debts, cargo, buildings and knowledge go back to the start; the Goods table is kept"
       },
       "economy-regenerate-currency": {
         "label": "Currency",

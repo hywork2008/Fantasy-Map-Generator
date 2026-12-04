@@ -8,7 +8,6 @@ import {
   setGoods
 } from "../economyContext";
 import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
-import { Goods } from "./goods-generator";
 import { plainWoolTextileGoods } from "./textileTestGoods";
 import {
   getUrbanCraftCapacityRecords,

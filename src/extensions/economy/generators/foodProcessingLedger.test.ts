@@ -21,6 +21,7 @@ const urbanWaterSystems: unknown[] = [];
 
 vi.mock("../economyContext", () => ({
   getMarkets: () => [market],
+  getEconomicMonth: () => simulationMonth,
   getSimulationMonth: () => simulationMonth,
   getUrbanWaterSystems: () => urbanWaterSystems,
   getGoods: () => [
@@ -58,6 +59,8 @@ vi.mock("../economyContext", () => ({
     pack: { burgs: [{ i: 1, market: 1, population: 1 }] }
   })
 }));
+// The yearly goods balance needs a full economy context; these tests check the market's own ledger.
+vi.mock("./goodsAnnualBalance", () => ({ granaryStock: () => 0, recordAnnualGoodFlow: vi.fn() }));
 const ruralPopulation = vi.hoisted(() => ({ people: 0 }));
 vi.mock("./marketPopulation", () => ({
   getMarketRuralPopulation: () => ruralPopulation.people,

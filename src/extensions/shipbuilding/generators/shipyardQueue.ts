@@ -509,6 +509,31 @@ export function orderMerchantHull(marketId: number, homeBurgId: number): void {
   else orders[marketId] = { homeBurgId, remaining: 1 };
 }
 
+/**
+ * Economy merged markets (a dissolution, or its markets' regeneration): the hulls a vanished market ordered are the
+ * absorbing market's to wait for. Two orders of one market become one; a hull already on the slip stays on it.
+ */
+export function readdressMerchantHullOrders(moves: readonly (readonly [number, number])[]): void {
+  const orders = getShipbuildingRuntimeState().merchantHullOrders;
+  if (!orders) return;
+  const moving: [number, MerchantHullOrder][] = [];
+  for (const [from, to] of moves) {
+    const order = orders[from];
+    if (from === to || !order) continue;
+    delete orders[from];
+    moving.push([to, order]);
+  }
+  for (const [to, order] of moving) {
+    const held = orders[to];
+    if (!held) {
+      orders[to] = order;
+      continue;
+    }
+    held.remaining += order.remaining;
+    held.build ??= order.build;
+  }
+}
+
 /** The open order whose home port has `yard` as its nearest merchant yard, lowest market id first. */
 function findMerchantHullOrder(
   yard: Burg,

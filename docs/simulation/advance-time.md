@@ -118,11 +118,12 @@ tick フック（森林回復・造船・軍事シミュレーション等）が
 
 | 周期 | 置き場所 | 数え方 |
 | :--- | :--- | :--- |
-| 月次 | [monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS`（生産の中なら `PRODUCTION_CYCLE_STEPS`）に段を足し、[monthlySettlement.test.ts](../../src/extensions/economy/monthlySettlement.test.ts) の順序の一覧も直す | 1 回の決済 = 1 暦月。決済する月は段に渡る `month`（1〜12）を使う。生産の段にはまだ `month` が渡らない（`livestockFeedMonth()` は生産の段では決済する月の翌月を返す。[計画書](../plan/economy/advance-time-economy-pipeline.md) §9 で直す）。Advance の終わった日の `currentMonth` は使わない |
+| 月次 | [monthlySettlement.ts](../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS`（生産の中なら `PRODUCTION_CYCLE_STEPS`）に段を足し、[monthlySettlement.test.ts](../../src/extensions/economy/monthlySettlement.test.ts) の順序の一覧も直す | 1 回の決済 = 1 暦月。決済する月は段に渡る `month`（1〜12）を使う。生産の段では `getSettlementMonth()` が決済する年と月を返す（決済の外では null）。季節と支払いの月は `getEconomicMonth()` で読む。月に 1 回だけの仕事の鍵は `getSettlementRunMonth()`。`getSimulationMonth()` のまま残した箇所と理由は [計画書](../plan/economy/advance-time-economy-pipeline.md) §9。Advance の終わった日の `currentMonth` は使わない |
 | 四半期 | 同じ一覧の段に `when`（`month % 3 === 0`）を付ける | 同上 |
 | 年次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の年次の system の中 | `settleAnnualOnce(ANNUAL_GATE.…)`（[annualGates.ts](../../src/extensions/economy/context/annualGates.ts)）。保存されるので、読み込み直しても年に 1 回 |
 | 日次 | [tickSystemIds.ts](../../src/extensions/economy/tickSystemIds.ts) の日次の system の中 | 経過日数 `effectiveDays` に比例させる。途中の端数は `cadencePhase`（保存される）に持つ |
 
+- 月次の段には、動かしてよいお金の口座と在庫を `moves` に書く（書かない段は何も動かせない）。宣言外の動きは決済報告の `undeclaredMoves` に出て、[settlementReport.node.test.ts](../../src/simulation/settlementReport.node.test.ts) が失敗する。テストを通すために宣言を足す前に、その段がその口座を動かしてよいかを確かめる。
 - `cadence.every` を周期に使わない（登録に要る値は常に `{ every: 1 }`）。数えるのは暦日でなく `advanceTime()` の呼び出し回数で、1 回で何日進んだかによって年あたりの回数が変わる。
 - `currentDay === 1` は使わない。まとめて進めて 1 日を通り過ぎると、その月の処理が抜ける。月をまたいだ数は `SimulationStepContext.calendarMonthsCrossed` で分かる。core の人口動態と Nobility には今もこの書き方が残っている（歴史モードの刻みは必ず 1 日に止まるようにして合わせている）。経済には増やさない。
 - 月次の処理を tick system の中に直接書かない。決済（`production.settle`）は、月をまたいだ日の全 system（造船・政治・軍事・finalize）が終わった後に回る。

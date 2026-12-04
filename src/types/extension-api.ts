@@ -24,6 +24,7 @@ import type { ExtensionReadRecord, ExtensionWorldReadView } from "../runtime/ext
 import type { ExtensionStateSliceSpec } from "../runtime/extensionStateSliceRegistry";
 import type { MapReadyTask } from "../runtime/mapReadyTaskCoordinator";
 import type {
+  CoreRemovalHandler,
   DataTopic,
   ExtensionCommandDefinition,
   ExtensionCommandRequest,
@@ -238,6 +239,11 @@ export interface SimulationExtensionAPI {
    * `extension.<extensionId>`; call the returned function during cleanup.
    */
   registerExtensionCommand(command: ExtensionCommandDefinition): () => void;
+  /**
+   * Register a handler called inside the commit, before a town, state or province is removed or states are merged,
+   * while their records still hold what they own. Call the returned function from `cleanup()`.
+   */
+  registerCoreRemovalHandler(handler: CoreRemovalHandler): () => void;
   /** Execute a command previously registered by an extension. */
   dispatchExtensionCommand(request: ExtensionCommandRequest): WorldCommit<unknown> | null;
   /**

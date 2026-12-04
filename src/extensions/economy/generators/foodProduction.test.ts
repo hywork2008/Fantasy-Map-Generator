@@ -20,6 +20,7 @@ const TOWN_NEED = getTownNeedLots(getGrainRation());
 // Mock economy context
 vi.mock("../economyContext", () => ({
   getWorldContext: vi.fn(),
+  getEconomicMonth: () => 1,
   getSimulationMonth: () => 1,
   getMarkets: vi.fn(),
   getMarketCellColumn: vi.fn(),

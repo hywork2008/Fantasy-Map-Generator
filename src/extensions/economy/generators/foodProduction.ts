@@ -16,7 +16,7 @@ import {
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "../economyContext";
-import { postMarketCash, setBurgCash } from "./accounts";
+import { postMarketCash, reportMarketTreasuryGone, setBurgCash, setMarketCash, setTradeCapital } from "./accounts";
 import { BREWING_GRAINS } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
@@ -214,7 +214,7 @@ function getGrainPurchaseCap(
   const twelveMonths = annualPurchaseDemand * (STORAGE_CAP_MONTHS / 12) + (annualPurchaseDemand * periodMonths) / 12;
   const { grainPurchaseCap, stapleCarryoverMonths } = getMarketSettings();
   const seen = ledger.offeredIntakeByMonth?.length === 12 ? ledger.offeredIntakeByMonth : undefined;
-  const complete = seen !== undefined && seen.every(o => o >= 0);
+  const complete = seen?.every(o => o >= 0);
   const offers =
     complete || harvestProfile?.length !== 12
       ? seen
@@ -476,11 +476,12 @@ export class FoodProductionModule {
       // seeded as if the house already traded before the map opened (Phase D).
       const [minimumTradeShare, maximumTradeShare] = economyProfile.tradeCapitalShare;
       const tradeShare = minimumTradeShare + Math.random() * (maximumTradeShare - minimumTradeShare);
-      market.marketTreasury = {
-        balance: rn(burgTreasurySum * treasuryShare, 2),
-        tradeWorkingCapital: rn(burgTreasurySum * tradeShare, 2),
-        tradeCapitalLocked: 0
-      };
+      // Not drawn from the towns: the start money comes from outside the world (posted as `market.seed`).
+      reportMarketTreasuryGone(market.marketTreasury, "market.seed");
+      const seededTreasury = { balance: 0, tradeWorkingCapital: 0, tradeCapitalLocked: 0 };
+      setMarketCash(seededTreasury, rn(burgTreasurySum * treasuryShare, 2), "market.seed");
+      setTradeCapital(seededTreasury, rn(burgTreasurySum * tradeShare, 2), "market.seed");
+      market.marketTreasury = seededTreasury;
 
       for (const burg of marketBurgs) {
         const burgDailyNeed = (burg.population ?? 0) * populationRate * urbanization * dailyNeedPerPerson;

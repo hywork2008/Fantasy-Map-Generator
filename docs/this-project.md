@@ -2,7 +2,7 @@
 
 本プロジェクトは [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) から fork し、JavaScript で書かれていたコードを TypeScript / React / Zustand ベースへ移植しつつ、独自のシミュレーションと拡張機能を追加しているバージョンです。
 
-コーディング規約とアーキテクチャ上の制約はリポジトリ直下の `AGENTS.md` が最優先です。特に「4層アーキテクチャ」「`window.fmg` 以外のグローバル禁止」「`pack` / `grid` 参照の in-place mutation」は守る必要があります。
+規約と、サブモジュール（RE・CE・DE・MV など）の略称・場所は、リポジトリ直下の [AGENTS.md](../AGENTS.md) を参照してください。この文書は主に FMG 本体の構成を扱います。
 
 ## Upstream との関係
 

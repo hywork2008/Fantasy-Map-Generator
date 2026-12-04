@@ -169,6 +169,9 @@ export class ExportStagingModule {
     }
 
     const lockAmount = rn(units * unitCost, 2);
+    // Without the house's capital (a State's procurement) nothing is locked: the cargo carries none to settle on
+    // arrival or loss (docs/plan/economy/regeneration-balance.md §10).
+    const lockedCapital = requireCapital ? lockAmount : 0;
     const goodsUnitCost = Math.min(unitCost, Math.max(0, input.goodsUnitCost ?? unitCost));
     const freightUnitCost = Math.min(unitCost - goodsUnitCost, Math.max(0, input.freightUnitCost ?? 0));
     // Prices for settlement are only kept when cargo is paid for, so the legacy save stays as it was.
@@ -213,7 +216,7 @@ export class ExportStagingModule {
       }
       if (escrow > 0) existing.escrowAmount = rn((existing.escrowAmount ?? 0) + escrow, 2);
       existing.units = rn(existing.units + units, 2);
-      existing.lockedCapital = rn((existing.lockedCapital ?? 0) + lockAmount, 2);
+      existing.lockedCapital = rn((existing.lockedCapital ?? 0) + lockedCapital, 2);
       if (input.dealId !== undefined) existing.dealId = input.dealId;
       if (input.distance !== undefined) existing.distance = input.distance;
       if (input.durationDays !== undefined) existing.durationDays = input.durationDays;
@@ -233,7 +236,7 @@ export class ExportStagingModule {
       goodId: input.goodId,
       units: rn(units, 2),
       unitCost,
-      lockedCapital: lockAmount,
+      lockedCapital,
       dealId: input.dealId,
       distance: input.distance,
       durationDays: input.durationDays,
@@ -301,7 +304,8 @@ export class ExportStagingModule {
     if (!(units > UNIT_EPSILON)) return;
     const market = getMarketById(marketId);
     if (!market) return;
-    const row = market.goods[goodId] ?? { stock: 0, price: 0 };
+    // A market regenerated this month has no rows yet; a price of 0 would give the goods away until it is priced.
+    const row = market.goods[goodId] ?? { stock: 0, price: getGoods().find(good => good.i === goodId)?.value ?? 0 };
     market.goods[goodId] = row;
     postStock(row, goodId, units, "export.returnToRetail", 2);
     recordGoodFlow({ direction: "source", category: "importArrival", goodId, units, marketId, livestockCargoIds });
@@ -319,6 +323,16 @@ export class ExportStagingModule {
     MerchantTradeCapital.releaseEscrow(lot.destinationMarketId, lot.escrowAmount ?? 0);
     setExportStagingLots(lots.filter(entry => entry.id !== lotId));
     return units;
+  }
+
+  /**
+   * Cancels the lots whose two ends have become one market (a dissolution or a regeneration), which no caravan would
+   * ever take: the goods go back to its shelves. Returns the lots cancelled.
+   */
+  returnSelfAddressedLots(): number {
+    const own = getExportStagingLots().filter(lot => lot.marketId === lot.destinationMarketId);
+    for (const lot of own) this.cancelLot(lot.id);
+    return own.length;
   }
 
   /**

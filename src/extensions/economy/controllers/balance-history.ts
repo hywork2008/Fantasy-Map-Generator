@@ -49,9 +49,9 @@ export function recordAdvanceBalanceSnapshot(): void {
   useBalanceHistoryState.getState().addGoodsBalance(balance.intervals, balance.attributions);
 }
 
+/** Empties the history; both the goods interval and the settlement period go on recording, from now. */
 export function clearBalanceHistory(): void {
   useBalanceHistoryState.getState().clear();
-  clearGoodsBalanceLedger();
   restartSettlementPeriod();
 }
 

@@ -22,12 +22,12 @@ import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import {
   getDamSites,
+  getEconomicMonth,
   getGoods,
   getMarketCellColumn,
   getMarkets,
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
-  getSimulationMonth,
   getWorldContext
 } from "../economyContext";
 import { postMarketCash } from "./accounts";
@@ -59,7 +59,7 @@ export interface MillCounts {
 export const WINDMILL_REFERENCE_WORKING_SHARE = 0.5;
 
 /** This month's windmill utilization at the burg's grid cell, or undefined when unreadable. */
-export function windmillUtilization(burg: Burg, month = getSimulationMonth()): number | undefined {
+export function windmillUtilization(burg: Burg, month = getEconomicMonth()): number | undefined {
   const world = getWorldContext();
   const gridCell = typeof burg.cell === "number" ? world.pack?.cells?.g?.[burg.cell] : undefined;
   if (gridCell === undefined || !world.grid?.cells?.h) return undefined;

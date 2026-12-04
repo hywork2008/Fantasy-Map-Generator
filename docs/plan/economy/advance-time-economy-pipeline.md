@@ -8,6 +8,8 @@
 
 **完了（Phase 0〜6、2026-12-03）。** Phase 6 の数値の変化は、同日ユーザーが受け入れた（§8 の 2）。 2026-12-02 に §2.4 の A・B を確かめた（[settlement-audit-20261202](../../analytics/settlement-audit-20261202.md)）。A は今は起きない（Phase 2 で塞ぐ）。B は起きている（ブラウザでの読み込みのたびに市場の作り直し・生産・国の財政が余計に回る）。B は同日に直した（読み込みの処理から `refreshEconomyForGunpowderEra` と `Taxes.collectTaxes()` を外し、読み込みで動くお金と在庫は 0 になった）。
 
+**残る課題（2026-12-03）。** マージ前の確認で見つかったものと、原因の分からない数値の変化は [settlement-remaining-tasks.md](settlement-remaining-tasks.md) にまとめた。
+
 **Phase 0 完了（2026-12-02）。** 基準値（コード `725547e35`、2201・2203 の 25 か月、決定的であることを確認）と比較スクリプト、お金の保存の確認を [settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) に置いた。取引の税は時間差で取りこぼしはほぼ無い。誰にも払わずに消える支払い（施設の費用、輸送資産の注文の材料費、港の整備費の可能性）は二重計上ではなく、数値が変わる修正なので校正の課題として分ける。
 
 **Phase 1 完了（2026-12-02）。** 月次決済を [monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts) の `MONTHLY_SETTLEMENT_STEPS` に、生産の 1 サイクルを [production-generator.ts](../../../src/extensions/economy/generators/production-generator.ts) の `PRODUCTION_CYCLE_STEPS`（`startCycle`・`burgLoop`・`finishCycle`）に、今の順序と `measureTickStep` の段名のまま移した。段の一覧を回す仕組みは [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts)。同期の実行と Preparing economy の分けて回す実行は同じ一覧を歩く（手で写した `finishProductionCycleIncrementally` は無くした）。順序のテストは [monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)。基準値とのビット一致: 2201・2203 とも初期状態と 25 か月の全ハッシュが一致（[settlement-baseline-20261202](../../analytics/settlement-baseline-20261202.md) §4）。Preparing economy（新しい地図の経済の生成）の生産では、手で写した版の書き漏れで鉄器の家計・買い手の 2 段が回っていなかった。ユーザーの判断（§8 の 4）で回すように揃えた（新しい地図の最初の状態だけが変わる。保存済みの地図から始める基準値には影響しない）。
@@ -138,7 +140,7 @@ export const MONTHLY_SETTLEMENT_STEPS = [
 ```
 
 - 段の順序は今の実行順そのまま（Phase 1 は並べ直すだけ）。
-- `moves` は各段が動かしてよい口座・在庫の宣言。テストで「宣言外の口座を動かしたら失敗」にできる（Phase 3 以降、振替関数が段 ID を知るので検査できる）。
+- `moves` は各段が動かしてよい口座・在庫の宣言。テストで「宣言外の口座を動かしたら失敗」にできる（Phase 3 以降、振替関数が段 ID を知るので検査できる）。→ 実装した（2026-12-03、§10）。
 - 決済の入口は 1 つ: `runMonthlySettlement({ month, kind })`。
 
 ### 4.2 決済の種類を型で分ける
@@ -307,7 +309,47 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 - 季節: [production-utils.ts](../../../src/extensions/economy/generators/production-utils.ts)（作物）、[dairy.ts](../../../src/extensions/economy/generators/dairy.ts)（搾乳期）、[heating.ts](../../../src/extensions/economy/generators/heating.ts)（気温）、[slaughter.ts](../../../src/extensions/economy/generators/slaughter.ts)（夏の皮）、[saltProduction.ts](../../../src/extensions/economy/generators/saltProduction.ts)（天日塩）、[foodProcessingLedger.ts](../../../src/extensions/economy/generators/foodProcessingLedger.ts)（干しぶどう、倉の気候）、[millCapacity.ts](../../../src/extensions/economy/generators/millCapacity.ts)（風車）、[markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（農村の産出）。
 - 月の鍵: [goodsAnnualBalance.ts](../../../src/extensions/economy/generators/goodsAnnualBalance.ts)、[metallurgWork.ts](../../../src/extensions/economy/generators/metallurgWork.ts)、[innStays.ts](../../../src/extensions/economy/generators/innStays.ts)、[urbanCraftCapacity.ts](../../../src/extensions/economy/generators/urbanCraftCapacity.ts)。書く側と読む側が同じ数え方なら 1 か月ずつ進める限り害は無い。片側だけ変えない。
 
+**進み（2026-12-03、上の候補は全部見終えた）**
+
+- 飼料の期間は、決済する月に合わせる（ユーザーの判断）。実装した。上の表の右端の列は、今は決済する月（1・2・3）を返す。計測と、採用しなかった形は [settlement-feedmonth-20261203](../../analytics/settlement-feedmonth-20261203.md)。比較元は `feedmonth-$N.json` に替わる。
+- 生産の段からは `getSettlementMonth()` で決済する年と月を読める。
+- 穀物の掛けの返済も、決済する月で判定する。3・6・9・12 月分の決済で返す。計測は [settlement-repaymonth-20261203](../../analytics/settlement-repaymonth-20261203.md)。商家の資本が 13〜24 か月目の平均で 10〜20% 減り、原因は切り分けていない。比較元は `repaymonth-$N.json` に替わる。
+- 給与（`settleRosterCash` の二重実行よけの鍵）は、決済する月の翌月を鍵にする。1 か月ずつの進行では前の鍵と同じ値で、2201・2203 の 13 か月は `repaymonth-$N.json` と世界のハッシュが全月一致。まとめて決済する時は月ごとに 1 回ずつ走る。決済する月そのものを鍵にしないのは、世界の準備が開始月の鍵で 1 回払っていて、開始月の決済が飛ぶため。
+- 季節と支払いの月は `getEconomicMonth()`（決済の間は決済する月、外では現在の月）で読む。作物と農村の産出、搾乳・夏の皮・暖房・塩・干しぶどう・倉の気候・風車、収穫の備えが読む。計測は [settlement-seasonmonth-20261203](../../analytics/settlement-seasonmonth-20261203.md)。比較元は `reservemonth-$N.json` に替わる。
+- 月に 1 回だけの仕事の鍵は `getSettlementRunMonth()`（決済の間は決済する月の翌月、外では現在の月）。給与と、金工の仕事（`metallurgWork.ts` の `lastSettledMonth`）が使う。金工も、まとめて決済すると 2 か月目から飛ばされていた。2201・2203 の 13 か月は `reservemonth-$N.json` と世界のハッシュが全月一致。
+- `getSimulationMonth()` のまま残すもの:
+    - `goodsAnnualBalance.ts` の月の欄: 1 日の日次処理が、決済より先に新しい月の欄を開く。決済だけ前の月に戻すと、同じ月の欄が 2 つできる。そのため N 月分の決済の動きは N+1 月の欄に入る。
+    - 薪と泥炭の記録の鍵（`getWoodSupplyMonthKey`）: 同じ決済の中で書いて読む。
+    - `innStays.ts`・`urbanCraftCapacity.ts`・塩の政策・靴と蹄鉄のキャッシュ: 書く側と読む側が同じ数え方。まとめて決済する時だけ、宿の期限の判定が終わった日の月になる。
+    - 肉の売れた割合の年（`slaughter.ts` の `recordMeatSales`）: 12 月分の決済が翌年の欄に入る。1 年の区切りが 1 か月ずれるだけなので残した。
+    - 農村の人口の写しの更新、旅の所要日数と海の季節: 季節の決済ではなく、その日のもの。
+- 全体の前後の比較は [settlement-month-summary-20261203](../../analytics/settlement-month-summary-20261203.md)。返済の段で減った商家の資本は、全体では対照の幅の中か近くに戻った。残る課題（校正）は、2 枚とも同じ向きに動いたワイン（約 −7〜8%）、干し草（約 −4〜5%）、チーズ（約 −2〜3%）、ギルドの金庫（+13〜21%）。どれも原因は調べていない。 **訂正**: ワインは造った量の減りではなく、2 枚で同じ向きとも言えない（[settlement-wine-20261203](../../analytics/settlement-wine-20261203.md)）。
+- 月を合わせる時は、世界の準備の生産が開始月で 1 回回っていることと、年次の処理が 1 月 1 日に 12 月分の決済より先に走ることを、箇所ごとに確かめる。
+- （2026-12-04）飼料の必要量で、この確かめ漏れが見つかった。12 月分の飼料を、1 月 1 日の家畜の年次の更新の後の群れが食べていた（12 月の必要量 +34%）。更新の前の頭数を写して 12 月分はそれで数える形に直した。計測は [settlement-t5-20261204](../../analytics/settlement-t5-20261204.md) §5。
+
 **直す時の手順**
 
 1. 決済する月（段の `month`）と年を、生産の段からも読める関数を 1 つ作り、上の箇所が同じものを読むようにする。年の境（12 月分の決済は 1 月 1 日）で年も 1 つ戻す。飼料の期間（`livestockFeedPeriod()`）をこの月に合わせるか、今のまま翌月とするかを先に決める。合わせるなら、飼料・牧草・農村の労働の季節も 1 か月動く。
 2. 返済、給与、季節を分けて直し、それぞれ 2201・2203 の 25 か月を `navywage-$N.json` と比べる。返済の月は [grain-quarter-day-payment.md](../grain-quarter-day-payment.md) の計測をやり直して確かめる。
+
+## 10. 段ごとの `moves` 宣言（2026-12-03 実装）
+
+§4.1 の `moves` を実装した。月次決済の各段は、動かしてよいお金の口座（`AccountKind`）と在庫（`goods` = 市場の在庫、`granary` = 穀倉）を宣言する。書かない段は何も動かせない。
+
+**仕組み。** [settlementSteps.ts](../../../src/extensions/economy/generators/settlementSteps.ts) が実行中の段を覚え、[settlementReport.ts](../../../src/extensions/economy/generators/settlementReport.ts) がお金と在庫の台帳の 1 件ごとに、その段の宣言と比べる。宣言外の動きは報告の `undeclaredMoves`（段・対象・チャネル・量）に出る。違反が無ければこの欄自体が無い。決済の動き自体は止めない。記録していない時は照合もしない。
+
+**照合しないもの**
+
+- 初めて読んだ時に入る残高のチャネル（`household.seed`・`rural.seed`・`rural.newMarket`・`rural.farmMove`）。どの段が最初に読むかで決まり、段の仕事ではないため。
+- 非同期の段（`runAsync`）、Fast-Forward の置き換え部分、日次・年次の tick。
+
+**確かめたこと**
+
+- 2201・2203 の 25 か月: 宣言外の動き 0 件。世界のハッシュは全月、決済報告はバイト単位で、`navywage-$N` と一致。
+- sim-golden、既定以外の設定 76 通り（68 項目）を 1 つずつ 3 か月: 宣言外の動き 0 件、残差は 1e-6 以下。`livestockEraFloor` は含まない。
+- sim-golden、同じ 76 通りを 3 組にまとめて 13 か月: 同じく 0 件。
+- 対照: 宣言を一時的に削ると検出される。`settleFoodProcessingHouseholds` の家計の支払いは `householdGoodsPayment: "pay"` の時だけ起き、25 か月の計測では通らない経路だった（コードを読んで見つけ、宣言に足した）。
+
+sim-golden は小さい地図で、起きない出来事（封鎖、市場の消滅など）の経路は、この総当たりでも通っていない可能性がある。
+
+**書き方の決まり。** 違反が出たら、宣言を足す前に、その段がその口座を動かしてよいかを確かめる。設定しだいで動く口座も宣言に入れる。

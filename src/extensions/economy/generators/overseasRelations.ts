@@ -68,6 +68,7 @@ import {
   getExpeditionDurationDays,
   getPowerTier
 } from "./overseasVoyageRisk";
+import { returnPublicFunds } from "./publicFundReturn";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { postStock } from "./stockMoves";
 
@@ -479,6 +480,29 @@ class OverseasRelationsModule {
     ).length;
   }
 
+  /**
+   * A trade voyage whose sponsoring state was removed mid-voyage pays its outlay (and the return,
+   * when the realm still trades) to whoever now rules the home port's market centre. Returns profit.
+   */
+  private landOrphanedTradeCargo(expedition: OverseasExpedition, realm: DistantRealm | undefined): number {
+    if (expedition.purpose !== "trade" || !(expedition.buyCost > 0)) return 0;
+    const centerBurgId = getMarketById(expedition.portMarketId)?.centerBurgId ?? 0;
+    const receiverStateId = getWorldContext().pack.burgs?.[centerBurgId]?.state ?? 0;
+    const good = getGoods().find(entry => entry.i === expedition.goodId);
+    const grossReturn = realm
+      ? rn(
+          computeExpeditionReturn({
+            buyCost: expedition.buyCost,
+            powerTier: this.getPowerTierForState(receiverStateId, realm),
+            distancePremium: good ? getDefaultGoodTradeProfile(good).distancePremium : 0
+          }),
+          2
+        )
+      : expedition.buyCost;
+    returnPublicFunds(expedition.stateId, centerBurgId, grossReturn, "overseas.receive");
+    return rn(grossReturn - expedition.buyCost, 2);
+  }
+
   private ensureRelationLedger(stateId: number, realmId: number, atLeast: RealmRelation): OverseasRelationLedger {
     const ledgers = getOverseasRelationLedgers();
     let ledger = ledgers.find(entry => entry.stateId === stateId && entry.realmId === realmId);
@@ -737,11 +761,12 @@ class OverseasRelationsModule {
       const realm = getDistantRealms().find(entry => entry.i === expedition.realmId);
       const state = getWorldContext().pack.states?.[expedition.stateId];
       if (!realm || !state?.i || state.removed) {
-        // Defensive: state or realm vanished mid-voyage. Return the ships, no payout either way.
+        // Defensive: state or realm vanished mid-voyage. Return the ships; a trade cargo is not lost
+        // with its sponsor — it lands at the home port (orphaned-asset-attribution.md §3.3).
         MerchantTransportAssets.settleCaravan({ transportReservationId: expedition.reservationId }, "arrived");
         releaseEscortHulls(expedition.id, expedition.escortHullIds ?? [], "arrived");
         expedition.state = "resolved";
-        expedition.outcome = { lost: false, profit: 0 };
+        expedition.outcome = { lost: false, profit: this.landOrphanedTradeCargo(expedition, realm) };
         continue;
       }
 

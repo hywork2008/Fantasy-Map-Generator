@@ -3,7 +3,7 @@ import { getEconomySlice } from "../context/economyApi";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import type { GoodFlowRecord } from "./goodFlowTypes";
 import { animalsPerMarketHead } from "./liveAnimalScale";
-import { livestockFeedPeriod } from "./livestockFeedState";
+import { livestockDispatchPeriod } from "./livestockFeedState";
 import type { OwnedLiveLot } from "./slaughterTransactions";
 
 export interface LivestockLot extends OwnedLiveLot {
@@ -124,7 +124,7 @@ export const LIVESTOCK_LOT_MERGE_AGE_PERIODS = 12;
  */
 export function mergeOldMarketLivestockLots(
   ledger: LivestockLotLedger | null = getLivestockLotLedger(),
-  currentPeriod = livestockFeedPeriod()
+  currentPeriod = livestockDispatchPeriod()
 ): number {
   if (!ledger) return 0;
   const groups = new Map<string, LivestockLot[]>();
@@ -329,7 +329,7 @@ export function recordLivestockLotFlow(flow: GoodFlowRecord, species: string, cl
         sourceCellId: cell,
         species,
         marketId: flow.marketId,
-        period: livestockFeedPeriod(),
+        period: livestockDispatchPeriod(),
         heads: moved,
         cohortHeads: flow.livestockCohorts ? { ...flow.livestockCohorts } : null
       };

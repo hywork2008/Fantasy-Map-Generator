@@ -6,7 +6,7 @@ import {
   getOrCreateLivestockFeedTable
 } from "../context/cellTables";
 import { getEconomySlice, getSimulationYear } from "../context/economyApi";
-import { livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
+import { livestockDispatchPeriod, recordPreRenewalHerds, settlementsToHerdRenewal } from "./livestockFeedState";
 /**
  * Fauna Population Stock Model — docs/plan/biome-goods-producer-ecosystem.md §4 (Phase 2).
  *
@@ -234,11 +234,11 @@ export function getGrazedMonthlyOfftakeHeads(cellId: number, good: Good): number
   // Keepers sell the mouths last month's feed could not fill, beyond the year's increase
   // (docs/plan/livestock-lean-condition.md §7).
   const cull = cohortTotal(cohorts) * (getOrCreateLivestockFeedTable()?.[cellId]?.leanCullShare ?? 0);
-  // "toRenewal": the excess left is spread over the months left before the January renewal, so the
-  // year's increase is all sold by December. "legacy" sells a twelfth of what is left each month,
+  // "toRenewal": the excess left is spread over the settlements left before the January renewal, so the
+  // year's increase is all sold by then. "legacy" sells a twelfth of what is left each month,
   // which sells about 65% of it in a year (docs/plan/herd-offtake-spread.md).
   if (getMarketSettings().herdOfftakeSpread === "legacy") return Math.max(cull, excess / 12);
-  return Math.max(cull, excess / (13 - livestockFeedMonth()));
+  return Math.max(cull, excess / settlementsToHerdRenewal());
 }
 
 function getStockKey(cellId: number, speciesKey: string): string {
@@ -745,7 +745,7 @@ export function dispatchDomesticatedFauna(
   const dispatches = preview ? getLivestockDispatchTable() : getOrCreateLivestockDispatchTable();
   const key = getStockKey(cellId, good.name);
   const prior = dispatches?.[key];
-  const period = livestockFeedPeriod();
+  const period = livestockDispatchPeriod();
   if (prior && prior.period >= period) return 0;
   const scale = animalsPerMarketHead(good.name);
   const demandHeads = Math.max(0, prior?.remainderHeads ?? 0) + desiredMarketUnits * scale;
@@ -953,6 +953,7 @@ export function updateAnnualFaunaCohorts(): boolean {
 
   const table = getOrCreateFaunaStockTable();
   if (!table) return false;
+  recordPreRenewalHerds(table);
 
   const domesticatedGoods = getGoods().filter(
     good => good.tags.includes("liveAnimal") && (isGoodEnabled(good) || isManagedHerdGood(good.name))

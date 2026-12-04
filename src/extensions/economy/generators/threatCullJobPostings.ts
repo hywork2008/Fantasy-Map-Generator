@@ -40,7 +40,6 @@ export const CULL_PLAYER_HIRE_LAG_DAYS = 7;
 export const CULL_ANON_HIRE_LAG_DAYS = 10;
 export const CULL_ANON_ROUND_DAYS = 14;
 export const CULL_INJURY_COOLDOWN_DAYS = 30;
-export const CULL_INJURY_WEALTH_LOSS = 0.5;
 /** When true, darkFantasy border forts may post cull jobs. */
 export const CULL_ALLOW_BORDER_FORTS = true;
 /** How often the board expires + refills (calendar days). */

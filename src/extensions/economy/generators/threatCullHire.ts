@@ -22,11 +22,11 @@ import {
   setCullHireApplications,
   setCullJobPostings
 } from "../economyContext";
-import { postCharacterCash, postStateCash, setCharacterCash } from "./accounts";
+import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
-import { nominal } from "./moneyScale";
+import { returnPublicFunds } from "./publicFundReturn";
 import {
   ANON_COMBAT_SCORE,
   ANON_ECOLOGY_SCALE,
@@ -40,7 +40,6 @@ import {
   CULL_ANON_HIRE_LAG_DAYS,
   CULL_ANON_ROUND_DAYS,
   CULL_INJURY_COOLDOWN_DAYS,
-  CULL_INJURY_WEALTH_LOSS,
   CULL_PLAYER_HIRE_LAG_DAYS,
   getCullJobPostingById,
   getLiveOpenSeats,
@@ -185,7 +184,7 @@ export function cancelCullApplication(characterId: number): { ok: boolean; messa
 }
 
 /**
- * Resign an active named cull mission. Escrow already deducted → forfeit 100% (no refund).
+ * Resign an active named cull mission. The escrow goes back to the issuing treasury.
  */
 export function resignCullJob(characterId: number): { ok: boolean; message: string } {
   const contracts = getCullActiveContracts();
@@ -193,17 +192,17 @@ export function resignCullJob(characterId: number): { ok: boolean; message: stri
   if (!mine) {
     return { ok: false, message: "Not on an active hunt or pest contract." };
   }
-  // Escrow already in treasury path (deducted on accept) — forfeit, no refund.
   setCullActiveContracts(contracts.filter(c => c.characterId !== characterId));
   setCullHireApplications(getCullHireApplications().filter(app => app.characterId !== characterId));
+  returnEscrow(mine);
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeCullRole(character);
-  return { ok: true, message: "Left hunt work. Escrow forfeited." };
+  return { ok: true, message: "Left hunt work. Escrow returned to the treasury." };
 }
 
 /**
  * Drop apps/contracts for dead characters, wrong location (named only), missing posts,
- * or invalid targets. Named leave-burg / death forfeits escrow. Target-gone refunds 50%.
+ * or invalid targets. Every dropped named contract returns its escrow to the issuing treasury.
  */
 export function purgeInvalidCullHireState(): void {
   const { pack } = getWorldContext();
@@ -229,7 +228,7 @@ export function purgeInvalidCullHireState(): void {
     const posting = postsById.get(contract.postingId);
     // Target / posting validity
     if (!posting || !isTargetStillValid(posting)) {
-      disposeContract(contract, "refund_half", byId);
+      disposeContract(contract, byId);
       continue;
     }
     if (contract.characterId == null) {
@@ -239,11 +238,11 @@ export function purgeInvalidCullHireState(): void {
     }
     const character = byId.get(contract.characterId);
     if (!character || character.dead) {
-      disposeContract(contract, "forfeit", byId);
+      disposeContract(contract, byId);
       continue;
     }
     if (character.location !== contract.burgId) {
-      disposeContract(contract, "forfeit", byId);
+      disposeContract(contract, byId);
       continue;
     }
     kept.push(contract);
@@ -251,18 +250,18 @@ export function purgeInvalidCullHireState(): void {
   setCullActiveContracts(kept);
 }
 
-function disposeContract(
-  contract: CullActiveContract,
-  disposition: "forfeit" | "refund_half",
-  byId: Map<number, Character>
-): void {
-  if (contract.characterId != null && contract.escrow > 0 && disposition === "refund_half") {
-    const state = getWorldContext().pack.states?.[contract.stateId];
-    if (state?.i) {
-      postStateCash(state, contract.escrow * 0.5, "threatCull.refund");
-    }
-  }
-  // forfeit: escrow already removed from treasury on accept — nothing to do
+/**
+ * An unpaid escrow (resignation, death, failure, target gone) goes back to the issuing treasury in
+ * full (docs/plan/economy/orphaned-asset-attribution.md §3.3, §4 item 1).
+ */
+function returnEscrow(contract: CullActiveContract): void {
+  if (contract.characterId == null || !(contract.escrow > 0)) return;
+  returnPublicFunds(contract.stateId, contract.burgId, contract.escrow, "threatCull.refund");
+  contract.escrow = 0;
+}
+
+function disposeContract(contract: CullActiveContract, byId: Map<number, Character>): void {
+  returnEscrow(contract);
   if (contract.characterId != null) {
     const character = byId.get(contract.characterId);
     if (character) removeCullRole(character);
@@ -406,9 +405,9 @@ function resolveCullContract(contract: CullActiveContract, rng: RNGService): Dat
   const named = contract.characterId != null;
   const character = named ? world.pack.characters?.find(c => c.i === contract.characterId) : undefined;
 
-  // Named character must still be alive in burg; else forfeit (purge should have caught this).
+  // Named character must still be alive in burg; else drop and refund (purge should have caught this).
   if (named && (!character || character.dead || character.location !== contract.burgId)) {
-    disposeContract(contract, "forfeit", new Map(world.pack.characters?.map(c => [c.i, c]) ?? []));
+    disposeContract(contract, new Map(world.pack.characters?.map(c => [c.i, c]) ?? []));
     return [];
   }
 
@@ -429,7 +428,7 @@ function resolveCullContract(contract: CullActiveContract, rng: RNGService): Dat
     removeCullRole(character);
     cancelConstructionApplication(character.i);
     resignConstructionJob(character.i);
-    // Escrow forfeited (already deducted).
+    returnEscrow(contract);
     return [];
   }
 
@@ -459,6 +458,8 @@ function resolveCullContract(contract: CullActiveContract, rng: RNGService): Dat
   // Pay named hunters only; follow ecology outcome (not injury).
   if (named && character && (combat.outcome === "success" || combat.outcome === "partial")) {
     payCullBounty(contract, character, combat.outcome);
+  } else if (named) {
+    returnEscrow(contract);
   }
 
   // Injury orthogonal — after pay.
@@ -499,11 +500,6 @@ function applyInjury(character: Character): void {
   const cooldowns = { ...getCullCooldowns() };
   cooldowns[String(character.i)] = getSimulationOrdinalDay() + CULL_INJURY_COOLDOWN_DAYS;
   setCullCooldowns(cooldowns);
-  setCharacterCash(
-    character,
-    rn(Math.max(0, (character.wealth || 0) - nominal(CULL_INJURY_WEALTH_LOSS)), 2),
-    "cull.injury"
-  );
 }
 
 function runAnonymousCullRound(): void {

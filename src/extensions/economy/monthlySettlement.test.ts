@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCTION_CYCLE_STEPS } from "./generators/production-generator";
-import { listSettlementStepIds } from "./generators/settlementSteps";
+import { listSettlementStepIds, RIGHT_HOLDERS } from "./generators/settlementSteps";
 import { MONTHLY_SETTLEMENT_STEPS, parseSettlementRequest } from "./monthlySettlement";
 
 // The one order of a month's settlement (docs/plan/economy/advance-time-economy-pipeline.md Phase 1).
@@ -52,6 +52,7 @@ const PRODUCTION_ORDER = [
   "startCycle/minesSmelters/MineOperations.reanchorOperations",
   "startCycle/minesSmelters/MineOperations.produceMonth",
   "startCycle/minesSmelters/SmelterOperations.produceMonth",
+  "startCycle/quarryAshConstruction/reanchorBurgWorks",
   "startCycle/quarryAshConstruction/QuarryOperations.produceMonth",
   "startCycle/quarryAshConstruction/VolcanicOperations.produceMonth",
   "startCycle/quarryAshConstruction/ConstructionOperations.produceMonth",
@@ -118,6 +119,27 @@ describe("monthly settlement order", () => {
 
   it("gives every step a unique id", () => {
     for (const ids of [MONTHLY_ORDER, PRODUCTION_ORDER]) expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // Not every map has every kind of site, so a settlement report on one map can miss a wrong declaration.
+  it("lets every kind of extraction site sell goods and pay its workers and right holders", () => {
+    const extraction = PRODUCTION_CYCLE_STEPS.flatMap(entry => ("steps" in entry ? entry.steps : [entry]))
+      .flatMap(entry => ("steps" in entry ? entry.steps : [entry]))
+      .filter(step => /^(Mine|Smelter|Quarry|Volcanic)Operations\.produceMonth$/.test(step.id));
+    expect(extraction).toHaveLength(4);
+    for (const step of extraction)
+      expect("moves" in step ? step.moves : [], step.id).toEqual([
+        "goods",
+        "market",
+        "urbanHousehold",
+        ...RIGHT_HOLDERS
+      ]);
+  });
+
+  // Only a dissolved market whose parish has a lord purse moves one, which a map without nobility never shows.
+  it("lets a market's dissolution move its parish purses", () => {
+    const step = MONTHLY_SETTLEMENT_STEPS.find(entry => entry.id === "Markets.dissolveUnviableMarkets");
+    expect(step && "moves" in step ? step.moves : []).toContain("lordPurse");
   });
 });
 

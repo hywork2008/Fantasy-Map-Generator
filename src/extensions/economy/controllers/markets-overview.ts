@@ -15,10 +15,12 @@ import {
   getWorldContext
 } from "../economyContext";
 import { getMarketManagerName } from "../generators/marketManagers";
+import { regenerateMarketNetwork } from "../generators/marketRegeneration";
 import { Markets } from "../generators/markets-generator";
 import type { Deal, Market } from "../generators/marketTypes";
 import { Production } from "../generators/production-generator";
-import { SaltLogistics } from "../generators/saltLogistics";
+import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
+import { restartSettlementPeriod } from "../generators/settlementReport";
 import { drawMarketsLayer, highlightMarketOff, highlightMarketOn } from "../renderers/draw-markets";
 import { getMarketsOverviewState, type MarketRowData, setMarketsOverviewState } from "../store/marketsOverviewState";
 import { open as openMarketsGoodCompare } from "./marketsGoodCompare";
@@ -465,15 +467,24 @@ function togglePercentageMode(): void {
 // updateFooter removed
 
 function regenerateMarkets(regenerateTrade = true): void {
-  Markets.generate(true);
-  SaltLogistics.generate();
-  if (regenerateTrade) Production.produce();
+  regenerateMarketNetwork();
+  // The re-partition alone moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
+  // Production is made again only before time starts (§7.2 A).
+  if (regenerateTrade && canRegenerateProduction()) {
+    Production.produce();
+    restartSettlementPeriod();
+  } else if (regenerateTrade) tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }
 
 function regenerateProduction(): void {
+  if (!canRegenerateProduction()) {
+    tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
+    return;
+  }
   Production.produce();
+  restartSettlementPeriod();
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }

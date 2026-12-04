@@ -1,0 +1,74 @@
+// @vitest-environment node
+import { appendFileSync, readFileSync } from "node:fs";
+import { it } from "vitest";
+import { getBurgMarketLedgers, getDeals } from "../extensions/economy/context/trade";
+import { getCaravans, getExportStagingLots, getGoods, getMarkets, getMerchantTransportLedgers } from "../extensions/economy/economyContext";
+import { currentStocks } from "../extensions/economy/generators/goodsBalanceLedger";
+import { readMoneyBalances } from "../extensions/economy/generators/moneyBalances";
+import { sumClaims } from "../extensions/economy/generators/payables";
+import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
+import { worldSettings } from "./worldSettings";
+
+const MAP = process.env.REGEN_MAP!;
+const OUT = process.env.REGEN_OUT!;
+const MONTHS = Number(process.env.REGEN_MONTHS ?? 3);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+
+function snap() {
+  const m = readMoneyBalances();
+  const value = new Map(getGoods().map(g => [g.i, g.value ?? 0]));
+  const stocks = currentStocks();
+  const markets = getMarkets();
+  const lots = getExportStagingLots();
+  const live = getCaravans().filter(c => c.state !== "arrived" && c.state !== "lost");
+  const items = live.flatMap(c => c.payload);
+  const t = (k: string) => sum(markets.map(x => Number((x.marketTreasury as any)?.[k] ?? 0)));
+  return {
+    money: m,
+    moneyTotal: sum(Object.values(m)),
+    marketCount: markets.length,
+    claims: {
+      trade: sum(markets.map(x => sumClaims(x.marketTreasury, ["trade"]))),
+      salt: sum(markets.map(x => sumClaims(x.marketTreasury, ["salt"]))),
+      all: JSON.stringify(markets.map(x => x.marketTreasury?.claims ?? {})).length
+    },
+    marketStockUnits: sum([...stocks.values()]),
+    marketStockValue: sum([...stocks].map(([g, u]) => u * (value.get(g) ?? 0))),
+    inTransitUnits: sum(items.map(i => i.units)) + sum(lots.map(l => l.units)),
+    lockedBooks: t("tradeCapitalLocked"),
+    lockedCargo: sum(items.map(i => i.lockedCapital ?? 0)) + sum(lots.map(l => l.lockedCapital ?? 0)),
+    escrowBooks: t("tradeEscrow"),
+    escrowCargo: sum(items.map(i => i.escrowAmount ?? 0)) + sum(lots.map(l => l.escrowAmount ?? 0)),
+    vehicles: sum(getMerchantTransportLedgers().flatMap(l => [...l.landAssets, ...l.riverAssets, ...l.waterAssets].map((a: any) => a.owned ?? a.count ?? a.total ?? 1))),
+    deals: getDeals().length,
+    townLedgers: getBurgMarketLedgers().length
+  };
+}
+
+const TARGETS = (process.env.REGEN_TARGETS ?? "markets,production,economy,currency,goods,minerals,gunpowder").split(",");
+for (const target of TARGETS) {
+  it(target, async () => {
+    const bytes = readFileSync(MAP);
+    const host = createNodeSimulationHost();
+    await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    await advanceWorld(host, { months: MONTHS });
+    const rows: unknown[] = [["setting", worldSettings.getItem("fmg-long-distance-trade")], ["before", snap()]];
+    const go = () => host.dispatch(
+      target === "gunpowder"
+        ? { extensionId: "economy", name: "refreshGunpowderEra" }
+        : { extensionId: "economy", name: "regenerate", payload: { target } }
+    );
+    go();
+    rows.push(["after", snap()]);
+    if (target === "markets") {
+      for (let k = 2; k <= 3; k++) {
+        await advanceWorld(host, { months: 1 });
+        rows.push([`month${k}`, snap()]);
+        go();
+        rows.push([`after${k}`, snap()]);
+      }
+    }
+    for (const row of rows) appendFileSync(OUT, `${JSON.stringify([target, ...(row as unknown[])])}\n`);
+    host.dispose();
+  }, 1_800_000);
+}

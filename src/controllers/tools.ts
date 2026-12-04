@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import { pointer, quadtree } from "d3";
 import { getWorldState } from "../actions";
 import type { AppServices } from "../context/appServices";
+import { simulationContext } from "../context/simulationContext";
 import type { ViewContext } from "../context/viewContext";
 import { viewContext } from "../context/viewContext";
 import type { WorldContext } from "../context/worldContext";
@@ -33,12 +34,14 @@ import {
 } from "../renderers";
 import { COArenderer } from "../renderers/emblem-renderer";
 import { appendMarkerToLayer } from "../renderers/index";
+import { bindExtensionStateSlices } from "../runtime/extensionStateSlices";
 import { legacyMutation } from "../runtime/worldRuntime";
 import { GenerationPipeline } from "../services/generationPipeline";
 import { SettlementGeometrySession } from "../services/settlementGeometrySession";
 import { clearMainTip, tip } from "../services/tooltipService";
 import { viewLayerService as view } from "../services/viewLayerService";
 import { getSimulationHost } from "../simulation/host";
+import { runSettlementsRebuild, type SettlementPack } from "../simulation/settlementRebuild";
 import { useBurgsOverviewState } from "../store/burgsOverviewState";
 import { dialogStore } from "../store/dialogState";
 import { elSelected, modules } from "../store/editorState";
@@ -298,11 +301,8 @@ function processFeatureRegeneration(
     );
     if (!layerIsOn("toggleRoutes")) toggleRoutes();
   } else if (button === "regenerateRivers") regenerateRivers();
-  else if (button === "regeneratePopulation") recalculatePopulation();
-  else if (button === "regenerateStates") regenerateStates();
-  else if (button === "regenerateSettlementPattern") regenerateSettlementPattern();
+  else if (SETTLEMENT_REBUILDS[button]) void rebuildSettlements(button, SETTLEMENT_REBUILDS[button]);
   else if (button === "regenerateProvinces") regenerateProvinces();
-  else if (button === "regenerateBurgs") regenerateBurgs();
   else if (button === "regenerateEmblems") regenerateEmblems();
   else if (button === "regenerateReligions") regenerateReligions();
   else if (button === "regenerateCultures") regenerateCultures();
@@ -310,6 +310,32 @@ function processFeatureRegeneration(
   else if (button === "regenerateIce") regenerateIce();
   else if (button === "regenerateMarkers") regenerateMarkers();
   else if (button === "regenerateZones") regenerateZones(event);
+}
+
+/** The Tools buttons that remake the towns, the States or the population: the economy is told around them. */
+const SETTLEMENT_REBUILDS: Record<string, () => void | Promise<void>> = {
+  regenerateBurgs: () => regenerateBurgs(),
+  regenerateSettlementPattern: () => regenerateSettlementPattern(),
+  regenerateStates: () => regenerateStates(),
+  regeneratePopulation: () => recalculatePopulation()
+};
+
+/**
+ * Runs one of SETTLEMENT_REBUILDS between SETTLEMENTS_REBUILDING_EVENT and the SETTLEMENTS_REBUILT_EVENT phases,
+ * which carry the map from the old town, State and province ids to the new ones and the user's choices for the people
+ * and the ships (simulation/settlementRebuild.ts, docs/plan/economy/regeneration-balance.md §15, §16).
+ */
+async function rebuildSettlements(target: string, rebuild: () => void | Promise<void>): Promise<void> {
+  const { settlementRebuildPeople: people, settlementRebuildShips: ships } = useOptionsState.getState();
+  await runSettlementsRebuild({
+    target,
+    people,
+    ships,
+    rebuild,
+    pack: () => worldContext.pack as unknown as SettlementPack,
+    bind: () => bindExtensionStateSlices(worldContext, simulationContext),
+    dispatch: event => document.dispatchEvent(event)
+  });
 }
 
 // ─── Emblem editor opener ────────────────────────────────────────────────────
@@ -383,7 +409,7 @@ function regenerateRivers(): void {
 
 export async function recalculatePopulation(): Promise<void> {
   legacyMutation(() => {
-    rankCells();
+    rankCells({ keepPopulation: true });
 
     worldContext.pack.burgs.forEach((b: Burg) => {
       if (!b.i || b.removed || b.lock) return;
@@ -775,7 +801,7 @@ async function regenerateBurgs(): Promise<void> {
     const pack = worldContext.pack;
     const { cells, burgs: packBurgs, states, provinces } = pack;
 
-    rankCells();
+    rankCells({ keepPopulation: true });
 
     worldContext.notes = worldContext.notes.filter((note: WorldNote) => {
       if (note.id.startsWith("burg")) {

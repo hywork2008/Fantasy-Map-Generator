@@ -297,11 +297,20 @@ export type TownRightKind = "mill" | "market";
 
 /**
  * The account of a town's lord: whoever holds its market right (the right as assigned, else the default by state
- * form, getDefaultTownRightOwner), read without fixing the default. Null when there is none.
+ * form, getDefaultTownRightOwner), read without fixing the default. A free town (no state) is its own lord: its
+ * treasury (docs/plan/economy/orphaned-asset-attribution.md §2.2 note). Null when there is none.
  */
 export function getTownLordAccount(burgId: number): RightOwnerAccount | null {
-  const stateId = liveBurg(burgId)?.state ?? 0;
-  if (!stateId) return null;
+  const burg = liveBurg(burgId);
+  if (!burg) return null;
+  const stateId = burg.state ?? 0;
+  if (!stateId)
+    return {
+      balance: burg.treasury ?? 0,
+      change: (delta, channel = "rights.owner") => {
+        postBurgCash(burg, delta, channel, null);
+      }
+    };
   const rights = getEconomySlice()?.townRights as Record<string, RightOwner> | undefined;
   const assigned =
     rights && typeof rights === "object" && !Array.isArray(rights) ? rights[`market:${burgId}`] : undefined;

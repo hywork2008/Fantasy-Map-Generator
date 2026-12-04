@@ -8,6 +8,14 @@ import {
 } from "../data/racePersonNameConfig";
 import { DEFAULT_SITE_BONUS_FULL_HABITABILITY } from "../generators/siteSuitability";
 import { simulationSettings } from "../simulation/ports";
+import {
+  DEFAULT_SETTLEMENT_REBUILD_PEOPLE,
+  DEFAULT_SETTLEMENT_REBUILD_SHIPS,
+  SETTLEMENT_REBUILD_PEOPLE_MODES,
+  SETTLEMENT_REBUILD_SHIPS_MODES,
+  type SettlementRebuildPeopleMode,
+  type SettlementRebuildShipsMode
+} from "../simulation/settlementRebuild";
 import type { BiomeRegionProfile } from "../types/biomeRegion";
 import type { HistoricalPeriod } from "../types/historicalPeriod";
 import type {
@@ -280,6 +288,13 @@ export interface OptionsState {
   recruitQualityEnabled: boolean;
   /** Default for newly generated maps; the active map stores its value in WorldOptions. */
   conflictAutonomy: ConflictAutonomy;
+  /**
+   * Tools' rebuild of the towns or States: the people made again or re-pointed to the new towns and States
+   * (docs/plan/economy/regeneration-balance.md §16). A preference of the user, not saved in the map.
+   */
+  settlementRebuildPeople: SettlementRebuildPeopleMode;
+  /** The same for the ships, shipyards and their queues. */
+  settlementRebuildShips: SettlementRebuildShipsMode;
   warFrequency: number;
   /**
    * Multiplier on annual knowledge/technology accumulation (Options → Simulation).
@@ -417,6 +432,21 @@ export type OptionsValues = Omit<OptionsState, "setOption" | "setOptions">;
  * works where no browser storage exists (Node; docs/plan/simulation-core-separation.md S3/S4).
  */
 const optionStorage = (): Pick<Storage, "getItem" | "setItem"> | null => simulationSettings;
+
+/** A locked rebuild choice from the settings storage, else the default (docs/plan/economy/regeneration-balance.md §16.6). */
+function readSettlementRebuildPeople(): SettlementRebuildPeopleMode {
+  const stored = optionStorage()?.getItem("settlementRebuildPeople");
+  return (SETTLEMENT_REBUILD_PEOPLE_MODES as readonly string[]).includes(stored ?? "")
+    ? (stored as SettlementRebuildPeopleMode)
+    : DEFAULT_SETTLEMENT_REBUILD_PEOPLE;
+}
+
+function readSettlementRebuildShips(): SettlementRebuildShipsMode {
+  const stored = optionStorage()?.getItem("settlementRebuildShips");
+  return (SETTLEMENT_REBUILD_SHIPS_MODES as readonly string[]).includes(stored ?? "")
+    ? (stored as SettlementRebuildShipsMode)
+    : DEFAULT_SETTLEMENT_REBUILD_SHIPS;
+}
 
 /** UI settings used when neither the store nor localStorage provides a user preference. */
 export const DEFAULT_UI_OPTIONS = {
@@ -634,6 +664,8 @@ export const optionsStore = createStore<OptionsState>(set => ({
   femaleLevyEnabled: false,
   recruitQualityEnabled: true,
   conflictAutonomy: DEFAULT_CONFLICT_AUTONOMY,
+  settlementRebuildPeople: readSettlementRebuildPeople(),
+  settlementRebuildShips: readSettlementRebuildShips(),
   warFrequency: 1.0,
   technologyDevelopmentSpeed: 1,
   technologyRequirementEase: 1,

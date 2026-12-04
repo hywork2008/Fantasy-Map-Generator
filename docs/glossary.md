@@ -1,0 +1,39 @@
+# 用語集（日本語の呼び名と識別子）
+
+文書の日本語の呼び名と、コードの識別子を結ぶ表。使い方の規則は [AGENTS.md](../AGENTS.md) の「文書の用語」。
+
+- 載せるのは、呼び名がゆれやすい語や、日本語からコードを探しにくい語だけ。
+- 「ほかの呼び名」は、既存の文書を検索する時に使う。新しく書く時は「呼び名」を使う。
+- FMG 全般の英語の用語は [upstream/domain/glossary.md](upstream/domain/glossary.md)。
+
+## 世界の設定
+
+地図ごとに保存される。キーの一覧は [worldSettings.ts](../src/simulation/worldSettings.ts) の `WORLD_SETTING_KEYS`。「新しい地図」は、ブラウザなどの実行環境に値が保存されていない時の既定。「キーの無い地図」は、`worldSettings` はあるがそのキーが無い地図。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 新しい地図 | キーの無い地図 | 設計書 |
+| --- | --- | --- | --- | --- | --- |
+| `fmg-long-distance-trade` | 遠距離交易 | 長距離交易、遠隔地交易（一般の意味で使う文書もある） | `on` | オフ | [long-distance-merchant-reach-capital.md](plan/long-distance-merchant-reach-capital.md) |
+| `fmg-money-supply` | 通貨の供給 | お金の量、貨幣供給、通貨供給 | `on` | オフ | [money-supply-mint.md](plan/money-supply-mint.md) |
+| `fmg-caravan-raids` | 隊商の襲撃 | キャラバンの襲撃 | 値なし（襲われる） | 襲われる（`off` で止まる） | [goods-physical-units.md](plan/goods-physical-units.md) §12.7 |
+
+## 市場の交易のお金（`MarketTreasury`）
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `tradeWorkingCapital` | 商会の運転資金 | 商会の資本、商人の元手 | 商会が交易に使うお金 |
+| `tradeCapitalLocked` | 荷に固定した資金 | 途中の荷の資金 | `tradeCapitalPaid` が真なら支払い済みの原価（現金ではない）。それ以外は `tradeWorkingCapital` の内側の予約 |
+| `tradeEscrow` | 取り置き | 預かり | 輸入側の市場が、途中の荷のために `balance` から先に出したお金 |
+
+## 口座の外のお金
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `EscortActiveContract.escrow`、`CullActiveContract.escrow` | 契約の預け金 | 護衛・駆除の預け金 | 護衛や駆除の契約を受けた時、国庫から先に出して完了まで契約の記録に置くお金。市場の「取り置き」（`tradeEscrow`）と区別する |
+
+## 再生成
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `repartitionMarkets`（コマンド `regenerate` の `markets`） | 組み替え | 市場の再生成 | 動いている世界で、市場の範囲と所属だけを変える。お金・商品・債権の総量は変わらない（[regeneration-balance.md](plan/economy/regeneration-balance.md) §4.2） |
+| `initializeEconomy`（コマンド `regenerate` の `economy`） | 経済の初期化 | 経済の再生成、Tools の Economy | 経済を、新しい地図と同じ手順で開始時の状態から作り直す。消したお金と作ったお金を `external` に出す（同 §14） |
+| `external`（`AccountKind`） | 外部 | 経済の外 | 世界の外とのお金の出入りを表す、台帳の口座の種類 |

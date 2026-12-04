@@ -7,17 +7,21 @@ import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getBurgWholesaleInventories,
+  getCaravans,
   getDeals,
   getGoods,
   getMarketCellColumn,
   getMarkets,
+  getTransportReservations,
   initEconomyContext,
   setBurgMarketLedgers,
+  setCaravans,
   setGoods,
   setMarketCellColumn,
   setMarkets,
   setMetallurgWorkOrders,
-  setMintLedgers
+  setMintLedgers,
+  setTransportReservations
 } from "../economyContext";
 import { setEconomyCalibrationState } from "../store/economyCalibrationState";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
@@ -32,7 +36,7 @@ import {
   MarketsModule,
   wartimeTradeReserveMultiplier
 } from "./markets-generator";
-import type { Market } from "./marketTypes";
+import type { Caravan, Market, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
@@ -1312,8 +1316,15 @@ describe("MarketsModule", () => {
       } as unknown as PackedGraph["cells"];
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [undefined as unknown as Market, rich, poor];
+      // Its towns' caravans and the carts they booked do not hold it up; they go to the absorbing market.
+      setCaravans([
+        { i: 7, seller: 2, sellerType: "burg", buyer: 2, buyerType: "market", state: "transit" } as Caravan
+      ]);
+      setTransportReservations([{ caravanId: 7, dispatcherMarketId: 2, state: "inTransit" } as TransportReservation]);
 
       expect(marketsModule.dissolveUnviableMarkets()).toEqual([2]);
+      expect(getCaravans()[0].buyer).toBe(1);
+      expect(getTransportReservations()[0].dispatcherMarketId).toBe(1);
 
       expect(getMarkets()).toEqual([rich]);
       expect(Array.from(getMarketCellColumn())).toEqual([1, 1, 1, 1]);

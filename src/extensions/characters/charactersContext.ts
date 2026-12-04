@@ -177,13 +177,17 @@ export function getSimulationCharacters(): Character[] {
   return synchronizeCharacterFinance(people);
 }
 
-export function replaceCharacters(characters: Character[]): void {
+/**
+ * Replaces the Character list. `dropUnbackedWealth`: without Economy the removed Characters' wealth (no one's money)
+ * leaves with them; with Economy their money must already be settled.
+ */
+export function replaceCharacters(characters: Character[], dropUnbackedWealth = false): void {
   const survivors = new Set(characters);
   const removed = getCharacters().filter(character => !survivors.has(character));
-  if (removed.some(character => !canRemoveCharacterFinance(character)))
+  if (removed.some(character => !canRemoveCharacterFinance(character, dropUnbackedWealth)))
     throw Error("Transfer unresolved assets before removing character details");
   if (_api?.simulationContext?.extensions) flushReference(_api.simulationContext);
-  for (const character of removed) preserveCharacterFinance(character);
+  for (const character of removed) preserveCharacterFinance(character, dropUnbackedWealth);
   const simulation = getApi().simulationContext;
   if (!simulation?.extensions) {
     getWorldContext().pack.characters = characters;
@@ -195,6 +199,11 @@ export function replaceCharacters(characters: Character[]): void {
     removed.reduce((next, c) => Math.max(next, c.i + 1), 1)
   );
   simulation.extensions.characters.characters = characters;
+}
+
+/** Drops every dynasty record; used when the roster is rebuilt from scratch. */
+export function clearDynasties(): void {
+  getWorldContext().pack.dynasties = [];
 }
 
 /** Registers an additional ability-score preset (e.g. a future NPC extension's own stat block). */

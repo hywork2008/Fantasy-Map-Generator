@@ -29,7 +29,7 @@
  *     was asked for this session.
  */
 
-import { getOrCreateFaunaStockTable, getSimulationMonth } from "../economyContext";
+import { getEconomicMonth, getOrCreateFaunaStockTable } from "../economyContext";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import { LITERS_PER_MILK_LOT } from "./foodLots";
 import { getHusbandryCareFactor } from "./husbandry";
@@ -47,7 +47,7 @@ function getLocalBreedingHeadcount(cellId: number, speciesKey: string): number {
 function lactationMonths(): number {
   // Central-European baseline: spring to autumn. A detailed temperature/hemisphere calendar can
   // replace this seam later without changing the physical lot contract.
-  const month = getSimulationMonth();
+  const month = getEconomicMonth();
   return month >= 3 && month <= 10 ? 8 : 0;
 }
 

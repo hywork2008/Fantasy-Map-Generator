@@ -20,11 +20,11 @@ import { getMarketCellColumn, getOrCreateFaunaStockTable } from "../context/cell
 import { getSimulationYear } from "../context/economyApi";
 import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
 import {
+  getEconomicMonth,
   getGoods,
   getMarkets,
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
-  getSimulationMonth,
   getWorldContext
 } from "../economyContext";
 import { postMarketCash, setMarketCash } from "./accounts";
@@ -499,7 +499,7 @@ export function spoilSummerHides(): number {
   const rate = getMarketSettings().summerHideLoss;
   const leather = getGoods().find(good => good.name === "Leather");
   if (!(rate > 0) || !leather) return 0;
-  const month = getSimulationMonth();
+  const month = getEconomicMonth();
   let lost = 0;
   for (const market of getMarkets()) {
     const stock = market?.goods?.[leather.i]?.stock ?? 0;

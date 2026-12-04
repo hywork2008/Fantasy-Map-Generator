@@ -20,7 +20,7 @@ import {
   setEscortCooldowns,
   setEscortHireApplications
 } from "../economyContext";
-import { postCharacterCash, postStateCash, setCharacterCash } from "./accounts";
+import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -35,7 +35,6 @@ import {
   ESCORT_ANON_HIRE_LAG_DAYS,
   ESCORT_ANON_ROUND_DAYS,
   ESCORT_INJURY_COOLDOWN_DAYS,
-  ESCORT_INJURY_WEALTH_LOSS,
   ESCORT_PLAYER_HIRE_LAG_DAYS,
   ESCORT_TREASURY_RESERVE,
   getEscortJobPostingById,
@@ -44,6 +43,7 @@ import {
 } from "./escortJobPostings";
 import { escortCombatDifficulty } from "./escortRouteThreat";
 import { nominal } from "./moneyScale";
+import { returnPublicFunds } from "./publicFundReturn";
 import { ANON_COMBAT_SCORE, namedHunterCombatScore, resolveCullCombat } from "./threatCullCombat";
 
 export const ESCORT_RESOLVE_ENABLED = true;
@@ -167,7 +167,7 @@ export function cancelEscortApplication(characterId: number): { ok: boolean; mes
 }
 
 /**
- * Resign active named escort. Escrow forfeited (already deducted on accept).
+ * Resign active named escort. The escrow goes back to the issuing treasury.
  */
 export function resignEscortJob(characterId: number): { ok: boolean; message: string } {
   const contracts = getEscortActiveContracts();
@@ -177,9 +177,10 @@ export function resignEscortJob(characterId: number): { ok: boolean; message: st
   }
   setEscortActiveContracts(contracts.filter(c => c.characterId !== characterId));
   setEscortHireApplications(getEscortHireApplications().filter(app => app.characterId !== characterId));
+  returnEscrow(mine);
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeEscortRole(character);
-  return { ok: true, message: "Left escort work. Escrow forfeited." };
+  return { ok: true, message: "Left escort work. Escrow returned to the treasury." };
 }
 
 export function purgeInvalidEscortHireState(): void {
@@ -203,7 +204,7 @@ export function purgeInvalidEscortHireState(): void {
   for (const contract of getEscortActiveContracts()) {
     const posting = postsById.get(contract.postingId);
     if (!posting || !isPostingValid(posting)) {
-      disposeContract(contract, "refund_half", byId);
+      disposeContract(contract, byId);
       continue;
     }
     if (contract.characterId == null) {
@@ -212,7 +213,7 @@ export function purgeInvalidEscortHireState(): void {
     }
     const character = byId.get(contract.characterId);
     if (!character || character.dead) {
-      disposeContract(contract, "forfeit", byId);
+      disposeContract(contract, byId);
       continue;
     }
     // Escort is en-route: character may leave origin after accept — location check only on apply/accept.
@@ -222,17 +223,18 @@ export function purgeInvalidEscortHireState(): void {
   setEscortActiveContracts(kept);
 }
 
-function disposeContract(
-  contract: EscortActiveContract,
-  disposition: "forfeit" | "refund_half",
-  byId: Map<number, Character>
-): void {
-  if (contract.characterId != null && contract.escrow > 0 && disposition === "refund_half") {
-    const state = getWorldContext().pack.states?.[contract.stateId];
-    if (state?.i) {
-      postStateCash(state, contract.escrow * 0.5, "escort.refund");
-    }
-  }
+/**
+ * An unpaid escrow (resignation, death, failure, lapsed posting) goes back to the issuing treasury in
+ * full (docs/plan/economy/orphaned-asset-attribution.md §3.3, §4 item 1).
+ */
+function returnEscrow(contract: EscortActiveContract): void {
+  if (contract.characterId == null || !(contract.escrow > 0)) return;
+  returnPublicFunds(contract.stateId, contract.burgId, contract.escrow, "escort.refund");
+  contract.escrow = 0;
+}
+
+function disposeContract(contract: EscortActiveContract, byId: Map<number, Character>): void {
+  returnEscrow(contract);
   if (contract.characterId != null) {
     const character = byId.get(contract.characterId);
     if (character) removeEscortRole(character);
@@ -390,7 +392,7 @@ function resolveEscortContract(contract: EscortActiveContract, rng: RNGService):
   const character = named ? world.pack.characters?.find(c => c.i === contract.characterId) : undefined;
 
   if (named && (!character || character.dead)) {
-    disposeContract(contract, "forfeit", new Map(world.pack.characters?.map(c => [c.i, c]) ?? []));
+    disposeContract(contract, new Map(world.pack.characters?.map(c => [c.i, c]) ?? []));
     return [];
   }
 
@@ -413,6 +415,7 @@ function resolveEscortContract(contract: EscortActiveContract, rng: RNGService):
     removeEscortRole(character);
     cancelConstructionApplication(character.i);
     resignConstructionJob(character.i);
+    returnEscrow(contract);
     // Mutual exclusion prevents simultaneous cull; dead flag purges other boards on next tick.
     return [];
   }
@@ -430,6 +433,8 @@ function resolveEscortContract(contract: EscortActiveContract, rng: RNGService):
     payEscortFee(contract, character, combat.outcome);
     // Arrive at destination after a successful / partial escort.
     character.location = contract.destinationBurgId;
+  } else if (named) {
+    returnEscrow(contract);
   }
 
   if (named && character && combat.injured) {
@@ -500,11 +505,6 @@ function applyInjury(character: Character): void {
   const cooldowns = { ...getEscortCooldowns() };
   cooldowns[String(character.i)] = getSimulationOrdinalDay() + ESCORT_INJURY_COOLDOWN_DAYS;
   setEscortCooldowns(cooldowns);
-  setCharacterCash(
-    character,
-    rn(Math.max(0, (character.wealth || 0) - nominal(ESCORT_INJURY_WEALTH_LOSS)), 2),
-    "escort.injury"
-  );
 }
 
 function runAnonymousEscortRound(): void {

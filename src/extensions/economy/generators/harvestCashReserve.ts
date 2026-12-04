@@ -22,7 +22,7 @@ export function recordFarmgateCost(treasury: MarketTreasury, months: readonly nu
 
 /**
  * The farmgate cost the market paid a year ago in the `months` calendar months after `currentMonth`
- * (1-12), with this month's own buying when it has not yet come.
+ * (1-12). Inside a settlement that is the settled month, whose own harvest has just been bought and recorded.
  */
 export function getHarvestCashReserve(
   treasury: Pick<MarketTreasury, "farmgateCostByMonth">,

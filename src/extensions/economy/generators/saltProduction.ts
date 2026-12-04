@@ -1,5 +1,5 @@
 import { createCellClimateNormalsReader } from "../../hostCore";
-import { getGoods, getMarkets, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+import { getEconomicMonth, getGoods, getMarkets, getSimulationYear, getWorldContext } from "../economyContext";
 import { getBasicWorkersByBurg, getChildLabourEquivalent, getCraftWorkforce } from "./craftWorkforce";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
@@ -114,7 +114,7 @@ export function createSaltProductionBudget() {
       operation.monthlyFreightPaid = 0;
       operation.monthlyCapacityBags =
         Math.max(0, operation.annualCapacityBags) *
-        (operation.productionMethod === "solar" ? weights[Math.max(0, (getSimulationMonth() || 1) - 1)] : 1 / 12);
+        (operation.productionMethod === "solar" ? weights[Math.max(0, (getEconomicMonth() || 1) - 1)] : 1 / 12);
       return operation.monthlyCapacityBags;
     },
     produce(operation: Saltworks, requestedBags: number): number {

@@ -10,7 +10,7 @@ import {
   drawStateRuralHouseholdWealth,
   drawStateUrbanHouseholdWealth,
   getRuralHouseholdWealth,
-  moveRuralPursesWithFarms,
+  moveFarmHoldings,
   openRuralTownBudget,
   payOutMarketSurplus,
   RURAL_TOWN_SPEND_DUES_SHARE,
@@ -205,12 +205,47 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       const next = Uint16Array.from([0, 1, 2, 2]); // the new market 2 takes cells 2 and 3 (10 points)
       setMarketCellColumn(next);
 
-      moveRuralPursesWithFarms(previous, next);
-      b.foodLedger = ledger(undefined); // market 2's Food Ledger is opened after the redraw
+      moveFarmHoldings(previous, next); // market 2 has no Food Ledger yet: one is opened for the cash
 
       expect(getRuralHouseholdWealth(b)).toBeCloseTo(1000, 6);
       expect(getRuralHouseholdWealth(a)).toBeCloseTo(1000, 6);
       expect(getRuralHouseholdWealth(c)).toBe(9000);
+    });
+
+    it("splits a dissolved market's farm cash, flax and wool by the people each market takes", () => {
+      setUpSplitMarket();
+      const [a, b, c] = [1, 2, 3].map(i => ({ i, centerBurgId: 0, color: "#fff", goods: {} }) as Market);
+      a.foodLedger = { ruralFoodStressQuarters: 0, urbanFoodStressQuarters: 0, ruralHouseholdWealth: 2000 } as never;
+      a.gardenFlaxStock = 40;
+      a.homeWoolStock = 20;
+      setMarkets([a, b, c]);
+      // Market 1 is dissolved: cell 1 (10 points) goes to market 2, cells 2 and 3 (10 points) to market 3.
+      const next = Uint16Array.from([0, 2, 3, 3]);
+      setMarketCellColumn(next);
+
+      moveFarmHoldings(Uint16Array.from([0, 1, 1, 1]), next);
+
+      expect([a, b, c].map(m => m.foodLedger?.ruralHouseholdWealth ?? 0)).toEqual([0, 1000, 1000]);
+      expect([a, b, c].map(m => m.gardenFlaxStock ?? 0)).toEqual([0, 20, 20]);
+      expect([a, b, c].map(m => m.homeWoolStock ?? 0)).toEqual([0, 10, 10]);
+    });
+
+    it("never moves more farm cash than the dissolved market held when shares round up", () => {
+      setUpSplitMarket();
+      const [a, b, c] = [1, 2, 3].map(i => ({ i, centerBurgId: 0, color: "#fff", goods: {} }) as Market);
+      a.foodLedger = { ruralFoodStressQuarters: 0, urbanFoodStressQuarters: 0, ruralHouseholdWealth: 0.01 } as never;
+      a.gardenFlaxStock = 0.0001;
+      setMarkets([a, b, c]);
+      const next = Uint16Array.from([0, 2, 3, 3]); // half the people each: both halves round up
+      setMarketCellColumn(next);
+
+      moveFarmHoldings(Uint16Array.from([0, 1, 1, 1]), next);
+
+      const purses = [a, b, c].map(m => m.foodLedger?.ruralHouseholdWealth ?? 0);
+      expect(purses[0]).toBe(0);
+      expect(purses[1] + purses[2]).toBeCloseTo(0.01, 10);
+      expect(a.gardenFlaxStock).toBe(0);
+      expect((b.gardenFlaxStock ?? 0) + (c.gardenFlaxStock ?? 0)).toBeCloseTo(0.0001, 10);
     });
 
     it("reports no rural land for a state that owns none", () => {

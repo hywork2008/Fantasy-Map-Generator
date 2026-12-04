@@ -1,4 +1,9 @@
 import { simEvents } from "../../simulation/events";
+import {
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementIdMap,
+  type SettlementsRebuiltDetail
+} from "../../simulation/settlementRebuild";
 import { readReference } from "../characters/reference/model";
 import type {
   ShipbuildingMaterialRequest,
@@ -21,6 +26,7 @@ import { measureGenerationStep } from "../hostUtils";
 import { checkForeignInterference } from "./generators/foreignInterference";
 import { seedInitialFleets } from "./generators/initialFleet";
 import { computePortCapacity, type PortCapacity } from "./generators/portCapacity";
+import { berthHullsAfterEconomyReset, repointShipbuilding } from "./generators/settlementRebuild";
 import { runVoyageTick } from "./generators/shipVoyages";
 import { computeShipyardCandidates, type ShipyardCandidate } from "./generators/shipyardCandidates";
 import {
@@ -31,6 +37,7 @@ import {
   getStateNavyHullsCount,
   isStateAtWar,
   orderMerchantHull,
+  readdressMerchantHullOrders,
   releaseMerchantHullsFromCargo,
   releaseStateHullsFromOverseasEscort,
   repositionMerchantHull,
@@ -39,7 +46,12 @@ import {
   runShipyardTick,
   sailMerchantHullInBallast
 } from "./generators/shipyardQueue";
-import { clearShipbuildingContext, getWorldContext, initShipbuildingContext } from "./shipbuildingContext";
+import {
+  clearShipbuildingContext,
+  getShipbuildingRuntimeState,
+  getWorldContext,
+  initShipbuildingContext
+} from "./shipbuildingContext";
 
 /**
  * Shipbuilding simulation entry (docs/plan/simulation-core-separation.md §7, S5): shipyard state,
@@ -134,6 +146,22 @@ function notifySurplusShipCompleted(burgId: number, marketId: number, shipClassI
 export function recomputeShipyards(): void {
   _candidates = computeShipyardCandidates();
   _portCapacity = computePortCapacity(_candidates);
+}
+
+/** A new map's first fleets: port-owning States receive historically weighted starter hulls. */
+function seedNewMapFleets(): void {
+  seedInitialFleets(_candidates, _portCapacity);
+  publishMerchantHullSnapshot();
+  notifyShipbuildingChanged();
+}
+
+/** A new map's State-owned hulls ask Economy for their first stock. */
+function requestNewMapStock(): void {
+  const demands = getInitialStateOwnedDemand(_candidates, getWorldContext().pack.burgs);
+  if (!demands.length) return;
+  simEvents.dispatchEvent(
+    new CustomEvent("fmg:shipbuilding-initial-stock-request", { detail: { source: "shipbuilding", demands } })
+  );
 }
 
 function register(api: SimulationExtensionAPI): () => void {
@@ -266,6 +294,51 @@ function register(api: SimulationExtensionAPI): () => void {
     orderMerchantHull(detail.marketId, detail.homeBurgId);
   });
 
+  // The economy is made again from its start: the markets that asked for hulls are gone
+  // (docs/plan/economy/regeneration-balance.md §14).
+  on("fmg:economy-reinitializing", () => {
+    if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+    getShipbuildingRuntimeState().merchantHullOrders = undefined;
+    // Its caravans, expeditions and ballast passages go with it (generators/settlementRebuild.ts).
+    if (berthHullsAfterEconomyReset()) {
+      publishMerchantHullSnapshot();
+      notifyShipbuildingChanged();
+    }
+  });
+
+  // Tools' rebuild of the towns or States (docs/plan/economy/regeneration-balance.md §16.5): the ships re-pointed to
+  // the new towns and States in the records phase, or cleared there and made again as a new map makes them once the
+  // economy has been made again (the assets phase).
+  on(SETTLEMENTS_REBUILT_EVENT, event => {
+    if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+    const detail = (event as CustomEvent<SettlementsRebuiltDetail>).detail;
+    if (!detail) return;
+    const step =
+      detail.ships === "repoint"
+        ? detail.phase === "records" && "repoint"
+        : detail.phase === "records"
+          ? "clear"
+          : detail.phase === "assets" && "seed";
+    if (!step) return;
+    api.dispatchExtensionCommand({
+      extensionId: SHIPBUILDING_EXTENSION_ID,
+      name: "settlements.rebuild",
+      payload: { step, ids: detail.ids }
+    });
+  });
+
+  on("fmg:economy-markets-readdressed", (event: Event) => {
+    if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+    const moves = (event as CustomEvent<{ moves?: unknown }>).detail?.moves;
+    if (!Array.isArray(moves)) return;
+    readdressMerchantHullOrders(
+      moves.filter(
+        (move): move is [number, number] =>
+          Array.isArray(move) && typeof move[0] === "number" && typeof move[1] === "number"
+      )
+    );
+  });
+
   // Economy sends idle merchant hulls in ballast to ports where cargo waits for a ship and berths
   // them there when the passage is over (docs/plan/port-freight-queue-and-warehouses.md §4.5).
   on("fmg:economy-merchant-hull-ballast", (event: Event) => {
@@ -307,6 +380,28 @@ function register(api: SimulationExtensionAPI): () => void {
     if (updates.length) applyCaravanHullPositions(updates);
   });
 
+  const unregisterSettlementsRebuildCommand = api.registerExtensionCommand({
+    extensionId: SHIPBUILDING_EXTENSION_ID,
+    name: "settlements.rebuild",
+    execute: value => {
+      const { step, ids } = (value ?? {}) as { step?: unknown; ids?: SettlementIdMap };
+      if (step === "repoint") {
+        if (!ids) throw new Error("shipbuilding.settlements.rebuild repoint needs the id map");
+        repointShipbuilding(ids, getWorldContext().pack.burgs);
+        recomputeShipyards();
+        publishMerchantHullSnapshot();
+      } else if (step === "clear") {
+        resetShipbuildingState();
+        publishMerchantHullSnapshot();
+      } else if (step === "seed") {
+        recomputeShipyards();
+        seedNewMapFleets();
+        requestNewMapStock();
+      } else throw new Error('shipbuilding.settlements.rebuild needs { step: "repoint" | "clear" | "seed" }');
+      notifyShipbuildingChanged({ redrawShipyards: true });
+      return { changed: true };
+    }
+  });
   const unregisterResetCommand = api.registerExtensionCommand({
     extensionId: SHIPBUILDING_EXTENSION_ID,
     name: "reset",
@@ -386,22 +481,11 @@ function register(api: SimulationExtensionAPI): () => void {
       });
 
       if (!context.isCurrent() || !api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
-      measureGenerationStep("generateShipbuildingInitialFleet", () => {
-        // Port-owning states receive historically weighted starter hulls so Vessel assets
-        // is not empty at game start (docs/plan/shipbuilding-initial-fleet.md).
-        seedInitialFleets(_candidates, _portCapacity);
-        publishMerchantHullSnapshot();
-        notifyShipbuildingChanged();
-      });
+      // Vessel assets is not empty at game start (docs/plan/shipbuilding-initial-fleet.md).
+      measureGenerationStep("generateShipbuildingInitialFleet", seedNewMapFleets);
 
       if (!context.isCurrent() || !api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
-      measureGenerationStep("generateShipbuildingInitialStock", () => {
-        const demands = getInitialStateOwnedDemand(_candidates, getWorldContext().pack.burgs);
-        if (!demands.length) return;
-        simEvents.dispatchEvent(
-          new CustomEvent("fmg:shipbuilding-initial-stock-request", { detail: { source: "shipbuilding", demands } })
-        );
-      });
+      measureGenerationStep("generateShipbuildingInitialStock", requestNewMapStock);
     }
   });
 
@@ -410,6 +494,7 @@ function register(api: SimulationExtensionAPI): () => void {
     unregisterMapReadyTask();
     api.dispatchExtensionCommand({ extensionId: SHIPBUILDING_EXTENSION_ID, name: "reset", payload: undefined });
     unregisterResetCommand();
+    unregisterSettlementsRebuildCommand();
     unregisterTickSystem();
     simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-merchant-hulls-unavailable"));
     for (const [type, listener] of listeners) api.events.removeEventListener(type, listener);

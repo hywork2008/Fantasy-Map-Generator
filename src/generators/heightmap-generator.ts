@@ -14,6 +14,7 @@ import type { Grid } from "../types/Grid";
 import { createTypedArray, findGridCell, getNumberInRange, lim, minmax, P, rand } from "../utils";
 import { ERROR, TIME } from "../utils/debug";
 import { earthRegionGeoref } from "../utils/localTerrainGeoref";
+import { locked } from "../utils/optionLocks";
 import { buildEarthRegionHeights } from "./earthRegionHeightmap";
 import { buildIsletHeights } from "./isletHeightmap";
 
@@ -778,6 +779,7 @@ class HeightmapModule {
           : earthRegion
             ? await this.fromEarthRegion(graph, earthRegion)
             : await this.fromPrecreated(graph, id);
+    if (graph.scope?.kind !== "islet" && !isTemplate) this.addPrecreatedVolcano();
     TIME && console.timeEnd("defineHeightmap");
     // Islet scope replaces the template, so its pixels are not the region's lon/lat.
     this.worldContext.options.earthRegion =
@@ -787,6 +789,21 @@ class HeightmapModule {
 
     this.clearData();
     return heights as Uint8Array;
+  }
+
+  /**
+   * Precreated heightmaps (earth regions and PNG images) honour "Volcanism chance" only when the
+   * user has set it explicitly (the option is locked: a stored value, including one passed through
+   * a scripted run's localStorage). The default chance is not applied, so an unlocked `britain`
+   * keeps exactly the heights it had before precreated maps could carry a volcano — calibration
+   * maps stay comparable. Runs here rather than in fromEarthRegion()/fromPrecreated() because the
+   * heightmap picker's preview calls those directly and must not touch grid.volcanoes. Same
+   * placement as a template without a single-Hill candidate: the tallest land cell.
+   */
+  private addPrecreatedVolcano(): void {
+    if (!locked("volcanismChance")) return;
+    this.registerFallbackVolcanoCandidate();
+    this.finalizeVolcanoes();
   }
 
   /** Islet scope: one island of a few cells replaces the template (src/generators/isletHeightmap.ts). */

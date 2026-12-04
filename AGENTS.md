@@ -2,41 +2,19 @@
 
 ## 本プロジェクトの構成
 
-### FMG / Fantasy Map Generator
+| 略称 | 名称 | 場所 | 役割 |
+| --- | --- | --- | --- |
+| FMG | Fantasy Map Generator | src/app.ts 起点 | 世界地図 |
+| RE | Region Editor | src/region-editor | FMGのProvince相当の地図を描く |
+| CE | City Editor | src/city-editor | FMGのBurg相当の地図を描く。Generation methodは mesh-first（メッシュあり）と meshless（メッシュなし） |
+| DE | Dungeon Editor | src/dungeon-editor | 屋内・中庭の平面図を描く |
+| MV | Model Viewer（旧称BV / Building Viewer） | src/model-viewer | 建物・乗り物・船・兵器・樹木・小物など、CEで使用する3Dモデルを閲覧する |
+| CG | City Generator | src/city-generator（ページの入口は src/city） | ※廃止予定なのでCGのソースコードは見る必要も編集する必要も無い |
 
-src/app.ts起点
-
-### RE / Region Editor
-
-src/region-editor
-FMGのProvince相当の地図を描く
-
-### MV / Model Viewer
-
-src/model-viewer
-URL: http://{host}:{port}/Fantasy-Map-Generator/model-viewer/
-建物・乗り物・船・兵器・樹木・小物など、CEで使用する3Dモデルを閲覧する為のツール。旧称BV / Building Viewer（旧URL building-viewer/ は model-viewer/ へ転送する）。
-モデルIDや、CEの保存データ中の識別子（bvModel、bv-facility: など）は互換性の為に改名しない。
-
-### CE / City Editor
-
-src/city-editor
-FMGのBurg相当の地図を描く
-URL: http://{host}:{port}/Fantasy-Map-Generator/city-editor/
-
-#### Generation method
-
-- mesh-first メッシュあり
-- meshless メッシュなし
-
-### DE / Dungeon Editor
-
-src/dungeon-editor
-
-### CG / City Generator
-
-src/city-generator
-※廃止予定なのでCGのソースコードは見る必要も編集する必要も無い。
+- CEのURL: http://{host}:{port}/Fantasy-Map-Generator/city-editor/
+- MVのURL: http://{host}:{port}/Fantasy-Map-Generator/model-viewer/ （旧URL building-viewer/ は model-viewer/ へ転送する）
+- モデルIDや、CEの保存データ中の識別子（bvModel、bv-facility: など）は互換性の為に改名しない。
+- ビルドの入口の一覧は vite.config.ts の `rollupOptions.input`、FMGの詳しい構成は docs/this-project.md を見る。
 
 ## 操作
 
@@ -45,14 +23,22 @@ REにアクセスする為のメニューも同様に、Edit Provinceダイア�
 
 ## 原則
 
-### 会話の言語
+### セッションの言語
 
-日本語で行う。
+日本語で行う。DO NOT USE ENGLISH.
 計画書などに基づく連続した作業の時は、次に進めるべき作業を明記する。
 
 ### ソースコードに記載する言語
 
 - 多言語化のファイルを除きソースコード中に日本語は書かない。英語を原則とする。
+
+### 文書の用語
+
+- 設定・関数・型・状態を文書や報告に書く時は、初出で識別子を併記する。例: 遠距離交易（`fmg-long-distance-trade`）。
+- 設定の「オン」「オフ」を書く時は、設定キーと、新しい地図での既定値も書く。
+- 日本語の呼び名は docs/glossary.md に従う。無い語は、コードの識別子を確かめてから足す。
+- 日本語の語で検索して見つからない時は、用語集の「ほかの呼び名」と英語の識別子でも検索する。
+- 既存の文書の表記は一括で直さず、その文書を直す時に合わせる。
 
 ### 設計書の追加
 

@@ -14,7 +14,8 @@ import {
   setMarkets,
   setMetallurgAssetLedgers,
   setMetallurgToolsUnitScaleVersion,
-  setMetallurgWorkOrders
+  setMetallurgWorkOrders,
+  withSettlementMonth
 } from "../economyContext";
 import { Markets } from "./markets-generator";
 import type { Caravan } from "./marketTypes";
@@ -400,6 +401,18 @@ describe("MetallurgWorkModule", () => {
         })
       )
     ).toBe(true);
+  });
+
+  it("settles every month of a catch-up once, and the start month again after the Preparing economy pass", () => {
+    MetallurgWork.generate();
+    expect(MetallurgWork.settleMonthly()).toBe(true);
+    // Months 1 and 2 settled in one go on 1 March.
+    worldContext.options.month = 3;
+    for (const month of [1, 2])
+      withSettlementMonth(month, () => {
+        expect(MetallurgWork.settleMonthly()).toBe(true);
+        expect(MetallurgWork.settleMonthly()).toBe(false);
+      });
   });
 
   it("keeps consumable work equal to the stockpile gap instead of adding another full reserve each month", () => {

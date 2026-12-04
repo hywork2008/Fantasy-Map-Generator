@@ -13,7 +13,7 @@ import { createPresetPlan, executePresetBatch } from "../../characters/roster/pr
 import { defaultPresetQuery } from "../../characters/roster/presetTypes";
 import { ensureRoster, ensureSlot, materializeSlots, putOrganization, putRole } from "../../characters/roster/runtime";
 import type { RosterRole } from "../../characters/roster/types";
-import { clearEconomyContext, getBurgMarketLedgers, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getBurgMarketLedgers, initEconomyContext, withSettlementMonth } from "../economyContext";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { settleGuildMasterEstate } from "./guildMasterAssets";
 import {
@@ -176,6 +176,23 @@ describe("personal cash lifecycle", () => {
     const after = JSON.stringify(readPersonalCash());
     settleRosterCash();
     expect(JSON.stringify(readPersonalCash())).toBe(after);
+  });
+  it("pays once for every month settled, also right after the Preparing economy pass and in a catch-up", () => {
+    initializeRosterCash(ensureRoster());
+    const clock = api.simulationContext;
+    Object.assign(clock, { currentYear: 1300, currentMonth: 11 });
+    const cycle = () => readPersonalCash()!.lastCycle;
+    settleRosterCash();
+    expect(cycle()).toBe("1300:11");
+    // Three months owed at once on 1 February: each is its own cycle.
+    Object.assign(clock, { currentYear: 1301, currentMonth: 2 });
+    const cycles = [11, 12, 1].map(month =>
+      withSettlementMonth(month, () => {
+        settleRosterCash();
+        return cycle();
+      })
+    );
+    expect(cycles).toEqual(["1300:12", "1301:1", "1301:2"]);
   });
   it("keeps deceased cash counted, preserves unknown heirs, and permits removal without loss", () => {
     initializeRosterCash(ensureRoster());

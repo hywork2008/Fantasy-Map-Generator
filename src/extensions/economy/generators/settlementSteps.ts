@@ -10,12 +10,27 @@
  * `tick` wraps all its steps, as the nested measureTickStep calls did.
  */
 import { measureTickStep, measureTickStepAsync } from "../../hostUtils";
+import type { AccountKind } from "./accounts";
+import type { StockStore } from "./stockMoves";
+
+/** What a step can move: a kind of money account, the markets' goods rows (`goods`) or the granaries. */
+export type MoveTarget = AccountKind | "goods" | "granary";
+
+/** Who can own a mine, a mill, a saltworks or a lord's right and so be paid from it (rightsOwnership.ts). */
+export const RIGHT_HOLDERS: readonly MoveTarget[] = ["state", "department", "burg", "lordPurse", "character"];
 
 export interface SettlementStep<C> {
   /** What the step does, named after the call it makes. Unique within its list. */
   readonly id: string;
   /** measureTickStep label. Omitted: the step runs inside its group's label. */
   readonly tick?: string;
+  /**
+   * The money accounts and stores the step may change. Omitted: none. The settlement report lists a change outside
+   * them (`undeclaredMoves`) and settlementReport.node.test.ts fails on it, so a step cannot start to pay from a purse
+   * or draw from a store it has no business with unnoticed. A step that runs another list (Production.produce)
+   * declares only what it moves itself.
+   */
+  readonly moves?: readonly MoveTarget[];
   /** Runs only when this is true. Skipped steps are logged when tracing. */
   readonly when?: (context: C) => boolean;
   readonly run: (context: C) => void;
@@ -40,6 +55,34 @@ export interface SettlementRunContext {
   readonly trace?: boolean;
   /** Preparing economy pass: whether it has been cancelled. */
   readonly isCancelled?: () => boolean;
+}
+
+interface RunningStep {
+  /** The step's id, prefixed with its groups' ids ("group/step"). */
+  readonly path: string;
+  readonly moves: readonly MoveTarget[];
+}
+
+const NO_MOVES: readonly MoveTarget[] = [];
+const running: RunningStep[] = [];
+
+/** The innermost step running now, for the ledgers. Null outside a list and in a step's yielding variant. */
+export function getRunningSettlementStep(): RunningStep | null {
+  return running.length ? running[running.length - 1] : null;
+}
+
+/** The target a stock ledger's store names. */
+export function stockMoveTarget(store: StockStore): MoveTarget {
+  return store === "granary" ? "granary" : "goods";
+}
+
+function runStep<C extends SettlementRunContext>(step: SettlementStep<C>, context: C, prefix: string): void {
+  running.push({ path: `${prefix}${step.id}`, moves: step.moves ?? NO_MOVES });
+  try {
+    step.run(context);
+  } finally {
+    running.pop();
+  }
 }
 
 function isGroup<C>(entry: SettlementEntry<C>): entry is SettlementGroup<C> {
@@ -77,11 +120,12 @@ function shouldRun<C extends SettlementRunContext>(step: SettlementStep<C>, cont
 /** Runs the entries in order, synchronously. */
 export function runSettlementSteps<C extends SettlementRunContext>(
   entries: readonly SettlementEntry<C>[],
-  context: C
+  context: C,
+  prefix = ""
 ): void {
   for (const entry of entries) {
     if (isGroup(entry)) {
-      const runSteps = () => runSettlementSteps(entry.steps, context);
+      const runSteps = () => runSettlementSteps(entry.steps, context, `${prefix}${entry.id}/`);
       const around = entry.around;
       const run = around ? () => around(runSteps) : runSteps;
       if (entry.tick) measureTickStep(entry.tick, run);
@@ -89,7 +133,7 @@ export function runSettlementSteps<C extends SettlementRunContext>(
       continue;
     }
     if (!shouldRun(entry, context)) continue;
-    const run = () => traced(context, entry.id, () => entry.run(context));
+    const run = () => traced(context, entry.id, () => runStep(entry, context, prefix));
     if (entry.tick) measureTickStep(entry.tick, run);
     else run();
   }
@@ -106,22 +150,23 @@ function hasAsyncStep<C>(entry: SettlementEntry<C>): boolean {
  */
 export async function runSettlementStepsIncrementally<C extends SettlementRunContext>(
   entries: readonly SettlementEntry<C>[],
-  context: C
+  context: C,
+  prefix = ""
 ): Promise<boolean> {
   for (const entry of entries) {
     if (isGroup(entry)) {
       if (!hasAsyncStep(entry)) {
-        runSettlementSteps([entry], context);
+        runSettlementSteps([entry], context, prefix);
         continue;
       }
-      if (!(await runSettlementStepsIncrementally(entry.steps, context))) return false;
+      if (!(await runSettlementStepsIncrementally(entry.steps, context, `${prefix}${entry.id}/`))) return false;
       continue;
     }
     if (entry.cancelCheckBefore && context.isCancelled?.()) return false;
     if (!shouldRun(entry, context)) continue;
     const runAsync = entry.runAsync;
     if (!runAsync) {
-      runSettlementSteps([entry], context);
+      runSettlementSteps([entry], context, prefix);
       continue;
     }
     const run = () => tracedAsync(context, entry.id, () => runAsync(context));

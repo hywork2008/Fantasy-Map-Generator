@@ -3,6 +3,7 @@ import { SHIPBUILDING_MATERIAL_IDS } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import { getGoods, getMarkets, getWorldContext } from "../economyContext";
 import type { Market } from "./marketTypes";
+import { markRetailInventoryDirty } from "./retailInventory";
 import { replaceStockRow } from "./stockMoves";
 
 /**
@@ -188,6 +189,8 @@ export function seedShipbuildingInitialStock(demands: readonly ShipbuildingStrat
           { stock: rn(targetStock, 2), price: existing?.price ?? good.value },
           "start.shipbuildingStock"
         );
+        // The towns' shelf copies of this market follow its stock (retailInventory.ts).
+        markRetailInventoryDirty(market.i);
       }
 
       if (accessScore >= ABUNDANT_ACCESS_SCORE_THRESHOLD) {

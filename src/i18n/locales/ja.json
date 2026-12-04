@@ -1475,7 +1475,6 @@
         "Dates": "ナツメヤシの実",
         "Dogs": "犬",
         "Dried Fruits": "ドライフルーツ",
-        "Dyes": "染料",
         "Woad": "大青",
         "Madder": "茜",
         "Kermes": "ケルメス",
@@ -1653,7 +1652,10 @@
         "Habergeon": "ホーバージョン",
         "Jack": "ジャック",
         "Brigandine": "ブリガンダイン",
-        "Poleaxe": "ポールアックス"
+        "Poleaxe": "ポールアックス",
+        "Horseshoes": "蹄鉄",
+        "Nails": "釘",
+        "Cauldrons": "大鍋"
       }
     },
     "water": {
@@ -2073,6 +2075,14 @@
     "autonomous": "自律",
     "playerDirected": "プレイヤー主導",
     "peace": "平和（校正用）",
+    "settlementRebuildPeople": "町の作り直しの時の人物",
+    "settlementRebuildPeopleTip": "Tools の Burgs・Settlement Pattern・States・Population で、人物をどうするかです。初期化では、プレイヤーの人物を残し、人物・王朝・組織を新しい地図と同じに作り直します。付け替えでは、全員を残し、居場所・称号・席を、古い町や国があった場所の新しい町や国へ移します。引き継ぐ物の無い称号は過去の称号になります。",
+    "settlementRebuildPeople_initialize": "初期化",
+    "settlementRebuildPeople_repoint": "付け替え",
+    "settlementRebuildShips": "町の作り直しの時の船",
+    "settlementRebuildShipsTip": "Tools の Burgs・Settlement Pattern・States・Population で、船と造船所をどうするかです。付け替えでは、船を残し、持ち主と港を新しい町や国へ移します。引き継ぐ町の無い造船の列は捨てます。初期化では、造船所と最初の船団を新しい地図と同じに作り直します。時間が始まってから造った船は失われます。",
+    "settlementRebuildShips_repoint": "付け替え",
+    "settlementRebuildShips_initialize": "初期化",
     "warFrequency": "戦争の頻度",
     "warFrequencyTip": "自律戦争が熟す速さの倍率です。1.0 が既定（おおよそ一代かけて醸成）。0.0 は自律的な激化を止めます。2.0 は頻繁な戦争です。",
     "technologyDevelopmentSpeed": "技術の発展速度",
@@ -4013,7 +4023,7 @@
     "actions": {
       "economy-regenerate-economy": {
         "label": "経済",
-        "tooltip": "現在の産物と市場から、市場領域・生産・取引・税を作り直します"
+        "tooltip": "経済全体を、新しい地図と同じ手順で開始時から作り直します。お金・商品・借金・途中の荷・建物・知識は開始時に戻り、商品の表は残ります"
       },
       "economy-regenerate-currency": {
         "label": "通貨",

@@ -115,7 +115,7 @@ function getStateId(state: State): number | null {
   return Number.isInteger(state.i) && state.i > 0 ? state.i : null;
 }
 
-function getNobilitySlice(): NobilitySlice | null {
+export function getNobilitySlice(): NobilitySlice | null {
   const simulation = _api?.simulationContext;
   if (!simulation?.extensions) return null;
   const existing = simulation.extensions.nobility;

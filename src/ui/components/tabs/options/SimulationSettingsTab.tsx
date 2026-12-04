@@ -176,6 +176,12 @@ import {
   setRaisinStorageLoss
 } from "../../../../simulation/raisinStorageSettings";
 import {
+  SETTLEMENT_REBUILD_PEOPLE_MODES,
+  SETTLEMENT_REBUILD_SHIPS_MODES,
+  type SettlementRebuildPeopleMode,
+  type SettlementRebuildShipsMode
+} from "../../../../simulation/settlementRebuild";
+import {
   getTreelessTownAleWoodland,
   setTreelessTownAleWoodland,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
@@ -337,6 +343,54 @@ export const SimulationSettingsTab: React.FC = () => {
                 />{" "}
                 {t("simulation.peace")}
               </label>
+            </td>
+          </tr>
+
+          <tr data-tip={t("simulation.settlementRebuildPeopleTip")}>
+            <td>
+              <LockIconButton id="settlementRebuildPeople" />
+            </td>
+            <td>
+              <label htmlFor="settlementRebuildPeople">{t("simulation.settlementRebuildPeople")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="settlementRebuildPeople"
+                value={options.settlementRebuildPeople}
+                onChange={e =>
+                  updateOptionAndLock("settlementRebuildPeople", e.target.value as SettlementRebuildPeopleMode)
+                }
+              >
+                {SETTLEMENT_REBUILD_PEOPLE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.settlementRebuildPeople_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+
+          <tr data-tip={t("simulation.settlementRebuildShipsTip")}>
+            <td>
+              <LockIconButton id="settlementRebuildShips" />
+            </td>
+            <td>
+              <label htmlFor="settlementRebuildShips">{t("simulation.settlementRebuildShips")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="settlementRebuildShips"
+                value={options.settlementRebuildShips}
+                onChange={e =>
+                  updateOptionAndLock("settlementRebuildShips", e.target.value as SettlementRebuildShipsMode)
+                }
+              >
+                {SETTLEMENT_REBUILD_SHIPS_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.settlementRebuildShips_${mode}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
 

@@ -17,6 +17,7 @@ import {
   handOverLocalDeliveries,
   handOverTrade,
   hasMarketTrafficInFlight,
+  readdressTrade,
   reportMarketHoldingsGone,
   updateLowRuralWealthMonths
 } from "./marketDissolution";
@@ -172,6 +173,21 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
     expect(hasMarketTrafficInFlight(target)).toBe(true);
   });
 
+  it("does not wait for its towns' caravans or the carts they booked", () => {
+    const target = market(2, 0);
+    setMarkets([market(1, 0), target]);
+    // Each month brings new ones, so waiting for them kept a market winding down for years.
+    setCaravans([
+      { i: 7, seller: 3, sellerType: "burg", buyer: 2, buyerType: "market", state: "transit" },
+      { i: 8, seller: 2, sellerType: "market", buyer: 4, buyerType: "burg", state: "loading" }
+    ] as Caravan[]);
+    setTransportReservations([
+      { caravanId: 7, dispatcherMarketId: 2, state: "inTransit" },
+      { caravanId: 8, dispatcherMarketId: 2, state: "reserved" }
+    ] as TransportReservation[]);
+    expect(hasMarketTrafficInFlight(target)).toBe(false);
+  });
+
   it("a market winding down takes no new trade", () => {
     const winding = market(2, 0, { dissolving: true });
     expect(isMarketTradePermitted(market(1, 0), winding, 1)).toBe(false);
@@ -193,5 +209,17 @@ describe("marketDissolution (docs/plan/market-founding-viability.md §3.2)", () 
     expect([salt.toMarketId, retail.marketId, caravan.buyer]).toEqual([1, 1, 2]);
     handOverTrade(from, into);
     expect(caravan.buyer).toBe(1);
+  });
+
+  it("re-addresses trade in one pass, so market ids may swap", () => {
+    const caravan = { seller: 1, sellerType: "market", buyer: 2, buyerType: "market", state: "transit" } as Caravan;
+    const fromTown = { seller: 1, sellerType: "burg", buyer: 1, buyerType: "market", state: "loading" } as Caravan;
+    const arrived = { seller: 1, sellerType: "market", buyer: 2, buyerType: "market", state: "arrived" } as Caravan;
+    setCaravans([caravan, fromTown, arrived]);
+    readdressTrade(id => 3 - id);
+    expect([caravan.seller, caravan.buyer]).toEqual([2, 1]);
+    // A town's id is not a market's.
+    expect([fromTown.seller, fromTown.buyer]).toEqual([1, 2]);
+    expect([arrived.seller, arrived.buyer]).toEqual([1, 2]);
   });
 });

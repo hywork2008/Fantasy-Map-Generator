@@ -113,6 +113,14 @@ export function reportStockGone(goodId: number, units: number, channel: string):
   if (attached && units) attached.post(goodId, channel, -units, "market");
 }
 
+/**
+ * Reports stock that enters the markets' rows without a posted write: what the economy's initialization made that
+ * its generation steps did not post (economyInitialization.ts). Nothing is written.
+ */
+export function reportStockArrived(goodId: number, units: number, channel: string, store: StockStore): void {
+  if (attached && units) attached.post(goodId, channel, units, store);
+}
+
 /** True while a ledger listens: a granary move measures its change only then (granaryMoves.ts). */
 export function isStockLedgerAttached(): boolean {
   return attached !== null;

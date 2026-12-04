@@ -380,6 +380,24 @@ describe("OverseasRelations", () => {
     expect(followUp.ok).toBe(true);
   });
 
+  it("lands a trade cargo at the home port when its state was removed mid-voyage", () => {
+    MerchantTransportAssets.reconcileMerchantHulls([
+      { id: 23, shipClassId: "caravel", homeBurgId: 1, ownerId: 1, status: "voyage" }
+    ]);
+    OverseasRelations.sendTradeExpedition(1, REALM_ID);
+    const expedition = getOverseasExpeditions()[0];
+    worldContext.pack.states[1] = { i: 1, removed: true } as State;
+    const port = worldContext.pack.burgs[1];
+    port.state = 0;
+    simulationContext.currentDay = expedition.etaTick;
+
+    OverseasRelations.settleMonthly();
+
+    expect(expedition.state).toBe("resolved");
+    expect(port.treasury ?? 0).toBeGreaterThan(expedition.buyCost);
+    expect(expedition.outcome?.profit).toBeCloseTo((port.treasury ?? 0) - expedition.buyCost, 2);
+  });
+
   it("resolves a lost voyage: the buy cost is not refunded and no profit is credited", () => {
     MerchantTransportAssets.reconcileMerchantHulls([
       { id: 22, shipClassId: "caravel", homeBurgId: 1, ownerId: 1, status: "voyage" }

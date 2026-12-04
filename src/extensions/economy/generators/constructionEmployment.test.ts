@@ -695,11 +695,13 @@ describe("Brick good catalogue (K6)", () => {
 
   it("is defined in GOODS_DATA with Clay+Wood recipe and construction demand", async () => {
     const { GOODS_DATA } = await import("./goods-generator");
+    const { BRICK_WOOD_PER_LOT } = await import("./woodRecipeContracts");
     const brick = GOODS_DATA.find(good => good.name === "Brick");
     expect(brick).toBeDefined();
     expect(brick?.tags).toContain("construction");
     expect(brick?.demandCoverage).toEqual({ construction: 1 });
-    expect(brick?.recipes).toEqual([{ Clay: 1, Wood: 0.1 }]);
+    // Dry clay loses 5% on firing; the wood supplies the kiln's heat.
+    expect(brick?.recipes).toEqual([{ Clay: 1 / 0.95, Wood: BRICK_WOOD_PER_LOT }]);
     expect(brick?.warEconomyType).toBe("strategic");
   });
 });

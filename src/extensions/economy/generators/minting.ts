@@ -134,6 +134,11 @@ export class MintingModule {
     setMintLedgers([]);
   }
 
+  /** Picks every mint's market anew, for markets whose ids changed under the ledgers. */
+  reanchorMints(): void {
+    for (const ledger of getMintLedgers()) ledger.mintMarketId = this.getMintMarketId(ledger.stateId);
+  }
+
   /** Runs once per Economy production month, before the market prices are refreshed. */
   settleMonthly(): void {
     if (isMoneySupplyEnabled()) {

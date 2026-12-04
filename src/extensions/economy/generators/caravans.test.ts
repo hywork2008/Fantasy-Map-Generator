@@ -591,6 +591,32 @@ describe("caravan arrival volume tracking", () => {
     expect(getMarkets()[0].goods[0].stock).toBe(8);
   });
 
+  it("stocks cargo for a regenerated market that has no row of the good yet, at the good's value", () => {
+    worldContext.pack.goods = [{ i: 0, name: "Beer", tags: [], value: 7 } as unknown as Good];
+    setCaravans([
+      {
+        i: 1,
+        seller: 2,
+        sellerType: "market",
+        buyer: 1,
+        buyerType: "market",
+        payload: [{ goodId: 0, units: 3, value: 3 }],
+        units: 3,
+        value: 3,
+        draftAnimalId: "horse",
+        routeSegments: [],
+        totalDistance: 0,
+        currentDistance: 0,
+        travelLegs: [{ endKm: 0, speedKmPerDay: 1 }],
+        state: "transit"
+      } as Caravan
+    ]);
+
+    Caravans.tick(1);
+
+    expect(getMarkets()[0].goods[0]).toEqual({ stock: 3, price: 7 });
+  });
+
   it("resolves the delivery market through the destination Burg for burg-type buyers", () => {
     setCaravans([
       {

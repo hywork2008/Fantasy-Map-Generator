@@ -5,6 +5,7 @@ import { rn } from "../../hostUtils";
 import {
   getCultivableArea,
   getCultivatedArea,
+  getEconomicMonth,
   getFoodPotential,
   getGoodCellColumn,
   getGoods,
@@ -12,7 +13,6 @@ import {
   getIrrigationDeliveredWater,
   getMarketCellColumn,
   getMarkets,
-  getSimulationMonth,
   getWorldContext
 } from "../economyContext";
 import { getCropOutputMix } from "./agriculturalLandUse";
@@ -189,9 +189,7 @@ export function getSeasonalFoodProductionMultiplier(good: Good, cellId: number, 
 }
 
 function getSeasonalProductionMultiplier(good: Good, cellId: number): number {
-  const seasonal = getSeasonalFoodProductionMultiplier(good, cellId, getSimulationMonth());
-
-  return seasonal;
+  return getSeasonalFoodProductionMultiplier(good, cellId, getEconomicMonth());
 }
 
 export type RuralProductionContribution = { goodId: number; amount: number };

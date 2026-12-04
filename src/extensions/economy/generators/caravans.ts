@@ -40,6 +40,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { discardLivestockCargo } from "./livestockLots";
 import { utilizationOf } from "./marketFlowBudget";
+import { getMarketGood } from "./marketPurchases";
 import { Markets } from "./markets-generator";
 import type {
   Caravan,
@@ -1795,10 +1796,11 @@ export class CaravansModule {
             let stockChanged = false;
             for (const item of caravan.payload) {
               if (item.isFoodCoLoad) continue;
-              const good = buyerMarket.goods[item.goodId];
+              const goodDefinition = getGoods().find(candidate => candidate.i === item.goodId);
+              // A market regenerated this month has no rows yet: the cargo opens its own.
+              const good = goodDefinition ? getMarketGood(buyerMarket, goodDefinition) : buyerMarket.goods[item.goodId];
               if (good) {
                 postStock(good, item.goodId, item.units, "caravan.arrival", 2);
-                const goodDefinition = getGoods().find(candidate => candidate.i === item.goodId);
                 if (goodDefinition) recordFoodDeliveredExport(buyerMarket, goodDefinition.name, item.units);
                 recordGoodFlow({
                   direction: "source",
