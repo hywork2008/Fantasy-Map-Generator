@@ -4022,7 +4022,47 @@
       "equator": "Equator:",
       "equatorTip": "Set temperature at equator",
       "northPole": "North Pole:",
-      "northPoleTip": "Set the North Pole average yearly temperature"
+      "northPoleTip": "Set the North Pole average yearly temperature",
+      "oceanCurrentClimate": {
+        "mode": "Ocean currents:",
+        "modeTip": "Correct temperatures for warm and cold ocean currents (Gulf Stream, Kuroshio, Humboldt…) using a real-Earth anomaly map. Auto applies only to Earth region templates left at their own latitude and longitude",
+        "modes": {
+          "auto": "Auto (Earth templates)",
+          "earth": "Earth currents",
+          "off": "Off"
+        },
+        "strength": "Current strength:",
+        "strengthTip": "Scale of the ocean current temperature correction. 100% is the real-Earth estimate",
+        "status": {
+          "active": "Applied: {{currents}}",
+          "activeWithLand": "Applied: {{currents}}. Land mean {{delta}} °C",
+          "currentsAndMore": "{{first}} and {{count}} more",
+          "noCurrent": "no current nearby",
+          "off": "Ocean current correction is off",
+          "notEarthRegion": "Not applied: the map was not generated from an Earth region template",
+          "moved": "Not applied: latitude, longitude or map size differ from the Earth region template. Choose Earth currents to apply anyway",
+          "rasterUnavailable": "Not applied: the ocean current climate data could not be loaded"
+        },
+        "currents": {
+          "north-atlantic-drift": "North Atlantic Drift",
+          "irminger": "Irminger Current",
+          "gulf-stream": "Gulf Stream",
+          "alaska": "Alaska Current",
+          "kuroshio": "Kuroshio",
+          "tsushima": "Tsushima Current",
+          "east-australian": "East Australian Current",
+          "agulhas": "Agulhas Current",
+          "brazil": "Brazil Current",
+          "california": "California Current",
+          "humboldt": "Humboldt Current",
+          "benguela": "Benguela Current",
+          "canary": "Canary Current",
+          "labrador": "Labrador Current",
+          "oyashio": "Oyashio",
+          "somali-oman-upwelling": "Somali and Omani upwelling",
+          "mediterranean": "Mediterranean Sea (inland sea)"
+        }
+      }
     }
   },
   "extensions": {

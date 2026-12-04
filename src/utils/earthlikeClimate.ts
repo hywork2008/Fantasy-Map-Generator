@@ -2,7 +2,9 @@
 import { EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
 import { getDayOfYear, getDaysInMonth, isLeapYear } from "./seasonUtils";
 
-export const CLIMATE_MODEL_VERSION = "earthlike-seasonal-v2";
+export const CLIMATE_MODEL_VERSION = "earthlike-seasonal-v3";
+/** An amplitude offset never pushes the seasonal half-amplitude below this, °C (ocean current climate, docs §5.3). */
+export const MIN_OFFSET_AMPLITUDE_C = 0.5;
 const SEA_AMPLITUDES = [0, 2, 4, 7, 10, 12, 14];
 const LAND_AMPLITUDES = [0, 3, 8, 14, 20, 24, 26];
 
@@ -12,6 +14,11 @@ export interface TemperatureCurve {
   readonly continentality: number;
   readonly axialTiltDeg: number;
   readonly year: number;
+  /**
+   * Change of the seasonal half-amplitude at Earth's tilt, °C (ocean current climate; negative = milder
+   * winters and cooler summers). Scaled with the axial tilt like the base amplitude.
+   */
+  readonly amplitudeOffsetC?: number;
 }
 
 export function getEarthlikeAmplitude(
@@ -26,10 +33,18 @@ export function getEarthlikeAmplitude(
   const sea = SEA_AMPLITUDES[index] + fraction * (SEA_AMPLITUDES[index + 1] - SEA_AMPLITUDES[index]);
   const land = LAND_AMPLITUDES[index] + fraction * (LAND_AMPLITUDES[index + 1] - LAND_AMPLITUDES[index]);
   const c = Math.min(1, Math.max(0, Number.isFinite(continentality) ? continentality : 0.5));
+  return (sea * (1 - c) + land * c) * tiltFactor(axialTiltDeg);
+}
+
+function tiltFactor(axialTiltDeg: number): number {
   const tilt = Number.isFinite(axialTiltDeg) ? axialTiltDeg : EARTH_AXIAL_TILT_DEG;
-  return (
-    ((sea * (1 - c) + land * c) * Math.sin((tilt * Math.PI) / 180)) / Math.sin((EARTH_AXIAL_TILT_DEG * Math.PI) / 180)
-  );
+  return Math.sin((tilt * Math.PI) / 180) / Math.sin((EARTH_AXIAL_TILT_DEG * Math.PI) / 180);
+}
+
+/** Base amplitude plus a tilt-scaled offset, floored at MIN_OFFSET_AMPLITUDE_C (or the base, if smaller). */
+function offsetAmplitude(base: number, offsetC: number | undefined, axialTiltDeg: number): number {
+  if (!offsetC || !Number.isFinite(offsetC)) return base;
+  return Math.max(Math.min(base, MIN_OFFSET_AMPLITUDE_C), base + offsetC * tiltFactor(axialTiltDeg));
 }
 
 export function getTemperatureCurveParameters(curve: TemperatureCurve): {
@@ -39,7 +54,11 @@ export function getTemperatureCurveParameters(curve: TemperatureCurve): {
 } {
   const c = Math.min(1, Math.max(0, Number.isFinite(curve.continentality) ? curve.continentality : 0.5));
   return {
-    amplitude: getEarthlikeAmplitude(curve.latitudeDeg, c, curve.axialTiltDeg),
+    amplitude: offsetAmplitude(
+      getEarthlikeAmplitude(curve.latitudeDeg, c, curve.axialTiltDeg),
+      curve.amplitudeOffsetC,
+      curve.axialTiltDeg
+    ),
     peakDay: getDayOfYear(curve.year, curve.latitudeDeg >= 0 ? 6 : 12, 21) - 1 + c * 20 + (1 - c) * 45,
     daysInYear: isLeapYear(curve.year) ? 366 : 365
   };

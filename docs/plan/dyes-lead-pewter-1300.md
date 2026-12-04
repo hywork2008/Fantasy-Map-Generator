@@ -92,10 +92,10 @@
 - 品を足した後のコードで作る（新しい品が初めから目録に入る）。同じコードで、基準の計測も2枚とも回す。
 - 作り方は `npm run fmg:small`（`--scope world`、`--local-storage` で型と `fmg-extensions` を指定）。
 - 試しの地図（種2201、[raw/britain-maps-20261130](../analytics/raw/britain-maps-20261130/)）の問題:
-  1. `--scope world` では緯度が型の範囲にならず、北緯44〜66.5度になった。
+  1. 緯度が型の範囲にならず、北緯44〜66.5度になった。`--scope world` に限らない緯度の引き伸ばしで、[ocean-current-temperature-correction.md §1.2](ocean-current-temperature-correction.md) で直した（2026-12-05）。
   2. 寒すぎる。北緯48〜52度で年平均2〜5 ℃、バイオームは温帯雨林・寒い草原・タイガ。気温は緯度で一直線に決まり（赤道27 ℃、北極−18 ℃）、メキシコ湾流の暖かさが無い。イングランドの年平均は約9〜10 ℃。
   3. 北極の気温（`temperatureNorthPole`）を約−6 ℃にすると、北緯52度で約9.5 ℃になる。この値は `localStorage` から読まれる（[options.ts:667](../../src/controllers/options.ts#L667)）ので、`--local-storage` の JSON に足せば変えられる（前の版で「変えられない」と書いたのは誤り）。
-- 作り直した地図（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)、種2201・2203、`np6/`）: 緯度は北緯22〜66.5度。人の住む所は北緯49〜54度で年平均8〜10 ℃。主なバイオームは温帯雨林（約33%）、川辺の林（約22%）、温帯の落葉樹林（15〜19%）。人は約750万人。
+- 作り直した地図（北極−6 ℃、[storage-britain-np6.json](../analytics/raw/britain-maps-20261130/storage-britain-np6.json)、種2201・2203、`np6/`）: 緯度は北緯44〜66.5度（「22」は緯度の幅 `latT` の読み違い）。人の住む所は北緯49〜54度で年平均8〜10 ℃。主なバイオームは温帯雨林（約33%）、川辺の林（約22%）、温帯の落葉樹林（15〜19%）。人は約750万人。
 
 ## 6. 決めること
 

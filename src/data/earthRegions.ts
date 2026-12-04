@@ -3,7 +3,13 @@
  * cell centroids. See docs/plan/earth-geography-heightmaps.md.
  */
 
-import { earthRegionView, getEarthDistanceScale } from "./earthConfig";
+import {
+  earthRegionView,
+  getEarthDistanceScale,
+  getEarthMapLatitudeSpan,
+  KM_PER_DEG_LAT,
+  KM_PER_DEG_LON_EQUATOR
+} from "./earthConfig";
 
 export interface EarthClimateAnchor {
   mapSize: number;
@@ -197,7 +203,7 @@ export const JAPAN_REGION: EarthRegion = {
     ]
   },
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -223,7 +229,7 @@ export const BRITAIN_REGION: EarthRegion = {
   topology: { keepStraits: BRITAIN_STRAITS },
   previewPng: "./heightmaps/britain.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). British Isles and in-frame neighbors are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). British Isles and in-frame neighbors are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -250,7 +256,7 @@ export const MEDITERRANEAN_SEA_REGION: EarthRegion = {
   topology: { keepStraits: MEDITERRANEAN_STRAITS },
   previewPng: "./heightmaps/mediterranean-sea.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame Mediterranean islands and neighboring shores are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame Mediterranean islands and neighboring shores are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -276,7 +282,7 @@ export const EUROPE_CENTRAL_REGION: EarthRegion = {
   topology: { keepStraits: EUROPE_CENTRAL_STRAITS },
   previewPng: "./heightmaps/europe-central.png",
   attribution:
-    "Natural Earth 10m admin-0 land (public domain). In-frame industrial-core land and Channel neighbors are kept; the canvas is not stretched to the window."
+    "Natural Earth 10m admin-0 land (public domain). In-frame industrial-core land and Channel neighbors are kept; the canvas keeps the region's true shape."
 };
 
 /**
@@ -512,6 +518,27 @@ export function getTemplateDistanceScale(template: string, mapSize: number, grap
   if (!region) return scale;
   const midLat = ((region.north + region.south) / 2) * (Math.PI / 180);
   return scale * Math.max(Math.cos(midLat), 0.05);
+}
+
+/**
+ * North-to-south extent in degrees for a template. An Earth-region graph is laid out with its true
+ * mid-latitude aspect, so the plain equirectangular span (`getEarthMapLatitudeSpan`) overstates it by
+ * 1 / cos(mid-latitude); this keeps it equal to the graph height in km / km per degree of latitude,
+ * matching `getTemplateDistanceScale`. At the climate anchor it reproduces the region's bbox.
+ * Other templates keep the equirectangular span.
+ */
+export function getTemplateLatitudeSpan(
+  template: string,
+  mapSize: number,
+  graphWidth: number,
+  graphHeight: number
+): number {
+  const span = getEarthMapLatitudeSpan(mapSize, graphWidth, graphHeight);
+  const region = getEarthRegion(template);
+  if (!region) return span;
+  const midLat = ((region.north + region.south) / 2) * (Math.PI / 180);
+  const kmRatio = KM_PER_DEG_LON_EQUATOR / KM_PER_DEG_LAT;
+  return Math.min(span * Math.max(Math.cos(midLat), 0.05) * kmRatio, 180);
 }
 
 export function earthRegionMapCoordinates(

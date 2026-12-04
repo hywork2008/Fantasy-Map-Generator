@@ -21,6 +21,7 @@ import {
 import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "../utils/precipitationUnits";
 import { getDaysInMonth } from "../utils/seasonUtils";
 import { type CellPrecipitationClimate, ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
+import { computeOceanCurrentAmplitudeOffset, oceanCurrentClimateKey } from "./oceanCurrentClimateCorrection";
 import { computeWorldTerrainAspect } from "./terrainAspect";
 
 export type { ContinentalitySource } from "./cellClimateGeography";
@@ -58,6 +59,8 @@ interface ClimateCache {
   monthly: Float32Array;
   terrain: Float32Array;
   anomaly: Float32Array;
+  /** Ocean-current change of the seasonal half-amplitude per cell, °C; null when the correction is inactive. */
+  amplitudeOffset: Float32Array | null;
   year: number;
   precipitation: CellPrecipitationClimate;
 }
@@ -79,7 +82,7 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
   const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
   const variability = normalizeClimateVariability(world.options.climateVariability);
   const globalAnomaly = getGlobalClimateAnomaly(variability, world.seed ?? "", year);
-  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${year}`;
+  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options)}:${year}`;
   if (previous?.key === key) return previous;
   const geography =
     previous?.geography.key === geoKey ? previous.geography : (ensureClimateGeography(world, geoKey) as Geography);
@@ -87,6 +90,7 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
   const monthly = new Float32Array(count * 12);
   const terrain = buildTerrainDeviation(world, exponent, count);
   const anomaly = new Float32Array(count * 12);
+  const amplitudeOffset = computeOceanCurrentAmplitudeOffset(world);
   const result: ClimateCache = {
     key,
     geography,
@@ -94,6 +98,7 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
     monthly,
     terrain,
     anomaly,
+    amplitudeOffset,
     year,
     precipitation: precipitationClimate
   };
@@ -107,7 +112,8 @@ export function ensureCellClimateNormals(world: WorldContext, year: number): Cli
       latitudeDeg: latitude,
       continentality: geography.continentality[cell],
       axialTiltDeg: world.options.axialTilt,
-      year
+      year,
+      ...(amplitudeOffset ? { amplitudeOffsetC: amplitudeOffset[cell] } : {})
     };
     monthly.set(getMonthlyMeanTemperaturesC(curve), cell * 12);
     for (let m = 0; m < 12; m++) monthly[cell * 12 + m] += terrain[cell * 12 + m];
@@ -195,6 +201,7 @@ function readCellClimateNormals(
     continentality: state.geography.continentality[gridCellId],
     continentalitySource: state.geography.source[gridCellId],
     axialTiltDeg: world.options.axialTilt,
+    ...(state.amplitudeOffset ? { amplitudeOffsetC: state.amplitudeOffset[gridCellId] } : {}),
     monthlyMeanTemperatureC: state.monthly.slice(gridCellId * 12, gridCellId * 12 + 12),
     terrainOffsetC: state.terrain.slice(gridCellId * 12, gridCellId * 12 + 12),
     climateAnomalyC: state.anomaly.slice(gridCellId * 12, gridCellId * 12 + 12),

@@ -85,12 +85,14 @@ export function getEarthDistanceScale(mapSize: number, graphWidth: number): numb
 export function computeMapCoordinates(
   options: { mapSize: number; latitude: number; longitude: number },
   graphWidth: number,
-  graphHeight: number
+  graphHeight: number,
+  /** Template-aware span (`getTemplateLatitudeSpan`); defaults to the equirectangular span. */
+  latitudeSpan = getEarthMapLatitudeSpan(options.mapSize, graphWidth, graphHeight)
 ): Required<MapCoordinates> {
   const sizeFraction = options.mapSize / 100;
   const lonShift = options.longitude / 100;
   const lonT = rn(sizeFraction * 360, 1);
-  const latT = rn(getEarthMapLatitudeSpan(options.mapSize, graphWidth, graphHeight), 1);
+  const latT = rn(latitudeSpan, 1);
   const maxCenterLatitude = 90 - latT / 2;
   const centerLatitude = minmax(options.latitude, -maxCenterLatitude, maxCenterLatitude);
   const latN = rn(centerLatitude + latT / 2, 1);
@@ -104,9 +106,10 @@ export function computeMapCoordinates(
 export function mapLatitudeSliderRange(
   mapSize: number,
   graphWidth: number,
-  graphHeight: number
+  graphHeight: number,
+  /** Template-aware span (`getTemplateLatitudeSpan`); defaults to the equirectangular span. */
+  latT = getEarthMapLatitudeSpan(mapSize, graphWidth, graphHeight)
 ): { min: number; max: number } {
-  const latT = getEarthMapLatitudeSpan(mapSize, graphWidth, graphHeight);
   const maxCenter = Math.max(0, 90 - latT / 2);
   return { min: -maxCenter, max: maxCenter };
 }

@@ -1,4 +1,5 @@
 import { geoGraticule, geoOrthographic, geoPath, interpolateSpectral, range, scaleSequential, select } from "d3";
+import type { TFunction } from "i18next";
 import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +16,18 @@ import {
   unwrapLongitudeForRange,
   wrapLongitude
 } from "../../data/earthConfig";
-import { getTemplateDistanceScale } from "../../data/earthRegions";
+import { getTemplateDistanceScale, getTemplateLatitudeSpan } from "../../data/earthRegions";
+import {
+  getLoadedOceanCurrentClimateRaster,
+  loadOceanCurrentClimateRaster,
+  normalizeOceanCurrentClimate,
+  OCEAN_CURRENT_CLIMATE_MODES,
+  OCEAN_CURRENT_CLIMATE_STRENGTH_MAX,
+  type OceanCurrentClimateMode,
+  type OceanCurrentClimateOptions,
+  type OceanCurrentClimateSummary,
+  summarizeOceanCurrentClimate
+} from "../../generators/oceanCurrentClimateCorrection";
 import { useDialogState } from "../../store/dialogState";
 import { useGenerationProgressState } from "../../store/generationProgressState";
 import { useOptionsState } from "../../store/optionsState";
@@ -47,7 +59,19 @@ export const WorldConfiguratorDialog: React.FC = () => {
   const temperatureNorthPole = useWorldConfiguratorFormStore(state => state.temperatureNorthPole);
   const temperatureSouthPole = useWorldConfiguratorFormStore(state => state.temperatureSouthPole);
   const axialTilt = useWorldConfiguratorFormStore(state => state.axialTilt);
+  const [oceanCurrentClimate, setOceanCurrentClimate] = useState<OceanCurrentClimateOptions>(() =>
+    normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate)
+  );
+  const oceanCurrentStrengthPct = rn(oceanCurrentClimate.strength * 100);
+  // Bumped after recalculation so the status line re-reads coordinates and the loaded raster.
+  const [oceanCurrentSummaryVersion, setOceanCurrentSummaryVersion] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: settings and version are triggers; the summary reads worldContext.
+  const oceanCurrentSummary = useMemo(
+    () => (isOpen ? summarizeOceanCurrentClimate(worldContext) : null),
+    [isOpen, oceanCurrentClimate, oceanCurrentSummaryVersion]
+  );
   const mapSize = useOptionsState(s => s.mapSize);
+  const template = useOptionsState(s => s.template);
   const latitude = useOptionsState(s => s.latitude);
   const longitude = useOptionsState(s => s.longitude);
   const prec = useOptionsState(s => s.prec);
@@ -59,7 +83,12 @@ export const WorldConfiguratorDialog: React.FC = () => {
     longitudeSlider.min,
     longitudeSlider.max
   );
-  const latitudeSlider = mapLatitudeSliderRange(mapSize, worldContext.graphWidth, worldContext.graphHeight);
+  const latitudeSlider = mapLatitudeSliderRange(
+    mapSize,
+    worldContext.graphWidth,
+    worldContext.graphHeight,
+    getTemplateLatitudeSpan(template, mapSize, worldContext.graphWidth, worldContext.graphHeight)
+  );
   const sliderLatitude = minmax(latitude, latitudeSlider.min, latitudeSlider.max);
   const rangeControlValues = useMemo(
     () => [
@@ -67,6 +96,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
       { id: "temperatureNorthPoleOutput", value: temperatureNorthPole },
       { id: "temperatureSouthPoleOutput", value: temperatureSouthPole },
       { id: "axialTiltOutput", value: axialTilt },
+      { id: "oceanCurrentClimateStrengthOutput", value: oceanCurrentStrengthPct },
       { id: "mapSizeOutput", value: mapSize },
       { id: "latitudeOutput", value: sliderLatitude },
       { id: "longitudeOutput", value: sliderLongitude },
@@ -76,6 +106,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
     [
       axialTilt,
       centralMeridian,
+      oceanCurrentStrengthPct,
       mapSize,
       sliderLatitude,
       prec,
@@ -182,6 +213,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
         useOptionsState.getState().longitude,
         useOptionsState.getState().prec
       );
+    setOceanCurrentClimate(normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate));
     refreshGlobe();
   }, [isOpen, refreshGlobe]);
 
@@ -200,11 +232,20 @@ export const WorldConfiguratorDialog: React.FC = () => {
   // Refresh when map regenerates while dialog is open
   useEffect(() => {
     const handler = () => {
-      if (isOpen) refreshGlobe();
+      if (!isOpen) return;
+      setOceanCurrentClimate(normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate));
+      setOceanCurrentSummaryVersion(version => version + 1);
+      refreshGlobe();
     };
     document.addEventListener("fmg:world-configurator-refresh", handler);
     return () => document.removeEventListener("fmg:world-configurator-refresh", handler);
   }, [isOpen, refreshGlobe]);
+
+  useEffect(() => {
+    const handler = () => setOceanCurrentSummaryVersion(version => version + 1);
+    document.addEventListener("fmg:world-configurator-updated", handler);
+    return () => document.removeEventListener("fmg:world-configurator-updated", handler);
+  }, []);
 
   function handleControlsChange(
     event: React.ChangeEvent<HTMLInputElement> | React.FormEvent<HTMLFieldSetElement>
@@ -275,6 +316,33 @@ export const WorldConfiguratorDialog: React.FC = () => {
 
     lock(stored, String(val));
     if (autoChange) scheduleWorldUpdate();
+  }
+
+  function applyOceanCurrentClimate(change: { mode?: OceanCurrentClimateMode; strength?: number }): void {
+    const current = normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate);
+    const next = normalizeOceanCurrentClimate({ ...current, ...change });
+    worldContext.options.oceanCurrentClimate = next;
+    setOceanCurrentClimate(next);
+    // The options store seeds new maps; lock so the choice survives a reload like the other inputs.
+    useOptionsState.getState().setOption("oceanCurrentClimateMode", next.mode);
+    useOptionsState.getState().setOption("oceanCurrentClimateStrength", next.strength);
+    lock("oceanCurrentClimateMode", next.mode);
+    lock("oceanCurrentClimateStrength", String(next.strength));
+
+    const recalculate = () => {
+      setOceanCurrentSummaryVersion(version => version + 1);
+      if (autoChange) scheduleWorldUpdate();
+    };
+    // calculateTemperatures() is synchronous and reads only the cached raster (docs §5.2).
+    if (next.mode !== "off" && getLoadedOceanCurrentClimateRaster() === undefined)
+      void loadOceanCurrentClimateRaster().then(recalculate);
+    else recalculate();
+  }
+
+  function handleOceanCurrentStrengthChange(event: React.ChangeEvent<HTMLInputElement>): void {
+    const percent = Number(event.target.value);
+    if (!Number.isFinite(percent)) return;
+    applyOceanCurrentClimate({ strength: percent / 100 });
   }
 
   function handleMeridianSliderChange(event: React.ChangeEvent<HTMLInputElement>): void {
@@ -443,6 +511,55 @@ export const WorldConfiguratorDialog: React.FC = () => {
                     onChange={handleControlsChange}
                   />
                 </label>
+              </div>
+              <div>
+                <LockIconButton id="oceanCurrentClimateMode" />
+                <label data-tip={t("dialogs.worldConfig.oceanCurrentClimate.modeTip")}>
+                  <i>{t("dialogs.worldConfig.oceanCurrentClimate.mode")}</i>
+                  <select
+                    id="oceanCurrentClimateModeInput"
+                    value={oceanCurrentClimate.mode}
+                    onChange={event =>
+                      applyOceanCurrentClimate({ mode: event.target.value as OceanCurrentClimateMode })
+                    }
+                  >
+                    {OCEAN_CURRENT_CLIMATE_MODES.map(mode => (
+                      <option key={mode} value={mode}>
+                        {t(`dialogs.worldConfig.oceanCurrentClimate.modes.${mode}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div>
+                <LockIconButton id="oceanCurrentClimateStrength" />
+                <label data-tip={t("dialogs.worldConfig.oceanCurrentClimate.strengthTip")}>
+                  <i>{t("dialogs.worldConfig.oceanCurrentClimate.strength")}</i>
+                  <input
+                    id="oceanCurrentClimateStrengthInput"
+                    type="number"
+                    min={0}
+                    max={OCEAN_CURRENT_CLIMATE_STRENGTH_MAX * 100}
+                    step={5}
+                    value={oceanCurrentStrengthPct}
+                    disabled={oceanCurrentClimate.mode === "off"}
+                    onChange={handleOceanCurrentStrengthChange}
+                  />
+                  %
+                  <input
+                    id="oceanCurrentClimateStrengthOutput"
+                    type="range"
+                    min={0}
+                    max={OCEAN_CURRENT_CLIMATE_STRENGTH_MAX * 100}
+                    step={5}
+                    value={oceanCurrentStrengthPct}
+                    disabled={oceanCurrentClimate.mode === "off"}
+                    onChange={handleOceanCurrentStrengthChange}
+                  />
+                </label>
+              </div>
+              <div id="oceanCurrentClimateStatus" data-tip={formatOceanCurrentEffectList(oceanCurrentSummary, t)}>
+                {formatOceanCurrentStatus(oceanCurrentSummary, t)}
               </div>
               <div>
                 <LockIconButton id="axialTilt" />
@@ -800,6 +917,47 @@ function deriveGlobeMeridian(): number {
   }
   const options = useOptionsState.getState();
   return snapGlobeMeridian(longitudeShiftToCenter(options.longitude, Math.min((options.mapSize / 100) * 360, 360)));
+}
+
+type Translate = TFunction;
+
+const OCEAN_CURRENT_INACTIVE_KEYS = {
+  off: "off",
+  "not-earth-region": "notEarthRegion",
+  moved: "moved",
+  "raster-unavailable": "rasterUnavailable"
+} as const;
+
+function oceanCurrentName(id: string, t: Translate): string {
+  return t(`dialogs.worldConfig.oceanCurrentClimate.currents.${id}`, { defaultValue: id });
+}
+
+function formatOceanCurrentStatus(summary: OceanCurrentClimateSummary | null, t: Translate): string {
+  if (!summary) return "";
+  const { status } = summary;
+  if (!status.active)
+    return t(`dialogs.worldConfig.oceanCurrentClimate.status.${OCEAN_CURRENT_INACTIVE_KEYS[status.reason]}`);
+  const [first, ...rest] = summary.effectIds;
+  const currents = !first
+    ? t("dialogs.worldConfig.oceanCurrentClimate.status.noCurrent")
+    : rest.length
+      ? t("dialogs.worldConfig.oceanCurrentClimate.status.currentsAndMore", {
+          first: oceanCurrentName(first, t),
+          count: rest.length
+        })
+      : oceanCurrentName(first, t);
+  const delta = summary.landMeanC === null ? null : rn(summary.landMeanC, 1);
+  return delta === null
+    ? t("dialogs.worldConfig.oceanCurrentClimate.status.active", { currents })
+    : t("dialogs.worldConfig.oceanCurrentClimate.status.activeWithLand", {
+        currents,
+        delta: `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${Math.abs(delta)}`
+      });
+}
+
+function formatOceanCurrentEffectList(summary: OceanCurrentClimateSummary | null, t: Translate): string {
+  if (!summary?.status.active || !summary.effectIds.length) return t("dialogs.worldConfig.oceanCurrentClimate.modeTip");
+  return summary.effectIds.map(id => oceanCurrentName(id, t)).join(", ");
 }
 
 function formatGlobeMeridian(longitude: number): string {

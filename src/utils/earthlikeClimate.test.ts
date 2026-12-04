@@ -5,6 +5,7 @@ import {
   getEarthlikeAmplitude,
   getMonthlyMeanTemperaturesC,
   getTemperatureCurveParameters,
+  MIN_OFFSET_AMPLITUDE_C,
   type TemperatureCurve
 } from "./earthlikeClimate";
 import { getDaysInMonth, isLeapYear } from "./seasonUtils";
@@ -42,6 +43,17 @@ describe("Earthlike climate v1", () => {
       getTemperatureCurveParameters({ ...curve, continentality: 0 }).peakDay -
         getTemperatureCurveParameters({ ...curve, continentality: 1 }).peakDay
     ).toBe(25);
+  });
+  it("adds an amplitude offset scaled by tilt and never drops below the floor", () => {
+    const base = getTemperatureCurveParameters(curve).amplitude;
+    expect(getTemperatureCurveParameters({ ...curve, amplitudeOffsetC: -4 }).amplitude).toBeCloseTo(base - 4, 12);
+    expect(getTemperatureCurveParameters({ ...curve, amplitudeOffsetC: -40 }).amplitude).toBe(MIN_OFFSET_AMPLITUDE_C);
+    // The floor never raises an amplitude that was already smaller (the equator stays flat).
+    expect(getTemperatureCurveParameters({ ...curve, latitudeDeg: 0, amplitudeOffsetC: -2 }).amplitude).toBe(0);
+    expect(getTemperatureCurveParameters({ ...curve, axialTiltDeg: 0, amplitudeOffsetC: -2 }).amplitude).toBeCloseTo(
+      0,
+      12
+    );
   });
   it("has no annual swing at equator or zero tilt", () => {
     for (const c of [

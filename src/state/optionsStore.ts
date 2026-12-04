@@ -6,6 +6,7 @@ import {
   type RacePersonNameMapping,
   resolveRacePersonNameMapping
 } from "../data/racePersonNameConfig";
+import type { OceanCurrentClimateMode } from "../generators/oceanCurrentClimateCorrection";
 import { DEFAULT_SITE_BONUS_FULL_HABITABILITY } from "../generators/siteSuitability";
 import { simulationSettings } from "../simulation/ports";
 import {
@@ -236,6 +237,14 @@ export interface OptionsState {
   /** Global-mean cooling at an episode's depth, °C. 0.5 ≈ Little Ice Age; 10–30 freezes the world. */
   climateVariabilityDepthC: number;
   climateVariabilityVolcanicPerCentury: number;
+  /**
+   * Warm/cold ocean current temperature correction (docs/plan/ocean-current-temperature-correction.md §5.1),
+   * copied into worldContext.options.oceanCurrentClimate at generation. "auto" applies only on an
+   * Earth-region map left at its own latitude/longitude window; "earth" always samples the real globe.
+   */
+  oceanCurrentClimateMode: OceanCurrentClimateMode;
+  /** Effect multiplier, 0–1.5. */
+  oceanCurrentClimateStrength: number;
   /**
    * Fauna population stock model detail level (docs/plan/biome-goods-producer-ecosystem.md §11).
    * "detailed" (default) runs the annual fauna cohort/breeding/carrying-capacity model that gates
@@ -524,6 +533,8 @@ export const GENERATION_OPTION_KEYS = [
   "climateVariabilityPeriodYears",
   "climateVariabilityDepthC",
   "climateVariabilityVolcanicPerCentury",
+  "oceanCurrentClimateMode",
+  "oceanCurrentClimateStrength",
   "mapSize",
   "latitude",
   "longitude",
@@ -652,6 +663,8 @@ export const optionsStore = createStore<OptionsState>(set => ({
   climateVariabilityPeriodYears: 450,
   climateVariabilityDepthC: 0.5,
   climateVariabilityVolcanicPerCentury: 0.8,
+  oceanCurrentClimateMode: "auto",
+  oceanCurrentClimateStrength: 1,
   ruralEcosystemDetail: "detailed",
   winterLivestockSlaughter: "off",
   economyStartMode: "balanced",

@@ -22,7 +22,7 @@ import {
   unwrapLongitudeForRange,
   wrapLongitude
 } from "./earthConfig";
-import { getTemplateDistanceScale } from "./earthRegions";
+import { earthRegions, getTemplateDistanceScale, getTemplateLatitudeSpan } from "./earthRegions";
 
 describe("Earth map calibration", () => {
   it("keeps the standard 12.9% map about 5,170 km wide at a 2:1 aspect ratio", () => {
@@ -212,5 +212,16 @@ describe("Earth-region distance scale", () => {
     const britain = getTemplateDistanceScale("britain", 4.0278, 1_000);
     expect(britain / equatorial).toBeCloseTo(Math.cos((55.35 * Math.PI) / 180), 2);
     expect(getTemplateDistanceScale("not-a-region", 4.0278, 1_000)).toBe(equatorial);
+  });
+
+  it("places every Earth region's climate anchor on its own bbox latitudes", () => {
+    for (const region of Object.values(earthRegions)) {
+      const { width, height } = earthRegionFitGraph(region, 1_920, 1_080);
+      const span = getTemplateLatitudeSpan(region.id, region.climateAnchor.mapSize, width, height);
+      const coords = computeMapCoordinates(region.climateAnchor, width, height, span);
+      expect(coords.latN, region.id).toBeCloseTo(region.north, 0);
+      expect(coords.latS, region.id).toBeCloseTo(region.south, 0);
+    }
+    expect(getTemplateLatitudeSpan("not-a-region", 12.9, 1_280, 720)).toBe(getEarthMapLatitudeSpan(12.9, 1_280, 720));
   });
 });

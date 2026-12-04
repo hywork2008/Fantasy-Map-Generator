@@ -20,6 +20,7 @@ import { Burgs } from "../generators/burgs-generator";
 import { Features } from "../generators/features";
 import { ensureFuneralRemainsSeeded } from "../generators/funeralRites";
 import { ensureCoreMilitaryUnits, Military } from "../generators/military-generator";
+import { preloadOceanCurrentClimate } from "../generators/oceanCurrentClimateCorrection";
 import { OceanCurrents } from "../generators/oceanCurrents";
 import { refreshAllRiverHydrology } from "../generators/riverHydrology";
 import { Routes } from "../generators/routes-generator";
@@ -258,6 +259,7 @@ async function loadChunkedWorldArchive(file: Blob, header: Uint8Array, callback?
     // Decode, migrate and validate are complete before the first live mutation.
     // A malformed archive therefore leaves the active world and SVG untouched.
     const validated = await decodeAndValidateWorldArchive({ blob: file, header });
+    await preloadOceanCurrentClimate(validated.document.world.options);
     applyLoadTimeline(validated.document.simulation, validated.document.world.seed);
     await waitForGenerationToSettleBeforeMapLoad();
     const seaRouteGenerationMode = validated.document.world.options.seaRouteGenerationMode;
@@ -400,6 +402,7 @@ export async function parseLoadedData(
     let dataCommitted = false;
     try {
       await stageLegacyMapData(data, mapVersion);
+      await preloadOceanCurrentClimate(worldContext.options);
 
       const staged = worldRuntime.captureRollbackDocument();
       assertValidWorldDocument(staged);
