@@ -306,13 +306,17 @@ function monthsToNextCut(market: Market): number {
  * over the months after, so one month's orders against a year's stock priced it at the floor after
  * the cut, and the farms' whole need priced it beyond their purse (docs/analytics/hay-trade-modes-20261101.md).
  */
-export function getFodderSeasonDemandLots(market: Market, price: number): number {
+export function getFodderSeasonDemandLots(
+  market: Market,
+  price: number,
+  needLots: number = getLivestockFodderNeedLots(market)
+): number {
   const months = monthsToNextCut(market);
   const army = getMilitaryResourceLedgers()
     .filter(ledger => ledger.supplyMarketId === market.i)
     .reduce((sum, ledger) => sum + (ledger.annualDemand.fodder ?? 0) / 12, 0);
   const spend = price > 0 ? (getRuralHouseholdWealth(market) * LIVESTOCK_FEED_CASH_SHARE * months) / price : 0;
-  return Math.min(getLivestockFodderNeedLots(market), spend) + army * months;
+  return Math.min(needLots, spend) + army * months;
 }
 
 /**
@@ -324,10 +328,12 @@ export function getFodderClearingPrice(market: Market, stockLots: number): numbe
   const fodder = getGoods().find(good => good.name === "Fodder" && isGoodEnabled(good));
   if (!fodder) return 0;
   const baseValue = fodder.value * getMarketPriceLevel(market);
+  // The farms' need does not depend on the price; it walks every cell's hay plan, so reckon it once.
+  const needLots = getLivestockFodderNeedLots(market);
   let price = baseValue;
   for (let step = 0; step < 8; step++)
     price = Math.sqrt(
-      price * getRawGoodTargetPrice(fodder, baseValue, getFodderSeasonDemandLots(market, price), stockLots)
+      price * getRawGoodTargetPrice(fodder, baseValue, getFodderSeasonDemandLots(market, price, needLots), stockLots)
     );
   return price;
 }
