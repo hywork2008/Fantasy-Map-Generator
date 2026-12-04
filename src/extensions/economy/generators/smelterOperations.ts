@@ -149,7 +149,8 @@ export class SmelterOperationsModule {
         fuelAccess: site.fuelAccess,
         technology: previous?.technology ?? mine.technology,
         toolsInvestmentStock: previous?.toolsInvestmentStock ?? 0,
-        ...(previous?.heldIngots && !relocated ? { heldIngots: previous.heldIngots } : {}),
+        // The ingots piled at the works stay its own when its town or market changes (regeneration-balance.md §4.2).
+        ...(previous?.heldIngots ? { heldIngots: previous.heldIngots } : {}),
         smeltingYield: previous?.smeltingYield ?? DEFAULT_SMELTING_YIELD,
         annualCapacityTons,
         // A newly built or relocated smelter staffs up immediately; annual reconciliation

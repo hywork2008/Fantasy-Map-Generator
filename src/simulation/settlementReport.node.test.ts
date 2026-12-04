@@ -81,10 +81,11 @@ it("reports each settlement with its money and goods fully posted", async () => 
   expect(restarted[0].undeclaredMoves).toEqual([
     { step: "group/step", target: "market", channel: "test.undeclared", amount: expect.closeTo(1, 6) }
   ]);
-  // Markets regenerated alone start with their own cash and granary, and the next month is fully posted.
+  // Markets regenerated alone are re-partitioned (docs/plan/economy/regeneration-balance.md §4.2): the period goes on, the
+  // money and goods they move are posted in it, and every market has its cash and granary.
   const regenerated: MonthlySettlementReport[] = [];
   const stopRegenerated = startSettlementReports(report => regenerated.push(report));
-  // Balance History's goods interval was open before, and leaves the replaced stock out as well.
+  // Balance History's goods interval was open before and stays open: no stock is replaced.
   const beforeRegeneration = { year: 1, month: 1, day: 1, tickCount: 0 };
   beginGoodsBalanceInterval(beforeRegeneration);
   let goodsIntervals: GoodBalanceInterval[] = [];
@@ -108,13 +109,12 @@ it("reports each settlement with its money and goods fully posted", async () => 
     stopRegenerated();
   }
   expect(goodsIntervals.length).toBeGreaterThan(0);
-  expect(goodsIntervals[0].start).toEqual(regenerated[0].start);
+  expect(goodsIntervals[0].start).toEqual(beforeRegeneration);
   expect(Math.max(...goodsIntervals.map(interval => Math.abs(interval.accountingGap)))).toBeLessThan(1e-6);
   expect(regenerated).toHaveLength(1);
   expect(regenerated[0].money.opening.market).toBeGreaterThan(0);
   expect(regenerated[0].conservation.money).toBeLessThan(1e-6);
   expect(regenerated[0].conservation.goods).toBeLessThan(1e-6);
-  expect(regenerated[0].money.flows.filter(row => row.channel === "trade.burgCapital")).toEqual([]);
   // The other ledger and observer kept receiving while the report recorded (neither displaced the other).
   expect(other.totals.byStep.size).toBeGreaterThan(1);
   host.dispose();

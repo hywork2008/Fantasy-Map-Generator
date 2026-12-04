@@ -5,18 +5,25 @@
  * other markets either winds down first (no new bookings) or is handed over (world setting).
  */
 
+import { simEvents } from "../../../simulation/events";
 import { rn } from "../../hostUtils";
+import { getSlaughterLedger } from "../context/slaughter";
 import {
   getCaravans,
   getExportStagingLots,
+  getMarketCellColumn,
   getMarketShipments,
   getMarkets,
   getMerchantOrganizations,
   getMerchantTransportLedgers,
+  getMerchantVesselOwnerships,
+  getMineOperations,
   getOverseasExpeditions,
   getOverseasRelationLedgers,
   getRailwayLinks,
   getSaltShipments,
+  getSaltworks,
+  getSmelterOperations,
   getStrategicLaborMarkets,
   getStrategicProcurementOrders,
   getTransportAssetOrders,
@@ -27,6 +34,7 @@ import {
   setStrategicLaborMarkets
 } from "../economyContext";
 import {
+  postLordPurseCash,
   postMarketCash,
   postTradeCapital,
   postTradeEscrow,
@@ -34,7 +42,9 @@ import {
   setRuralHouseholdCash
 } from "./accounts";
 import { reportGranary } from "./granaryMoves";
-import type { Caravan, Market, MarketTreasury } from "./marketTypes";
+import { getLivestockLotLedger } from "./livestockLots";
+import { parishPurseKey } from "./lordsDues";
+import type { Caravan, FoodLedger, Market, MarketTreasury } from "./marketTypes";
 import {
   claimsBy,
   dropKeyedClaim,
@@ -44,8 +54,17 @@ import {
   writeClaim,
   writeKeyedClaim
 } from "./payables";
+import { getLordPurses } from "./rightsOwnership";
 import { transferStapleCropShare } from "./stapleCropInventory";
 import { reportStockGone, setStock } from "./stockMoves";
+
+/**
+ * Claims that stopped being claims because debtor and creditor became one market, by kind (the regeneration check's
+ * `cancelledClaims`, regenerationBalance.ts): merchant cargo bought on credit, and grain units consigned.
+ */
+export type CancelledClaims = { trade: number; grainTrade: number; consignedGrain: number };
+
+export const noCancelledClaims = (): CancelledClaims => ({ trade: 0, grainTrade: 0, consignedGrain: 0 });
 
 /** Rural purse per rural population point. */
 function ruralWealthPerHead(market: Market, ruralPopulation: ReadonlyMap<number, number>): number | null {
@@ -147,15 +166,115 @@ export function readdressStandingRecords(next: (marketId: number) => number): vo
   setRailwayLinks(links.filter(link => link.fromMarketId !== link.toMarketId));
 }
 
-/** Re-addresses the market's own towns' deliveries, its transport build orders and its standing records. */
-export function handOverLocalDeliveries(from: Market, into: Market): void {
-  for (const shipment of getMarketShipments()) if (shipment.marketId === from.i) shipment.marketId = into.i;
+/** Re-addresses everything that names the dissolved market to the one that absorbed it (readdressMarketHoldings). */
+export function handOverLocalDeliveries(from: Market, into: Market, cancelled = noCancelledClaims()): CancelledClaims {
+  return readdressMarketHoldings(id => (id === from.i ? into.i : id), [from.i], cancelled);
+}
+
+const holderRef = (ref: string, next: (marketId: number) => number): string => {
+  const match = /^(market|fleet):(\d+)(.*)$/.exec(ref);
+  if (!match) return ref;
+  const id = next(Number(match[2]));
+  return `${match[1]}:${id}${match[3]}`;
+};
+
+/**
+ * Re-addresses what names a market by its id and stays with it, not with the territory: its towns' deliveries, salt
+ * on the way, transport build orders, standing records, merchant ships, the livestock and carcass records, the mines
+ * and smelters left idle, the saltworks (to the market whose territory holds them), the parishes' purses, and the
+ * other markets' claims on it. Each id becomes `next(id)`; `moved` lists the ids that change. A claim whose creditor
+ * becomes its debtor is dropped and added to `cancelled`.
+ */
+export function readdressMarketHoldings(
+  next: (marketId: number) => number,
+  moved: readonly number[],
+  cancelled = noCancelledClaims()
+): CancelledClaims {
+  if (!moved.length) return cancelled;
+  const movedSet = new Set(moved);
+  const to = (id: number) => (movedSet.has(id) ? next(id) : id);
+  for (const shipment of getMarketShipments()) shipment.marketId = to(shipment.marketId);
   for (const shipment of getSaltShipments()) {
-    if (shipment.fromMarketId === from.i) shipment.fromMarketId = into.i;
-    if (shipment.toMarketId === from.i) shipment.toMarketId = into.i;
+    shipment.fromMarketId = to(shipment.fromMarketId);
+    shipment.toMarketId = to(shipment.toMarketId);
   }
-  for (const order of getTransportAssetOrders()) if (order.marketId === from.i) order.marketId = into.i;
-  readdressStandingRecords(id => (id === from.i ? into.i : id));
+  for (const order of getTransportAssetOrders()) order.marketId = to(order.marketId);
+  readdressStandingRecords(to);
+
+  for (const owner of getMerchantVesselOwnerships())
+    if (owner.ownerKind === "market") owner.ownerId = to(owner.ownerId);
+  for (const organization of getMerchantOrganizations()) organization.homeMarketId = to(organization.homeMarketId);
+  // Mines and smelters at work are re-anchored by their territory (MineOperations.reanchorOperations); idle ones keep
+  // a market that exists.
+  for (const mine of getMineOperations()) mine.marketId = to(mine.marketId);
+  for (const smelter of getSmelterOperations()) smelter.marketId = to(smelter.marketId);
+  const column = getMarketCellColumn();
+  const listed = new Set(getMarkets().map(market => market.i));
+  for (const works of getSaltworks()) {
+    const territory = column[works.cellId];
+    works.marketId = territory && listed.has(territory) ? territory : to(works.marketId);
+  }
+
+  const lots = getLivestockLotLedger();
+  if (lots) {
+    for (const lot of Object.values(lots.lots)) {
+      lot.marketId = to(lot.marketId);
+      lot.locationId = holderRef(lot.locationId, to);
+      if (lot.ownerId) lot.ownerId = holderRef(lot.ownerId, to);
+    }
+    for (const shipment of Object.values(lots.shipments)) shipment.marketId = to(shipment.marketId);
+    // The lookup index is keyed by the lots object: a new one is indexed afresh by market and owner.
+    lots.lots = { ...lots.lots };
+  }
+  const slaughter = getSlaughterLedger();
+  if (slaughter) {
+    for (const record of [...Object.values(slaughter.portions), ...Object.values(slaughter.receipts)]) {
+      record.locationId = holderRef(record.locationId, to);
+      record.ownerId = holderRef(record.ownerId, to);
+    }
+  }
+
+  const purses = getLordPurses();
+  for (const id of moved) {
+    const amount = purses[parishPurseKey(id)];
+    if (amount === undefined) continue;
+    if (amount) {
+      postLordPurseCash(purses, parishPurseKey(id), -amount, "market.dissolution");
+      postLordPurseCash(purses, parishPurseKey(to(id)), amount, "market.dissolution");
+    }
+    delete purses[parishPurseKey(id)];
+  }
+
+  for (const market of getMarkets()) {
+    const treasury = market.marketTreasury;
+    for (const kind of ["trade", "grainTrade"] as const) {
+      const payables = claimsBy(treasury, kind);
+      if (!payables || !treasury) continue;
+      for (const [key, owed] of Object.entries(payables)) {
+        const creditor = to(Number(key));
+        if (creditor === Number(key) && creditor !== market.i) continue;
+        dropKeyedClaim(treasury, kind, key);
+        if (creditor === market.i) cancelled[kind] = rn(cancelled[kind] + Math.max(0, owed), 2);
+        else
+          writeKeyedClaim(treasury, kind, creditor, rn((claimsBy(treasury, kind)?.[String(creditor)] ?? 0) + owed, 2));
+      }
+    }
+    const consigned = market.foodLedger?.consignedGrain;
+    if (consigned)
+      for (const [key, units] of Object.entries(consigned)) {
+        const creditor = to(Number(key));
+        if (creditor === Number(key) && creditor !== market.i) continue;
+        delete consigned[key];
+        if (creditor === market.i) cancelled.consignedGrain = rn(cancelled.consignedGrain + Math.max(0, units), 4);
+        else consigned[String(creditor)] = rn((consigned[String(creditor)] ?? 0) + units, 4);
+      }
+  }
+
+  // Shipbuilding keys the merchant hulls a market asked for by its id.
+  simEvents.dispatchEvent(
+    new CustomEvent("fmg:economy-markets-readdressed", { detail: { moves: moved.map(id => [id, to(id)]) } })
+  );
+  return cancelled;
 }
 
 /**
@@ -264,15 +383,18 @@ const STOCK_FIELDS = [
  * Moves everything `from` owns or owes to `into`: treasury, debts both ways, goods, stored crops,
  * the rural purse left over, merchant transport and the houses based there.
  */
-export function absorbMarketHoldings(from: Market, into: Market): void {
+export function absorbMarketHoldings(from: Market, into: Market, cancelled = noCancelledClaims()): CancelledClaims {
   if (from.marketTreasury) mergeTreasury(from.marketTreasury, into);
   if (from.gardenFlaxStock) into.gardenFlaxStock = (into.gardenFlaxStock ?? 0) + from.gardenFlaxStock;
   if (from.homeWoolStock) into.homeWoolStock = (into.homeWoolStock ?? 0) + from.homeWoolStock;
   // What `into` and `from` owed each other is now owed to itself.
   // `grainTrade` is part of `trade`, so it follows it.
   for (const kind of ["trade", "grainTrade"] as const) {
-    dropKeyedClaim(into.marketTreasury, kind, from.i);
-    dropKeyedClaim(into.marketTreasury, kind, into.i);
+    for (const key of [from.i, into.i]) {
+      const owed = claimsBy(into.marketTreasury, kind)?.[String(key)];
+      if (owed !== undefined) cancelled[kind] = rn(cancelled[kind] + Math.max(0, owed), 2);
+      dropKeyedClaim(into.marketTreasury, kind, key);
+    }
     for (const market of getMarkets()) {
       const payables = claimsBy(market.marketTreasury, kind);
       const owed = payables?.[String(from.i)];
@@ -312,6 +434,7 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
   if (from.foodLedger) {
     if (into.foodLedger) {
       transferStapleCropShare(from.foodLedger, into.foodLedger, 1);
+      mergeFoodLedgerRecords(from.foodLedger, into.foodLedger);
       // What the lots' transfer leaves (the overflow, an aggregate-only granary) goes with the dissolved market.
       reportGranary(from.foodLedger, "market.dissolution", "gone");
     } else into.foodLedger = from.foodLedger;
@@ -324,6 +447,17 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
       );
       setRuralHouseholdCash(from.foodLedger, 0, "market.dissolution");
     }
+    // Grain `into` had consigned to `from` is in its own granary now.
+    const consigned = into.foodLedger.consignedGrain;
+    for (const key of [String(from.i), String(into.i)])
+      if (consigned?.[key] !== undefined) {
+        cancelled.consignedGrain = rn(cancelled.consignedGrain + Math.max(0, consigned[key]), 4);
+        delete consigned[key];
+      }
+  }
+  if (from.returnableContainerLedger) {
+    if (into.returnableContainerLedger) addCounts(into.returnableContainerLedger, from.returnableContainerLedger);
+    else into.returnableContainerLedger = from.returnableContainerLedger;
   }
 
   const ledgers = getMerchantTransportLedgers();
@@ -347,6 +481,8 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
         target.maintenance += asset.maintenance;
         target.recoveryDays = Math.max(target.recoveryDays, asset.recoveryDays);
       }
+      // Shipbuilding owns the hulls; the references follow their market.
+      intoLedger.waterAssets.push(...fromLedger.waterAssets);
       setMerchantTransportLedgers(ledgers.filter(entry => entry !== fromLedger));
     }
   }
@@ -354,4 +490,50 @@ export function absorbMarketHoldings(from: Market, into: Market): void {
     if (organization.homeMarketId === from.i) organization.homeMarketId = into.i;
   // Recomputed from the market's towns every cycle.
   setStrategicLaborMarkets(getStrategicLaborMarkets().filter(entry => entry.marketId !== from.i));
+  return cancelled;
+}
+
+const addByKey = <K extends string | number>(into: Partial<Record<K, number>>, from: Partial<Record<K, number>>) => {
+  for (const [key, value] of Object.entries(from) as [K, number][]) into[key] = rn((into[key] ?? 0) + (value ?? 0), 4);
+};
+
+/**
+ * The granary records `transferStapleCropShare` leaves behind: the grain consigned by other markets, the parish's
+ * tithe grain and alms, and the lords' dues accrued since the last settlement.
+ */
+function mergeFoodLedgerRecords(from: FoodLedger, into: FoodLedger): void {
+  if (from.consignedGrain) {
+    into.consignedGrain ??= {};
+    addByKey(into.consignedGrain, from.consignedGrain);
+  }
+  if (from.parishGrainStore) {
+    into.parishGrainStore ??= {};
+    addByKey(into.parishGrainStore, from.parishGrainStore);
+  }
+  if (from.parishAlms) {
+    const slots = into.parishAlms?.length === 12 ? into.parishAlms : new Array(12).fill(0);
+    from.parishAlms.forEach((value, slot) => {
+      slots[slot] = rn((slots[slot] ?? 0) + value, 2);
+    });
+    into.parishAlms = slots;
+  }
+  if (from.parishAlmsPending) into.parishAlmsPending = rn((into.parishAlmsPending ?? 0) + from.parishAlmsPending, 2);
+  if (from.lordsDuesAccrual) {
+    const accrual = into.lordsDuesAccrual ?? [0, 0];
+    into.lordsDuesAccrual = [
+      rn(accrual[0] + from.lordsDuesAccrual[0], 2),
+      rn(accrual[1] + from.lordsDuesAccrual[1], 2)
+    ];
+  }
+}
+
+/** Adds every count of `from` into `into`, field by field (the returnable containers' ledger). */
+function addCounts(into: Record<string, unknown>, from: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(from)) {
+    if (typeof value === "number") into[key] = ((into[key] as number | undefined) ?? 0) + value;
+    else if (value && typeof value === "object" && !Array.isArray(value)) {
+      into[key] ??= {};
+      addCounts(into[key] as Record<string, unknown>, value as Record<string, unknown>);
+    }
+  }
 }

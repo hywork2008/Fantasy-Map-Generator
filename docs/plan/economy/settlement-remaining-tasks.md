@@ -37,7 +37,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 ## 1. 市場の再生成
 
-`regenerate` の `markets` と、市場一覧ダイアログの「市場を再生成」は、[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts) の `regenerateMarketNetwork()` を通る。`economy` は `replaceMarkets()` だけを使う。市場の番号は再生成のたびに振り直され、同じ番号が別の町を指す。隊商、輸出倉庫の荷、輸送の予約、海外遠征は `readdressTrade`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）で付け替える。
+`regenerate` の `markets` と、市場一覧ダイアログの「市場を再生成」は、[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts) の `regenerateMarketNetwork()` を通る。`economy` は `replaceMarkets()` だけを使う。2026-12-04 から、`regenerateMarketNetwork()` は組み替え（`repartitionMarkets()`）で、古い中心を含む市場は番号と記録を残し、無くなる市場は吸収する（[regeneration-balance.md](regeneration-balance.md) §11）。`replaceMarkets()` では今も番号が振り直され、同じ番号が別の町を指す。隊商、輸出倉庫の荷、輸送の予約、海外遠征は `readdressTrade`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）で付け替える。
 
 - [x] **T1 採石場・建設の市場番号が古いまま残る**（2026-12-03 に修正）
     - 直し方: `reanchorBurgWorks()`（[burgWorksMarkets.ts](../../../src/extensions/economy/generators/burgWorksMarkets.ts)）が、採石場・火山の採取・建設の `marketId` を、町の今の市場に書き直す。労働者や在庫は変えない。呼ぶのは、毎月の生産（`quarryAshConstruction` の初め）、市場の統合の後、町の創設の後、`replaceMarkets()` の中。
@@ -75,9 +75,10 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 商会を直さない理由: お金や商品のずれは見つかっていない。会長と市場の支配人は、人物の名簿の席（`market:<番号>`、[build.ts](../../../src/extensions/characters/roster/build.ts)）でも番号で結ばれているので、商会だけを町で引き継ぐと名簿と食い違う。直すなら名簿と一緒に設計する。
     - 普段の地図への影響: `sim-golden` の市場の中身は 24 か月目まで前と同じで、市場の新設の翌月（25 か月目）から変わる。大きさは測っていない。
     - 残る見込み: 国の金工の注文は、完了済みの記録を合わせない（前から）。補給の市場が変わった後に開き直されると、1 か月だけ古い市場のままになる。
-    - 遠距離交易（`fmg-long-distance-trade`）が `on` の地図で、再生成した新しい市場が、荷に固定した資金（`tradeCapitalLocked`、`tradeCapitalPaid`）と取り置き（`tradeEscrow`）を**引き継がない**（2026-12-04 に地図 2101 で計測。荷の側だけに残る）。直し方は [regeneration-balance.md](regeneration-balance.md) の段 2。新しい地図の既定は `on` なので、普通の地図に関わる。上の計測の `sim-golden` は、このキーが無くオフ。2201・2203（`k2.8-opt2`）は `on`。海外遠征の付け替えも、遠征のある地図で試していない（小さな地図で確かめる、T14）。
+    - （2026-12-04 に段 2 で解決。[regeneration-balance.md](regeneration-balance.md) §11）遠距離交易（`fmg-long-distance-trade`）が `on` の地図で、再生成した新しい市場が、荷に固定した資金（`tradeCapitalLocked`、`tradeCapitalPaid`）と取り置き（`tradeEscrow`）を**引き継がない**（2026-12-04 に地図 2101 で計測。荷の側だけに残る）。直し方は [regeneration-balance.md](regeneration-balance.md) の段 2。新しい地図の既定は `on` なので、普通の地図に関わる。上の計測の `sim-golden` は、このキーが無くオフ。2201・2203（`k2.8-opt2`）は `on`。海外遠征の付け替えも、遠征のある地図で試していない（小さな地図で確かめる、T14）。
 
-- [ ] **T9 再生成を繰り返すと市場の現金が増える**（2026-12-04 に「組み替え」と決定。[regeneration-balance.md](regeneration-balance.md) の段 1〜2 で直す）
+- [x] **T9 再生成を繰り返すと市場の現金が増える**（2026-12-04 に「組み替え」で修正。[regeneration-balance.md](regeneration-balance.md) §11）
+    - 直した後: `sim-golden` と 2101 で、1 か月ずつ空けた 3 回の再生成のどれでも、お金の総額・商品・債権が直前と直後で同じ。
     - 分かっていること: ブラウザの地図（seed 424242）で、1 か月ずつ空けて 3 回再生成すると、市場 1 の現金が 24,444 → 38,299 → 68,331 → 108,349 と増えた。古い市場の現金は消え、新しい市場の現金は町の金庫の額に割合をかけて作られる（`seedFoodLedgerBootstrap`）。増えた分の内訳は調べていない。
     - 農村の備蓄も 1 年分に作り直される。
     - 決めたこと（ユーザー）: 市場の再生成は、お金・商品・債権・債務を新しい市場へ移す。
@@ -91,13 +92,13 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 2026-12-04 のレビューと口座外資産の確認で見つかった（[regeneration-balance.md](regeneration-balance.md) §9、帰属先の設計は [orphaned-asset-attribution.md](orphaned-asset-attribution.md)）。コードを読んで確かめただけで、まだ計測していない。再生成しなくても、月の中の市場の統合（`Markets.dissolveUnviableMarkets` → `dissolveMarket`）・領域変更・鉱山の移動・護衛や駆除の契約で起きる。T19〜T22 は [regeneration-balance.md](regeneration-balance.md) の段 2 の市場の組み替えも同じ関数を使うので、段 2 の前か一緒に直す。直すと普段の地図の数値が変わる。確かめる地図は T16 と同じ（市場が 2 つ以上あり、1 つが畳まれるもの）。
 
-- [ ] **T19 畳まれる市場の農村の家計が、最初の 1 市場に全部移る**
+- [x] **T19 畳まれる市場の農村の家計が、最初の 1 市場に全部移る**（2026-12-04 に修正。`moveFarmHoldings`、[regeneration-balance.md](regeneration-balance.md) §11.1）
     - 分かっていること: `moveRuralPursesWithFarms` → `takeFromFormerMarkets` は、移す額を `wallet * points / (points + 残りの人口)` で決め、移し先ごとに順に引く。畳まれる市場は塗り直しの後の残りの人口が 0 なので、最初の移し先が全額を持っていき、2 つ目以降は 0 になる。お金の総額は変わらない（分け方だけが偏る）。
     - 受け取る市場に家計がまだ無い時は、移すのを翌月に延ばす（`pendingFarmMoves`、保存しない）。統合では受け取る側は既存の市場なので、この分かれ道は通らない見込み。
     - やること: 塗り直す前の市場ごとの農村の人口と家計の額を先に固定して、移った人口の割合で一度に分ける。
     - 場所: [householdWealth.ts](../../../src/extensions/economy/generators/householdWealth.ts)
 
-- [ ] **T20 市場の統合で、穀倉の中の記録・返す容器・家畜の来歴が引き継がれない**
+- [x] **T20 市場の統合で、穀倉の中の記録・返す容器・家畜の来歴が引き継がれない**（2026-12-04 に修正。`absorbMarketHoldings`、`readdressMarketHoldings`。決済報告で消えた分が出るかは、統合の起きる地図で見ていない）
     - 分かっていること: `absorbMarketHoldings` は、吸収する側に `foodLedger` がある時、穀物を `transferStapleCropShare` で移すが、次を移さない。
         - 委託穀物（`FoodLedger.consignedGrain`。ほかの市場の商人が持つ穀物で、市場の番号で指す）。ほかの市場の `consignedGrain` のキーも付け替えず、同じ市場になった分も相殺しない。
         - 教区の十分の一税の穀物（`parishGrainStore`）、教区の施し金（`parishAlms`、`parishAlmsPending`）、領主の取り分の累計（`lordsDuesAccrual`）。
@@ -107,12 +108,12 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - やること: 上を移す。委託穀物のキーと家畜の来歴の市場番号を付け替える。決済報告で消えた分が出るかも確かめる。
     - 場所: [marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)（`absorbMarketHoldings`）、[returnableContainers.ts](../../../src/extensions/economy/generators/returnableContainers.ts)、[livestockLots.ts](../../../src/extensions/economy/generators/livestockLots.ts)
 
-- [ ] **T21 鉱山が別の市場へ移ると、精錬所の売れていない地金が消える**
+- [x] **T21 鉱山が別の市場へ移ると、精錬所の売れていない地金が消える**（2026-12-04 に修正。`SmelterOperations.generate()` が `heldIngots` を残す）
     - 分かっていること: `SmelterOperations.generate()` は精錬所を作り直す時、前の精錬所の市場か町が変わっていれば（`relocated`）、未販売の地金（`heldIngots`）を引き継がない。毎月の決済と生産で `MineOperations.reanchorOperations()` が鉱山を移すと、続けてこれが呼ばれる。
     - やること: 精錬所に残したまま新しい `marketId` へ引き継ぐ（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.2）。
     - 場所: [smelterOperations.ts](../../../src/extensions/economy/generators/smelterOperations.ts)、[monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts)
 
-- [ ] **T22 市場の領域が変わっても、農家の自家亜麻・自家羊毛が元の市場に残る**
+- [x] **T22 市場の領域が変わっても、農家の自家亜麻・自家羊毛が元の市場に残る**（2026-12-04 に修正。`moveFarmHoldings` が農村の家計と一緒に移す）
     - 分かっていること: 農家の自家用の亜麻（`Market.gardenFlaxStock`）と羊毛（`Market.homeWoolStock`）はセル配列ではなく市場の数値として持つ。統合（`absorbMarketHoldings`）では移るが、市場の新設などで領域を塗り直す時（`expandTerritories`）には移動処理が無い。
     - やること: 農村の家計（T19）と同じく、移った農村人口の割合で移動先の市場へ分ける（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §3.1）。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)、[newMarketProvisions.ts](../../../src/extensions/economy/generators/newMarketProvisions.ts)

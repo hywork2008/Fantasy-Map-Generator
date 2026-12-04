@@ -105,7 +105,7 @@ import { type GrainArbitrageFlow, type GrainTradeQuote, settleGrainArbitrage } f
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "./heating";
 import { applyFodderValue, applyHouseholdGoodValues } from "./householdGoodValues";
-import { creditRuralHouseholdWealth, getRuralPopulationByMarket, moveRuralPursesWithFarms } from "./householdWealth";
+import { creditRuralHouseholdWealth, getRuralPopulationByMarket, moveFarmHoldings } from "./householdWealth";
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
@@ -794,7 +794,7 @@ export class MarketsModule {
     const next = this.assignMarketsToStateTerritories(markets);
     const changed = previous.length !== next.length || previous.some((marketId, cellId) => marketId !== next[cellId]);
     if (changed) {
-      moveRuralPursesWithFarms(previous, next);
+      moveFarmHoldings(previous, next);
       moveProvisionsToNewMarkets(previous, next);
       this.invalidateRuralProductionCache();
     }
@@ -803,7 +803,8 @@ export class MarketsModule {
 
   private createMarkets(): Market[] {
     this.marketById = [];
-    const markets = this.usesStateBoundedTerritories() ? this.createOneMarketPerState() : this.createSpacedMarkets();
+    const markets = this.planMarketCenters().map((burgId, index) => this.makeEmptyMarket(index + 1, burgId));
+    for (const market of markets) this.marketById[market.i] = market;
     const colors = getColors(markets.length);
     markets.forEach((m, i) => {
       m.color = colors[i];
@@ -811,9 +812,17 @@ export class MarketsModule {
     return markets;
   }
 
-  private createOneMarketPerState(): Market[] {
+  /**
+   * The centre towns of a new market network, in the order their markets are numbered: one per State, or the
+   * towns spaced by score (drawing on Math.random). Writes nothing.
+   */
+  planMarketCenters(): number[] {
+    return this.usesStateBoundedTerritories() ? this.planOneCenterPerState() : this.planSpacedCenters();
+  }
+
+  private planOneCenterPerState(): number[] {
     const { burgs, states } = this.worldContext.pack;
-    const markets: Market[] = [];
+    const centers: number[] = [];
 
     for (const state of states ?? []) {
       if (!state?.i || state.removed) continue;
@@ -823,16 +832,13 @@ export class MarketsModule {
           ? capital
           : burgs.find(burg => burg.i && !burg.removed && burg.state === state.i);
       if (!center?.i) continue;
-
-      const market = this.makeEmptyMarket(markets.length + 1, center.i);
-      markets.push(market);
-      this.marketById[market.i] = market;
+      centers.push(center.i);
     }
 
-    return markets;
+    return centers;
   }
 
-  private createSpacedMarkets(): Market[] {
+  private planSpacedCenters(): number[] {
     // Score each burg by population; capitals and ports are weighted higher
     const scored = this.worldContext.pack.burgs
       .map(burg => {
@@ -852,7 +858,7 @@ export class MarketsModule {
         this.worldContext.pack.burgs.length
       ) | 0;
 
-    const markets: Market[] = [];
+    const centers: number[] = [];
     const tree = quadtree<[number, number, number]>(
       [],
       d => d[0],
@@ -864,15 +870,47 @@ export class MarketsModule {
       const { x, y } = burg;
       const nearest = tree.find(x, y, minSpacing);
       if (!nearest) {
-        const market = this.makeEmptyMarket(markets.length + 1, burg.i);
-        markets.push(market);
-        this.marketById[market.i] = market;
-        tree.add([x, y, market.i]);
+        centers.push(burg.i);
+        tree.add([x, y, centers.length]);
         minSpacing += 1;
       }
     }
 
-    return markets;
+    return centers;
+  }
+
+  /** A market of the network not yet listed, with a colour of its own. */
+  newMarket(marketId: number, centerBurgId: number): Market {
+    const market = this.makeEmptyMarket(marketId, centerBurgId);
+    market.color = getRandomColor();
+    return market;
+  }
+
+  /** The cell column `markets` would have as the whole network, without writing it or the towns' markets. */
+  previewTerritories(markets: Market[]): Uint16Array {
+    return this.expandMarkets(markets, false);
+  }
+
+  /**
+   * Lists `markets` as the network and draws their territories (the cell column and each town's market). `leaving` stay
+   * listed, without territory, until their holdings are moved (marketRegeneration.ts); the rural purses, provisions
+   * and holdings are the caller's to move.
+   */
+  drawNetwork(markets: Market[], leaving: Market[] = []): Uint16Array {
+    const listed = [...markets, ...leaving].sort((a, b) => a.i - b.i);
+    setMarkets(listed);
+    this.indexMarkets(listed);
+    return this.expandMarkets(markets);
+  }
+
+  /** After the network changed: the deals, the caches, the managers and the towns' ledgers follow it. */
+  settleNetworkChange(): void {
+    setDeals([]);
+    this.invalidateTradeRouteCache();
+    this.invalidateRuralProductionCache();
+    this.indexMarkets();
+    syncMarketManagers(getMarkets());
+    syncBurgMarketLedgers();
   }
 
   private makeEmptyMarket(marketId: number, centerBurgId: number): Market {
@@ -890,7 +928,7 @@ export class MarketsModule {
     this.indexMarkets(markets);
     const previous = getMarketCellColumn();
     const territories = this.expandMarkets(markets);
-    moveRuralPursesWithFarms(previous, territories);
+    moveFarmHoldings(previous, territories);
     moveProvisionsToNewMarkets(previous, territories);
     this.invalidateRuralProductionCache();
     return territories;
@@ -917,10 +955,10 @@ export class MarketsModule {
     this.invalidateRuralProductionCache();
   }
 
-  private expandMarkets(markets: Market[]): Uint16Array {
+  private expandMarkets(markets: Market[], commit = true): Uint16Array {
     return this.usesStateBoundedTerritories()
-      ? this.assignMarketsToStateTerritories(markets)
-      : this.floodFillMarketTerritories(markets);
+      ? this.assignMarketsToStateTerritories(markets, commit)
+      : this.floodFillMarketTerritories(markets, commit);
   }
 
   private findMarketForState(stateId: number, markets: Market[] = getMarkets()): Market | undefined {
@@ -939,7 +977,7 @@ export class MarketsModule {
    * merchants. Wilderness stays unassigned so a three-cell opening does not
    * swallow the continent.
    */
-  private assignMarketsToStateTerritories(markets: Market[]): Uint16Array {
+  private assignMarketsToStateTerritories(markets: Market[], commit = true): Uint16Array {
     const cells = this.worldContext.pack.cells;
     const burgs = this.worldContext.pack.burgs;
     const goodCellColumn = getGoodCellColumn();
@@ -976,6 +1014,7 @@ export class MarketsModule {
       }
     }
 
+    if (!commit) return cellMarket;
     setMarketCellColumn(cellMarket);
 
     for (const burg of burgs) {
@@ -987,7 +1026,7 @@ export class MarketsModule {
     return cellMarket;
   }
 
-  private floodFillMarketTerritories(markets: Market[]): Uint16Array {
+  private floodFillMarketTerritories(markets: Market[], commit = true): Uint16Array {
     const cells = this.worldContext.pack.cells;
     const goodCellColumn = getGoodCellColumn();
     const cellMarket = new Uint16Array(cells.i.length);
@@ -1042,6 +1081,7 @@ export class MarketsModule {
       }
     }
 
+    if (!commit) return cellMarket;
     setMarketCellColumn(cellMarket);
 
     for (const burg of this.worldContext.pack.burgs) {
@@ -2533,7 +2573,7 @@ export class MarketsModule {
     }
 
     // The rural purses follow their farms while the market is still listed.
-    moveRuralPursesWithFarms(previous, next);
+    moveFarmHoldings(previous, next);
     absorbMarketHoldings(market, into);
     handOverLocalDeliveries(market, into);
     if (handOverCargo) {

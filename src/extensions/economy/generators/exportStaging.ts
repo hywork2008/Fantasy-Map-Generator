@@ -169,6 +169,9 @@ export class ExportStagingModule {
     }
 
     const lockAmount = rn(units * unitCost, 2);
+    // Without the house's capital (a State's procurement) nothing is locked: the cargo carries none to settle on
+    // arrival or loss (docs/plan/economy/regeneration-balance.md §10).
+    const lockedCapital = requireCapital ? lockAmount : 0;
     const goodsUnitCost = Math.min(unitCost, Math.max(0, input.goodsUnitCost ?? unitCost));
     const freightUnitCost = Math.min(unitCost - goodsUnitCost, Math.max(0, input.freightUnitCost ?? 0));
     // Prices for settlement are only kept when cargo is paid for, so the legacy save stays as it was.
@@ -213,7 +216,7 @@ export class ExportStagingModule {
       }
       if (escrow > 0) existing.escrowAmount = rn((existing.escrowAmount ?? 0) + escrow, 2);
       existing.units = rn(existing.units + units, 2);
-      existing.lockedCapital = rn((existing.lockedCapital ?? 0) + lockAmount, 2);
+      existing.lockedCapital = rn((existing.lockedCapital ?? 0) + lockedCapital, 2);
       if (input.dealId !== undefined) existing.dealId = input.dealId;
       if (input.distance !== undefined) existing.distance = input.distance;
       if (input.durationDays !== undefined) existing.durationDays = input.durationDays;
@@ -233,7 +236,7 @@ export class ExportStagingModule {
       goodId: input.goodId,
       units: rn(units, 2),
       unitCost,
-      lockedCapital: lockAmount,
+      lockedCapital,
       dealId: input.dealId,
       distance: input.distance,
       durationDays: input.durationDays,

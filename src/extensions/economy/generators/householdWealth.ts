@@ -30,6 +30,7 @@ import { postBurgCash, postMarketCash, setRuralHouseholdCash } from "./accounts"
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
+import { emptyFoodLedger } from "./foodProduction";
 import { getHarvestCashReserve } from "./harvestCashReserve";
 import { getBurgAverageMonthlyFuelCost } from "./heating";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -64,23 +65,12 @@ function seedRuralHouseholdWealth(market: Market): number {
 function ensureRuralHouseholdWealthSeeded(market: Market): number {
   if (!market.foodLedger) return 0;
   if (market.foodLedger.ruralHouseholdWealth === undefined) {
-    const pending = pendingFarmMoves.get(market.i);
-    pendingFarmMoves.delete(market.i);
-    if (pending) setRuralHouseholdCash(market.foodLedger, takeFromFormerMarkets(pending), "rural.farmMove");
-    else {
-      const moved = transferToNewMarket(market);
-      if (moved !== null) setRuralHouseholdCash(market.foodLedger, moved, "rural.newMarket");
-      else setRuralHouseholdCash(market.foodLedger, seedRuralHouseholdWealth(market), "rural.seed");
-    }
+    const moved = transferToNewMarket(market);
+    if (moved !== null) setRuralHouseholdCash(market.foodLedger, moved, "rural.newMarket");
+    else setRuralHouseholdCash(market.foodLedger, seedRuralHouseholdWealth(market), "rural.seed");
   }
   return market.foodLedger.ruralHouseholdWealth!;
 }
-
-/**
- * Farms a market without a purse yet took over at the last redraw, by former market: rural
- * population points. Not saved: after a reload the market falls back to `transferToNewMarket`.
- */
-const pendingFarmMoves = new Map<number, Map<number, number>>();
 
 /** Rural population points per market in a market-cell column. */
 export function getRuralPopulationByMarket(column: ArrayLike<number>): Map<number, number> {
@@ -94,62 +84,87 @@ export function getRuralPopulationByMarket(column: ArrayLike<number>): Map<numbe
   return population;
 }
 
-/** Takes each former market's purse share for the farms it lost (`moves`: market id → points). */
-function takeFromFormerMarkets(moves: ReadonlyMap<number, number>): number {
-  const markets = new Map(getMarkets().map(market => [market.i, market]));
-  const remaining = getRuralPopulationByMarket(getMarketCellColumn());
-  let taken = 0;
-  for (const [fromId, points] of moves) {
-    const from = markets.get(fromId);
-    const wallet = from?.foodLedger?.ruralHouseholdWealth;
-    if (!from?.foodLedger || wallet === undefined || !(wallet > 0) || !(points > 0)) continue;
-    // The former market's cash per head before it lost these farms.
-    const take = rn((wallet * points) / (points + (remaining.get(fromId) ?? 0)), 2);
-    setRuralHouseholdCash(from.foodLedger, rn(wallet - take, 2), "rural.farmMove");
-    taken += take;
-  }
-  return rn(taken, 2);
-}
-
 /**
- * When market territories are redrawn (a market town founded, a market removed, a border moved),
- * the farm families' cash goes with their farms. Before, a new market's purse was taken from every
- * market pro rata to its cash, so a town founded in one State drew farm money from its neighbour's
- * richest market (docs/plan/money-supply-mint.md §11.10).
+ * When market territories are redrawn (a market town founded, a market dissolved or regenerated, a border moved), the
+ * farm families' cash and their own flax and wool go with their farms, in one pass: each former market's amounts as
+ * they stood before the redraw, split by the share of its rural people that moved (docs/plan/economy/
+ * regeneration-balance.md §4.2 step 3, settlement-remaining-tasks.md T19, T22). A market without a granary yet gets
+ * an empty one to hold the cash. Before, a new market's purse was taken from every market pro rata to its cash, so a
+ * town founded in one State drew farm money from its neighbour's richest market (docs/plan/money-supply-mint.md
+ * §11.10); and a dissolved market's whole purse went to the first market that took its farms.
  */
-export function moveRuralPursesWithFarms(previous: ArrayLike<number>, next: ArrayLike<number>): void {
+export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<number>): void {
   if (!isEconomyContextReady() || previous.length !== next.length) return;
   const { pack } = getWorldContext();
   if (!pack.cells?.i) return;
   const markets = new Map(getMarkets().map(market => [market.i, market]));
-  // On a new map no purse exists yet and the start profile seeds them.
-  if (![...markets.values()].some(market => market.foodLedger?.ruralHouseholdWealth !== undefined)) return;
-
-  const moves = new Map<number, Map<number, number>>();
+  // On a new map nothing is held yet: the start profile seeds it.
+  const holds = (market: Market) =>
+    (market.foodLedger?.ruralHouseholdWealth ?? 0) > 0 ||
+    (market.gardenFlaxStock ?? 0) > 0 ||
+    (market.homeWoolStock ?? 0) > 0;
+  if (![...markets.values()].some(holds)) return;
+  const people = new Map<number, number>();
+  const moved = new Map<number, Map<number, number>>();
   for (const cellId of pack.cells.i) {
+    if (pack.cells.h[cellId] < 20) continue;
     const from = previous[cellId];
+    if (!from) continue;
+    const points = Math.max(0, pack.cells.pop?.[cellId] ?? 0);
+    people.set(from, (people.get(from) ?? 0) + points);
     const to = next[cellId];
-    if (!from || !to || from === to || pack.cells.h[cellId] < 20) continue;
-    const points = Math.max(0, pack.cells.pop[cellId] ?? 0);
-    if (!points) continue;
-    const byFrom = moves.get(to) ?? new Map<number, number>();
-    byFrom.set(from, (byFrom.get(from) ?? 0) + points);
-    moves.set(to, byFrom);
+    if (!to || to === from || !points) continue;
+    const byTo = moved.get(from) ?? new Map<number, number>();
+    byTo.set(to, (byTo.get(to) ?? 0) + points);
+    moved.set(from, byTo);
   }
-
-  for (const [toId, byFrom] of moves) {
-    const to = markets.get(toId);
-    if (to?.foodLedger && to.foodLedger.ruralHouseholdWealth !== undefined) {
-      setRuralHouseholdCash(
-        to.foodLedger,
-        rn(to.foodLedger.ruralHouseholdWealth + takeFromFormerMarkets(byFrom), 2),
-        "rural.farmMove"
-      );
-      continue;
+  const held = new Map(
+    [...moved.keys()].map(id => {
+      const market = markets.get(id);
+      return [
+        id,
+        {
+          purse: Math.max(0, market?.foodLedger?.ruralHouseholdWealth ?? 0),
+          flax: Math.max(0, market?.gardenFlaxStock ?? 0),
+          wool: Math.max(0, market?.homeWoolStock ?? 0)
+        }
+      ];
+    })
+  );
+  for (const [fromId, byTo] of moved) {
+    const from = markets.get(fromId);
+    const total = people.get(fromId) ?? 0;
+    const amounts = held.get(fromId)!;
+    if (!from || !(total > 0)) continue;
+    for (const [toId, points] of byTo) {
+      const to = markets.get(toId);
+      if (!to) continue;
+      const share = points / total;
+      const purse = rn(amounts.purse * share, 2);
+      if (purse > 0 && from.foodLedger) {
+        to.foodLedger ??= emptyFoodLedger();
+        setRuralHouseholdCash(
+          from.foodLedger,
+          rn((from.foodLedger.ruralHouseholdWealth ?? 0) - purse, 2),
+          "rural.farmMove"
+        );
+        setRuralHouseholdCash(
+          to.foodLedger,
+          rn((to.foodLedger.ruralHouseholdWealth ?? 0) + purse, 2),
+          "rural.farmMove"
+        );
+      }
+      const flax = rn(amounts.flax * share, 4);
+      if (flax > 0) {
+        from.gardenFlaxStock = rn((from.gardenFlaxStock ?? 0) - flax, 4);
+        to.gardenFlaxStock = rn((to.gardenFlaxStock ?? 0) + flax, 4);
+      }
+      const wool = rn(amounts.wool * share, 4);
+      if (wool > 0) {
+        from.homeWoolStock = rn((from.homeWoolStock ?? 0) - wool, 4);
+        to.homeWoolStock = rn((to.homeWoolStock ?? 0) + wool, 4);
+      }
     }
-    const pending = pendingFarmMoves.get(toId) ?? new Map<number, number>();
-    for (const [fromId, points] of byFrom) pending.set(fromId, (pending.get(fromId) ?? 0) + points);
-    pendingFarmMoves.set(toId, pending);
   }
 }
 

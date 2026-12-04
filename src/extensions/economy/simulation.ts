@@ -949,7 +949,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
         Levees.clear(); // Discard Levees built on the old site ids before they're regenerated.
       }
       // "economy" endows its new markets further down, once the sites and tax rates they depend on are there.
-      if (value.target === "markets") regenerateMarketNetwork();
+      const repartition = value.target === "markets" ? regenerateMarketNetwork() : undefined;
       if (value.target === "economy") replaceMarkets();
       if (value.target === "economy") {
         InnFacilities.generate();
@@ -991,8 +991,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       if (value.target === "economy") GuildChapters.seedAfterGenerate();
       synchronizePlayerCommerce();
-      restartSettlementPeriod();
-      return { changed: true, result: { target: value.target } };
+      // The markets' re-partition moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
+      if (value.target !== "markets") restartSettlementPeriod();
+      return { changed: true, result: { target: value.target, ...(repartition ? { repartition } : {}) } };
     }
   });
   _unregisterGunpowderRefreshCommand = api.registerExtensionCommand({

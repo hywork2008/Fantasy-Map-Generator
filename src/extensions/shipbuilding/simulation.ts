@@ -31,6 +31,7 @@ import {
   getStateNavyHullsCount,
   isStateAtWar,
   orderMerchantHull,
+  readdressMerchantHullOrders,
   releaseMerchantHullsFromCargo,
   releaseStateHullsFromOverseasEscort,
   repositionMerchantHull,
@@ -264,6 +265,18 @@ function register(api: SimulationExtensionAPI): () => void {
     const detail = (event as CustomEvent<{ marketId?: unknown; homeBurgId?: unknown }>).detail;
     if (typeof detail?.marketId !== "number" || typeof detail.homeBurgId !== "number") return;
     orderMerchantHull(detail.marketId, detail.homeBurgId);
+  });
+
+  on("fmg:economy-markets-readdressed", (event: Event) => {
+    if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+    const moves = (event as CustomEvent<{ moves?: unknown }>).detail?.moves;
+    if (!Array.isArray(moves)) return;
+    readdressMerchantHullOrders(
+      moves.filter(
+        (move): move is [number, number] =>
+          Array.isArray(move) && typeof move[0] === "number" && typeof move[1] === "number"
+      )
+    );
   });
 
   // Economy sends idle merchant hulls in ballast to ports where cargo waits for a ship and berths

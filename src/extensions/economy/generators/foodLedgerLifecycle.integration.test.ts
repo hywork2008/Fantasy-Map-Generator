@@ -15,7 +15,7 @@ import { getHouseholdWealth } from "./burgMarketLedgers";
 import { settleMonthlyFoodConsumption } from "./foodLedgerConsumption";
 import { emptyFoodLedger, FoodProduction } from "./foodProduction";
 import { Goods } from "./goods-generator";
-import { getRuralHouseholdWealth, moveRuralPursesWithFarms } from "./householdWealth";
+import { getRuralHouseholdWealth, moveFarmHoldings } from "./householdWealth";
 import type { Market } from "./marketTypes";
 
 /**
@@ -110,7 +110,7 @@ describe("Food Ledger lifecycle (integration)", () => {
     setMarkets([former, market]);
     worldContext.pack.burgs[1].market = 2;
     setMarketCellColumn(Uint16Array.from([2]));
-    moveRuralPursesWithFarms(Uint16Array.from([1]), Uint16Array.from([2]));
+    moveFarmHoldings(Uint16Array.from([1]), Uint16Array.from([2]));
     setRuralHouseholdFoodStock(Float32Array.from([100]));
     const urbanCash = getHouseholdWealth(1);
 

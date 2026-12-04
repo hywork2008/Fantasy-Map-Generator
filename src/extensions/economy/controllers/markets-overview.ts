@@ -467,8 +467,11 @@ function togglePercentageMode(): void {
 
 function regenerateMarkets(regenerateTrade = true): void {
   regenerateMarketNetwork();
-  if (regenerateTrade) Production.produce();
-  restartSettlementPeriod();
+  // The re-partition alone moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
+  if (regenerateTrade) {
+    Production.produce();
+    restartSettlementPeriod();
+  }
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }

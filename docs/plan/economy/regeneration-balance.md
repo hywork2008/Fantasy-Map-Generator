@@ -1,10 +1,10 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査）を済ませた（§10）。次は段 2（市場の組み替え）。
+- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）と段 2（市場の組み替え、§11）を済ませた。次は段 3（商品の編集と火薬時代の切り替え）。その前に §7 の 2 を決める。
 - 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
 - 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
-- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`）
+- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`）
 
 ## 1. 問題
 
@@ -126,7 +126,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | 段 | 内容 | 完了の条件 |
 | --- | --- | --- |
 | 1 | 検査: §4.1 の 4 つを読む関数とテスト。市場の再生成に掛け、今は失敗することを確かめる | 数値が §3.1 と合う（2026-12-04 に済み。§10） |
-| 2 | 市場の組み替え（§4.2）。T4 の残りと T9 を閉じる | 検査が通る。3 回の再生成でも、直前と直後のお金の総額が同じ |
+| 2 | 市場の組み替え（§4.2）。T4 の残りと T9 を閉じる | 検査が通る。3 回の再生成でも、直前と直後のお金の総額が同じ（2026-12-04 に済み。§11） |
 | 3 | 商品の編集（T13）と火薬時代の切り替え | 同上 |
 | 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表 |
 | 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る |
@@ -230,4 +230,58 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 ### 10.4 段 2 へ
 
 段 2 では、テストの期待を「破れが無い」に変え、`cancelledClaims` に相殺した額を渡す。§10.3 の項目も §4.2 の引き継ぎの対象に入れる（多くは `absorbMarketHoldings` が移すもので、領域の塗り直しで消えないようにする）。直後の値が乱数で変わるので、2101 では 2 回以上測る。
+
+## 11. 段 2 の結果（2026-12-04）
+
+### 11.1 変えたこと
+
+- **市場の再生成を組み替えにした。** `regenerateMarketNetwork()` は `repartitionMarkets()`（[marketRegeneration.ts](../../../src/extensions/economy/generators/marketRegeneration.ts)）を呼ぶ。Tools と Markets Overview の Markets、Goods Editor、火薬時代の切り替えはどれもここを通る。`economy` の初期化（`replaceMarkets()`）は変えていない（段 5）。
+    1. 中心の町は今と同じ選び方（`Markets.planMarketCenters()`。`createMarkets` から、記録を作らずに中心だけを返す部分を分けた。乱数の引き方は同じ）。
+    2. 仮の番号で領域を計算し（`previewTerritories`、書き込まない）、古い中心がどの新しい領域に入るかを見る。新しい領域に古い中心が 1 つ以上あれば、中心が同じ市場、無ければ中心が最も近い市場が、記録と番号を残す（§4.2 の 2 の「1 対 1 の時だけ」より広い。2 つ入る時も 1 つは残す）。残りは吸収する。古い中心がどの領域にも入らない市場は、農地を最も多く受け取る市場へ吸収する。古い中心の無い領域は、新しい番号の市場になる。
+    3. 領域を塗り、農村の家計・自家亜麻・自家羊毛を、塗る前の額で一度に分ける（`moveFarmHoldings`）。穀物と塩は `moveProvisionsToNewMarkets` で新しい市場へ移す。
+    4. 吸収（`absorbMarketHoldings`）と、市場の番号を指す記録の付け替え（`readdressMarketHoldings`、`readdressTrade`）。鉱山は `MineOperations.reanchorOperations()` で領域から付け直し、動いた時だけ精錬所を作り直す。
+    5. 新しい市場は、月の中の新設と同じく、町の金庫から元手を受け取る（`MerchantTradeCapital.ensureTradeCapital`）。`seedFoodLedgerBootstrap` は呼ばない。
+    6. `regenerate` の `markets` と、Markets Overview の Markets（Production を一緒に動かさない時）は、`restartSettlementPeriod()` を呼ばない。動きは決済報告と Balance History に残る。コマンドの結果に、新しい番号・吸収・相殺した債権（`repartition`）を返す。
+- **吸収の漏れを直した**（月の中の統合 `dissolveMarket` も同じ関数を通る）。
+    - 穀倉の記録: 委託穀物（`consignedGrain`）、教区の十分の一税の穀物、教区の施し（`parishAlms`、`parishAlmsPending`）、領主の取り分の累計を移す。
+    - 返す容器の台帳を足し合わせる。商船の参照（`waterAssets`）を吸収する市場の台帳へ移す。
+    - 市場どうしの債権: 同じ市場になった交易の未払いと委託穀物は相殺し、額を返す（検査の `cancelledClaims`）。
+- **市場の番号を指す記録の付け替えを 1 つにまとめた**（`readdressMarketHoldings`、[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）。月の中の統合も同じ関数を使う。
+    - 町内の配送、塩の荷、輸送手段の建造注文、長く続く記録（`readdressStandingRecords`）。
+    - 商船の持ち主（`MerchantVesselOwnership`）、商会の本拠、休止中の鉱山と精錬所。
+    - 塩田: 領域から付け直す。`SaltLogistics.generate()` は呼ばないので、塩田の番号・持ち主・塩の荷・国ごとの台帳はそのまま残る。
+    - 家畜の来歴ロット・枝肉・屠畜の受領書（`market:<番号>`、`fleet:<番号>:…`）。
+    - 教区の財布（`lordPurses["parish:<番号>"]`）。
+    - ほかの市場の交易の未払いと委託穀物のキー。
+    - Shipbuilding の商船の注文（`merchantHullOrders`）: イベント `fmg:economy-markets-readdressed` を受けて、Shipbuilding 側で付け替える（`readdressMerchantHullOrders`）。
+- **農村の家計の分け方**（T19、T22）: `moveRuralPursesWithFarms` を `moveFarmHoldings`（[householdWealth.ts](../../../src/extensions/economy/generators/householdWealth.ts)）に置き換えた。塗る前の額を、移った農村人口の割合で一度に分け、自家亜麻・自家羊毛も一緒に移す。受け取る市場に穀倉が無ければ空の穀倉を作って入れるので、翌月へ延ばす `pendingFarmMoves` は無くした。市場の新設・統合・国境の変更（`syncStateBoundedTerritories`）も同じ関数を使う。
+- **精錬所の地金**（T21）: `SmelterOperations.generate()` は、精錬所の町や市場が変わっても `heldIngots` を残す。
+- **国の調達の荷**（普段の遊びでも起きる不具合。今回見つけた）: 遠距離交易（`fmg-long-distance-trade`、新しい地図の既定は `on`）が `off` の時、国の調達の荷（`stateProcurement`）は商会の資金を固定しない（`requireCapital: false`）。それなのに荷に `lockedCapital` が書かれていた。着いた時は、固定していない額の 8% が運転資金に作られ、帳簿の `tradeCapitalLocked` は 0 で止まって合わなくなる。荷の側も 0 にした（[exportStaging.ts](../../../src/extensions/economy/generators/exportStaging.ts)）。`sim-golden` で、再生成の翌月に国の調達が出て、検査の帳簿の側と荷の側の差（14〜28）で見えた。
+- 検査のテスト（[regenerationBalance.node.test.ts](../../../src/simulation/regenerationBalance.node.test.ts)）は、1 か月ずつ空けて 3 回再生成する。毎回、§4.1 の 4 つと、口座の種類ごとの増減が台帳に出た額と合うことを見る。決済報告のテスト（`settlementReport.node.test.ts`）は、再生成の後も期間が続く形に直した。
+
+### 11.2 計測
+
+| 地図 | 回 | 新しい番号 | 吸収 | お金の総額（直前 → 直後） | 商品（基準の値段） | 相殺 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sim-golden`（1 か月） | 1 | — | 5 → 4 | 60,735 → 60,735 | 193,544 → 193,544 | 0 |
+| | 2 | 5、6 | — | 61,833 → 61,833 | 185,382 → 185,382 | 0 |
+| | 3 | — | 5 → 1 | 61,798 → 61,798 | 230,094 → 230,094 | 0 |
+| 2101（3 か月、1 回目） | 1 | 9 | — | 892,305 → 892,305 | 404,495 → 404,495 | 0 |
+| | 2 | — | 9 → 8 | 891,990 → 891,990 | 422,892 → 422,892 | 0 |
+| | 3 | — | — | 891,692 → 891,692 | 433,875 → 433,875 | 0 |
+| 2101（2 回目） | 1 | 9 | 2 → 1、6 → 4 | 892,305 → 892,305 | 404,495 → 404,495 | 委託穀物 690.58 |
+| | 2 | 10、11 | 9 → 7 | 891,945 → 891,945 | 428,028 → 428,028 | 0 |
+| | 3 | — | — | 891,610 → 891,610 | 466,845 → 466,845 | 0 |
+
+債権の種類ごと、商品の保ち方ごと（教区の穀物・返す容器・自家繊維・農村の家計の食料の備蓄を含む）、持ち主、町の棚の写し、口座ごとの台帳もすべて合った。T9 の形（再生成のたびに +13〜17 万）は起きない。直前の総額の変化は、その月の動き。
+
+### 11.3 残したこと
+
+- **Goods Editor と火薬時代の切り替え**: 市場の部分は組み替えになったが、続けて `Production.produce()` を動かし、`restartSettlementPeriod()` も呼ぶ（§7 の 2、段 3）。Markets Overview の Markets も、Production を一緒に動かす時は同じ。
+- **市場の番号を残す条件**: §4.2 の 2 の「1 対 1 の時だけ」でなく、古い中心を含む新しい市場は、どれも 1 つの番号を残す。名簿の席（`market:<番号>`）と商会は、残した番号のまま、新しい中心の町に付く。中心が変わった時の会長と支配人の扱いは変えていない（T4 の「商会」）。
+- **町の棚の写し**: 両方の市場で写しを張り直す印を付けた（`markRetailInventoryDirty()`）。直後の検査では、写しはもう張り直されていて、食い違いは 0。
+- **農村の未払い**（`claims.ruralGrain` など、市場が自分の農家に負う分）は市場に残る。農地が別の市場へ移っても、債権者は元の市場の農家のまま。お金は保存される。
+- **商船の注文が 2 つとも作りかけ**の時は、吸収される側の作りかけを残せない（`readdressMerchantHullOrders`）。この地図では起きていない。
+- **確かめていない地図**: 国ごとに 1 つの市場の地図（`frontier`・`marches`・`scattered`。`assignMarketsToStateTerritories`）、海外遠征・商船・塩の荷のある小さな地図、遠距離交易が `off` の 2101。
+- **ブラウザ**: [check.mts](../../analytics/settlement-browser-check-20261203/check.mts) は動かしていない。
 
