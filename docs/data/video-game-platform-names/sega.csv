@@ -151,3 +151,156 @@ game,sega_persona_3_reload,Persona 3 Reload,ペルソナ3 リロード,Gekkoukan
 game,sega_infinite_wealth,Like a Dragon: Infinite Wealth,龍が如く8,Infinite Wealth,multi,2024,,rpg,Like a Dragon,Sega,,,,unknown,,5,45,burg,
 game,sega_unicorn_overlord,Unicorn Overlord,ユニコーンオーバーロード,Fevrith,multi,2024,,strategy_rpg,,Atlus / Vanillaware,,,,unknown,,5,35,burg,generator_nameは作中の大陸名
 game,sega_metaphor,Metaphor: ReFantazio,メタファー：リファンタジオ,Euchronia,multi,2024,,rpg,,Atlus,,,,unknown,,5,50,burg,generator_nameは作中の王国名
+game,sega_girls_garden,Girl's Garden,ガールズガーデン,Girls Garden,sega_sg1000,1984,,action,,Sega,,,,unknown,,3,25,burg,中裕司のデビュー作として知られる
+game,sega_star_jacker,Star Jacker,スタージャッカー,Star Jacker,arcade;sega_sg1000,1983,,shooter,,Sega,,,,unknown,,3,20,burg,
+game,sega_monaco_gp,Monaco GP,モナコGP,Monaco GP,arcade;sega_sg1000,1983,,racing,Monaco GP,Sega,,,,unknown,,3,30,burg,
+game,sega_champion_boxing,Champion Boxing,チャンピオンボクシング,Champion Boxing,sega_sg1000,1984,,sports,,Sega,,,,unknown,,3,25,burg,鈴木裕のデビュー作
+game,sega_ninja_princess,Sega Ninja,忍者プリンセス,Ninja Princess,arcade;sega_sg1000;sega_master_system,1985,,action,,Sega,,,,unknown,,3,25,burg,
+game,sega_chack_n_pop,Chack'n Pop,チャックンポップ,Chackn Pop,arcade;sega_sg1000,1985,,platformer,,Taito / Sega,,,,unknown,,3,25,burg,サードパーティ原作の移植
+game,sega_lode_runner_sg,Lode Runner,ロードランナー,Lode Runner,sega_sg1000,1984,,puzzle,Lode Runner,Sega,,,,unknown,,4,35,burg,原作はBroderbund
+game,sega_fantasy_zone_2,Fantasy Zone II: The Tears of Opa-Opa,ファンタジーゾーンII オパオパの涙,Menon,sega_master_system,1987,,shooter,Fantasy Zone,Sega,,,,unknown,,4,35,burg,generator_nameは作中の星名
+game,sega_black_belt,Black Belt,北斗の拳,Black Belt,sega_master_system,1986,,beat_em_up,,Sega,,,,unknown,,4,40,burg,日本版は『北斗の拳』、海外版は改変作
+game,sega_golvellius,Golvellius: Valley of Doom,魔王ゴルベリアス,Aleid,sega_master_system,1988,,action_rpg,,Sega / Compile,,,,unknown,,4,30,burg,開発はコンパイル。generator_nameは作中の王国名
+game,sega_kenseiden,Kenseiden,剣聖伝,Kenseiden,sega_master_system,1988,,action,,Sega,,,,unknown,,4,30,burg,
+game,sega_psycho_fox,Psycho Fox,サイコフォックス,Psycho Fox,sega_master_system,1989,,platformer,,Sega,,,,unknown,,3,25,burg,
+game,sega_spellcaster,SpellCaster,星をさがして…,Spellcaster,sega_master_system,1988,,action_adventure,,Sega,,,,unknown,,3,25,burg,日本版は『孔雀王』
+game,sega_power_strike,Power Strike,アレスタ,Aleste,sega_master_system,1988,,shooter,Aleste,Sega / Compile,,,,unknown,,4,35,burg,開発はコンパイル。generator_nameは日本題
+game,sega_enduro_racer,Enduro Racer,エンデューロレーサー,Enduro,arcade;sega_master_system,1987,,racing,,Sega,,,,unknown,,3,25,burg,
+game,sega_quartet,Quartet,カルテット,Quartet,arcade;sega_master_system,1987,,shooter,,Sega,,,,unknown,,3,25,burg,
+game,sega_r_type_sms,R-Type,R-TYPE,Bydo,arcade;sega_master_system,1988,,shooter,R-Type,Sega / Irem,,,,unknown,,5,45,burg,アイレム原作のマークIII移植版。generator_nameは作中の敵勢力名
+game,sega_ys_sms,Ys: The Vanished Omens,イース,Esteria,sega_master_system,1988,,action_rpg,Ys,Sega / Falcom,,,,unknown,,4,45,burg,日本ファルコム原作の移植版。generator_nameは作中の島名
+game,sega_double_dragon_sms,Double Dragon,ダブルドラゴン,Double Dragon,arcade;sega_master_system;sega_mega_drive,1988,,beat_em_up,Double Dragon,Sega / Technos Japan,,,,unknown,,4,45,burg,テクノスジャパン原作の移植版
+game,sega_sonic_sms,Sonic the Hedgehog (8-bit),ソニック・ザ・ヘッジホッグ (ゲームギア),Bridge Zone,sega_master_system;sega_game_gear,1991,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,4,45,burg,8ビット機向け独自開発版。generator_nameは作中のステージ名
+game,sega_land_of_illusion,Land of Illusion Starring Mickey Mouse,ミッキーマウスの魔法のクリスタル,Illusion Land,sega_master_system;sega_game_gear,1992,,platformer,Illusion,Sega,,,,unknown,,4,35,burg,ディズニーのライセンス作品
+game,sega_alex_kidd_shinobi,Alex Kidd in Shinobi World,アレックスキッド イン シノビワールド,Shinobi World,sega_master_system,1990,,platformer,Alex Kidd,Sega,,,,unknown,,4,30,burg,日本未発売
+game,sega_shinobi_3,Shinobi III: Return of the Ninja Master,ザ・スーパー忍II,Neo Zeed,sega_mega_drive,1993,,action,Shinobi,Sega,,,,unknown,,5,45,burg,generator_nameは作中の敵組織名
+game,sega_shadow_dancer,Shadow Dancer: The Secret of Shinobi,シャドー・ダンサー ザ・シークレット・オブ・シノビ,Shadow Dancer,sega_mega_drive,1990,,action,Shinobi,Sega,,,,unknown,,4,35,burg,
+game,sega_streets_of_rage_3,Streets of Rage 3,ベア・ナックルIII,Wood Oak City,sega_mega_drive,1994,,beat_em_up,Streets of Rage,Sega,,,,unknown,,4,40,burg,generator_nameは作中の都市名
+game,sega_golden_axe_2,Golden Axe II,ゴールデンアックスII,Dark Guld,sega_mega_drive,1991,,beat_em_up,Golden Axe,Sega,,,,unknown,,4,35,burg,
+game,sega_golden_axe_3,Golden Axe III,ゴールデンアックスIII,Chronos Lait,sega_mega_drive,1993,,beat_em_up,Golden Axe,Sega,,,,unknown,,3,25,burg,
+game,sega_sonic_spinball,Sonic the Hedgehog Spinball,ソニックスピンボール,Veg-O-Fortress,sega_mega_drive;sega_game_gear,1993,,pinball,Sonic the Hedgehog,Sega,,,,unknown,,3,40,burg,generator_nameは作中の要塞名
+game,sega_sonic_3d_blast,Sonic 3D Blast,ソニック3Dブラスト,Flicky Island,sega_mega_drive;sega_saturn,1996,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,3,40,burg,generator_nameは作中の島名
+game,sega_vectorman,Vectorman,ベクターマン,Vectorman,sega_mega_drive,1995,,action,Vectorman,Sega,,,,unknown,,4,35,burg,日本未発売
+game,sega_pulseman,Pulseman,パルスマン,Pulseman,sega_mega_drive,1994,,platformer,,Sega / Game Freak,,,,unknown,,4,30,burg,開発はゲームフリーク
+game,sega_alien_soldier,Alien Soldier,エイリアンソルジャー,Sierra,sega_mega_drive,1995,,shooter,,Sega / Treasure,,,,unknown,,5,35,burg,開発はトレジャー。generator_nameは作中の惑星名
+game,sega_yu_yu_hakusho_md,Yu Yu Hakusho: Makyo Toitsusen,幽☆遊☆白書 魔強統一戦,Makyo,sega_mega_drive,1994,,fighting,,Sega / Treasure,,,,unknown,,5,45,burg,開発はトレジャー。4人同時対戦格闘の傑作
+game,sega_quackshot,QuackShot Starring Donald Duck,アイラブドナルドダック グルジア王の秘宝,Duckburg,sega_mega_drive,1991,,platformer,,Sega,,,,unknown,,4,40,burg,ディズニーのライセンス作品。generator_nameは作中の都市名
+game,sega_world_of_illusion,World of Illusion Starring Mickey Mouse and Donald Duck,アイラブミッキー&ドナルド ふしぎなマジックボックス,Magic Box,sega_mega_drive,1992,,platformer,Illusion,Sega,,,,unknown,,4,40,burg,ディズニーのライセンス作品
+game,sega_moonwalker,Michael Jackson's Moonwalker,マイケル・ジャクソンズ ムーンウォーカー,Moonwalker,arcade;sega_mega_drive;sega_master_system,1990,,action,,Sega,,,,unknown,,4,50,burg,マイケル・ジャクソンとのコラボ作品
+game,sega_alien_storm,Alien Storm,エイリアンストーム,Alien Storm,arcade;sega_mega_drive;sega_master_system,1991,,beat_em_up,,Sega,,,,unknown,,3,25,burg,
+game,sega_eswat,ESWAT: City Under Siege,ESWAT サイバーポリス イースワット,Liberty City,sega_mega_drive,1990,,action,,Sega,,,,unknown,,3,25,burg,generator_nameは作中の都市名
+game,sega_crusader_of_centy,Crusader of Centy,新創世記ラグナセンティ,Soleil,sega_mega_drive,1994,,action_adventure,,Sega / Nextech,,,,unknown,,4,30,burg,欧州題『Soleil』
+game,sega_bahamut_senki,Bahamut Senki,バハムート戦記,Bahamut,sega_mega_drive,1991,,strategy,,Sega,,,,unknown,,4,25,burg,日本のみ発売
+game,sega_strider_md,Strider,ストライダー飛竜,Kazakh,arcade;sega_mega_drive,1990,,action,Strider,Sega / Capcom,,,,unknown,,5,50,burg,カプコン原作のメガドライブ移植版。generator_nameは作中の都市名
+game,sega_ghouls_n_ghosts_md,Ghouls 'n Ghosts,大魔界村,Daimakaimura,arcade;sega_mega_drive,1989,,platformer,Ghosts 'n Goblins,Sega / Capcom,,,,unknown,,5,50,burg,カプコン原作のメガドライブ移植版。generator_nameは日本題
+game,sega_sf2_special_md,Street Fighter II': Special Champion Edition,ストリートファイターIIダッシュプラス CHAMPION EDITION,Champion Edition,sega_mega_drive,1993,,fighting,Street Fighter,Capcom,,,,unknown,,5,65,burg,サードパーティ作品。メガドライブ版の大ヒット作
+game,sega_contra_hard_corps,Contra: Hard Corps,魂斗羅 ザ・ハードコア,Hard Corps,sega_mega_drive,1994,,shooter,Contra,Konami,,,,unknown,,5,45,burg,サードパーティ作品
+game,sega_castlevania_bloodlines,Castlevania: Bloodlines,バンパイアキラー,Bloodlines,sega_mega_drive,1994,,action,Castlevania,Konami,,,,unknown,,4,45,burg,サードパーティ作品
+game,sega_mega_man_wily_wars,Mega Man: The Wily Wars,ロックマンメガワールド,Wily Tower,sega_mega_drive,1994,,platformer,Mega Man,Capcom,,,,unknown,,4,40,burg,サードパーティ作品
+game,sega_thunder_force_3,Thunder Force III,サンダーフォースIII,Hydra,sega_mega_drive,1990,,shooter,Thunder Force,Technosoft,,,,unknown,,5,35,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,sega_musha,M.U.S.H.A.,武者アレスタ,Musha Aleste,sega_mega_drive,1990,,shooter,Aleste,Toaplan / Compile,,,,unknown,,5,40,burg,サードパーティ作品
+game,sega_gleylancer,Gley Lancer,グレイランサー,Gley Lancer,sega_mega_drive,1992,,shooter,,NCS / Masaya,,,,unknown,,4,25,burg,サードパーティ作品
+game,sega_langrisser_1,Warsong,ラングリッサー,Baltia,sega_mega_drive,1991,,strategy_rpg,Langrisser,NCS / Masaya,,,,unknown,,4,35,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sega_langrisser_2,Langrisser II,ラングリッサーII,El Sallia,sega_mega_drive,1994,,strategy_rpg,Langrisser,NCS / Masaya,,,,unknown,,5,40,burg,サードパーティ作品。generator_nameは作中の大陸名
+game,sega_mortal_kombat_md,Mortal Kombat,モータルコンバット,Outworld,arcade;sega_mega_drive;sega_game_gear,1993,,fighting,Mortal Kombat,Acclaim / Midway,,,,unknown,,4,70,burg,サードパーティ作品。血表現コードでGenesis版が支持された。generator_nameは作中の異界名
+game,sega_mortal_kombat_2_md,Mortal Kombat II,モータルコンバットII,Kombat,arcade;sega_mega_drive;sega_32x;sega_saturn,1994,,fighting,Mortal Kombat,Acclaim / Midway,,,,unknown,,5,65,burg,サードパーティ作品
+game,sega_nba_jam_md,NBA Jam,NBA JAM,NBA Jam,arcade;sega_mega_drive;sega_game_gear;sega_mega_cd,1994,,sports,NBA Jam,Acclaim / Midway,,,,unknown,,4,55,burg,サードパーティ作品
+game,sega_madden_md,John Madden Football,マッデンNFL,Madden,sega_mega_drive,1990,,sports,Madden NFL,Electronic Arts,,,,unknown,,4,60,burg,サードパーティ作品。北米でGenesis普及の原動力に
+game,sega_road_rash,Road Rash,ロードラッシュ,Road Rash,sega_mega_drive;sega_mega_cd;sega_saturn,1991,,racing,Road Rash,Electronic Arts,,,,unknown,,4,45,burg,サードパーティ作品
+game,sega_desert_strike,Desert Strike: Return to the Gulf,デザートストライク 湾岸作戦,Desert Strike,sega_mega_drive,1992,,shooter,Strike,Electronic Arts,,,,unknown,,4,40,burg,サードパーティ作品
+game,sega_earthworm_jim,Earthworm Jim,アースワームジム,New Junk City,sega_mega_drive;sega_mega_cd,1994,,platformer,Earthworm Jim,Playmates / Shiny,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中のステージ名
+game,sega_flashback,Flashback,フラッシュバック,New Washington,sega_mega_drive;sega_mega_cd,1993,,action_adventure,,U.S. Gold / Delphine,,,,unknown,,4,40,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sega_another_world,Out of This World,アウターワールド,Another World,sega_mega_drive,1992,,action_adventure,,Interplay / Delphine,,,,unknown,,5,45,burg,サードパーティ作品。欧州題『Another World』
+game,sega_tmnt_hyperstone,Teenage Mutant Ninja Turtles: The Hyperstone Heist,ティーンエージ ミュータント ニンジャ タートルズ リターン オブ ザ シュレッダー,Hyperstone,sega_mega_drive,1992,,beat_em_up,TMNT,Konami,,,,unknown,,4,40,burg,サードパーティ作品
+game,sega_lion_king_md,The Lion King,ライオン・キング,Pride Lands,sega_mega_drive;sega_game_gear,1994,,platformer,,Virgin Interactive,,,,unknown,,4,50,burg,サードパーティ作品。ディズニー映画のゲーム化。generator_nameは作中の地域名
+game,sega_splatterhouse_2,Splatterhouse 2,スプラッターハウス PART2,West Mansion,sega_mega_drive,1992,,beat_em_up,Splatterhouse,Namco,,,,unknown,,3,35,burg,サードパーティ作品。generator_nameは作中の屋敷名
+game,sega_rolling_thunder_2,Rolling Thunder 2,ローリングサンダー2,Rolling Thunder,arcade;sega_mega_drive,1991,,shooter,Rolling Thunder,Namco,,,,unknown,,4,30,burg,サードパーティ作品
+game,sega_truxton,Truxton,TATSUJIN,Tatsujin,arcade;sega_mega_drive,1989,,shooter,,Sega / Toaplan,,,,unknown,,4,35,burg,東亜プラン原作の移植版。generator_nameは日本題
+game,sega_gg_aleste,GG Aleste,GGアレスタ,GG Aleste,sega_game_gear,1991,,shooter,Aleste,Compile,,,,unknown,,4,30,burg,サードパーティ作品。ゲームギア屈指のシューティング
+game,sega_sonic_chaos,Sonic Chaos,ソニック&テイルス,Turquoise Hill,sega_game_gear;sega_master_system,1993,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,4,35,burg,generator_nameは作中のステージ名
+game,sega_tails_adventure,Tails Adventure,テイルスアドベンチャー,Cocoa Island,sega_game_gear,1995,,action_adventure,Sonic the Hedgehog,Sega,,,,unknown,,4,35,burg,generator_nameは作中の島名
+game,sega_sonic_drift,Sonic Drift,ソニックドリフト,Sonic Drift,sega_game_gear,1994,,racing,Sonic the Hedgehog,Sega,,,,unknown,,3,25,burg,
+game,sega_shining_force_gaiden,Shining Force: The Sword of Hajya,シャイニング・フォース外伝II 邪神の覚醒,Cypress,sega_game_gear,1993,,strategy_rpg,Shining,Sega,,,,unknown,,4,30,burg,generator_nameは作中の王国名
+game,sega_defenders_of_oasis,Defenders of Oasis,シャダム・クルセイダー 遥かなる王国,Shanadar,sega_game_gear,1992,,rpg,,Sega,,,,unknown,,4,25,burg,generator_nameは作中の王国名
+game,sega_crystal_warriors,Crystal Warriors,アーリエル クリスタル伝説,Tyramus,sega_game_gear,1991,,strategy_rpg,,Sega,,,,unknown,,3,20,burg,generator_nameは作中の王国名
+game,sega_madou_monogatari_gg,Madou Monogatari I: 3-tsu no Madoukyuu,魔導物語I 3つの魔導球,Madou,sega_game_gear,1993,,rpg,Madou Monogatari,Sega / Compile,,,,unknown,,4,35,burg,ぷよぷよの原点となったRPGシリーズ
+game,sega_lunar_2,Lunar: Eternal Blue,ルナ エターナルブルー,Blue Star,sega_mega_cd;sega_saturn,1994,,rpg,Lunar,Game Arts,,,,unknown,,5,40,burg,サードパーティ作品。generator_nameは作中の星名
+game,sega_silpheed,Silpheed,シルフィード,Silpheed,sega_mega_cd,1993,,shooter,Silpheed,Game Arts,,,,unknown,,4,35,burg,サードパーティ作品。ポリゴン背景演出で話題
+game,sega_shining_force_cd,Shining Force CD,シャイニング・フォースCD,Gardiana,sega_mega_cd,1994,,strategy_rpg,Shining,Sega,,,,unknown,,4,30,burg,ゲームギア外伝2作のリメイク収録
+game,sega_snatcher_mcd,Snatcher,スナッチャー,Neo Kobe,sega_mega_cd,1994,,adventure,,Konami,,,,unknown,,5,45,burg,サードパーティ作品。小島秀夫監督のサイバーパンクADV。海外版はSega CDのみ。generator_nameは作中の都市名
+game,sega_final_fight_cd,Final Fight CD,ファイナルファイトCD,Metro City,sega_mega_cd,1993,,beat_em_up,Final Fight,Sega / Capcom,,,,unknown,,4,45,burg,カプコン原作のメガCD移植版。generator_nameは作中の都市名
+game,sega_keio_flying_squadron,Keio Flying Squadron,慶応遊撃隊,Keio,sega_mega_cd,1993,,shooter,,Victor Interactive,,,,unknown,,4,25,burg,サードパーティ作品
+game,sega_dark_wizard,Dark Wizard,ダークウィザード 蘇りし闇の魔導師,Cheshire,sega_mega_cd,1993,,strategy_rpg,,Sega,,,,unknown,,4,25,burg,generator_nameは作中の大陸名
+game,sega_knuckles_chaotix,Knuckles' Chaotix,カオティクス,Newtrogic,sega_32x,1995,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,3,35,burg,スーパー32X専用。generator_nameは作中の島名
+game,sega_star_wars_arcade_32x,Star Wars Arcade,スター・ウォーズ アーケード,Death Star,arcade;sega_32x,1994,,shooter,Star Wars,Sega,,,,unknown,,3,35,burg,スーパー32Xのローンチタイトル
+game,sega_doom_32x,Doom (32X),DOOM,Phobos,sega_32x,1994,,shooter,Doom,Sega / id Software,,,,unknown,,4,40,burg,家庭用初期のDOOM移植版。generator_nameは作中の舞台名
+game,sega_tempo,Tempo,テンポ,Tempo,sega_32x,1995,,platformer,,Sega / Red Company,,,,unknown,,3,20,burg,
+game,sega_panzer_dragoon_zwei,Panzer Dragoon II Zwei,パンツァードラグーン ツヴァイ,Zwei,sega_saturn,1996,,rail_shooter,Panzer Dragoon,Sega,,,,unknown,,5,45,burg,
+game,sega_shining_force_3,Shining Force III,シャイニング・フォースIII,Aspinia,sega_saturn,1997,,strategy_rpg,Shining,Sega,,,,unknown,,5,45,burg,3部作構成の超大作。generator_nameは作中の共和国名
+game,sega_shining_holy_ark,Shining the Holy Ark,シャイニング・ザ・ホーリィアーク,Enrich,sega_saturn,1996,,rpg,Shining,Sega,,,,unknown,,4,35,burg,generator_nameは作中の王国名
+game,sega_sakura_wars_2,Sakura Wars 2: Thou Shalt Not Die,サクラ大戦2 〜君、死にたもうことなかれ〜,Ginza,sega_saturn;sega_dreamcast,1998,,strategy_rpg,Sakura Wars,Sega,,,,unknown,,5,55,burg,generator_nameは作中の大帝国劇場のある街名
+game,sega_fighting_vipers,Fighting Vipers,ファイティングバイパーズ,Armstone,arcade;sega_saturn,1996,,fighting,Fighting Vipers,Sega,,,,unknown,,4,40,burg,generator_nameは作中の都市名
+game,sega_fighters_megamix,Fighters Megamix,ファイターズメガミックス,Megamix,sega_saturn,1996,,fighting,Virtua Fighter,Sega,,,,unknown,,5,45,burg,VFとファイティングバイパーズのクロスオーバー
+game,sega_die_hard_arcade,Die Hard Arcade,ダイナマイト刑事,Dynamite Deka,arcade;sega_saturn,1997,,beat_em_up,Dynamite Cop,Sega,,,,unknown,,4,40,burg,generator_nameは日本題
+game,sega_virtua_cop_2,Virtua Cop 2,バーチャコップ2,Virtua City,arcade;sega_saturn;sega_dreamcast,1996,,rail_shooter,Virtua Cop,Sega,,,,unknown,,4,40,burg,generator_nameは作中の都市名
+game,sega_virtual_on,Cyber Troopers Virtual-On,電脳戦機バーチャロン,Virtual-On,arcade;sega_saturn,1996,,action,Virtual-On,Sega,,,,unknown,,5,50,burg,ツインスティック対戦で熱狂的人気
+game,sega_deep_fear,Deep Fear,ディープフィアー,Big Table,sega_saturn,1998,,survival_horror,,Sega,,,,unknown,,3,25,burg,generator_nameは作中の海底施設名
+game,sega_saturn_bomberman,Saturn Bomberman,サターンボンバーマン,Saturn Bomberman,sega_saturn,1996,,maze,Bomberman,Hudson Soft,,,,unknown,,5,50,burg,サードパーティ作品。最大10人同時対戦に対応
+game,sega_soukyugurentai,Terra Diver,蒼穹紅蓮隊,Soukyu,arcade;sega_saturn,1997,,shooter,,Electronic Arts Victor / Raizing,,,,unknown,,5,35,burg,サードパーティ作品
+game,sega_battle_garegga,Battle Garegga,バトルガレッガ,Garegga,arcade;sega_saturn,1998,,shooter,,Electronic Arts Victor / Raizing,,,,unknown,,5,40,burg,サードパーティ作品。弾幕・ランク制御の金字塔
+game,sega_dodonpachi_ss,DoDonPachi,怒首領蜂,Donpachi,arcade;sega_saturn,1997,,shooter,DonPachi,Atlus / Cave,,,,unknown,,5,45,burg,サードパーティ作品。弾幕シューティングの代表格
+game,sega_layer_section,Galactic Attack,レイヤーセクション,RayForce,arcade;sega_saturn,1995,,shooter,Ray,Taito,,,,unknown,,5,40,burg,サードパーティ作品。アーケード版『レイフォース』の移植
+game,sega_thunder_force_5,Thunder Force V,サンダーフォースV,Babel,sega_saturn,1997,,shooter,Thunder Force,Technosoft,,,,unknown,,5,35,burg,サードパーティ作品
+game,sega_sf_alpha_2_ss,Street Fighter Alpha 2,ストリートファイターZERO2,Alpha Two,arcade;sega_saturn,1996,,fighting,Street Fighter,Capcom,,,,unknown,,5,50,burg,サードパーティ作品
+game,sega_xmen_vs_sf_ss,X-Men vs. Street Fighter,X-MEN VS. STREET FIGHTER,Danger Room,arcade;sega_saturn,1997,,fighting,Marvel vs. Capcom,Capcom,,,,unknown,,5,50,burg,サードパーティ作品。拡張RAMカートリッジ同梱で高再現度
+game,sega_vampire_savior_ss,Darkstalkers 3,ヴァンパイアセイヴァー,Makais,arcade;sega_saturn,1998,,fighting,Darkstalkers,Capcom,,,,unknown,,5,45,burg,サードパーティ作品。4MB拡張RAM対応
+game,sega_sotn_ss,Castlevania: Symphony of the Night (Saturn),悪魔城ドラキュラX 月下の夜想曲,Dracula Castle,sega_saturn,1998,,action_adventure,Castlevania,Konami,,,,unknown,,4,45,burg,サードパーティ作品。サターン版独自エリアを追加
+game,sega_resident_evil_ss,Resident Evil (Saturn),バイオハザード,Arklay,sega_saturn,1997,,survival_horror,Resident Evil,Capcom,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の山地名
+game,sega_devil_summoner,Shin Megami Tensei: Devil Summoner,真・女神転生デビルサマナー,Hirasaki,sega_saturn,1995,,rpg,Megami Tensei,Atlus,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sega_soul_hackers,Devil Summoner: Soul Hackers,デビルサマナー ソウルハッカーズ,Amami City,sega_saturn,1997,,rpg,Megami Tensei,Atlus,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sega_princess_crown,Princess Crown,プリンセスクラウン,Valendia,sega_saturn,1997,,action_rpg,,Atlus,,,,unknown,,5,40,burg,サードパーティ作品。神谷盛治ディレクション。generator_nameは作中の王国名
+game,sega_enemy_zero,Enemy Zero,エネミー・ゼロ,AKI,sega_saturn,1996,,survival_horror,,Warp,,,,unknown,,4,40,burg,サードパーティ作品。飯野賢治ディレクション。generator_nameは作中の宇宙船名
+game,sega_d_no_shokutaku,D,Dの食卓,D,sega_saturn,1995,,adventure,,Warp,,,,unknown,,4,45,burg,サードパーティ作品。飯野賢治ディレクション
+game,sega_yu_no,YU-NO: A Girl Who Chants Love at the Bound of this World,この世の果てで恋を唄う少女YU-NO,Sakaimachi,sega_saturn,1997,,visual_novel,,ELF,,,,unknown,,5,50,burg,サードパーティ作品。ADV史に残る名作。generator_nameは作中の町名
+game,sega_eve_burst_error,EVE Burst Error,EVE burst error,Eldia,sega_saturn,1997,,visual_novel,EVE,Imagineer / C's Ware,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sega_machi_ss,Machi,街 〜運命の交差点〜,Shibuya Crossing,sega_saturn,1998,,visual_novel,,Chunsoft,,,,unknown,,5,50,burg,サードパーティ作品。ザッピングサウンドノベルの傑作
+game,sega_culdcept_ss,Culdcept,カルドセプト,Culdcept,sega_saturn,1997,,board_game,Culdcept,OmiyaSoft / Media Factory,,,,unknown,,5,45,burg,サードパーティ作品。ボードゲームとカードゲームの融合
+game,sega_srw_f,Super Robot Wars F,スーパーロボット大戦F,Super Robot,sega_saturn,1997,,strategy_rpg,Super Robot Wars,Banpresto,,,,unknown,,4,50,burg,サードパーティ作品。セガサターンでミリオン級ヒット
+game,sega_gundam_blue_destiny,Mobile Suit Gundam Side Story: The Blue Destiny,機動戦士ガンダム外伝 THE BLUE DESTINY,Blue Destiny,sega_saturn,1996,,shooter,Gundam,Bandai,,,,unknown,,4,45,burg,サードパーティ作品。3部作構成
+game,sega_magic_knight_rayearth,Magic Knight Rayearth,魔法騎士レイアース,Cephiro,sega_saturn,1995,,action_rpg,,Sega,,,,unknown,,4,40,burg,CLAMP原作。generator_nameは作中の異世界名
+game,sega_sega_rally_2,Sega Rally 2,セガラリー2,Sega Rally Two,arcade;sega_dreamcast,1999,,racing,Sega Rally,Sega,,,,unknown,,4,45,burg,
+game,sega_house_of_the_dead_2,The House of the Dead 2,ザ・ハウス・オブ・ザ・デッド2,Venice,arcade;sega_dreamcast,1999,,rail_shooter,The House of the Dead,Sega,,,,unknown,,5,50,burg,ドリームキャストのガンシューティング代表作
+game,sega_typing_of_the_dead,The Typing of the Dead,ザ・タイピング・オブ・ザ・デッド,Typing Dead,arcade;sega_dreamcast,2000,,edutainment,The House of the Dead,Sega,,,,unknown,,5,50,burg,キーボード同梱で話題となったタイピングゲーム
+game,sega_virtual_on_ot,Cyber Troopers Virtual-On Oratorio Tangram,電脳戦機バーチャロン オラトリオ・タングラム,Oratorio,arcade;sega_dreamcast,1999,,action,Virtual-On,Sega,,,,unknown,,5,45,burg,
+game,sega_crazy_taxi_2,Crazy Taxi 2,クレイジータクシー2,Small Apple,sega_dreamcast,2001,,racing,Crazy Taxi,Sega,,,,unknown,,4,40,burg,generator_nameは作中の都市名
+game,sega_space_channel_5_p2,Space Channel 5: Part 2,スペースチャンネル5 パート2,Ulala,sega_dreamcast,2002,,rhythm,Space Channel 5,Sega,,,,unknown,,5,40,burg,generator_nameは主人公名
+game,sega_sakura_wars_3,Sakura Wars 3: Is Paris Burning?,サクラ大戦3 〜巴里は燃えているか〜,Paris,sega_dreamcast,2001,,strategy_rpg,Sakura Wars,Sega,,,,unknown,,5,55,burg,パリが舞台
+game,sega_segagaga,Segagaga,セガガガ,Segagaga,sega_dreamcast,2001,,rpg,,Sega,,,,unknown,,5,50,burg,セガ自身を題材にしたセルフパロディRPG
+game,sega_metropolis_street_racer,Metropolis Street Racer,メトロポリスストリートレーサー,Metropolis,sega_dreamcast,2000,,racing,Project Gotham Racing,Sega,,,,unknown,,4,40,burg,後の『PGR』シリーズの原点
+game,sega_f355_challenge,F355 Challenge,F355チャレンジ,Suzuka,arcade;sega_dreamcast,2000,,racing,,Sega,,,,unknown,,4,35,burg,鈴木裕ディレクションのフェラーリシミュレーター
+game,sega_sega_bass_fishing,Sega Bass Fishing,ゲットバス,Get Bass,arcade;sega_dreamcast,1999,,sports,,Sega,,,,unknown,,4,45,burg,釣りコントローラ対応。generator_nameは日本題
+game,sega_dynamite_cop,Dynamite Cop,ダイナマイト刑事2,Dynamite Cop,arcade;sega_dreamcast,1999,,beat_em_up,Dynamite Cop,Sega,,,,unknown,,4,35,burg,
+game,sega_zombie_revenge,Zombie Revenge,ゾンビリベンジ,Woodside,arcade;sega_dreamcast,1999,,beat_em_up,The House of the Dead,Sega,,,,unknown,,3,30,burg,generator_nameは作中の都市名
+game,sega_nfl_2k,NFL 2K,NFL 2K,Visual Concepts,sega_dreamcast,1999,,sports,NFL 2K,Sega,,,,unknown,,5,45,burg,2Kスポーツシリーズの原点
+game,sega_nba_2k,NBA 2K,NBA 2K,NBA Two Kay,sega_dreamcast,1999,,sports,NBA 2K,Sega,,,,unknown,,4,50,burg,現在も続くNBA 2Kシリーズ第1作
+game,sega_mvc2_dc,Marvel vs. Capcom 2: New Age of Heroes,MARVEL VS. CAPCOM 2 NEW AGE OF HEROES,Marvel Capcom,arcade;sega_dreamcast,2000,,fighting,Marvel vs. Capcom,Capcom,,,,unknown,,5,60,burg,サードパーティ作品。ドリームキャスト格闘の代表作
+game,sega_cvs_dc,Capcom vs. SNK: Millennium Fight 2000,CAPCOM VS. SNK MILLENNIUM FIGHT 2000,Millennium Fight,arcade;sega_dreamcast,2000,,fighting,Capcom vs. SNK,Capcom,,,,unknown,,4,50,burg,サードパーティ作品
+game,sega_sf3_3rd_dc,Street Fighter III: 3rd Strike,ストリートファイターIII 3rd STRIKE,Third Strike,arcade;sega_dreamcast,2000,,fighting,Street Fighter,Capcom,,,,unknown,,5,55,burg,サードパーティ作品
+game,sega_power_stone,Power Stone,パワーストーン,Power Stone,arcade;sega_dreamcast,1999,,fighting,Power Stone,Capcom,,,,unknown,,5,50,burg,サードパーティ作品。3Dアリーナ対戦アクション
+game,sega_power_stone_2,Power Stone 2,パワーストーン2,Power Stone Two,arcade;sega_dreamcast,2000,,fighting,Power Stone,Capcom,,,,unknown,,5,45,burg,サードパーティ作品。4人対戦対応
+game,sega_project_justice,Project Justice,燃えろ!ジャスティス学園,Taiyo High,arcade;sega_dreamcast,2000,,fighting,Rival Schools,Capcom,,,,unknown,,5,40,burg,サードパーティ作品。generator_nameは作中の学校名
+game,sega_doa2_dc,Dead or Alive 2,DEAD OR ALIVE 2,Dead or Alive,arcade;sega_dreamcast,2000,,fighting,Dead or Alive,Tecmo,,,,unknown,,4,45,burg,サードパーティ作品
+game,sega_giga_wing,Giga Wing,ギガウイング,Giga Wing,arcade;sega_dreamcast,1999,,shooter,Giga Wing,Capcom / Takumi,,,,unknown,,4,35,burg,サードパーティ作品
+game,sega_mars_matrix,Mars Matrix: Hyper Solid Shooting,マーズマトリックス,Mars Matrix,arcade;sega_dreamcast,2000,,shooter,,Capcom / Takumi,,,,unknown,,5,35,burg,サードパーティ作品
+game,sega_border_down,Border Down,ボーダーダウン,Border Down,arcade;sega_dreamcast,2003,,shooter,,G.rev,,,,unknown,,5,35,burg,サードパーティ作品。DC末期の名作STG
+game,sega_zero_gunner_2,Zero Gunner 2,ゼロガンナー2,Zero Gunner,arcade;sega_dreamcast,2001,,shooter,,Psikyo,,,,unknown,,4,30,burg,サードパーティ作品
+game,sega_under_defeat,Under Defeat,アンダーディフィート,Under Defeat,arcade;sega_dreamcast,2006,,shooter,,G.rev,,,,unknown,,4,30,burg,サードパーティ作品。DC後期の名作STG
+game,sega_d2,D2,Dの食卓2,Canadian Wild,sega_dreamcast,1999,,survival_horror,,Warp,,,,unknown,,4,40,burg,サードパーティ作品。飯野賢治ディレクション
+game,sega_blue_stinger,Blue Stinger,ブルースティンガー,Dinosaur Island,sega_dreamcast,1999,,survival_horror,,Activision / Climax,,,,unknown,,3,30,burg,サードパーティ作品。generator_nameは作中の島名
+game,sega_illbleed,Illbleed,イルブリード,Illbleed,sega_dreamcast,2001,,survival_horror,,Crazy Games,,,,unknown,,4,35,burg,サードパーティ作品。カルト的ホラーアクション
+game,sega_rayman_2_dc,Rayman 2: The Great Escape,レイマン 海賊船からの脱出!,Glade of Dreams,sega_dreamcast,2000,,platformer,Rayman,Ubisoft,,,,unknown,,5,45,burg,サードパーティ作品。DC版が高評価。generator_nameは作中の世界名
+game,sega_soul_reaver_dc,Legacy of Kain: Soul Reaver,ソウルリーバー,Nosgoth,sega_dreamcast,2000,,action_adventure,Legacy of Kain,Eidos Interactive,,,,unknown,,4,40,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sega_tony_hawk_dc,Tony Hawk's Pro Skater,トニー・ホーク プロスケーター,Skate Park,sega_dreamcast,2000,,sports,Tony Hawk,Activision,,,,unknown,,5,45,burg,サードパーティ作品
+game,sega_mr_driller_dc,Mr. Driller,ミスタードリラー,Mr Driller,arcade;sega_dreamcast,2000,,puzzle,Mr. Driller,Namco,,,,unknown,,4,40,burg,サードパーティ作品
+game,sega_headhunter,Headhunter,ヘッドハンター,Headhunter,sega_dreamcast,2001,,action_adventure,,Sega / Amuze,,,,unknown,,4,30,burg,欧州でのみドリームキャスト版を発売
+game,sega_evolution_dc,Evolution: The World of Sacred Device,神機世界エヴォリューション,Pannam,sega_dreamcast,1999,,rpg,Evolution,Sting / ESP,,,,unknown,,3,30,burg,サードパーティ作品。generator_nameは作中の町名

@@ -99,3 +99,265 @@ game,nin_splatoon_raiders,Splatoon Raiders,スプラトゥーン レイダース
 game,nin_kirby_air_riders,Kirby Air Riders,カービィのエアライダー,Air Riders,nin_switch_2,2025,,racing,Kirby,Nintendo,1.94,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,35,burg,acclaimは未評価
 game,nin_fe_fortunes_weave,Fire Emblem: Fortune's Weave,,Fortune's Weave,nin_switch_2,2026,,strategy_rpg,Fire Emblem,Nintendo,1.34,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,30,burg,日本語題は未確認のため空欄。acclaimは未評価
 game,nin_star_fox_s2,Star Fox,スターフォックス,Corneria,nin_switch_2,2026,,shooter,Star Fox,Nintendo,1.17,software_sell_in,2026-09-30,official,NIN-IR-SW-SWITCH2,,30,burg,IR表記は「Star Fox」。generator_nameは作中の惑星名。acclaimは未評価
+game,nin_mario_bros,Mario Bros.,マリオブラザーズ,Mario Bros,arcade;nin_famicom,1983,,platformer,Super Mario,Nintendo,,,,unknown,,4,65,burg,
+game,nin_excitebike,Excitebike,エキサイトバイク,Excitebike,nin_famicom,1984,,racing,Excite,Nintendo,,,,unknown,,4,55,burg,
+game,nin_ice_climber,Ice Climber,アイスクライマー,Ice Climber,nin_famicom,1985,,platformer,,Nintendo,,,,unknown,,3,50,burg,
+game,nin_balloon_fight,Balloon Fight,バルーンファイト,Balloon Fight,nin_famicom,1985,,action,,Nintendo,,,,unknown,,4,45,burg,
+game,nin_smb2_jp,Super Mario Bros.: The Lost Levels,スーパーマリオブラザーズ2,Lost Levels,nin_famicom,1986,,platformer,Super Mario,Nintendo,,,,unknown,,4,55,burg,日本ではディスクシステム版『スーパーマリオブラザーズ2』
+game,nin_smb2_us,Super Mario Bros. 2,スーパーマリオUSA,Subcon,nin_famicom,1988,,platformer,Super Mario,Nintendo,,,,unknown,,4,60,burg,『夢工場ドキドキパニック』の改変版。generator_nameは作中の夢の国名
+game,nin_zelda_2,Zelda II: The Adventure of Link,リンクの冒険,Adventure of Link,nin_famicom,1987,,action_rpg,The Legend of Zelda,Nintendo,,,,unknown,,3,50,burg,
+game,nin_kid_icarus,Kid Icarus,光神話 パルテナの鏡,Angel Land,nin_famicom,1986,,action_adventure,Kid Icarus,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の国名
+game,nin_punch_out,Punch-Out!!,パンチアウト!!,Punch-Out,nin_famicom,1987,,sports,Punch-Out!!,Nintendo,,,,unknown,,5,55,burg,
+game,nin_famicom_wars,Famicom Wars,ファミコンウォーズ,Famicom Wars,nin_famicom,1988,,strategy,Nintendo Wars,Nintendo,,,,unknown,,4,45,burg,
+game,nin_famicom_detective_club,Famicom Detective Club: The Missing Heir,ファミコン探偵倶楽部 消えた後継者,Myojin,nin_famicom,1988,,adventure,Famicom Detective Club,Nintendo,,,,unknown,,4,40,burg,generator_nameは作中の村名
+game,nin_mother_1,EarthBound Beginnings,MOTHER,Podunk,nin_famicom,1989,,rpg,Mother,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の町名
+game,nin_fire_emblem_1,Fire Emblem: Shadow Dragon and the Blade of Light,ファイアーエムブレム 暗黒竜と光の剣,Altea,nin_famicom,1990,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,55,burg,シミュレーションRPGの礎。generator_nameは作中の王国名
+game,nin_dr_mario,Dr. Mario,ドクターマリオ,Dr Mario,nin_famicom;nin_game_boy,1990,,puzzle,Mario,Nintendo,,,,unknown,,4,60,burg,
+game,nin_kirbys_adventure,Kirby's Adventure,星のカービィ 夢の泉の物語,Dream Land,nin_famicom,1993,,platformer,Kirby,Nintendo,,,,unknown,,5,65,burg,コピー能力が初登場。generator_nameは作中の国名（プププランド）
+game,nin_dragon_quest_1,Dragon Quest,ドラゴンクエスト,Alefgard,nin_famicom,1986,,rpg,Dragon Quest,Enix,,,,unknown,,5,85,capital,サードパーティ作品。日本の家庭用RPGの金字塔。generator_nameは作中の世界名
+game,nin_dragon_quest_2,Dragon Quest II,ドラゴンクエストII 悪霊の神々,Midenhall,nin_famicom,1987,,rpg,Dragon Quest,Enix,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の王国名（ローレシア）
+game,nin_dragon_quest_4,Dragon Quest IV,ドラゴンクエストIV 導かれし者たち,Endor,nin_famicom,1990,,rpg,Dragon Quest,Enix,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_ff2,Final Fantasy II,ファイナルファンタジーII,Fynn,nin_famicom,1988,,rpg,Final Fantasy,Square,,,,unknown,,3,45,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_ff3,Final Fantasy III,ファイナルファンタジーIII,Ur,nin_famicom,1990,,rpg,Final Fantasy,Square,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の村名
+game,nin_mega_man,Mega Man,ロックマン,Mega Man,nin_famicom,1987,,platformer,Mega Man,Capcom,,,,unknown,,4,65,burg,サードパーティ作品
+game,nin_mega_man_2,Mega Man 2,ロックマン2 Dr.ワイリーの謎,Wily Castle,nin_famicom,1988,,platformer,Mega Man,Capcom,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の城名
+game,nin_castlevania,Castlevania,悪魔城ドラキュラ,Castlevania,nin_famicom,1986,,action,Castlevania,Konami,,,,unknown,,5,70,burg,サードパーティ作品
+game,nin_castlevania_3,Castlevania III: Dracula's Curse,悪魔城伝説,Wallachia,nin_famicom,1989,,action,Castlevania,Konami,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の地域名
+game,nin_contra,Contra,魂斗羅,Galuga,arcade;nin_famicom,1987,,shooter,Contra,Konami,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の島名
+game,nin_gradius,Gradius,グラディウス,Gradius,arcade;nin_famicom,1985,,shooter,Gradius,Konami,,,,unknown,,5,60,burg,サードパーティ作品
+game,nin_twinbee,TwinBee,ツインビー,Donburi Island,arcade;nin_famicom,1985,,shooter,TwinBee,Konami,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の島名
+game,nin_metal_gear_fc,Metal Gear,メタルギア,Outer Heaven,nin_famicom,1987,,stealth,Metal Gear,Konami,,,,unknown,,4,55,burg,サードパーティ作品。原作はMSX2版。generator_nameは作中の要塞国家名
+game,nin_ninja_gaiden,Ninja Gaiden,忍者龍剣伝,Ninja Gaiden,nin_famicom,1988,,action,Ninja Gaiden,Tecmo,,,,unknown,,5,55,burg,サードパーティ作品
+game,nin_ghosts_n_goblins,Ghosts 'n Goblins,魔界村,Makaimura,arcade;nin_famicom,1985,,platformer,Ghosts 'n Goblins,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは日本題
+game,nin_xevious,Xevious,ゼビウス,Xevious,arcade;nin_famicom,1983,,shooter,Xevious,Namco,,,,unknown,,5,60,burg,サードパーティ作品
+game,nin_bomberman,Bomberman,ボンバーマン,Bomberman,nin_famicom,1985,,maze,Bomberman,Hudson Soft,,,,unknown,,4,65,burg,サードパーティ作品
+game,nin_momotaro_dentetsu,Momotaro Dentetsu,桃太郎電鉄,Momotetsu,nin_famicom,1988,,board_game,Momotaro Dentetsu,Hudson Soft,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは略称
+game,nin_river_city_ransom,River City Ransom,ダウンタウン熱血物語,River City,nin_famicom,1989,,beat_em_up,Kunio-kun,Technos Japan,,,,unknown,,5,50,burg,サードパーティ作品
+game,nin_portopia,The Portopia Serial Murder Case,ポートピア連続殺人事件,Portopia,nin_famicom,1985,,adventure,,Enix,,,,unknown,,4,45,burg,サードパーティ作品。原作はPC版
+game,nin_megami_tensei,Digital Devil Story: Megami Tensei,デジタル・デビル物語 女神転生,Daedalus,nin_famicom,1987,,rpg,Megami Tensei,Namco,,,,unknown,,4,45,burg,サードパーティ作品。開発はアトラス。generator_nameは作中の塔名
+game,nin_spelunker,Spelunker,スペランカー,Spelunker,nin_famicom,1985,,platformer,,Irem,,,,unknown,,3,45,burg,サードパーティ作品。主人公の脆さで有名
+game,nin_bubble_bobble,Bubble Bobble,バブルボブル,Bubble Bobble,arcade;nin_famicom,1986,,platformer,Bubble Bobble,Taito,,,,unknown,,4,50,burg,サードパーティ作品
+game,nin_pac_man_fc,Pac-Man,パックマン,Pac-Land,arcade;nin_famicom,1980,,maze,Pac-Man,Namco,,,,unknown,,5,80,burg,サードパーティ作品
+game,nin_lode_runner,Lode Runner,ロードランナー,Lode Runner,nin_famicom,1984,,puzzle,Lode Runner,Hudson Soft,,,,unknown,,4,45,burg,サードパーティ作品
+game,nin_famista,R.B.I. Baseball,プロ野球ファミリースタジアム,Famista,nin_famicom,1986,,sports,Famista,Namco,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは略称
+game,nin_captain_tsubasa,Tecmo Cup Soccer Game,キャプテン翼,Nankatsu,nin_famicom,1988,,sports,Captain Tsubasa,Tecmo,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の学校名
+game,nin_sweet_home,Sweet Home,スウィートホーム,Mamiya Mansion,nin_famicom,1989,,rpg,,Capcom,,,,unknown,,4,35,burg,サードパーティ作品。バイオハザードの原点。generator_nameは作中の屋敷名
+game,nin_f_zero,F-Zero,F-ZERO,Mute City,nin_super_famicom,1990,,racing,F-Zero,Nintendo,,,,unknown,,5,65,burg,SFCローンチタイトル。generator_nameは作中の都市名
+game,nin_pilotwings,Pilotwings,パイロットウイングス,Pilotwings,nin_super_famicom,1990,,simulation,Pilotwings,Nintendo,,,,unknown,,4,40,burg,SFCローンチタイトル
+game,nin_star_fox_sfc,Star Fox,スターフォックス,Lylat,nin_super_famicom,1993,,rail_shooter,Star Fox,Nintendo,,,,unknown,,4,60,burg,スーパーFXチップ搭載。generator_nameは作中の星系名
+game,nin_yoshis_island,Super Mario World 2: Yoshi's Island,スーパーマリオ ヨッシーアイランド,Yoshi Island,nin_super_famicom,1995,,platformer,Yoshi,Nintendo,,,,unknown,,5,70,burg,
+game,nin_super_mario_rpg,Super Mario RPG,スーパーマリオRPG,Mushroom Kingdom,nin_super_famicom,1996,,rpg,Super Mario,Nintendo,,,,unknown,,5,65,burg,開発はスクウェア。generator_nameは作中の王国名
+game,nin_dkc_2,Donkey Kong Country 2: Diddy's Kong Quest,スーパードンキーコング2 ディクシー&ディディー,Crocodile Isle,nin_super_famicom,1995,,platformer,Donkey Kong,Nintendo,,,,unknown,,5,60,burg,開発はRare。generator_nameは作中の島名
+game,nin_dkc_3,Donkey Kong Country 3,スーパードンキーコング3 謎のクレミス島,Northern Kremisphere,nin_super_famicom,1996,,platformer,Donkey Kong,Nintendo,,,,unknown,,4,45,burg,開発はRare。generator_nameは作中の地域名
+game,nin_kirby_super_star,Kirby Super Star,星のカービィ スーパーデラックス,Popstar,nin_super_famicom,1996,,platformer,Kirby,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中の惑星名
+game,nin_kirbys_dream_course,Kirby's Dream Course,カービィボウル,Kirby Bowl,nin_super_famicom,1994,,sports,Kirby,Nintendo,,,,unknown,,4,40,burg,generator_nameは日本題に由来
+game,nin_fe_mystery,Fire Emblem: Mystery of the Emblem,ファイアーエムブレム 紋章の謎,Archanea,nin_super_famicom,1994,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,5,50,burg,generator_nameは作中の大陸名
+game,nin_fe_genealogy,Fire Emblem: Genealogy of the Holy War,ファイアーエムブレム 聖戦の系譜,Jugdral,nin_super_famicom,1996,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,5,50,burg,generator_nameは作中の大陸名
+game,nin_panel_de_pon,Panel de Pon,パネルでポン,Panel de Pon,nin_super_famicom,1995,,puzzle,Puzzle League,Nintendo,,,,unknown,,4,40,burg,海外では『Tetris Attack』として発売
+game,nin_simcity_sfc,SimCity,シムシティ,SimCity,nin_super_famicom,1991,,simulation,SimCity,Nintendo,,,,unknown,,5,60,burg,原作はMaxis。任天堂がSFC向けに移植
+game,nin_ff4,Final Fantasy IV,ファイナルファンタジーIV,Baron,nin_super_famicom,1991,,rpg,Final Fantasy,Square,,,,unknown,,5,65,burg,サードパーティ作品。ATB初採用。generator_nameは作中の王国名
+game,nin_ff5,Final Fantasy V,ファイナルファンタジーV,Tycoon,nin_super_famicom,1992,,rpg,Final Fantasy,Square,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_dq5,Dragon Quest V,ドラゴンクエストV 天空の花嫁,Whealbrook,nin_super_famicom,1992,,rpg,Dragon Quest,Enix,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の村名（サンタローズ）
+game,nin_dq6,Dragon Quest VI,ドラゴンクエストVI 幻の大地,Weaver's Peak,nin_super_famicom,1995,,rpg,Dragon Quest,Enix,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の村名（ライフコッド）
+game,nin_secret_of_mana,Secret of Mana,聖剣伝説2,Mana Fortress,nin_super_famicom,1993,,action_rpg,Mana,Square,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の要塞名
+game,nin_trials_of_mana,Trials of Mana,聖剣伝説3,Wendel,nin_super_famicom,1995,,action_rpg,Mana,Square,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の聖都名
+game,nin_romancing_saga_2,Romancing SaGa 2,ロマンシング サ・ガ2,Avalon,nin_super_famicom,1993,,rpg,SaGa,Square,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の首都名
+game,nin_romancing_saga_3,Romancing SaGa 3,ロマンシング サ・ガ3,Loanne,nin_super_famicom,1995,,rpg,SaGa,Square,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の侯国名
+game,nin_live_a_live,Live A Live,ライブ・ア・ライブ,Lucrece,nin_super_famicom,1994,,rpg,,Square,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_tactics_ogre,Tactics Ogre: Let Us Cling Together,タクティクスオウガ,Valeria,nin_super_famicom,1995,,strategy_rpg,Ogre Battle,Quest,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の島名
+game,nin_ogre_battle,Ogre Battle: The March of the Black Queen,伝説のオウガバトル,Zetegenia,nin_super_famicom,1993,,strategy_rpg,Ogre Battle,Quest,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の大陸名
+game,nin_shiren_1,Mystery Dungeon: Shiren the Wanderer,不思議のダンジョン2 風来のシレン,Table Mountain,nin_super_famicom,1995,,roguelike,Mystery Dungeon,Chunsoft,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の山名
+game,nin_torneko,Torneko's Great Adventure,トルネコの大冒険 不思議のダンジョン,Torneko,nin_super_famicom,1993,,roguelike,Mystery Dungeon,Chunsoft,,,,unknown,,4,50,burg,サードパーティ作品。日本でのローグライク普及の起点
+game,nin_mega_man_x,Mega Man X,ロックマンX,Abel City,nin_super_famicom,1993,,platformer,Mega Man,Capcom,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の都市名
+game,nin_super_castlevania_4,Super Castlevania IV,悪魔城ドラキュラ,Transylvania,nin_super_famicom,1991,,action,Castlevania,Konami,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の地域名
+game,nin_contra_3,Contra III: The Alien Wars,魂斗羅スピリッツ,Neo City,nin_super_famicom,1992,,shooter,Contra,Konami,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の都市名
+game,nin_super_ghouls_n_ghosts,Super Ghouls 'n Ghosts,超魔界村,Ghouls Village,nin_super_famicom,1991,,platformer,Ghosts 'n Goblins,Capcom,,,,unknown,,4,45,burg,サードパーティ作品
+game,nin_smt_1,Shin Megami Tensei,真・女神転生,Kichijoji,nin_super_famicom,1992,,rpg,Shin Megami Tensei,Atlus,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の街名
+game,nin_smt_2,Shin Megami Tensei II,真・女神転生II,Tokyo Millennium,nin_super_famicom,1994,,rpg,Shin Megami Tensei,Atlus,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の都市名
+game,nin_harvest_moon,Harvest Moon,牧場物語,Harvest Moon,nin_super_famicom,1996,,life_sim,Story of Seasons,Pack-In-Video,,,,unknown,,4,55,burg,サードパーティ作品。牧場シミュレーションの原点
+game,nin_kamaitachi,Banshee's Last Cry,かまいたちの夜,Spur,nin_super_famicom,1994,,visual_novel,Kamaitachi no Yoru,Chunsoft,,,,unknown,,5,55,burg,サードパーティ作品。サウンドノベルの代表作。generator_nameは作中のペンション名
+game,nin_goemon_sfc,The Legend of the Mystical Ninja,がんばれゴエモン ゆき姫救出絵巻,Oedo,nin_super_famicom,1991,,action_adventure,Ganbare Goemon,Konami,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_tales_of_phantasia,Tales of Phantasia,テイルズ オブ ファンタジア,Aselia,nin_super_famicom,1995,,action_rpg,Tales,Namco,,,,unknown,,4,55,burg,サードパーティ作品。テイルズシリーズ第1作。generator_nameは作中の世界名
+game,nin_star_ocean_1,Star Ocean,スターオーシャン,Roak,nin_super_famicom,1996,,action_rpg,Star Ocean,Enix,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,nin_super_bomberman,Super Bomberman,スーパーボンバーマン,Peace Town,nin_super_famicom,1993,,maze,Bomberman,Hudson Soft,,,,unknown,,4,55,burg,サードパーティ作品。マルチタップ対戦で人気。generator_nameは作中の町名
+game,nin_super_puyo_puyo,Super Puyo Puyo,す〜ぱ〜ぷよぷよ,Primp,nin_super_famicom,1993,,puzzle,Puyo Puyo,Banpresto,,,,unknown,,4,50,burg,サードパーティ作品
+game,nin_bahamut_lagoon,Bahamut Lagoon,バハムートラグーン,Orelus,nin_super_famicom,1996,,strategy_rpg,,Square,,,,unknown,,4,40,burg,サードパーティ作品。generator_nameは作中の世界名
+game,nin_terranigma,Terranigma,天地創造,Crysta,nin_super_famicom,1995,,action_rpg,,Enix,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の村名
+game,nin_illusion_of_gaia,Illusion of Gaia,ガイア幻想紀,South Cape,nin_super_famicom,1993,,action_rpg,,Enix,,,,unknown,,4,35,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_lufia_2,Lufia II: Rise of the Sinistrals,エストポリス伝記II,Elcid,nin_super_famicom,1995,,rpg,Lufia,Taito,,,,unknown,,4,40,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_actraiser,ActRaiser,アクトレイザー,Fillmore,nin_super_famicom,1990,,action,ActRaiser,Enix,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の地域名
+game,nin_wild_guns,Wild Guns,ワイルドガンズ,Carson City,nin_super_famicom,1994,,shooter,,Natsume,,,,unknown,,4,30,burg,サードパーティ作品
+game,nin_kirbys_dream_land,Kirby's Dream Land,星のカービィ,Pupupu,nin_game_boy,1992,,platformer,Kirby,Nintendo,,,,unknown,,4,70,burg,カービィシリーズ第1作。generator_nameは日本版での国名
+game,nin_super_mario_land_2,Super Mario Land 2: 6 Golden Coins,スーパーマリオランド2 6つの金貨,Mario Zone,nin_game_boy,1992,,platformer,Super Mario,Nintendo,,,,unknown,,4,55,burg,ワリオ初登場
+game,nin_wario_land,Wario Land: Super Mario Land 3,スーパーマリオランド3 ワリオランド,Kitchen Island,nin_game_boy,1994,,platformer,Wario,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の島名
+game,nin_metroid_2,Metroid II: Return of Samus,メトロイドII RETURN OF SAMUS,Zebes,nin_game_boy,1991,,action_adventure,Metroid,Nintendo,,,,unknown,,4,45,burg,generator_nameはシリーズの惑星名
+game,nin_kaeru_no_tame,The Frog For Whom the Bell Tolls,カエルの為に鐘は鳴る,Mille-Feuille,nin_game_boy,1992,,action_adventure,,Nintendo,,,,unknown,,5,40,burg,日本のみ発売。generator_nameは作中の王国名
+game,nin_donkey_kong_gb,Donkey Kong (1994),ドンキーコング,Big City,nin_game_boy,1994,,puzzle,Donkey Kong,Nintendo,,,,unknown,,5,45,burg,アーケード版をベースに100面以上へ拡張
+game,nin_pokemon_crystal,Pokémon Crystal,ポケットモンスター クリスタルバージョン,Johto,nin_game_boy,2000,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,65,burg,GBC専用。generator_nameは作中の地方名
+game,nin_pokemon_tcg_gb,Pokémon Trading Card Game,ポケモンカードGB,Card Island,nin_game_boy,1998,,card_battle,Pokémon,Nintendo,,,,unknown,,4,45,burg,
+game,nin_zelda_oracle,The Legend of Zelda: Oracle of Seasons / Ages,ゼルダの伝説 ふしぎの木の実,Holodrum,nin_game_boy,2001,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,50,burg,開発はカプコン。generator_nameは作中の大地名
+game,nin_wario_land_3,Wario Land 3,ワリオランド3 不思議なオルゴール,Music Box,nin_game_boy,2000,,platformer,Wario,Nintendo,,,,unknown,,4,40,burg,
+game,nin_saga_1,The Final Fantasy Legend,魔界塔士Sa・Ga,SaGa Tower,nin_game_boy,1989,,rpg,SaGa,Square,,,,unknown,,4,55,burg,サードパーティ作品。GB初のミリオンセラーRPG
+game,nin_final_fantasy_adventure,Final Fantasy Adventure,聖剣伝説 ファイナルファンタジー外伝,Glaive,nin_game_boy,1991,,action_rpg,Mana,Square,,,,unknown,,4,50,burg,サードパーティ作品。聖剣伝説シリーズ第1作。generator_nameは作中の帝国名
+game,nin_dq_monsters,Dragon Warrior Monsters,ドラゴンクエストモンスターズ テリーのワンダーランド,GreatTree,nin_game_boy,1998,,monster_rpg,Dragon Quest,Enix,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の王国名（タイジュの国）
+game,nin_metal_gear_gb,Metal Gear: Ghost Babel,メタルギア ゴーストバベル,Gindra,nin_game_boy,2000,,stealth,Metal Gear,Konami,,,,unknown,,4,35,burg,サードパーティ作品。generator_nameは作中の国名
+game,nin_shantae_gbc,Shantae,シャンティ,Sequin Land,nin_game_boy,2002,,platformer,Shantae,Capcom,,,,unknown,,4,35,burg,サードパーティ作品。generator_nameは作中の地名
+game,nin_vb_wario_land,Virtual Boy Wario Land,バーチャルボーイ ワリオランド アワゾンの秘宝,Awazon,nin_virtual_boy,1995,,platformer,Wario,Nintendo,,,,unknown,,4,30,burg,バーチャルボーイ屈指の評価作。generator_nameは作中の地域名
+game,nin_marios_tennis,Mario's Tennis,マリオズテニス,Mario Tennis,nin_virtual_boy,1995,,sports,Mario Tennis,Nintendo,,,,unknown,,3,25,burg,北米でバーチャルボーイ本体同梱
+game,nin_zelda_mm,The Legend of Zelda: Majora's Mask,ゼルダの伝説 ムジュラの仮面,Termina,nin_n64,2000,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,75,burg,generator_nameは作中の世界名
+game,nin_banjo_kazooie,Banjo-Kazooie,バンジョーとカズーイの大冒険,Spiral Mountain,nin_n64,1998,,platformer,Banjo-Kazooie,Nintendo,,,,unknown,,5,65,burg,開発はRare。generator_nameは作中の地名
+game,nin_dk_64,Donkey Kong 64,ドンキーコング64,DK Isles,nin_n64,1999,,platformer,Donkey Kong,Nintendo,,,,unknown,,4,55,burg,開発はRare。generator_nameは作中の島名
+game,nin_diddy_kong_racing,Diddy Kong Racing,ディディーコングレーシング,Timber Island,nin_n64,1997,,racing,Donkey Kong,Rare,,,,unknown,,4,55,burg,サードパーティ作品（任天堂発売地域あり）。generator_nameは作中の島名
+game,nin_paper_mario,Paper Mario,マリオストーリー,Toad Town,nin_n64,2000,,rpg,Paper Mario,Nintendo,,,,unknown,,5,60,burg,generator_nameは作中の町名（キノコタウン）
+game,nin_mario_party_1,Mario Party,マリオパーティ,Mario Party Island,nin_n64,1998,,party,Mario Party,Nintendo,,,,unknown,,4,65,burg,マリオパーティシリーズ第1作
+game,nin_pokemon_stadium,Pokémon Stadium,ポケモンスタジアム2,Stadium,nin_n64,1999,,strategy,Pokémon,Nintendo,,,,unknown,,4,60,burg,海外版Pokémon Stadiumは日本版『2』に相当
+game,nin_pokemon_snap,Pokémon Snap,ポケモンスナップ,Pokemon Island,nin_n64,1999,,simulation,Pokémon,Nintendo,,,,unknown,,4,55,burg,generator_nameは作中の島名
+game,nin_f_zero_x,F-Zero X,F-ZERO X,Port Town,nin_n64,1998,,racing,F-Zero,Nintendo,,,,unknown,,5,50,burg,generator_nameは作中の都市名
+game,nin_wave_race_64,Wave Race 64,ウエーブレース64,Dolphin Park,nin_n64,1996,,racing,Wave Race,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中のコース名
+game,nin_perfect_dark,Perfect Dark,パーフェクトダーク,Carrington,nin_n64,2000,,shooter,Perfect Dark,Rare,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の研究所名
+game,nin_conkers_bad_fur_day,Conker's Bad Fur Day,コンカーズ バッド ファー デイ,Windy,nin_n64,2001,,platformer,Conker,Rare,,,,unknown,,4,45,burg,サードパーティ作品。日本未発売。generator_nameは作中の地名
+game,nin_sin_and_punishment,Sin and Punishment,罪と罰 〜地球の継承者〜,Sin and Punishment,nin_n64,2000,,rail_shooter,Sin and Punishment,Nintendo,,,,unknown,,5,40,burg,開発はトレジャー
+game,nin_custom_robo,Custom Robo,カスタムロボ,Custom Robo,nin_n64,1999,,action_rpg,Custom Robo,Nintendo,,,,unknown,,4,40,burg,
+game,nin_yoshis_story,Yoshi's Story,ヨッシーストーリー,Super Happy Tree,nin_n64,1997,,platformer,Yoshi,Nintendo,,,,unknown,,3,45,burg,
+game,nin_kirby_64,Kirby 64: The Crystal Shards,星のカービィ64,Ripple Star,nin_n64,2000,,platformer,Kirby,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の惑星名
+game,nin_shiren_2,Shiren the Wanderer 2,不思議のダンジョン 風来のシレン2 鬼襲来!シレン城!,Natane,nin_n64,2000,,roguelike,Mystery Dungeon,Chunsoft,,,,unknown,,5,40,burg,サードパーティ作品。generator_nameは作中の村名
+game,nin_goemon_64,Mystical Ninja Starring Goemon,がんばれゴエモン 〜ネオ桃山幕府のおどり〜,Momoyama,nin_n64,1997,,action_adventure,Ganbare Goemon,Konami,,,,unknown,,4,40,burg,サードパーティ作品
+game,nin_metroid_fusion,Metroid Fusion,メトロイドフュージョン,Biologic,nin_gba,2002,,action_adventure,Metroid,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の宇宙ステーション名
+game,nin_metroid_zero_mission,Metroid: Zero Mission,メトロイド ゼロミッション,Chozodia,nin_gba,2004,,action_adventure,Metroid,Nintendo,,,,unknown,,5,50,burg,初代メトロイドのリメイク。generator_nameは作中の遺跡名
+game,nin_zelda_minish_cap,The Legend of Zelda: The Minish Cap,ゼルダの伝説 ふしぎのぼうし,Minish,nin_gba,2004,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,55,burg,開発はカプコン
+game,nin_golden_sun,Golden Sun,黄金の太陽 開かれし封印,Weyard,nin_gba,2001,,rpg,Golden Sun,Nintendo,,,,unknown,,5,55,burg,開発はキャメロット。generator_nameは作中の世界名
+game,nin_advance_wars,Advance Wars,ゲームボーイウォーズアドバンス,Orange Star,nin_gba,2001,,strategy,Nintendo Wars,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の国家名
+game,nin_wario_ware,"WarioWare, Inc.: Mega Microgames!",メイド イン ワリオ,Diamond City,nin_gba,2003,,party,WarioWare,Nintendo,,,,unknown,,5,60,burg,generator_nameは作中の都市名
+game,nin_rhythm_tengoku,Rhythm Tengoku,リズム天国,Rhythm Heaven,nin_gba,2006,,rhythm,Rhythm Heaven,Nintendo,,,,unknown,,5,55,burg,GBA末期の名作リズムゲーム
+game,nin_mother_3,Mother 3,MOTHER3,Tazmily,nin_gba,2006,,rpg,Mother,Nintendo,,,,unknown,,5,55,burg,日本のみ発売。generator_nameは作中の村名
+game,nin_mario_luigi_ss,Mario & Luigi: Superstar Saga,マリオ&ルイージRPG,Beanbean,nin_gba,2003,,rpg,Mario & Luigi,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の王国名（マメーリア王国）
+game,nin_pokemon_emerald,Pokémon Emerald,ポケットモンスター エメラルド,Battle Frontier,nin_gba,2004,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,65,burg,generator_nameは作中の施設名
+game,nin_kirby_amazing_mirror,Kirby & The Amazing Mirror,星のカービィ 鏡の大迷宮,Mirror World,nin_gba,2004,,platformer,Kirby,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の世界名
+game,nin_fe_binding_blade,Fire Emblem: The Binding Blade,ファイアーエムブレム 封印の剣,Elibe,nin_gba,2002,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の大陸名
+game,nin_fe_sacred_stones,Fire Emblem: The Sacred Stones,ファイアーエムブレム 聖魔の光石,Magvel,nin_gba,2004,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の大陸名
+game,nin_ace_attorney_1,Phoenix Wright: Ace Attorney,逆転裁判,Ace Attorney,nin_gba;nin_ds,2001,,visual_novel,Ace Attorney,Capcom,,,,unknown,,5,70,burg,サードパーティ作品。法廷バトルアドベンチャーの原点
+game,nin_mega_man_bn,Mega Man Battle Network,バトルネットワーク ロックマンエグゼ,ACDC Town,nin_gba,2001,,action_rpg,Mega Man,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_castlevania_aria,Castlevania: Aria of Sorrow,キャッスルヴァニア 暁月の円舞曲,Hakuba,nin_gba,2003,,action_adventure,Castlevania,Konami,,,,unknown,,5,50,burg,サードパーティ作品。generator_nameは作中の神社名
+game,nin_ffta,Final Fantasy Tactics Advance,ファイナルファンタジータクティクス アドバンス,St Ivalice,nin_gba,2003,,strategy_rpg,Final Fantasy,Square,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_boktai,Boktai: The Sun Is in Your Hand,ボクらの太陽,San Miguel,nin_gba,2003,,action_rpg,Boktai,Konami,,,,unknown,,4,40,burg,サードパーティ作品。太陽センサー搭載。generator_nameは作中の町名
+game,nin_pokemon_mystery_dungeon,Pokémon Mystery Dungeon: Red Rescue Team,ポケモン不思議のダンジョン 赤の救助隊,Pokemon Square,nin_gba,2005,,roguelike,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,4,50,burg,DS版『青の救助隊』と同時発売
+game,nin_luigis_mansion,Luigi's Mansion,ルイージマンション,Luigi Mansion,nin_gamecube,2001,,action_adventure,Luigi's Mansion,Nintendo,,,,unknown,,4,65,burg,ゲームキューブのローンチタイトル
+game,nin_pikmin_1,Pikmin,ピクミン,Pikmin,nin_gamecube,2001,,strategy,Pikmin,Nintendo,,,,unknown,,5,65,burg,ピクミンシリーズ第1作
+game,nin_pikmin_2,Pikmin 2,ピクミン2,Hocotate,nin_gamecube,2004,,strategy,Pikmin,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の惑星名
+game,nin_paper_mario_ttyd,Paper Mario: The Thousand-Year Door,ペーパーマリオRPG,Rogueport,nin_gamecube,2004,,rpg,Paper Mario,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中の町名（ゴロツキタウン）
+game,nin_f_zero_gx,F-Zero GX,F-ZERO GX,Big Blue,nin_gamecube,2003,,racing,F-Zero,Nintendo,,,,unknown,,5,55,burg,開発はセガ（アミューズメントヴィジョン）。generator_nameは作中のコース名
+game,nin_kirby_air_ride,Kirby Air Ride,カービィのエアライド,City Trial,nin_gamecube,2003,,racing,Kirby,Nintendo,,,,unknown,,4,60,burg,generator_nameは作中の人気モード名
+game,nin_fe_path_of_radiance,Fire Emblem: Path of Radiance,ファイアーエムブレム 蒼炎の軌跡,Tellius,nin_gamecube,2005,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,5,50,burg,generator_nameは作中の大陸名
+game,nin_eternal_darkness,Eternal Darkness: Sanity's Requiem,エターナルダークネス 招かれた13人,Roivas,nin_gamecube,2002,,survival_horror,,Nintendo,,,,unknown,,5,45,burg,開発はシリコンナイツ。generator_nameは作中の屋敷の姓
+game,nin_chibi_robo,Chibi-Robo!,ちびロボ!,Chibi-Robo,nin_gamecube,2005,,action_adventure,Chibi-Robo!,Nintendo,,,,unknown,,4,40,burg,
+game,nin_re4_gc,Resident Evil 4,バイオハザード4,Valdelobos,nin_gamecube,2005,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,80,capital,サードパーティ作品。肩越しTPSを確立。generator_nameは作中の村名
+game,nin_re_remake_gc,Resident Evil (2002),biohazard,Spencer Mansion,nin_gamecube,2002,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,60,burg,サードパーティ作品。初代のリメイク。generator_nameは作中の洋館名
+game,nin_tales_of_symphonia,Tales of Symphonia,テイルズ オブ シンフォニア,Sylvarant,nin_gamecube,2003,,action_rpg,Tales,Namco,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の世界名
+game,nin_baten_kaitos,Baten Kaitos: Eternal Wings and the Lost Ocean,バテン・カイトス 終わらない翼と失われた海,Sadaldar,nin_gamecube,2003,,rpg,Baten Kaitos,Namco,,,,unknown,,4,40,burg,サードパーティ作品。開発はモノリスソフト。generator_nameは作中の大陸名
+game,nin_viewtiful_joe,Viewtiful Joe,ビューティフル ジョー,Movieland,nin_gamecube,2003,,beat_em_up,Viewtiful Joe,Capcom,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の世界名
+game,nin_sonic_adventure_2_battle,Sonic Adventure 2: Battle,ソニックアドベンチャー2 バトル,Green Forest,nin_gamecube,2001,,platformer,Sonic the Hedgehog,Sega,,,,unknown,,4,50,burg,サードパーティ作品。GC向けに展開された移植強化版
+game,nin_pokemon_hgss,Pokémon HeartGold / SoulSilver,ポケットモンスター ハートゴールド・ソウルシルバー,Ecruteak,nin_ds,2009,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,70,burg,generator_nameは作中の町名（エンジュシティ）
+game,nin_pokemon_bw,Pokémon Black / White,ポケットモンスター ブラック・ホワイト,Unova,nin_ds,2010,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,70,burg,generator_nameは作中の地方名（イッシュ地方）
+game,nin_pokemon_platinum,Pokémon Platinum,ポケットモンスター プラチナ,Sinnoh,nin_ds,2008,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,65,burg,generator_nameは作中の地方名
+game,nin_zelda_ph,The Legend of Zelda: Phantom Hourglass,ゼルダの伝説 夢幻の砂時計,Mercay,nin_ds,2007,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の島名
+game,nin_zelda_st,The Legend of Zelda: Spirit Tracks,ゼルダの伝説 大地の汽笛,New Hyrule,nin_ds,2009,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の王国名
+game,nin_rhythm_heaven_ds,Rhythm Heaven,リズム天国ゴールド,Rhythm Gold,nin_ds,2008,,rhythm,Rhythm Heaven,Nintendo,,,,unknown,,5,55,burg,
+game,nin_mario_luigi_bis,Mario & Luigi: Bowser's Inside Story,マリオ&ルイージRPG3!!!,Bowser Castle,nin_ds,2009,,rpg,Mario & Luigi,Nintendo,,,,unknown,,5,55,burg,
+game,nin_kirby_ssu,Kirby Super Star Ultra,星のカービィ ウルトラスーパーデラックス,Halberd,nin_ds,2008,,platformer,Kirby,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の戦艦名
+game,nin_ouendan,Osu! Tatakae! Ouendan,押忍!闘え!応援団,Ouendan,nin_ds,2005,,rhythm,Ouendan,Nintendo,,,,unknown,,5,45,burg,開発はイニス
+game,nin_tomodachi_collection,Tomodachi Collection,トモダチコレクション,Tomodachi Island,nin_ds,2009,,life_sim,Tomodachi,Nintendo,,,,unknown,,4,50,burg,日本のみ発売
+game,nin_dq9,Dragon Quest IX: Sentinels of the Starry Skies,ドラゴンクエストIX 星空の守り人,Stornway,nin_ds,2009,,rpg,Dragon Quest,Square Enix,,,,unknown,,5,70,burg,サードパーティ作品。すれちがい通信で社会現象。generator_nameは作中の王国名（セントシュタイン）
+game,nin_layton_1,Professor Layton and the Curious Village,レイトン教授と不思議な町,St Mystere,nin_ds,2007,,puzzle,Professor Layton,Level-5,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_inazuma_eleven,Inazuma Eleven,イナズマイレブン,Raimon,nin_ds,2008,,sports,Inazuma Eleven,Level-5,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の学校名
+game,nin_twewy,The World Ends with You,すばらしきこのせかい,Udagawa,nin_ds,2007,,action_rpg,The World Ends with You,Square Enix,,,,unknown,,5,55,burg,サードパーティ作品。渋谷が舞台。generator_nameは作中の街区名
+game,nin_etrian_odyssey,Etrian Odyssey,世界樹の迷宮,Etria,nin_ds,2007,,rpg,Etrian Odyssey,Atlus,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_ghost_trick,Ghost Trick: Phantom Detective,ゴースト トリック,Ghost Trick,nin_ds,2010,,adventure,,Capcom,,,,unknown,,5,50,burg,サードパーティ作品
+game,nin_nine_hours,"Nine Hours, Nine Persons, Nine Doors",極限脱出 9時間9人9の扉,Gigantic,nin_ds,2009,,visual_novel,Zero Escape,Spike,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の客船名
+game,nin_loveplus,LovePlus,ラブプラス,Towano,nin_ds,2009,,simulation,LovePlus,Konami,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の市名
+game,nin_castlevania_dos,Castlevania: Dawn of Sorrow,悪魔城ドラキュラ 蒼月の十字架,Dawn of Sorrow,nin_ds,2005,,action_adventure,Castlevania,Konami,,,,unknown,,5,45,burg,サードパーティ作品
+game,nin_castlevania_ooe,Castlevania: Order of Ecclesia,悪魔城ドラキュラ 奪われた刻印,Wygol,nin_ds,2008,,action_adventure,Castlevania,Konami,,,,unknown,,5,45,burg,サードパーティ作品。generator_nameは作中の村名
+game,nin_chrono_trigger_ds,Chrono Trigger (DS),クロノ・トリガー,Guardia,nin_ds,2008,,rpg,Chrono,Square Enix,,,,unknown,,5,55,burg,サードパーティ作品。SFC版のDS移植。generator_nameは作中の王国名
+game,nin_zelda_tp,The Legend of Zelda: Twilight Princess,ゼルダの伝説 トワイライトプリンセス,Ordon,nin_wii;nin_gamecube,2006,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,70,burg,Wiiのローンチタイトル。generator_nameは作中の村名（トアル村）
+game,nin_zelda_ss,The Legend of Zelda: Skyward Sword,ゼルダの伝説 スカイウォードソード,Skyloft,nin_wii,2011,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,4,60,burg,generator_nameは作中の浮島名
+game,nin_super_mario_galaxy_2,Super Mario Galaxy 2,スーパーマリオギャラクシー2,Starship Mario,nin_wii,2010,,platformer,Super Mario,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中の星船名
+game,nin_dkc_returns,Donkey Kong Country Returns,ドンキーコング リターンズ,Donkey Island,nin_wii,2010,,platformer,Donkey Kong,Nintendo,,,,unknown,,5,55,burg,開発はRetro Studios
+game,nin_kirbys_return_to_dream_land,Kirby's Return to Dream Land,星のカービィ Wii,Lor Starcutter,nin_wii,2011,,platformer,Kirby,Nintendo,,,,unknown,,4,55,burg,generator_nameは作中の宇宙船名
+game,nin_kirbys_epic_yarn,Kirby's Epic Yarn,毛糸のカービィ,Patch Land,nin_wii,2010,,platformer,Kirby,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の世界名
+game,nin_metroid_prime_3,Metroid Prime 3: Corruption,メトロイドプライム3 コラプション,Bryyo,nin_wii,2007,,action_adventure,Metroid,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の惑星名
+game,nin_fe_radiant_dawn,Fire Emblem: Radiant Dawn,ファイアーエムブレム 暁の女神,Daein,nin_wii,2007,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の王国名
+game,nin_rhythm_heaven_fever,Rhythm Heaven Fever,みんなのリズム天国,Rhythm Fever,nin_wii,2011,,rhythm,Rhythm Heaven,Nintendo,,,,unknown,,5,50,burg,
+game,nin_wii_party,Wii Party,Wii Party,Wii Party,nin_wii,2010,,party,Wii,Nintendo,,,,unknown,,3,50,burg,
+game,nin_the_last_story,The Last Story,ラストストーリー,Lazulis,nin_wii,2011,,action_rpg,,Nintendo,,,,unknown,,4,40,burg,開発はミストウォーカー。generator_nameは作中の島名
+game,nin_monster_hunter_tri,Monster Hunter Tri,モンスターハンター3（トライ）,Moga,nin_wii,2009,,action_rpg,Monster Hunter,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の村名
+game,nin_dq10,Dragon Quest X,ドラゴンクエストX 目覚めし五つの種族 オンライン,Astoltia,nin_wii;nin_wii_u;nin_switch,2012,,online_rpg,Dragon Quest,Square Enix,,,,unknown,,4,55,burg,サードパーティ作品。シリーズ初のMMORPG。generator_nameは作中の世界名
+game,nin_no_more_heroes,No More Heroes,ノーモア★ヒーローズ,Santa Destroy,nin_wii,2007,,action,No More Heroes,Marvelous,,,,unknown,,4,45,burg,サードパーティ作品。開発はグラスホッパー。generator_nameは作中の都市名
+game,nin_muramasa_wii,Muramasa: The Demon Blade,朧村正,Muramasa,nin_wii,2009,,action_rpg,,Marvelous,,,,unknown,,5,45,burg,サードパーティ作品。開発はヴァニラウェア
+game,nin_just_dance,Just Dance,JUST DANCE,Just Dance,nin_wii,2009,,rhythm,Just Dance,Ubisoft,,,,unknown,,3,60,burg,サードパーティ作品。海外で大ヒットしたダンスシリーズ第1作
+game,nin_sin_and_punishment_2,Sin & Punishment: Star Successor,罪と罰 宇宙の後継者,Star Successor,nin_wii,2009,,rail_shooter,Sin and Punishment,Nintendo,,,,unknown,,5,35,burg,開発はトレジャー
+game,nin_zelda_albw,The Legend of Zelda: A Link Between Worlds,ゼルダの伝説 神々のトライフォース2,Lorule,nin_3ds,2013,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中の異世界名
+game,nin_fe_awakening,Fire Emblem Awakening,ファイアーエムブレム 覚醒,Ylisse,nin_3ds,2012,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,5,65,burg,シリーズの存続を決定づけたヒット作。generator_nameは作中の聖王国名
+game,nin_fe_fates,Fire Emblem Fates,ファイアーエムブレムif,Hoshido,nin_3ds,2015,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の王国名（白夜王国）
+game,nin_kid_icarus_uprising,Kid Icarus: Uprising,新・光神話 パルテナの鏡,Skyworld,nin_3ds,2012,,shooter,Kid Icarus,Nintendo,,,,unknown,,5,55,burg,桜井政博ディレクション。generator_nameは作中の天界名
+game,nin_luigis_mansion_2,Luigi's Mansion: Dark Moon,ルイージマンション2,Evershade,nin_3ds,2013,,action_adventure,Luigi's Mansion,Nintendo,,,,unknown,,4,55,burg,generator_nameは作中の渓谷名
+game,nin_kirby_planet_robobot,Kirby: Planet Robobot,星のカービィ ロボボプラネット,Robobot,nin_3ds,2016,,platformer,Kirby,Nintendo,,,,unknown,,5,55,burg,
+game,nin_kirby_triple_deluxe,Kirby: Triple Deluxe,星のカービィ トリプルデラックス,Floralia,nin_3ds,2014,,platformer,Kirby,Nintendo,,,,unknown,,4,45,burg,generator_nameは作中の浮遊大陸名
+game,nin_metroid_samus_returns,Metroid: Samus Returns,メトロイド サムスリターンズ,Samus Returns,nin_3ds,2017,,action_adventure,Metroid,Nintendo,,,,unknown,,4,45,burg,メトロイドIIのリメイク
+game,nin_mh4,Monster Hunter 4,モンスターハンター4,Val Habar,nin_3ds,2013,,action_rpg,Monster Hunter,Capcom,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の村名（バルバレ）
+game,nin_mh_generations,Monster Hunter Generations,モンスターハンタークロス,Bherna,nin_3ds,2015,,action_rpg,Monster Hunter,Capcom,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の村名（ベルナ村）
+game,nin_yo_kai_watch,Yo-kai Watch,妖怪ウォッチ,Springdale,nin_3ds,2013,,monster_rpg,Yo-kai Watch,Level-5,,,,unknown,,4,65,burg,サードパーティ作品。日本で社会現象。generator_nameは作中の町名（さくらニュータウン）
+game,nin_bravely_default,Bravely Default,ブレイブリーデフォルト,Luxendarc,nin_3ds,2012,,rpg,Bravely,Square Enix,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の世界名
+game,nin_smt_4,Shin Megami Tensei IV,真・女神転生IV,Mikado,nin_3ds,2013,,rpg,Shin Megami Tensei,Atlus,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_fantasy_life,Fantasy Life,ファンタジーライフ,Reveria,nin_3ds,2012,,life_sim,Fantasy Life,Level-5,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の世界名（ファンタジール）
+game,nin_dq11_3ds,Dragon Quest XI (3DS),ドラゴンクエストXI 過ぎ去りし時を求めて,Erdrea,nin_3ds;nin_switch,2017,,rpg,Dragon Quest,Square Enix,,,,unknown,,5,75,capital,サードパーティ作品。generator_nameは作中の世界名（ロトゼタシア）
+game,nin_xenoblade_x,Xenoblade Chronicles X,ゼノブレイドクロス,Mira,nin_wii_u,2015,,rpg,Xenoblade,Nintendo,,,,unknown,,4,50,burg,開発はモノリスソフト。generator_nameは作中の惑星名
+game,nin_pikmin_3,Pikmin 3,ピクミン3,Koppai,nin_wii_u;nin_switch,2013,,strategy,Pikmin,Nintendo,,,,unknown,,5,55,burg,generator_nameは作中の惑星名
+game,nin_bayonetta_2,Bayonetta 2,ベヨネッタ2,Noatun,nin_wii_u;nin_switch,2014,,action,Bayonetta,Nintendo,,,,unknown,,5,55,burg,開発はプラチナゲームズ。generator_nameは作中の都市名
+game,nin_dkc_tropical_freeze,Donkey Kong Country: Tropical Freeze,ドンキーコング トロピカルフリーズ,Tropical Freeze,nin_wii_u;nin_switch,2014,,platformer,Donkey Kong,Nintendo,,,,unknown,,5,55,burg,開発はRetro Studios
+game,nin_smash_wii_u,Super Smash Bros. for Wii U,大乱闘スマッシュブラザーズ for Wii U,Smash Wii U,nin_wii_u,2014,,fighting,Super Smash Bros.,Nintendo,,,,unknown,,5,55,burg,
+game,nin_wonderful_101,The Wonderful 101,The Wonderful 101,Blossom City,nin_wii_u,2013,,action,,Nintendo,,,,unknown,,4,35,burg,開発はプラチナゲームズ。generator_nameは作中の都市名
+game,nin_tokyo_mirage_sessions,Tokyo Mirage Sessions ♯FE,幻影異聞録♯FE,Fortuna,nin_wii_u;nin_switch,2015,,rpg,Fire Emblem,Nintendo,,,,unknown,,4,35,burg,アトラスとのコラボ作品。generator_nameは作中の事務所名
+game,nin_pokken,Pokkén Tournament,ポッ拳 POKKÉN TOURNAMENT,Ferrum,arcade;nin_wii_u;nin_switch,2015,,fighting,Pokémon,The Pokémon Company,,,,unknown,,4,45,burg,バンダイナムコ開発。generator_nameは作中の地方名
+game,nin_splatoon_2,Splatoon 2,スプラトゥーン2,Inkopolis Square,nin_switch,2017,,shooter,Splatoon,Nintendo,,,,unknown,,4,70,burg,generator_nameは作中の広場名（ハイカラスクエア）
+game,nin_splatoon_3,Splatoon 3,スプラトゥーン3,Splatsville,nin_switch,2022,,shooter,Splatoon,Nintendo,,,,unknown,,4,75,burg,generator_nameは作中の都市名（バンカラ街）
+game,nin_xenoblade_2,Xenoblade Chronicles 2,ゼノブレイド2,Alrest,nin_switch,2017,,rpg,Xenoblade,Nintendo,,,,unknown,,5,60,burg,開発はモノリスソフト。generator_nameは作中の世界名
+game,nin_xenoblade_3,Xenoblade Chronicles 3,ゼノブレイド3,Aionios,nin_switch,2022,,rpg,Xenoblade,Nintendo,,,,unknown,,5,60,burg,開発はモノリスソフト。generator_nameは作中の世界名
+game,nin_fe_three_houses,Fire Emblem: Three Houses,ファイアーエムブレム 風花雪月,Fodlan,nin_switch,2019,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,5,70,burg,generator_nameは作中の大陸名
+game,nin_fe_engage,Fire Emblem Engage,ファイアーエムブレム エンゲージ,Elyos,nin_switch,2023,,strategy_rpg,Fire Emblem,Nintendo,,,,unknown,,4,50,burg,generator_nameは作中の大陸名
+game,nin_metroid_dread,Metroid Dread,メトロイド ドレッド,ZDR,nin_switch,2021,,action_adventure,Metroid,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中の惑星名
+game,nin_luigis_mansion_3,Luigi's Mansion 3,ルイージマンション3,Last Resort,nin_switch,2019,,action_adventure,Luigi's Mansion,Nintendo,,,,unknown,,5,65,burg,generator_nameは作中のホテル名
+game,nin_pikmin_4,Pikmin 4,ピクミン4,Pikmin Four,nin_switch,2023,,strategy,Pikmin,Nintendo,,,,unknown,,5,65,burg,
+game,nin_kirby_forgotten_land,Kirby and the Forgotten Land,星のカービィ ディスカバリー,Waddle Dee Town,nin_switch,2022,,platformer,Kirby,Nintendo,,,,unknown,,5,70,burg,シリーズ初の3Dアクション。generator_nameは作中の町名
+game,nin_super_mario_bros_wonder,Super Mario Bros. Wonder,スーパーマリオブラザーズ ワンダー,Flower Kingdom,nin_switch,2023,,platformer,Super Mario,Nintendo,,,,unknown,,5,75,capital,generator_nameは作中の王国名
+game,nin_ring_fit,Ring Fit Adventure,リングフィット アドベンチャー,Ring Fit,nin_switch,2019,,fitness,,Nintendo,,,,unknown,,4,70,burg,リングコンを用いたフィットネスRPG
+game,nin_pokemon_legends_arceus,Pokémon Legends: Arceus,Pokémon LEGENDS アルセウス,Hisui,nin_switch,2022,,action_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,5,70,burg,generator_nameは作中の地方名
+game,nin_pokemon_lets_go,"Pokémon: Let's Go, Pikachu! / Eevee!",ポケットモンスター Let's Go! ピカチュウ・イーブイ,Kanto,nin_switch,2018,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,4,65,burg,generator_nameは作中の地方名
+game,nin_pokemon_bdsp,Pokémon Brilliant Diamond / Shining Pearl,ポケットモンスター ブリリアントダイヤモンド・シャイニングパール,Twinleaf,nin_switch,2021,,monster_rpg,Pokémon,Nintendo / The Pokémon Company,,,,unknown,,3,55,burg,generator_nameは作中の町名（フタバタウン）
+game,nin_arms,ARMS,ARMS,Arms,nin_switch,2017,,fighting,,Nintendo,,,,unknown,,4,45,burg,
+game,nin_astral_chain,Astral Chain,ASTRAL CHAIN,The Ark,nin_switch,2019,,action,,Nintendo,,,,unknown,,4,45,burg,開発はプラチナゲームズ。generator_nameは作中の人工島名
+game,nin_bayonetta_3,Bayonetta 3,ベヨネッタ3,Thule,nin_switch,2022,,action,Bayonetta,Nintendo,,,,unknown,,4,45,burg,開発はプラチナゲームズ。generator_nameは作中の島名
+game,nin_zelda_echoes_of_wisdom,The Legend of Zelda: Echoes of Wisdom,ゼルダの伝説 知恵のかりもの,Still World,nin_switch,2024,,action_adventure,The Legend of Zelda,Nintendo,,,,unknown,,4,60,burg,ゼルダ姫が主人公。generator_nameは作中の世界名
+game,nin_clubhouse_games,Clubhouse Games: 51 Worldwide Classics,世界のアソビ大全51,Clubhouse,nin_switch,2020,,tabletop,Clubhouse Games,Nintendo,,,,unknown,,4,55,burg,
+game,nin_super_mario_maker_2,Super Mario Maker 2,スーパーマリオメーカー2,Maker Two,nin_switch,2019,,level_editor,Super Mario,Nintendo,,,,unknown,,5,60,burg,
+game,nin_mario_party_jamboree,Super Mario Party Jamboree,スーパー マリオパーティ ジャンボリー,Jamboree,nin_switch,2024,,party,Mario Party,Nintendo,,,,unknown,,4,60,burg,
+game,nin_mh_rise,Monster Hunter Rise,モンスターハンターライズ,Kamura,nin_switch,2021,,action_rpg,Monster Hunter,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の里名（カムラの里）
+game,nin_momotetsu_reiwa,"Momotaro Dentetsu: Showa, Heisei, Reiwa mo Teiban!",桃太郎電鉄 〜昭和 平成 令和も定番!〜,Momotaro,nin_switch,2020,,board_game,Momotaro Dentetsu,Konami,,,,unknown,,4,65,burg,サードパーティ作品。日本で大ヒット
+game,nin_octopath_traveler,Octopath Traveler,オクトパストラベラー,Orsterra,nin_switch,2018,,rpg,Octopath Traveler,Square Enix,,,,unknown,,5,60,burg,サードパーティ作品。HD-2Dの先駆け。generator_nameは作中の大陸名
+game,nin_triangle_strategy,Triangle Strategy,トライアングルストラテジー,Norzelia,nin_switch,2022,,strategy_rpg,,Square Enix,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の大陸名
+game,nin_sakuna,Sakuna: Of Rice and Ruin,天穂のサクナヒメ,Hinoe,nin_switch,2020,,action_rpg,,Marvelous,,,,unknown,,4,55,burg,サードパーティ作品。稲作RPG。generator_nameは作中の島名
+game,nin_suika_game,Suika Game,スイカゲーム,Suika,nin_switch,2021,,puzzle,,Aladdin X,,,,unknown,,4,65,burg,サードパーティ作品。配信を契機に大ブーム
+game,nin_minecraft_switch,Minecraft,マインクラフト,Overworld,nin_switch;nin_wii_u;nin_3ds,2017,,sandbox,Minecraft,Mojang / Microsoft,,,,unknown,,5,95,capital,サードパーティ作品。世界最多販売ゲーム。generator_nameは作中の世界名
+game,nin_undertale_switch,Undertale,UNDERTALE,Mt Ebott,nin_switch,2018,,rpg,,Toby Fox,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の山名
+game,nin_hollow_knight_switch,Hollow Knight,Hollow Knight,Hallownest,nin_switch,2018,,metroidvania,Hollow Knight,Team Cherry,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_hades_switch,Hades,HADES,Underworld,nin_switch,2020,,roguelike,Hades,Supergiant Games,,,,unknown,,5,65,burg,サードパーティ作品
+game,nin_stardew_valley_switch,Stardew Valley,スターデューバレー,Pelican Town,nin_switch,2017,,life_sim,,ConcernedApe,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の町名
+game,nin_celeste_switch,Celeste,Celeste,Celeste Mountain,nin_switch,2018,,platformer,,Maddy Makes Games,,,,unknown,,5,60,burg,サードパーティ作品
+game,nin_dead_cells_switch,Dead Cells,Dead Cells,Dead Cells,nin_switch,2018,,roguelike,,Motion Twin,,,,unknown,,5,55,burg,サードパーティ作品
+game,nin_cuphead_switch,Cuphead,Cuphead,Inkwell Isle,nin_switch,2019,,shooter,,Studio MDHR,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の島名
+game,nin_fortnite_switch,Fortnite,フォートナイト,Tilted Towers,nin_switch,2018,,shooter,Fortnite,Epic Games,,,,unknown,,4,90,capital,サードパーティ作品。generator_nameは作中の象徴的な地名
+game,nin_persona_5_royal_switch,Persona 5 Royal,ペルソナ5 ザ・ロイヤル,Leblanc,nin_switch,2022,,rpg,Persona,Atlus,,,,unknown,,5,65,burg,サードパーティ作品。Switch移植版。generator_nameは作中の喫茶店名
+game,nin_smt_5_switch,Shin Megami Tensei V,真・女神転生V,Daat,nin_switch,2021,,rpg,Shin Megami Tensei,Atlus,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の異界名
+game,nin_witcher_3_switch,The Witcher 3: Wild Hunt,ウィッチャー3 ワイルドハント,Novigrad,nin_switch,2019,,action_rpg,The Witcher,CD Projekt,,,,unknown,,5,70,burg,サードパーティ作品。Switch移植版。generator_nameは作中の都市名
+game,nin_overcooked_2_switch,Overcooked! 2,オーバークック2,Onion Kingdom,nin_switch,2018,,party,Overcooked,Team17,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の王国名
+game,nin_human_fall_flat_switch,Human: Fall Flat,ヒューマン フォール フラット,Fall Flat,nin_switch,2017,,puzzle,,Curve Games,,,,unknown,,4,60,burg,サードパーティ作品
+game,nin_taiko_switch,Taiko no Tatsujin: Drum 'n' Fun!,太鼓の達人 Nintendo Switchば〜じょん!,Taiko,nin_switch,2018,,rhythm,Taiko no Tatsujin,Bandai Namco,,,,unknown,,4,60,burg,サードパーティ作品
+game,nin_among_us_switch,Among Us,Among Us,Skeld,nin_switch,2020,,party,,Innersloth,,,,unknown,,4,75,burg,サードパーティ作品。generator_nameは作中の宇宙船名

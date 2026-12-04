@@ -58,3 +58,230 @@ game,sony_demons_souls_remake,Demon's Souls (2020),Demon's Souls,Boletaria,sony_
 game,sony_ghost_of_yotei,Ghost of Yōtei,Ghost of Yōtei,Yotei,sony_ps5,2025,,open_world_action,Ghost,Sony,,,,unknown,,4,50,burg,generator_nameは作中の山名
 game,sony_returnal,Returnal,Returnal,Atropos,sony_ps5,2021,,shooter,,Sony,,,,unknown,,4,30,burg,generator_nameは作中の惑星名
 game,sony_elden_ring,Elden Ring,エルデンリング,Limgrave,sony_ps4;sony_ps5,2022,,action_rpg,Souls,Bandai Namco / FromSoftware,,,,unknown,,5,85,capital,サードパーティ。Xbox・PCと共通の作品。generator_nameは作中の地名
+game,sony_resident_evil_2,Resident Evil 2,バイオハザード2,Raccoon Police,sony_ps1,1998,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,80,burg,サードパーティ作品
+game,sony_resident_evil_3,Resident Evil 3: Nemesis,バイオハザード3 ラストエスケープ,Nemesis,sony_ps1,1999,,survival_horror,Resident Evil,Capcom,,,,unknown,,4,65,burg,サードパーティ作品
+game,sony_silent_hill_1,Silent Hill,サイレントヒル,Silent Hill,sony_ps1,1999,,survival_horror,Silent Hill,Konami,,,,unknown,,5,75,burg,サードパーティ作品。霧とラジオ演出で心理ホラーを確立
+game,sony_sotn,Castlevania: Symphony of the Night,悪魔城ドラキュラX 月下の夜想曲,Symphony,sony_ps1,1997,,metroidvania,Castlevania,Konami,,,,unknown,,5,75,burg,サードパーティ作品。メトロイドヴァニアの語源の一つ
+game,sony_fft,Final Fantasy Tactics,ファイナルファンタジータクティクス,Ivalice,sony_ps1,1997,,strategy_rpg,Final Fantasy,Square,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sony_xenogears,Xenogears,ゼノギアス,Ignas,sony_ps1,1998,,rpg,Xeno,Square,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の大陸名
+game,sony_chrono_cross,Chrono Cross,クロノ・クロス,El Nido,sony_ps1,1999,,rpg,Chrono,Square,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の諸島名
+game,sony_vagrant_story,Vagrant Story,ベイグラントストーリー,Lea Monde,sony_ps1,2000,,action_rpg,,Square,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の廃都名
+game,sony_saga_frontier,SaGa Frontier,サガ フロンティア,Koorong,sony_ps1,1997,,rpg,SaGa,Square,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の都市名（クーロン）
+game,sony_legend_of_mana,Legend of Mana,聖剣伝説 Legend of Mana,Fa'Diel,sony_ps1,1999,,action_rpg,Mana,Square,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sony_parasite_eve,Parasite Eve,パラサイト・イヴ,Parasite Eve,sony_ps1,1998,,action_rpg,Parasite Eve,Square,,,,unknown,,4,55,burg,サードパーティ作品
+game,sony_suikoden_1,Suikoden,幻想水滸伝,Toran,sony_ps1,1995,,rpg,Suikoden,Konami,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の共和国名
+game,sony_suikoden_2,Suikoden II,幻想水滸伝II,Jowston,sony_ps1,1998,,rpg,Suikoden,Konami,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の都市同盟名
+game,sony_wild_arms,Wild Arms,ワイルドアームズ,Filgaia,sony_ps1,1996,,rpg,Wild Arms,Sony,,,,unknown,,4,55,burg,generator_nameは作中の惑星名
+game,sony_arc_the_lad,Arc the Lad,アークザラッド,Seirya,sony_ps1,1995,,strategy_rpg,Arc the Lad,Sony,,,,unknown,,4,55,burg,generator_nameは作中の国名（スメリア）の英表記に由来
+game,sony_popolocrois,PoPoLoCrois Monogatari,ポポロクロイス物語,Popolocrois,sony_ps1,1996,,rpg,PoPoLoCrois,Sony,,,,unknown,,4,50,burg,generator_nameは作中の王国名
+game,sony_legend_of_dragoon,The Legend of Dragoon,レジェンド オブ ドラグーン,Endiness,sony_ps1,1999,,rpg,,Sony,,,,unknown,,4,55,burg,generator_nameは作中の大陸名
+game,sony_valkyrie_profile,Valkyrie Profile,ヴァルキリープロファイル,Valhalla,sony_ps1,1999,,rpg,Valkyrie Profile,Enix,,,,unknown,,5,60,burg,サードパーティ作品。開発はトライエース
+game,sony_star_ocean_2,Star Ocean: The Second Story,スターオーシャン セカンドストーリー,Expel,sony_ps1,1998,,action_rpg,Star Ocean,Enix,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,sony_tales_of_destiny,Tales of Destiny,テイルズ オブ デスティニー,Seinegald,sony_ps1,1997,,action_rpg,Tales,Namco,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_tales_of_eternia,Tales of Eternia,テイルズ オブ エターニア,Inferia,sony_ps1,2000,,action_rpg,Tales,Namco,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sony_breath_of_fire_3,Breath of Fire III,ブレス オブ ファイアIII,Wyndia,sony_ps1,1997,,rpg,Breath of Fire,Capcom,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_persona_1,Revelations: Persona,女神異聞録ペルソナ,Mikage-cho,sony_ps1,1996,,rpg,Persona,Atlus,,,,unknown,,4,55,burg,サードパーティ作品。ペルソナシリーズ第1作。generator_nameは作中の町名
+game,sony_persona_2,Persona 2: Innocent Sin,ペルソナ2 罪,Sumaru,sony_ps1,1999,,rpg,Persona,Atlus,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の都市名（珠閒瑠市）
+game,sony_ape_escape,Ape Escape,サルゲッチュ,Ape Escape,sony_ps1,1999,,platformer,Ape Escape,Sony,,,,unknown,,5,65,burg,デュアルショック専用アクションの代表作
+game,sony_crash_2,Crash Bandicoot 2: Cortex Strikes Back,クラッシュ・バンディクー2 コルテックスの逆襲!,Wumpa,sony_ps1,1997,,platformer,Crash Bandicoot,Sony,,,,unknown,,5,65,burg,generator_nameは作中の島名
+game,sony_crash_3,Crash Bandicoot: Warped,クラッシュ・バンディクー3 ブッとび!世界一周,Warped,sony_ps1,1998,,platformer,Crash Bandicoot,Sony,,,,unknown,,5,65,burg,
+game,sony_crash_team_racing,Crash Team Racing,クラッシュ・バンディクー レーシング,Nitro Kart,sony_ps1,1999,,racing,Crash Bandicoot,Sony,,,,unknown,,5,60,burg,
+game,sony_hot_shots_golf,Hot Shots Golf,みんなのGOLF,Mingol,sony_ps1,1997,,sports,Everybody's Golf,Sony,,,,unknown,,4,65,burg,generator_nameは日本での略称
+game,sony_doko_demo_issyo,Doko Demo Issyo,どこでもいっしょ,Toro,sony_ps1,1999,,life_sim,Doko Demo Issyo,Sony,,,,unknown,,4,65,burg,ポケットステーション対応。トロを生んだ作品
+game,sony_xi_sai,Devil Dice,XI [sai],Devil Dice,sony_ps1,1998,,puzzle,XI,Sony,,,,unknown,,4,50,burg,サイコロを転がすパズルアクション
+game,sony_iq,Intelligent Qube,I.Q Intelligent Qube,Intelligent Qube,sony_ps1,1997,,puzzle,,Sony,,,,unknown,,4,50,burg,
+game,sony_vib_ribbon,Vib-Ribbon,ビブリボン,Vib-Ribbon,sony_ps1,1999,,rhythm,,Sony,,,,unknown,,4,45,burg,任意の音楽CDからコースを生成するリズムゲーム
+game,sony_oreshika,Ore no Shikabane o Koete Yuke,俺の屍を越えてゆけ,Oreshika,sony_ps1,1999,,rpg,Oreshika,Sony,,,,unknown,,5,55,burg,世代交代RPGの名作
+game,sony_tomb_raider,Tomb Raider,トゥームレイダース,Croft Manor,sony_ps1,1996,,action_adventure,Tomb Raider,Eidos Interactive,,,,unknown,,5,80,capital,サードパーティ作品。3DアクションADVの金字塔
+game,sony_wipeout,Wipeout,ワイプアウト,Wipeout,sony_ps1,1995,,racing,Wipeout,Psygnosis / Sony,,,,unknown,,4,55,burg,クラブカルチャーと融合した近未来レース
+game,sony_twisted_metal,Twisted Metal,ツイステッド・メタル,Twisted Metal,sony_ps1,1995,,action,Twisted Metal,Sony,,,,unknown,,4,55,burg,北米で人気の車両コンバット
+game,sony_ace_combat_2,Ace Combat 2,エースコンバット2,Usea,sony_ps1,1997,,shooter,Ace Combat,Namco,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の大陸名
+game,sony_armored_core_1,Armored Core,アーマード・コア,Isaac City,sony_ps1,1997,,action,Armored Core,FromSoftware,,,,unknown,,4,60,burg,サードパーティ作品。メカアクションの原点。generator_nameは作中の都市名
+game,sony_front_mission_3,Front Mission 3,フロントミッション サード,Yokosuka Base,sony_ps1,1999,,strategy_rpg,Front Mission,Square,,,,unknown,,5,50,burg,サードパーティ作品
+game,sony_mega_man_legends,Mega Man Legends,ロックマンDASH 鋼の冒険心,Kattelox,sony_ps1,1997,,action_adventure,Mega Man,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_mega_man_x4,Mega Man X4,ロックマンX4,Sky Lagoon,sony_ps1,1997,,platformer,Mega Man,Capcom,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の空中都市名
+game,sony_dino_crisis,Dino Crisis,ディノクライシス,Ibis Island,sony_ps1,1999,,survival_horror,Dino Crisis,Capcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_tony_hawk_ps1,Tony Hawk's Pro Skater 2,トニー・ホーク プロスケーター2,Venice Beach,sony_ps1,2000,,sports,Tony Hawk,Activision,,,,unknown,,5,70,burg,サードパーティ作品。スケートボードゲームの金字塔
+game,sony_ddr_ps1,Dance Dance Revolution,Dance Dance Revolution,Dance Revolution,arcade;sony_ps1,1999,,rhythm,Dance Dance Revolution,Konami,,,,unknown,,4,70,burg,サードパーティ作品。専用マットでブームに
+game,sony_beatmania_ps1,Beatmania,beatmania,Beatmania,arcade;sony_ps1,1998,,rhythm,Bemani,Konami,,,,unknown,,4,60,burg,サードパーティ作品。音ゲーブームの火付け役
+game,sony_monster_rancher,Monster Rancher,モンスターファーム,Monster Farm,sony_ps1,1997,,life_sim,Monster Rancher,Tecmo,,,,unknown,,4,60,burg,サードパーティ作品。音楽CDからモンスターを再生
+game,sony_digimon_world,Digimon World,デジモンワールド,File Island,sony_ps1,1999,,monster_rpg,Digimon,Bandai,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_moon_ps1,Moon: Remix RPG Adventure,moon,Moon World,sony_ps1,1997,,adventure,,ASCII / Love-de-Lic,,,,unknown,,5,50,burg,サードパーティ作品。アンチRPGのカルト的名作
+game,sony_kowloons_gate,Kowloon's Gate,クーロンズ・ゲート,Kowloon,sony_ps1,1997,,adventure,,Sony Music Entertainment,,,,unknown,,4,45,burg,九龍城砦を舞台にしたカルト作
+game,sony_boku_no_natsuyasumi,Boku no Natsuyasumi,ぼくのなつやすみ,Tsukiyono,sony_ps1,2000,,adventure,Boku no Natsuyasumi,Sony,,,,unknown,,5,60,burg,昭和の夏休みを描く名作。generator_nameは作中の地名
+game,sony_tokimeki_memorial,Tokimeki Memorial,ときめきメモリアル forever with you,Kirameki,sony_ps1,1995,,simulation,Tokimeki Memorial,Konami,,,,unknown,,4,65,burg,サードパーティ作品。恋愛SLGブームの象徴。generator_nameは作中の高校名
+game,sony_gta_3,Grand Theft Auto III,グランド・セフト・オートIII,Liberty City,sony_ps2,2001,,open_world_action,Grand Theft Auto,Rockstar Games,,,,unknown,,5,85,capital,サードパーティ作品。3Dオープンワールドの革命作。generator_nameは作中の都市名
+game,sony_gta_vc,Grand Theft Auto: Vice City,グランド・セフト・オート・バイスシティ,Vice City,sony_ps2,2002,,open_world_action,Grand Theft Auto,Rockstar Games,,,,unknown,,5,80,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_mgs3,Metal Gear Solid 3: Snake Eater,メタルギア ソリッド3 スネークイーター,Tselinoyarsk,sony_ps2,2004,,stealth,Metal Gear,Konami,,,,unknown,,5,80,capital,サードパーティ作品。generator_nameは作中の地域名
+game,sony_ff12,Final Fantasy XII,ファイナルファンタジーXII,Rabanastre,sony_ps2,2006,,rpg,Final Fantasy,Square Enix,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の王都名
+game,sony_ff11,Final Fantasy XI,ファイナルファンタジーXI,Vana'diel,sony_ps2,2002,,online_rpg,Final Fantasy,Square,,,,unknown,,4,65,burg,サードパーティ作品。家庭用機初の本格MMORPG。generator_nameは作中の世界名
+game,sony_kingdom_hearts_2,Kingdom Hearts II,キングダム ハーツII,Twilight Town,sony_ps2,2005,,action_rpg,Kingdom Hearts,Square Enix,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_dmc_1,Devil May Cry,デビル メイ クライ,Mallet Island,sony_ps2,2001,,action,Devil May Cry,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。スタイリッシュアクションの原点。generator_nameは作中の島名
+game,sony_dmc_3,Devil May Cry 3: Dante's Awakening,デビル メイ クライ3,Temen-ni-gru,sony_ps2,2005,,action,Devil May Cry,Capcom,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の塔名
+game,sony_onimusha,Onimusha: Warlords,鬼武者,Inabayama,sony_ps2,2001,,action_adventure,Onimusha,Capcom,,,,unknown,,4,65,burg,サードパーティ作品。PS2初のミリオンセラー。generator_nameは作中の城名
+game,sony_re4_ps2,Resident Evil 4 (PS2),バイオハザード4,Pueblo,sony_ps2,2005,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,80,burg,サードパーティ作品。GC版からの移植
+game,sony_silent_hill_2,Silent Hill 2,サイレントヒル2,Toluca Lake,sony_ps2,2001,,survival_horror,Silent Hill,Konami,,,,unknown,,5,80,capital,サードパーティ作品。ホラーゲーム史上最高傑作の一つ。generator_nameは作中の湖名
+game,sony_silent_hill_3,Silent Hill 3,サイレントヒル3,Lakeside,sony_ps2,2003,,survival_horror,Silent Hill,Konami,,,,unknown,,5,60,burg,サードパーティ作品
+game,sony_fatal_frame,Fatal Frame,零〜zero〜,Himuro Mansion,sony_ps2,2001,,survival_horror,Fatal Frame,Tecmo,,,,unknown,,4,60,burg,サードパーティ作品。射影機で霊を撮る和風ホラー。generator_nameは作中の屋敷名
+game,sony_siren,Siren,SIREN,Hanuda,sony_ps2,2003,,survival_horror,Siren,Sony,,,,unknown,,4,60,burg,視界ジャックシステムで知られる和風ホラー。generator_nameは作中の村名（羽生蛇村）
+game,sony_god_of_war_2,God of War II,ゴッド・オブ・ウォーII 終焉への序曲,Rhodes,sony_ps2,2007,,action,God of War,Sony,,,,unknown,,5,70,burg,generator_nameは作中の都市名
+game,sony_ratchet_clank,Ratchet & Clank,ラチェット&クランク,Veldin,sony_ps2,2002,,platformer,Ratchet & Clank,Sony,,,,unknown,,5,70,burg,開発はInsomniac Games。generator_nameは作中の惑星名
+game,sony_jak_daxter,Jak and Daxter: The Precursor Legacy,ジャック×ダクスター 旧世界の遺産,Sandover,sony_ps2,2001,,platformer,Jak and Daxter,Sony,,,,unknown,,5,65,burg,開発はNaughty Dog。generator_nameは作中の村名
+game,sony_sly_cooper,Sly Cooper and the Thievius Raccoonus,怪盗スライ・クーパー,Sly Cooper,sony_ps2,2002,,stealth,Sly Cooper,Sony,,,,unknown,,4,60,burg,開発はSucker Punch
+game,sony_katamari_damacy,Katamari Damacy,塊魂,Katamari,sony_ps2,2004,,puzzle,Katamari,Namco,,,,unknown,,5,70,burg,サードパーティ作品。モノを巻き込む独創的アクション
+game,sony_persona_4,Persona 4,ペルソナ4,Yasoinaba,sony_ps2,2008,,rpg,Persona,Atlus,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の町名（八十稲羽）
+game,sony_smt_3,Shin Megami Tensei III: Nocturne,真・女神転生III-NOCTURNE,Vortex World,sony_ps2,2003,,rpg,Shin Megami Tensei,Atlus,,,,unknown,,5,65,burg,サードパーティ作品。プレスターンバトルを確立。generator_nameは作中の世界名
+game,sony_tales_of_the_abyss,Tales of the Abyss,テイルズ オブ ジ アビス,Auldrant,sony_ps2,2005,,action_rpg,Tales,Namco,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,sony_dark_cloud_2,Dark Cloud 2,ダーククロニクル,Palm Brinks,sony_ps2,2002,,action_rpg,Dark Cloud,Sony,,,,unknown,,5,55,burg,開発はレベルファイブ。generator_nameは作中の町名
+game,sony_rogue_galaxy,Rogue Galaxy,ローグギャラクシー,Rosa,sony_ps2,2005,,action_rpg,,Sony,,,,unknown,,4,50,burg,開発はレベルファイブ。generator_nameは作中の惑星名
+game,sony_monster_hunter_1,Monster Hunter,モンスターハンター,Kokoto,sony_ps2,2004,,action_rpg,Monster Hunter,Capcom,,,,unknown,,4,70,burg,サードパーティ作品。ハンティングアクションの原点。generator_nameは作中の村名（ココット村）
+game,sony_dynasty_warriors_3,Dynasty Warriors 3,真・三國無双2,Musou,sony_ps2,2001,,action,Dynasty Warriors,Koei,,,,unknown,,4,65,burg,サードパーティ作品。無双シリーズ初のミリオンヒット
+game,sony_sengoku_basara,Devil Kings,戦国BASARA,Basara,sony_ps2,2005,,action,Sengoku Basara,Capcom,,,,unknown,,4,55,burg,サードパーティ作品
+game,sony_yakuza_ps2,Yakuza,龍が如く,Kamurocho,sony_ps2,2005,,action_adventure,Like a Dragon,Sega,,,,unknown,,4,70,burg,サードパーティ作品。generator_nameは作中の街名
+game,sony_ace_combat_4,Ace Combat 04: Shattered Skies,エースコンバット04 シャッタードスカイ,San Salvacion,sony_ps2,2001,,shooter,Ace Combat,Namco,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_ace_combat_5,Ace Combat 5: The Unsung War,エースコンバット5 ジ・アンサング・ウォー,Osea,sony_ps2,2004,,shooter,Ace Combat,Namco,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の連邦名
+game,sony_burnout_3,Burnout 3: Takedown,バーンアウト3 テイクダウン,Takedown,sony_ps2,2004,,racing,Burnout,Electronic Arts,,,,unknown,,5,60,burg,サードパーティ作品
+game,sony_nfs_underground,Need for Speed: Underground,ニード・フォー・スピード アンダーグラウンド,Olympic City,sony_ps2,2003,,racing,Need for Speed,Electronic Arts,,,,unknown,,4,65,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_tekken_5,Tekken 5,鉄拳5,Mishima,arcade;sony_ps2,2005,,fighting,Tekken,Namco,,,,unknown,,5,65,burg,サードパーティ作品
+game,sony_soulcalibur_2,Soulcalibur II,ソウルキャリバーII,Soulcalibur,arcade;sony_ps2,2003,,fighting,Soulcalibur,Namco,,,,unknown,,5,60,burg,サードパーティ作品
+game,sony_guilty_gear_xx,Guilty Gear X2,GUILTY GEAR XX,Guilty Gear,arcade;sony_ps2,2002,,fighting,Guilty Gear,Sammy / Arc System Works,,,,unknown,,5,55,burg,サードパーティ作品
+game,sony_pro_evo_soccer,Pro Evolution Soccer,ワールドサッカーウイニングイレブン,Winning Eleven,sony_ps2,2001,,sports,eFootball,Konami,,,,unknown,,5,75,burg,サードパーティ作品。サッカーゲームの定番
+game,sony_edf_2,Global Defence Force,THE 地球防衛軍2,Earth Defense,sony_ps2,2005,,shooter,Earth Defense Force,D3 Publisher,,,,unknown,,4,55,burg,サードパーティ作品。SIMPLE2000シリーズから大ブレイク
+game,sony_disaster_report,Disaster Report,絶体絶命都市,Stiver Island,sony_ps2,2002,,action_adventure,Disaster Report,Irem,,,,unknown,,4,50,burg,サードパーティ作品。generator_nameは作中の人工島名
+game,sony_god_hand,God Hand,ゴッドハンド,God Hand,sony_ps2,2006,,beat_em_up,,Capcom,,,,unknown,,4,45,burg,サードパーティ作品。クローバースタジオ作品
+game,sony_odin_sphere,Odin Sphere,オーディンスフィア,Erion,sony_ps2,2007,,action_rpg,,Atlus,,,,unknown,,5,55,burg,サードパーティ作品。開発はヴァニラウェア。generator_nameは作中の大陸名
+game,sony_bully,Bully,ブリー,Bullworth,sony_ps2,2006,,open_world_action,,Rockstar Games,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の学園名
+game,sony_taiko_ps2,Taiko: Drum Master,太鼓の達人 タタコンでドドンがドン,Don-chan,sony_ps2,2002,,rhythm,Taiko no Tatsujin,Namco,,,,unknown,,4,65,burg,サードパーティ作品。専用コントローラ「タタコン」で人気
+game,sony_mgs_peace_walker,Metal Gear Solid: Peace Walker,メタルギア ソリッド ピースウォーカー,Mother Base,sony_psp,2010,,stealth,Metal Gear,Konami,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の拠点名
+game,sony_crisis_core,Crisis Core: Final Fantasy VII,クライシス コア ファイナルファンタジーVII,Banora,sony_psp,2007,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の村名
+game,sony_kh_bbs,Kingdom Hearts Birth by Sleep,キングダム ハーツ バース バイ スリープ,Land of Departure,sony_psp,2010,,action_rpg,Kingdom Hearts,Square Enix,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sony_locoroco,LocoRoco,ロコロコ,LocoRoco,sony_psp,2006,,platformer,LocoRoco,Sony,,,,unknown,,4,55,burg,L/Rボタンで世界を傾けるアクション
+game,sony_god_eater,Gods Eater Burst,ゴッドイーター,Fenrir,sony_psp,2010,,action_rpg,God Eater,Bandai Namco,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の組織名
+game,sony_danganronpa,Danganronpa: Trigger Happy Havoc,ダンガンロンパ 希望の学園と絶望の高校生,Hope's Peak,sony_psp,2010,,visual_novel,Danganronpa,Spike,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の学園名（希望ヶ峰学園）
+game,sony_danganronpa_2,Danganronpa 2: Goodbye Despair,スーパーダンガンロンパ2 さよなら絶望学園,Jabberwock,sony_psp,2012,,visual_novel,Danganronpa,Spike Chunsoft,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の島名
+game,sony_ff_type_0,Final Fantasy Type-0,ファイナルファンタジー零式,Orience,sony_psp,2011,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の世界名
+game,sony_dissidia_ff,Dissidia Final Fantasy,ディシディア ファイナルファンタジー,Dissidia,sony_psp,2008,,fighting,Final Fantasy,Square Enix,,,,unknown,,4,60,burg,サードパーティ作品。歴代FFキャラの対戦アクション
+game,sony_persona_3_portable,Persona 3 Portable,ペルソナ3 ポータブル,Iwatodai,sony_psp,2009,,rpg,Persona,Atlus,,,,unknown,,5,60,burg,サードパーティ作品。女性主人公ルートを追加。generator_nameは作中の駅・街名
+game,sony_trails_in_the_sky,The Legend of Heroes: Trails in the Sky,英雄伝説 空の軌跡FC,Liberl,sony_psp,2006,,rpg,Trails,Nihon Falcom,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_ys_seven,Ys Seven,イースSEVEN,Altago,sony_psp,2009,,action_rpg,Ys,Nihon Falcom,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の公国名
+game,sony_lumines,Lumines,ルミネス,Lumines,sony_psp,2004,,puzzle,Lumines,Bandai / Q Entertainment,,,,unknown,,5,55,burg,サードパーティ作品。水口哲也プロデュースの音×パズル
+game,sony_ridge_racers,Ridge Racer (PSP),リッジレーサーズ,Ridge State,sony_psp,2004,,racing,Ridge Racer,Namco,,,,unknown,,4,55,burg,サードパーティ作品。PSPのローンチタイトル
+game,sony_badman,"What Did I Do to Deserve This, My Lord?",勇者のくせになまいきだ。,Badman,sony_psp,2007,,strategy,No Heroes Allowed,Sony,,,,unknown,,4,50,burg,ダンジョン生態系構築ゲーム
+game,sony_jeanne_d_arc,Jeanne d'Arc,ジャンヌ・ダルク,Domremy,sony_psp,2006,,strategy_rpg,,Sony,,,,unknown,,4,45,burg,開発はレベルファイブ
+game,sony_gta_lcs,Grand Theft Auto: Liberty City Stories,グランド・セフト・オート・リバティーシティ・ストーリーズ,Staunton,sony_psp,2005,,open_world_action,Grand Theft Auto,Rockstar Games,,,,unknown,,4,65,burg,サードパーティ作品。PSP向けGTAの大ヒット作
+game,sony_project_diva_psp,Hatsune Miku: Project DIVA,初音ミク -Project DIVA-,Diva,sony_psp,2009,,rhythm,Project DIVA,Sega,,,,unknown,,4,60,burg,サードパーティ作品
+game,sony_tactics_ogre_psp,Tactics Ogre: Let Us Cling Together (PSP),タクティクスオウガ 運命の輪,Golyat,sony_psp,2010,,strategy_rpg,Ogre Battle,Square Enix,,,,unknown,,5,55,burg,サードパーティ作品。generator_nameは作中の港町名
+game,sony_uncharted_1,Uncharted: Drake's Fortune,アンチャーテッド エル・ドラドの秘宝,El Dorado,sony_ps3,2007,,action_adventure,Uncharted,Sony,,,,unknown,,4,65,burg,アンチャーテッドシリーズ第1作
+game,sony_uncharted_3,Uncharted 3: Drake's Deception,アンチャーテッド 砂漠に眠るアトランティス,Iram,sony_ps3,2011,,action_adventure,Uncharted,Sony,,,,unknown,,5,65,burg,generator_nameは作中の伝説都市名
+game,sony_mgs4,Metal Gear Solid 4: Guns of the Patriots,メタルギア ソリッド4 ガンズ・オブ・ザ・パトリオット,Outer Haven,sony_ps3,2008,,stealth,Metal Gear,Konami,,,,unknown,,5,75,burg,サードパーティ作品。PS3を代表する大作
+game,sony_dark_souls_1,Dark Souls,DARK SOULS,Lordran,sony_ps3,2011,,action_rpg,Souls,FromSoftware / Bandai Namco,,,,unknown,,5,85,capital,サードパーティ作品。ソウルライクの金字塔。generator_nameは作中の地名
+game,sony_dark_souls_2,Dark Souls II,DARK SOULS II,Drangleic,sony_ps3;sony_ps4,2014,,action_rpg,Souls,FromSoftware / Bandai Namco,,,,unknown,,4,65,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_god_of_war_3,God of War III,ゴッド・オブ・ウォーIII,Olympus,sony_ps3,2010,,action,God of War,Sony,,,,unknown,,5,75,burg,generator_nameは作中の山名
+game,sony_gran_turismo_5,Gran Turismo 5,グランツーリスモ5,Turismo Five,sony_ps3,2010,,racing,Gran Turismo,Sony,,,,unknown,,4,70,burg,
+game,sony_gran_turismo_6,Gran Turismo 6,グランツーリスモ6,Turismo Six,sony_ps3,2013,,racing,Gran Turismo,Sony,,,,unknown,,4,55,burg,
+game,sony_infamous,inFAMOUS,inFAMOUS 〜悪名高き男〜,Empire City,sony_ps3,2009,,open_world_action,inFAMOUS,Sony,,,,unknown,,4,60,burg,開発はSucker Punch。generator_nameは作中の都市名
+game,sony_heavy_rain,Heavy Rain,HEAVY RAIN 心の軋むとき,Heavy Rain,sony_ps3,2010,,adventure,,Sony,,,,unknown,,4,60,burg,開発はQuantic Dream
+game,sony_killzone_2,Killzone 2,KILLZONE 2,Helghan,sony_ps3,2009,,shooter,Killzone,Sony,,,,unknown,,4,55,burg,開発はGuerrilla Games。generator_nameは作中の惑星名
+game,sony_resistance,Resistance: Fall of Man,RESISTANCE 〜人類没落の日〜,Resistance,sony_ps3,2006,,shooter,Resistance,Sony,,,,unknown,,4,50,burg,PS3ローンチタイトル。開発はInsomniac Games
+game,sony_motorstorm,MotorStorm,MotorStorm 〜モーターストーム〜,Monument Valley,sony_ps3,2006,,racing,MotorStorm,Sony,,,,unknown,,4,50,burg,PS3初期のオフロードレース
+game,sony_tokyo_jungle,Tokyo Jungle,TOKYO JUNGLE,Tokyo Jungle,sony_ps3,2012,,action,,Sony,,,,unknown,,4,55,burg,人類消滅後の渋谷で動物が生き残る異色作
+game,sony_valkyria_ps3,Valkyria Chronicles,戦場のヴァルキュリア,Randgriz,sony_ps3,2008,,strategy_rpg,Valkyria Chronicles,Sega,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の首都名
+game,sony_ff13,Final Fantasy XIII,ファイナルファンタジーXIII,Cocoon,sony_ps3,2009,,rpg,Final Fantasy,Square Enix,,,,unknown,,4,70,burg,サードパーティ作品。generator_nameは作中の球体世界名
+game,sony_nier_replicant,NieR Replicant,ニーア レプリカント,Seafront,sony_ps3,2010,,action_rpg,NieR,Square Enix,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の海岸の街名
+game,sony_ni_no_kuni,Ni no Kuni: Wrath of the White Witch,二ノ国 白き聖灰の女王,Ding Dong Dell,sony_ps3,2011,,rpg,Ni no Kuni,Level-5,,,,unknown,,5,55,burg,サードパーティ作品。スタジオジブリ協力。generator_nameは作中の王国名（ゴロネール王国）
+game,sony_catherine,Catherine,キャサリン,Stray Sheep,sony_ps3,2011,,puzzle,,Atlus,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中のバー名
+game,sony_red_dead_redemption,Red Dead Redemption,レッド・デッド・リデンプション,New Austin,sony_ps3,2010,,open_world_action,Red Dead,Rockstar Games,,,,unknown,,5,80,capital,サードパーティ作品。西部劇オープンワールドの傑作。generator_nameは作中の州名
+game,sony_gta_4,Grand Theft Auto IV,グランド・セフト・オートIV,Alderney,sony_ps3,2008,,open_world_action,Grand Theft Auto,Rockstar Games,,,,unknown,,5,80,burg,サードパーティ作品。generator_nameは作中の州名
+game,sony_skyrim,The Elder Scrolls V: Skyrim,The Elder Scrolls V: Skyrim,Whiterun,sony_ps3;sony_ps4;sony_ps5,2011,,action_rpg,The Elder Scrolls,Bethesda,,,,unknown,,5,90,capital,サードパーティ作品。generator_nameは作中の都市名
+game,sony_fallout_3,Fallout 3,Fallout 3,Megaton,sony_ps3,2008,,action_rpg,Fallout,Bethesda,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_mass_effect_2,Mass Effect 2,Mass Effect 2,Citadel,sony_ps3,2011,,action_rpg,Mass Effect,Electronic Arts / BioWare,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の宇宙ステーション名
+game,sony_bioshock,BioShock,BioShock,Rapture,sony_ps3,2008,,shooter,BioShock,2K Games,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の海底都市名
+game,sony_batman_arkham_city,Batman: Arkham City,バットマン アーカム・シティ,Arkham,sony_ps3,2011,,action_adventure,Batman: Arkham,Warner Bros.,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の地区名
+game,sony_assassins_creed_2,Assassin's Creed II,アサシン クリードII,Monteriggioni,sony_ps3,2009,,action_adventure,Assassin's Creed,Ubisoft,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の拠点都市名
+game,sony_cod_mw2,Call of Duty: Modern Warfare 2,コール オブ デューティ モダン・ウォーフェア2,Modern Warfare,sony_ps3,2009,,shooter,Call of Duty,Activision,,,,unknown,,5,85,capital,サードパーティ作品。世界的大ヒットFPS
+game,sony_portal_2,Portal 2,Portal 2,Aperture,sony_ps3,2011,,puzzle,Portal,Valve,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の研究施設名
+game,sony_dragons_dogma,Dragon's Dogma,ドラゴンズドグマ,Gransys,sony_ps3,2012,,action_rpg,Dragon's Dogma,Capcom,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の公国名
+game,sony_sf4,Street Fighter IV,ストリートファイターIV,Street Fighter Four,arcade;sony_ps3,2009,,fighting,Street Fighter,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。格闘ゲーム復興の立役者
+game,sony_re5,Resident Evil 5,バイオハザード5,Kijuju,sony_ps3,2009,,survival_horror,Resident Evil,Capcom,,,,unknown,,4,70,burg,サードパーティ作品。generator_nameは作中の自治区名
+game,sony_borderlands_2,Borderlands 2,ボーダーランズ2,Pandora,sony_ps3;sony_ps4,2012,,shooter,Borderlands,2K Games,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,sony_soul_sacrifice,Soul Sacrifice,SOUL SACRIFICE,Avalon Pact,sony_vita,2013,,action_rpg,Soul Sacrifice,Sony,,,,unknown,,4,50,burg,稲船敬二コンセプトの共闘ダークファンタジー
+game,sony_freedom_wars,Freedom Wars,FREEDOM WARS フリーダムウォーズ,Panopticon,sony_vita,2014,,action_rpg,,Sony,,,,unknown,,4,50,burg,懲役100万年の共闘アクション。generator_nameは作中の都市国家名
+game,sony_tearaway,Tearaway,Tearaway 〜はがれた世界の大冒険〜,Tearaway,sony_vita,2013,,platformer,,Sony,,,,unknown,,5,45,burg,開発はMedia Molecule。Vitaのハード機能をフル活用
+game,sony_uncharted_golden_abyss,Uncharted: Golden Abyss,アンチャーテッド -地図なき冒険の始まり-,Quivira,sony_vita,2011,,action_adventure,Uncharted,Sony,,,,unknown,,4,50,burg,Vitaローンチタイトル。generator_nameは作中の黄金郷名
+game,sony_killzone_mercenary,Killzone: Mercenary,KILLZONE: MERCENARY,Vekta,sony_vita,2013,,shooter,Killzone,Sony,,,,unknown,,4,45,burg,携帯機最高峰のグラフィックで評価。generator_nameは作中の惑星名
+game,sony_dragons_crown,Dragon's Crown,ドラゴンズクラウン,Hydeland,sony_vita;sony_ps3,2013,,beat_em_up,,Atlus,,,,unknown,,5,55,burg,サードパーティ作品。開発はヴァニラウェア。generator_nameは作中の王国名
+game,sony_ys_8,Ys VIII: Lacrimosa of Dana,イースVIII -Lacrimosa of DANA-,Seiren,sony_vita;sony_ps4,2016,,action_rpg,Ys,Nihon Falcom,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の島名（セイレン島）
+game,sony_danganronpa_v3,Danganronpa V3: Killing Harmony,ニューダンガンロンパV3 みんなのコロシアイ新学期,Gifted Inmates,sony_vita;sony_ps4,2017,,visual_novel,Danganronpa,Spike Chunsoft,,,,unknown,,4,55,burg,サードパーティ作品
+game,sony_steins_gate_vita,Steins;Gate,STEINS;GATE,Akihabara,sony_vita;sony_ps3,2013,,visual_novel,Science Adventure,5pb. / Mages,,,,unknown,,5,70,burg,サードパーティ作品。秋葉原が舞台の科学ADV
+game,sony_trails_of_cold_steel,The Legend of Heroes: Trails of Cold Steel,英雄伝説 閃の軌跡,Erebonia,sony_vita;sony_ps3,2013,,rpg,Trails,Nihon Falcom,,,,unknown,,4,55,burg,サードパーティ作品。generator_nameは作中の帝国名
+game,sony_toukiden,Toukiden: The Age of Demons,討鬼伝,Utakata,sony_vita;sony_psp,2013,,action_rpg,Toukiden,Koei Tecmo,,,,unknown,,4,50,burg,サードパーティ作品。和風ハンティングアクション。generator_nameは作中の里名
+game,sony_muramasa_rebirth,Muramasa Rebirth,朧村正,Oboro,sony_vita,2013,,action_rpg,,Marvelous,,,,unknown,,5,50,burg,サードパーティ作品。Wii版のVita移植＋DLC
+game,sony_labyrinth_of_refrain,Labyrinth of Refrain: Coven of Dusk,ルフランの地下迷宮と魔女ノ旅団,Refrain,sony_vita,2016,,rpg,,Nippon Ichi Software,,,,unknown,,4,45,burg,サードパーティ作品。generator_nameは作中の街名
+game,sony_last_of_us_2,The Last of Us Part II,The Last of Us Part II,Jackson,sony_ps4,2020,,action_adventure,The Last of Us,Sony,,,,unknown,,5,80,capital,generator_nameは作中の拠点町名
+game,sony_death_stranding,Death Stranding,DEATH STRANDING,Knot City,sony_ps4;sony_ps5,2019,,action_adventure,Death Stranding,Sony,,,,unknown,,5,75,burg,小島プロダクション第1作。generator_nameは作中の都市群名
+game,sony_detroit_become_human,Detroit: Become Human,Detroit: Become Human,Detroit,sony_ps4,2018,,adventure,,Sony,,,,unknown,,5,75,burg,開発はQuantic Dream
+game,sony_days_gone,Days Gone,Days Gone,Farewell,sony_ps4,2019,,open_world_action,,Sony,,,,unknown,,4,65,burg,開発はBend Studio。generator_nameは作中の町名
+game,sony_until_dawn,Until Dawn,Until Dawn -惨劇の山荘-,Blackwood,sony_ps4,2015,,survival_horror,,Sony,,,,unknown,,4,60,burg,開発はSupermassive Games。generator_nameは作中の山名
+game,sony_infamous_second_son,inFAMOUS Second Son,inFAMOUS Second Son,Seattle,sony_ps4,2014,,open_world_action,inFAMOUS,Sony,,,,unknown,,4,60,burg,PS4初期のヒット作
+game,sony_last_guardian,The Last Guardian,人喰いの大鷲トリコ,The Nest,sony_ps4,2016,,action_adventure,,Sony,,,,unknown,,4,60,burg,上田文人ディレクション。generator_nameは作中の渓谷名
+game,sony_gran_turismo_sport,Gran Turismo Sport,グランツーリスモSPORT,Turismo Sport,sony_ps4,2017,,racing,Gran Turismo,Sony,,,,unknown,,4,65,burg,eスポーツ志向のシリーズ作
+game,sony_gravity_rush_2,Gravity Rush 2,GRAVITY DAZE 2,Jirga Para Lhao,sony_ps4,2017,,action_adventure,Gravity Rush,Sony,,,,unknown,,4,45,burg,generator_nameは作中の都市名
+game,sony_spiderman_miles,Marvel's Spider-Man: Miles Morales,Marvel's Spider-Man: Miles Morales,Harlem,sony_ps4;sony_ps5,2020,,open_world_action,Marvel's Spider-Man,Sony,,,,unknown,,4,70,burg,ライセンス作品。generator_nameは作中の舞台地区名
+game,sony_horizon_forbidden_west,Horizon Forbidden West,Horizon Forbidden West,Forbidden West,sony_ps4;sony_ps5,2022,,open_world_action,Horizon,Sony,,,,unknown,,4,70,burg,
+game,sony_god_of_war_ragnarok,God of War Ragnarök,ゴッド・オブ・ウォー ラグナロク,Asgard,sony_ps4;sony_ps5,2022,,action_adventure,God of War,Sony,,,,unknown,,5,80,capital,generator_nameは作中の世界名
+game,sony_nier_automata,NieR:Automata,NieR:Automata,Bunker,sony_ps4,2017,,action_rpg,NieR,Square Enix,,,,unknown,,5,80,capital,サードパーティ作品。開発はプラチナゲームズ。generator_nameは作中の基地名
+game,sony_mhw,Monster Hunter: World,モンスターハンター：ワールド,Astera,sony_ps4,2018,,action_rpg,Monster Hunter,Capcom,,,,unknown,,5,85,capital,サードパーティ作品。カプコン史上最多販売作。generator_nameは作中の拠点名（アステラ）
+game,sony_sekiro,Sekiro: Shadows Die Twice,SEKIRO: SHADOWS DIE TWICE,Ashina,sony_ps4,2019,,action_adventure,,FromSoftware / Activision,,,,unknown,,5,80,capital,サードパーティ作品。TGA 2019 GOTY。generator_nameは作中の国名（葦名）
+game,sony_dark_souls_3,Dark Souls III,DARK SOULS III,Lothric,sony_ps4,2016,,action_rpg,Souls,FromSoftware / Bandai Namco,,,,unknown,,5,80,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_witcher_3,The Witcher 3: Wild Hunt,ウィッチャー3 ワイルドハント,Kaer Morhen,sony_ps4;sony_ps5,2015,,action_rpg,The Witcher,CD Projekt,,,,unknown,,5,90,capital,サードパーティ作品。generator_nameは作中の砦名
+game,sony_rdr2,Red Dead Redemption 2,レッド・デッド・リデンプション2,Saint Denis,sony_ps4,2018,,open_world_action,Red Dead,Rockstar Games,,,,unknown,,5,90,capital,サードパーティ作品。generator_nameは作中の都市名
+game,sony_cyberpunk_2077,Cyberpunk 2077,サイバーパンク2077,Night City,sony_ps4;sony_ps5,2020,,action_rpg,Cyberpunk,CD Projekt,,,,unknown,,4,85,capital,サードパーティ作品。generator_nameは作中の都市名
+game,sony_re7,Resident Evil 7: Biohazard,バイオハザード7 レジデント イービル,Dulvey,sony_ps4;sony_ps5,2017,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。一人称視点へ刷新。generator_nameは作中の町名
+game,sony_re2_remake,Resident Evil 2 (2019),バイオハザード RE:2,Raccoon,sony_ps4;sony_ps5,2019,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,80,burg,サードパーティ作品。傑作リメイク
+game,sony_dmc_5,Devil May Cry 5,デビル メイ クライ 5,Red Grave,sony_ps4;sony_ps5,2019,,action,Devil May Cry,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_ff15,Final Fantasy XV,ファイナルファンタジーXV,Insomnia,sony_ps4,2016,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,4,75,burg,サードパーティ作品。generator_nameは作中の王都名
+game,sony_dq11_ps4,Dragon Quest XI,ドラゴンクエストXI 過ぎ去りし時を求めて,Heliodor,sony_ps4,2017,,rpg,Dragon Quest,Square Enix,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の王国名（デルカダール）
+game,sony_kh3,Kingdom Hearts III,キングダム ハーツIII,Scala ad Caelum,sony_ps4,2019,,action_rpg,Kingdom Hearts,Square Enix,,,,unknown,,4,70,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_yakuza_0_ps4,Yakuza 0,龍が如く0 誓いの場所,Sotenbori,sony_ps3;sony_ps4,2015,,action_adventure,Like a Dragon,Sega,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の歓楽街名
+game,sony_like_a_dragon_7_ps4,Yakuza: Like a Dragon,龍が如く7 光と闇の行方,Ijincho,sony_ps4;sony_ps5,2020,,rpg,Like a Dragon,Sega,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の街名
+game,sony_13_sentinels_ps4,13 Sentinels: Aegis Rim,十三機兵防衛圏,Sakura High,sony_ps4,2019,,adventure,,Atlus / Vanillaware,,,,unknown,,5,60,burg,サードパーティ作品
+game,sony_tales_of_arise,Tales of Arise,Tales of ARISE,Dahna,sony_ps4;sony_ps5,2021,,action_rpg,Tales,Bandai Namco,,,,unknown,,4,60,burg,サードパーティ作品。generator_nameは作中の星名
+game,sony_genshin_impact,Genshin Impact,原神,Teyvat,sony_ps4;sony_ps5,2020,,action_rpg,,HoYoverse,,,,unknown,,4,90,capital,サードパーティ作品。基本プレイ無料の世界的大ヒット作。generator_nameは作中の世界名
+game,sony_apex_legends,Apex Legends,エーペックスレジェンズ,Kings Canyon,sony_ps4;sony_ps5,2019,,shooter,Titanfall,Electronic Arts,,,,unknown,,4,85,burg,サードパーティ作品。generator_nameは作中のマップ名
+game,sony_fortnite_ps,Fortnite,フォートナイト,Battle Bus,sony_ps4;sony_ps5,2017,,shooter,Fortnite,Epic Games,,,,unknown,,4,90,capital,サードパーティ作品
+game,sony_minecraft_ps,Minecraft,マインクラフト,Nether,sony_ps3;sony_ps4;sony_vita;sony_ps5,2014,,sandbox,Minecraft,Mojang / Microsoft,,,,unknown,,5,95,capital,サードパーティ作品。generator_nameは作中の異世界名
+game,sony_overwatch,Overwatch,オーバーウォッチ,King's Row,sony_ps4,2016,,shooter,Overwatch,Blizzard Entertainment,,,,unknown,,5,80,burg,サードパーティ作品。TGA 2016 GOTY。generator_nameは作中のマップ名
+game,sony_it_takes_two,It Takes Two,It Takes Two,It Takes Two,sony_ps4;sony_ps5,2021,,action_adventure,,Electronic Arts / Hazelight,,,,unknown,,5,75,burg,サードパーティ作品。TGA 2021 GOTY
+game,sony_sf5,Street Fighter V,ストリートファイターV,Kanzuki,sony_ps4,2016,,fighting,Street Fighter,Capcom,,,,unknown,,4,65,burg,サードパーティ作品
+game,sony_tekken_7,Tekken 7,鉄拳7,Tekken Seven,arcade;sony_ps4,2017,,fighting,Tekken,Bandai Namco,,,,unknown,,4,70,burg,サードパーティ作品
+game,sony_gg_strive,Guilty Gear -Strive-,GUILTY GEAR -STRIVE-,Illyria,sony_ps4;sony_ps5,2021,,fighting,Guilty Gear,Arc System Works,,,,unknown,,5,60,burg,サードパーティ作品。generator_nameは作中の連合王国名
+game,sony_hollow_knight_ps4,Hollow Knight,Hollow Knight,Dirtmouth,sony_ps4,2018,,metroidvania,Hollow Knight,Team Cherry,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_undertale_ps4,Undertale,UNDERTALE,Snowdin,sony_ps4;sony_vita,2017,,rpg,,Toby Fox,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_hades_ps4,Hades,HADES,Tartarus,sony_ps4;sony_ps5,2021,,roguelike,Hades,Supergiant Games,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の冥界名
+game,sony_rainbow_six_siege,Tom Clancy's Rainbow Six Siege,レインボーシックス シージ,Hereford,sony_ps4;sony_ps5,2015,,shooter,Rainbow Six,Ubisoft,,,,unknown,,4,75,burg,サードパーティ作品
+game,sony_rocket_league,Rocket League,ロケットリーグ,Rocket League,sony_ps4,2015,,sports,,Psyonix,,,,unknown,,5,75,burg,サードパーティ作品
+game,sony_ratchet_rift_apart,Ratchet & Clank: Rift Apart,ラチェット&クランク パラレル・トラブル,Corson,sony_ps5,2021,,platformer,Ratchet & Clank,Sony,,,,unknown,,5,65,burg,PS5のSSD性能を活かした次元移動アクション
+game,sony_gran_turismo_7,Gran Turismo 7,グランツーリスモ7,Turismo Seven,sony_ps4;sony_ps5;sony_psvr2,2022,,racing,Gran Turismo,Sony,,,,unknown,,4,70,burg,PS VR2にも対応
+game,sony_helldivers_2,Helldivers 2,HELLDIVERS 2,Super Earth,sony_ps5,2024,,shooter,Helldivers,Sony,,,,unknown,,5,75,burg,開発はArrowhead。世界的ヒット作。generator_nameは作中の星名
+game,sony_stellar_blade,Stellar Blade,Stellar Blade,Xion,sony_ps5,2024,,action_adventure,,Sony,,,,unknown,,4,65,burg,開発はShift Up。generator_nameは作中の都市名
+game,sony_rise_of_the_ronin,Rise of the Ronin,Rise of the Ronin,Yokohama,sony_ps5,2024,,open_world_action,,Sony,,,,unknown,,4,55,burg,開発はTeam NINJA。幕末オープンワールド
+game,sony_death_stranding_2,Death Stranding 2: On the Beach,DEATH STRANDING 2: ON THE BEACH,Magellan,sony_ps5,2025,,action_adventure,Death Stranding,Sony,,,,unknown,,5,70,burg,小島プロダクション作品。generator_nameは作中の艦名
+game,sony_horizon_cotm,Horizon Call of the Mountain,Horizon Call of the Mountain,Call of the Mountain,sony_psvr2,2023,,action_adventure,Horizon,Sony,,,,unknown,,4,40,burg,PS VR2のローンチタイトル
+game,sony_ff16,Final Fantasy XVI,ファイナルファンタジーXVI,Valisthea,sony_ps5,2023,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,4,70,burg,サードパーティ作品。generator_nameは作中の大地名
+game,sony_ff7_rebirth,Final Fantasy VII Rebirth,ファイナルファンタジーVII リバース,Kalm,sony_ps5,2024,,action_rpg,Final Fantasy,Square Enix,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_baldurs_gate_3,Baldur's Gate 3,バルダーズ・ゲート3,Baldur's Gate,sony_ps5,2023,,rpg,Baldur's Gate,Larian Studios,,,,unknown,,5,85,capital,サードパーティ作品。TGA 2023 GOTY。generator_nameは作中の都市名
+game,sony_armored_core_6,Armored Core VI: Fires of Rubicon,ARMORED CORE VI FIRES OF RUBICON,Rubicon,sony_ps4;sony_ps5,2023,,action,Armored Core,FromSoftware / Bandai Namco,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の惑星名
+game,sony_re_village,Resident Evil Village,バイオハザード ヴィレッジ,Dimitrescu,sony_ps4;sony_ps5;sony_psvr2,2021,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の城名
+game,sony_re4_remake,Resident Evil 4 (2023),バイオハザード RE:4,Salazar Castle,sony_ps4;sony_ps5;sony_psvr2,2023,,survival_horror,Resident Evil,Capcom,,,,unknown,,5,80,burg,サードパーティ作品
+game,sony_silent_hill_2_remake,Silent Hill 2 (2024),SILENT HILL 2,Brookhaven,sony_ps5,2024,,survival_horror,Silent Hill,Konami,,,,unknown,,5,70,burg,サードパーティ作品。開発はBloober Team。generator_nameは作中の病院名
+game,sony_sf6,Street Fighter 6,ストリートファイター6,Metro City,sony_ps4;sony_ps5,2023,,fighting,Street Fighter,Capcom,,,,unknown,,5,75,burg,サードパーティ作品。generator_nameは作中の都市名
+game,sony_tekken_8,Tekken 8,鉄拳8,Yakushima,sony_ps5,2024,,fighting,Tekken,Bandai Namco,,,,unknown,,5,70,burg,サードパーティ作品
+game,sony_mh_wilds,Monster Hunter Wilds,モンスターハンターワイルズ,Forbidden Lands,sony_ps5,2025,,action_rpg,Monster Hunter,Capcom,,,,unknown,,4,80,capital,サードパーティ作品。generator_nameは作中の舞台名（禁足地）
+game,sony_black_myth_wukong,Black Myth: Wukong,黒神話：悟空,Black Wind,sony_ps5,2024,,action_rpg,,Game Science,,,,unknown,,4,80,burg,サードパーティ作品。中国発の超大ヒット作
+game,sony_hogwarts_legacy,Hogwarts Legacy,ホグワーツ・レガシー,Hogwarts,sony_ps4;sony_ps5,2023,,action_rpg,Harry Potter,Warner Bros.,,,,unknown,,4,85,capital,サードパーティ作品。generator_nameは作中の魔法学校名
+game,sony_dragons_dogma_2,Dragon's Dogma 2,ドラゴンズドグマ 2,Vermund,sony_ps5,2024,,action_rpg,Dragon's Dogma,Capcom,,,,unknown,,4,65,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_alan_wake_2,Alan Wake 2,Alan Wake 2,Bright Falls,sony_ps5,2023,,survival_horror,Alan Wake,Epic Games / Remedy,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の町名
+game,sony_metaphor_ps,Metaphor: ReFantazio,メタファー：リファンタジオ,Euchronia,sony_ps4;sony_ps5,2024,,rpg,,Atlus,,,,unknown,,5,70,burg,サードパーティ作品。generator_nameは作中の王国名
+game,sony_infinite_wealth_ps,Like a Dragon: Infinite Wealth,龍が如く8,Honolulu,sony_ps4;sony_ps5,2024,,rpg,Like a Dragon,Sega,,,,unknown,,5,65,burg,サードパーティ作品。ハワイが舞台
+game,sony_persona_3_reload_ps,Persona 3 Reload,ペルソナ3 リロード,Tartarus Tower,sony_ps4;sony_ps5,2024,,rpg,Persona,Atlus,,,,unknown,,5,65,burg,サードパーティ作品
+game,sony_dead_space_remake,Dead Space (2023),Dead Space,Ishimura,sony_ps5,2023,,survival_horror,Dead Space,Electronic Arts,,,,unknown,,5,65,burg,サードパーティ作品。generator_nameは作中の宇宙船名
