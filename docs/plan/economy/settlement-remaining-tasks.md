@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1〜T6・T11・T14〜T17 は済み。次は T18（Precreated の地図に火山を置く。決めたことは T18 に書いた）。T16 で見つけた T25・T26 は数値が変わるので、進める前にユーザーが決める。
+**進める順（おすすめ）**: T1〜T6・T11・T14〜T18 は済み。次は T25・T26（T16 で見つけた）。どちらも数値が変わるので、進める前にユーザーが決める。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18・T25・T26 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -269,7 +269,7 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
 - `npm run fmg:small`（[map-scope-small-worlds.md](../map-scope-small-worlds.md) §4）。Map scope は `world`、`province`（100〜2,500 セル、既定 500。国は 2 つまで）、`islet`（49 セル、陸地は最大 6 セル、国は 1 つ）。1 枚の生成は数秒（`province` の実測で 2〜5 秒、経済の準備は含まない）。
 - 生成の設定は `--local-storage` の JSON で渡す。経済を含めるには `fmg-extensions` が要る。経済の準備が終わるまで待つには `--wait-extensions` を付ける。
 - 火山: 「Volcanism chance %」は `volcanismChance`（既定 30）、「Active volcano chance %」は `volcanoActiveChance`（既定 25）。候補の山が無いテンプレートでも、一番高い陸地のセルが候補になる。
-    - **効くのは手順を組み立てるテンプレート（`heightmapTemplates`）だけ。** Precreated（校正に使う `britain` などの地球の地域と、画像の地図）と `islet` では、100 でも火山は 0（T18）。火山の確認には `template` を `heightmapTemplates` の名前で固定する。
+    - Precreated（校正に使う `britain` などの地球の地域と、画像の地図）では、`volcanismChance` を指定した（錠がある）時だけ効く。既定の 30 のままでは火山は 0（T18）。`--local-storage` で渡した値は指定した扱いになる。`islet` では今も火山は 0。
 
 - [x] **T14 確認用の小さな地図をそろえる**（2026-12-05。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md)）
     - 結果: Map scope の新設も、条件を指定する設定の追加も要らなかった。`province` で次の 2 枚を使う。作り方は記録の §1。
@@ -309,16 +309,20 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
         - 月の終わりのずれは、どちらも毎月 0。
     - テスト: [marketWorksReanchor.node.test.ts](../../../src/simulation/marketWorksReanchor.node.test.ts) に、`sim-golden` の開始日にセル 1388 へ町を置いて創設のイベントを出す場合を足した。処理の中の付け替え（`reanchorWorksToCatchments()`）を外すと落ちる。
 
-- [ ] **T18 Precreated の地図（`britain` など）にも火山を置けるようにする**
-    - 分かっていること（コードで確認。動かしてはいない）: 火山の候補を登録して書き込む `registerFallbackVolcanoCandidate()` と `finalizeVolcanoes()` は、`fromTemplate()` だけが呼ぶ。`fromEarthRegion()`・`fromPrecreated()`・`fromIslet()` は、高さを作るだけで終わる。陸地の作り方が火山を受け付けないのではなく、呼んでいないだけ。
-    - 見込み: 高さができた後に同じ 2 つを呼べば、一番高い陸地のセルに火山が 1 つ置ける。次の `features.ts` が乱数を作り直すので、ほかの地形の乱数には影響しにくい。
+- [x] **T18 Precreated の地図（`britain` など）にも火山を置けるようにする**（2026-12-05）
+    - 分かっていたこと: 火山の候補を登録して書き込む `registerFallbackVolcanoCandidate()` と `finalizeVolcanoes()` は、`fromTemplate()` だけが呼んでいた。`fromEarthRegion()`・`fromPrecreated()`・`fromIslet()` は、高さを作るだけで終わる。
     - 決めたこと（2026-12-03、ユーザー）:
         - Precreated では、`volcanismChance` を**指定した時だけ**効かせる。既定の 30 は効かせない（新しく作る校正用の `britain` の約 3 割に火山ができ、前の地図と比べられなくなるため）。保存済みの地図は変わらない。
         - 置き場所は今の仕組みのまま（一番高い陸地のセル。火口湖に削られる）。高い山は元から人口が少なく、影響は大きくないと見る。
         - 実際の火山の位置で作るのは、いずれ行う。今は不要。
-    - 実装の案: 「指定した」は、オプションの錠（`updateOptionAndLock`、localStorage に値がある状態）で見分ける。`fmg:small` の `--local-storage` で渡した値も同じ扱いになる見込み。
-    - 確かめること: 指定しない `britain` は、直す前と高さが完全に同じ。100 を指定すると火山が 1 つできる。
-    - 場所: [heightmap-generator.ts](../../../src/generators/heightmap-generator.ts)（`generate`、`fromTemplate`、`fromEarthRegion`）、[earthRegions.ts](../../../src/data/earthRegions.ts)、[volcanic-biome-goods.md](../volcanic-biome-goods.md)
+    - 直したこと: `HeightmapGenerator.generate()` が、テンプレートでも `islet` でもない時に `addPrecreatedVolcano()` を呼ぶ（[heightmap-generator.ts](../../../src/generators/heightmap-generator.ts)）。「指定した」は、オプションの錠（`locked("volcanismChance")`、設定の保存先に値がある状態）で見分ける。錠が無ければ何もせず、乱数も引かない。
+        - `fromEarthRegion()`・`fromPrecreated()` の中に置かなかったのは、高さマップの選択画面のプレビュー（`buildPrecreatedPreview()`）がこの 2 つを直接呼び、`grid.volcanoes` を書き換えてはいけないため。プレビューには火山は出ない。
+        - 錠があると、0 を指定しても乱数を 2 回引く。高さは変わらず、次の `Features.markupGrid()` が乱数を作り直すので、ほかの地形には影響しない。
+    - 確かめたこと:
+        - `britain`（points 4）で、錠が無い時は `volcanismChance` 30 でも 100 でも、直す前と高さの SHA-256 が同じで、その後の乱数の値も同じ。錠を付けた 100 では火山が 1 つでき、変わるのは山頂のセル（高さ 19 の火口）だけ。錠を付けた 0 では高さは同じで、火山は 0。
+        - `npm run fmg:small -- <出力先> --scope world --seed 1 --local-storage <JSON>`（`{"template":"britain","volcanismChance":"100","volcanoActiveChance":"100"}`）で、保存した地図に活火山が 1 つ（`peakCell` 3518）と溶岩の湖（`lava`）が 1 つできた。`--local-storage` の値は錠と同じ扱いになる。
+    - テスト: [earthRegionHeightmap.test.ts](../../../src/generators/earthRegionHeightmap.test.ts)（錠が無い 100 では火山 0、錠を付けた 100 では火山 1 つで、変わるのは火口の 1 セルだけ。直す前のコードでは落ちる）。
+    - 残り: `islet` には置かない（陸地が最大 6 セルで、置く理由が無い）。
 
 - [ ] **T25 `windDown` で、自分の町と荷をやり取りする市場が畳まれない**
     - 分かっていること: T14 の A を `{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"windDown"}` で進めると、市場 2 は 650-8 から 2 年近く畳む途中（`dissolving`）のまま。待たせているのは、ほとんどが自分の領域の町との間の隊商（`burg11 → market2`、`market2 → burg14` など）で、毎月新しく出る。`marketTrafficInFlight()`（[marketDissolution.ts](../../../src/extensions/economy/generators/marketDissolution.ts)）の `caravanNamesMarket` が、町が売り手・買い手の隊商も数える。

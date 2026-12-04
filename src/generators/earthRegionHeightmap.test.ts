@@ -17,6 +17,7 @@ import {
   JAPAN_REGION,
   MEDITERRANEAN_SEA_REGION
 } from "../data/earthRegions";
+import { installSimulationSettings } from "../simulation/ports";
 import { useOptionsState } from "../store/optionsState";
 import { generateGrid } from "../utils/graphUtils";
 import { loadEarthRaster } from "./earthRegionHeightmap";
@@ -443,6 +444,33 @@ describe("fromEarthRegion britain", () => {
       expect(sampleLand(raster, place.lon, place.lat), `${name} raster`).toBe(true);
     }
     expect(sampleLand(raster, BRITAIN_LANDMARKS.shetland.lon, BRITAIN_LANDMARKS.shetland.lat), "Shetland").toBe(true);
+  }, 20000);
+
+  it("places a volcano only when Volcanism chance is set explicitly (locked)", async () => {
+    const stored = new Map<string, string>();
+    installSimulationSettings({
+      getItem: key => stored.get(key) ?? null,
+      setItem: (key, value) => void stored.set(key, value),
+      removeItem: key => void stored.delete(key)
+    });
+    try {
+      useOptionsState.getState().setOption("volcanismChance", 100);
+      const unlocked = await generateBritain(4);
+      expect(unlocked.grid.volcanoes ?? []).toEqual([]);
+      expect(unlocked.grid.cells.volcanic?.some(v => v > 0) ?? false).toBe(false);
+
+      stored.set("volcanismChance", "100");
+      const locked = await generateBritain(4);
+      expect(locked.grid.volcanoes).toHaveLength(1);
+      const { peakCell } = locked.grid.volcanoes![0];
+      expect(locked.heights[peakCell]).toBe(HeightThreshold.WATER_MAX_HEIGHT - 1);
+      // Only the crater cell differs from the unlocked heights.
+      const changed = locked.heights.reduce((n, h, i) => n + (h !== unlocked.heights[i] ? 1 : 0), 0);
+      expect(changed).toBe(1);
+    } finally {
+      installSimulationSettings(null);
+      useOptionsState.getState().setOption("volcanismChance", 30);
+    }
   }, 20000);
 
   it("keeps a coastal sea corridor through the Strait of Dover", async () => {
