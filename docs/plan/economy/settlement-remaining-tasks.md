@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1〜T6・T11・T14〜T16 は済み。次は T17（T14 の地図 A で町の創設の後の番号を確かめる）。T16 で見つけた T25・T26 は数値が変わるので、進める前にユーザーが決める。
+**進める順（おすすめ）**: T1〜T6・T11・T14〜T17 は済み。次は T18（Precreated の地図に火山を置く。決めたことは T18 に書いた）。T16 で見つけた T25・T26 は数値が変わるので、進める前にユーザーが決める。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18・T25・T26 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -301,10 +301,13 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
     - テスト: [marketWorksReanchor.node.test.ts](../../../src/simulation/marketWorksReanchor.node.test.ts)（`sim-golden` で、統合の月の終わり、削除と追加の直後のずれ 0。直す前のコードでは削除の後に 49 件で落ちる）、[monthlySettlement.test.ts](../../../src/extensions/economy/monthlySettlement.test.ts)（統合の段が `lordPurse` を宣言する）。
     - 残り: `windDown` で畳まれない市場（T25）と、統合で 0.01 増える農村の財布（T26）。
 
-- [ ] **T17 町の創設の後の番号を確かめる**
-    - 分かっていること: `fmg:settlement-promoted` の処理で `reanchorBurgWorks()` を呼ぶが、専用のテストが無い。`sim-golden` の 24 か月目の市場の新設では、月末のずれは 0 だった。ただし毎月の生産の段でも直るので、この呼び出しが効いたかは分けて見ていない。
-    - 地図: T14 の A（651-1-1 に町が 1 つできる）。Standard の設定でも、毎年 1 月 1 日に創設が起きる。
-    - 確かめること: 創設のその日のうちに、新しい領域に入った町の採石場・建設のずれが 0。専用のテストも足す。
+- [x] **T17 町の創設の後の番号を確かめる**（2026-12-05。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md) §7）
+    - 地図: T14 の A と `sim-golden`。計測は [promotion-probe.mts](../../analytics/small-check-maps-20261205/promotion-probe.mts)。
+    - 結果: 問題は見つからなかった。`src` は変えていない（テストだけ足した）。
+        - A の 651-1-1 の創設（町 48、市場 4 を新設）では、新しい領域に既存の町が入らず、採石場・建設の付け替えは空振りだった。領域の引き直しで鉱山 5 件がずれ、処理の中で 0 になった。
+        - `sim-golden` の 1066-1-1 の創設（町 99、市場 6 を新設）で、町 34 が市場 4 → 5 へ移り、採石場 1・建設 1・鉱山 1 がずれた。`fmg:settlement-promoted` の処理の中の `reanchorBurgWorks()` と `MineOperations.reanchorOperations()` が、その場で 0 にした。1 月の雇用の見直しは創設の後に走り、その時のずれは 0。
+        - 月の終わりのずれは、どちらも毎月 0。
+    - テスト: [marketWorksReanchor.node.test.ts](../../../src/simulation/marketWorksReanchor.node.test.ts) に、`sim-golden` の開始日にセル 1388 へ町を置いて創設のイベントを出す場合を足した。処理の中の付け替え（`reanchorWorksToCatchments()`）を外すと落ちる。
 
 - [ ] **T18 Precreated の地図（`britain` など）にも火山を置けるようにする**
     - 分かっていること（コードで確認。動かしてはいない）: 火山の候補を登録して書き込む `registerFallbackVolcanoCandidate()` と `finalizeVolcanoes()` は、`fromTemplate()` だけが呼ぶ。`fromEarthRegion()`・`fromPrecreated()`・`fromIslet()` は、高さを作るだけで終わる。陸地の作り方が火山を受け付けないのではなく、呼んでいないだけ。

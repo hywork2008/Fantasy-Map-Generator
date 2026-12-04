@@ -154,3 +154,25 @@ npx tsx $P <A>.fmg '' "23,d30,nodemo,add:42,d1"
 
 - 雇用の見直し（`economy.annualUrbanLabor`）はその日の tick の中、12 月分の決済は日の終わり（day finalizer）なので、見直しが先に走る。T15 の見込みどおりだった。
 - 創設のある年は、創設の付け替えが覆い隠していた（12 月 31 日の操作でも 1 月 1 日のずれは 0）。
+
+## 7. T17: 町の創設の後の番号（2026-12-05）
+
+[promotion-probe.mts](small-check-maps-20261205/promotion-probe.mts) で、経済の `fmg:settlement-promoted` の処理（[simulation.ts](../../src/extensions/economy/simulation.ts)）の中のずれを、段ごとに数えた。市場の追加（`Markets.addMarket`）の後、領域の引き直し（`Markets.expandTerritories`）の後、`reanchorBurgWorks()` の後（`MineOperations.reanchorOperations()` に入る時）、処理の後、1 月の雇用の見直しの時、各月の終わり。市場の設定は既定、`fmg-caravan-raids=off`。
+
+```sh
+P=docs/analytics/small-check-maps-20261205/promotion-probe.mts
+npx tsx $P <A>.fmg '' 13
+npx tsx $P tests/fixtures/sim-golden.fmg '' 25
+```
+
+| 地図 | 創設 | 市場 | 引き直しの後のずれ（採石場・火山・建設・鉱山） | `reanchorBurgWorks()` の後 | 処理の後・雇用の見直しの時 |
+| --- | --- | --- | --- | --- | --- |
+| A | 651-1-1、町 48（セル 697、国 2） | 4 を新設（204 セル） | 0・0・0・5 | 0・0・0・5 | 0・0・0・0 |
+| `sim-golden` | 1065-1-1、町 96・97 | 新設なし（間隔で断られる） | （引き直さない） | 0・0・0・0 | 0・0・0・0 |
+| `sim-golden` | 1066-1-1、町 98 | 新設なし | （引き直さない） | 0・0・0・0 | 0・0・0・0 |
+| `sim-golden` | 1066-1-1、町 99（セル 1388、国 2） | 6 を新設 | 1・0・1・1（町 34 の採石場・建設が市場 4 → 5） | 0・0・0・1 | 0・0・0・0 |
+
+- 地図 A では、市場 4 の領域に既存の町が入らず、採石場・建設の付け替えは空振りだった。効いたのは鉱山の付け替えだけ。
+- `sim-golden` の町 99 では、市場 6 の新設で領域が引き直され、町 34 が市場 4 から 5 へ移った。`reanchorBurgWorks()` が採石場と建設を、続く `MineOperations.reanchorOperations()` が鉱山を、その場で直した。1 月の雇用の見直しは創設の後に走り、ずれは 0。月の生産の段の付け替えより先なので、この呼び出しが無いと見直しは古い市場を読む。
+- 月の終わりのずれは、どちらの地図も毎月 0。
+- テスト: [marketWorksReanchor.node.test.ts](../../src/simulation/marketWorksReanchor.node.test.ts) に、`sim-golden` の開始日にセル 1388 へ町を置いて `fmg:settlement-promoted` を出す場合を足した（2 年進めると 140 秒かかるため）。市場ができ、採石場・建設の番号が変わり、ずれは 0。処理の中の `reanchorWorksToCatchments()` を外すと落ちる（番号が変わらない）ことを確かめた。

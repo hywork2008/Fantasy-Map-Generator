@@ -1,9 +1,10 @@
 // @vitest-environment node
 /**
  * Quarries, volcanic works, builders and mines trade on the market that serves their site as soon as the catchments
- * are redrawn (settlement-remaining-tasks.md T16): after a month whose settlement dissolved a market, and right after
- * the Markets dialog removes or adds one. The January hiring review and the inns run before the next month's
- * settlement re-anchors them, so a number left over until then would price on the old (or a removed) market.
+ * are redrawn (settlement-remaining-tasks.md T16, T17): after a month whose settlement dissolved a market, right after
+ * the Markets dialog removes or adds one, and when a promoted town founds one. The January hiring review and the inns
+ * run before the next month's settlement re-anchors them, so a number left over until then would price on the old (or
+ * a removed) market.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,7 +18,9 @@ import {
   getVolcanicOperations,
   getWorldContext
 } from "../extensions/economy/economyContext";
+import { Burgs } from "../generators/burgs-generator";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
+import { simEvents } from "./events";
 import { MARKET_SETTINGS_KEY } from "./marketSettings";
 import { worldSettings } from "./worldSettings";
 
@@ -79,6 +82,30 @@ it("moves the works to their market after a dissolution and the Markets dialog's
     const commit = host.dispatch({ extensionId: "economy", name: "markets.add", payload: { burgId: town } });
     const added = (commit?.result as { marketId: number } | undefined)?.marketId ?? 0;
     expect(worksOn(added)).toBeGreaterThan(0);
+    expect(misanchored()).toEqual([]);
+  } finally {
+    host.dispose();
+  }
+}, 300_000);
+
+it("moves the works to their market as soon as a promoted town founds one", async () => {
+  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  try {
+    // On 1066-1-1 this map promotes a town on cell 1388 (state 2) that founds a market and takes a quarry town from
+    // its neighbour. Found the same town on the first day instead of running two years; the January hiring review
+    // runs right after the promotion, before the month's settlement re-anchors anything.
+    const cellId = 1388;
+    const { cells, burgs } = getWorldContext().pack;
+    const anchors = () =>
+      [...getQuarryOperations(), ...getConstructionOperations()].map(operation => operation.marketId).join();
+    const before = anchors();
+    const { burgId } = Burgs.add(cells.p[cellId], { routeStateId: 2, developPort: true });
+    expect(burgs[burgId].cell).toBe(cellId);
+    simEvents.dispatchEvent(new CustomEvent("fmg:settlement-promoted", { detail: { burgId, cellId, stateId: 2 } }));
+    expect(getMarkets().some(market => market.centerBurgId === burgId)).toBe(true);
+    expect(anchors()).not.toBe(before);
     expect(misanchored()).toEqual([]);
   } finally {
     host.dispose();
