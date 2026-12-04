@@ -72,6 +72,10 @@ it("lays harbour-model roads that cross rivers only on their crossings and meet 
   expect(counts.crossingsOffBridge).toBe(0);
   expect(counts.routeNotAtGate).toBe(0);
   expect(counts.landRouteDanglingEnds).toBe(0);
+  // Legs keep to the drawn land (§22): over the drawn sea or a lake only on a town's own ground.
+  expect(pack.bankRoutes?.coastCells).toBeGreaterThan(0);
+  expect(counts.landRouteOverSea).toBe(counts.landRouteOverSeaAtWetTown);
+  expect(counts.landRouteOverLake).toBe(counts.landRouteOverLakeAtWetTown);
   // Wet towns (no river site found) are the only crossings off a right angle.
   expect(counts.crossingSkewOverMax).toBeLessThanOrEqual(pack.bankRoutes?.townsInWater ?? 0);
 

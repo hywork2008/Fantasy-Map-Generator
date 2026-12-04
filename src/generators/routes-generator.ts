@@ -1915,9 +1915,11 @@ class RoutesModule {
     const sharp = new Set<number>();
     if (this.bankGraph) {
       const seen = new Set<number>();
+      const paths: number[][] = [];
       for (const [, list] of landGroups)
         for (const { cells, merged } of list) {
           if (merged || !cells?.length) continue;
+          paths.push(cells);
           sharp.add(cells[0]);
           sharp.add(cells.at(-1)!);
           for (const node of new Set(cells)) {
@@ -1925,6 +1927,8 @@ class RoutesModule {
             seen.add(node);
           }
         }
+      // A junction's point sits where the roads through it meet best, not at its cell's centre.
+      this.bankGraph.placeJunctions(paths, sharp);
     }
     for (const [group, list, international] of landGroups)
       for (const { feature, cells, merged } of list) {

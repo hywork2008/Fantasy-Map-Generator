@@ -49,6 +49,14 @@ const QUAY_REACH_CLEARANCES = 8;
 const FOLD_BACK_DEGREES = 90;
 /** A land-route end farther than this beyond the town radius does not reach the town. */
 const ROUTE_END_SLACK_METERS = 50;
+/** Land-road sampling step along the drawn road. */
+const ROAD_SAMPLE_METERS = 10;
+/** Drawn water a land road may cover outside its towns before it counts (sampling and curve slack). */
+const ROAD_WATER_TOLERANCE_METERS = 20;
+/** A land road turning by more than this over SPIKE_REACH_SPACINGS either side of a point is a spike. */
+const SPIKE_TURN_DEGREES = 120;
+/** How far (in cell spacings) before and after a point a spike is measured. */
+const SPIKE_REACH_SPACINGS = 0.3;
 /** Two route points closer than this are one junction. */
 const JUNCTION_METERS = 1;
 
@@ -686,6 +694,127 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       }
     }
   }
+  // --- Land roads turning back on themselves (spikes) ---
+  // A road that turns by more than SPIKE_TURN_DEGREES between the points a short way (a third of
+  // the cell spacing) before and after one of its points goes out and comes back. Points on a
+  // town's ground are left out: a merged route visiting a town arrives and leaves there.
+  const spacing = Math.sqrt((world.graphWidth * world.graphHeight) / Math.max(1, cells.i.length));
+  const reach = spacing * SPIKE_REACH_SPACINGS;
+  let spikes = 0;
+  const spikeRows: unknown[] = [];
+  for (const route of landRoutes) {
+    const pts = route.points;
+    const along = [0];
+    for (let i = 1; i < pts.length; i++)
+      along.push(along[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = along.at(-1)!;
+    const pointAt = (t: number): Point => {
+      const d = Math.max(0, Math.min(total, t));
+      let i = 1;
+      while (i < pts.length - 1 && along[i] < d) i++;
+      const u = along[i] > along[i - 1] ? (d - along[i - 1]) / (along[i] - along[i - 1]) : 0;
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u];
+    };
+    let last = -Infinity;
+    for (let i = 1; i < pts.length - 1; i++) {
+      if (along[i] - last < reach) continue;
+      const p = pts[i];
+      const a = pointAt(along[i] - reach),
+        b = pointAt(along[i] + reach);
+      const turn = angleDegrees([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
+      if (turn <= SPIKE_TURN_DEGREES) continue;
+      const onTown = burgs.some(
+        t =>
+          Math.hypot(p[0] - t.x, p[1] - t.y) * metres <=
+          Math.max(t.siteRadiusMeters ?? 0, radiusOf(t)) + ROUTE_END_SLACK_METERS
+      );
+      if (onTown) continue;
+      last = along[i];
+      spikes++;
+      keep(spikeRows, {
+        route: route.i,
+        group: route.group,
+        point: [round(p[0]), round(p[1])],
+        cell: p[2],
+        turnDegrees: Math.round(turn)
+      });
+    }
+  }
+
+  // --- Land roads over the drawn sea and lakes ---
+  // The road as drawn: stored points for straight-drawn roads (bank graph, fixed approaches), the
+  // route curve (ROUTE_CURVES, Catmull-Rom α 0.1) over the render points otherwise. A sample off
+  // the drawn land is sea, or lake when a lake (and no ocean) cell is around it. The ground of a
+  // town the road passes through is the town's own (a shore town's quay strip).
+  const roadStep = ROAD_SAMPLE_METERS / metres;
+  const overWater = {
+    sea: { routes: 0, bankGraphRoutes: 0, atWetTown: 0, meters: 0, maxRunMeters: 0, rows: [] as unknown[] },
+    lake: { routes: 0, bankGraphRoutes: 0, atWetTown: 0, meters: 0, maxRunMeters: 0, rows: [] as unknown[] }
+  };
+  // Towns whose own point is off the drawn land: a road to them must leave the land.
+  const wetTowns = new Set(burgs.filter(b => !land.onLand(b.x, b.y)).map(b => b.i!));
+  const waterKind = (x: number, y: number): "sea" | "lake" => {
+    const cell = land.cellOf(x, y);
+    if (cell === undefined) return "sea";
+    const water = [cell, ...(cells.c[cell] ?? [])].filter(c => cells.h[c] < 20);
+    const lake = water.some(c => pack.features[cells.f[c]]?.type === "lake");
+    const ocean = water.some(c => pack.features[cells.f[c]]?.type !== "lake");
+    return lake && !ocean ? "lake" : "sea";
+  };
+  for (const route of landRoutes) {
+    const control = routeRenderPoints(world, route, unit).map(p => [p[0], p[1]] as Point);
+    const straight = route.geometry === "bankGraph" || route.riverRoadConvergence || route.fixedSettlementApproach;
+    const curve = straight ? control : sampleCatmullRomPolyline(control, 0.1, false, roadStep / 4);
+    const towns = [...new Set(route.points.flatMap(p => townsByCell.get(p[2]) ?? []))];
+    const found = {
+      sea: { meters: 0, run: 0, maxRun: 0, at: null as Point | null },
+      lake: { meters: 0, run: 0, maxRun: 0, at: null as Point | null }
+    };
+    for (let i = 1; i < curve.length; i++) {
+      const a = curve[i - 1],
+        b = curve[i];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = Math.max(1, Math.ceil(length / roadStep));
+      const meters = (length / n) * metres;
+      for (let k = 0; k < n; k++) {
+        const x = a[0] + ((b[0] - a[0]) * (k + 0.5)) / n,
+          y = a[1] + ((b[1] - a[1]) * (k + 0.5)) / n;
+        const wet =
+          !land.onLand(x, y) &&
+          !towns.some(t => Math.hypot(x - t.x, y - t.y) * metres <= radiusOf(t) + WATERFRONT_SHORE_GAP_METERS);
+        const kind = wet ? waterKind(x, y) : null;
+        for (const key of ["sea", "lake"] as const) {
+          const f = found[key];
+          if (kind === key) {
+            f.meters += meters;
+            f.run += meters;
+            if (f.run > f.maxRun) [f.maxRun, f.at] = [f.run, [x, y]];
+          } else f.run = 0;
+        }
+      }
+    }
+    for (const key of ["sea", "lake"] as const) {
+      const f = found[key];
+      if (f.meters <= ROAD_WATER_TOLERANCE_METERS) continue;
+      const total = overWater[key];
+      total.routes++;
+      if (route.geometry === "bankGraph") total.bankGraphRoutes++;
+      if (towns.some(t => wetTowns.has(t.i!))) total.atWetTown++;
+      total.meters += f.meters;
+      total.maxRunMeters = Math.max(total.maxRunMeters, f.maxRun);
+      keep(total.rows, {
+        route: route.i,
+        group: route.group,
+        geometry: route.geometry ?? null,
+        meters: Math.round(f.meters),
+        longestRunMeters: Math.round(f.maxRun),
+        longestRunAt: f.at && [round(f.at[0]), round(f.at[1])],
+        towns: towns.map(t => t.i),
+        wetTowns: towns.filter(t => wetTowns.has(t.i!)).map(t => t.i)
+      });
+    }
+  }
+
   // The final town against its reservation (§4.1): Rres is kept; a larger town overflows it.
   let radiusOverflow = 0;
   if (harbourModel)
@@ -810,6 +939,22 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       crossingSkewMaxDegrees: round(maxSkew, 1),
       /** Bank-graph roads crossing a river on a segment other than a planned crossing. */
       crossingsOffBridge: offBridge,
+      /** Land roads whose drawn line runs over the drawn sea (lake) outside their towns, past the tolerance. */
+      landRouteOverSea: overWater.sea.routes,
+      landRouteOverSeaBankGraph: overWater.sea.bankGraphRoutes,
+      /** Of those, roads through a town whose own point is off the drawn land. */
+      landRouteOverSeaAtWetTown: overWater.sea.atWetTown,
+      landRouteSeaMeters: Math.round(overWater.sea.meters),
+      landRouteSeaMaxRunMeters: Math.round(overWater.sea.maxRunMeters),
+      landRouteOverLake: overWater.lake.routes,
+      landRouteOverLakeBankGraph: overWater.lake.bankGraphRoutes,
+      landRouteOverLakeAtWetTown: overWater.lake.atWetTown,
+      /** Towns whose own point is off the drawn land (in the drawn sea or a drawn lake). */
+      townsOffDrawnLand: wetTowns.size,
+      landRouteLakeMeters: Math.round(overWater.lake.meters),
+      landRouteLakeMaxRunMeters: Math.round(overWater.lake.maxRunMeters),
+      /** Points where a land road turns back on itself (out and back), away from towns. */
+      landRouteSpikes: spikes,
       prunedRoutes: pruned,
       crossings,
       crossingsInSea: settlement.counts.crossingsInSea,
@@ -838,6 +983,9 @@ export function harbourDiagnostics(world: World, unit: string, options: HarbourD
       routeNotAtGate: gateRows,
       crossingSkewOverMax: skewRows,
       crossingsOffBridge: offBridgeRows,
+      landRouteOverSea: overWater.sea.rows,
+      landRouteOverLake: overWater.lake.rows,
+      landRouteSpikes: spikeRows,
       crossingsOffPhysicalWater: offPhysicalRows
     }
   };

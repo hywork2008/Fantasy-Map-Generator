@@ -50,6 +50,22 @@ class RingIndex {
   private band(y: number): number {
     return Math.max(0, Math.min(this.bandCount - 1, Math.floor((y - this.minY) / this.bandHeight)));
   }
+  /** True when the segment a–b crosses an edge of the ring. */
+  crosses(a: readonly number[], b: readonly number[]): boolean {
+    if (Math.max(a[0], b[0]) < this.minX || Math.min(a[0], b[0]) > this.maxX) return false;
+    if (Math.max(a[1], b[1]) < this.minY || Math.min(a[1], b[1]) > this.maxY) return false;
+    const { ring } = this;
+    const lo = this.band(Math.min(a[1], b[1])),
+      hi = this.band(Math.max(a[1], b[1]));
+    for (let k = lo; k <= hi; k++) {
+      const band = this.bands[k];
+      for (let j = 0; j < band.length; j++) {
+        const i = band[j];
+        if (segmentsIntersect(a, b, ring[i], ring[(i + 1) % ring.length])) return true;
+      }
+    }
+    return false;
+  }
   contains(p: readonly number[]): boolean {
     if (p[0] < this.minX || p[0] > this.maxX || p[1] < this.minY || p[1] > this.maxY) return false;
     const { ring } = this;
@@ -64,6 +80,23 @@ class RingIndex {
     }
     return inside;
   }
+}
+
+function orient(a: readonly number[], b: readonly number[], c: readonly number[]): number {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+
+function segmentsIntersect(
+  p: readonly number[],
+  q: readonly number[],
+  a: readonly number[],
+  b: readonly number[]
+): boolean {
+  const d1 = orient(a, b, p),
+    d2 = orient(a, b, q),
+    d3 = orient(p, q, a),
+    d4 = orient(p, q, b);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
 }
 
 /**
@@ -160,6 +193,27 @@ export class DrawnLand {
     }
     this.rings.set(key, ring);
     return ring;
+  }
+  /**
+   * True when a short segment (well under a cell spacing) lies on the drawn land: both ends on it
+   * and no drawn coast or lake shore of the cells around its middle crossing it.
+   */
+  segmentOnLand(a: readonly number[], b: readonly number[]): boolean {
+    if (!this.onLand(a[0], a[1]) || !this.onLand(b[0], b[1])) return false;
+    const { cells, features } = this.world.pack;
+    const mx = (a[0] + b[0]) / 2,
+      my = (a[1] + b[1]) / 2;
+    const cell = this.cellOf(mx, my);
+    if (cell === undefined) return false;
+    const around = [cell, ...(cells.c[cell] ?? [])];
+    const shores = new Set<number>();
+    for (const c of around) if (cells.h[c] >= 20 || features[cells.f[c]]?.type === "lake") shores.add(cells.f[c]);
+    if (around.every(c => cells.h[c] >= 20) && shores.size === 1) return true;
+    for (const id of shores) {
+      const ring = this.ring(id, mx, my);
+      if (ring?.crosses(a, b)) return false;
+    }
+    return true;
   }
   onLand(x: number, y: number): boolean {
     const { cells, features } = this.world.pack;

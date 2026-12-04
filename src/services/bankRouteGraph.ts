@@ -20,7 +20,12 @@
  *   crossing. Where the straight leg to a portal would cross a river (a meander), it follows the
  *   grid inside the part;
  * - a road meets a town at its gate: the point of its first leg on the town's reserved circle
- *   (Rres, `burg.siteRadiusMeters`). The gate is on the town's bank by construction.
+ *   (Rres, `burg.siteRadiusMeters`). The gate is on the town's bank by construction;
+ * - a leg also keeps to the drawn land (§22): the drawn coast and the drawn lake shores bulge past
+ *   the cell edges, so a straight leg between two land cells may cut across a bay. Every land cell
+ *   next to water gets the same grid (points on the drawn land only), and a leg that leaves the
+ *   drawn land follows it. Only a town's own ground (Rres around its point) is exempt: a shore
+ *   town's point may stand at, or past, the drawn coast.
  *
  * Roads are stored as the line they are drawn with (`route.geometry = "bankGraph"`): corners away
  * from junctions, towns, gates and bridges are rounded here, so the crossings found on the stored
@@ -46,6 +51,20 @@ const GRID_PER_SPACING = 10;
 const CENTRELINE_SAMPLES = 24;
 /** A road leg keeps this far (metres) from the physical water, except on its crossing. */
 const WATER_MARGIN_METERS = 10;
+/** Sampling step of the drawn-land test along a leg (the coast is sampled at 5 m in DrawnLand). */
+const DRAWN_LAND_SAMPLE_METERS = 25;
+/** How far (in cell spacings) a junction may move from its node's point. */
+const JUNCTION_REACH_SPACINGS = 1;
+/** A way between two fixed points of a road longer than this times the straight line is a detour. */
+const DETOUR_RATIO = 1.2;
+/** Detours are looked into between fixed points at most this many cell spacings apart. */
+const SHORTCUT_MAX_SPACINGS = 3;
+/** Lattice steps along the straight line of a detour search (at most the cell grid's step). */
+const SHORTCUT_STEPS = 20;
+/** Lattice points one detour search may lay out. */
+const SHORTCUT_MAX_POINTS = 6000;
+/** How far from a town point off the drawn land its ground may reach for the land. */
+const SHORE_SEARCH_METERS = 2000;
 /** A bank part needs this many grid points to become a node (smaller slivers are not roads' ground). */
 const MIN_PART_POINTS = 2;
 /** A part's point keeps this share of the cell spacing from the water when it can. */
@@ -124,6 +143,10 @@ export interface BankRouteRecord {
   townsInWater: number;
   /** Ids of those towns (for the harbour-siting audit, docs/plan/fmg-harbour-model.md §21). */
   townsInWaterIds: number[];
+  /** Junctions moved off their cell's point toward the roads through them (placeJunctions). */
+  junctionsMoved: number;
+  /** Land cells next to water given a grid for the drawn coast (no river through them). */
+  coastCells: number;
   /** Gates added (road legs meeting a town at its reserved circle). */
   gates: number;
   ms: number;
@@ -157,6 +180,11 @@ export class BankRouteGraph {
   private readonly nodeTown = new Map<number, number>();
   /** Towns standing in river water ("x,y" of the town → radius around it where the water is not checked). */
   private readonly wetTowns = new Map<string, number>();
+  /** Town point → radius of the town's own ground, exempt from the drawn-land test (map units). */
+  private readonly townGround = new Map<string, number>();
+  /** Land cells whose whole neighbourhood is land, as are their neighbours': the drawn land there is the cell. */
+  private readonly deepLand: Uint8Array;
+  private readonly drawnLandCache = new Map<string, boolean>();
 
   constructor(
     private readonly world: World,
@@ -180,6 +208,8 @@ export class BankRouteGraph {
       townsOffPart: 0,
       townsInWater: 0,
       townsInWaterIds: [],
+      coastCells: 0,
+      junctionsMoved: 0,
       gates: 0,
       ms: 0
     };
@@ -199,10 +229,21 @@ export class BankRouteGraph {
       }
     }
 
+    // Land cells next to water: the drawn coast or lake shore may pass through them.
+    const coast = new Set<number>();
+    for (let cell = 0; cell < n; cell++)
+      if (cells.h[cell] >= 20 && !touched.has(cell) && (cells.c[cell] ?? []).some(c => cells.h[c] < 20))
+        coast.add(cell);
+    const dry = (cell: number) => cells.h[cell] >= 20 && (cells.c[cell] ?? []).every(c => cells.h[c] >= 20);
+    this.deepLand = new Uint8Array(n);
+    for (let cell = 0; cell < n; cell++)
+      if (dry(cell) && (cells.c[cell] ?? []).every(dry) && !cells.b[cell]) this.deepLand[cell] = 1;
+
     let next = n;
-    for (const cell of [...touched].sort((a, b) => a - b)) {
+    for (const cell of [...touched, ...coast].sort((a, b) => a - b)) {
       const grid = this.buildGrid(cell);
       if (!grid) continue;
+      if (coast.has(cell)) this.record.coastCells++;
       grid.nodes = grid.members.map((_, part) => (part === 0 ? cell : next++));
       for (let part = 1; part < grid.nodes.length; part++) this.extraCell[grid.nodes[part] - n] = cell;
       if (grid.nodes.length > 1) this.record.splitCells++;
@@ -221,6 +262,14 @@ export class BankRouteGraph {
         node = grid.nodes[part ?? 0];
       }
       this.burgNodes.set(burg.i, node);
+      this.townGround.set(
+        `${burg.x},${burg.y}`,
+        Math.max(
+          (burg.siteRadiusMeters ?? 0) / this.metersPerMapUnit,
+          this.shoreDistance([burg.x, burg.y]),
+          this.townGround.get(`${burg.x},${burg.y}`) ?? 0
+        )
+      );
       const margin = WATER_MARGIN_METERS / this.metersPerMapUnit;
       const wet = this.wetRadius([burg.x, burg.y], margin);
       if (wet) {
@@ -312,11 +361,112 @@ export class BankRouteGraph {
   }
 
   /**
+   * Moves each junction (a node two routes share, or a route end, that is no town) to the dry
+   * point on its bank, within a cell spacing, nearest in sum to where its roads come from and go to: its neighbours' points,
+   * the portal toward a neighbour, or the abutment of a crossing. A junction left at its cell's
+   * centre makes the roads through it go out and come back when the centre lies off their way.
+   * A point is used only when every leg from it can still be laid.
+   */
+  placeJunctions(paths: readonly (readonly number[])[], sharp: ReadonlySet<number>): void {
+    const around = new Map<number, Set<number>>();
+    for (const path of paths)
+      path.forEach((node, i) => {
+        if (!sharp.has(node) || this.nodeTown.has(node)) return;
+        let set = around.get(node);
+        if (!set) {
+          set = new Set();
+          around.set(node, set);
+        }
+        for (const other of [path[i - 1], path[i + 1]]) if (other !== undefined && other !== node) set.add(other);
+      });
+    let moved = 0;
+    for (const [node, neighbours] of around) {
+      if (neighbours.size < 2) continue;
+      const cell = this.cellOf(node);
+      // Each leg as `legs` lays it: a crossing from its abutment; else straight to the neighbour's
+      // point when clear, else through the portal of the shared edge.
+      const legs = [...neighbours].map(other => {
+        if (this.cellOf(other) !== cell)
+          return { other: this.point(other), portal: this.portals.get(`${node}|${other}`) };
+        const crossing = this.crossing(node, other);
+        return crossing ? { abutment: crossing.from } : null;
+      });
+      if (legs.some(leg => leg === null)) continue;
+      const bound = (q: Point) =>
+        legs.reduce((sum, leg) => {
+          const target = leg!.abutment ?? leg!.other!;
+          return sum + Math.hypot(target[0] - q[0], target[1] - q[1]);
+        }, 0);
+      const length = (q: Point) => {
+        let sum = 0;
+        for (const leg of legs) {
+          if (leg!.abutment) {
+            if (this.inCellLeg(cell, q, leg!.abutment) === null) return Infinity;
+            sum += Math.hypot(leg!.abutment[0] - q[0], leg!.abutment[1] - q[1]);
+            continue;
+          }
+          const other = leg!.other!;
+          if (this.legClear(q, other)) sum += Math.hypot(other[0] - q[0], other[1] - q[1]);
+          else if (leg!.portal && this.inCellLeg(cell, q, leg!.portal) !== null) {
+            const portal = leg!.portal;
+            sum +=
+              Math.hypot(portal[0] - q[0], portal[1] - q[1]) + Math.hypot(other[0] - portal[0], other[1] - portal[1]);
+          } else return Infinity;
+        }
+        return sum;
+      };
+      const current = this.point(node);
+      let best = current,
+        bestLength = length(current);
+      if (!Number.isFinite(bestLength)) continue;
+      const candidates = this.junctionCandidates(node)
+        .map(q => ({ q, bound: bound(q) }))
+        .sort((a, b) => a.bound - b.bound);
+      for (const { q, bound: lower } of candidates) {
+        if (lower >= bestLength * (1 - 1e-6)) break;
+        const value = length(q);
+        if (value < bestLength) [best, bestLength] = [q, value];
+      }
+      if (best === current) continue;
+      this.reps.set(node, best);
+      moved++;
+    }
+    if (moved) this.legCache.clear();
+    this.record.junctionsMoved = moved;
+  }
+
+  /**
+   * Dry points around a node's point a junction may move to: a lattice of grid steps within one
+   * cell spacing, on the drawn land, off the river water and on the node's bank (no river between).
+   */
+  private junctionCandidates(node: number): Point[] {
+    const centre = this.point(node);
+    const margin = WATER_MARGIN_METERS / this.metersPerMapUnit;
+    const radius = this.spacing * JUNCTION_REACH_SPACINGS;
+    const count = Math.ceil(radius / this.step);
+    const points: Point[] = [];
+    for (let i = -count; i <= count; i++)
+      for (let j = -count; j <= count; j++) {
+        if (i * i + j * j > count * count) continue;
+        const q: Point = [centre[0] + i * this.step, centre[1] + j * this.step];
+        if (!this.land.onLand(q[0], q[1]) || this.waterClearance(q, this.step) <= margin) continue;
+        if (this.crosses(centre, q)) continue;
+        points.push(q);
+      }
+    return points;
+  }
+
+  /**
    * The drawn road along a node path: node points, portals, in-cell grid legs and crossings, with
    * gates where a leg meets a town and corners rounded except at `sharp` nodes (junctions).
+   *
+   * A plain node of a divided cell (a bank or a coast part, not a town or a junction) only routes
+   * the search: its point is a spot of the part away from the water, which may lie off the way
+   * (behind a crossing, say). The road goes from the point before it (a portal, an abutment) to
+   * the point after it within the part, and keeps the node's point only when that fails.
    */
   routePoints(nodes: readonly number[], sharp: ReadonlySet<number>): BankRoutePoint[] {
-    type Kind = "node" | "sharp" | "town" | "pass" | "abutment" | "gate";
+    type Kind = "node" | "sharp" | "town" | "pass" | "portal" | "abutment" | "gate";
     const out: { p: Point; cell: number; kind: Kind }[] = [];
     const nodeKind = (node: number): Kind => (this.nodeTown.has(node) ? "town" : sharp.has(node) ? "sharp" : "node");
     for (let i = 0; i < nodes.length; i++) {
@@ -345,16 +495,107 @@ export class BankRouteGraph {
       const portal = this.portals.get(`${node}|${nextNode}`);
       let inFrom = true;
       for (const q of interior) {
-        out.push({ p: q, cell: inFrom ? cell : nextCell, kind: "pass" });
-        if (portal && q[0] === portal[0] && q[1] === portal[1]) inFrom = false;
+        const atPortal = Boolean(portal && q[0] === portal[0] && q[1] === portal[1]);
+        out.push({ p: q, cell: inFrom ? cell : nextCell, kind: atPortal ? "portal" : "pass" });
+        if (atPortal) inFrom = false;
       }
+    }
+
+    // Plain nodes of divided cells: straight on from the point before to the point after.
+    const through: typeof out = [];
+    for (let i = 0; i < out.length; i++) {
+      const here = out[i];
+      if (here.kind !== "node" || !this.grids.has(here.cell)) {
+        through.push(here);
+        continue;
+      }
+      let before = through.length - 1;
+      while (before >= 0 && through[before].kind === "pass") before--;
+      let after = i + 1;
+      while (after < out.length && out[after].kind === "pass") after++;
+      const a = through[before],
+        b = out[after];
+      // The next plain node of a divided cell keeps its own turn (its leg is found from here).
+      const leg = a && b && !(b.kind === "node" && this.grids.has(b.cell)) ? this.inCellLeg(here.cell, a.p, b.p) : null;
+      if (!leg) {
+        through.push(here);
+        continue;
+      }
+      through.length = before + 1;
+      for (const q of leg) through.push({ p: q, cell: here.cell, kind: "pass" });
+      i = after - 1;
+    }
+
+    // A crossing's approach ends where the road turns off it: a town beside the approach (a river
+    // town on the bank) is met there, not past it and back.
+    const anchored = (e: (typeof out)[number]) => e.kind !== "pass" && e.kind !== "portal" && e.kind !== "node";
+    for (let i = 0; i + 1 < through.length; i++) {
+      if (through[i].kind !== "abutment" || through[i + 1].kind !== "abutment") continue;
+      for (const [end, other, step] of [
+        [i + 1, i, 1],
+        [i, i + 1, -1]
+      ] as const) {
+        let k = end + step;
+        while (k >= 0 && k < through.length && !anchored(through[k])) k += step;
+        const target = through[k];
+        if (!target) continue;
+        const shorter = this.shortenApproach(through[other].p, through[end].p, target.p);
+        if (shorter) through[end] = { ...through[end], p: shorter };
+      }
+      i++;
+    }
+
+    // Pull the line straight between fixed points (towns, junctions, abutments): a point the road
+    // only passes (portal, plain node, grid point) is dropped where the leg past it stays clear.
+    // Each stretch is pulled in one direction whichever way the route runs, so two routes sharing
+    // it draw it alike.
+    const pulled: typeof out = [];
+    for (let start = 0; start < through.length; ) {
+      let end = start + 1;
+      while (end < through.length - 1 && !anchored(through[end])) end++;
+      if (end >= through.length) {
+        pulled.push(through[start]);
+        break;
+      }
+      let stretch = through.slice(start, end + 1);
+      const reversed =
+        stretch[0].p[0] > stretch.at(-1)!.p[0] ||
+        (stretch[0].p[0] === stretch.at(-1)!.p[0] && stretch[0].p[1] > stretch.at(-1)!.p[1]);
+      if (reversed) stretch = stretch.reverse();
+      let kept = [stretch[0]];
+      for (let at = 0; at < stretch.length - 1; ) {
+        let to = stretch.length - 1;
+        while (to > at + 1 && !this.legClear(stretch[at].p, stretch[to].p)) to--;
+        kept.push(stretch[to]);
+        at = to;
+      }
+      // Still a long way round (the node points of the cells the search passed lie off the way):
+      // look for a shorter line on the land between the two fixed points.
+      if (kept.length > 2) {
+        let length = 0;
+        for (let k = 1; k < kept.length; k++)
+          length += Math.hypot(kept[k].p[0] - kept[k - 1].p[0], kept[k].p[1] - kept[k - 1].p[1]);
+        const first = kept[0],
+          last = kept.at(-1)!;
+        const shorter = this.shortcut(first.p, last.p, length);
+        if (shorter)
+          kept = [
+            first,
+            ...shorter.map(q => ({ p: q, cell: this.land.cellOf(q[0], q[1]) ?? first.cell, kind: "pass" as Kind })),
+            last
+          ];
+      }
+      if (reversed) kept.reverse();
+      pulled.push(...kept.slice(0, -1));
+      if (end === through.length - 1) pulled.push(kept.at(-1)!);
+      start = end;
     }
 
     // Gates: a leg meets its town on the town's reserved circle.
     const withGates: typeof out = [];
-    for (let i = 0; i < out.length; i++) {
-      const here = out[i];
-      const town = here.kind === "town" ? this.townAt(nodes, out, i) : undefined;
+    for (let i = 0; i < pulled.length; i++) {
+      const here = pulled[i];
+      const town = here.kind === "town" ? this.townAt(nodes, pulled, i) : undefined;
       const radius = town ? (town.siteRadiusMeters ?? 0) / this.metersPerMapUnit : 0;
       const gate = (other: { p: Point } | undefined) => {
         if (!other || !(radius > 0)) return null;
@@ -370,10 +611,10 @@ export class BankRouteGraph {
           kind: "gate" as Kind
         };
       };
-      const before = gate(out[i - 1]);
+      const before = gate(pulled[i - 1]);
       if (before) withGates.push(before);
       withGates.push(here);
-      const after = gate(out[i + 1]);
+      const after = gate(pulled[i + 1]);
       if (after) withGates.push(after);
     }
 
@@ -384,7 +625,7 @@ export class BankRouteGraph {
       const { p, cell, kind } = withGates[i];
       const prev = withGates[i - 1],
         next = withGates[i + 1];
-      if (!prev || !next || (kind !== "node" && kind !== "pass")) {
+      if (!prev || !next || (kind !== "node" && kind !== "pass" && kind !== "portal")) {
         result.push([p[0], p[1], cell]);
         continue;
       }
@@ -416,6 +657,141 @@ export class BankRouteGraph {
       for (const q of curve) result.push([q[0], q[1], cell]);
     }
     return result;
+  }
+
+  /**
+   * Interior points of a line from `a` to `b` on the dry land of one bank, found on a lattice of
+   * grid steps around the two points and pulled straight, when it is shorter than `length` by
+   * DETOUR_RATIO at least. Null otherwise. Only tried for a way round longer than DETOUR_RATIO
+   * times the straight line, and within SHORTCUT_MAX_SPACINGS.
+   */
+  private shortcut(a: Point, b: Point, length: number): Point[] | null {
+    const straight = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!(straight > 0) || length < straight * DETOUR_RATIO || straight > this.spacing * SHORTCUT_MAX_SPACINGS)
+      return null;
+    // Finer than the cell grid: a shore path may be narrow.
+    const step = Math.min(this.step, straight / SHORTCUT_STEPS);
+    const pad = Math.max(straight / 2, step * 2);
+    const x0 = Math.min(a[0], b[0]) - pad,
+      y0 = Math.min(a[1], b[1]) - pad;
+    const cols = Math.ceil((Math.max(a[0], b[0]) + pad - x0) / step) + 1,
+      rows = Math.ceil((Math.max(a[1], b[1]) + pad - y0) / step) + 1;
+    if (cols * rows > SHORTCUT_MAX_POINTS) return null;
+    const at = (index: number): Point => [x0 + (index % cols) * step, y0 + Math.floor(index / cols) * step];
+    const margin = WATER_MARGIN_METERS / this.metersPerMapUnit;
+    const usable = new Int8Array(cols * rows); // 0 unknown, 1 yes, -1 no
+    const ok = (index: number) => {
+      if (!usable[index]) {
+        const q = at(index);
+        usable[index] = this.land.onLand(q[0], q[1]) && this.waterClearance(q, step) > margin ? 1 : -1;
+      }
+      return usable[index] > 0;
+    };
+    // Lattice points a fixed point reaches directly.
+    const reach = (p: Point) => {
+      const col = Math.round((p[0] - x0) / step),
+        row = Math.round((p[1] - y0) / step);
+      const found: number[] = [];
+      for (let r = row - 2; r <= row + 2; r++)
+        for (let c = col - 2; c <= col + 2; c++) {
+          if (r < 0 || c < 0 || r >= rows || c >= cols) continue;
+          const index = r * cols + c;
+          if (ok(index) && this.legClear(p, at(index))) found.push(index);
+        }
+      return found;
+    };
+    const starts = reach(a),
+      goals = new Set(reach(b));
+    if (!starts.length || !goals.size) return null;
+    // A* over the lattice (8 neighbours), edges clear of rivers and on the drawn land.
+    const cost = new Float64Array(cols * rows).fill(Infinity);
+    const from = new Int32Array(cols * rows).fill(-1);
+    const open: { index: number; f: number }[] = [];
+    const push = (index: number, g: number, prev: number) => {
+      if (g >= cost[index]) return;
+      cost[index] = g;
+      from[index] = prev;
+      const q = at(index);
+      open.push({ index, f: g + Math.hypot(b[0] - q[0], b[1] - q[1]) });
+    };
+    for (const index of starts) {
+      const q = at(index);
+      push(index, Math.hypot(q[0] - a[0], q[1] - a[1]), -1);
+    }
+    let goal = -1;
+    const closed = new Uint8Array(cols * rows);
+    while (open.length) {
+      let best = 0;
+      for (let k = 1; k < open.length; k++) if (open[k].f < open[best].f) best = k;
+      const { index } = open[best];
+      open[best] = open[open.length - 1];
+      open.pop();
+      if (closed[index]) continue;
+      closed[index] = 1;
+      const q = at(index);
+      if (goals.has(index)) {
+        goal = index;
+        break;
+      }
+      // Already no shorter than the way round: give up.
+      if (cost[index] + Math.hypot(b[0] - q[0], b[1] - q[1]) * DETOUR_RATIO > length) continue;
+      const col = index % cols,
+        row = Math.floor(index / cols);
+      for (const [dc, dr] of LATTICE_NEIGHBOURS) {
+        const c2 = col + dc,
+          r2 = row + dr;
+        if (c2 < 0 || r2 < 0 || c2 >= cols || r2 >= rows) continue;
+        const next = r2 * cols + c2;
+        if (closed[next] || !ok(next)) continue;
+        const g = cost[index] + Math.hypot(dc, dr) * step;
+        if (g >= cost[next]) continue;
+        if (!this.legClear(q, at(next))) continue;
+        push(next, g, index);
+      }
+    }
+    if (goal < 0) return null;
+    const chain: Point[] = [];
+    for (let index = goal; index !== -1; index = from[index]) chain.unshift(at(index));
+    // Pull straight from each kept point to the farthest point it sees.
+    const line = [a, ...chain, b];
+    const pulled: Point[] = [];
+    for (let i = 0; i < line.length - 1; ) {
+      let to = line.length - 1;
+      while (to > i + 1 && !this.legClear(line[i], line[to])) to--;
+      if (to < line.length - 1) pulled.push(line[to]);
+      i = to;
+    }
+    let total = 0;
+    const full = [a, ...pulled, b];
+    for (let k = 1; k < full.length; k++) total += Math.hypot(full[k][0] - full[k - 1][0], full[k][1] - full[k - 1][1]);
+    return total * DETOUR_RATIO <= length ? pulled : null;
+  }
+
+  /**
+   * A crossing's approach `from` → `end`, cut short where the road turns off to `target`: the
+   * point of the approach beside `target`, kept a margin past the river water and a clear leg
+   * from `target`. Null when `target` is not beside the approach.
+   */
+  private shortenApproach(from: Point, end: Point, target: Point): Point | null {
+    const length = Math.hypot(end[0] - from[0], end[1] - from[1]);
+    if (!(length > 0)) return null;
+    const dir: Point = [(end[0] - from[0]) / length, (end[1] - from[1]) / length];
+    const t = (target[0] - from[0]) * dir[0] + (target[1] - from[1]) * dir[1];
+    if (!(t < length)) return null;
+    // Walk back from the end of the approach toward the target's projection while the point is dry.
+    const margin = WATER_MARGIN_METERS / this.metersPerMapUnit;
+    const steps = Math.max(1, Math.ceil((length - Math.max(t, 0)) / (this.step / 4)));
+    let best: Point | null = null;
+    for (let k = steps; k >= 1; k--) {
+      const along = Math.max(t, 0) + ((length - Math.max(t, 0)) * (steps - k)) / steps;
+      const q: Point = [from[0] + dir[0] * along, from[1] + dir[1] * along];
+      if (this.waterClearance(q, this.step) <= margin) continue;
+      if (this.crosses(q, end)) continue;
+      if (!this.legClear(q, target)) continue;
+      best = q;
+      break;
+    }
+    return best;
   }
 
   // --- rivers ---
@@ -552,7 +928,76 @@ export class BankRouteGraph {
         }
       }
     );
+    return clear && this.onDrawnLand(p, q);
+  }
+
+  /** True when a leg stays on the drawn land (off the drawn sea and lakes) outside its towns' ground. */
+  private onDrawnLand(p: Point, q: Point): boolean {
+    const key =
+      p[0] < q[0] || (p[0] === q[0] && p[1] <= q[1])
+        ? `${p[0]},${p[1]},${q[0]},${q[1]}`
+        : `${q[0]},${q[1]},${p[0]},${p[1]}`;
+    let clear = this.drawnLandCache.get(key);
+    if (clear === undefined) {
+      clear = this.legOnDrawnLand(p, q);
+      this.drawnLandCache.set(key, clear);
+    }
     return clear;
+  }
+
+  private legOnDrawnLand(p: Point, q: Point): boolean {
+    const grounds = [
+      [p, this.townGround.get(`${p[0]},${p[1]}`) ?? 0],
+      [q, this.townGround.get(`${q[0]},${q[1]}`) ?? 0]
+    ] as const;
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // Pieces of half a grid step. A piece whose cell is deep land lies in that cell or a neighbour,
+    // all land with land around them: the drawn land is the cell there. Other pieces are tested
+    // against the drawn coast and lake shores around them; a piece on a town's ground is sampled
+    // so the ground can be left out.
+    const pieces = Math.max(1, Math.ceil(length / (this.step / 2)));
+    const fine = Math.max(1, Math.ceil((length * this.metersPerMapUnit) / DRAWN_LAND_SAMPLE_METERS / pieces));
+    const at = (t: number): Point => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const pieceLength = length / pieces;
+    for (let piece = 0; piece < pieces; piece++) {
+      const a = at(piece / pieces),
+        b = at((piece + 1) / pieces);
+      const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const cell = this.land.cellOf(middle[0], middle[1]);
+      if (cell !== undefined && this.deepLand[cell]) continue;
+      const onGround = grounds.some(
+        ([c, r]) => r > 0 && Math.hypot(middle[0] - c[0], middle[1] - c[1]) <= r + pieceLength / 2
+      );
+      if (!onGround) {
+        if (!this.land.segmentOnLand(a, b)) return false;
+        continue;
+      }
+      for (let k = 0; k <= fine; k++) {
+        const [x, y] = at((piece + k / fine) / pieces);
+        if (grounds.some(([c, r]) => r > 0 && Math.hypot(x - c[0], y - c[1]) <= r)) continue;
+        if (!this.land.onLand(x, y)) return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * For a town point off the drawn land (a shore town past the drawn coast): the distance to the
+   * nearest drawn land (within SHORE_SEARCH_METERS), plus one sampling step, so its roads can
+   * reach the land. Else 0.
+   */
+  private shoreDistance(p: Point): number {
+    if (this.land.onLand(p[0], p[1])) return 0;
+    const unit = DRAWN_LAND_SAMPLE_METERS / this.metersPerMapUnit;
+    const reach = Math.min(this.spacing, SHORE_SEARCH_METERS / this.metersPerMapUnit);
+    for (let r = unit; r <= reach; r += unit) {
+      const count = Math.max(8, Math.ceil((2 * Math.PI * r) / unit));
+      for (let k = 0; k < count; k++) {
+        const angle = (2 * Math.PI * k) / count;
+        if (this.land.onLand(p[0] + Math.cos(angle) * r, p[1] + Math.sin(angle) * r)) return r + unit;
+      }
+    }
+    return 0;
   }
 
   /** For a point in (or at the margin of) river water: a radius past that water's edge, else 0. */
@@ -728,6 +1173,7 @@ export class BankRouteGraph {
       const t = (k + 0.5) / count;
       const q: Point = [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
       if (this.waterClearance(q, this.step) <= WATER_MARGIN_METERS / this.metersPerMapUnit) continue;
+      if (!this.land.onLand(q[0], q[1])) continue;
       const na = this.nodeAt(a, q),
         nb = this.nodeAt(b, q);
       if (na === null || nb === null) continue;
@@ -743,7 +1189,10 @@ export class BankRouteGraph {
   private addCrossings(grid: CellGrid, link: (a: number, b: number) => void): void {
     const { pack } = this.world;
     const ring = this.ring(grid.cell);
-    const centre = pack.cells.p[grid.cell];
+    // Sites are tried nearest first: to the cell's town (the bridge of a river town is at the town,
+    // its roads need not cross elsewhere and come back), else to the cell's centre.
+    const town = pack.burgs[pack.cells.burg[grid.cell]];
+    const centre = town?.i && !town.removed ? [town.x, town.y] : pack.cells.p[grid.cell];
     const xs = ring.map(p => p[0]),
       ys = ring.map(p => p[1]);
     const sites: { s: Separator; x: Point; d: number }[] = [];
@@ -766,6 +1215,7 @@ export class BankRouteGraph {
       const eb: Point = [x[0] - normal[0] * reach, x[1] - normal[1] * reach];
       if (!insideRing(ea, ring) || !insideRing(eb, ring)) continue;
       if (this.waterClearance(ea, reach) <= 0 || this.waterClearance(eb, reach) <= 0) continue;
+      if (!this.land.onLand(ea[0], ea[1]) || !this.land.onLand(eb[0], eb[1])) continue;
       const hits = this.crossings(ea, eb);
       if (hits.length !== 1 || hits[0].river !== s.river) continue;
       const na = this.nodeAt(grid.cell, ea),
@@ -852,7 +1302,9 @@ export class BankRouteGraph {
         if (c2 < 0 || r2 < 0 || c2 >= grid.cols || r2 >= grid.rows) continue;
         const other = r2 * grid.cols + c2;
         if (from.has(other) || grid.part[other] !== grid.part[start]) continue;
-        if (this.crosses(this.lattice(grid, index), this.lattice(grid, other))) continue;
+        const here = this.lattice(grid, index),
+          there = this.lattice(grid, other);
+        if (this.crosses(here, there) || !this.onDrawnLand(here, there)) continue;
         from.set(other, index);
         if (other === goal) {
           found = true;
@@ -891,7 +1343,12 @@ export class BankRouteGraph {
         candidates.push({ index, d: Math.hypot(p[0] - q[0], p[1] - q[1]) });
       }
     candidates.sort((a, b) => a.d - b.d);
-    for (const { index } of candidates) if (!this.crosses(q, this.lattice(grid, index))) return index;
+    // The hop from the point to its lattice point is kept as it is (it may be several km long on a
+    // Province map): it must stay on the drawn land too.
+    for (const { index } of candidates) {
+      const l = this.lattice(grid, index);
+      if (!this.crosses(q, l) && this.onDrawnLand(q, l)) return index;
+    }
     return null;
   }
 
