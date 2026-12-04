@@ -127,7 +127,7 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - やること: ①・②・③（掲示失効）とも発注元の国庫へ全額戻し、負傷出費は無くす（[orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 1、2026-12-04 決定）。消えた国の交易遠征の帰港分は港町を治める国（無所属なら港町の領主口座）へ入れる。独立しているので先に直せる。
     - 場所: [escortHire.ts](../../../src/extensions/economy/generators/escortHire.ts)、[threatCullHire.ts](../../../src/extensions/economy/generators/threatCullHire.ts)、[overseasRelations.ts](../../../src/extensions/economy/generators/overseasRelations.ts)
     - 直し方:
-        - 戻し先は新しい `returnPublicFunds`（[publicFundReturn.ts](../../../src/extensions/economy/generators/publicFundReturn.ts)）に一本化した。発注元の国が生きていればその国庫へ、消えていれば掲示の町（遠征は母港の市場の中心町）を今治める国の国庫へ、無所属の町ならその町の金庫（`burg.treasury`）へ入れる。どれも無ければ同じチャネルで `external` に出す。承継国（§3.4）の決め方は T24 で入れるので、それまでは町を今治める国で代える。
+        - 戻し先は新しい `returnPublicFunds`（[publicFundReturn.ts](../../../src/extensions/economy/generators/publicFundReturn.ts)）に一本化した。発注元の国が生きていればその国庫へ、消えていれば掲示の町（遠征は母港の市場の中心町）を今治める国の国庫へ、無所属の町ならその町の金庫（`burg.treasury`）へ入れる。どれも無ければ同じチャネルで `external` に出す。承継国（§3.4）の決め方は T24 で入れるので、それまでは町を今治める国で代える（T24 でも記録は足していない。統合では町を今治める国が統合先になる）。
         - 護衛（`escort.refund`）・駆除（`threatCull.refund`）とも、報酬を払わずに終わる名前付きの契約（辞退・事前検査の死亡と不在・戦死・任務失敗・掲示失効）は預け金を全額戻す。
         - 負傷は出費を無くし、クールダウンだけにした（`ESCORT_INJURY_WEALTH_LOSS`・`CULL_INJURY_WEALTH_LOSS` を削除）。
         - 交易の遠征（`purpose === "trade"`）で航海中に発注元の国が消えた時は、損失の判定をせず帰港させ、遠い国が残っていれば元手と利益（倍率は受け取る国の国力で決める。無所属の港は国力 0）、残っていなければ元手だけを戻す。
@@ -137,13 +137,45 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 普段の進行では起きず、エディタの削除・統合で起きる。
 
-- [ ] **T24 市場・国・州の削除で資産が消え、国の統合と町の削除でお金が死蔵される**
+- [x] **T24 市場・国・州の削除で資産が消え、国の統合と町の削除でお金が死蔵される**（2026-12-04 に修正）
     - 分かっていること:
         - `Markets.removeMarket` は隣に市場があっても現金・運転資金・在庫・穀倉・農村の家計を `market.removed` で捨てる。
         - `removeState` は国の記録を `{ i, removed: true }` に置き換えるため、家政・部門の財布と国債が台帳を通らず消え、国庫も参照が外れる。州の削除（`removeState` と `removeEntity("province")`）も同じく置き換わり、州の領主の財布（`lordPurse["province:<id>"]`）が持ち主のいないキーになる。
         - `mergeStates` と `removeBurg` は元の記録に `removed = true` を立てるだけで、お金と債務が誰にも移らず死蔵される（`readMoneyBalances()` は `removed` も数えるので決済報告の残差には出ない）。
     - やること: [orphaned-asset-attribution.md](orphaned-asset-attribution.md) §4 の 2〜4（2026-12-04 決定）と同 §2.2・§3.1・§3.4 の統治形態（`state.form`）別の復帰規則に従い、引き継ぐ市場・承継先へ移す。[regeneration-balance.md](regeneration-balance.md) の段 4 と合わせて進める。
     - 場所: [markets-generator.ts](../../../src/extensions/economy/generators/markets-generator.ts)（`removeMarket`）、[rightsOwnership.ts](../../../src/extensions/economy/generators/rightsOwnership.ts)、[worldRuntime.ts](../../../src/runtime/worldRuntime.ts)
+    - 直し方:
+        - **削除の前の受け手**: worldRuntime に `registerCoreRemovalHandler`（拡張の API にも同名で足した）を足した。町・国・州の削除と国の統合は、検査の後、記録を変える前に、同じコミットの中で受け手（`CoreRemovalHandler`）を呼ぶ。経済は [orphanedAssets.ts](../../../src/extensions/economy/generators/orphanedAssets.ts) の `handleCoreRemoval` で引き継ぐ（経済が有効な時だけ）。
+        - **町の削除**（`removeBurg`）:
+            1. 町の家計（`householdWealth`）は、町のセルの市場の農村の家計へ移す。市場が無ければ同じ国の残る町の家計へ人口比で、それも無ければ `external`。
+            2. 作業場の掛け（`craftCredit.owed`）は、町の金庫から所属市場の現金へ返せるだけ返し、残りは貸し倒れ。
+            3. 町の金庫の残りと町のギルドの金庫は、§2.2 の ②（`removedTownAccount`）へ移す。
+            4. 市場が後で払う委託品の売上（`claims.craft`）は、これまで「消えた町には払わない」として捨てていた。今は払う時に同じ ② の受け皿へ払う（`payRemovedTown`）。
+        - **国の統合**（`mergeStates`）: 統合される国の国庫・部門の財布・家政の財布（神権制は承継国の教会庁 `ecclesiastica` へ、ほかは国庫へ）・国内の貸付の枠（`creditPoolBalance`）・国債（`publicDebt`）・借りている外債（`foreignLoans`）を統合先へ移す。他国へ貸している外債は貸し手を統合先へ書き換える。統合先との間の貸し借りは相殺する。海軍の未払い賃金は、母港を今治める国へ付け替え、母港が無所属なら旧国庫から払えるだけ払って残りを貸し倒れにする。
+        - **国の削除**（`removeState`、承継国なし）:
+            1. 海軍の未払い賃金を国庫から払えるだけ払い、残りは貸し倒れ。
+            2. 州の領主の財布は、その州の町の金庫へ人口比で移す（無ければ国のすべての町へ）。
+            3. 君主制・無政府の家政の財布は、生きている為政者の `Character.wealth` へ移す。
+            4. 残りの公金（国庫・部門・ほかの形態の家政の財布）は、国の町の金庫へ人口比で移す。町が無ければ国のセルの農村の家計へ、それも無ければ `external`。
+            5. 国債・外債、他国が借りている外債は貸し倒れにして 0 にする。
+        - **州の削除**（`removeEntity("province")`）: 州の領主の財布を、州の国の国庫へ移す（国が無ければ州の町→州の農村の家計→`external`）。
+        - **市場の削除**（`removeMarket`）: ほかに市場が残れば、月の中の統合（`dissolveMarket`）と同じく、中心を取った市場（無ければ領域を最も多く取った市場）が吸収する。途中の荷も引き継ぐ（`handOverCargo`）。受け取る市場が無ければ、§3.1 の「最後の 1 市場を消す時の手順」で清算する（[marketLiquidation.ts](../../../src/extensions/economy/generators/marketLiquidation.ts)）。
+            - 清算の現金の行き先: 中心町の領主の口座（`getTownLordAccount`）。持ち主が消えていれば（統合で国が変わった町など）、§2.2 の ② の受け皿へ。
+            - 農村の家計と教区の財布: 町の家計へ人口比で移す。そのあと市場を持たなくなった町の家計は、町の国の預かり口座（`custody:<stateId>`、個人現金の口座）へ移す。`syncBurgMarketLedgers` が市場の無い町の家計の台帳を捨てるため（`releaseMarketlessTowns`）。
+        - 貸し倒れは、お金を動かさない（貸した時に現金は動いている）。種類ごとの額を知らせ `fmg:economy-claims-written-off` と `getLastWriteOffs()` で読める。
+        - 設計に無かった変更:
+            - 経済の町の生産の記録（`productionByBurg`）の削除の扱いを `restrict` から `orphan` にした。経済が町のお金を引き継ぐようになったため。これまでは、経済が 1 月でも動いた地図では、町の削除が runtime に拒まれていた。
+            - `getTownLordAccount` は、無所属の町（`burg.state === 0`）には町の金庫を返す（§2.2 の注）。普段の進行でも、無所属の町のギルド会館が衰えて消えた時の金庫は、消えずに町の金庫へ入る。
+            - `dissolveMarket` の領域の塗り直しを `expandMarkets` にした（国で市場の領域を区切る設定でも正しく塗る）。区切らない設定では今と同じ。
+    - テスト: [orphanedAssets.node.test.ts](../../../src/simulation/orphanedAssets.node.test.ts)。`sim-golden` を 1 か月進め、町・州の削除、国の統合、市場を 1 つまで削除する操作と、別の読み込みで国の削除を行う。どの操作もお金の総額が変わらず（`external` 0）、口座の変化がすべて台帳に出て、翌月の決済報告の残差が 0。最後の市場の清算は、預かり口座の 1 銭未満の端数だけが `external` に出る。
+    - 確かめていないこと・残したこと:
+        - **君主のいる国は消せず、統合もできない**: Nobility が君主の席（`rulerIdByState`）と紛争の許可（`conflictAuthorizationsByState`）を「消させない参照」（`restrict`）として持つ。そのため、ブラウザの States Editor でも、君主のいる国の削除と統合は runtime が拒む。今回より前からある。テストでは対象の国の君主と許可を外してから測った。Nobility の側で、統合・削除の時に君主と所領をどうするかを決める必要がある（新しい課題の候補）。
+        - **市場の無い月の町の家計**: 市場が 0 の世界で 1 か月進めると、決済報告に町の家計の残差（`sim-golden` で −1,457.87）が出る。賃金などの入りが、市場の無い町の家計の台帳を初期額（`household.seed`）付きで作り直し、同じ月の `syncBurgMarketLedgers` がそれを台帳を通さず捨てる。今回より前からある。月の中の統合（`dissolveMarket`）で市場から外れた町も同じ。
+        - 統治形態ごとの受け皿（`removedTownAccount` の君主制・連合・無政府、為政者への家政の財布）と、外債の付け替え・相殺は、`sim-golden`（国 2 つ、外債なし）では通っていない。形態と外債のある地図では確かめていない。
+        - 所領（`NobleHolding`）の領主の財布（`lordPurse["holding:<id>"]`）は、消えた国の所領のものも動かしていない（Nobility が所領を手放す時の扱い）。
+        - ほかに市場が残るのに受け取る市場が無い場合（孤島など）の清算では、その市場を指す途中の荷・海外遠征・商人の輸送手段の記録を片付けていない。
+        - `returnPublicFunds`（T23）は、消えた国の代わりに町を今治める国へ払う。統合では統合先と同じになるので、承継国の記録は足していない。
+        - ブラウザでは測っていない。
 
 ## 2. 輸出倉庫
 

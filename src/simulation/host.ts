@@ -164,6 +164,7 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
     registerTimeTickHook,
     registerSimulationSystem,
     registerExtensionCommand: command => worldRuntime.registerExtensionCommand(command),
+    registerCoreRemovalHandler: handler => worldRuntime.registerCoreRemovalHandler(handler),
     dispatchExtensionCommand,
     registerStateSlice: spec => worldRuntime.registerStateSlice(spec),
     registerSkillModifier,

@@ -459,6 +459,20 @@ export interface RemoveEntityCommand {
   readonly payload: RemoveEntityRequest;
 }
 
+/**
+ * A core removal about to happen: a town, a state (with its provinces), states merged into a ruling one, or a
+ * province. Handlers run inside the same commit, after the command is validated and before any record changes, so
+ * an extension can hand over what the records hold (docs/plan/economy/orphaned-asset-attribution.md §3.4).
+ */
+export type CoreRemoval =
+  | { readonly kind: "burg"; readonly burgId: number }
+  | { readonly kind: "state"; readonly stateId: number; readonly provinceIds: readonly number[] }
+  | { readonly kind: "stateMerge"; readonly rulingStateId: number; readonly absorbedStateIds: readonly number[] }
+  | { readonly kind: "province"; readonly provinceId: number };
+
+/** Returns the topics it changed, added to the removal's commit. */
+export type CoreRemovalHandler = (removal: CoreRemoval) => readonly DataTopic[] | undefined;
+
 export interface RoutePatchRequest {
   readonly routeId: number;
   readonly name?: string;
@@ -701,6 +715,8 @@ export interface WorldRuntime {
   subscribe(listener: (commit: WorldCommit<unknown>) => void): () => void;
   /** Register one synchronous, validated command owned by an extension. */
   registerExtensionCommand(command: ExtensionCommandDefinition): () => void;
+  /** Register a handler called before a town, state or province is removed or states are merged (CoreRemoval). */
+  registerCoreRemovalHandler(handler: CoreRemovalHandler): () => void;
   /**
    * Register schema / validation / migration for an extension-owned simulation
    * slice. Matching opaque archive chunks are promoted in the same commit when
@@ -737,6 +753,7 @@ class LegacyWorldRuntime implements WorldRuntime {
   private readonly topicRevisions: Record<string, number> = {};
   private readonly listeners = new Set<(commit: WorldCommit<unknown>) => void>();
   private readonly extensionCommands = new Map<string, ExtensionCommandDefinition>();
+  private readonly coreRemovalHandlers = new Set<CoreRemovalHandler>();
   private simulationAdvanceHandler: SimulationAdvanceHandler | null = null;
   private simulationStepDayHandler: SimulationStepDayHandler | null = null;
   private heightmapFinalizeHandler: HeightmapFinalizeHandler | null = null;
@@ -813,6 +830,24 @@ class LegacyWorldRuntime implements WorldRuntime {
     return () => {
       if (this.extensionCommands.get(key) === command) this.extensionCommands.delete(key);
     };
+  }
+
+  registerCoreRemovalHandler(handler: CoreRemovalHandler): () => void {
+    this.coreRemovalHandlers.add(handler);
+    return () => this.coreRemovalHandlers.delete(handler);
+  }
+
+  /** Calls the removal handlers; returns the topics they changed. A failing handler does not stop the removal. */
+  private notifyCoreRemoval(removal: CoreRemoval): DataTopic[] {
+    const topics: DataTopic[] = [];
+    for (const handler of this.coreRemovalHandlers) {
+      try {
+        topics.push(...(handler(removal) ?? []));
+      } catch (error) {
+        console.error("[WorldRuntime] Core removal handler failed", error);
+      }
+    }
+    return topics;
   }
 
   registerStateSlice(spec: ExtensionStateSliceSpec): () => void {
@@ -1416,6 +1451,7 @@ class LegacyWorldRuntime implements WorldRuntime {
     if (!burg?.i || burg.removed) throw new Error(`burg.remove could not find active burg ${request.burgId}`);
     if (burg.capital) throw new Error("burg.remove cannot remove a capital burg");
     this.assertOpaqueDeletesAllowed([{ kind: "burg", id: request.burgId }]);
+    const handlerTopics = this.notifyCoreRemoval({ kind: "burg", burgId: request.burgId });
 
     this.world.pack.cells.burg[burg.cell] = 0;
     burg.removed = true;
@@ -1426,7 +1462,7 @@ class LegacyWorldRuntime implements WorldRuntime {
 
     return {
       result: { burgId: request.burgId, removedCoa },
-      topics: ["map.settlements", "map.annotations", "simulation.burgs"]
+      topics: ["map.settlements", "map.annotations", "simulation.burgs", ...handlerTopics]
     };
   }
 
@@ -1751,6 +1787,7 @@ class LegacyWorldRuntime implements WorldRuntime {
       { kind: "state", id: stateId },
       ...removedProvinceIds.map(id => ({ kind: "province" as const, id }))
     ]);
+    const handlerTopics = this.notifyCoreRemoval({ kind: "state", stateId, provinceIds: removedProvinceIds });
 
     for (const burg of this.world.pack.burgs) {
       if (burg.state !== stateId) continue;
@@ -1785,7 +1822,7 @@ class LegacyWorldRuntime implements WorldRuntime {
 
     return {
       result: { stateId, removedProvinceIds, removedRegimentIds, formerCapitalBurgIds },
-      topics: ["map.politics", "map.settlements", "simulation.military", "map.annotations"]
+      topics: ["map.politics", "map.settlements", "simulation.military", "map.annotations", ...handlerTopics]
     };
   }
 
@@ -1810,6 +1847,7 @@ class LegacyWorldRuntime implements WorldRuntime {
       }
     }
     this.assertOpaqueDeletesAllowed(absorbedStateIds.map(id => ({ kind: "state" as const, id })));
+    const handlerTopics = this.notifyCoreRemoval({ kind: "stateMerge", rulingStateId, absorbedStateIds });
 
     const absorbedSet = new Set(absorbedStateIds);
     const regimentMerges: RegimentMerge[] = [];
@@ -1872,7 +1910,7 @@ class LegacyWorldRuntime implements WorldRuntime {
 
     return {
       result: { rulingStateId, absorbedStateIds, regimentMerges, formerCapitalBurgIds },
-      topics: ["map.politics", "map.settlements", "simulation.military", "map.annotations"]
+      topics: ["map.politics", "map.settlements", "simulation.military", "map.annotations", ...handlerTopics]
     };
   }
 
@@ -1886,6 +1924,7 @@ class LegacyWorldRuntime implements WorldRuntime {
       const province = this.world.pack.provinces[entityId];
       if (!province || province.removed) throw new Error(`entity.remove could not find active province ${entityId}`);
       this.assertOpaqueDeletesAllowed([{ kind, id: entityId }]);
+      const handlerTopics = this.notifyCoreRemoval({ kind: "province", provinceId: entityId });
 
       this.world.pack.cells.province.forEach((provinceId, cellId) => {
         if (provinceId === entityId) this.world.pack.cells.province[cellId] = 0;
@@ -1893,7 +1932,7 @@ class LegacyWorldRuntime implements WorldRuntime {
       const owner = this.world.pack.states[province.state];
       if (owner?.provinces) owner.provinces = owner.provinces.filter(provinceId => provinceId !== entityId);
       this.world.pack.provinces[entityId] = { i: entityId, removed: true } as Province;
-      return { result: { kind, entityId }, topics: ["map.politics"] };
+      return { result: { kind, entityId }, topics: ["map.politics", ...handlerTopics] };
     }
 
     if (kind === "culture") {

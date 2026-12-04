@@ -781,7 +781,9 @@ function validateShipbuildingSlice(slice: Record<string, unknown>): void {
 
 function collectEconomyCoreReferences(slice: Record<string, unknown>): readonly CoreReference[] {
   return [
-    ...collectEntityReferences(slice.productionByBurg, "burg"),
+    // The economy hands over a removed town's money before the removal (orphanedAssets.ts, a CoreRemovalHandler);
+    // its production record stays under the removed town's id.
+    ...collectEntityReferences(slice.productionByBurg, "burg", "orphan"),
     ...collectEntityReferences(slice.innFacilities, "burg", "orphan"),
     ...collectEntityReferences(slice.innConstructionOrders, "burg", "orphan"),
     ...collectEntityReferences(slice.innStayLedgers, "burg", "orphan"),

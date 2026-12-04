@@ -118,7 +118,6 @@ import {
   handOverTrade,
   hasMarketTrafficInFlight,
   marketTrafficInFlight,
-  reportMarketHoldingsGone,
   updateLowRuralWealthMonths
 } from "./marketDissolution";
 import {
@@ -126,6 +125,7 @@ import {
   TRADE_RESERVE_FACTOR as FLOW_TRADE_RESERVE_FACTOR,
   getDefaultMonthsOfCover
 } from "./marketFlowBudget";
+import { liquidateMarket, releaseMarketlessTowns } from "./marketLiquidation";
 import { syncMarketManagers } from "./marketManagers";
 import {
   applyMarketPressure,
@@ -173,6 +173,7 @@ import {
 } from "./merchantTradeCapital";
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
+import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
 import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
 import { getPeatGood } from "./peatFuel";
 import { supplyRuralPeat } from "./peatSupply";
@@ -2480,17 +2481,30 @@ export class MarketsModule {
     return market;
   }
 
+  /**
+   * Removes a market in the editor. Its holdings are handed over as a dissolved market's are, cargo included, to the
+   * market that takes its centre or most of its land; with none left to take them it is wound up
+   * (marketLiquidation.ts; docs/plan/economy/orphaned-asset-attribution.md §3.1).
+   */
   removeMarket(marketId: number): boolean {
     const markets = getMarkets();
     const marketIndex = markets.findIndex(m => m.i === marketId);
     if (marketIndex === -1) return false;
 
     const market = markets[marketIndex];
+    if (markets.length > 1 && this.dissolveMarket(market, true)) {
+      // A town of its land that no market reaches any more keeps no ledger.
+      const writeOffs = noWriteOffs();
+      releaseMarketlessTowns(writeOffs);
+      reportWriteOffs(writeOffs, "market");
+      syncBurgMarketLedgers();
+      return true;
+    }
     const centerBurg = (this.worldContext.pack.burgs as Burg[])[market.centerBurgId];
-    if (centerBurg) centerBurg.plaza = 0;
 
-    // Its money and goods are dropped with it, not handed over (dissolveMarket does that).
-    reportMarketHoldingsGone(market, "market.removed");
+    const writeOffs = noWriteOffs();
+    liquidateMarket(market, writeOffs);
+    if (centerBurg) centerBurg.plaza = 0;
     markets.splice(marketIndex, 1);
     setDeals([]);
     this.invalidateTradeRouteCache();
@@ -2507,6 +2521,8 @@ export class MarketsModule {
       }
     }
 
+    releaseMarketlessTowns(writeOffs);
+    reportWriteOffs(writeOffs, "market");
     syncBurgMarketLedgers();
 
     return true;
@@ -2553,7 +2569,7 @@ export class MarketsModule {
     const remaining = markets.filter(other => other !== market);
     if (center) center.plaza = 0;
     this.indexMarkets(remaining);
-    const next = this.floodFillMarketTerritories(remaining);
+    const next = this.expandMarkets(remaining);
 
     let into = center ? this.get(next[center.cell]) : undefined;
     if (!into || into === market) {
@@ -2567,7 +2583,7 @@ export class MarketsModule {
     if (!into) {
       // Nowhere to go: restore the market's catchment.
       this.indexMarkets(markets);
-      this.floodFillMarketTerritories(markets);
+      this.expandMarkets(markets);
       if (center) center.plaza = 1;
       return false;
     }
@@ -2794,6 +2810,12 @@ export class MarketsModule {
         shareWithRural,
         burgs,
         payTown: (burg, goodId, pay, units) => {
+          if (burg.removed) {
+            // A removed town's money goes back to whoever chartered it (orphaned-asset-attribution.md §3.4).
+            setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
+            payRemovedTown(burg, pay, "craft.consignmentSettle");
+            return;
+          }
           const tax = rn(pay * this.getCraftSaleToll(burg), 2);
           setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
           setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");

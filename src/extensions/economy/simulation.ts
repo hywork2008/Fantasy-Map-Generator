@@ -238,6 +238,7 @@ import { getStateMountedCapacity } from "./generators/mountAvailability";
 import { payNavyCrew, settleNavyVoyageTrade } from "./generators/navyTrade";
 import { NitrogenFertilizerInvestment } from "./generators/nitrogenFertilizerInvestment";
 import { OilRefineryPlants } from "./generators/oilRefineryPlants";
+import { handleCoreRemoval } from "./generators/orphanedAssets";
 import { buyOutfitterPiece } from "./generators/outfitterShop";
 import { OverseasRelations } from "./generators/overseasRelations";
 import { migrateAllLegacyClaims } from "./generators/payables";
@@ -459,6 +460,7 @@ let _unregisterGoodsRemoveCommand: (() => void) | null = null;
 let _unregisterMarketAssignCellsCommand: (() => void) | null = null;
 let _unregisterMarketAddCommand: (() => void) | null = null;
 let _unregisterMarketRemoveCommand: (() => void) | null = null;
+let _unregisterCoreRemovalHandler: (() => void) | null = null;
 let _unregisterMarketColorCommand: (() => void) | null = null;
 let _unregisterProductionSettlementCommand: (() => void) | null = null;
 let _unregisterRegenerateCommand: (() => void) | null = null;
@@ -1009,6 +1011,10 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       return market ? { changed: true, result: { marketId: market.i } } : { changed: false };
     }
   });
+  // A town, state or province about to be removed hands over its money and debts (orphanedAssets.ts).
+  _unregisterCoreRemovalHandler = api.registerCoreRemovalHandler(removal =>
+    api.isExtensionEnabled(ECONOMY_EXTENSION_ID) ? handleCoreRemoval(removal) : []
+  );
   _unregisterMarketRemoveCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "markets.remove",
@@ -2796,6 +2802,8 @@ function register(api: SimulationExtensionAPI): () => void {
     _unregisterMarketAddCommand = null;
     _unregisterMarketRemoveCommand?.();
     _unregisterMarketRemoveCommand = null;
+    _unregisterCoreRemovalHandler?.();
+    _unregisterCoreRemovalHandler = null;
     _unregisterMarketColorCommand?.();
     _unregisterMarketColorCommand = null;
     _unregisterProductionSettlementCommand?.();

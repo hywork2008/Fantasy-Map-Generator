@@ -369,6 +369,19 @@ function ensureCurrentPools(roster: WorldRoster): void {
     if (!s.preparedRoles.includes(role.id)) s.preparedRoles.push(role.id);
   }
 }
+/**
+ * Pays `amount` (coin) into a State's custody account, where money with no household to receive it is held. The
+ * account keeps whole cents: returns the coin credited.
+ */
+export function creditStateCustody(stateId: number, amount: number, channel: string): number {
+  const cents = Math.round(amount * 100);
+  if (cents <= 0) return 0;
+  const s = ledger(),
+    id = `custody:${stateId}`;
+  s.accounts[id] ??= { id, stateId, balance: 0, status: "active", managed: false, initialized: true };
+  postPersonalCash(s.accounts[id], cents, channel);
+  return cents / 100;
+}
 /** Pays `amount` cents to the households of a town, or to the State's custody account when the town is gone. */
 function receiveHousehold(amount: number, channel: string, burgId?: number, stateId = 0): void {
   if (amount <= 0) return;

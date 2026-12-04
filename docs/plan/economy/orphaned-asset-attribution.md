@@ -1,7 +1,7 @@
 # 浮いた資産・債権の帰属設計（統治形態別の復帰と引き継ぎ）
 
 - 作成日: 2026-12-04
-- 状態: 設計の案。コードは変えていない。2026-12-04 にレビューの指摘を反映し、同日に §4 の 1〜5 と 6 の一部（子がいない時）を決めた。§4 の 6 の子が複数いる時は史料の調査待ち（§4.1）。
+- 状態: 2026-12-04 にレビューの指摘を反映し、同日に §4 の 1〜5 と 6 の一部（子がいない時）を決めた。§4 の 6 の子が複数いる時は史料の調査待ち（§4.1）。同日、T23 と T24（§5 の 1〜3）を実装した。
 - 関連する文書:
   - 再生成と保存則: [regeneration-balance.md](regeneration-balance.md)
   - 残る課題の一覧: [settlement-remaining-tasks.md](settlement-remaining-tasks.md)（T19〜T24）
@@ -150,8 +150,8 @@
 
 ## 5. 進める順序との対応
 
-1. **T23（護衛・駆除の契約の預け金と負傷出費、および交易遠征の帰港先）**: §4 の 1 は決まったので、単独の小さな修正として先に閉じられる。
-2. **段 1〜2 と T19〜T22（市場の組み替え、統合の漏れ、農村家計・自家繊維の按分、精錬所の地金）**: ゲーム仕様の迷いが無く、[regeneration-balance.md](regeneration-balance.md) の段 1〜2 でまとめて直せる。
-3. **T24 と段 4（`removeMarket`、`removeBurg`、`mergeStates`、`removeState`、州削除の引き継ぎ）**: §4 の 2〜4 は決まったので、地図側の再生成（段 4）と合わせて進める。
+1. **T23（護衛・駆除の契約の預け金と負傷出費、および交易遠征の帰港先）**: 2026-12-04 に済んだ（[settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T23）。
+2. **段 1〜2 と T19〜T22（市場の組み替え、統合の漏れ、農村家計・自家繊維の按分、精錬所の地金）**: 2026-12-04 に済んだ（[regeneration-balance.md](regeneration-balance.md) §10・§11、[settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T19〜T22）。
+3. **T24 と段 4（`removeMarket`、`removeBurg`、`mergeStates`、`removeState`、州削除の引き継ぎ）**: 2026-12-04 に済んだ（[settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T24）。君主のいる国は Nobility が削除と統合を拒むため、国の引き継ぎは君主のいない国でしか通らない（同 T24 の「残したこと」）。
 4. **全町喪失の国の滅亡（`captureBurg`）**: §4 の 5 で滅亡と決まった。3 の `mergeStates` の引き継ぎを使うので、3 の後に別タスクとして進める。
 5. **死亡した人物の所持品の相続**: 子が 1 人・子がいない時は決まった。子が複数いる時は §4.1 の史料調査の後に決め、まとめて実装する。

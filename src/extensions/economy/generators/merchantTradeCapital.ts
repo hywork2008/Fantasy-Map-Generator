@@ -816,6 +816,23 @@ export function createEmptyMarketTreasury(): MarketTreasury {
 }
 
 /**
+ * A market that closes with no market to take it over gives all of its house's cash back, split as a monthly return
+ * is (returnCapital): principal to the investors, profit also to the merchants; the market's own part goes to its
+ * cash. Whatever rounding leaves in the house goes to the cash too (orphaned-asset-attribution.md §4 item 3).
+ */
+export function liquidateTradeCapital(market: Market, creditCharacter: CreditCharacter): void {
+  const treasury = market.marketTreasury;
+  const capital = treasury?.tradeWorkingCapital ?? 0;
+  if (!treasury || !(capital > 0)) return;
+  returnCapital(market, treasury, ensureCapitalAccount(treasury), capital, creditCharacter);
+  const left = treasury.tradeWorkingCapital ?? 0;
+  if (left) {
+    postTradeCapital(treasury, -left, "market.removed");
+    postMarketCash(treasury, left, "market.removed");
+  }
+}
+
+/**
  * Gives `amount` of the house's cash back. The part above the investors' principal is profit:
  * INVESTOR_PROFIT_SHARE of it to the investors by their principal, the rest to the house's
  * merchants. Below principal (after losses), principal is written down in proportion.

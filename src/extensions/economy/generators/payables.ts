@@ -78,6 +78,11 @@ export function pruneKeyedClaims(treasury: MarketTreasury, kind: KeyedClaim): vo
   if (record && !Object.keys(record).length) delete treasury.claims![kind];
 }
 
+/** Closes every claim of a market that is gone (its creditors were paid or written off by the caller). */
+export function clearClaims(treasury: MarketTreasury): void {
+  delete treasury.claims;
+}
+
 /** The towns' consignment claims (undefined when there are none). */
 export function craftClaims(treasury: MarketTreasury | undefined): Readonly<CraftClaims> | undefined {
   return treasury?.claims?.craft;
@@ -337,8 +342,9 @@ function settleStapleSale(market: Market, revenue: number): number {
 /**
  * Pays the towns for their consigned goods that sold. When the cash cannot cover both these and the farms' credit due
  * this month (quarter-day grain, hay and rural goods), it is split by what each is owed, so neither creditor starves
- * the other. The salt works, the merchant houses and open-account cargo are paid later, from what is left. A town
- * that is gone is owed nothing. Returns what the towns were paid.
+ * the other. The salt works, the merchant houses and open-account cargo are paid later, from what is left. A removed
+ * town is still owed: `payTown` pays whoever took over its money (orphanedAssets.ts payRemovedTown). Returns what the
+ * towns were paid.
  */
 function settleCraftConsignment(
   market: Market,
@@ -353,7 +359,7 @@ function settleCraftConsignment(
   let total = 0;
   for (const [burgIdStr, byGood] of Object.entries(payables)) {
     const burg = burgs[+burgIdStr];
-    if (!burg?.i || burg.removed) delete payables[+burgIdStr];
+    if (!burg?.i) delete payables[+burgIdStr];
     else for (const [, row] of Object.entries(byGood)) total += row[1];
   }
   const rawCash = Math.max(0, treasury.balance);
