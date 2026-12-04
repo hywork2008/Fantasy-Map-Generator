@@ -70,3 +70,43 @@ npm run fmg:small -- <出力先> --cells 500 --seed 3 --wait-extensions --local-
 - `--require promotion`: 次の 1 月 1 日の創設の候補がある。
 - `--min-markets N`: 市場が N 以上。
 - `--wait-extensions` を付けると、記録の行と `small-maps.jsonl` に経済の値（市場の数、畳まれうる市場、採取場、採石場）が出る。経済の条件は `--wait-extensions` が無いとエラーにする。
+
+## 5. T15: 火山の採取（2026-12-05）
+
+[works-probe.mts](small-check-maps-20261205/works-probe.mts) で、地図 A・B を進めながら次を見た。`fmg-caravan-raids=off`、市場の設定は既定。
+
+- 納め先: `VolcanicOperations.produceMonth()` の中の `Markets.addMineSupply()` を横取りし、納めた市場と、その時の町の市場（市場の領域の列、無ければ `burg.market`）を比べた。
+- ずれ: 採石場・火山の採取場・建設の `marketId` と、町の今の市場が違う件数。命令の直後と各月の終わりに数えた。
+- 決済報告: `startSettlementReports()` の月ごとの報告の残差と `undeclaredMoves`。
+
+実行した手順（数字は進める月数）:
+
+```sh
+P=docs/analytics/small-check-maps-20261205/works-probe.mts
+npx tsx $P <A>.fmg "3,markets,1,markets,1,markets,1,minerals,1,economy,1"
+npx tsx $P <A>.fmg "1,add:42,1,markets,1,markets,1,remove:4,1,add:42,economy,1"
+npx tsx $P <A>.fmg "1,add:42,1,remove:4,1"
+npx tsx $P <B>.fmg "3,markets,1,minerals,1,economy,1"
+```
+
+### 5.1 結果
+
+| 地図 | 採取場 | 月ごとの納め（トン） | 納め先の誤り | 決済報告 |
+| --- | --- | --- | ---: | --- |
+| A（活火山） | 町 42（首都の市場 1）、7 人 | 火山灰 3.5、硫黄 2.333、黒曜石 0.583 | 0 | 残差 1e-10 未満、宣言外 0（全 17 か月） |
+| B（休火山） | 町 1（19 人）、町 10（7 人）、市場 1 | 火山灰 13（硫黄・黒曜石なし） | 0 | 残差 1e-10 未満、宣言外 0（全 6 か月） |
+
+- 命令の直後のずれ:
+
+| 命令 | 採取場の町の市場は変わったか | 直後のずれ（採石場・火山・建設） |
+| --- | --- | --- |
+| `regenerate markets`（市場の組み替え） | A で 3 回、B で 1 回は変わらず。町 42 に市場を足した後の 1 回は、市場 4 が市場 1 に吸収され、採取場が 4 → 1 に変わった | すべて 0 |
+| `regenerate minerals`（採取場の作り直し） | 変わらない | 0 |
+| `regenerate economy`（経済の作り直し） | 町 42 に市場を足した直後でも、作り直した採取場は市場 1 | 0 |
+| `markets.add`（町 42 に市場を足す） | 1 → 4 | 1・1・1 |
+| `markets.remove`（市場 4 を消す） | 4 → 1 | 1・1・1 |
+
+- `markets.add` と `markets.remove`（市場の一覧ダイアログの追加・削除）は `reanchorBurgWorks()` を呼ばない。ずれは翌月の生産の初めの `reanchorBurgWorks` の段で直り、その月の納め先は新しい市場だった。
+- 火山の採取場の `marketId` を読むのは `VolcanicOperations.produceMonth()` だけで、その直前に番号が直る。このため、火山の採取場ではこのずれで納め先を誤らない。
+- 採石場は、毎年 1 月 1 日の雇用の見直し（`reconcileAnnualBasicEmploymentWorkers()` → `getQuarryHiringShare()`）で、`marketId` の市場の値段を読む。月の生産とは別の流れなので、12 月の追加・削除の後は古い市場の値段で人数を決める見込み（動かしてはいない）。T16 で扱う。
+- 再生成の命令の名前 `replaceMarkets()` は今のコードに無い。`economy` の再生成は `initializeEconomy()` で全部作り直し、採取場も今の市場で作られる。

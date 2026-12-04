@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T1〜T6・T11・T14 は済み。次は T15（T14 の地図で火山の採取を確かめる）。
+**進める順（おすすめ）**: T1〜T6・T11・T14・T15 は済み。次は T16（T14 の地図 A で市場の統合を確かめる。宣言の漏れ 1 件を直す）。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -283,16 +283,21 @@ T1 の修正（`164093559`）で確かめていないことを、条件のそろ
     - `fmg:small` に条件を足した: `--require volcanic-works`・`dissolvable-market`・`promotion` と `--min-markets N`（[map-scope-small-worlds.md](../map-scope-small-worlds.md) §4）。
     - 分かったこと: 市場の間隔（`getMarketGenerationSpacing()`）のため、500 セル前後では市場が 1 つになりやすい。首都が中心の市場と、商船を持つ市場（造船が有効な時）は畳まれないので、海岸の多い `highIsland` では統合が起きにくい（記録の §3.2）。
 
-- [ ] **T15 火山の採取を実際の地図で確かめる**
-    - 分かっていること: `sim-golden` には火山の採取場が 0 件。`134643ffc`（`moves` の漏れ）と `164093559`（市場番号）は、どちらも単体テストだけ。採取場ができるのは、隣のセルが火山の地質にある町。
-    - 地図: T14 の A（活火山）と B（休火山）。`britain` は使えない（T18）。硫黄と黒曜石が採れるかは、周りのバイオーム（`lavaField`・`volcanicBarrens`）で決まる。B は火山灰だけ。
-    - 確かめること: 数か月進めて、火山灰・硫黄・黒曜石が町の今の市場へ納まる。決済報告の残差がほぼ 0 で、`undeclaredMoves` が無い。`markets` の再生成の直後に、採取場の `marketId` のずれが 0。
+- [x] **T15 火山の採取を実際の地図で確かめる**（2026-12-05。記録: [small-check-maps-20261205.md](../../analytics/small-check-maps-20261205.md) §5）
+    - 地図: T14 の A（活火山）と B（休火山）。計測は [works-probe.mts](../../analytics/small-check-maps-20261205/works-probe.mts)。
+    - 結果: 問題は見つからなかった。`src` は変えていない。
+        - 火山灰・硫黄・黒曜石は、毎月その時の町の市場へ納まった（A は 3 品、B は火山灰だけ）。納め先の誤り 0。
+        - 決済報告の残差は 1e-10 未満、`undeclaredMoves` は 0（A は 17 か月、B は 6 か月）。
+        - `regenerate` の `markets`・`minerals`・`economy` の直後、採石場・火山・建設のずれは 0。A で町 42 に市場を足してから `markets` を再生成すると、市場が吸収されて採取場の番号がその場で 4 → 1 に変わった。
+    - 分かったこと: 市場の一覧ダイアログの追加・削除（`markets.add`・`markets.remove`）は `reanchorBurgWorks()` を呼ばず、翌月の生産の初めまで番号がずれる。火山の採取場はその段の後でしか番号を読まないので影響しない。採石場の 1 月の雇用の見直しへの影響は T16 で見る。
+    - `134643ffc`（`moves` の漏れ）と `164093559`（市場番号）を、実際の地図で確かめたことになる。
 
 - [ ] **T16 市場の統合の後の番号を確かめる**
     - 分かっていること: `Markets.dissolveUnviableMarkets` の後に `reanchorBurgWorks()` を呼ぶが、専用のテストが無く、実際の統合でも試していない。
     - 地図: T14 の A。領域が国境で決まる設定（`usesStateBoundedTerritories`）では統合が起きない。首都が中心の市場と、商船を持つ市場も畳まれない。
     - T14 で見つけたこと: A を `{"dissolveWealthShare":1,"dissolveMonths":1,"dissolveCargo":"handOver"}` で進めると、統合した月（650-8）に宣言外の動きが 1 件出る（段 `Markets.dissolveUnviableMarkets`、行き先 `lordPurse`、経路 `market.dissolution`、3,005.42）。段の `moves`（[monthlySettlement.ts](../../../src/extensions/economy/monthlySettlement.ts)）に `lordPurse` が無い。残差は 0 なので、宣言の漏れだけの見込み。
     - 設定: `fmg-market-settings` の `dissolveWealthShare`（既定 0.2、上限 1）を上げ、`dissolveMonths`（既定 12、下限 1）を下げると、早く起きる見込み。`dissolveCargo` の `windDown` と `handOver` の両方を試す。
+    - T15 で見つけたこと: 市場の一覧ダイアログの追加・削除（`markets.add`・`markets.remove`、[simulation.ts](../../../src/extensions/economy/simulation.ts)）は `reanchorBurgWorks()` を呼ばない。翌月の生産の初めに直るが、毎年 1 月 1 日の雇用の見直し（`reconcileAnnualBasicEmploymentWorkers()` の `getQuarryHiringShare()`）は月の生産とは別の流れで採石場の `marketId` の値段を読むので、12 月の追加・削除の後は古い市場で決める見込み。統合と同じ場所で直すか、ここで決める。
     - 確かめること: 統合した月の終わりに、採石場・火山・建設のずれが 0。次の 1 月の雇用の見直しと宿屋の建設が、今の市場を使う。決済報告の残差がほぼ 0。専用のテストも足す。
 
 - [ ] **T17 町の創設の後の番号を確かめる**
