@@ -9,7 +9,12 @@ import type { WorldState } from "../types/WorldState";
 import { lerp, minmax } from "../utils";
 import { TIME } from "../utils/debug";
 import { createLattice, run } from "./fluidSolver";
-import { betaPlaneLattice, normalizeOceanCurrentDynamics, smoothedWindVector, windTier } from "./oceanCurrentDynamics";
+import {
+  betaPlaneLattice,
+  normalizeOceanCurrentDynamics,
+  smoothedWindVector,
+  tieredWindVector
+} from "./oceanCurrentDynamics";
 
 const HEIGHT_LAND_THRESHOLD = 20;
 const KM_PER_DEGREE_LATITUDE = 111.2;
@@ -126,15 +131,11 @@ class OceanCurrentsModule {
     for (let i = 0; i < n; i++) {
       if (!isOceanCell[i]) continue;
       const latitude = latN! - (points[i][1] / graphHeight) * latT!;
-      if (betaGyre) {
-        const [wx, wy] = smoothedWindVector(latitude, options.winds);
-        lattice.forceX[i] = wx * windForce;
-        lattice.forceY[i] = wy * windForce;
-      } else {
-        const angleRad = (options.winds[windTier(latitude)] * Math.PI) / 180;
-        lattice.forceX[i] = Math.cos(angleRad) * windForce;
-        lattice.forceY[i] = Math.sin(angleRad) * windForce;
-      }
+      const [wx, wy] = betaGyre
+        ? smoothedWindVector(latitude, options.winds)
+        : tieredWindVector(latitude, options.winds);
+      lattice.forceX[i] = wx * windForce;
+      lattice.forceY[i] = wy * windForce;
     }
     if (betaGyre) this.applyBetaPlane(lattice, Math.abs(latT!));
 

@@ -405,7 +405,7 @@ np6 の地図は緯度の窓が引き伸ばされていた（§1.2）ので、�
 - 羊・羊毛が減った理由は確かめていない。考えられるのは牧草の伸び（気温で決まる）。牧草の基準（[sheep-target-setting.md](sheep-target-setting.md) §18 の `PASTURE_FULL_GROWTH_DEGREE_MONTHS` 90）は np6 の地図で決めた。新しい地図の人の住むセルの気温（8.2〜8.3 ℃）は np6（8.5〜8.8 ℃）より少し低い。
 - 決定性（同じ地図を2回回して同じハッシュになるか）は今回は確かめていない（[settlement-baseline-20261202.md](../analytics/settlement-baseline-20261202.md) で確かめた計測の仕組みをそのまま使った）。
 
-**新しい比較基準**: 経済の計測の地図は、今後 `p5/maps/econ-s2201/world-2201.fmg`・`p5/maps/econ-s2203/world-2203.fmg` を使う。基準の値は `p5/econ/ocean-2201.json`・`ocean-2203.json`。np6 の地図での値（`np6-*.json`）は、前の計測と比べるときの橋渡しに使う。
+**新しい比較基準**: 経済の計測の地図は、今後 `p5/maps/econ-s2201/world-2201.fmg`・`p5/maps/econ-s2203/world-2203.fmg` を使う。基準の値は `p5/econ/ocean-2201.json`・`ocean-2203.json`。np6 の地図での値（`np6-*.json`）は、前の計測と比べるときの橋渡しに使う。（2026-12-05 追記: 海流の風の向きの読み違いを直したため、ロードで作り直す海流・湾の囲まれ具合が変わった。この基準の値は今のコードで取り直す必要がある。[ocean-current-gyre-climate.md §2.7](ocean-current-gyre-climate.md)）
 
 SHA-256:
 

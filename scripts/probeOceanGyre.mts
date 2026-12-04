@@ -10,7 +10,7 @@
 import { performance } from "node:perf_hooks";
 import { FluidSolverConstants, OceanCurrentConstants } from "../src/data/constants";
 import { createLattice, type FluidLattice, step } from "../src/generators/fluidSolver";
-import { betaPlaneLattice, smoothedWindVector, windTier } from "../src/generators/oceanCurrentDynamics";
+import { betaPlaneLattice, smoothedWindVector, tieredWindVector } from "../src/generators/oceanCurrentDynamics";
 
 const DEFAULT_WINDS = [225, 45, 225, 315, 135, 315];
 const KM_PER_DEGREE = 111.2;
@@ -73,12 +73,9 @@ function buildLattice(args: Args, dx: number, variant: Variant) {
         lattice.obstacle[i] = 1;
         continue;
       }
-      // "wind-drag" reproduces the production solve, which reads the bearing as a math angle.
-      const legacy = (lat: number): [number, number] => {
-        const a = (DEFAULT_WINDS[windTier(lat)] * Math.PI) / 180;
-        return [Math.cos(a), Math.sin(a)];
-      };
-      const [wx, wy] = variant.smooth ? smoothedWindVector(latOf(y), DEFAULT_WINDS) : legacy(latOf(y));
+      const [wx, wy] = variant.smooth
+        ? smoothedWindVector(latOf(y), DEFAULT_WINDS)
+        : tieredWindVector(latOf(y), DEFAULT_WINDS);
       lattice.forceX[i] = wx * args.force;
       lattice.forceY[i] = wy * args.force;
     }

@@ -25,10 +25,9 @@ export function windTier(latitude: number): number {
 /**
  * Unit wind vector (screen axes: x east, y south) of the tier containing `latitude`.
  * `options.winds` holds compass bearings the wind blows TOWARD (0 = north, clockwise —
- * src/utils/windClimate.ts), so east = sin θ and south = −cos θ. The "wind-drag" solve predates
- * this helper and reads the bearing as a math angle (cos θ, sin θ); with the default belts that
- * keeps the northern zonal components but reverses the southern ones and every meridional one.
- * It is left unchanged so existing maps keep their currents (see the plan's §2.6).
+ * src/utils/windClimate.ts), so east = sin θ and south = −cos θ. Until 2026-12-05 the
+ * "wind-drag" solve read the bearing as a math angle (cos θ, sin θ), which with the default belts
+ * reversed the southern zonal components and every meridional one (the plan's §2.6–2.7).
  */
 export function tieredWindVector(latitude: number, winds: readonly number[]): [number, number] {
   const bearing = (winds[windTier(latitude)] * Math.PI) / 180;

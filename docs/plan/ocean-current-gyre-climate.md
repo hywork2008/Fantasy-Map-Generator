@@ -1,7 +1,7 @@
 # 海流の西岸強化と、海流の水温による気温補正（架空の地図用）
 
 作成日: 2026-12-05
-状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。P6-2 以降は未着手。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 の1〜4は2026-12-05に推奨案に決まった。5（`wind-drag` の風の向きの読み違い）は未決。
+状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。`wind-drag` の風の向きの読み違いを直した（§2.7）。P6-2 以降は未着手。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて決まった（1〜4は推奨案、5は「直す」）。
 
 関連: [海流仕様](../simulation/ocean-currents.md)、[海流調査](ocean-current-system-investigation.md)、[斜面方位・小氷期・風](wind-aspect-climate-variability.md)
 
@@ -119,7 +119,7 @@ f(y) = β_lattice · (y_c − y)     （y_c は地図の中央の行。北ほど
 - 定数（[constants.ts](../../src/data/constants.ts) の `OceanCurrentConstants`）: `BETA_GYRE_WIND_FORCE_MAGNITUDE` 0.0001、`BETA_GYRE_LATTICE_SPEED_REFERENCE` 0.0001 ÷ 0.003 ÷ 1.75、`STOMMEL_WIDTH_KM` 100、`STOMMEL_MIN_WIDTH_CELLS` 2、`ROSSBY_CROSSING_STEPS` 2500。
 - 回数は1500回のまま（下の収束を参照）。
 
-**風の向きの読み違い（以前からの不具合、`wind-drag` は直していない）**: `options.winds` は「風が吹いていく方位」（北が0、時計回り。[windClimate.ts](../../src/utils/windClimate.ts) の取り決め）で、画面のベクトルは `(sin θ, −cos θ)`。今の `oceanCurrents.ts` は `(cos θ, sin θ)` と数学の角度として読んでいる。既定の帯では:
+**風の向きの読み違い（以前からの不具合。`wind-drag` は §2.7 で直した）**: `options.winds` は「風が吹いていく方位」（北が0、時計回り。[windClimate.ts](../../src/utils/windClimate.ts) の取り決め）で、画面のベクトルは `(sin θ, −cos θ)`。今の `oceanCurrents.ts` は `(cos θ, sin θ)` と数学の角度として読んでいる。既定の帯では:
 
 | 帯 | 既定の方位 | 正しい向き | 今の `wind-drag` の外力 |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ f(y) = β_lattice · (y_c − y)     （y_c は地図の中央の行。北ほど
 | 南緯0〜30度 | 315° | 北西（貿易風） | 南東 |
 | 南緯30〜60度 | 135° | 南東（偏西風） | 北西 |
 
-北半球は東西の成分だけ合い、南半球は東西も逆。初めは `beta-gyre` も同じ読み方にしていて、南半球の西岸の流れが北向き（赤道向き）になった。`beta-gyre` は正しい読み方にした（`tieredWindVector`）。`wind-drag` を直すと今の地図の海流・航路・港の判定・経済の計測の地図が変わるので、直すかはユーザーが決める（§9 の5）。
+北半球は東西の成分だけ合い、南半球は東西も逆。初めは `beta-gyre` も同じ読み方にしていて、南半球の西岸の流れが北向き（赤道向き）になった。`beta-gyre` は正しい読み方にした（`tieredWindVector`）。この時点では `wind-drag` は直さず、ユーザーに決めてもらった（§9 の5）。直した結果は §2.7。
 
 **架空の地図**（`--scope world`、点の数は既定、Settlement pattern は Standard）:
 
@@ -155,6 +155,28 @@ f(y) = β_lattice · (y_c − y)     （y_c は地図の中央の行。北ほど
 全量出力: [raw/ocean-gyre-20261205](../analytics/raw/ocean-gyre-20261205/)（Git 管理外）。SHA-256: `continents/world-2301.fmg` 302b84628b63238a7af0cd79aa774c5d81aa83608dbdd2c77f02a8ab1bf6751e、`oldworld/world-2302.fmg` 0d6ad1e21dee2bbcbff93525b54abdd544f26505c7816b72b110cff90b47af5a。
 
 テスト: [oceanCurrentDynamics.test.ts](../../src/generators/oceanCurrentDynamics.test.ts)（設定の正規化、帯の中心と境目、南半球の帯の向き、方位の読み方、β の3つの上限）、[oceanCurrents.test.ts](../../src/generators/oceanCurrents.test.ts)（陸で囲んだ箱で `beta-gyre` の西岸が東岸の3倍超、`wind-drag` は1.5未満）。
+
+### 2.7 `wind-drag` の風の向きの修正（2026-12-05）
+
+§9 の5の決定（直す）で、`wind-drag` も `beta-gyre` と同じ `tieredWindVector`（方位 → 画面のベクトル `(sin θ, −cos θ)`）で外力を作るようにした（[oceanCurrents.ts](../../src/generators/oceanCurrents.ts)）。帯は段のまま（なめらかにしない）、外力の大きさ・速さの尺度も変えない。
+
+- テスト（[oceanCurrents.test.ts](../../src/generators/oceanCurrents.test.ts)）の風は数学の角度で書かれていたので、同じ向きの方位に書き直した（東 0 → 90、北寄り 260 → 350）。方位45°の試験は、コメントの「北東の陸へ向かう」に合うようになった（前は画面で南東へ吹いていた）。
+- 試作スクリプト [probeOceanGyre.mts](../../scripts/probeOceanGyre.mts) の `wind-drag` も正しい読み方にした。
+
+**変わったもの**: 海流はセーブに入らず、ロードで計算し直す（[load.ts](../../src/io/load.ts)、湾の囲まれ具合 `applyOceanCurrentEnclosure` も作り直す）。そのため、新しい地図だけでなく、**既存の `.fmg` を開いたときの海流・湾の囲まれ具合・交易路の海の区間の日数（`tradeRouteDuration`）・軍の移動**が変わる。町・港の位置はセーブの値のままで変わらない。
+
+| 地図 | 速さ 中央値・上位10%点・最大（前 → 後） | `ambientCurrentSpeed` の中央値 | 西岸 ÷ 東岸 | 南半球の西岸の南北の流速（北向きが正） |
+| --- | --- | --- | --- | --- |
+| `oldWorld` 種2302 | 24・61・83 → 14・46・69 | 25 → 17 | 0.96 → 0.94 | +5.8 → −6.5 |
+| `continents` 種2301 | 30・56・73 → 31・81・124 | 31 → 31 | 0.92 → 0.63 | +4.4 → +0.1 |
+| `britain` 経済の基準の地図（`p5/maps/econ-s2201`） | 35・85・137 → 32・72・98 | 36 → 32 | — | — |
+
+- `britain` は全域が北緯30〜60度の帯（方位45°）で、外力が南東向きから北東向き（偏西風の向き）に変わった。
+- `wind-drag` の流れは、両半球で向きが鏡写しになった（北半球と南半球で環流の回り方が逆）。西岸強化は無いまま（比 0.6〜0.9）。
+- `beta-gyre` の速さの尺度（§2.6、上位10%点を `wind-drag` に合わせた1/1.75）は、直した後の `wind-drag` の上位10%点（46・81、平均63.5）とも同じくらい（`beta-gyre` は 51・67、平均59）なので変えない。
+- **経済の計測の基準**（§5.8 の親の計画、`p5/econ/ocean-2201.json`・`ocean-2203.json`）は、同じ地図でも海流が変わったので、今後の計測と比べる前に今のコードで取り直す必要がある。
+
+全量出力: [raw/ocean-gyre-20261205/wind-fix](../analytics/raw/ocean-gyre-20261205/wind-fix/)（Git 管理外。前のコードの値は `britain-2201-before.json`、§2.6 の `*-probe.json`）。
 
 ## 3. D 方式: 海の偏差
 
@@ -261,7 +283,7 @@ calculateMapCoordinates
 | 段階 | 内容 |
 | --- | --- |
 | P6-0（済） | 試作と計測（§2.4・§2.5）。合成の箱の海で A のまま進めると決めた。ソルバーに半陰的なコリオリ力（`FluidLattice.coriolis`）を足した。架空の地図での確認は P6-1 へ回した |
-| P6-1（済） | 西岸強化の実装（β 項・上下の壁・なめらかな風の帯・`oceanCurrentDynamics` の設定とセーブ）。架空の地図2枚で確かめ、`currentSpeed` の尺度（上位10%点を合わせる）と回数（1500回のまま）を決めた。`beta-gyre` の風の向きの読み方を直した（§2.6） |
+| P6-1（済） | 西岸強化の実装（β 項・上下の壁・なめらかな風の帯・`oceanCurrentDynamics` の設定とセーブ）。架空の地図2枚で確かめ、`currentSpeed` の尺度（上位10%点を合わせる）と回数（1500回のまま）を決めた。`beta-gyre` の風の向きの読み方を直した（§2.6）。`wind-drag` の読み方も直した（§2.7） |
 | P6-2 | 生成の順の分割（§5.1・§5.2）。`wind-drag` の流れと水温が変わらないことを確かめる |
 | P6-3 | D 方式の計算（§3）と `calculateTemperatures`・`cellClimateNormals` への組み込み |
 | P6-4 | モード `simulated`・`auto` の判定・World Configurator の UI・i18n（§4・§6） |
@@ -275,4 +297,4 @@ calculateMapCoordinates
 2. `auto` で架空の地図に D 方式を効かせるか。推奨は「`beta-gyre` のときだけ効かせる」（§4）。`wind-drag` の流れでは熱の運び方が現実と合わず、親の計画が D を見送った理由がそのまま残るため。
 3. 地球の地域テンプレートで `beta-gyre` を選べるようにするか。推奨は選べるようにする（気温は B のラスタのまま、流れだけが変わる。航路が現実の海流に近づく）。
 4. 季節振幅（§3.3）を寒流の側にも付けるか。推奨は付けない（初版）。
-5. （P6-1 で追加、未決）`wind-drag` の風の向きの読み違い（§2.6）を直すか。直すと今の地図の海流・航路・港の判定・経済の計測の地図が変わる。推奨は、直すかどうかを P6-5 の比較と一緒に決める（`beta-gyre` を既定にするなら `wind-drag` は古い地図のためだけに残る）。
+5. （P6-1 で追加）`wind-drag` の風の向きの読み違い（§2.6）を直すか。直すと今の地図の海流・航路・港の判定・経済の計測の地図が変わる。推奨は P6-5 の比較と一緒に決めることだったが、**ユーザーの決定（2026-12-05）で直した**（§2.7）。

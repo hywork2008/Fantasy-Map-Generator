@@ -133,7 +133,7 @@ describe("OceanCurrents.generate", () => {
       cellsY: 10,
       isLand: () => false,
       temps: () => 15,
-      winds: [0, 0, 0, 0, 0, 0] // due east everywhere
+      winds: [90, 90, 90, 90, 90, 90] // due east everywhere (bearings the wind blows toward)
     });
 
     for (let i = 0; i < 100; i++) {
@@ -159,7 +159,7 @@ describe("OceanCurrents.generate", () => {
       cellsY,
       isLand,
       temps: () => 15,
-      winds: [45, 45, 45, 45, 45, 45] // toward the NE landmass
+      winds: [45, 45, 45, 45, 45, 45] // bearing 45°: toward the NE landmass
     });
 
     // Coastal cell: open water immediately south-west of the landmass corner.
@@ -178,7 +178,7 @@ describe("OceanCurrents.generate", () => {
       cellsY: 1,
       isLand: () => false,
       temps: (x, _y) => (x === 0 ? 30 : x === 1 ? 30 : 0),
-      winds: [0, 0, 0, 0, 0, 0] // due east: flows 0 -> 1 -> 2
+      winds: [90, 90, 90, 90, 90, 90] // due east: flows 0 -> 1 -> 2
     });
 
     expect(cells.waterTemp[2]).toBeGreaterThan(0);
@@ -195,8 +195,8 @@ describe("OceanCurrents.generate", () => {
     const cellsX = 30;
     const cellsY = 14;
     const isLand = (x: number, y: number) => y === 0 && x >= 4 && x <= 21;
-    // 260 degrees: predominantly -y (toward the row-0 coastline) with a modest -x component.
-    const winds: [number, number, number, number, number, number] = [260, 260, 260, 260, 260, 260];
+    // Bearing 350°: predominantly north (toward the row-0 coastline) with a modest westward component.
+    const winds: [number, number, number, number, number, number] = [350, 350, 350, 350, 350, 350];
 
     const cells = generate({ cellsX, cellsY, isLand, temps: () => 15, winds });
 
@@ -294,7 +294,7 @@ describe("OceanCurrents.generate", () => {
         cellsY,
         isLand,
         temps: () => 15,
-        winds: [0, 0, 0, 0, 0, 0] // due east, straight into the coastline/inlet mouth
+        winds: [90, 90, 90, 90, 90, 90] // due east, straight into the coastline/inlet mouth
       });
 
       const mouthIdx = 4 * cellsX + 20; // corridor cell closest to open water

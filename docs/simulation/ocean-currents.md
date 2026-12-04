@@ -185,9 +185,10 @@ with the map because currents are recomputed on load; absent = `"wind-drag"`) se
 - **Smoothed wind belts** (`smoothedWindVector()`, `src/generators/oceanCurrentDynamics.ts`): a
   cosine blend between tier centres (75/45/15°), so the wind stress has curl at every latitude
   instead of only at the 30° tier borders. Bearings are read as "blows toward" compass bearings
-  (`src/utils/windClimate.ts`). The `"wind-drag"` solve still reads them as math angles, which
-  reverses the southern belts' zonal components and every meridional one; it is kept unchanged so
-  existing maps keep their currents (plan §2.6).
+  (`src/utils/windClimate.ts`), as `"wind-drag"` also does since 2026-12-05 (`tieredWindVector()`).
+  Before that, `"wind-drag"` read them as math angles, reversing the southern belts' zonal
+  components and every meridional one; currents are recomputed on load, so older maps pick up the
+  corrected field when opened (plan §2.7).
 - **Beta-plane Coriolis** (`FluidLattice.coriolis`, `applyBetaPlane()`): `f = β·(y_c − y)`, zero
   at the middle row (an f0 would only add geostrophic pressure, i.e. density error). Drag and
   Coriolis are solved semi-implicitly against the Guo half-step velocity, because an explicit term
