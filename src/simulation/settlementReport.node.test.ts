@@ -143,34 +143,3 @@ it("declares what stocking the export warehouses moves, paid long-distance trade
   expect(report.undeclaredMoves).toBeUndefined();
   host.dispose();
 }, 300_000);
-
-it("a gunpowder-era refresh endows its new markets, re-addresses their cargo and leaves the next month posted", async () => {
-  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
-  const host = createNodeSimulationHost();
-  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-  await advanceWorld(host, { months: 1 });
-  const oldCenters = new Map(getMarkets().map(entry => [entry.i, entry.centerBurgId]));
-  const oldBuyers = new Map(
-    getCaravans()
-      .filter(caravan => caravan.buyerType === "market")
-      .map(caravan => [caravan.i, caravan.buyer])
-  );
-  const reports: MonthlySettlementReport[] = [];
-  const stop = startSettlementReports(report => reports.push(report));
-  try {
-    host.dispatch({ extensionId: "economy", name: "refreshGunpowderEra", payload: undefined });
-    const { burgs } = getWorldContext().pack;
-    const kept = getCaravans().filter(caravan => oldBuyers.has(caravan.i));
-    expect(kept.length).toBeGreaterThan(0);
-    expect(kept.map(caravan => caravan.buyer)).toEqual(
-      kept.map(caravan => burgs[oldCenters.get(oldBuyers.get(caravan.i)!)!].market)
-    );
-    for (const entry of getMarkets()) expect(entry.foodLedger, `market ${entry.i}`).toBeDefined();
-    await advanceWorld(host, { months: 1 });
-  } finally {
-    stop();
-  }
-  expect(reports[0].conservation.money).toBeLessThan(1e-6);
-  expect(reports[0].conservation.goods).toBeLessThan(1e-6);
-  host.dispose();
-}, 300_000);

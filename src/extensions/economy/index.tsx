@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "../../types/extension-api";
 import type { Point } from "../hostCore";
+import { tip } from "../hostServices";
 import {
   type LayerConfig,
   regenerateFeatureDialogStore,
@@ -18,6 +19,7 @@ import { bindEconomyView } from "./economyContext";
 import { burgApproachProfiles, burgApproachTraffic } from "./generators/approachLedger";
 import { getBurgEmploymentComposition } from "./generators/burgEmploymentComposition";
 import { buildBurgSiteEconomy } from "./generators/burgSiteEconomy";
+import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "./generators/productionRegeneration";
 import { restartSettlementPeriod } from "./generators/settlementReport";
 import { getBurgSettlementValue, getStateSettlementValue } from "./generators/settlementValuation";
 import { TradeAnimation } from "./generators/trade-animation";
@@ -700,6 +702,10 @@ export function init(api: ExtensionAPI): void {
     label: "Production",
     tooltip: "Click to regenerate production and trade deals",
     onClick: () => {
+      if (!canRegenerateProduction()) {
+        tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
+        return;
+      }
       withRegenerateConfirmation("Production", "regenerateProduction", () => regenerate("production"));
     }
   });

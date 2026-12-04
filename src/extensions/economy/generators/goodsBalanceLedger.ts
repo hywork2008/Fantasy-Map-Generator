@@ -144,9 +144,13 @@ function copyPoint(point: GoodsBalancePoint): GoodsBalancePoint {
   return { year: point.year, month: point.month, day: point.day, tickCount: point.tickCount };
 }
 
-/** Every enabled Good's stock, the staple food and crops in the granaries (granaryGoodIds). */
+/**
+ * Every Good's stock, the staple food and crops in the granaries (granaryGoodIds). A switched-off Good's stock
+ * stays on the shelves, so it is counted too: otherwise switching the gunpowder era off, or a technology
+ * enabling a Good within a period, read as goods lost or made (docs/plan/economy/regeneration-balance.md §12).
+ */
 export function currentStocks(): Map<number, number> {
-  const goods = getGoods().filter(isGoodEnabled);
+  const goods = getGoods();
   const stocks = new Map<number, number>(goods.map(good => [good.i, 0]));
   const granaryGoods = new Set(
     goods.filter(good => good.tags?.includes("stapleFood") || good.tags?.includes("stapleCrop")).map(good => good.i)

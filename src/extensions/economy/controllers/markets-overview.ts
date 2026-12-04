@@ -19,6 +19,7 @@ import { regenerateMarketNetwork } from "../generators/marketRegeneration";
 import { Markets } from "../generators/markets-generator";
 import type { Deal, Market } from "../generators/marketTypes";
 import { Production } from "../generators/production-generator";
+import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
 import { restartSettlementPeriod } from "../generators/settlementReport";
 import { drawMarketsLayer, highlightMarketOff, highlightMarketOn } from "../renderers/draw-markets";
 import { getMarketsOverviewState, type MarketRowData, setMarketsOverviewState } from "../store/marketsOverviewState";
@@ -468,15 +469,20 @@ function togglePercentageMode(): void {
 function regenerateMarkets(regenerateTrade = true): void {
   regenerateMarketNetwork();
   // The re-partition alone moves money and goods through the ledgers: the report keeps it (regeneration-balance.md §4.2).
-  if (regenerateTrade) {
+  // Production is made again only before time starts (§7.2 A).
+  if (regenerateTrade && canRegenerateProduction()) {
     Production.produce();
     restartSettlementPeriod();
-  }
+  } else if (regenerateTrade) tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();
   marketsOverviewAddLines();
 }
 
 function regenerateProduction(): void {
+  if (!canRegenerateProduction()) {
+    tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
+    return;
+  }
   Production.produce();
   restartSettlementPeriod();
   if (layerIsOn("toggleMarketsLayer")) drawMarketsLayer();

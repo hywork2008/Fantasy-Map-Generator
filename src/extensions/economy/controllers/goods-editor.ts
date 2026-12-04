@@ -16,8 +16,8 @@ import {
 import { getAllStockData, getProduction, getTotalPopulation, getTotalStock } from "../generators/economyTotals";
 import { Goods, getDefaultGoodTradeProfile, isGoodEnabled } from "../generators/goods-generator";
 import { getDefaultGoodsUnitFlavor } from "../generators/goodsUnitFlavor";
-import { regenerateMarketNetwork } from "../generators/marketRegeneration";
 import { Production } from "../generators/production-generator";
+import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
 import { restartSettlementPeriod } from "../generators/settlementReport";
 import { drawGoods } from "../renderers/draw-goods";
 import {
@@ -60,16 +60,22 @@ function refreshEditor(): void {
   getViewApi().requestWebglRender();
 }
 
-function regenerateMarketsAndProduction(): void {
-  regenerateMarketNetwork();
-  Production.produce();
-  restartSettlementPeriod();
+/**
+ * An edit of the goods leaves the markets as they are: before time starts the world's first production is made
+ * again, afterwards the next month's settlement prices and produces the edited goods
+ * (docs/plan/economy/regeneration-balance.md §7.2 A, §12).
+ */
+function refreshProductionForGoods(): void {
+  if (canRegenerateProduction()) {
+    Production.produce();
+    restartSettlementPeriod();
+  }
   refreshEditor();
 }
 
 function regenerateEconomyForGood(goodId: number): void {
   Goods.regeneratePlacement(goodId);
-  regenerateMarketsAndProduction();
+  refreshProductionForGoods();
 }
 
 function getCommandResultGoodId(result: unknown): number | null {
@@ -271,7 +277,7 @@ export function goodsRestoreDefaults(): void {
     onConfirm: () => {
       Goods.restoreDefaults();
       Goods.generate();
-      regenerateMarketsAndProduction();
+      refreshProductionForGoods();
     }
   });
 }
@@ -465,6 +471,10 @@ export function requestGoodsRegeneration(): void {
 }
 
 export function requestProductionRegeneration(): void {
+  if (!canRegenerateProduction()) {
+    tip(PRODUCTION_REGENERATION_AFTER_START, false, "warn");
+    return;
+  }
   confirmationDialog({
     title: "Regenerate production",
     message:

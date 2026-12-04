@@ -118,7 +118,7 @@ import {
   type Good,
   Goods,
   getDefaultGoodTradeProfile,
-  isGoodEnabled,
+  isGunpowderEraGood,
   migrateAlloySteelGoods,
   migrateBarillaGood,
   migrateBeeswaxByproduct,
@@ -238,6 +238,7 @@ import { PotashFertilizerInvestment } from "./generators/potashFertilizerInvestm
 import { PowerGridInvestment } from "./generators/powerGridInvestment";
 import { PowerStations } from "./generators/powerStations";
 import { Production } from "./generators/production-generator";
+import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "./generators/productionRegeneration";
 import { clearPublicWorksSettlements, PublicWorks } from "./generators/publicWorks";
 import { QuarryOperations } from "./generators/quarryOperations";
 import { RegionalWaterAuthority } from "./generators/regionalWaterAuthority";
@@ -926,6 +927,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
     execute: value => {
       if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) throw new Error("Economy must be enabled to regenerate data");
       if (!isEconomyRegenerationRequest(value)) throw new Error("economy.regenerate received an invalid target");
+      if (value.target === "production" && !canRegenerateProduction()) {
+        throw new Error(PRODUCTION_REGENERATION_AFTER_START);
+      }
 
       // Goods before DevelopmentPotential — see the matching comment at the main generation call
       // site (2026-08-07, docs/plan/fauna-biome-realism.md §3 Phase B follow-up): DevelopmentPotential
@@ -1005,8 +1009,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       }
       if (value !== undefined) throw new Error("economy.refreshGunpowderEra does not accept a payload");
 
-      refreshEconomyForGunpowderEraData();
-      restartSettlementPeriod();
+      const beforeTime = canRegenerateProduction();
+      refreshEconomyForGunpowderEraData(beforeTime);
+      if (beforeTime) restartSettlementPeriod();
       return { changed: true };
     }
   });
@@ -1458,37 +1463,24 @@ function requestMetallurgMaterials(): void {
   }
 }
 
-function refreshEconomyForGunpowderEraData(): void {
-  Goods.generate();
-  regenerateMarketNetwork();
+/**
+ * The setting only switches Goods on and off: the markets keep their territories, stock and books, and cargo of
+ * a switched-off good still arrives into stock (docs/plan/economy/regeneration-balance.md §12). After time has
+ * started only the gunpowder Goods are placed again and the next month's settlement prices, produces and plans
+ * the arms (§7.2 A); before it, the world's first production is made again.
+ */
+function refreshEconomyForGunpowderEraData(beforeTime: boolean): void {
+  if (beforeTime) Goods.generate();
+  else for (const good of getGoods().filter(isGunpowderEraGood)) Goods.regeneratePlacement(good.i);
   MilitaryResources.generate();
-  Production.produce();
-  MetallurgWork.generate();
-  MetallurgWork.settleMonthly();
-  requestMetallurgMaterials();
-  MetallurgWork.refreshMaterialForecasts();
-  synchronizePlayerCommerce();
-  const caravans = getCaravans();
-  if (caravans.length) {
-    setCaravans(
-      caravans
-        .map(caravan => {
-          const payload = caravan.payload.filter(item => {
-            const good = Goods.get(item.goodId);
-            return good !== undefined && isGoodEnabled(good);
-          });
-          if (payload.length === caravan.payload.length) return caravan;
-          if (!payload.length) return null;
-          return {
-            ...caravan,
-            payload,
-            units: payload.reduce((sum, item) => sum + item.units, 0),
-            value: payload.reduce((sum, item) => sum + item.value, 0)
-          };
-        })
-        .filter((caravan): caravan is Exclude<typeof caravan, null> => caravan !== null)
-    );
+  if (beforeTime) {
+    Production.produce();
+    MetallurgWork.generate();
+    MetallurgWork.settleMonthly();
+    requestMetallurgMaterials();
+    MetallurgWork.refreshMaterialForecasts();
   }
+  synchronizePlayerCommerce();
 }
 
 function refreshEconomyForGunpowderEra(api: SimulationExtensionAPI): void {
@@ -2679,10 +2671,10 @@ function register(api: SimulationExtensionAPI): () => void {
     if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
       SmelterOperations.generate();
     }
-    // No refreshEconomyForGunpowderEra() here: it regenerates every market (treasury, stock, payables
-    // and consignments are discarded) and runs a production cycle, so calling it on each load reset the
-    // saved economy (docs/analytics/settlement-audit-20261202.md §B). Gunpowder goods are gated live by
-    // isGoodEnabled(); the regeneration runs only when the setting is toggled (fmg:gunpowder-era-changed).
+    // No refreshEconomyForGunpowderEra() here: it used to regenerate every market and run a production
+    // cycle, which reset the saved economy on each load (docs/analytics/settlement-audit-20261202.md §B).
+    // Gunpowder goods are gated live by isGoodEnabled(); the refresh runs only when the setting is toggled
+    // (fmg:gunpowder-era-changed).
     // Backfill sales/poll tax rates for maps saved before this feature existed (keeps set rates).
     // Not Taxes.collectTaxes(): it is the month's whole state fiscal settlement (income, stipends,
     // living costs, military upkeep, discontent), so running it on each load paid out one extra

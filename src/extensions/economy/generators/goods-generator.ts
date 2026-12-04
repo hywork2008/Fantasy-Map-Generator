@@ -170,6 +170,11 @@ export function getDemandTargets(population: number): number[] {
 
 const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets"]);
 
+/** The Goods the gunpowder-era setting (`gunpowderEraEnabled`) switches on and off. */
+export function isGunpowderEraGood(good: Pick<Good, "name">): boolean {
+  return GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase());
+}
+
 /**
  * `isGoodEnabled()` is one of the hottest functions in the economy extension (called per
  * good per market across production/market/diagnostics loops). Scanning every technology
@@ -202,7 +207,7 @@ function worldKnowsTechnology(technologyId: string, minimum: TechnologyStage = "
 
 /** Returns whether a good is available under the current world's era and technology settings. */
 export function isGoodEnabled(good: Pick<Good, "name" | "requiredTechnology">): boolean {
-  if (GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase()) && getWorldContext().options.gunpowderEraEnabled === false) {
+  if (isGunpowderEraGood(good) && getWorldContext().options.gunpowderEraEnabled === false) {
     return false;
   }
   if (good.requiredTechnology && !worldKnowsTechnology(good.requiredTechnology, "demonstrated")) return false;

@@ -4,19 +4,27 @@
  * after `regenerate` with `target: "markets"`, three times a month apart, the re-partition keeps the money, the
  * claims (less those it cancelled), the goods and the owners, and every account's change is posted to the ledger.
  *
+ * The gunpowder-era switch (§5 step 3) is held to the same check, both ways, and production is not regenerated
+ * after time has started (§7.2 A).
+ *
  * REGEN_MAP, REGEN_MONTHS and REGEN_OUT measure another map: the readings are written to REGEN_OUT as JSON lines.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getGoods } from "../extensions/economy/economyContext";
+import { getCaravans, getGoods, getMarkets, getWorldContext } from "../extensions/economy/economyContext";
 import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
 import type { RepartitionResult } from "../extensions/economy/generators/marketRegeneration";
+import { PRODUCTION_REGENERATION_AFTER_START } from "../extensions/economy/generators/productionRegeneration";
 import {
   compareRegenerationBalance,
   type RegenerationBalance,
   readRegenerationBalance
 } from "../extensions/economy/generators/regenerationBalance";
+import {
+  type MonthlySettlementReport,
+  startSettlementReports
+} from "../extensions/economy/generators/settlementReport";
 import { getShipbuildingRuntimeState } from "../extensions/shipbuilding/shipbuildingContext";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
@@ -82,5 +90,53 @@ it("keeps money, claims, goods and owners through the markets' regeneration", as
     expect({ round, breaches }).toEqual({ round, breaches: [] });
     expect({ round, gaps }).toEqual({ round, gaps: {} });
   }
+  host.dispose();
+}, 1_200_000);
+
+it("switches the gunpowder era both ways keeping the markets, the cargo and the balance", async () => {
+  const bytes = readFileSync(MAP);
+  const host = createNodeSimulationHost();
+  await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  await advanceWorld(host, { months: MONTHS });
+  const { options } = getWorldContext();
+  const enabled = options.gunpowderEraEnabled !== false;
+
+  for (const switchTo of [!enabled, enabled]) {
+    const before = read();
+    const centers = getMarkets().map(market => [market.i, market.centerBurgId]);
+    const cargo = getCaravans().map(caravan => [caravan.i, caravan.buyer, caravan.units]);
+    const flows = startMoneyFlowTotals();
+    try {
+      options.gunpowderEraEnabled = switchTo;
+      host.dispatch({ extensionId: "economy", name: "refreshGunpowderEra", payload: undefined });
+    } finally {
+      flows.stop();
+    }
+    const after = read();
+    expect({ switchTo, breaches: compareRegenerationBalance(before, after) }).toEqual({ switchTo, breaches: [] });
+    expect({ switchTo, gaps: unposted(before, after, flows.totals.byStep) }).toEqual({ switchTo, gaps: {} });
+    expect(getMarkets().map(market => [market.i, market.centerBurgId])).toEqual(centers);
+    expect(getCaravans().map(caravan => [caravan.i, caravan.buyer, caravan.units])).toEqual(cargo);
+    // The next month settles the switch: its report is fully posted.
+    const reports: MonthlySettlementReport[] = [];
+    const stop = startSettlementReports(report => reports.push(report));
+    try {
+      await advanceWorld(host, { months: 1 });
+    } finally {
+      stop();
+    }
+    expect(reports.length).toBeGreaterThan(0);
+    for (const report of reports) {
+      expect({ switchTo, money: report.conservation.money < 1e-6, goods: report.conservation.goods < 1e-6 }).toEqual({
+        switchTo,
+        money: true,
+        goods: true
+      });
+    }
+  }
+
+  expect(() =>
+    host.dispatch({ extensionId: "economy", name: "regenerate", payload: { target: "production" } })
+  ).toThrow(PRODUCTION_REGENERATION_AFTER_START);
   host.dispose();
 }, 1_200_000);

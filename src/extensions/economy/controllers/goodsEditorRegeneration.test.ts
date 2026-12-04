@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as string[]);
+const clock = vi.hoisted(() => ({ started: false }));
 vi.mock("../../hostUi", async importOriginal => ({
   ...(await importOriginal<typeof import("../../hostUi")>()),
   confirmationDialog: ({ onConfirm }: { onConfirm: () => void }) => onConfirm()
@@ -10,7 +11,15 @@ vi.mock("../economyContext", async importOriginal => ({
   ...(await importOriginal<typeof import("../economyContext")>()),
   getViewApi: () => ({ requestWebglRender: () => undefined })
 }));
+vi.mock("../../hostServices", async importOriginal => ({
+  ...(await importOriginal<typeof import("../../hostServices")>()),
+  tip: () => calls.push("tip")
+}));
 vi.mock("../generators/marketRegeneration", () => ({ regenerateMarketNetwork: () => calls.push("markets") }));
+vi.mock("../generators/productionRegeneration", async importOriginal => ({
+  ...(await importOriginal<typeof import("../generators/productionRegeneration")>()),
+  canRegenerateProduction: () => !clock.started
+}));
 vi.mock("../generators/settlementReport", () => ({ restartSettlementPeriod: () => calls.push("restart") }));
 
 import { worldContext } from "../../hostCore";
@@ -30,13 +39,21 @@ beforeEach(() => {
 
 afterEach(() => {
   calls.length = 0;
+  clock.started = false;
   vi.restoreAllMocks();
   clearEconomyContext();
 });
 
-it("replaces the markets as a regeneration does and starts the settlement period again at the end", () => {
+it("leaves the markets alone and, before time starts, makes the first production again", () => {
   goodsRestoreDefaults();
-  expect(calls).toEqual(["defaults", "goods", "markets", "production", "restart"]);
+  expect(calls).toEqual(["defaults", "goods", "production", "restart"]);
+});
+
+it("after time starts, leaves production to the next month's settlement", () => {
+  clock.started = true;
+  goodsRestoreDefaults();
+  requestProductionRegeneration();
+  expect(calls).toEqual(["defaults", "goods", "tip"]);
 });
 
 it("starts the settlement period again after producing anew", () => {

@@ -83,10 +83,11 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
     - 農村の備蓄も 1 年分に作り直される。
     - 決めたこと（ユーザー）: 市場の再生成は、お金・商品・債権・債務を新しい市場へ移す。
 
-- [ ] **T13 1 つの商品を直すだけで、経済全体が作り直される**（後続タスク。[regeneration-balance.md](regeneration-balance.md) の段 3）
+- [x] **T13 1 つの商品を直すだけで、経済全体が作り直される**（2026-12-04 に修正。[regeneration-balance.md](regeneration-balance.md) §12）
     - 分かっていること: Goods Editor で商品を追加するか、分布を編集すると、`regenerateEconomyForGood` → `regenerateMarketsAndProduction()` が全市場を作り直す。市場の現金・穀倉と、農村の備蓄 1 年分も作り直される（T9 と同じことが起きる）。
     - やること: 市場を作り直さず、その商品に関わる分（分布、市場の商品の行と値段、生産）だけを更新する形にする。
     - 場所: [goods-editor.ts](../../../src/extensions/economy/controllers/goods-editor.ts)
+    - 直し方: 市場の組み替えを呼ばず、その商品の配置だけを作り直す。生産は時間が始まる前だけ作り直し、後は翌月の決済から出る（§7 の 2 の A）。商品の削除で残る在庫は残した（§12.4）。
 
 ### 普段の遊びでも起きるもの
 

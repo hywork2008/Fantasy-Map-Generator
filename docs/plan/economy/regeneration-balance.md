@@ -1,10 +1,10 @@
 # 再生成とお金・商品・債権の保存（棚卸しと設計）
 
 - 作成日: 2026-12-04
-- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）と段 2（市場の組み替え、§11）を済ませた。次は段 3（商品の編集と火薬時代の切り替え）。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
+- 状態: 棚卸しと計測が済み、設計の案。2026-12-04 にレビューの指摘（§9）と帳簿外の資産の追加調査を反映した。同日、段 1（検査、§10）、段 2（市場の組み替え、§11）、段 3（商品の編集と火薬時代の切り替え、§12）を済ませた。次は段 4（町・国・人口の再生成の計測）。§7 の 2 は同日に A に決めた。時間が始まった後の再生成の機能は [regeneration-after-start.md](regeneration-after-start.md) で設計する。
 - 関係する課題: [settlement-remaining-tasks.md](settlement-remaining-tasks.md) の T4 の残り、T9、T13、T19〜T24
 - 浮いた資産・債権の帰属先: [orphaned-asset-attribution.md](orphaned-asset-attribution.md)
-- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`）
+- 計測: [regeneration-inventory-20261204](../../analytics/regeneration-inventory-20261204/)（`probe.node.test.ts.txt` を `src/simulation/zzTmpRegen.node.test.ts` へ写して動かす。段 1 の検査の読みは `balance-*.jsonl`、段 2 は `repartition-*.jsonl`。段 3 はテストの期待だけで、読みは残していない）
 
 ## 1. 問題
 
@@ -67,10 +67,10 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | 入口 | 動くもの | 今の性質 | 目指す性質 |
 | --- | --- | --- | --- |
 | Tools と Markets Overview の Markets | `regenerateMarketNetwork`（後者は設定により `Production.produce` も） | 荷は組み替え、資金は初期化 | **組み替え**（決定） |
-| Goods Editor の商品の編集 | 同じ + `Production.produce` | 同じ | 市場を作り直さない（T13） |
-| 火薬時代の切り替え | 商品・市場・軍の資源・生産 | 同じ | 組み替え（商品の表だけ更新。要検討） |
+| Goods Editor の商品の編集 | 同じ + `Production.produce` | 同じ | 市場を作り直さない（T13）。2026-12-04 に済み（§12） |
+| 火薬時代の切り替え | 商品・市場・軍の資源・生産 | 同じ | 商品の表だけ更新。2026-12-04 に済み（§12） |
 | Tools の Economy | 経済のほぼ全部 | 初期化だが、荷・町や国の金庫・家計が残る | **初期化**（§4.3） |
-| Tools の Production | 生産・徴税・金工 | 余分の 1 か月 | §7 の 2 |
+| Tools の Production | 生産・徴税・金工 | 余分の 1 か月 | §7 の 2。時間が始まった後は断る（2026-12-04、§12） |
 | Tools の Goods、Minerals、Currency | 商品の分布、鉱床、造幣 | 直後の総量は変わらない | 今のまま。翌月以降を確かめる |
 | Tools の Burgs | ロックしない町を新しい記録にし、番号を振り直す | 関数の中に、町の金庫・市場・家計の引き継ぎが無い（読んだだけ） | 未定（§5 の 4） |
 | Tools の Population | 町の人口を計算し直す | 関数の中に、家計や在庫を合わせる処理が無い（読んだだけ） | 未定 |
@@ -128,7 +128,7 @@ T4 の残りの答え: **引き継がれない。** 荷だけが残るので、�
 | --- | --- | --- |
 | 1 | 検査: §4.1 の 4 つを読む関数とテスト。市場の再生成に掛け、今は失敗することを確かめる | 数値が §3.1 と合う（2026-12-04 に済み。§10） |
 | 2 | 市場の組み替え（§4.2）。T4 の残りと T9 を閉じる | 検査が通る。3 回の再生成でも、直前と直後のお金の総額が同じ（2026-12-04 に済み。§11） |
-| 3 | 商品の編集（T13）と火薬時代の切り替え | 同上 |
+| 3 | 商品の編集（T13）と火薬時代の切り替え | 同上（2026-12-04 に済み。§12） |
 | 4 | 町・国・人口の再生成を測り、害の大きい順に直す。ブラウザで測る（`tools.ts` は画面側） | 測った表 |
 | 5 | 経済全体の初期化（§4.3） | 増減がすべて `external` に出る |
 
@@ -296,4 +296,43 @@ Gemini のレビューの指摘を、コードで確かめた。家畜の荷の�
 - **商船の注文が 2 つとも作りかけ**の時は、吸収される側の作りかけを残せない（`readdressMerchantHullOrders`）。この地図では起きていない。
 - **確かめていない地図**: 国ごとに 1 つの市場の地図（`frontier`・`marches`・`scattered`。`assignMarketsToStateTerritories`）、海外遠征・商船・塩の荷のある小さな地図、遠距離交易が `off` の 2101。
 - **ブラウザ**: [check.mts](../../analytics/settlement-browser-check-20261203/check.mts) は動かしていない。
+
+## 12. 段 3 の結果（2026-12-04）
+
+### 12.1 変えたこと
+
+時間が始まったかは、`simulationContext.tickCount > 0`（保存データに入る）で見る。既存の `isUnadvancedWorld()`（[worldBirthHerds.ts](../../../src/extensions/economy/generators/worldBirthHerds.ts)）を、`canRegenerateProduction()`（[productionRegeneration.ts](../../../src/extensions/economy/generators/productionRegeneration.ts)）として使う。
+
+- **生産の再生成（§7 の 2、A）**: 時間が始まった後は断る。
+    - コマンド `regenerate` の `production` は、例外を投げる（`PRODUCTION_REGENERATION_AFTER_START`）。`economy` の初期化の中の生産は変えていない（段 5）。
+    - 画面: Tools の Production、Markets Overview の「生産と取引を再生成」、Goods Editor の「生産を再生成」は、注意の吹き出しを出して何もしない。Markets Overview の「市場を再生成」は、生産も再生成する設定でも、市場の組み替えだけを行い、同じ吹き出しを出す。
+    - 時間が始まる前は今と同じで、生産を作り直し、決済報告の期間を切り直す（`restartSettlementPeriod()`）。
+- **Goods Editor（T13）**: 商品の追加・編集・既定に戻すで、市場の組み替え（`regenerateMarketNetwork()`）を呼ばない。追加と編集は、その商品の地図上の配置（`Goods.regeneratePlacement`）だけを作り直す。既定に戻すは今と同じく全商品の配置（`Goods.generate()`）。市場の商品の行と値段は、毎月の生産の中の `Markets.initializeMarketPrices()` が作るので、時間が始まった後は翌月の決済から出る。
+- **火薬時代の切り替え**（`refreshGunpowderEra`）: 市場の組み替えをやめた。市場は火薬時代に頼らない。
+    - 時間が始まった後: 火薬の商品（`isGunpowderEraGood`: 硫黄・火薬・大砲・弾丸・マスケット銃）の配置だけを作り直し、軍の資源の台帳（`MilitaryResources.generate()`。前の在庫と未充足は残す）と人物の商いを合わせる。生産、金工の台帳の作り直し（`MetallurgWork.generate()`）、金工の月の決済と資材の注文は動かさない。`MetallurgWork.generate()` は、装備の数を満たした状態で作り直し、作りかけの注文を捨てるので、装備が湧き、作業が消える。足りない装備の記録は、翌月の `MetallurgWork.settleMonthly()` が 0 から作り、注文を出す。決済報告の期間は切らない。
+    - 時間が始まる前: 今と同じく全商品の配置と生産・金工を作り直す（市場の組み替えだけを外した）。
+    - 隊商の積荷から無効になった商品を捨てる処理を外した。積荷は荷の側の価値と固定した資金を持ったまま消えていた。着いた荷は、商品が有効かを見ずに市場の棚へ入る。無効な商品の在庫は棚に残り、売り買いされない。
+- **商品の検査の読み**: `currentStocks()`（[goodsBalanceLedger.ts](../../../src/extensions/economy/generators/goodsBalanceLedger.ts)）は、無効な商品も含めて市場の棚を数える。今までは有効な商品だけを数えたので、火薬時代を切ると棚の在庫が消えたように読めた（`sim-golden` で 2 品目、0.37 → 0.09 と 0.27 → 0.05）。技術で商品が有効になった月にも、棚の在庫が湧いたように読めていたはず（確かめていない）。Goods Balance の表に出す行は、今までどおり有効な商品だけ。
+
+### 12.2 テスト
+
+- [regenerationBalance.node.test.ts](../../../src/simulation/regenerationBalance.node.test.ts) に、火薬時代を切ってから戻す検査を足した。毎回、§4.1 の 4 つ、口座の種類ごとの増減が台帳に出た額と合うこと、市場の番号と中心、隊商の番号・買い手・量が変わらないこと、翌月の決済報告の残差（`conservation.money`、`conservation.goods`）が 0 であることを見る。最後に、生産の再生成が断られることを見る。
+- `settlementReport.node.test.ts` の、火薬時代の切り替えが新しい市場へ荷を付け替えることを見るテストは、市場を組み替えなくなったので外した（上の検査に移した）。
+- `goodsEditorRegeneration.test.ts` と `markets-overview.test.ts` を、市場を作り直さないこと、時間が始まった後に生産を再生成しないことに合わせた。`markets-overview.test.ts` は、段 2 で「生産を伴わない市場の再生成は期間を切らない」にした時から失敗していた。
+
+### 12.3 計測
+
+| 地図 | 切り替え | 検査 | 翌月の報告の残差 |
+| --- | --- | --- | --- |
+| `sim-golden`（1 か月） | 切る → 戻す | 破れなし | 0 |
+| 2101（3 か月） | 切る → 戻す | 破れなし | 0 |
+
+どちらも、市場の番号と中心、隊商は変わらなかった。テストの期待で見ただけで、額の読みは残していない。
+
+### 12.4 残したこと
+
+- **商品の削除**（`goods.remove`）: 地図上の配置は消すが、市場の棚・途中の荷・人物の所持品にある在庫はそのまま残り、`Goods.get()` で見つからない番号になる。既定に戻す（`Goods.restoreDefaults()`）で消える独自の商品も同じ。在庫をどうするか（売り払う・捨てる・残す）は、[regeneration-after-start.md](regeneration-after-start.md) §3.4 の「合わなくなった物」の問いと同じなので、そちらで決める。
+- **商品の値（`value`）の編集**: 時間が始まった後は、翌月の値段の計算から効く。持ち物の評価額が変わるのは §7 の 2 の C と同じ問題で、ここでは扱わない。
+- **火薬時代を切った後の装備**: マスケット銃などの金工の台帳と軍の在庫は残り、使われない。戻すと続きから使う。
+- **ブラウザ**: Military Options と Goods Editor からは動かしていない。
 
