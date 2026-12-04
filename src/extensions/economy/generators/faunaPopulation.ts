@@ -6,7 +6,7 @@ import {
   getOrCreateLivestockFeedTable
 } from "../context/cellTables";
 import { getEconomySlice, getSimulationYear } from "../context/economyApi";
-import { livestockDispatchPeriod, settlementsToHerdRenewal } from "./livestockFeedState";
+import { livestockDispatchPeriod, recordPreRenewalHerds, settlementsToHerdRenewal } from "./livestockFeedState";
 /**
  * Fauna Population Stock Model — docs/plan/biome-goods-producer-ecosystem.md §4 (Phase 2).
  *
@@ -953,6 +953,7 @@ export function updateAnnualFaunaCohorts(): boolean {
 
   const table = getOrCreateFaunaStockTable();
   if (!table) return false;
+  recordPreRenewalHerds(table);
 
   const domesticatedGoods = getGoods().filter(
     good => good.tags.includes("liveAnimal") && (isGoodEnabled(good) || isManagedHerdGood(good.name))

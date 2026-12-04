@@ -10,12 +10,34 @@ import {
   getSimulationYear,
   getWorldContext
 } from "../economyContext";
+import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { getAnnualFeedDmKgPerHead, getPastureGrowth } from "./livestockFeedPolicy";
 
 let activeFeedPeriod: number | undefined;
+// Heads of each herd before the annual renewal, for the December feed settled after it.
+let preRenewalHerds: { period: number; heads: Map<string, number> } | null = null;
 registerContextFallbackReset(() => {
   activeFeedPeriod = undefined;
+  preRenewalHerds = null;
 });
+
+/**
+ * The annual renewal runs on 1 January before the settlement of December, so December's herd is the
+ * one before it: the calves and lambs it adds are January's (docs/analytics/settlement-t5-20261204.md).
+ * Kept for that day only; it is not saved.
+ */
+export function recordPreRenewalHerds(table: Readonly<Record<string, FaunaCohorts>>): void {
+  const heads = new Map<string, number>();
+  for (const [key, herd] of Object.entries(table))
+    heads.set(key, Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old));
+  preRenewalHerds = { period: getSimulationYear() * 12 - 1, heads };
+}
+
+/** Heads of the herd `key` (`cellId:species`) that eat in the feed period being settled. */
+export function getFedHerdHeads(key: string, herd: Readonly<FaunaCohorts> | undefined): number {
+  if (preRenewalHerds?.period === livestockFeedPeriod()) return preRenewalHerds.heads.get(key) ?? 0;
+  return herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
+}
 
 /** Tests settle a given feed period with this; the simulation uses the month's own (scheduleLivestockFeedPeriods). */
 export function withLivestockFeedPeriod<T>(period: number | undefined, run: () => T): T {

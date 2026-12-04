@@ -44,6 +44,7 @@ import {
   GRAIN_FEED_HAY_EQUIVALENT,
   getFodderSeasonDemandLots,
   getLivestockFodderNeedLots,
+  getLivestockMonthlyFeedNeedKg,
   getUnfedValuePerKg,
   harvestLivestockForage,
   settleLivestockFeed
@@ -61,6 +62,7 @@ import {
   livestockDispatchPeriod,
   livestockFeedMonth,
   livestockFeedPeriod,
+  recordPreRenewalHerds,
   settlementsToHerdRenewal,
   withLivestockFeedPeriod
 } from "./livestockFeedState";
@@ -197,6 +199,26 @@ describe("physical livestock feed budget", () => {
       expect(settlementsToHerdRenewal()).toBe(12);
     });
     expect([livestockFeedPeriod(), livestockFeedMonth()]).toEqual([12012, 1]);
+  });
+
+  it("feeds December's herd as it was before the renewal that runs ahead of December's settlement", () => {
+    simulationContext.currentMonth = 12;
+    scheduleLivestockFeedPeriods(0);
+    simulationContext.currentYear = 1001;
+    simulationContext.currentMonth = 1;
+    const herds = getOrCreateFaunaStockTable()!;
+    recordPreRenewalHerds(herds);
+    // The renewal adds the year's young: half as many heads again.
+    for (const cell of [0, 1]) herds[`${cell}:Sheep`] = { young: 45, breeding: 30, old: 15 };
+    withSettlementMonth(12, () => {
+      const december = getLivestockMonthlyFeedNeedKg(0);
+      scheduleLivestockFeedPeriods(1);
+      expect(livestockFeedPeriod()).toBe(12011);
+      expect(december).toBeGreaterThan(0);
+      withSettlementMonth(1, () => {
+        withLivestockFeedPeriod(12012, () => expect(getLivestockMonthlyFeedNeedKg(0)).toBeCloseTo(december * 1.5));
+      });
+    });
   });
 
   it("continues the saved next period after reload and across the year boundary", () => {

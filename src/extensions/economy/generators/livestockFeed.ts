@@ -48,7 +48,7 @@ import {
   type LivestockFeedLedger,
   STANDING_GRASS_LOSS_PER_MONTH
 } from "./livestockFeedPolicy";
-import { livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
+import { getFedHerdHeads, livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
@@ -64,9 +64,8 @@ function getCellFeedBySpecies(cellId: number): Readonly<Record<string, number>> 
 export function getLivestockMonthlyFeedNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   return Object.entries(getCellFeedBySpecies(cellId)).reduce((sum, [name, kg]) => {
-    const herd = table?.[`${cellId}:${name}`];
-    const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
-    return sum + (heads * kg) / 12;
+    const key = `${cellId}:${name}`;
+    return sum + (getFedHerdHeads(key, table?.[key]) * kg) / 12;
   }, 0);
 }
 
