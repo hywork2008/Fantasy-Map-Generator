@@ -31,7 +31,7 @@ npm run -s lint:money-writes && npm run -s lint:architecture && npm run -s lint:
 npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先のフォルダ>
 ```
 
-**進める順（おすすめ）**: T3 → T5 → T6（T1・T2・T4 は済み）。T3 は普段の地図にも関わりうる。T5・T6 は、ブランチの数値の変化のうち原因の分からないもの。
+**進める順（おすすめ）**: T5 → T6（T1〜T4 は済み）。T5・T6 は、ブランチの数値の変化のうち原因の分からないもの。
 
 マージの前にどこまで済ませるかは、ユーザーの判断。T13〜T18 は後続タスク（候補）、T7・T8 は次の校正フェーズ、T10 は別の作業にできる。
 
@@ -179,11 +179,29 @@ npx tsx docs/analytics/settlement-browser-check-20261203/check.mts <出力先の
 
 ## 2. 輸出倉庫
 
-- [ ] **T3 輸出倉庫の荷が動かない**
+- [x] **T3 輸出倉庫の荷が動かない**（2026-12-04 に調査。古い地図の残りで、直さない）
     - 分かっていること: `sim-golden` を 3 か月と 5 日進めた時点の 7 荷（44.53 単位）が、その後の 40 日で 1 つも、1 単位も減らなかった。再生成しなくても同じ。長く待つ荷を取り消す `cancelStaleLots` は、遠距離交易（`fmg-long-distance-trade`、新しい地図の既定は `on`）が `on` の時しか働かない（`sim-golden` はキーが無くオフ）。
     - やること: 先に、なぜ積まれないのかを調べる（道、輸送手段、採算、最小の積み荷、`awaitingTransport` の印）。荷の番号・元・行き先・商品は、その時点で 1→2 が 3 荷、2→5、3→1 が 2 荷、4→5 だった。`on` の 2201・2203 の地図でも起きるかを測る。
     - 関連: [port-freight-remaining-tasks.md](../port-freight-remaining-tasks.md)。既に扱った課題と重ならないかを先に確かめる。
     - 場所: [exportStaging.ts](../../../src/extensions/economy/generators/exportStaging.ts)、`caravans.ts`（`retryLotsAwaitingTransport`、`spawnCaravansForBundle`）
+    - **調べた結果（2026-12-04）**: 原因は古い地図の初期在庫で、新しい地図では起きない。既に [long-distance-merchant-reach-capital.md](../long-distance-merchant-reach-capital.md) の「開始時の在庫の荷」（2026-10-19、`3bb869f50`）で扱った課題の残り。
+        - `sim-golden` の 7 荷は、どれも開始時に積まれた初期在庫（荷の番号 1〜7。`durationDays`・`distance` が空）。荷の出荷判定（`LotDispatchObserver`）を毎日取ると、毎月の積み込みで 7 荷とも `shipmentRule`（`selectRouteCargo` → `isGoodTradePermittedForShipment` が選ばない）。140 日で 4 回とも同じ。道・輸送手段・採算・最小の積み荷・`awaitingTransport` までは進んでいない。
+        - 道の日数が、その商品の運べる日数の上限（`getGoodMaxTradeDurationDays`）を大きく超える。どの組も `Markets.getShippableTradeRoute` は `null`。
+
+        | 荷 | 組 | 商品 | 道（日） | 上限（日） |
+        | --- | --- | --- | ---: | ---: |
+        | 1 | 1→2 | Fodder | 40 | 1.0 |
+        | 2 | 1→2 | Horses | 40 | 10.0 |
+        | 3 | 1→2 | Cotton | 40 | 13.7 |
+        | 4 | 2→5 | Honey | 62 | 12.0 |
+        | 5 | 3→1 | Flax | 66 | 2.1 |
+        | 6 | 3→1 | Honey | 66 | 12.0 |
+        | 7 | 4→5 | Clay | 28 | 4.8 |
+
+        - `sim-golden.fmg` は 2026-10-16 に作られ、初期在庫の行き先を運べる組に限る直し（`seedInheritedExportWarehouseIfNeeded` の `shippableRoute`、10-19）より前に積まれた。`fmg-long-distance-trade` のキーが無く `off` なので、`cancelStaleLots` も働かず、永久に残る。開始時にあった 11 荷のうち、交易で結んだ荷（8・11・13・14）は 40 日目までに積まれた。
+        - 新しい地図（`on`）: 2201・2203 を 13 か月（隊商の襲撃 `fmg-caravan-raids=off`）。消えた荷は 77 件・96 件で、すべて積まれて消えた（取り消しは 0 件）。月末に残る荷は 0〜11 件で、どれも 1 か月以内。2 か月を超えて残った荷は 2201 の 1 件だけ（2〜3 か月目に `shipmentRule`、その後に積まれた）。月末の残りはほとんどが 0.1 単位未満の端数で、翌月に積まれる。
+        - 決めたこと（2026-12-04、ユーザー）: 直さず、記録だけにする。`off` は古い保存データを今のまま動かすためのもので、新しい地図では起きない。退けた案は、`off` でも運べる行き先を持たない荷（`getShippableTradeRoute` が `null`）を取り消す案と、`cancelStaleLots` を `off` でも働かせる案。どちらも `sim-golden` の数値と golden の digest が変わる。
+        - `sim-golden` の決済報告や計測では、この 7 荷（44.53 単位）が倉庫に残り続けることを前提に読む。
 
 ## 3. 月を合わせた前後で変わった数値の原因調べ
 
