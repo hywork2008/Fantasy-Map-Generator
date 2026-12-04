@@ -5,6 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { TemperatureThreshold } from "../src/data/constants";
 import { getCellClimateNormals } from "../src/generators/cellClimateNormals";
 import { createNodeSimulationHost } from "../src/simulation/adapters/node";
 
@@ -63,9 +64,24 @@ try {
     const monthly = normals ? { coldestMonth: round(Math.min(...months)), warmestMonth: round(Math.max(...months)), amplitudeOffset: round(normals.amplitudeOffsetC ?? 0) } : {};
     return { ...site, cell: best, cellLat: round(latOf(y), 2), cellLon: round(lonOf(x), 2), height: pack.cells.h[best], temp: grid.cells.temp[pack.cells.g[best]], biome: biomesData.name[pack.cells.biomeCode[best]], ...monthly };
   });
+  // Where the ice generator may place icebergs (open sea at or below ICEBERG_MAX_TEMP) and glaciers (land at or below
+  // GLACIER_MAX_TEMP). Icebergs themselves are a random 20 % of the eligible cells, so count the eligible cells.
+  let icebergCells = 0, glacierCells = 0, icebergSouthLat: number | null = null;
+  for (const id of grid.cells.i) {
+    const temp = grid.cells.temp[id], [, y] = grid.points[id];
+    if (grid.cells.h[id] >= 20) {
+      if (temp <= TemperatureThreshold.GLACIER_MAX_TEMP) glacierCells++;
+      continue;
+    }
+    if (grid.features[grid.cells.f[id]]?.type === "lake" || temp > TemperatureThreshold.ICEBERG_MAX_TEMP) continue;
+    icebergCells++;
+    const lat = latOf(y);
+    if (icebergSouthLat === null || Math.abs(lat) < Math.abs(icebergSouthLat)) icebergSouthLat = round(lat);
+  }
+  const ice = { icebergEligibleSeaCells: icebergCells, icebergEquatorwardLat: icebergSouthLat, glacierEligibleLandCells: glacierCells };
   writeFileSync(output, `${JSON.stringify({
     input, inputSha256: hash(bytes), inspectorSha256: hash(readFileSync("scripts/inspectMapClimate.mts")),
-    mapCoordinates: mc, people: Math.round(people),
+    mapCoordinates: mc, oceanCurrentClimate: world.options.oceanCurrentClimate ?? null, people: Math.round(people), ice,
     latitudeBands: [...bands.entries()].sort((a, b) => b[0] - a[0]).map(([lat, b]) => ({
       lat, landCells: b.cells, meanTemp: round(b.tempSum / b.cells), popWeightedTemp: b.w > 0 ? round(b.tempW / b.w) : null, people: Math.round(b.w)
     })),

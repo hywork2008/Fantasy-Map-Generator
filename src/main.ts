@@ -1769,6 +1769,9 @@ export function calculateTemperatures() {
   TIME && console.time("calculateTemperatures");
   const { cells: gridCells } = worldContext.grid;
   gridCells.temp = new Int8Array(gridCells.i.length);
+  // The live graph, not the startup canvas: Earth-region graphs keep their true km shape and loaded maps keep their own
+  // size, so the module-level canvas size would misplace latitude rows (the ocean current offset reads worldContext too).
+  const { graphHeight } = worldContext;
 
   const { temperatureEquator, temperatureNorthPole, temperatureSouthPole } = options;
   const tropics = [16, -20];
@@ -1787,7 +1790,7 @@ export function calculateTemperatures() {
   // flanks (docs/plan/wind-aspect-climate-variability.md §3.4); monthly deviation is applied in cellClimateNormals.
   const slopeOffset = computeWorldTerrainAspect(worldContext, exponent).annualOffsetC;
   // Warm/cold ocean currents on Earth-region maps (docs/plan/ocean-current-temperature-correction.md §5.3).
-  const currentOffset = computeOceanCurrentAnnualOffset({ ...worldContext, graphWidth, graphHeight });
+  const currentOffset = computeOceanCurrentAnnualOffset(worldContext);
 
   for (let rowCellId = 0; rowCellId < gridCells.i.length; rowCellId += worldContext.grid.cellsX) {
     const [, y] = worldContext.grid.points[rowCellId];
