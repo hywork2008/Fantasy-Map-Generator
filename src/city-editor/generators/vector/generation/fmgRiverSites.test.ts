@@ -18,6 +18,7 @@ import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import mtsen from "../../../data/fixtures/mtsen-quay-under-bank-quay-20261205.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
 import porvioi from "../../../data/fixtures/porvioi-fort-by-river-20261205.json";
+import seras from "../../../data/fixtures/seras-port-without-land-road-20261205.json";
 import skipleford from "../../../data/fixtures/skipleford-stream-off-its-water-20261205.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
@@ -100,6 +101,17 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     ["Andiete", andiete]
   ])("gives %s's port a harbour on the port quarter's last try", (_, share) => {
     const doc = skeleton(share);
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+  });
+
+  it("lays a road from a port no land road reaches down to its shore, through a gate, to its harbour", () => {
+    // ce-meshless-fmg-20261205.md (M): Seras (burg 13), a walled capital FMG reaches only by sea. It had no road, so
+    // its wall had no gate and it had no harbour, castle or civic centre.
+    const doc = skeleton(seras),
+      roads = Object.values(doc.paths).filter(p => p.id.startsWith("fmg-shore-road:"));
+    expect(roads).toHaveLength(1);
+    expect(Object.keys(doc.connections.gates).length).toBeGreaterThan(0);
     expect(doc.environment?.harbor).toBeDefined();
     expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });

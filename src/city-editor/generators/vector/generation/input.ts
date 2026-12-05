@@ -27,6 +27,8 @@ import { smoothCourse } from "./curvedRivers";
 import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 
 const copy = (p: readonly number[]): Point => [p[0], p[1]];
+/** The road CE lays from a port's centre to the shore its sea route leaves from, when no land road reaches it. */
+export const SHORE_ROAD_PREFIX = "fmg-shore-road:";
 export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
   outer: Array.from(
     { length: 128 },
@@ -527,6 +529,20 @@ export function vectorInputFromDescriptor(
         doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
       }
     }
+  // A port no land road of FMG's reaches (13 Seras: only its sea route) has a road of its own from its centre down to
+  // the shore its sea route leaves from, as a town's way to its harbour: its wall takes a gate there and its streets
+  // and harbour hang on it (docs/analytics/ce-meshless-fmg-20261205.md, M).
+  const seaRoute = d.roads.findIndex(r => r.group === "searoutes" && r.path.length);
+  if (d.burg.port && seaRoute >= 0 && d.roads.every(r => r.group === "searoutes")) {
+    const road = d.roads[seaRoute],
+      id = `${SHORE_ROAD_PREFIX}${road.routeId}:${seaRoute}`,
+      water = site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
+      course = [copy(site.center), ...road.path.map(copy)].filter(
+        (q, i, all) => !i || Math.hypot(q[0] - all[i - 1][0], q[1] - all[i - 1][1]) > 1
+      ),
+      cut = roadToFerryLanding(course, (fixed?.roadWidthMeters ?? 5) / 2, q => containsRegion(water, q), site.center);
+    if (cut && cut.length >= 2) doc.paths[id] = importedRoad(id, cut, fixed?.roadWidthMeters ?? 5);
+  }
   // A road over a river FMG crosses by ferry ends on the town bank, where its ferry lands (P5b-4).
   for (const river of d.rivers) {
     if (descriptorRiverCrossing(d, river).kind !== "ferry") continue;
