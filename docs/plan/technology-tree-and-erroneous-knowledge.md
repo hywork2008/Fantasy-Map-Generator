@@ -2,11 +2,11 @@
 
 ## 状態
 
-**設計のみ・未実装（2026-12-06）。**
+**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。
 
 二つのことを扱う。
 
-1. 技術グラフ（[technologyDefinitions.ts](/src/generators/technologyDefinitions.ts)）を、マインドマップのような階層の図で見られるようにする。火薬・冶金の技術から銃が取れるようになる、というつながりを図の上で見せる。
+1. 技術グラフ（[technologyDefinitions.ts](/src/generators/technologyDefinitions.ts)）を、3D のつながりの図（`3d-force-graph`）で見られるようにする。火薬・冶金の技術から銃が取れるようになる、というつながりを図の上で見せる。
 2. 「当時は正しいと信じられたが誤っていた知識」を技術グラフに足す。最初の対象は医療で、四体液説・瀉血・水銀による梅毒治療・瘴気説である。
 
 関連設計:
@@ -22,7 +22,7 @@
 
 ## 1. 要約
 
-- **配置（レイアウト）は差し替えられる層に分け、ライブラリを使うかは Phase 0 で実際のグラフに当てて決める。** 技術グラフは、親を複数持つノードが7割あり、時代を2つ以上またぐ線が3割ある密な有向グラフ（DAG）である（§2）。既存の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)）が使う `d3.tree` は、そのままでは使えない。描画とズームは既存の `d3` で行い、ノードの位置と線の経由点を返す配置の関数だけを、自前の実装と DAG 用のライブラリ（第一候補 `@dagrejs/dagre`）で比べる（§3.2、§3.4）。
+- **技術ツリーは 3D で描く（`3d-force-graph`）。** 技術グラフは、親を複数持つノードが7割あり、時代を2つ以上またぐ線が3割ある密な有向グラフ（DAG）である（§2）。2D で分野を帯に分けると、分野をまたぐ線がほかの分野を横切る。3D では、x 軸を時代に固定し、分野を x 軸の周りの角度に置き、y・z を力学に任せる（§3）。
 - **「何が取れるか」は、既にある解禁の条件から集めて表示する。** 技術の定義に同じことを書き写さない。集める先は、Good の `requiredTechnology` と、軍の兵科の `requiresTechnology` である（§4）。
 - **誤った知識は、普通の技術と同じ評価器で広まる。** 評価器の中からは、誤りか正しいかは区別できない。違いは二つだけである。一つは、採用すると実際には害が出ること。もう一つは、置き換える知識（`supersededBy`）が採用されると、実践が少しずつ廃れることである（§5）。
 - **段階は下げない。** 廃れても `adopted` / `diffused` の記録は残す。効果の強さだけを「実践の割合」で弱める。[技術の維持と退行](./technology-maintenance-regression.md) の「知識そのものは忘れない」と同じ考え方である（§5.3）。
@@ -35,7 +35,7 @@
 
 | 項目 | 現状 |
 | --- | --- |
-| 図のライブラリ | `d3` v7.9（[package.json](/package.json)）。`d3.tree` / `d3.stratify` は文化・宗教の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)、`HierarchyTreeDialog`）で使っている。主たる親1本を木にし、`origins[1..]` を補助線（`secondaryLinks`）で描く。`d3.treemap` / `d3.pack` は統計図で使っている。DAG専用のライブラリ（`d3-dag` など）は無い |
+| 図のライブラリ | `d3` v7.9（[package.json](/package.json)）。`d3.tree` / `d3.stratify` は文化・宗教の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)、`HierarchyTreeDialog`）で使っている。主たる親1本を木にし、`origins[1..]` を補助線（`secondaryLinks`）で描く。`d3.treemap` / `d3.pack` は統計図で使っている。DAG専用のライブラリ（`d3-dag` など）は無い。`three` 0.187 はある（CE・MV が使う）。`3d-force-graph` は無い |
 | 技術グラフの形（2026-12-06 の実測） | 92ノード、前提の線169本。親を複数持つノード64（70%、最大4）。同じ時代の中の線72本（43%）。時代を2つ以上またぐ線53本（31%、最大7）。1つのノードから出る線の最大は10（`recordReplication`）。本設計の7ノードを足すと99ノード・178本と、置き換えの線4本になる |
 | 技術の表示 | 技術概要ダイアログ（[TechnologyOverviewDialog.tsx](/src/ui/dialogs/TechnologyOverviewDialog.tsx)、`technologyOverview`）。国ごとの段階を表で見せる。前提のつながりは図にしていない |
 | 技術の型 | [technologyTypes.ts](/src/generators/technologyTypes.ts) の `TechnologyDefinition`（`prerequisites`、`era`、`known` / `demonstrated` / `adopted` の閾値、`startStage`、`worldGates`）と `TechnologyProgress`（`stage`、`diffusion`） |
@@ -48,82 +48,76 @@
 
 ---
 
-## 3. 技術ツリーの表示
+## 3. 技術ツリーの表示（3D）
 
-### 3.1 ダイアログ
+### 3.1 方針
+
+技術ツリーは、`3d-force-graph`（[vasturiano/3d-force-graph](https://github.com/vasturiano/3d-force-graph)）を使い、3D で描く。
+
+- **分野をまたぐ線が、ほかの分野を横切らない。** 2D で分野ごとに帯を分けると、分野をまたぐ線（`recordReplication` から10本など）が、ほかの分野の帯を縦に横切る。3D では、分野を時間の軸の周りの角度に置くので、分野をまたぐ線は円柱の内側か周りを通る（§3.3）。
+- **時代の流れは x 軸に固定する。** 力学の配置に任せきると、古い技術と新しい技術が混ざって並び、発展の順が見えなくなる。そこで、x だけは [ranks.ts](/src/ui/technologyTree/layout/ranks.ts) の `assignTechnologyRanks()` の位置に固定し、y・z を力学に任せる（`fx` だけを決める）。
+- 置き換えの線（`supersededBy`、新しい技術 → 古い誤った知識）は時間を逆に向く。3D では、ほかの線と重ならない別の色と動き（線の上を流れる粒）で見せる。
+
+| 項目 | 内容 |
+| --- | --- |
+| 版 | `3d-force-graph` 1.80.2（2026-11-05。1.80.3 は出てから2週間たっていない）。`three` を `>=0.179 <1` で求めるので、プロジェクトの `three` 0.187 を共用する |
+| 読み込み | ダイアログを開いた時に動的 import（`import("3d-force-graph")`）で読む。地図の画面の初めの読み込みは増やさない |
+| オフライン | PWA は実行時だけキャッシュする（[vite.config.ts](/vite.config.ts) の `injectionPoint: undefined`）。オフラインで開けるのは、一度オンラインで開いた後である |
+| WebGL | 地図（deck.gl）とは別の WebGL の文脈を1つ使う。ダイアログを閉じたら `_destructor()` と renderer の `dispose()`・`forceContextLoss()` で必ず返す。ダイアログを最小化したら `pauseAnimation()` する |
+| 名前の文字 | `three-spritetext` の文字の板（sprite）で描く（依存は `three` だけ）。約100個の名前を常に出すと重なって読めないので、§3.4 の規則で出し分ける |
+
+### 3.2 ダイアログ
 
 新しいダイアログ「技術ツリー」（`technologyTree`）を作る。技術概要ダイアログの行と、ツールタブから開く。表の技術概要は残す。ツリーは「つながり」を、表は「国どうしの比較」を見るためのものである。
 
 | 要素 | 内容 |
 | --- | --- |
 | 国の選択 | 段階の色分けに使う国。初期値は技術概要で選んでいた国 |
-| 表示の切り替え | 全体図 / 焦点図 |
-| 絞り込み | 分野（農業・冶金・火薬・航海・化学・医療・蒸気・電気・石油・宇宙）、時代、「誤った知識だけ」 |
-| ノード | 名前、段階の色（`locked` 灰、`known` 薄い色、`demonstrated` 中間、`adopted` / `diffused` 濃い色）。誤った知識は破線の枠にする。廃れた知識は取り消し線と「廃れた（年）」を付ける |
-| 線 | 前提は実線。置き換えは赤の破線の矢印（置き換える知識 → 誤った知識）。取れるもの（§4）は、ノードの右に小さな札で並べる |
-| ツールチップ | 閾値の不足（既存の `explainTechnologyGate()` の行）、取れるもの、誤った知識なら「実践の割合」と「置き換える知識」 |
+| 絞り込み | 分野（`domain`）、時代、「誤った知識だけ」。絞り込んだ外のノードは消さずに薄くする（形が変わると、どこを見ていたか分からなくなるため） |
+| ノード | 球。色は段階（`locked` 灰、`known` 薄い色、`demonstrated` 中間、`adopted` / `diffused` 濃い色）。誤った知識は八面体にする。廃れた知識は半透明にする |
+| 前提の線 | 細い線と、向きの矢印（`linkDirectionalArrowLength`）。色は元の分野の色 |
+| 置き換えの線 | 赤。置き換える知識から誤った知識へ、粒が流れる（`linkDirectionalParticles`） |
+| 時代の目盛り | x 軸に沿って、時代の境目に薄い輪と、時代の名前の文字の板を置く |
+| 横の欄 | 選んだ技術の名前、段階、閾値の不足（既存の `explainTechnologyGate()` の行）、取れるもの（§4）、前提と後続の一覧（名前を押すとそのノードへ移る）。誤った知識なら「実践の割合」と「置き換える知識」。3D の中の小さな文字を読まなくても、ここで全部読めるようにする |
 
-分野は、技術の定義に `domain` を足して持たせる（§8.1）。今は `era` しか無いので、絞り込みのために要る。
+分野は、技術の定義に `domain` を足して持たせる（§8.1）。今は `era` しか無いので、分野の角度（§3.3）と絞り込みのために要る。
 
-### 3.2 全体図（時代を列にした段組み）
+### 3.3 配置
 
-- x は `era`（0〜8）の列。同じ時代の中の線が43%あるので、時代の列の中を前提の深さで小さな列に分ける。
-- 分野は y の帯に固定しない。分野をまたぐ線が多い（`recordReplication` から10本など）ので、帯に固定すると帯を縦に横切る線が増える。分野はノードの色で見せ、絞り込み（§3.1）で減らす。
-- 時代を2つ以上またぐ線（31%）は、間の列に経由点を置いて、ほかのノードの枠の上を通らないようにする。Sugiyama の方式の「ダミーノード」である。
-- 描画とズームは d3（`d3.zoom`、`d3.line` で経由点を結ぶ曲線）。約100ノードなので SVG で足りる。
+- **x（時間）**: `fx = rank × X_STEP`。`rank` は `assignTechnologyRanks()` の値で、時代のまとまりの中で前提の深さの順に並ぶ。すべての前提の線は、x の正の向きに進む。
+- **y・z（分野）**: 分野ごとに、x 軸の周りの角度 `θ(domain)` を決める。分野の数で 360° を等分し、関係の深い分野（冶金と火薬、化学と医療、蒸気と電気など）を隣り合わせにする。自前の力を1つ足し、各ノードの (y, z) を、半径 `R`・角度 `θ(domain)` の点へ弱く引く。
+- **力学**: 前提の線のばね（`d3-force-3d` の link）と、ノードどうしの反発（charge）は `3d-force-graph` の既定を使い、強さだけを合わせる。置き換えの線は、配置の力に入れない（表示だけの線にする）。
+- **初めの位置を決める**: 力学は初めの位置が乱数だと、開くたびに形が変わる。初めの (y, z) を `θ(domain)` と、ノードの id から作る決まった小さなずれで置く。こうすると、同じ技術グラフなら毎回同じ形に落ち着く。
+- **止める**: 落ち着いたら（`cooldownTicks` か `cooldownTime` の上限で）力学を止める。カメラの回転だけは続けられる。
 
-配置の関数の型（純粋な関数。DOM に依存させずにテストする）:
+配置の初めの位置と力の目標は、純粋な関数 `buildTechTree3dLayout(graph, domains) → { id, fx, y0, z0, targetY, targetZ }[]` にする。DOM と WebGL に依存させずにテストする。
 
-```ts
-interface TechLayoutInput {
-  nodes: { id: string; era: number; width: number; height: number }[];
-  edges: { source: string; target: string }[]; // prerequisites only
-}
-interface TechLayoutResult {
-  nodes: { id: string; x: number; y: number; width: number; height: number }[];
-  edges: { source: string; target: string; points: { x: number; y: number }[] }[];
-}
-type TechLayoutEngine = (input: TechLayoutInput) => TechLayoutResult;
-```
+### 3.4 名前の出し分けと焦点
 
-- ノードの大きさ（`width` / `height`）は、名前の長さと右に並ぶ解禁の札の数から、描く側が先に測って渡す。
-- 置き換えの線（`supersededBy`）は、時代の新しい技術から古い技術へ向かう逆向きの線である。配置の計算には入れない。配置の後に、別の層へ曲線で重ねて描く。
-- 配置の関数は、全体図と焦点図で同じものを使う。描く側は `TechLayoutResult` だけを読むので、配置の関数を差し替えても描く側は変わらない。
+- 常に出す名前: 時代の目盛り、選んだノード、その前提と後続（[technologyGraph.ts](/src/ui/technologyTree/layout/technologyGraph.ts) の `extractFocusSubgraph()` で、既定は前後3段）。
+- マウスを乗せたノードは、名前をツールチップで出す。
+- カメラに近いノード（距離の上限以内）は、名前を出す。遠いノードは球だけにする。
+- **焦点**: ノードを押すと、カメラがそのノードの方へ移る（`cameraPosition(…, 1000ms)`）。焦点の部分グラフに入らないノードと線を薄くする。もう一度押すか Esc で全体に戻る。
 
-### 3.3 焦点図（マインドマップ）
+例として、`massFirearms` を選んだ時は、`highTempFurnace` → `blackPowder` → `cornedPowder` / `cannonFoundry` → `massFirearms`、`recordReplication`、`commercialFinance` が濃く残る。さらに、横の欄の「取れるもの」に「銃兵（`demonstrated` から）」が出る。
 
-- ノードを1つ選ぶと、その前提をたどった祖先と、後続をたどった子孫だけを抜き出した部分のグラフを作る。これを全体図と同じ配置の関数で並べる。選んだノードが真ん中の列に来る。
-- 親が複数あるので、左へたどると同じ祖先（`recordReplication`・`basicMetallurgy` など）に何本もの枝から着く。`d3.tree` で木にすると、祖先を複製して描くか、長い補助線を引くことになる。そのため `d3.tree` は使わない。部分のグラフも DAG のまま並べ、祖先は1つだけ描く。
-- 前提が多い技術（例: `massFirearms` の前提は `cornedPowder`・`cannonFoundry`・`commercialFinance`）では、深さの既定を左右とも3段にし、「もっと見る」で広げる。
+### 3.5 取れるもの（§4）の見せ方
 
-例として、`massFirearms` を選んだ時の焦点図:
+- 横の欄に一覧で出す。
+- 選んだノードの周りに、取れる兵科と Good を小さな衛星の球（`unlock` の種類）として出す。常に全部出すと、Good だけで数十個になって見えなくなるので、選んだ時だけ出す。
 
-```text
-highTempFurnace ─┬─ blackPowder ─┬─ cornedPowder ──┐
-recordReplication┘               └─ cannonFoundry ─┼─ massFirearms ─┬─ [兵科] 銃兵（demonstrated から）
-                                   commercialFinance┘                 └─ （後続の技術）
-```
+### 3.6 経緯（Phase 0a の 2D の比較）
 
-### 3.4 配置をライブラリにするかの決め方（Phase 0 の最初に行う）
+初めは 2D の段組み（Sugiyama の方式）で描く予定だった。Phase 0a（2026-12-06）では、自前の段組みと `@dagrejs/dagre` 3.1.3 を、同じ時代の列で比べた。全体図（92ノード・169本）の結果は次のとおり。
 
-自前の実装は、§3.2 の段組みと経由点、交差を減らす並べ替えを全部書くことになる。これは DAG 用のライブラリが既にしていることである。そこで、Phase 0 の最初に、同じ `TechLayoutEngine` の型で2つを作り、今の99ノードで比べる。
+- 線の交差: 自前 347、`@dagrejs/dagre` 509。
+- 高さ: 705 と 1643。
+- 配置の時間: 11 ms と 56 ms。
+- 線がノードの上を通る数: どちらも0。ただし `@dagrejs/dagre` は、列の中の線の引き方をそろえる前は51だった。
 
-| 候補 | 特徴 |
-| --- | --- |
-| 自前（重心法） | 依存を足さない。経由点と交差の削減を自分で書いて保守する |
-| `@dagrejs/dagre` | Sugiyama の方式の段組み、経由点、ノードの大きさを考えた配置を持つ。小さい。第一候補 |
-| `elkjs` | 配置の質と細かい設定は最もよい。大きく、Web Worker で動かす前提 |
-| `d3-dag` | d3 と書き方が近い。版ごとの API の変わり方を確かめる必要がある |
+自前の方が良かったが、どちらも横 8866 × 縦 705〜1643 と、とても横長だった。また、2D で分野を帯に分ければ、分野をまたぐ線がほかの分野の帯を横切る（この時点では `domain` が無く、測ってはいない）。そこで、3D で描くことに改め、2D の配置と比べたコードは消した。残したのは、時代の位置（`assignTechnologyRanks()`）と焦点の部分グラフ（`extractFocusSubgraph()`）だけである。
 
-比べる目安（実際のグラフで測る）:
-
-1. 線が、ほかのノードの枠の上を通らないこと（0本）。
-2. 線の交差の数。
-3. `massFirearms` などの焦点図が、ひと目で読めること（スクリーンショットで確かめる）。
-4. 配置にかかる時間（99ノードで、ダイアログを開いた時に待たせないこと）。
-5. 足す依存の大きさと、PWA のオフラインのキャッシュへの影響。
-
-自前が 1 を満たし、2 と 3 でライブラリと大きく変わらなければ、自前にする。そうでなければライブラリを足す。どちらを選んでも、描く側と `TechLayoutResult` は変えない。
+`@dagrejs/dagre` で列を固定する時の注意も残しておく。内部で列の番号を2倍にし、根のノードを足すので、`ranker: "none"` では落ちる。`ranker` に関数を渡して `rank × 2` を入れる。
 
 ---
 
@@ -435,7 +429,9 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 
 ## 9. 検証
 
-- 配置の関数（`TechLayoutEngine`）: すべてのノードが自分の時代の列に入ること、前提の線が左から右へ向くこと（同じ時代の中も含む）、線の経由点がほかのノードの枠に入らないこと、ノードの枠どうしが重ならないこと。同じ検査を、自前とライブラリの両方に通す。
+- 時代の位置（`assignTechnologyRanks()`）: すべての前提の線が時間の正の向きに進むこと（実装済みのテスト [technologyGraph.test.ts](/src/ui/technologyTree/layout/technologyGraph.test.ts)）。
+- 3D の配置の初めの位置と目標（`buildTechTree3dLayout()`）: 同じ技術グラフなら毎回同じ値になること、`fx` が時代の順に並ぶこと、分野の角度の目標が分野ごとに分かれること。
+- 技術ツリーのダイアログ: 開いて閉じるのを繰り返しても、WebGL の文脈が残らないこと（ブラウザで確かめる）。
 - `medicalCareScales()`: `escalationScale` を分けた直後に、既存の地図の結果が変わらないこと。
 - 誤った知識の評価: 置き換える知識が採用されると、`abandonment` が毎年増え、段階は下がらないこと。置き換える知識が無い間は、`abandonment` が0のままであること。
 - `medicalDoctrinePolicy.ts`: 実践の割合が0なら、今の `medicalCareScales()` と同じ値を返すこと（既存の地図を変えない）。
@@ -449,14 +445,15 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 
 | Phase | 内容 | 依存 |
 | --- | --- | --- |
-| 0a | 配置の関数の型（`TechLayoutEngine`）と検査。自前と `@dagrejs/dagre` で今のグラフを並べ、§3.4 の目安で比べて、どちらにするかを決める | なし |
-| 0b | 技術ツリーのダイアログ（全体図・焦点図）、`domain` と `effectSummaryKey`、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | 0a |
-| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0b（図で確かめるため） |
+| 0a | 2D の配置の比較。**済み（2026-12-06）。その後 3D に改めたので、時代の位置と焦点の部分グラフだけを残した（§3.6）** | なし |
+| 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる | 0a |
+| 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、`effectSummaryKey`、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | 0b |
+| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |
 | 3 | `miasmaTheory`、`germTheory`、衛生の目標への効果 | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
 
-Phase 0a・0b は、誤った知識が無くても単独で役に立つ。最初に出す。
+Phase 0a〜0c は、誤った知識が無くても単独で役に立つ。最初に出す。
 
 ---
 
@@ -466,7 +463,7 @@ Phase 0a・0b は、誤った知識が無くても単独で役に立つ。最初
 2. 廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか。入れると「学術のある国ほど古い療法を長く守る」になる。史実に近いが、遊ぶ人には分かりにくい。
 3. 瀉血の害を、症状の重さで変えるか。
 4. 瘴気説が、水の安全への投資を遅らせるか（§6.4）。
-5. 配置を自前にするかライブラリにするか（§3.4 の比較の結果で、Phase 0a で決める）。
+5. ~~配置を自前にするかライブラリにするか~~ → 3D（`3d-force-graph`）にした（§3.6、2026-12-06）。
 6. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。
 7. 誤った知識をほかの分野にも広げるか。候補: 錬金術（`alchemy`、誤りだが蒸留・化学の前提になった）、占星術による暦の決定（農業）、天動説（航海。誤りだが実用には足りた）。v1 は医療だけにする。
 
@@ -477,6 +474,8 @@ Phase 0a・0b は、誤った知識が無くても単独で役に立つ。最初
 - **段階を下げて廃れを表す。** 後続の技術の前提の判定まで止まるので採らない（§5.3）。
 - **誤った知識を、正しい知識の「マイナスの効果」として持たせる**（例: `hospitalMedicine` の効果を時代によって下げる）。誤りが一つの技術として見えず、何に置き換わったかを図に出せないので採らない。
 - **`Mercury` に、時代1から作れる手工業のレシピを足す。** [辰砂・水銀チェーン](./cinnabar-mercury-vertical-slice.md) は、二つの供給の経路を作らないと決めている。近世は `Cinnabar` の燻蒸で代える（§6.3）。
-- **`d3.tree` で焦点図を木にする。** 70%のノードが親を複数持つので、祖先の複製か長い補助線が増える（§3.3）。DAG のまま並べる。
-- **分野を y の帯に固定する。** 分野をまたぐ線が帯を縦に横切り、交差が増える（§3.2）。分野は色と絞り込みで見せる。
-- 初版は「DAG 用のライブラリは足さない」と決めていた。2026-12-06 のレビューで、グラフが密なことを確かめ、§3.4 の比較で決めることに改めた。
+- **`d3.tree` で焦点図を木にする。** 70%のノードが親を複数持つので、祖先の複製か長い補助線が増える。
+- **2D の段組み（自前の Sugiyama の方式、`@dagrejs/dagre`）で描く。** Phase 0a で比べて自前の方が良かったが、横に長すぎ、分野を帯に分ければ分野をまたぐ線がほかの分野を横切る（§3.6）。
+- **3D で、力学に配置を任せきる**（`dagMode` も時代の固定も使わない）。古い技術と新しい技術が混ざり、発展の順が見えなくなる。
+- **3D で、`dagMode('lr')`（前提をたどった段数で並べる）を使う。** 段数は時代とずれる（時代0の根から深い技術ほど先へ行く）。時代の位置は `assignTechnologyRanks()` で決める。
+- 初版は「DAG 用のライブラリは足さない」と決めていた。2026-12-06 のレビューで比べることに改め、その後 3D に改めた。

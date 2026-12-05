@@ -2,7 +2,7 @@
 
 2026-12-06
 
-- docs/plan/technology-tree-and-erroneous-knowledge.md - 技術グラフが表の技術概要でしか見られず、火薬・冶金から銃が取れるつながりが技術の側から見えないこと、医療の技術がすべて正しい知識として扱われていることに対して、時代を列にした全体図と、選んだ技術の祖先と子孫の焦点図（マインドマップ）を描く技術ツリーのダイアログ（`technologyTree`。描画は既存の `d3`、配置は差し替えられる `TechLayoutEngine` とし、自前と `@dagrejs/dagre` を実際のグラフで比べて決める）、Good の `requiredTechnology` と軍の兵科の `requiresTechnology` から集める解禁の一覧、および当時は正しいと信じられた誤った知識（`validity: "erroneous" / "wrongButUseful"`）を同じ評価器で広め、置き換える知識（`supersededBy`）の採用で段階を下げずに実践の割合（`abandonment`）だけを廃れさせる仕組みの設計。四体液説・瀉血・水銀療法（梅毒 `greatPox` を新設、近世は辰砂の燻蒸）・瘴気説（誤りだが衛生に役立つ）と、それを置き換える数量的臨床観察・細菌説・ヒ素系化学療法の7ノード、効果を `medicalDoctrinePolicy.ts` に一本化して `medicalCareScales()` に掛ける方法、Phase 0〜4と決めること6つを記録
+- docs/plan/technology-tree-and-erroneous-knowledge.md - 技術グラフが表の技術概要でしか見られず、火薬・冶金から銃が取れるつながりが技術の側から見えないこと、医療の技術がすべて正しい知識として扱われていることに対して、`3d-force-graph` で x 軸を時代に固定し、分野を x 軸の周りの角度に置いて y・z を力学に任せる 3D の技術ツリーのダイアログ（`technologyTree`。2D の段組みを自前と `@dagrejs/dagre` で比べた Phase 0a の結果と、3D に改めた経緯を含む）、Good の `requiredTechnology` と軍の兵科の `requiresTechnology` から集める解禁の一覧、および当時は正しいと信じられた誤った知識（`validity: "erroneous" / "wrongButUseful"`）を同じ評価器で広め、置き換える知識（`supersededBy`）の採用で段階を下げずに実践の割合（`abandonment`）だけを廃れさせる仕組みの設計。四体液説・瀉血・水銀療法（梅毒 `greatPox` を新設、近世は辰砂の燻蒸）・瘴気説（誤りだが衛生に役立つ）と、それを置き換える数量的臨床観察・細菌説・ヒ素系化学療法の7ノード、効果を `medicalDoctrinePolicy.ts` に一本化して `medicalCareScales()` に掛ける方法、Phase 0〜4と決めること6つを記録
 
 2026-12-05
 
