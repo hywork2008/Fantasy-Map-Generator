@@ -1987,8 +1987,15 @@ function skeleton(
   // The gallows and the windmills on open ground beyond the town (P6f).
   const marks = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc));
   doc = marks.document;
-  if (marks.placed < marks.wanted)
-    diagnostics.push({ code: "landmark-unplaced", entityId: String(marks.wanted - marks.placed), severity: "warning" });
+  // Those whose distance from the town lies beyond the map's edge are no shortcoming (the user's decision 2026-12-05).
+  const unplacedMarks = marks.wanted - marks.placed - marks.beyondFrame;
+  if (unplacedMarks > 0)
+    diagnostics.push({
+      code: "landmark-unplaced",
+      entityId: String(unplacedMarks),
+      severity: "warning",
+      ...(marks.reason ? { reason: marks.reason } : {})
+    });
   // The open land by use (U5b), then woodland over its wild ground by the forest settings, last: both keep clear of
   // everything raised before (P7b).
   timed("connections-and-validation/landmarks");

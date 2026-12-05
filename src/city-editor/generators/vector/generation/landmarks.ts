@@ -26,6 +26,26 @@ const GALLOWS_MIN_BUILDINGS = 400;
  * mill some 220 m from the walls and 250 m from the roofs. */
 const MAX_MILL_REACH_METERS = 450;
 
+export interface VectorOpenLandmarksResult {
+  document: VectorCityDocument;
+  wanted: number;
+  placed: number;
+  /**
+   * Of those not placed, how many would stand beyond the map's edge: the map ends before their distance from the town
+   * (the user's decision 2026-12-05, docs/analytics/ce-meshless-fmg-20261205.md). Not a shortcoming of the town.
+   */
+  beyondFrame: number;
+  /** Why the others were not placed: `windmill:<reason>` and `gallows:<reason>`, comma-joined. */
+  reason?: string;
+}
+
+/** The reason most candidates were turned down for, the spacing between mills aside (it follows from those placed). */
+function mainReason(tally: Record<string, number>): string | undefined {
+  return Object.entries(tally)
+    .filter(([reason]) => reason !== "spacing")
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /**
  * The windmills and the gallows of a town by the mesh editor's rules (P6f): high and middle medieval post mills, and
  * tower mills from the late period, just beyond the town edge (the walls' glacis when walled), as many as the FMG
@@ -39,7 +59,7 @@ export function raiseVectorOpenLandmarks(
   blocks: VectorBlock[],
   /** Re-siting the mills once the tanneries stand (P9i-3): their outlines, and the gallows already placed. */
   resite?: { stench: Point[][] }
-): { document: VectorCityDocument; wanted: number; placed: number } {
+): VectorOpenLandmarksResult {
   const site = doc.site!,
     descriptor = site.descriptor,
     buildings = getUrbanDwellings(doc.context.targetPopulation ?? 0),
@@ -51,11 +71,12 @@ export function raiseVectorOpenLandmarks(
     keptGallows = resite ? (doc.environment?.landmarks?.gallows ?? []) : [];
   if (resite && doc.environment?.landmarks)
     doc = { ...doc, environment: { ...doc.environment, landmarks: { windmills: [], gallows: keptGallows } } };
-  if (!count && !gallowsWanted) return { document: doc, wanted: 0, placed: 0 };
+  if (!count && !gallowsWanted) return { document: doc, wanted: 0, placed: 0, beyondFrame: 0 };
   const { view, town, roads } = vectorWorksSite(doc, blocks),
     // Upwind of nothing that takes the wind, never downwind of a tannery, on high ground (ce-windmill-siting.md).
     siting = vectorWindmillSiting(doc, resite?.stench);
-  if (town.length < 3) return { document: doc, wanted: count + gallowsWanted, placed: 0 };
+  if (town.length < 3)
+    return { document: doc, wanted: count + gallowsWanted, placed: 0, beyondFrame: 0, reason: "no-town" };
   // Only ground a carter reaches from the town centre through the gates and over the bridges (U5).
   const reach = vectorReachableLand(doc, polygonCentroid(town));
   const open: AerialOpenSite = {
@@ -69,7 +90,11 @@ export function raiseVectorOpenLandmarks(
   };
   const seed = doc.recipe.seed;
   // As in the mesh editor, the gallows claim their mound before the mills look for ground.
-  const gallows = gallowsWanted ? placeGallowsOnApproach(open, makeRng(`${seed}:gallows`)) : [];
+  let gallowsReason: string | undefined;
+  const gallows = gallowsWanted
+    ? placeGallowsOnApproach(open, makeRng(`${seed}:gallows`), reason => (gallowsReason = reason))
+    : [];
+  const millTally: Record<string, number> = {};
   let windmills: VectorOpenLandmarks["windmills"] = [];
   if (count) {
     const rng = makeRng(`${seed}:windmill`);
@@ -92,11 +117,26 @@ export function raiseVectorOpenLandmarks(
         reach: [open.walled ? 22 : 25, MAX_MILL_REACH_METERS],
         accepts: siting.accepts
       },
-      rng
+      rng,
+      reason => {
+        millTally[reason] = (millTally[reason] ?? 0) + 1;
+      }
     );
   }
   const wanted = count + gallowsWanted,
-    placed = windmills.length + gallows.length;
+    placed = windmills.length + gallows.length,
+    millReason = windmills.length < count ? mainReason(millTally) : undefined,
+    beyondFrame =
+      (millReason === "frame" ? count - windmills.length : 0) +
+      (gallowsReason === "frame" ? gallowsWanted - gallows.length : 0),
+    reason =
+      [
+        millReason && millReason !== "frame" ? `windmill:${millReason}` : "",
+        gallowsReason && gallowsReason !== "frame" ? `gallows:${gallowsReason}` : ""
+      ]
+        .filter(Boolean)
+        .join(",") || undefined,
+    outcome = { beyondFrame, ...(reason ? { reason } : {}) };
   if (resite)
     return {
       document: {
@@ -104,15 +144,16 @@ export function raiseVectorOpenLandmarks(
         environment: { features: {}, hidden: [], ...doc.environment, landmarks: { windmills, gallows: keptGallows } }
       },
       wanted,
-      placed
+      placed,
+      ...outcome
     };
-  if (!placed) return { document: doc, wanted, placed };
+  if (!placed) return { document: doc, wanted, placed, ...outcome };
   // Open ground: the site's urban land is not grown to take them, so no housing is laid round them.
   const next: VectorCityDocument = {
     ...doc,
     environment: { features: {}, hidden: [], ...doc.environment, landmarks: { windmills, gallows } }
   };
   return validateVectorOpenLandmarks(next).length
-    ? { document: doc, wanted, placed: 0 }
-    : { document: next, wanted, placed };
+    ? { document: doc, wanted, placed: 0, beyondFrame: 0, reason: "invalid" }
+    : { document: next, wanted, placed, ...outcome };
 }

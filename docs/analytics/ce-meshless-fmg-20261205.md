@@ -277,6 +277,46 @@ ce:perf は、市街化を耕作地なし（`VectorUrbanRun.landUse: false`）�
 
 CEの画面（ブラウザー、合成の町）: 町は 1.7 s で表示され、耕作地はその 0.5 s 後に足された。Undo の段は町の1段だけだった。
 
+## 直したこと: 枠の外の風車・絞首台（E の3段目）
+
+風車・絞首台を置けなかった警告（`landmark-unplaced`、r11 で57都市。町 46/73、砦 7/40、都市 3/34、首都 1/25）は、ほぼすべて描画枠が狭いためだった。FMGの地域の引き渡し（`regionalDisplayExtent`）は、枠を町のメッシュの1.3倍に縮める。人口3,000ほどの町では枠が390 m、町の半径が約140 mで、町の縁から枠の端まで約55 m（角で約135 m）しか無い。絞首台（`placeGallowsOnApproach`）は町の縁から130〜520 m、町の風下の風車は風を遮られないよう220 m以上離れて立つ。
+
+| 足りない物（57都市） | 都市 | うち枠の余地が162 m未満 |
+| --- | --- | --- |
+| 絞首台 | 48 | 43 |
+| 風車 | 28 | 19 |
+
+枠の余地は、枠の中で町の縁から最も遠い点までの距離（162 m は絞首台の最短130 mに塚の半径と枠の余白を足した値）。余地のある都市でも、道が枠の端で切れて絞首台の距離に届かない物、風の規則を満たす距離が枠の外になる風車がある。
+
+利用者の判断（2026-12-05）: 枠を広げず、枠の外に立つはずの物は「枠の外」として警告から外す。史料でも絞首台は町から0.5〜1 kmに立ち、390 mの地図に無いのは自然である。窯場の地図の外の扱い（`offMap`、ce-outskirts-workshop-sizes.md §8.15）と同じく、診断は出さない。
+
+直したこと（置く物は変えない）:
+
+- `placeWindmillsAroundTown`・`placeGallowsOnApproach`（`aerialLandmarks.ts`、メッシュありと共通）に、断った理由を数える任意の `why` を足した。風車は候補ごとに最初に落ちた判定（`frame` 枠の外、`wind` 風の規則、`water`、`routes`、`blocked`、`buildings`、`farms`、`gate`、`spacing`）。枠の判定を風の判定の前に移したが、どちらも乱数を引かないので置く物は同じである。絞首台は、道が絞首台の距離に届く前に枠で切れている時に `frame`、町から出る道が無い時に `no-approach`、ほかは最も多かった判定。
+- `raiseVectorOpenLandmarks` は、理由が `frame` の物を `beyondFrame` として数える（風車は `spacing` を除いて最も多い理由）。パイプラインは、欲しい数から置いた数と `beyondFrame` を引いた数だけを `landmark-unplaced` とし、残りの理由（`windmill:<理由>`・`gallows:<理由>`）を記録する。
+
+結果（r12-marks、r11 で警告の出た57都市）: `landmark-unplaced` は57都市から1都市（13 Norum の首都、枠1,500 m、`windmill:blocked`）になった。SVGの大きさと品質の数（診断を除く）は57都市すべてで r11 と同じだった。
+
+テスト: `landmarks.test.ts` に、町の縁から60 mで終わる枠では絞首台を置かず警告も出さない例を足した（変更前は落ちる）。
+
+## 直したこと: 城のある村の城（E の4段目）
+
+r11 で城の立たなかった12都市（`castle-unplaced`）のうち、11都市はFMGの城のある村・小村・交易所（街道沿いの村 `burgage-village`）で、理由は `outside-site` だった。城の立った村17都市では城が中心の円の中に立つが、立たなかった村は中心で3〜4本の道が交わり、城の入る所が無かった。
+
+直したこと: 市壁の無い集落で敷地の中に城が入らない時、城を中心の脇の道の間の空き地に立て、敷地をその分広げる（`reserveVectorCastle`、[城の作り直し](../plan/ce-meshless-castle-overhaul.md)「2026-12-05: 城のある村の城」）。
+
+結果（r13-castle、12都市）:
+
+| | r11 | r13-castle |
+| --- | --- | --- |
+| `castle-unplaced` | 12 | 1（13 Seras、`blocks-streets`） |
+| `castle-bastion-inner` | 0 | 10 |
+| `land-without-frontage` | 0 | 3（88・179・239、各1区画） |
+| 住宅不足の都市 | 0 | 0 |
+
+- 出力が変わるのは、城の入る所が無かった都市だけである（敷地の中に城が入る都市は、今までと同じ候補で決まる）。
+- `castle-bastion-inner` は城の作り直し C3 で決めた振る舞いで、直す対象としない。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -286,7 +326,7 @@ CEの画面（ブラウザー、合成の町）: 町は 1.7 s で表示され、
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | **済**（上記）。試行の数そのもの（最大4,800回）は減らしていない |
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
 | G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | **済**（上記）。遅い都市で3〜6割縮んだ。全体の合計は16.4 sから14.4 s |
-| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録、砦の城・村の市の中心・小さな広場の市場は**済**（上記）。残りは城のある村の城（10都市）、`landmark-unplaced`（57）、`watermill-unplaced`（40）、`monastery-unplaced`（33）など |
+| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録、砦の城・村の市の中心・小さな広場の市場、枠の外の風車・絞首台は**済**（上記）。城のある村の城も**済**。残りは `watermill-unplaced`（40）、`monastery-unplaced`（33）など |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | **済**（上記）。町の後にバックグラウンドで作る。耕作地そのものの時間（`claim` の図形演算と区画の帯 `furlongs`）は縮めていない |
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
@@ -310,7 +350,9 @@ CEの画面（ブラウザー、合成の町）: 町は 1.7 s で表示され、
 | r9.jsonl（E の2段目の後、全都市） | 9fae4d5ac1a8587c974900145a5858c88eab28d3765071e616dddeff4e512ef0 |
 | r10.jsonl（G の後、全都市） | 169ac828a33c84ae7befe841f17ae6685ab6bbaadbb3ef748b93b78d14c6e504 |
 | r11.jsonl（F の後、全都市。耕作地を町の後に測る） | 4acb3d0cbc9d02a4d07aee4f3ae44bc8866539a0a0bc612193187bf3fae5bcfb |
+| r12-marks.jsonl（E の3段目の後、r11 で目印の警告の出た57都市） | f0abec6e39f647d4b9efc92f5d9152aef383f78f9a1ab60486cea16c971cf4a6 |
+| r13-castle.jsonl（E の4段目の後、r11 で城の立たなかった12都市） | 41c39d018677eeccfb346325882b8f8f47380f630af0785e029ff5fb8ea4bd3e |
 
 ## 次の作業
 
-失敗は無い。E の2段目・G・F は済んだ。次の候補は E の残り（城のある村の城、`compact-medium` の町の風車・絞首台 `landmark-unplaced`、`watermill-unplaced`）である。どれから進めるかを利用者に確かめる。
+失敗は無い。E の4段目（城のある村の城）まで済んだ。次は E の残りの `watermill-unplaced`（40都市）、続いて `monastery-unplaced`（33）である。E の3段目・4段目で出力が変わった都市を含めた全都市の計測（r14）は、E の区切りで行う。

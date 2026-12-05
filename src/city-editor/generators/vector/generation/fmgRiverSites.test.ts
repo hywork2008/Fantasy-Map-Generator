@@ -5,6 +5,7 @@ import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
 import hrimaroWalled from "../../../data/fixtures/hrimaro-wall-at-river-20261204.json";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
+import lempaamaa from "../../../data/fixtures/lempaamaa-village-castle-at-crossroads-20261205.json";
 import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
@@ -95,5 +96,19 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(regionsOverlap(doc.site!.domain, allVectorWater(doc), 1)).toBe(false);
     expect(Object.keys(doc.connections.bridges)).toHaveLength(0);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("bridge-unavailable");
+  });
+
+  it("stands a village's castle beside its centre when its crossing roads leave the centre no room", () => {
+    // Lempaamaa (burg 359, 864 people): FMG's village with a citadel where four roads meet. Its site is its small
+    // centre and the tofts along the roads; no castle fitted inside it (`castle-unplaced: outside-site`).
+    const doc = skeleton(lempaamaa),
+      castle = doc.environment?.features[CASTLE_FEATURE_ID];
+    expect(castle).toBeDefined();
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("castle-unplaced");
+    const roads = Object.values(doc.paths)
+      .filter(p => p.role === "road" && !p.id.startsWith(CASTLE_FEATURE_ID))
+      .map(pathSurface);
+    // Clear of the village's roads; only its own approach runs up to its gate.
+    expect(regionsOverlap([castle!.boundary], roads, 1)).toBe(false);
   });
 });
