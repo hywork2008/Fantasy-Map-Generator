@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import aytayla from "../../../data/fixtures/aytayla-fairground-taken-20261205.json";
 import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
+import cifuen from "../../../data/fixtures/cifuen-abbey-beside-village-20261205.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
 import escueganes from "../../../data/fixtures/escueganes-harbor-market-behind-shore-road-20261205.json";
 import grandate from "../../../data/fixtures/grandate-castle-no-town-wall-20261205.json";
@@ -18,7 +19,7 @@ import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import { nearestOnPolyline } from "../../geom";
 import { pathIsClosed } from "../geometry/curves";
-import { containsRegion, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
@@ -179,5 +180,15 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(fair?.kind).toBe("market");
     expect(regionsOverlap([fair.boundary], allVectorWater(doc), 1e-5)).toBe(false);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("fair-unplaced");
+  });
+
+  it("lays an unwalled village's abbey beside it on an approach road when no land in it takes the precinct", () => {
+    // Cifuen (burg 84), an unwalled village of some 1,800 on a 26,000 m² site: no block took its abbey's precinct, and
+    // the abbey was left out (`monastery-unplaced`). It stands beside the village, and the site grows to take it.
+    const doc = skeleton(cifuen),
+      houses = Object.values(doc.environment?.monasteries ?? {});
+    expect(houses.map(m => m.kind)).toEqual(["abbey"]);
+    expect(regionsExceed([{ outer: houses[0].precinct, holes: [] }], doc.site!.domain, 1)).toBe(false);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("monastery-unplaced");
   });
 });
