@@ -106,6 +106,11 @@ describe("explicit plaza market", () => {
     expect(small.placed).toBeGreaterThan(0);
     expect(small.placed).toBeLessThan(6);
     assertReservations(small.document);
+    // The smallest plaza tier, 18 m: a few stalls backed onto its edges, clear of the aisles (2026-12-05).
+    const least = placePlazaMarket(plaza(18, 18));
+    expect(least.placed).toBeGreaterThan(0);
+    expect(least.placed).toBeLessThanOrEqual(4);
+    assertReservations(least.document);
     const tiny = plaza(8, 8);
     expect(placePlazaMarket(tiny).document).toBe(tiny);
     const none = plaza();

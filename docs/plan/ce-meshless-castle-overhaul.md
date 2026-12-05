@@ -447,3 +447,16 @@
 - テスト: `castle.test.ts`の外周の城のテストを、部品の幕壁が全周で、市壁の部品が城の幕壁の線の上に無いことに改めた。`settingSupport.test.ts`の未対応の設定の一覧から城を外した。
 - 残り（受入で見つけたもの）: 稜堡式に固定した市壁が中世の幕壁と円塔で描かれる（市壁の形の3D）。土工のある城の地面の色。人口300の市壁のある町で城が立たない件（32件中7件、市壁の内外に置けない）。
 
+### 2026-12-05: FMGの砦の町（C2の残り、利用者の判断）
+
+全都市の計測（[記録](../analytics/ce-meshless-fmg-20261205.md)の「E」）で、FMGの砦（`burg.group` が `fort`）40都市のうち24都市で城が立たず、40都市すべてが砦の町（`settlement: "fort"`）になっていなかった。
+
+- **原因**: C2の後に入ったFMG連携の設定（`handoffSettings.ts` の `vectorHandoffSettings`、P9k-1、2026-11-30）は、市壁の無い砦を街道沿いの村（`plotFabric: "burgage-village"`）で開いていた。砦の町の判定（`vectorFortChoice`）は村を除くので、C2の扱いが使われなかった。FMGの砦は40都市すべてが城あり・市壁なし（`citadel: true`、`walls: false`）だった。
+- **利用者の判断**: 砦は市壁の無い戦争のための拠点で、C2で作る。人口が増えて砦の用途が薄れたものは、FMGで城のある村（`village`）になる。砦の家は、短冊形の敷地と裏庭の畑の構造をとらない。
+- **連携の設定**: `fort` は市壁の有無によらず `compact-medium` で開く（修道院・隊商宿・交易所は従来どおり）。
+- **敷地の大きさ**（`editorInput.ts`）: FMGの都市の敷地を人口に合わせる見積もり（P9e）を、単独起動の砦と同じにした。家は城の外の人口（`fortHousehold`）で見積もり、城の面積（`garrisonCastleSize`）を足し、敷地の半径を城の遠い角まで届かせる（`castleReach`）。これまではFMGの町の半径のままで、人口25〜163人の小さな砦は城が入らなかった（C2の残りの「FMGの都市の砦の町の敷地の大きさ」）。
+- **自分の岸に留まる砦**（`castleChoice.ts` の `fortKeepsToItsBank`）: 渡河点も港も無いFMGの砦は、敷地を中心の側の乾いた土地に限り、CEが自分の橋を架けない。城の大きさに広げた円い敷地が、FMGが橋を架けていない川の向こう岸まで取り、道の届かない区画（`land-without-frontage`）と架けられない橋（`bridge-unavailable`）が出ていた（497 Porvioi など）。
+- 結果（r9、砦40都市）: 失敗0、城は40都市すべてに立ち（前は16都市）、住宅不足の都市0。砦の町は稜堡式の城塞を許すので、`castle-bastion-inner` は16都市減った。風車・絞首台の未配置（`landmark-unplaced`）が7都市に出る。`compact-medium` の町（r6 で73都市中46都市）と同じ問題で、砦に固有ではない。
+- テスト: `handoffSettings.test.ts` に砦の区画、`fmgRiverSites.test.ts` に川辺の砦（固定入力 `porvioi-fort-by-river-20261205.json`）が砦の町として開き、城が立ち、敷地が水に重ならず、橋を架けないことを足した。
+- 残り: 城のある村（`village`、8都市）で城が立たない（`outside-site`）。砦から育った村として、城の置き方を別に決める。
+

@@ -16,7 +16,10 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     expect(vectorHandoffSettings(burg("village", 1500, true)).plotFabric).toBe("burgage");
     expect(vectorHandoffSettings(burg("village", 1500, false)).plotFabric).toBe("burgage-village");
     expect(vectorHandoffSettings(burg("hamlet", 60, false)).plotFabric).toBe("burgage-village");
-    for (const group of ["fort", "monastery", "caravanserai", "trading_post"]) {
+    // A fort is the castle overhaul's fort town (C2), on compact plots, walled or not.
+    for (const walls of [false, true])
+      expect(vectorHandoffSettings(burg("fort", 400, walls)).plotFabric).toBe("compact-medium");
+    for (const group of ["monastery", "caravanserai", "trading_post"]) {
       expect(vectorHandoffSettings(burg(group, 400, true)).plotFabric).toBe("burgage");
       expect(vectorHandoffSettings(burg(group, 400, false)).plotFabric).toBe("burgage-village");
     }

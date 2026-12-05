@@ -8,12 +8,14 @@ import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.jso
 import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
+import porvioi from "../../../data/fixtures/porvioi-fort-by-river-20261205.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import { pathIsClosed } from "../geometry/curves";
 import { regionsOverlap } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { generateVectorSkeleton } from "./pipeline";
 
 /** The skeleton CE generates when the FMG city is handed over to the meshless editor. */
@@ -82,5 +84,16 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(wall).toBeDefined();
     expect(pathIsClosed(wall)).toBe(false);
     expect(Object.keys(doc.connections.bridges)).toHaveLength(2);
+  });
+
+  it("opens an FMG fort as a fort town whose castle stands on its own bank (castle overhaul C2)", () => {
+    // Porvioi (burg 497, 547 people): FMG's fort beside a river it never bridges. It opened as a roadside village and
+    // its castle did not fit FMG's town radius; widened for its castle, the site took land across the river.
+    const doc = skeleton(porvioi);
+    expect(doc.generation!.settings.settlement).toBe("fort");
+    expect(doc.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+    expect(regionsOverlap(doc.site!.domain, allVectorWater(doc), 1)).toBe(false);
+    expect(Object.keys(doc.connections.bridges)).toHaveLength(0);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("bridge-unavailable");
   });
 });

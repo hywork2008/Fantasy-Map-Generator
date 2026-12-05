@@ -15,7 +15,9 @@ const WALLED_VILLAGE_POPULATION = 1000;
  * - Capital, city, town: compact plots on medium blocks (block edge multiplier 1.5).
  * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards, or dense
  *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
- * - Fort, monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
+ * - Fort: the fort town of the castle overhaul (C2, `vectorFortChoice`) on compact plots: a war post, its houses
+ *   without burgage plots and yards (the user's decision 2026-12-05). A fort grown into a town is an FMG village.
+ * - Monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
  * A roadside village too large for its plan, and any other group, opens as a town.
  */
 export function vectorHandoffSettings(
@@ -27,16 +29,17 @@ export function vectorHandoffSettings(
     // Its block edge multiplier is the pattern's own 1.5 (`COMPACT_BLOCK_SCALE`), the generation panel's default.
     town = { plotFabric: "compact-medium" as PlotFabric },
     village = population > VILLAGE_MAX_POPULATION ? town : { plotFabric: "burgage-village" as PlotFabric };
-  const plots = TOWN_GROUPS.has(group)
-    ? town
-    : VILLAGE_GROUPS.has(group)
-      ? walls && population > WALLED_VILLAGE_POPULATION
-        ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
-        : village
-      : ["fort", "monastery", "caravanserai", "trading_post"].includes(group)
-        ? walls
-          ? { plotFabric: "burgage" as PlotFabric }
+  const plots =
+    TOWN_GROUPS.has(group) || group === "fort"
+      ? town
+      : VILLAGE_GROUPS.has(group)
+        ? walls && population > WALLED_VILLAGE_POPULATION
+          ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
           : village
-        : town;
+        : ["monastery", "caravanserai", "trading_post"].includes(group)
+          ? walls
+            ? { plotFabric: "burgage" as PlotFabric }
+            : village
+          : town;
   return { ...plots, wallShape: "round" };
 }

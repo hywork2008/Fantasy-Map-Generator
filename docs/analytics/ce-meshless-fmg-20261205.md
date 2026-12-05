@@ -208,6 +208,38 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 - **市の中心（`civic-centre-unplaced`）**: 一時的な計測で、村の敷地が中心から 45〜71 m しか無く、候補が道か敷地の外で断られていた。交易所（`trading_post`）23都市はすべて市場が無い（`market-unplaced` 13、`civic-centre-unplaced` 10）。
 - `castle-bastion-inner`（69都市）は、城の作り直し C3 で決めた振る舞いである。直す対象としない。
 
+## 直したこと: 砦の城・村の市の中心・小さな広場の市場（E の2段目）
+
+利用者の判断（2026-12-05）: 1 砦は城の作り直しの C2 で作る、2 交易所は市の中心と市場を確保する、3 小さな広場は屋台を減らして市場を置く。
+
+| | 直したこと | 設計書 |
+| --- | --- | --- |
+| 砦の城 | FMGの `fort` を街道沿いの村でなく砦の町（`settlement: "fort"`、`compact-medium`）で開く。敷地を城の外の人口と城の面積で見積もり、城の遠い角まで広げる。渡河点も港も無い砦は自分の岸に留まる（`fortKeepsToItsBank`） | [城の作り直し](../plan/ce-meshless-castle-overhaul.md)「2026-12-05: FMGの砦の町」 |
+| 村の市の中心 | FMGの村で市の中心が置けない時、敷地の半径を1.3倍にして作り直す（3回まで） | [街道沿いの村](../plan/ce-meshless-roadside-burgage-village.md) §21 |
+| 小さな広場の市場 | 短い辺が約20 m未満の広場は、中央の十字の通路を作らず、屋台を縁に背を付けて通路の空けた所に置く | [中世の市場](../plan/ce-medieval-market-scene.md) §15 |
+
+途中の計測: 砦40都市（r7-forts）、r6 で市の中心の無い19都市（r8-civic）、r6・r8-civic で市場の無い48都市（r8-market）。
+
+結果（r9、全578都市、r6 との比較）:
+
+| | r6 | r9 |
+| --- | --- | --- |
+| 生成できた都市 | 578 | 578 |
+| 全生成時間の合計 | 256.0 s | 254.9 s |
+| `castle-unplaced` | 36 | 12 |
+| `market-unplaced` | 34 | 0 |
+| `civic-centre-unplaced` | 19 | 2 |
+| `castle-bastion-inner` | 69 | 53 |
+| `landmark-unplaced` | 50 | 57 |
+| `land-without-frontage` | 40 | 41 |
+| `watermill-unplaced` | 39 | 40 |
+
+- 出力が変わったのは、狙った91都市だけ（砦40、市の中心17、市場48。重なりあり）。
+- 砦40都市すべてに城が立った（r6 は16都市）。砦の町は稜堡式の城塞を許すので `castle-bastion-inner` が16都市減った。
+- 市場を置けなかった48都市の広場の屋台は、8都市で1店、40都市で2店。
+- 増えた警告: `landmark-unplaced` の7都市は砦の風車で、`compact-medium` の町（r6 で73都市中46都市）と同じ問題である。`land-without-frontage` と `watermill-unplaced` は1都市ずつ。
+- 残る `castle-unplaced` 12都市: 城のある村8・小村2（`outside-site`）、交易所1（224、`outside-site`）、首都1（13、`blocks-streets`）。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -217,7 +249,7 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | **済**（上記）。試行の数そのもの（最大4,800回）は減らしていない |
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
 | G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | 未調査 |
-| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録は**済**（上記）。直す施設（砦の城・交易所の市場と市の中心・村の市場など）を決める |
+| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録、砦の城・村の市の中心・小さな広場の市場は**済**（上記）。残りは城のある村の城（10都市）、`landmark-unplaced`（57）、`watermill-unplaced`（40）、`monastery-unplaced`（33）など |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | `claim` の図形演算（`open` との交わり、取った土地の和）と区画の帯（`furlongs`）のどこに時間が掛かるかを測る |
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
@@ -235,7 +267,11 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 | r4.jsonl（C の後、全都市） | 8b0bc37462a33c2b03c2b4cfd18060f03670b8154cda517869981e779a3dbbff |
 | r5.jsonl（D の後、全都市） | 910a0b8fc8776c6b99235586e38ef8a275ee958572f0d2e189db232e8e1b6601 |
 | r6.jsonl（E の理由の記録の後、全都市） | e2d3bf62f749baaaf8cc8831d96b55510793df4794991bf0a21498f192cb3c16 |
+| r7-forts.jsonl（砦の町の後、砦40都市） | c9fd7e61ad5809c6b6a9046d3043ddfb766166ec98b8e685586fd5f64e63c18b |
+| r8-civic.jsonl（村の市の中心の後、19都市） | e2e970ba905cc79501480ab2e2aba7ff7b820fbcb31ff30c2a75f7f83d623d6a |
+| r8-market.jsonl（小さな広場の市場の後、48都市） | fa5820118f5140ac72ad196d901e57df5a4680845e6e8d6038bbdc2fdcbebfb3 |
+| r9.jsonl（E の2段目の後、全都市） | 9fae4d5ac1a8587c974900145a5858c88eab28d3765071e616dddeff4e512ef0 |
 
 ## 次の作業
 
-失敗は無くなった。E は理由を記録した。次は、E のどの施設から直すかを利用者が決める（砦の城は C2 と P9k-1 の決定の食い違いの解消が要る）。残る時間の対象は F（農地の範囲）と G（住宅の配置）である。
+失敗は無い。E の2段目（砦の城・村の市の中心・小さな広場の市場）は済んだ。次の候補は、E の残り（城のある村の城、`compact-medium` の町の風車・絞首台 `landmark-unplaced`）と、時間の F（農地の範囲）・G（住宅の配置）である。どれから進めるかを利用者に確かめる。

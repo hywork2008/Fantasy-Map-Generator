@@ -12,11 +12,11 @@ import { planPopulation } from "../../populationPlan";
 import { riverSettings } from "../../site/siteConfig";
 import { synthSite } from "../../site/synthSite";
 import { featureReservations } from "../environmentState";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
 import { allVectorWater } from "../geometry/water";
 import { settingsRelief } from "../relief";
 import { castleGlacisWidth, castleSizeArea, expectedBastionedCastle, garrisonCastleSize } from "./castle";
-import { fortHousehold, vectorFeature } from "./castleChoice";
+import { fortHousehold, fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortifyVectorInput } from "./fortress";
@@ -205,6 +205,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         FMG_ROAD_WIDTH_METERS
     );
   }
+  /** A fort that keeps to its own bank holds the dry land on its centre's side alone: no road of it reaches beyond. */
+  const onFortBank = (doc: VectorCityDocument) => {
+    const site = doc.site;
+    if (!site || !fortKeepsToItsBank(fort, site)) return doc;
+    const water = allVectorWater(doc);
+    if (!water.length) return doc;
+    const home = regionBoolean(site.domain, water, "difference").filter(p => containsRegion([p], site.center));
+    if (home.length) site.domain = home;
+    return doc;
+  };
   // A synthesized coast or river takes land from the round site the population was planned on. The site is
   // synthesized again on a larger frame until its dry land holds the CE perimeter lots it needs (P5a).
   if (descriptor && !settings.descriptor && settings.population && input.lotOccupancy !== undefined) {
@@ -301,7 +311,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     let doc = descriptor
       ? // A synthesized site's roads run over its rivers; an FMG city's bring their certified crossings (P5a).
         settings.descriptor
-        ? fortifiedIfAsked(withVillageStreet(vectorInputFromDescriptor(descriptor)))
+        ? fortifiedIfAsked(withVillageStreet(onFortBank(vectorInputFromDescriptor(descriptor))))
         : // A bastioned town's routes cross the rivers where the fortress planner squared them (P9h-4).
           settings.townFortification && !village
           ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
@@ -359,7 +369,9 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     settings.population &&
     settings.plotFabric !== "burgage-village"
   ) {
-    const dwellings = getUrbanDwellings(settings.population.targetPopulation),
+    // A fort is sized as a standalone one: houses for the people outside its castle, the castle's land, and a site
+    // reaching past its far corner (castle overhaul C2; FMG's town radius of a small fort held no castle).
+    const dwellings = getUrbanDwellings(housed(settings.population.targetPopulation)),
       // The abbey of a walled town stands outside the walls.
       houses = facilityMonasteryKinds(
         monasteryKindsFor(settings.descriptor.civilization?.faith, period, wall.wall !== "none").slice(
@@ -369,7 +381,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         requestedFacilityCounts(settings)
       ).filter(kind => kind !== "abbey" || wall.wall === "none").length,
       facilityM2 = vectorFacilityLand(
-        settings.population.targetPopulation,
+        housed(settings.population.targetPopulation),
         period,
         !!descriptor.burg.port,
         settings.facilityLayout,
@@ -395,7 +407,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         settings.descriptor.civilization
       ),
       castleLandM2 = (radius: number) => {
-        if (!wall.castle || fort || wall.wall === "none") return 0;
+        if (fort) return castleM2;
+        if (!wall.castle || wall.wall === "none") return 0;
         const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
           glacis = castleGlacisWidth(side, bastionedCastle);
         return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
@@ -410,13 +423,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             houses * MONASTERY_BLOCK_M2 * CIVIC_LAND_FACTOR + civicM2(),
             burgageLandFactor(settings)
           );
-        return Math.sqrt(
-          housing ** 2 +
-            ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
+        return Math.max(
+          Math.sqrt(
+            housing ** 2 +
+              ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
+          ),
+          fort ? castleReach : 0
         );
       });
     for (let attempt = 0; attempt < 3; attempt++) {
-      const probe = vectorInputFromDescriptor(descriptor),
+      const probe = onFortBank(vectorInputFromDescriptor(descriptor)),
         dry =
           probe.site!.domain.reduce((n, d) => n + regionArea(d), 0) -
           regionBoolean(probe.site!.domain, allVectorWater(probe), "intersection").reduce(
@@ -438,7 +454,21 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         Math.ceil(descriptor.frame.cityRadiusMeters * 2 * WALLED_BURGAGE_REACH)
       );
   }
-  if (!native || input.lotOccupancy === undefined || !settings.population) return build(meshRadius);
+  if (!native || input.lotOccupancy === undefined || !settings.population) {
+    let doc = build(meshRadius);
+    // An FMG village's site is its civic centre and a road's width more: where several roads meet at its centre (a
+    // trading post's crossroads), the centre has no room to step off them. The site is widened until it does (the
+    // user's decision 2026-12-05: a trading post keeps its church and market).
+    const civicWanted = vectorCivicLayout(settings.population?.targetPopulation ?? 0, civicOptions).specs.length > 0,
+      hasCivic = (d: VectorCityDocument) =>
+        Object.keys(d.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"));
+    if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && civicWanted)
+      for (let attempt = 0; attempt < 3 && !hasCivic(doc); attempt++) {
+        descriptor.frame.cityRadiusMeters *= 1.3;
+        doc = build(meshRadius);
+      }
+    return doc;
+  }
   // The mesh plan sizes cells for the mesh editor's lots. The native site is sized for the CE perimeter lots it
   // will actually hold at the chosen occupancy, plus the land the civic centre takes before any lot.
   // A synthetic site is at least 30 m across its radius.

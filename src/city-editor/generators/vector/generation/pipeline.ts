@@ -49,6 +49,7 @@ import {
   raiseVectorCastle,
   reserveVectorCastle
 } from "./castle";
+import { fortKeepsToItsBank } from "./castleChoice";
 import { connectVectorCivicCentre } from "./civic";
 import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
 import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";
@@ -1473,6 +1474,8 @@ function skeleton(
       continue;
     // A river FMG crosses by ferry has no bridge of the period; its roads end at ferry landings (P5b-4).
     if (isFerryRiver(doc, river)) continue;
+    // A fort keeping to its own bank builds no bridge of its own (`fortKeepsToItsBank`).
+    if (fortKeepsToItsBank(settings.settlement === "fort", doc.site)) continue;
     const samples = samplePath(river).filter(s => containsRegion(doc.site!.domain, s.point));
     const candidate = samples.sort((a, b) => distance(a.point, center) - distance(b.point, center))[0];
     // Linear paths need interior candidates too; samples intentionally do not densify straight source segments.
