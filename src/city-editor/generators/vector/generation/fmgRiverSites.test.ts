@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import aytayla from "../../../data/fixtures/aytayla-fairground-taken-20261205.json";
 import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
@@ -168,5 +169,15 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(market?.kind).toBe("market");
     expect(market.placementIds.length).toBeGreaterThan(0);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("harbor-market-unplaced");
+  });
+
+  it("lays a town's fair beside another approach where its planned ground is taken", () => {
+    // Aytayla (burg 51), a city that holds a fair: the growth plan's fairground beside its heaviest approach lies on
+    // reserved ground, and the fair was left out (`fair-unplaced`).
+    const doc = skeleton(aytayla),
+      fair = doc.environment!.features["feature:growth-fair"];
+    expect(fair?.kind).toBe("market");
+    expect(regionsOverlap([fair.boundary], allVectorWater(doc), 1e-5)).toBe(false);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("fair-unplaced");
   });
 });

@@ -2000,7 +2000,12 @@ function skeleton(
   // The fair holds its market day (P9f-3).
   if (fair.placed) raiseVectorMarketDay(doc, FAIR_FEATURE_ID, { port: false, stallPrefix: "growth:fair-stall" });
   if (!fair.placed && vectorGrowthPlan(doc)?.fair)
-    diagnostics.push({ code: "fair-unplaced", entityId: FAIR_FEATURE_ID, severity: "warning" });
+    diagnostics.push({
+      code: "fair-unplaced",
+      entityId: FAIR_FEATURE_ID,
+      severity: "warning",
+      ...(fair.reason ? { reason: fair.reason } : {})
+    });
   timed("connections-and-validation/ribbon");
   // The gallows and the windmills on open ground beyond the town (P6f).
   const marks = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc));
