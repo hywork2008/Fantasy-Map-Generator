@@ -1,4 +1,5 @@
 import { WATERMILL_HOUSE_METERS } from "../../buildings/mills/millDimensions";
+import { watermillStreamCapacity } from "../../utils/watermillStreamCapacity";
 import type { CityDocument, Id, Point } from "../types/document";
 import { ferryLandingReserves } from "./ferryLanding";
 import { polygonOverlaps } from "./fortifications";
@@ -51,6 +52,13 @@ export interface WatermillPlan {
   derivedPopulation: number;
 }
 
+export {
+  streamDischarge,
+  WATERMILL_DISCHARGE,
+  WATERMILL_MIN_DISCHARGE,
+  watermillStreamCapacity
+} from "../../utils/watermillStreamCapacity";
+
 type Passage = { points: Point[]; widthMeters: number };
 
 /** Leave the complete passage width and a small walking margin beside a millhouse. */
@@ -80,31 +88,6 @@ function obstructsPassage(house: Point[], passage: Passage): boolean {
  * - Major city (7,000-13,000 pop, 1,555-2,888 buildings): 7-10 mills
  * - Metropolis (13,000+ pop, 2,888+ buildings): 10-15 mills
  */
-/**
- * A stream's discharge from its width (docs/plan/watermill-stream-capacity.md): the downstream hydraulic geometry of
- * natural channels, width growing with the square root of discharge (Leopold & Maddock, w = a·Q^0.5), with a = 3.5
- * in metres and m³/s. Depth grows with the same discharge, so a shallow stream is a narrow one here.
- */
-const STREAM_WIDTH_PER_ROOT_DISCHARGE = 3.5;
-/** Below this a stream turns no wheel, even one fed from a millpond for part of the day (about 0.8 m wide). */
-export const WATERMILL_MIN_DISCHARGE = 0.05;
-/** One mill's water: a pair of stones (1.5 kW) on a breastshot wheel under a 2 m head at 45% (ρ·g·Q·H·η). */
-export const WATERMILL_DISCHARGE = 0.17;
-
-/** A stream's discharge in m³/s from its water's width in metres. */
-export function streamDischarge(widthMeters: number): number {
-  return widthMeters > 0 ? (widthMeters / STREAM_WIDTH_PER_ROOT_DISCHARGE) ** 2 : 0;
-}
-
-/**
- * How many mills a stream of this width keeps turning: none below `WATERMILL_MIN_DISCHARGE`, else one for each
- * `WATERMILL_DISCHARGE` and at least one. A headwater brook takes none or one; a lake-fed river is wide from its source.
- */
-export function watermillStreamCapacity(widthMeters: number): number {
-  const discharge = streamDischarge(widthMeters);
-  return discharge < WATERMILL_MIN_DISCHARGE ? 0 : Math.max(1, Math.floor(discharge / WATERMILL_DISCHARGE));
-}
-
 export function calculateWatermillCount(buildingCount: number): number {
   if (buildingCount <= 0) return 0;
   const population = Math.round(buildingCount * URBAN_DWELLING_SIZE);

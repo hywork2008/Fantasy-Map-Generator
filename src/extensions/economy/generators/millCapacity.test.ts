@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
@@ -13,6 +13,14 @@ import {
   settleMilling,
   windmillsAllowed
 } from "./millCapacity";
+
+/** The water's width FMG draws each river at, by river id (`riverWidthProfile`). */
+const riverWidths = vi.hoisted(() => new Map<number, number>());
+vi.mock("../../../services/riverWidth", async importOriginal => ({
+  ...(await importOriginal<typeof import("../../../services/riverWidth")>()),
+  riverWidthProfile: (river: { i: number }) =>
+    riverWidths.has(river.i) ? [{ x: 0, y: 0, w: riverWidths.get(river.i)! }] : null
+}));
 
 function ledger(overrides: Partial<FoodLedger> = {}): FoodLedger {
   return {
@@ -106,6 +114,24 @@ describe("mill counts", () => {
     expect(millCountsForBurg(1)).toEqual({ wind: 0, water: 1 });
     setDamSites([dam(0)]);
     expect(millCountsForBurg(1)).toEqual({ wind: 0, water: 1 });
+  });
+
+  it("turns no more of a town's dam sites than its river's water allows (watermill-stream-capacity.md)", () => {
+    const sites = [dam(0), { ...dam(0), i: 2 }, { ...dam(0), i: 3 }];
+    // A brook 0.5 m wide turns no wheel, the town's own formed river included; 2 m turns one; 20 m turns all three.
+    for (const [width, water] of [
+      [0.5, 0],
+      [2, 1],
+      [20, 3]
+    ]) {
+      riverWidths.set(1, width);
+      worldContext.pack.rivers = [{ i: 1 }] as never;
+      setDamSites(sites);
+      expect(millCountsForBurg(1).water).toBe(water);
+      setDamSites([]);
+      expect(millCountsForBurg(1).water).toBe(Math.min(1, water));
+    }
+    riverWidths.clear();
   });
 
   it("gives a dam to the nearest burg of its market", () => {

@@ -13,10 +13,15 @@
  * site, so calm inland basins and lee sides mill less. Water count is one per dam site
  * in the town's market, plus one when the town cell itself is a formed river and no
  * dam site was counted. `RiverConstants.MIN_FLUX_TO_FORM_RIVER` (30) is that gate.
+ * Each river turns no more mills than its water allows (`watermillStreamCapacity`, at the
+ * width FMG draws it at the town's sites), as City Editor draws them: a headwater brook
+ * turns none or one (docs/plan/watermill-stream-capacity.md).
  */
 
 import { RiverConstants } from "../../../data/constants";
+import { type RiverWidthPoint, riverWidthNear, riverWidthProfile } from "../../../services/riverWidth";
 import { getMarketSettings } from "../../../simulation/marketSettings";
+import { watermillStreamCapacity } from "../../../utils/watermillStreamCapacity";
 import { getDailyWindStats } from "../../hostCore";
 import type { Burg } from "../../hostTypes";
 import { rn } from "../../hostUtils";
@@ -142,13 +147,45 @@ export function burgForDamSite(
   return pool.find(burg => burg.cell === site.cell) ?? nearestBurg(pool, site.x, site.y);
 }
 
+/** The water's width along each river, read once per river while the map stands. */
+let riverProfiles: { rivers: unknown; byRiver: Map<number, RiverWidthPoint[] | null> } | undefined;
+function riverProfile(riverId: number): RiverWidthPoint[] | null {
+  const rivers = getWorldContext().pack.rivers;
+  if (!riverProfiles || riverProfiles.rivers !== rivers) riverProfiles = { rivers, byRiver: new Map() };
+  let profile = riverProfiles.byRiver.get(riverId);
+  if (profile === undefined) {
+    const river = rivers?.find(r => r.i === riverId);
+    profile = river ? riverWidthProfile(river) : null;
+    riverProfiles.byRiver.set(riverId, profile);
+  }
+  return profile;
+}
+
+/** Mills the river keeps turning at (x, y), in map units: unlimited where its width cannot be read. */
+export function riverMillCapacity(riverId: number, x: number, y: number): number {
+  const profile = riverProfile(riverId);
+  return profile?.length ? watermillStreamCapacity(riverWidthNear(profile, x, y)) : Infinity;
+}
+
+/** Each burg's watermills: its dam sites on each river, no more than the widest of them keeps turning. */
 function damCountsByBurg(burgs: readonly Burg[]): Map<number, number> {
   const column = getMarketCellColumn();
-  const counts = new Map<number, number>();
+  const byRiver = new Map<number, Map<number, { sites: number; capacity: number }>>();
   for (const site of getDamSites()) {
     const owner = burgForDamSite(site, burgs, cell => column[cell] ?? 0);
     if (!owner?.i) continue;
-    counts.set(owner.i, (counts.get(owner.i) ?? 0) + 1);
+    const rivers = byRiver.get(owner.i) ?? new Map<number, { sites: number; capacity: number }>();
+    byRiver.set(owner.i, rivers);
+    const entry = rivers.get(site.riverId) ?? { sites: 0, capacity: 0 };
+    entry.sites++;
+    entry.capacity = Math.max(entry.capacity, riverMillCapacity(site.riverId, site.x, site.y));
+    rivers.set(site.riverId, entry);
+  }
+  const counts = new Map<number, number>();
+  for (const [burgId, rivers] of byRiver) {
+    let mills = 0;
+    for (const { sites, capacity } of rivers.values()) mills += Math.min(sites, capacity);
+    counts.set(burgId, mills);
   }
   return counts;
 }
@@ -158,7 +195,12 @@ function formedRiverAt(burg: Burg): boolean {
   const cell = burg.cell;
   if (!cells?.r || !cells.fl || typeof cell !== "number" || cell < 0) return false;
   const height = cells.h?.[cell] ?? 0;
-  return Boolean(cells.r[cell]) && height >= 20 && (cells.fl[cell] ?? 0) >= RiverConstants.MIN_FLUX_TO_FORM_RIVER;
+  if (!(Boolean(cells.r[cell]) && height >= 20 && (cells.fl[cell] ?? 0) >= RiverConstants.MIN_FLUX_TO_FORM_RIVER))
+    return false;
+  // A brook too narrow to turn a wheel at the town turns none.
+  return (
+    typeof burg.x !== "number" || typeof burg.y !== "number" || riverMillCapacity(cells.r[cell], burg.x, burg.y) > 0
+  );
 }
 
 /** Wind and water mills for one burg. Both are zero when the geography cannot be read. */
