@@ -9,6 +9,7 @@
  * A step's `tick` is its `measureTickStep` label (profiling and the money-flow audits attribute by it); a group's
  * `tick` wraps all its steps, as the nested measureTickStep calls did.
  */
+import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
 import { measureTickStep, measureTickStepAsync } from "../../hostUtils";
 import type { AccountKind } from "./accounts";
 import type { StockStore } from "./stockMoves";
@@ -55,6 +56,11 @@ export interface SettlementRunContext {
   readonly trace?: boolean;
   /** Preparing economy pass: whether it has been cancelled. */
   readonly isCancelled?: () => boolean;
+  /**
+   * Preparing economy pass: wraps each synchronous step, e.g. in a cache the synchronous run holds for the whole
+   * list. The yielding pass cannot hold it across a yield, since the map may change while it waits.
+   */
+  readonly aroundSyncStep?: <T>(run: () => T) => T;
 }
 
 interface RunningStep {
@@ -143,6 +149,16 @@ function hasAsyncStep<C>(entry: SettlementEntry<C>): boolean {
   return isGroup(entry) ? entry.steps.some(hasAsyncStep) : entry.runAsync !== undefined;
 }
 
+/** A synchronous part of the yielding pass: the climate inputs cannot change inside it, so its caches validate once. */
+function runSyncInPass<C extends SettlementRunContext>(
+  entries: readonly SettlementEntry<C>[],
+  context: C,
+  prefix: string
+): void {
+  const run = () => runSettlementSteps(entries, context, prefix);
+  withFrozenClimateInputs(() => (context.aroundSyncStep ? context.aroundSyncStep(run) : run()));
+}
+
 /**
  * Runs the entries in order for the Preparing economy pass: steps with `runAsync` yield to the host, the rest run
  * as in runSettlementSteps. A group holding a yielding step cannot sit inside a synchronous measureTickStep, so its
@@ -156,7 +172,7 @@ export async function runSettlementStepsIncrementally<C extends SettlementRunCon
   for (const entry of entries) {
     if (isGroup(entry)) {
       if (!hasAsyncStep(entry)) {
-        runSettlementSteps([entry], context, prefix);
+        runSyncInPass([entry], context, prefix);
         continue;
       }
       if (!(await runSettlementStepsIncrementally(entry.steps, context, `${prefix}${entry.id}/`))) return false;
@@ -166,7 +182,7 @@ export async function runSettlementStepsIncrementally<C extends SettlementRunCon
     if (!shouldRun(entry, context)) continue;
     const runAsync = entry.runAsync;
     if (!runAsync) {
-      runSettlementSteps([entry], context, prefix);
+      runSyncInPass([entry], context, prefix);
       continue;
     }
     const run = () => tracedAsync(context, entry.id, () => runAsync(context));

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { WorldContext } from "../context/worldContext";
 import { ensureCellClimateNormals, getCellClimateNormals } from "./cellClimateNormals";
+import { withFrozenClimateInputs } from "./climateInputScope";
 import { setOceanCurrentClimateRasterForTests } from "./oceanCurrentClimateCorrection";
 
 function fixture(lonW = 170, lonT = 20): WorldContext {
@@ -103,6 +104,18 @@ describe("cell climate normals", () => {
     const beforeMap = ensureCellClimateNormals(world, 2024);
     world.mapId++;
     expect(ensureCellClimateNormals(world, 2024).revision).not.toBe(beforeMap.revision);
+  });
+  it("validates once per frozen scope, per year, and revalidates after it", () => {
+    const world = fixture();
+    const first = withFrozenClimateInputs(() => {
+      const climate = ensureCellClimateNormals(world, 2023);
+      // Inside a frozen scope the inputs cannot change, so the cache is not re-hashed.
+      world.grid.cells.temp[0]++;
+      expect(ensureCellClimateNormals(world, 2023)).toBe(climate);
+      expect(ensureCellClimateNormals(world, 2024).year).toBe(2024);
+      return climate;
+    });
+    expect(withFrozenClimateInputs(() => ensureCellClimateNormals(world, 2023)).revision).not.toBe(first.revision);
   });
   it("returns independent arrays so readers cannot mutate cached monthly means", () => {
     const world = fixture();

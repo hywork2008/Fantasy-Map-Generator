@@ -1,3 +1,4 @@
+import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
 import {
   getMechanizedTextilesOutputMultiplier,
   getTechnologyStage,
@@ -481,8 +482,8 @@ export class ProductionModule {
   /**
    * The same production cycle as produce() — the same PRODUCTION_CYCLE_STEPS — but releases the main thread
    * between burg batches and through global trade and caravan spawning, so a newly generated map remains
-   * interactive while economy data is prepared. Logs each step's wall time. As before, it runs without
-   * produce()'s textile demand cache.
+   * interactive while economy data is prepared. Logs each step's wall time. The textile demand cache that
+   * produce() holds for the whole cycle is held for each synchronous step and each burg batch only.
    */
   async produceIncrementally({
     isCancelled = () => false,
@@ -494,7 +495,14 @@ export class ProductionModule {
     try {
       return await runSettlementStepsIncrementally(
         PRODUCTION_CYCLE_STEPS,
-        newProductionCycleContext(this, { trace: true, isCancelled, onProgress, frameBudgetMs, skipGlobalTrade })
+        newProductionCycleContext(this, {
+          trace: true,
+          isCancelled,
+          onProgress,
+          frameBudgetMs,
+          skipGlobalTrade,
+          aroundSyncStep: withTextileDemandCycleCache
+        })
       );
     } finally {
       TIME && console.timeEnd("generateProduction");
@@ -3018,7 +3026,10 @@ type ProductionCycleContext = SettlementRunContext & {
 function newProductionCycleContext(
   production: ProductionModule,
   options: Partial<
-    Pick<ProductionCycleContext, "trace" | "isCancelled" | "onProgress" | "frameBudgetMs" | "skipGlobalTrade">
+    Pick<
+      ProductionCycleContext,
+      "trace" | "isCancelled" | "onProgress" | "frameBudgetMs" | "skipGlobalTrade" | "aroundSyncStep"
+    >
   > = {}
 ): ProductionCycleContext {
   return {
@@ -3028,6 +3039,7 @@ function newProductionCycleContext(
     onProgress: options.onProgress ?? (() => undefined),
     frameBudgetMs: options.frameBudgetMs ?? 8,
     skipGlobalTrade: options.skipGlobalTrade ?? false,
+    aroundSyncStep: options.aroundSyncStep,
     cycle: { craftObservationsByBurg: new Map() }
   };
 }
@@ -3349,10 +3361,16 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           return false;
         }
         const frameStart = performance.now();
-        do {
-          c.production.produceForBurg(cycle.sortedBurgs[completed], cycle);
-          completed++;
-        } while (completed < total && performance.now() - frameStart < c.frameBudgetMs);
+        // produce() holds the textile demand aggregates for the whole cycle; here they and the climate caches'
+        // validation are held for one synchronous batch only, since the map may change while the batch yields.
+        withFrozenClimateInputs(() =>
+          withTextileDemandCycleCache(() => {
+            do {
+              c.production.produceForBurg(cycle.sortedBurgs[completed], cycle);
+              completed++;
+            } while (completed < total && performance.now() - frameStart < c.frameBudgetMs);
+          })
+        );
         c.onProgress(completed, total);
         if (completed < total && performance.now() - lastLogAt >= 1000) {
           log();
@@ -3394,9 +3412,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           {
             id: "ExportStaging.seedInheritedExportWarehouseIfNeeded",
             moves: ["goods", "market", "tradeCapital"],
+            // Seeding moves stock and capital only, so the routes are validated once for the whole pass.
             run: () =>
-              ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
-                Markets.getShippableTradeRoute(from, to, good)
+              Markets.withFrozenTradeRoutes(() =>
+                ExportStaging.seedInheritedExportWarehouseIfNeeded((from, to, good) =>
+                  Markets.getShippableTradeRoute(from, to, good)
+                )
               )
           }
         ]

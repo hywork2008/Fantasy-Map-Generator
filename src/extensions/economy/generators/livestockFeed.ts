@@ -22,7 +22,7 @@ import { getMilkOutput } from "./dairy";
 import { getRuralNeedLots } from "./foodConstants";
 import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
-import { isGoodEnabled } from "./goods-generator";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
@@ -31,7 +31,7 @@ import {
   calculateHusbandryDemand,
   getArableWinterFodderKg,
   getForageAreaHectares,
-  getGrazedCarryingCapacity
+  getGrazedCarryingCapacityReader
 } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import { getLivestockBodyProfile } from "./livestockBodyPolicy";
@@ -99,11 +99,17 @@ function emptyLedger(): LivestockFeedLedger {
 function getWinteredHerdAnnualNeedKg(cellId: number): number {
   const table = getOrCreateFaunaStockTable();
   const goods = getGoods();
+  // Nothing changes inside the loop, so the cell's capacities are reckoned once, when first needed.
+  let capacity: ReturnType<typeof getGrazedCarryingCapacityReader> | undefined;
+  const capacityOf = (good: Good) => {
+    capacity ??= getGrazedCarryingCapacityReader(cellId);
+    return capacity(good);
+  };
   return Object.entries(getCellFeedBySpecies(cellId)).reduce((sum, [name, kg]) => {
     const herd = table?.[`${cellId}:${name}`];
     const heads = herd ? Math.max(0, herd.young) + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
     const good = goods.find(row => row.name === name);
-    const supported = good && isGoodEnabled(good) ? getGrazedCarryingCapacity(cellId, good) : 0;
+    const supported = good && isGoodEnabled(good) ? capacityOf(good) : 0;
     return sum + Math.max(heads, supported) * kg;
   }, 0);
 }
@@ -306,13 +312,17 @@ function monthsToNextCut(market: Market): number {
  * over the months after, so one month's orders against a year's stock priced it at the floor after
  * the cut, and the farms' whole need priced it beyond their purse (docs/analytics/hay-trade-modes-20261101.md).
  */
-export function getFodderSeasonDemandLots(market: Market, price: number): number {
+export function getFodderSeasonDemandLots(
+  market: Market,
+  price: number,
+  needLots: number = getLivestockFodderNeedLots(market)
+): number {
   const months = monthsToNextCut(market);
   const army = getMilitaryResourceLedgers()
     .filter(ledger => ledger.supplyMarketId === market.i)
     .reduce((sum, ledger) => sum + (ledger.annualDemand.fodder ?? 0) / 12, 0);
   const spend = price > 0 ? (getRuralHouseholdWealth(market) * LIVESTOCK_FEED_CASH_SHARE * months) / price : 0;
-  return Math.min(getLivestockFodderNeedLots(market), spend) + army * months;
+  return Math.min(needLots, spend) + army * months;
 }
 
 /**
@@ -324,10 +334,12 @@ export function getFodderClearingPrice(market: Market, stockLots: number): numbe
   const fodder = getGoods().find(good => good.name === "Fodder" && isGoodEnabled(good));
   if (!fodder) return 0;
   const baseValue = fodder.value * getMarketPriceLevel(market);
+  // The farms' need does not depend on the price; it walks every cell's hay plan, so reckon it once.
+  const needLots = getLivestockFodderNeedLots(market);
   let price = baseValue;
   for (let step = 0; step < 8; step++)
     price = Math.sqrt(
-      price * getRawGoodTargetPrice(fodder, baseValue, getFodderSeasonDemandLots(market, price), stockLots)
+      price * getRawGoodTargetPrice(fodder, baseValue, getFodderSeasonDemandLots(market, price, needLots), stockLots)
     );
   return price;
 }

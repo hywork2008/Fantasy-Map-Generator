@@ -165,13 +165,66 @@ export function addActivities(
 }
 /** A forest cell keeps at least this share of its nominal cover as forest land, however low the local noise. */
 const MIN_FOREST_FRACTION_OF_COVER = 0.5;
-/** Coarse, bounded FMG geometry. Timber intersections are measured against the same partition RE reads. */
-export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget, seed: string): void {
-  const boundary = input.polygon;
-  if (!boundary || boundary.length < 3 || !(polygonArea(boundary) > 0)) return;
-  const areaScale = cell.physicalLandAreaHa / polygonArea(boundary);
-  if (!(areaScale > 0)) return;
-  cell.geometryHaPerUnit = areaScale;
+type ForestPartition = {
+  readonly seed: string;
+  readonly areaScale: number;
+  readonly cover: number;
+  readonly anchor: Point;
+  readonly boundary: readonly number[];
+  /** Open and forest pieces, each in allocation priority order. */
+  readonly open: readonly Point[][];
+  readonly forest: readonly Point[][];
+};
+/**
+ * The forest/open partition depends only on the cell's shape, area, cover, anchor and the world seed, not on
+ * demand, so the world-birth rounds and the annual replans reuse it. Validated by value on every read.
+ */
+const forestPartitions = new Map<number, ForestPartition>();
+function flattenBoundary(boundary: readonly Point[]): number[] {
+  const flat = new Array<number>(boundary.length * 2);
+  for (let i = 0; i < boundary.length; i++) {
+    flat[i * 2] = boundary[i][0];
+    flat[i * 2 + 1] = boundary[i][1];
+  }
+  return flat;
+}
+function sameBoundary(flat: readonly number[], boundary: readonly Point[]): boolean {
+  if (flat.length !== boundary.length * 2) return false;
+  for (let i = 0; i < boundary.length; i++)
+    if (flat[i * 2] !== boundary[i][0] || flat[i * 2 + 1] !== boundary[i][1]) return false;
+  return true;
+}
+function cachedForestPartition(
+  input: ClearanceCellInput,
+  boundary: Point[],
+  areaScale: number,
+  cover: number,
+  seed: string
+): ForestPartition {
+  const cached = forestPartitions.get(input.id);
+  if (
+    cached &&
+    cached.seed === seed &&
+    cached.areaScale === areaScale &&
+    cached.cover === cover &&
+    cached.anchor[0] === input.anchor[0] &&
+    cached.anchor[1] === input.anchor[1] &&
+    sameBoundary(cached.boundary, boundary)
+  )
+    return cached;
+  // Another world's partitions are never read again.
+  if (cached && cached.seed !== seed) forestPartitions.clear();
+  const partition = buildForestPartition(input, boundary, areaScale, cover, seed);
+  forestPartitions.set(input.id, partition);
+  return partition;
+}
+function buildForestPartition(
+  input: ClearanceCellInput,
+  boundary: Point[],
+  areaScale: number,
+  cover: number,
+  seed: string
+): ForestPartition {
   const xs = boundary.map(p => p[0]),
     ys = boundary.map(p => p[1]);
   const step = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 8;
@@ -187,8 +240,21 @@ export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget
         if (polygonArea(tile) > 1e-9) pieces.push(tile);
       }
     }
-  const noise = (p: Point) =>
-    landscapeNoise((p[0] * Math.sqrt(areaScale) * 100) / 5000, (p[1] * Math.sqrt(areaScale) * 100) / 5000, seed);
+  // The threshold search below contours the same pieces many times; each vertex's noise is fixed, so
+  // compute it once per vertex (keyed by the vertex array, which the pieces share across passes).
+  const noiseByVertex = new Map<Point, number>();
+  const noise = (p: Point) => {
+    let value = noiseByVertex.get(p);
+    if (value === undefined) {
+      value = landscapeNoise(
+        (p[0] * Math.sqrt(areaScale) * 100) / 5000,
+        (p[1] * Math.sqrt(areaScale) * 100) / 5000,
+        seed
+      );
+      noiseByVertex.set(p, value);
+    }
+    return value;
+  };
   const metersPerUnit = Math.sqrt(areaScale) * 100;
   // World-coherent (no per-cell salt) so neighbouring cells of similar size continue the same clusters.
   const cropNoise = createFieldNoise(`${seed}:crop-layout`, pow(2, Math.round(Math.log2(step * metersPerUnit * 3))));
@@ -210,9 +276,7 @@ export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget
   };
   // The threshold is shared across a biome: per-cell quotas would manufacture boundary gaps.
   // Potential timber capacity remains independent of this primary forest land geometry.
-  const cover = Math.min(1, Math.max(0, input.forestCover));
   const baseThreshold = cover <= 0 ? 2 : cover >= CLOSED_CANOPY_COVER ? -1 : 0.5 + (0.5 - cover) * 0.55;
-  cell.forestCapacityCoverage = cover;
   const forestArea = (t: number) => pieces.reduce((s, poly) => s + polygonArea(contour(poly, t)), 0);
   // The noise wavelength (~100 km) exceeds a cell, so a forest cell can fall wholly inside a low-noise basin and
   // render bare. Lower the threshold only as far as needed to reach a floor fraction; unaffected cells keep the
@@ -241,14 +305,6 @@ export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget
       open.push(...subtractConvex(poly, cut));
     } else open.push(poly);
   }
-  cell.forestPolygons = forest;
-  // Every partition piece lies wholly inside or outside the forest domain. Preserve that
-  // provenance through clipping instead of repeating all-pairs polygon intersections.
-  const forestPieces = new WeakSet(forest);
-  const inherit = (parent: Point[], children: Point[][]) => {
-    if (forestPieces.has(parent)) for (const child of children) forestPieces.add(child);
-    return children;
-  };
   const priority = (poly: Point[]) => {
     const center = poly.reduce((s, p) => [s[0] + p[0] / poly.length, s[1] + p[1] / poly.length] as Point, [
       0, 0
@@ -259,7 +315,37 @@ export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget
   };
   open.sort((a, b) => priority(a) - priority(b));
   forest.sort((a, b) => priority(a) - priority(b));
-  let available = [...open, ...forest];
+  return {
+    seed,
+    areaScale,
+    cover,
+    anchor: [input.anchor[0], input.anchor[1]],
+    boundary: flattenBoundary(boundary),
+    open,
+    forest
+  };
+}
+/** Coarse, bounded FMG geometry. Timber intersections are measured against the same partition RE reads. */
+export function placeLandUses(input: ClearanceCellInput, cell: CellLandUseBudget, seed: string): void {
+  const boundary = input.polygon;
+  if (!boundary || boundary.length < 3 || !(polygonArea(boundary) > 0)) return;
+  const areaScale = cell.physicalLandAreaHa / polygonArea(boundary);
+  if (!(areaScale > 0)) return;
+  cell.geometryHaPerUnit = areaScale;
+  const cover = Math.min(1, Math.max(0, input.forestCover));
+  cell.forestCapacityCoverage = cover;
+  const partition = cachedForestPartition(input, boundary, areaScale, cover, seed);
+  // Pieces are shared with the cache and with earlier snapshots; they are never mutated, only cut into new ones.
+  const forest = [...partition.forest];
+  cell.forestPolygons = forest;
+  // Every partition piece lies wholly inside or outside the forest domain. Preserve that
+  // provenance through clipping instead of repeating all-pairs polygon intersections.
+  const forestPieces = new WeakSet(forest);
+  const inherit = (parent: Point[], children: Point[][]) => {
+    if (forestPieces.has(parent)) for (const child of children) forestPieces.add(child);
+    return children;
+  };
+  let available = [...partition.open, ...forest];
   const phase = cell.patches.find(p => p.rotation && p.kind === "cultivation")?.rotation?.phase ?? 0;
   if (phase && available.length) {
     const offset = Math.floor((available.length * phase) / (input.shiftingCycleYears ?? 12));

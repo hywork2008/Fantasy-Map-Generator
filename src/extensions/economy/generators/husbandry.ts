@@ -610,6 +610,12 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
   const stateId = world.pack.cells.state?.[cellId] ?? 0;
   const marketId = getMarketCellColumn()[cellId];
   const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
+  // The loop reads the herds but changes nothing, so the cell's capacities are reckoned once, when first needed.
+  let grazedCapacity: ReturnType<typeof getGrazedCarryingCapacityReader> | undefined;
+  const grazedCapacityOf = (good: Good) => {
+    grazedCapacity ??= getGrazedCarryingCapacityReader(cellId);
+    return grazedCapacity(good);
+  };
 
   // Habitat and land constrain new targets, not the care owed to animals already present.
   for (const [name, profile] of Object.entries(HUSBANDRY_SPECIES_PROFILES)) {
@@ -624,9 +630,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     annualFeedNeedKg += careHeads * (feedBySpecies[name] ?? 0);
     const good = goodsByName.get(name);
     const winteredHeads =
-      winteredHay && herd && good && isGoodEnabled(good)
-        ? Math.max(careHeads, getGrazedCarryingCapacity(cellId, good))
-        : careHeads;
+      winteredHay && herd && good && isGoodEnabled(good) ? Math.max(careHeads, grazedCapacityOf(good)) : careHeads;
     hayFeedNeedKg += winteredHeads * (feedBySpecies[name] ?? 0);
     workersNoDogs += careHeads / profile.baselineHeadsPerHerder;
     weightedValue += careHeads * (goodsByName.get(name)?.value ?? 0);
@@ -758,10 +762,20 @@ export function getGrazedCarryingCapacity(
   cellId: number,
   good: Pick<Good, "name" | "biomeOutput" | "biomeOutputByTag">
 ): number {
+  return getGrazedCarryingCapacityReader(cellId)(good);
+}
+
+/**
+ * getGrazedCarryingCapacity for every species of one cell: the land, winter and fed shares are the cell's, so a
+ * loop over species reckons them once. The reader is only good while the cell's herds, land and feed are unchanged.
+ */
+export function getGrazedCarryingCapacityReader(
+  cellId: number
+): (good: Pick<Good, "name" | "biomeOutput" | "biomeOutputByTag">) => number {
   const world = getWorldContext();
   const area = getForageAreaHectares(cellId);
   const targets = calculateGrazingLandAllocation(world, cellId, area);
-  const heads = targets.find(row => row.goodName === good.name)?.capacityHeads ?? 0;
+  const headsOf = (good: Pick<Good, "name">) => targets.find(row => row.goodName === good.name)?.capacityHeads ?? 0;
   const stateId = world.pack.cells.state?.[cellId] ?? 0;
   const marketId = getMarketCellColumn()[cellId];
   const feedBySpecies = getAnnualFeedDmKgPerHead(stateId, marketId);
@@ -780,7 +794,7 @@ export function getGrazedCarryingCapacity(
   // share scaled by the fed share if larger: a small shortfall must not drop a growing herd's
   // capacity to its current size (E1 §7.61).
   const fedShare = getRecentlyFedHerdShare(cellId);
-  if (fedShare === null) return heads * landShare;
+  if (fedShare === null) return good => headsOf(good) * landShare;
   const stock = getOrCreateFaunaStockTable();
   const herdHeads = targets.reduce((sum, row) => {
     const herd = stock?.[`${cellId}:${row.goodName}`];
@@ -788,5 +802,5 @@ export function getGrazedCarryingCapacity(
   }, 0);
   const plannedHeads = targets.reduce((sum, row) => sum + row.capacityHeads * landShare, 0);
   const fedLimit = plannedHeads > 0 ? Math.max(fedShare, Math.min(1, (herdHeads * fedShare) / plannedHeads)) : 1;
-  return heads * landShare * fedLimit;
+  return good => headsOf(good) * landShare * fedLimit;
 }

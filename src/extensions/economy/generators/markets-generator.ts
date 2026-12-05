@@ -550,6 +550,8 @@ export class MarketsModule {
 
   private marketById: Market[] = [];
   private tradeRouteCache: { key: string; durationKey: string; routes: MarketTradeRoutes } | null = null;
+  /** Routes held by withFrozenTradeRoutes; their inputs cannot change inside its callback. */
+  private frozenTradeRoutes: MarketTradeRoutes | null = null;
   private ruralProductionIndex: RuralProductionIndex | null = null;
   /** Wool the dealers may buy this month for other markets' families, by market (wardrobe-fibre-mix.md §8). */
   private woolDealerRoom = new Map<number, number>();
@@ -3988,6 +3990,7 @@ export class MarketsModule {
    * mutable route graph contents because route editing mutates pack in place.
    */
   private getCachedMarketTradeRoutes(): MarketTradeRoutes {
+    if (this.frozenTradeRoutes) return this.frozenTradeRoutes;
     const key = this.getTradeRouteCacheKey();
     const durationKey = this.getTradeRouteDurationKey();
     const cached = this.tradeRouteCache;
@@ -4082,6 +4085,22 @@ export class MarketsModule {
 
   private invalidateTradeRouteCache(): void {
     this.tradeRouteCache = null;
+    this.frozenTradeRoutes = null;
+  }
+
+  /**
+   * Runs `fn` with the market-to-market routes validated once. Building the cache key walks every route's
+   * geometry, so a loop of route lookups that cannot move markets, routes, harbours or the month (one
+   * synchronous pass over stock and capital) holds them instead of re-validating per lookup.
+   */
+  withFrozenTradeRoutes<T>(fn: () => T): T {
+    if (this.frozenTradeRoutes) return fn();
+    this.frozenTradeRoutes = this.getCachedMarketTradeRoutes();
+    try {
+      return fn();
+    } finally {
+      this.frozenTradeRoutes = null;
+    }
   }
 
   /** Mid-market price as traders value it, including wartime scarcity — not the retail margin. */

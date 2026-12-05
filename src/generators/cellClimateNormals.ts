@@ -21,6 +21,7 @@ import {
 import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "../utils/precipitationUnits";
 import { getDaysInMonth } from "../utils/seasonUtils";
 import { type CellPrecipitationClimate, ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
+import { frozenClimateEpoch } from "./climateInputScope";
 import { computeOceanCurrentAmplitudeOffset, oceanCurrentClimateKey } from "./oceanCurrentClimateCorrection";
 import { computeWorldTerrainAspect } from "./terrainAspect";
 
@@ -65,6 +66,7 @@ interface ClimateCache {
   precipitation: CellPrecipitationClimate;
 }
 const cache = new WeakMap<WorldContext, ClimateCache>();
+const validated = new WeakMap<WorldContext, { climate: ClimateCache; epoch: number }>();
 let nextRevision = 0;
 
 function fallbackLatitude(world: WorldContext, cell: number): number {
@@ -83,6 +85,20 @@ function currentsKey(world: WorldContext): string {
 /** Runtime-only cache; old saved monthly buckets cannot validate this model's derived fields. */
 export function ensureCellClimateNormals(world: WorldContext, year: number): ClimateCache {
   const previous = cache.get(world);
+  // Inside a frozen climate input scope the inputs were validated once already (climateInputScope.ts).
+  const epoch = frozenClimateEpoch();
+  const stamp = validated.get(world);
+  if (previous && epoch !== null && stamp?.epoch === epoch && stamp.climate === previous && previous.year === year)
+    return previous;
+  const result = validateCellClimateNormals(world, year, previous);
+  if (epoch !== null) validated.set(world, { climate: result, epoch });
+  return result;
+}
+function validateCellClimateNormals(
+  world: WorldContext,
+  year: number,
+  previous: ClimateCache | undefined
+): ClimateCache {
   const precipitationClimate = ensureCellPrecipitationClimate(world);
   const geoKey = geographyKey(world);
   const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);

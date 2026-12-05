@@ -65,7 +65,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
 import { getAnnualFeedDmKgPerHead, getEffectiveHayWorkDaysPerTonneDm, getPastureGrowth } from "./livestockFeedPolicy";
 import { getFeedShortfallResponse } from "./livestockFeedState";
-import { getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
+import { getRuralTextileLaborRates, getRuralTextileRequiredWorkers } from "./textileHouseholdPolicy";
 import { calculateViticultureDemand, getPerennialMonthlyLaborWeights } from "./viticulture";
 
 // ---- Placeholder constants (§9.3 — calibration TBD alongside the rest of this ecosystem) ----
@@ -295,6 +295,7 @@ function allocateRuralOccupationsFromSurplus(
 
   const enabledGoods = getGoods().filter(isGoodEnabled);
   const goodsByName = new Map(enabledGoods.map(good => [good.name, good]));
+  const textileLaborRates = getRuralTextileLaborRates(enabledGoods);
   const fishGood = goodsByName.get("Fish");
 
   const fishOffersByLandCell =
@@ -357,7 +358,7 @@ function allocateRuralOccupationsFromSurplus(
       budget -= assign;
     }
 
-    const textileRequired = getRuralTextileRequiredWorkers(world, cellId, enabledGoods);
+    const textileRequired = getRuralTextileRequiredWorkers(world, cellId, enabledGoods, textileLaborRates);
     const textileAssigned = Math.min(Math.max(0, budget), textileRequired);
     householdTextileWorkers[cellId] = textileAssigned;
     budget -= textileAssigned;
@@ -455,6 +456,7 @@ function allocateRuralOccupationsFromCalendar(
 
   const enabledGoods = getGoods().filter(isGoodEnabled);
   const goodsByName = new Map(enabledGoods.map(good => [good.name, good]));
+  const textileLaborRates = getRuralTextileLaborRates(enabledGoods);
   const fishGood = goodsByName.get("Fish");
   const fishOffersByLandCell =
     fishGood && isGoodEnabled(fishGood) ? collectFishingOffers(world, fishGood.i, fishingRequiredWorkers) : new Map();
@@ -581,7 +583,7 @@ function allocateRuralOccupationsFromCalendar(
       addWorkerDays(minimumDays, assigned, candidate.monthlyWeights);
     }
 
-    const textileRequired = getRuralTextileRequiredWorkers(world, cellId, enabledGoods);
+    const textileRequired = getRuralTextileRequiredWorkers(world, cellId, enabledGoods, textileLaborRates);
     const reservedOutflow = Math.max(
       laborPlan.reservedLaborExport?.[cellId] ?? 0,
       getReservedAdultOutflowPoints(cells, cellId)

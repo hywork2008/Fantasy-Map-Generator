@@ -1,6 +1,7 @@
 import type { WorldContext } from "../context/worldContext";
 import { EARTH_EQUATORIAL_CIRCUMFERENCE_KM, getEarthCoordinatesAtMapPoint } from "../data/earthConfig";
 import { pow } from "../simulation/deterministicMath";
+import { frozenClimateEpoch } from "./climateInputScope";
 
 export type ContinentalitySource = "mappedCoast" | "regionalFallback";
 export interface Geography {
@@ -54,7 +55,18 @@ export function hash(values: ArrayLike<number> | undefined, initial = 2166136261
   }
   return Math.imul(result ^ values.length, 16777619) >>> 0;
 }
+const frozenGeographyKeys = new WeakMap<WorldContext, { key: string; epoch: number }>();
+/** Inside a frozen climate input scope the key is hashed once per scope (climateInputScope.ts). */
 export function geographyKey(world: WorldContext): string {
+  const epoch = frozenClimateEpoch();
+  if (epoch === null) return computeGeographyKey(world);
+  const frozen = frozenGeographyKeys.get(world);
+  if (frozen?.epoch === epoch) return frozen.key;
+  const key = computeGeographyKey(world);
+  frozenGeographyKeys.set(world, { key, epoch });
+  return key;
+}
+function computeGeographyKey(world: WorldContext): string {
   const { grid, mapCoordinates, graphHeight, graphWidth } = world;
   let pointHash = 2166136261;
   for (const point of grid.points) pointHash = hash(point, pointHash);
