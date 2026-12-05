@@ -240,6 +240,33 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 - 増えた警告: `landmark-unplaced` の7都市は砦の風車で、`compact-medium` の町（r6 で73都市中46都市）と同じ問題である。`land-without-frontage` と `watermill-unplaced` は1都市ずつ。
 - 残る `castle-unplaced` 12都市: 城のある村8・小村2（`outside-site`）、交易所1（224、`outside-site`）、首都1（13、`blocks-streets`）。
 
+## 直したこと: 大きな都市の住宅の配置の時間（G）
+
+3 Senilo と 539 Cediovia の市街化をCPUプロファイルで測った。住宅の配置（`urban/housing-placement`）の9割は家の採用（`perimeter.ts` の `adoptHouse`）で、その7割は起伏の上で建てられるかの判定（`vectorTerrain` の `buildable` → `floorAt` → `groundRange`）だった。家1軒につき外周と内側の格子で数十点の地面の高さ（`heightAt`）を引く。高さの下で、次のものが繰り返されていた。
+
+- 海岸の高さ（`coast.ts` の `shape`）が、点ごとに港の敷地（pad）すべてと水域を `pointInPolygon` で調べていた（`onPad`、`bodyAt`）。
+- 水面の判定（`waterAt`）と海岸の高さが、同じ点の水域（`bodyAt`）を2回求めていた。
+- 川の水面（`corridor.ts` の `corridorWaterAt`）が、呼ばれるたびに川の幅の最大（`Math.max(...widthsMeters)`）を全区間で求めていた。
+
+直したこと（どれも答えは同じ）:
+
+- `coast.ts`: 水域と港の敷地の内外判定を、答えが同一の索引つきの判定（`regionContains`）にした。港の敷地は外接矩形で先に切る。直前の点の水域を覚える。
+- `corridor.ts`: 川の幅の最大を、川ごとの候補セルの記録（`candidateEntry`）に一度だけ求めて持つ。
+
+結果（r10、全578都市、r9 との比較）: 全都市の `fingerprint` が一致した。
+
+| | r9 | r10 |
+| --- | --- | --- |
+| `urban/housing-placement` の合計 | 16.4 s | 14.4 s |
+| 全生成時間の合計 | 254.9 s | 254.1 s |
+| 3 Senilo（住宅の配置 / 全体） | 940 / 3,742 ms | 397 / 3,031 ms |
+| 539 Cediovia | 620 / 2,419 ms | 423 / 2,123 ms |
+| 1 Yolte | 579 / 2,054 ms | 424 / 1,833 ms |
+| 8 Mordur | 565 / 2,398 ms | 412 / 2,141 ms |
+| 49 Syrolispon | 401 / 2,534 ms | 193 / 2,102 ms |
+
+遅い都市の住宅の配置は3〜6割縮んだ。全体の合計がほとんど変わらないのは、住宅の配置の時間の多くが起伏のある海辺の大きな都市に限られていたためである。残りは、水域の判定そのもの（海岸から450 m以内の点は毎回調べる）と、敷地の重なりの切り取り（`fittedLot`、住宅の配置の約3割）である。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -248,7 +275,7 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 | B | 描画枠の端で折れて終わる枝道（descriptor の `sharedBranches`） | 失敗1件（2 Norum、首都） | **済**（上記）。FMG側で枠の端の切り取りを直す案は残る |
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | **済**（上記）。試行の数そのもの（最大4,800回）は減らしていない |
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
-| G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | 未調査 |
+| G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | **済**（上記）。遅い都市で3〜6割縮んだ。全体の合計は16.4 sから14.4 s |
 | E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録、砦の城・村の市の中心・小さな広場の市場は**済**（上記）。残りは城のある村の城（10都市）、`landmark-unplaced`（57）、`watermill-unplaced`（40）、`monastery-unplaced`（33）など |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | `claim` の図形演算（`open` との交わり、取った土地の和）と区画の帯（`furlongs`）のどこに時間が掛かるかを測る |
 
@@ -271,7 +298,8 @@ r6（全578都市、生成できた578都市）: 図形が変わった都市は�
 | r8-civic.jsonl（村の市の中心の後、19都市） | e2e970ba905cc79501480ab2e2aba7ff7b820fbcb31ff30c2a75f7f83d623d6a |
 | r8-market.jsonl（小さな広場の市場の後、48都市） | fa5820118f5140ac72ad196d901e57df5a4680845e6e8d6038bbdc2fdcbebfb3 |
 | r9.jsonl（E の2段目の後、全都市） | 9fae4d5ac1a8587c974900145a5858c88eab28d3765071e616dddeff4e512ef0 |
+| r10.jsonl（G の後、全都市） | 169ac828a33c84ae7befe841f17ae6685ab6bbaadbb3ef748b93b78d14c6e504 |
 
 ## 次の作業
 
-失敗は無い。E の2段目（砦の城・村の市の中心・小さな広場の市場）は済んだ。次の候補は、E の残り（城のある村の城、`compact-medium` の町の風車・絞首台 `landmark-unplaced`）と、時間の F（農地の範囲）・G（住宅の配置）である。どれから進めるかを利用者に確かめる。
+失敗は無い。E の2段目と G は済んだ。次の候補は、時間の F（農地の範囲、全生成時間の約26%）と、E の残り（城のある村の城、`compact-medium` の町の風車・絞首台 `landmark-unplaced`）である。どれから進めるかを利用者に確かめる。

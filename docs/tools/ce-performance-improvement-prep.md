@@ -238,10 +238,42 @@ node --cpu-prof --cpu-prof-dir=temp/dbg/prof temp/dbg/run.mjs $PWD/temp/dbg/skel
 python3 temp/dbg/prof.py temp/dbg/prof | head -60
 ```
 
+市街化（`urban/*` の工程）を測る時は、骨格を作った後に `generateVectorUrban(sk.document, task.urban, undefined, { timings })` を呼ぶスクリプト（`temp/dbg/urb.ts`）にする。`timings` は `(phase, ms) => void` で工程の時間を受ける。出力の `JSON.stringify` のSHA-256を一緒に出すと、速度の修正で出力が変わらないことをその場で確かめられる。
+
+関数の内訳と呼び出し元は、プロファイルの木を辿る次の2つで見る（第2引数は関数名の一部。`heightAt :3` のように行番号の頭まで書くと、同じ名前の別の関数と分けられる）:
+
+- `temp/dbg/children.py <dir> <関数>`: その関数の時間を、直接呼んだ子ごとに分ける（一番外側の呼び出しで数える）。
+- `temp/dbg/callers.py <dir> <関数> <深さ>`: その関数の自分の時間を、呼び出し元の連なりごとに分ける。
+
+```python
+# children.py
+import json, sys, collections, glob
+f = sorted(glob.glob(sys.argv[1] + '/*.cpuprofile'))[-1]; P = json.load(open(f))
+nodes = {n['id']: n for n in P['nodes']}; parent = {}
+for n in P['nodes']:
+    for c in n.get('children', []): parent[c] = n['id']
+dt = collections.Counter()
+for s, d in zip(P['samples'], P['timeDeltas']): dt[s] += d
+name = lambda n: f"{n['callFrame']['functionName'] or '(anon)'} {n['callFrame']['url'].split('/')[-1]}:{n['callFrame']['lineNumber'] + 1}"
+target = sys.argv[2]; c = collections.Counter(); total = 0
+for nid, t in dt.items():
+    chain = []; x = nid
+    while x is not None: chain.append(x); x = parent.get(x)
+    idx = [i for i, y in enumerate(chain) if target in name(nodes[y])]
+    if not idx: continue
+    i = idx[-1]; total += t
+    c[name(nodes[chain[i - 1]]) if i > 0 else '(self)'] += t
+print('total', round(total / 1000))
+for k, v in c.most_common(15): print(round(v / 1000), k)
+```
+
+`callers.py` は同じ読み込みの後、`target` を含む標本ごとに親を `深さ` 段だけ辿り、`' <- '.join(...)` を数える。
+
 - 呼び出し回数は、一時的な計装（4.4）で `console.error` を入れ、`sort | uniq -c` で数える。
 - 速度だけの修正は、全都市の `fingerprint` が修正前と一致することで確かめる（6.1）。一致すればテストは足さない。
 - 図形演算（`regionBoolean`）が遅い時は、まず相手の多角形の頂点数と呼び出し回数を見る。大きな水域を相手にする時は、外接矩形で先に切る（`convexIntersection`）、索引つきの判定（`regionContains`）を使う、などがある（[記録](../analytics/ce-meshless-fmg-20261205.md) の C）。
 - 同じ多角形に何度も点の内外判定をする所（`containsRegion` をループで呼ぶ所）は、答えが同一の `regionContains` に替えるだけで大きく縮むことが多い（同 D）。
+- 起伏のある町では、地面の高さ（`vectorTerrain` の `heightAt`）が家1軒あたり数十点で引かれる（`buildable` → `floorAt` → `groundRange`）。高さの下の海岸（`coast.ts`）・川（`corridor.ts`）の判定が繰り返しの元になる（同 G）。
 
 ### 4.6 既知の失敗の原因（2026-12-05時点）
 
