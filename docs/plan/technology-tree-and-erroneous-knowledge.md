@@ -2,7 +2,7 @@
 
 ## 状態
 
-**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）・Phase 0c（ダイアログ・解禁の一覧）・Phase 1（誤った知識の仕組みと瀉血）は実装済み（2026-12-06、§3.7・§3.8・§3.9）。
+**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）・Phase 0c（ダイアログ・解禁の一覧）・Phase 0d（効果の一行説明）・Phase 1〜4（誤った知識の仕組み・瀉血・梅毒と水銀療法・瘴気説・Economy での水銀）は実装済み（2026-12-06、§3.7〜§3.13）。
 
 二つのことを扱う。
 
@@ -174,7 +174,7 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 - **主な技術の名前**: 後続が4つ以上の技術（14個。`recordReplication`・`commercialFinance`・`standardMachineWorks` など）は、全体の図でも名前を大きめに出す（`selectLandmarks()`）。
 - **力の強さ**: 分野をまたぐ線のばねを 0.03 から 0.01 に、分野へ引く力を 0.06 から 0.15 に、反発を -45 から -30 にした。分野の色だけで見ると、航海・医療・電気などがまとまって見える。
 - **段階の色**: `locked` は灰（`#7a8494`）、`known` は分野の色を3割、`demonstrated` は6割、`adopted` / `diffused` は分野の色そのもの。`diffused` は球を少し大きくする。絞り込みで外れたノードは、ほぼ透明（不透明度 0.06）にし、`locked` の灰と見分けられるようにした。
-- **効果の一行説明（`effectSummaryKey`）は 0c から外した。** 92 の技術それぞれの効果の関数を読んで書く作業なので、Phase 0d に分けた（§10）。
+- **効果の一行説明は 0c から外した。** 92 の技術それぞれの効果の関数を読んで書く作業なので、Phase 0d に分けた（§10。結果は §3.13）。
 
 ブラウザ（Chromium、SwiftShader）で確かめたこと:
 
@@ -297,6 +297,27 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 - 薬学・調剤の人物が、この地図の3年の間にいなかった。曝露はテストだけで確かめた。
 - ツリーの横の欄の「今も実践している割合」は、手に入りやすさを掛ける前の値のまま（§3.10）。
 
+### 3.13 Phase 0d の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [en.json](/src/i18n/locales/en.json)・[ja.json](/src/i18n/locales/ja.json) | `dialogs.technologyTree.effects.<id>`。99の技術すべての一行の説明 |
+| [TechnologyTreeDialog.tsx](/src/ui/dialogs/TechnologyTreeDialog.tsx) | 横の欄の名前の下に出す（`#technologyTreeEffect`） |
+| [technologyEffects.test.ts](/src/i18n/technologyEffects.test.ts) | 英語と日本語の両方で、技術の id と説明のキーが過不足なく一致し、空でなく、数字を含まないこと |
+
+決めたこと:
+
+- **キーは定義に書かず、id から決める。** §8.1 の `effectSummaryKey` は、99の定義すべてに同じ形のキーを書き写すだけになるので、足さなかった。名前のキー（`dialogs.technology.catalog.<id>`）と同じ決め方である。説明の抜けはテストで見つける。
+- **書いた中身は、コードが今していることだけ。** 効果を読む関数が無い技術（`thermodynamics`・`highPressureChemicalApparatus` など）は「それ自体の効果は無い」と書き、次の段階を添えた。中世の基礎（`threeFieldAgriculture` など、開始の時に持つもの）も同じ。効果の関数はあっても、どこからも読まれていない `stagingAndOrbitalInsertion` は「今はまだ世界の何にも使われていない」と書いた。
+- **段階は書かない。** 「`demonstrated` で銃兵」などの段階は、解禁の一覧（軍の兵科・Good）が段階つきで出すので、一行の説明には書かない。説明は解禁の一覧と同じことを言うこともあるが、Economy が無い地図では Good の一覧が出ないので、両方に残す。
+- 誤った知識の説明は、害と、置き換える知識を書く（`therapeuticBloodletting`・`mercurialTherapy`・`miasmaTheory`）。
+
+残ったこと:
+
+- 説明はコードを読んで手で書いたので、効果を変えた時は説明も直す必要がある。テストは抜けと数字だけを見て、中身の正しさは見ない。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -308,7 +329,7 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 | 軍の兵科（`military-generator.ts` の既定の兵科の `requiresTechnology`） | 兵科（銃兵、砲兵、ライフル兵など）と、要る段階 | host から読める。純粋な関数 `listMilitaryTechnologyUnlocks()` を出す（済み、§3.8） |
 | 軍の兵科の組み合わせの条件（`military-generator.ts` の航空の条件。`unit.type` が aviation の兵科に、`internalCombustionEngine ≥ adopted` と `electrolyticIndustry ≥ demonstrated` の両方を求める） | 航空の兵科 | 条件が関数の中に直に書かれている。条件を定数 `AVIATION_TECHNOLOGY_GATES` に出し、`military-generator.ts` と `listMilitaryTechnologyUnlocks()` の両方がそれを読む（済み、§3.8） |
 | Good の `requiredTechnology`（Economy の `goods-generator.ts`）と、国ごとの条件（`Liquor` → `distillation`） | 作れる Good | Economy の中にある。host が Economy を import しないように、host 側に「解禁の一覧を返す関数」の登録口を作り、Economy が登録する（§8.3。済み、§3.8） |
-| host の効果の関数（`getFourCourseRotationEffect` など、`technologyProgress.ts` の `get…Effect`） | 文章の効果（収量、橋の斜角の上限など） | 関数からは集められない。技術の定義に、短い英語の説明 `effectSummary` を書く（多言語化のキー）。数値は書かない（Phase 0d） |
+| host の効果の関数（`getFourCourseRotationEffect` など、`technologyProgress.ts` の `get…Effect`） | 文章の効果（収量、橋の斜角の上限など） | 関数からは集められない。技術の id ごとに、一行の説明を多言語化のキー `dialogs.technologyTree.effects.<id>` に書く。数値は書かない（済み、§3.13） |
 
 橋の斜角の上限は、[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts) の段階の表から集められる。これを集めるかは後で決める（§11）。
 
@@ -605,9 +626,9 @@ readonly validity?: "sound" | "erroneous" | "wrongButUseful";
 readonly supersededBy?: readonly { readonly id: string; readonly minimum: TechnologyStage }[];
 /** Display grouping for the tree dialog. */
 readonly domain?: TechnologyDomain;
-/** i18n key of a one-line effect summary for the tree dialog (no numbers). */
-readonly effectSummaryKey?: string;
 ```
+
+効果の一行説明は、当初 `effectSummaryKey` を定義に足す案だった。名前（`dialogs.technology.catalog.<id>`）と同じく id から決まるキー `dialogs.technologyTree.effects.<id>` にしたので、定義には足さない（§3.13）。
 
 `validity` が `"sound"` の定義に `supersededBy` を書いたら、定義の検査のテストで失敗させる。
 
@@ -636,7 +657,7 @@ export function registerTechnologyUnlockProvider(provider: () => readonly Techno
 export function listTechnologyUnlocks(militaryUnits: readonly MilitaryUnit[]): TechnologyUnlock[];
 ```
 
-Economy は、起動の時に Good の `requiredTechnology` から一覧を作る関数を登録する。軍の兵科は登録せず、呼ぶ側が地図の兵科（`options.military`）を渡す。兵科は Military Options で地図ごとに変えられるためである。効果の説明（`kind: "effect"`）は Phase 0d で足す。
+Economy は、起動の時に Good の `requiredTechnology` から一覧を作る関数を登録する。軍の兵科は登録せず、呼ぶ側が地図の兵科（`options.military`）を渡す。兵科は Military Options で地図ごとに変えられるためである。効果の説明は解禁の一覧に入れず、横の欄の一行説明（§3.13）で出す。
 
 ### 8.4 設定
 
@@ -672,7 +693,7 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | 0a | 2D の配置の比較。**済み（2026-12-06）。その後 3D に改めたので、時代の位置と焦点の部分グラフだけを残した（§3.6）** | なし |
 | 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる。**済み（2026-12-06、§3.7）** | 0a |
 | 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る。**済み（2026-12-06、§3.8）** | 0b |
-| 0d | `effectSummaryKey`。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す | 0c |
+| 0d | 効果の一行説明。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す。**済み（2026-12-06、§3.13）** | 0c |
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害。ツリーで誤った知識を見せる（八面体・置き換えの線・実践の割合）。**済み（2026-12-06、§3.9）** | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`germTheory`（`arsenicalChemotherapy` の前提なので 3 から移した）、`arsenicalChemotherapy`。**済み（2026-12-06、§3.10）** | 1 |
 | 3 | `miasmaTheory`、自治体の衛生の目標と、下流への汚れ（`germTheory` は Phase 2 で足した）。**済み（2026-12-06、§3.11）** | 1 |

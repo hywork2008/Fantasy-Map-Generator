@@ -365,6 +365,9 @@ export const TechnologyTreeDialog: React.FC = () => {
           {selected ? (
             <div id="technologyTreeDetails">
               <h4>{labelOf(selected.id)}</h4>
+              <p id="technologyTreeEffect">
+                {t(`dialogs.technologyTree.effects.${selected.id}`, { defaultValue: "" })}
+              </p>
               <p>
                 {t("dialogs.technologyTree.era")}: {t(`dialogs.technology.eras.${selected.era}`)}
                 <br />
