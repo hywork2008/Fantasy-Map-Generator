@@ -27,6 +27,12 @@
 | `numericalClinicalMethod` | 数量的臨床観察 | 数量的方法、臨床統計 | 瀉血を置き換える知識（Louis、1835年） |
 | `abandonment` | 廃れ | 放棄の割合 | 古い実践をやめた人の割合（0〜1）。段階は下げない |
 | `medicalDoctrine` | 医療の教え | 治療の流儀 | 国が書き出す、誤った医療の実践の割合（`State.medicalDoctrine`） |
+| `mercurialTherapy` | 水銀療法 | 辰砂の燻蒸、水銀の塗り薬 | 誤った知識。梅毒の悪化を抑えるが、水銀中毒で健康と命を削る |
+| `germTheory` | 病原菌説 | 細菌説 | 病気は微生物が起こすという知識。四体液説を置き換える |
+| `arsenicalChemotherapy` | ヒ素の化学療法 | サルバルサン、アルスフェナミン（`arsphenamine`） | 水銀療法を置き換える知識（1910年）。梅毒を治す |
+| `greatPox` | 梅毒 | 大痘瘡 | 性で移る慢性の病気。成人だけがかかり、大きな町・港・人の交わりの多い時代ほどかかりやすい |
+| `contactMobility` | 人の交わり | 人の行き来 | 国の中で見知らぬ人と交わる度合い（0〜1、`State.contactMobility`）。時代と戦争で決まる |
+| `venerealDiseasePressure` | 梅毒の圧力 | 性病の圧力 | 町の大きさ × 人の交わりで決まる、梅毒のかかりやすさ（0〜1） |
 
 ## 市場の交易のお金（`MarketTreasury`）
 

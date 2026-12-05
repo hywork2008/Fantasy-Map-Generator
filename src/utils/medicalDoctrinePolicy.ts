@@ -7,8 +7,11 @@
 /** Practice shares (0..1) a State writes for its people's doctors; a missing field is 0. */
 export interface MedicalDoctrineShares {
   bloodletting?: number;
+  /** Practice share of mercurial therapy × how easily mercury (or cinnabar) is had. */
   mercurialTherapy?: number;
   miasma?: number;
+  /** Adoption share of arsenical chemotherapy (Salvarsan) — sound, so no abandonment. */
+  arsphenamine?: number;
 }
 
 export type MedicalDoctrineSeverity = "mild" | "moderate" | "severe" | "critical";
@@ -83,4 +86,70 @@ export function nextAbandonment(
 ): number {
   const current = share(abandonment);
   return Math.min(1, current + Math.max(0, annualRate) * Math.max(0, developmentSpeed) * (1 - share(inertia)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Great pox (syphilis) and its treatments (technology-tree-and-erroneous-knowledge.md §6.3)
+// ---------------------------------------------------------------------------------------------
+
+/** Pressure a great city keeps even when people hardly travel (§11.1: present in every era). */
+export const VENEREAL_CITY_FLOOR = 0.25;
+/** Sailors and travellers: a port town's pressure is raised by this factor. */
+export const VENEREAL_PORT_FACTOR = 1.3;
+/** Town size (people) below which the pressure is nil, and at which it is full (log scale). */
+export const VENEREAL_CITY_PEOPLE = { none: 3000, full: 100000 } as const;
+/** Extra mixing while at war: armies and their camp followers carried the pox. */
+export const VENEREAL_WAR_MOBILITY = 0.2;
+/**
+ * How much people mix, by the latest era a State has adopted technology in: era 2 brought the
+ * mercenary armies of the 1495 outbreak, era 3 ocean trade, era 5 railways and steamships.
+ */
+export const CONTACT_MOBILITY_BY_ERA: readonly number[] = [0, 0.15, 0.5, 0.75, 0.85, 1, 1, 1, 1];
+
+/** 0..1 mixing of strangers in a State (State.contactMobility). */
+export function contactMobility(latestAdoptedEra: number, atWar: boolean): number {
+  const era = Math.max(0, Math.min(CONTACT_MOBILITY_BY_ERA.length - 1, Math.floor(latestAdoptedEra)));
+  return share(CONTACT_MOBILITY_BY_ERA[era] + (atWar ? VENEREAL_WAR_MOBILITY : 0));
+}
+
+/** 0..1 town-size factor on a log scale. */
+export function venerealCityFactor(people: number): number {
+  if (!(people > VENEREAL_CITY_PEOPLE.none)) return 0;
+  const span = Math.log10(VENEREAL_CITY_PEOPLE.full) - Math.log10(VENEREAL_CITY_PEOPLE.none);
+  return share((Math.log10(people) - Math.log10(VENEREAL_CITY_PEOPLE.none)) / span);
+}
+
+/** 0..1 great-pox pressure in a town: town size × how much people mix there. */
+export function venerealDiseasePressure(input: { people: number; port: boolean; contactMobility: number }): number {
+  const mixing = VENEREAL_CITY_FLOOR + (1 - VENEREAL_CITY_FLOOR) * share(input.contactMobility);
+  return share(venerealCityFactor(input.people) * mixing * (input.port ? VENEREAL_PORT_FACTOR : 1));
+}
+
+/**
+ * How easily a State's physicians get mercury for treatment (0..1): cinnabar fumigation from the
+ * market's stock, or mercury from its own plants. Without Economy there is no material model, so
+ * supply is not the limit (1).
+ */
+export function mercuryAvailability(input: {
+  economy: boolean;
+  cinnabarAccess: number;
+  mercuryPlantInstallations: number;
+}): number {
+  if (!input.economy) return 1;
+  return share(Math.max(input.cinnabarAccess * 2, input.mercuryPlantInstallations > 0 ? 1 : 0));
+}
+
+/** Mercury makes the visible signs recede: worsening falls by this share while treated. */
+export const MERCURY_ESCALATION_RELIEF = 0.25;
+/** Health lost each treated year to mercury poisoning (teeth, salivation, kidneys). */
+export const MERCURY_TOXICITY_HEALTH_DRAIN_PER_YEAR = 12;
+/** Annual death risk from mercury poisoning once the treatment has run MERCURY_TOXICITY_RAMP_YEARS. */
+export const MERCURY_TOXICITY_DEATH_RISK_PER_YEAR = 0.02;
+export const MERCURY_TOXICITY_RAMP_YEARS = 5;
+/** Salvarsan (1910) cured: full adoption multiplies great-pox recovery by 1 + this. */
+export const ARSPHENAMINE_RECOVERY_BOOST = 4;
+
+/** Death risk from mercury poisoning after `yearsTreated` years, before vulnerability scaling. */
+export function mercuryToxicityDeathRisk(yearsTreated: number): number {
+  return MERCURY_TOXICITY_DEATH_RISK_PER_YEAR * share(Math.max(0, yearsTreated) / MERCURY_TOXICITY_RAMP_YEARS);
 }

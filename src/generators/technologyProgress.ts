@@ -23,9 +23,12 @@ import { isGunpowderEraEnabled } from "../utils/gunpowderEra";
 import { continuousLivestockTechStageEffect } from "../utils/livestockHusbandryPolicy";
 import {
   abandonmentInertia,
+  contactMobility,
   type MedicalDoctrineShares,
+  mercuryAvailability,
   nextAbandonment,
-  practiceShare
+  practiceShare,
+  venerealDiseasePressure
 } from "../utils/medicalDoctrinePolicy";
 import { getWorldMoneyScale } from "../utils/moneyScale";
 import { getTechnologyDevelopmentSpeed } from "../utils/technologyDevelopmentSpeed";
@@ -747,7 +750,7 @@ export function settleTechnologyAnnual(year = simulationContext.currentYear): bo
 
   tech.progress = [...byKey.values()];
   settleSupersededKnowledge(year, active, byKey, liveStateIds, signalsByState);
-  writeStateMedicalDoctrines(liveStateIds);
+  writeStateMedicalDoctrines(liveStateIds, signalsByState);
   return true;
 }
 
@@ -790,18 +793,20 @@ function stateAbandonmentInertia(stateId: number, signals: TechnologySignals | u
   return abandonmentInertia(knowledgeValue, signals?.medicine ?? 0);
 }
 
-/** Which doctrine each practice share feeds (State.medicalDoctrine). */
+/** Which technology each practice share comes from (State.medicalDoctrine). */
 const MEDICAL_DOCTRINE_TECHNOLOGIES: Readonly<Record<keyof MedicalDoctrineShares, string>> = {
   bloodletting: "therapeuticBloodletting",
   mercurialTherapy: "mercurialTherapy",
-  miasma: "miasmaTheory"
+  miasma: "miasmaTheory",
+  arsphenamine: "arsenicalChemotherapy"
 };
 
 /**
- * Practice shares of the erroneous medical doctrines for one State (§6.1). All 0 when the
- * erroneous-knowledge setting is off or the node does not exist yet.
+ * Practice shares of the medical doctrines for one State (§6.1). All 0 when the
+ * erroneous-knowledge setting is off or the node does not exist yet. Mercurial therapy is scaled
+ * by how easily mercury is had (§6.3), read from `signals` (none = no material limit).
  */
-export function getStateMedicalDoctrine(stateId: number): MedicalDoctrineShares {
+export function getStateMedicalDoctrine(stateId: number, signals?: TechnologySignals): MedicalDoctrineShares {
   const shares: MedicalDoctrineShares = {};
   if (!isErroneousKnowledgeEnabled()) return shares;
   const progress = getProgressIndex(getTechnologyState().progress);
@@ -811,10 +816,17 @@ export function getStateMedicalDoctrine(stateId: number): MedicalDoctrineShares 
   ][]) {
     const entry = progress.get(progressKey(technologyId, "state", stateId));
     if (!entry) continue;
-    const value = practiceShare(
+    let value = practiceShare(
       getTechnologyAdoptionShare({ id: technologyId, minimum: "adopted" }, stateId),
       entry.abandonment
     );
+    if (field === "mercurialTherapy" && value > 0) {
+      value *= mercuryAvailability({
+        economy: isRecord(simulationContext.extensions?.economy),
+        cinnabarAccess: signals?.cinnabarAccess ?? 1,
+        mercuryPlantInstallations: signals?.mercuryPlantInstallations ?? 0
+      });
+    }
     if (value > 0) shares[field] = value;
   }
   return shares;
@@ -824,16 +836,23 @@ export function getStateMedicalDoctrine(stateId: number): MedicalDoctrineShares 
  * Characters cannot import host modules (blob URL — charactersContext.ts), so the shares go on
  * the State in the pack. Removed when the setting is off, so such worlds save as before.
  */
-function writeStateMedicalDoctrines(liveStateIds: ReadonlySet<number>): void {
+function writeStateMedicalDoctrines(
+  liveStateIds: ReadonlySet<number>,
+  signalsByState: ReadonlyMap<number, TechnologySignals>
+): void {
   const states = worldContext.pack?.states ?? [];
   const enabled = isErroneousKnowledgeEnabled();
   for (const state of states) {
     if (!state?.i) continue;
     if (!enabled || !liveStateIds.has(state.i)) {
       if (state.medicalDoctrine !== undefined) delete state.medicalDoctrine;
+      if (state.contactMobility !== undefined) delete state.contactMobility;
       continue;
     }
-    state.medicalDoctrine = getStateMedicalDoctrine(state.i);
+    const signals = signalsByState.get(state.i);
+    state.medicalDoctrine = getStateMedicalDoctrine(state.i, signals);
+    // Characters multiply this by their town's size for the great-pox pressure (§6.3).
+    state.contactMobility = stateContactMobility(state.i, signals?.atWar ?? false);
   }
 }
 
@@ -917,6 +936,7 @@ function emptySignals(): TechnologySignals {
     electrolysisPlantTrialYears: 0,
     electrolysisPlantInstallations: 0,
     cinnabarAccess: 0,
+    venerealDiseasePressure: 0,
     mercuryPlantTrialYears: 0,
     mercuryPlantInstallations: 0,
     petroleumAccess: 0,
@@ -1138,7 +1158,45 @@ export function buildStateSignals(): Map<number, TechnologySignals> {
     }
   }
 
+  applyVenerealDiseasePressure(map);
   return map;
+}
+
+/**
+ * Great-pox pressure per State: its most exposed town (technology-tree-and-erroneous-knowledge.md
+ * §6.3). Mixing comes from the State's current technology era and war; reads last year's stages.
+ */
+function applyVenerealDiseasePressure(map: Map<number, TechnologySignals>): void {
+  if (!isErroneousKnowledgeEnabled()) return;
+  const pack = worldContext.pack;
+  const mobility = new Map<number, number>();
+  for (const [stateId, signals] of map) mobility.set(stateId, stateContactMobility(stateId, signals.atWar));
+  for (const burg of pack?.burgs ?? []) {
+    if (!burg?.i || burg.removed || !burg.state) continue;
+    const signals = map.get(burg.state);
+    if (!signals) continue;
+    const pressure = venerealDiseasePressure({
+      people: (Number(burg.population) || 0) * worldContext.populationRate,
+      port: (burg.port ?? 0) > 0,
+      contactMobility: mobility.get(burg.state) ?? 0
+    });
+    signals.venerealDiseasePressure = Math.max(signals.venerealDiseasePressure, pressure);
+  }
+}
+
+/** Latest era in which the State has adopted any technology. */
+function latestAdoptedEra(stateId: number): number {
+  let era = 0;
+  for (const entry of getTechnologyState().progress) {
+    if (entry.ownerId !== stateId || entry.scope !== "state") continue;
+    if (!isTechnologyStageAtLeast(entry.stage, "adopted")) continue;
+    era = Math.max(era, getTechnologyDefinition(entry.technologyId)?.era ?? 0);
+  }
+  return era;
+}
+
+function stateContactMobility(stateId: number, atWar: boolean): number {
+  return contactMobility(latestAdoptedEra(stateId), atWar);
 }
 
 function burgStateId(burgId: number): number {

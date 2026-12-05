@@ -501,7 +501,7 @@ export type CharacterRoleClass =
 export type AfflictionSeverity = "mild" | "moderate" | "severe" | "critical";
 
 /** Disease archetype id — catalog defined in characterHealth.ts's AFFLICTION_CATALOG. */
-export type AfflictionKind = "fever" | "flux" | "pox" | "plague" | "wasting" | "cholera";
+export type AfflictionKind = "fever" | "flux" | "pox" | "plague" | "wasting" | "cholera" | "greatPox";
 
 /** A character's current sickness. Absence on `Character.affliction` means healthy. */
 export interface CharacterAffliction {
@@ -509,6 +509,11 @@ export interface CharacterAffliction {
   severity: AfflictionSeverity;
   /** Year the affliction was first contracted (flavor text / duration checks). */
   sinceYear: number;
+  /**
+   * Treatment under way (docs/plan/technology-tree-and-erroneous-knowledge.md §6.3). Mercury
+   * eases the visible signs while poisoning the patient; cleared with the affliction.
+   */
+  treatment?: { kind: "mercurial"; sinceYear: number };
 }
 
 export interface Character {

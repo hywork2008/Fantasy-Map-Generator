@@ -13,6 +13,7 @@ import {
   resolveCharacterMedicalCare,
   resolveCharacterMedicalDoctrine,
   resolveCharacterSanitation,
+  resolveCharacterVenerealPressure,
   resolveCharacterWaterSecurity,
   WATER_SECURITY_DEFAULT
 } from "./characterHealth";
@@ -356,5 +357,143 @@ describe("advanceCharacterHealth", () => {
     } finally {
       random.mockRestore();
     }
+  });
+});
+
+describe("great pox and mercurial therapy (technology-tree-and-erroneous-knowledge.md §6.3)", () => {
+  /** Deterministic Math.random so the statistical checks never flake. */
+  function seededRandom(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** A clean port city of 100 000 people in State 1; `state` overrides State 1's fields. */
+  function installCity(state: Record<string, unknown>): void {
+    worldContext.pack = {
+      burgs: [{ i: 0, state: 1, population: 100, port: 1, sanitation: 90, waterSecurity: 90 }],
+      states: [0, { i: 1, ...state }]
+    } as unknown as PackedGraph;
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...(worldContext.options ?? {}), year: 1500 } as typeof worldContext.options;
+  }
+
+  function countGreatPox(trials: number, overrides: Partial<Character>): number {
+    let count = 0;
+    for (let i = 0; i < trials; i++) {
+      const character = baseCharacter({ health: HEALTH_FULL, location: 0, state: 1, ...overrides });
+      worldContext.pack.characters = [character] as never;
+      advanceCharacterHealth(1);
+      if (character.affliction?.kind === "greatPox") count++;
+    }
+    return count;
+  }
+
+  let random: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    initCharactersContext({ worldContext } as unknown as ExtensionAPI);
+    random = vi.spyOn(Math, "random").mockImplementation(seededRandom(1495));
+  });
+
+  afterEach(() => {
+    random.mockRestore();
+    clearCharactersContext();
+  });
+
+  it("has no pressure where the host wrote no contact mobility (setting off)", () => {
+    installCity({});
+    expect(resolveCharacterVenerealPressure({ location: 0, state: 1 })).toBeNull();
+    expect(countGreatPox(400, {})).toBe(0);
+  });
+
+  it("infects adults in a great port city, never children", () => {
+    installCity({ contactMobility: 1 });
+    expect(resolveCharacterVenerealPressure({ location: 0, state: 1 })).toBe(1);
+    expect(countGreatPox(400, {})).toBeGreaterThan(0);
+    expect(countGreatPox(400, { age: 5 })).toBe(0);
+  });
+
+  it("names mercury poisoning as the cause once its risk outweighs the disease's", () => {
+    installCity({ contactMobility: 1 });
+    const treated = baseCharacter({
+      location: 0,
+      state: 1,
+      affliction: {
+        kind: "greatPox",
+        severity: "mild",
+        sinceYear: 1490,
+        treatment: { kind: "mercurial", sinceYear: 1490 }
+      }
+    });
+    expect(diseaseDeathReason(treated)).toBe("Died of mercury poisoning");
+    const untreated = baseCharacter({ affliction: { kind: "greatPox", severity: "mild", sinceYear: 1490 } });
+    expect(diseaseDeathReason(untreated)).toBe("Died of great pox");
+    expect(diseaseDeathRiskFor(treated)).toBeGreaterThan(diseaseDeathRiskFor(untreated));
+  });
+
+  /**
+   * §9: mercury eased the visible signs but did not save lives. Over a cohort, syphilis plus
+   * mercury deaths with treatment must not fall below the deaths without it.
+   */
+  it("does not lower the cohort's deaths from great pox and mercury together", () => {
+    const deathsOver = (doctrine: Record<string, number> | undefined) => {
+      random.mockImplementation(seededRandom(1530));
+      installCity({ contactMobility: 1, medicalDoctrine: doctrine });
+      const cohort = Array.from({ length: 600 }, (_, i) =>
+        baseCharacter({
+          i,
+          location: 0,
+          state: 1,
+          health: 80,
+          affliction: { kind: "greatPox", severity: "moderate", sinceYear: 1500 }
+        })
+      );
+      worldContext.pack.characters = cohort as never;
+      let deaths = 0;
+      let treatedCount = 0;
+      for (let year = 1500; year < 1530; year++) {
+        worldContext.options.year = year;
+        advanceCharacterHealth(1);
+        for (const character of cohort) {
+          if (character.dead || character.affliction?.kind !== "greatPox") continue;
+          if (character.affliction.treatment) treatedCount++;
+          if (Math.random() < diseaseDeathRiskFor(character)) {
+            character.dead = true;
+            deaths++;
+          }
+        }
+      }
+      return { deaths, treatedCount };
+    };
+
+    const untreated = deathsOver(undefined);
+    const treated = deathsOver({ mercurialTherapy: 1 });
+    expect(treated.treatedCount).toBeGreaterThan(0);
+    expect(treated.deaths).toBeGreaterThanOrEqual(untreated.deaths);
+  });
+
+  it("cures far more often once Salvarsan is adopted", () => {
+    const recoveredWith = (doctrine: Record<string, number> | undefined) => {
+      installCity({ contactMobility: 1, medicalDoctrine: doctrine });
+      let recovered = 0;
+      for (let i = 0; i < 400; i++) {
+        const character = baseCharacter({
+          location: 0,
+          state: 1,
+          affliction: { kind: "greatPox", severity: "mild", sinceYear: 1500 }
+        });
+        worldContext.pack.characters = [character] as never;
+        advanceCharacterHealth(1);
+        if (!character.affliction) recovered++;
+      }
+      return recovered;
+    };
+    expect(recoveredWith({ arsphenamine: 1 })).toBeGreaterThan(recoveredWith(undefined) * 2);
   });
 });

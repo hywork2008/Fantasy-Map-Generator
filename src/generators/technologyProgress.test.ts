@@ -19,6 +19,7 @@ import {
   getStateBridgeSkewLimit,
   getStateLivestockTechTarget,
   getStateMaritimeAptitude,
+  getStateMedicalDoctrine,
   getTechnologyProgressEntries,
   getTechnologyStage,
   HINTABLE_KNOWN_RATIO_KEYS,
@@ -29,7 +30,11 @@ import {
   setTechnologyProgressForTests,
   settleTechnologyAnnual
 } from "./technologyProgress";
-import { createEmptyTechnologySimulationState, type TechnologyProgress } from "./technologyTypes";
+import {
+  createEmptyTechnologySimulationState,
+  type TechnologyProgress,
+  type TechnologySignals
+} from "./technologyTypes";
 
 function installMinimalWorld(opts: { gunpowder?: boolean; historicalPeriod?: HistoricalPeriod } = {}): void {
   worldContext.options = {
@@ -1986,5 +1991,54 @@ describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge
     settleTechnologyAnnual(1201);
     expect(doctrineOf(1)).toBeUndefined();
     expect(rowOf("therapeuticBloodletting", 1)).toBeUndefined();
+  });
+
+  describe("great pox (§6.3)", () => {
+    const mobilityOf = (stateId: number) =>
+      (worldContext.pack.states[stateId] as { contactMobility?: number }).contactMobility;
+    const withMercury = (stage: TechnologyProgress["stage"]) =>
+      setTechnologyProgressForTests([
+        ...getTechnologyProgressEntries().filter(p => !(p.technologyId === "mercurialTherapy" && p.ownerId === 1)),
+        { technologyId: "mercurialTherapy", scope: "state", ownerId: 1, stage, diffusion: 0 }
+      ]);
+    const signals = (overrides: Partial<TechnologySignals>) => overrides as TechnologySignals;
+
+    it("writes no contact mobility while the setting is off", () => {
+      simulationContext.worldSettings = {};
+      settleTechnologyAnnual(1200);
+      expect(mobilityOf(1)).toBeUndefined();
+    });
+
+    it("writes contact mobility, raised by war, and removes it when turned off", () => {
+      simulationContext.worldSettings = { ...ON };
+      settleTechnologyAnnual(1200);
+      const atWar = mobilityOf(1) ?? -1;
+      const atPeace = mobilityOf(2) ?? -1;
+      expect(atPeace).toBeGreaterThanOrEqual(0);
+      expect(atWar).toBeGreaterThan(atPeace);
+
+      simulationContext.worldSettings = {};
+      settleTechnologyAnnual(1201);
+      expect(mobilityOf(1)).toBeUndefined();
+    });
+
+    it("scales the mercury share by how easily mercury is had under Economy", () => {
+      simulationContext.worldSettings = { ...ON };
+      settleTechnologyAnnual(1200);
+      withMercury("diffused");
+      // Without Economy there is no material limit.
+      expect(getStateMedicalDoctrine(1).mercurialTherapy).toBe(1);
+
+      simulationContext.extensions = { economy: {} };
+      expect(
+        getStateMedicalDoctrine(1, signals({ cinnabarAccess: 0.1, mercuryPlantInstallations: 0 })).mercurialTherapy
+      ).toBeCloseTo(0.2);
+      expect(
+        getStateMedicalDoctrine(1, signals({ cinnabarAccess: 0, mercuryPlantInstallations: 2 })).mercurialTherapy
+      ).toBe(1);
+      expect(
+        getStateMedicalDoctrine(1, signals({ cinnabarAccess: 0, mercuryPlantInstallations: 0 })).mercurialTherapy
+      ).toBeUndefined();
+    });
   });
 });

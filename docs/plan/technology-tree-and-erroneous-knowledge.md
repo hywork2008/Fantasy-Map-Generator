@@ -210,6 +210,39 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 - **ツリーの表示**: 表示の確認のために、ある国の `numericalClinicalMethod` を `adopted`、瀉血の `abandonment` を 0.6 に書き換えて開いた。瀉血の八面体が透け、数量的臨床観察から赤い線が伸び、横の欄に「今も実践している割合 40%」と置き換える知識が出た。
 - テスト: 設定オフで行も教えも無いこと、中世の開始で瀉血が `diffused` で実践1、古典古代で `adopted`、置き換える知識の採用で毎年廃れて段階は下がらないこと、後から入る時に廃れ切った状態で入ること、オフに戻すと国から教えが消えること。
 
+### 3.10 Phase 2 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | 水銀療法（`mercurialTherapy`、時代2、誤った知識）、病原菌説（`germTheory`、時代5）、ヒ素の化学療法（`arsenicalChemotherapy`、時代6、サルバルサン）。どれも世界の条件 `erroneousKnowledgeWorld` の後ろにあり、リストの最後に足した。病原菌説は、ヒ素の化学療法の前提なので Phase 3 から前に出した |
+| [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) | 人の交わり（`contactMobility()`）、梅毒の圧力（`venerealDiseasePressure()`）、水銀の手に入りやすさ（`mercuryAvailability()`）、水銀中毒の死亡の危険（`mercuryToxicityDeathRisk()`）と定数 |
+| [technologyProgress.ts](/src/generators/technologyProgress.ts) | 国の信号 `venerealDiseasePressure`（国でいちばん圧力の高い町）。`State.medicalDoctrine` に `mercurialTherapy`（実践の割合 × 水銀の手に入りやすさ）と `arsphenamine` を書き、`State.contactMobility` を書く。設定がオフなら両方を消す |
+| [characterHealth.ts](/src/extensions/characters/characterHealth.ts) | 梅毒（`greatPox`）。成人だけがかかり、国に `contactMobility` が無い世界では候補に入らない。水銀療法（`CharacterAffliction.treatment`）の開始、健康の減り、悪化の緩和、水銀中毒の死亡の項と死因「Died of mercury poisoning」。サルバルサンで回復が上がる |
+
+数値の出発点:
+
+| 項目 | 値 |
+| --- | --- |
+| 梅毒の圧力 | 町の大きさ（3000人で0、10万人で1、対数）×（0.25 ＋ 0.75 × 人の交わり）、港は ×1.3 |
+| 人の交わり（`contactMobility`） | 国が最後に `adopted` にした技術の時代で、0, 0.15, 0.5, 0.75, 0.85, 1…。戦争中は ＋0.2 |
+| 梅毒そのもの | 選ばれやすさ 0.4、死亡 ×0.7、自然の回復 ×0.05、悪化 ×0.4 |
+| 水銀療法 | 治療の始まりは年に「実践の割合」の確率。治療中は悪化 ×0.75、健康 −12/年、死亡の危険 0.02/年（5年かけて上がる）× 体の弱さ |
+| 水銀の手に入りやすさ | Economy が無い時は 1。ある時は max(辰砂の在庫の割合 × 2, 水銀の工場があれば 1) |
+| サルバルサン | 梅毒の回復 ×(1 ＋ 4 × 採用の割合) |
+
+確かめたこと:
+
+- **§9 の確かめ**: 10万人の港町で、中等症の梅毒の600人を30年追った（乱数は固定）。治療しない時の死者235人に対し、水銀療法を全員に行う時は319人。水銀は病状を抑えるが、命は救わない。
+- **設定がオフの地図は変わらない。** Phase 1 と同じく、`HEAD`（Phase 1 の後）と Phase 2 の作業で golden の検査を走らせ、0日・30日・365日の節ごとの hash が全て一致した。
+- **ブラウザ（新しい地図、大航海時代の開始、Economy あり）**: 最初の年の評価の後、各国の `contactMobility` が 0.50〜0.95 になり、2年目に人物の中に梅毒が出た。水銀療法は開始時に全国で `diffused` だが、この地図はどの国の市場にも `Cinnabar` の在庫が無く、`medicalDoctrine` に `mercurialTherapy` が出なかった（下の「残ったこと」）。ツリーでは水銀療法が八面体で出て、ヒ素の化学療法から赤い線が伸びた。
+- テスト: 設定オフでは `contactMobility` を書かず梅毒にかからないこと、子どもはかからないこと、戦争中は人の交わりが高いこと、Economy の下で水銀の割合が辰砂と工場で決まること、水銀中毒の死因、サルバルサンで回復が増えること、圧力・人の交わり・水銀の手に入りやすさの関数。
+
+残ったこと:
+
+- Economy がある地図では、辰砂の在庫が無い国は水銀療法を実践しない（`mercuryAvailability()` が 0）。開始時に `diffused` で置かれても同じである。ツリーの横の欄の「今も実践している割合」は、水銀の手に入りやすさを掛ける前の割合を出している。辰砂の流通は Phase 4 で決める時に合わせて見直す。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -333,10 +366,27 @@ infectionScale  は変えない
 | 項目 | 値（出発点） | 理由 |
 | --- | --- | --- |
 | `sanitationWeight` | 0.1 | 衛生にほとんど関係しない |
-| 感染の圧力 | 都市の人口、港、戦争中（兵の移動）で上げる | 性感染症。近世には軍と港を通じて広まった |
+| 感染の圧力 | 人の交わり（国の時代と戦争）× 町の大きさ（港で上げる）。下の式 | 性感染症。近世には軍と港を通じて広まった |
 | `deathRiskMultiplier` | 0.7 | 慢性で長く続く。急には死なないが、末期には命を奪う |
 | 回復 | 自然な回復はごく低い | 当時は治らない病気だった |
-| 出てくる時期 | §11 で決める | 史実ではヨーロッパで1495年に流行が始まる。架空の世界では、時代2（火薬の時代）以降の開始とするか、全期間とするかを選ぶ |
+| 出てくる時期 | 全時代（§11.1、2026-12-06） | 古い時代は人の行き来も不特定多数との接触も少ないので、その分だけ感染しにくい。ただし古い時代でも、退廃的な大都市では起こり得る |
+| かかる人 | 成人だけ | 性感染症なので、子どもは新しくかからない |
+
+**感染の圧力**（`venerealDiseasePressure`、0〜1）は、二つの掛け算にする。
+
+```text
+pressure = cityFactor(町の人口) × (CITY_FLOOR + (1 − CITY_FLOOR) × contactMobility) × (港なら PORT_FACTOR)
+cityFactor     = 町の人口の対数で 0〜1（数千人の町はほぼ0、10万人で1）
+CITY_FLOOR     = 0.25   ← 人の交わりが最も少ない時代でも、大都市にはこれだけの圧力が残る
+contactMobility（国ごと、0〜1）= 国が採用した技術の最も新しい時代で決める値 + 戦争中なら 0.2
+                 時代0: 0、時代1: 0.15、時代2: 0.5（傭兵の軍。1495年の流行）、時代3: 0.75（遠洋の交易）、
+                 時代4: 0.85、時代5以降: 1（鉄道・汽船）
+```
+
+- 古い時代の村はほぼ0、古い時代のローマのような大都市は 0.25 前後、近世の大きな港町は1に近い。
+- `contactMobility` は host が年ごとの技術の評価で計算し、国に書き出す（`State.contactMobility`。設定がオフなら書かない）。Characters は、町の人口と港を pack から読んで掛ける。梅毒は、`contactMobility` のある国（設定がオンの世界）でだけかかる。こうすると、設定がオフの世界の病気の抽選は今と変わらない。
+- 技術のシグナルの `venerealDiseasePressure` は、国の町のうち最も高い値を使う（水銀療法・ヒ素系化学療法の閾値）。
+- 式と定数は [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) に置き、host と Characters が同じ関数を使う。
 
 **水銀療法** の効果（梅毒の人だけ）:
 
@@ -544,8 +594,8 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る。**済み（2026-12-06、§3.8）** | 0b |
 | 0d | `effectSummaryKey`。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す | 0c |
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害。ツリーで誤った知識を見せる（八面体・置き換えの線・実践の割合）。**済み（2026-12-06、§3.9）** | 0c（図で確かめるため） |
-| 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |
-| 3 | `miasmaTheory`、`germTheory`、衛生の目標への効果 | 1 |
+| 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`germTheory`（`arsenicalChemotherapy` の前提なので 3 から移した）、`arsenicalChemotherapy`。**済み（2026-12-06、§3.10）** | 1 |
+| 3 | `miasmaTheory`、衛生の目標への効果（`germTheory` は Phase 2 で足した） | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
 
 Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初に出す。Phase 1 は 0d を待たずに始められる。
@@ -554,7 +604,7 @@ Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初
 
 ## 11. 決めること
 
-1. 梅毒（`greatPox`）が出てくる時期: 時代2以降に限るか、全期間か。
+1. ~~梅毒（`greatPox`）が出てくる時期~~ → 全時代。人の交わりが少ない古い時代は感染しにくく、ただし大都市では起こり得る（2026-12-06、§6.3）。
 2. ~~廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか~~ → 入れる。文化と学術を半々にする（2026-12-06）。
 3. ~~瀉血の害を、症状の重さで変えるか~~ → 重いほど強くする（2026-12-06、§6.2）。
 4. 瘴気説が、水の安全への投資を遅らせるか（§6.4）。

@@ -1423,6 +1423,52 @@ const MEDICAL_DOCTRINE: readonly TechnologyDefinition[] = [
     demonstrated: { min: { medicine: 0.45, hospitalInstallations: 2, experimentRecord: 0.3, treasury: 80 } },
     adopted: { min: { medicine: 0.55, hospitalInstallations: 3, experimentRecord: 0.45, treasury: 120 } },
     minimumYearsAtPreviousStage: { demonstrated: 3, adopted: 5 }
+  },
+  {
+    // Mercury ointment and cinnabar fumigation for the great pox, 1496 to the 1910s.
+    id: "mercurialTherapy",
+    label: "Mercurial therapy",
+    era: 2,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["humoralTheory", "apothecaryCompounding"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    validity: "erroneous",
+    supersededBy: [{ id: "arsenicalChemotherapy", minimum: "adopted" }],
+    known: { min: { venerealDiseasePressure: 0.1, medicineDemandPressure: 0.1 } },
+    demonstrated: { min: { venerealDiseasePressure: 0.2, medicineDemandPressure: 0.2, treasury: 20 } },
+    // No cinnabar or mercury, no treatment (§6.3).
+    adopted: { min: { venerealDiseasePressure: 0.25, cinnabarAccess: 0.05, treasury: 30 } },
+    minimumYearsAtPreviousStage: { demonstrated: 2, adopted: 3 }
+  },
+  {
+    // Pasteur and Koch, 1860s–1880s. Brought in with arsenical chemotherapy; its effect on
+    // humoral theory is supersession only until miasma theory joins (Phase 3).
+    id: "germTheory",
+    label: "Germ theory",
+    era: 5,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["earlyPublicHealth", "precisionInstrumentMaking"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    known: { min: { medicine: 0.45, epidemicPressure: 0.2, treasury: 80 } },
+    demonstrated: { min: { medicine: 0.55, hospitalTrialYears: 3, treasury: 120 } },
+    adopted: { min: { medicine: 0.65, hospitalInstallations: 3, treasury: 160 } },
+    minimumYearsAtPreviousStage: { demonstrated: 3, adopted: 5 }
+  },
+  {
+    // Salvarsan (Ehrlich, 1910): the first drug that cured the great pox.
+    id: "arsenicalChemotherapy",
+    label: "Arsenical chemotherapy",
+    era: 6,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["organicChemistryAndDyes", "germTheory"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    known: { min: { medicine: 0.55, venerealDiseasePressure: 0.1, treasury: 150 } },
+    demonstrated: { min: { medicine: 0.65, experimentRecord: 0.5, treasury: 200 } },
+    adopted: { min: { medicine: 0.7, hospitalInstallations: 3, treasury: 250 } },
+    minimumYearsAtPreviousStage: { demonstrated: 2, adopted: 3 }
   }
 ];
 

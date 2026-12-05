@@ -3,8 +3,13 @@ import {
   abandonmentInertia,
   applyMedicalDoctrine,
   baseMedicalCareScales,
+  contactMobility,
+  MERCURY_TOXICITY_DEATH_RISK_PER_YEAR,
+  mercuryAvailability,
+  mercuryToxicityDeathRisk,
   nextAbandonment,
-  practiceShare
+  practiceShare,
+  venerealDiseasePressure
 } from "./medicalDoctrinePolicy";
 
 describe("medicalDoctrinePolicy", () => {
@@ -44,5 +49,46 @@ describe("medicalDoctrinePolicy", () => {
   it("holds on longer in cultures indifferent to learning and in States with thick academic medicine", () => {
     expect(abandonmentInertia(0.2, 0)).toBeGreaterThan(abandonmentInertia(0.8, 0));
     expect(abandonmentInertia(0.5, 0.9)).toBeGreaterThan(abandonmentInertia(0.5, 0.1));
+  });
+
+  describe("great pox (§6.3)", () => {
+    it("has no pressure in villages and grows with town size", () => {
+      const at = (people: number) => venerealDiseasePressure({ people, port: false, contactMobility: 1 });
+      expect(at(2000)).toBe(0);
+      expect(at(10000)).toBeGreaterThan(0);
+      expect(at(50000)).toBeGreaterThan(at(10000));
+      expect(at(200000)).toBe(1);
+    });
+
+    it("keeps a floor in a great city of an era with little travel (§11.1)", () => {
+      const city = { people: 100000, port: false };
+      expect(venerealDiseasePressure({ ...city, contactMobility: 0 })).toBeCloseTo(0.25);
+      expect(venerealDiseasePressure({ ...city, contactMobility: 1 })).toBe(1);
+      expect(venerealDiseasePressure({ people: 20000, port: true, contactMobility: 0.5 })).toBeGreaterThan(
+        venerealDiseasePressure({ people: 20000, port: false, contactMobility: 0.5 })
+      );
+    });
+
+    it("mixes people more in later eras and at war", () => {
+      expect(contactMobility(0, false)).toBe(0);
+      expect(contactMobility(2, false)).toBeGreaterThan(contactMobility(1, false));
+      expect(contactMobility(1, true)).toBeCloseTo(contactMobility(1, false) + 0.2);
+      expect(contactMobility(99, true)).toBe(1);
+    });
+
+    it("limits mercury by the market only under Economy", () => {
+      expect(mercuryAvailability({ economy: false, cinnabarAccess: 0, mercuryPlantInstallations: 0 })).toBe(1);
+      expect(mercuryAvailability({ economy: true, cinnabarAccess: 0, mercuryPlantInstallations: 0 })).toBe(0);
+      expect(mercuryAvailability({ economy: true, cinnabarAccess: 0.2, mercuryPlantInstallations: 0 })).toBeCloseTo(
+        0.4
+      );
+      expect(mercuryAvailability({ economy: true, cinnabarAccess: 0, mercuryPlantInstallations: 1 })).toBe(1);
+    });
+
+    it("ramps the mercury poisoning risk over the years treated", () => {
+      expect(mercuryToxicityDeathRisk(0)).toBe(0);
+      expect(mercuryToxicityDeathRisk(2)).toBeLessThan(mercuryToxicityDeathRisk(4));
+      expect(mercuryToxicityDeathRisk(30)).toBe(MERCURY_TOXICITY_DEATH_RISK_PER_YEAR);
+    });
   });
 });

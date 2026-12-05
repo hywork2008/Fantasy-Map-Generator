@@ -4,8 +4,9 @@ import { worldSettings } from "./worldSettings";
  * Erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge.md §8.4). Saved with the
  * world; the Simulation settings tab edits both values.
  *
- * "on": humoral theory, therapeutic bloodletting and the knowledge that superseded them join the
- * technology graph, and bloodletting harms the sick. New worlds start "on"
+ * "on": humoral theory, therapeutic bloodletting, mercurial therapy and the knowledge that
+ * superseded them join the technology graph; bloodletting harms the sick, the great pox appears
+ * (State.contactMobility) and mercury poisons those it treats. New worlds start "on"
  * (NEW_WORLD_SETTING_DEFAULTS); a world saved before the key existed stays off, so it runs as before.
  */
 export const ERRONEOUS_KNOWLEDGE_SETTING = "fmg-technology-erroneous-knowledge";

@@ -167,6 +167,11 @@ export interface TechnologySignals {
    * copperWireAccess. See docs/plan/cinnabar-mercury-vertical-slice.md §3.4.
    */
   cinnabarAccess: number;
+  /**
+   * 0..1 great-pox pressure: the State's most exposed town (size × how much people mix), see
+   * medicalDoctrinePolicy.ts venerealDiseasePressure(). 0 while erroneous knowledge is off.
+   */
+  venerealDiseasePressure: number;
   /** MercuryPlant.documentedRuns state max, same shape as acidPlantTrialYears. */
   mercuryPlantTrialYears: number;
   /** Count of active MercuryPlant entries, same shape as acidPlantInstallations. */

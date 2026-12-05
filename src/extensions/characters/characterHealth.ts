@@ -14,10 +14,15 @@
 
 import { pow } from "../../simulation/deterministicMath";
 import {
+  ARSPHENAMINE_RECOVERY_BOOST,
   applyMedicalDoctrine,
   baseMedicalCareScales,
+  MERCURY_ESCALATION_RELIEF,
+  MERCURY_TOXICITY_HEALTH_DRAIN_PER_YEAR,
   type MedicalCareScales,
-  type MedicalDoctrineShares
+  type MedicalDoctrineShares,
+  mercuryToxicityDeathRisk,
+  venerealDiseasePressure
 } from "../../utils/medicalDoctrinePolicy";
 import { getWorldMoneyScale } from "../../utils/moneyScale";
 import { minmax, normalize, P } from "../hostUtils";
@@ -130,6 +135,16 @@ interface AfflictionDef {
   /** Only rollable when local water security is at/below this (0–100); undefined = no gate.
    *  Independent of requiresSanitationBelow — a disease can gate on one, the other, or both. */
   readonly requiresWaterSecurityBelow?: number;
+  /**
+   * Sexually transmitted: the pressure is the town's great-pox pressure (town size × how much
+   * people mix, State.contactMobility) instead of the ambient term, only adults catch it, and it
+   * exists only where the host writes contactMobility (erroneous knowledge on).
+   */
+  readonly venereal?: boolean;
+  /** Multiplies the generic recovery chance (chronic diseases barely clear on their own). */
+  readonly recoveryMultiplier?: number;
+  /** Multiplies the generic escalation chance (slow chronic progression). */
+  readonly escalationMultiplier?: number;
 }
 
 /** Disease catalog — see docs/plan/characters/character-health-and-disease.md §2.2. */
@@ -172,6 +187,21 @@ export const AFFLICTION_CATALOG: Readonly<Record<AfflictionKind, AfflictionDef>>
     pickWeight: 2,
     deathRiskMultiplier: 1.6, // calibration TBD — between flux and plague, a severe acute waterborne illness
     requiresWaterSecurityBelow: 55
+  },
+  /**
+   * Syphilis (technology-tree-and-erroneous-knowledge.md §6.3). Present in every era but rare
+   * where people hardly mix; great cities and ports carry it. Chronic: barely clears on its own,
+   * worsens slowly and kills late.
+   */
+  greatPox: {
+    id: "greatPox",
+    label: "Great pox",
+    sanitationWeight: 0.1,
+    pickWeight: 0.4,
+    deathRiskMultiplier: 0.7,
+    venereal: true,
+    recoveryMultiplier: 0.05,
+    escalationMultiplier: 0.4
   }
 };
 
@@ -285,6 +315,8 @@ interface Vulnerability {
   /** >1 = more vulnerable to disease, <1 = more resistant. */
   multiplier: number;
   isElder: boolean;
+  /** Below race maturity (no venereal disease). */
+  isChild: boolean;
 }
 
 /**
@@ -296,7 +328,7 @@ function characterVulnerability(character: Character): Vulnerability {
   // supernatural body, so a Demon is neither a Human elder nor normally exposed
   // to Human-scale infection and mortality.
   if (character.demonInfiltration) {
-    return { multiplier: DEMON_DISEASE_RESISTANCE_MULTIPLIER, isElder: false };
+    return { multiplier: DEMON_DISEASE_RESISTANCE_MULTIPLIER, isElder: false, isChild: false };
   }
   const raceId = resolveCharacterRaceId(character);
   const profile = resolveRaceAgeProfile(raceId);
@@ -318,7 +350,7 @@ function characterVulnerability(character: Character): Vulnerability {
   );
   multiplier *= 1 - careMitigation;
 
-  return { multiplier: Math.max(0.05, multiplier), isElder };
+  return { multiplier: Math.max(0.05, multiplier), isElder, isChild };
 }
 
 /** Unafflicted health drifts toward this sanitation-capped ceiling ("always a bit run down" in a squalid city). */
@@ -343,8 +375,15 @@ function rollPerYear(probabilityPerYear: number, deltaYears: number): boolean {
  * still occur in clean cities. When waterWeight is omitted (the pre-cholera diseases), this
  * reduces exactly to the original two-term blend — see docs/plan/epidemic-cholera-and-water-security.md §3.2.
  */
-function diseasePressure(def: AfflictionDef, sanitation: number, waterSecurity: number, isElder: boolean): number {
+function diseasePressure(
+  def: AfflictionDef,
+  sanitation: number,
+  waterSecurity: number,
+  isElder: boolean,
+  venerealPressure: number
+): number {
   const sanitationPressure = normalize(SANITATION_SAFE_THRESHOLD - sanitation, 0, SANITATION_SAFE_THRESHOLD);
+  if (def.venereal) return def.sanitationWeight * sanitationPressure + (1 - def.sanitationWeight) * venerealPressure;
   const waterPressure = normalize(WATER_SECURITY_SAFE_THRESHOLD - waterSecurity, 0, WATER_SECURITY_SAFE_THRESHOLD);
   const ambientPressure = def.id === "wasting" && isElder ? 0.5 : 0.05;
   const waterWeight = def.waterWeight ?? 0;
@@ -352,12 +391,42 @@ function diseasePressure(def: AfflictionDef, sanitation: number, waterSecurity: 
   return def.sanitationWeight * sanitationPressure + waterWeight * waterPressure + ambientWeight * ambientPressure;
 }
 
-function eligibleAfflictions(sanitation: number, waterSecurity: number): AfflictionDef[] {
+/** `venerealPressure` null = venereal diseases cannot be caught here (child, or the setting is off). */
+function eligibleAfflictions(
+  sanitation: number,
+  waterSecurity: number,
+  venerealPressure: number | null
+): AfflictionDef[] {
   return Object.values(AFFLICTION_CATALOG).filter(
     def =>
+      (!def.venereal || (venerealPressure !== null && venerealPressure > 0)) &&
       (def.requiresSanitationBelow === undefined || sanitation <= def.requiresSanitationBelow) &&
       (def.requiresWaterSecurityBelow === undefined || waterSecurity <= def.requiresWaterSecurityBelow)
   );
+}
+
+/**
+ * Great-pox pressure where the character lives (technology-tree-and-erroneous-knowledge.md §6.3):
+ * the town's size and port × how much people mix in its State. Null when the host wrote no
+ * contactMobility (erroneous knowledge off), so such worlds roll exactly as before.
+ */
+export function resolveCharacterVenerealPressure(
+  character: Pick<Character, "location" | "state" | "nationalityStateId">
+): number | null {
+  if (!hasCharactersContext()) return null;
+  const world = getWorldContext();
+  const { pack } = world;
+  const burg = character.location !== undefined ? pack.burgs?.[character.location] : undefined;
+  const liveBurg = burg && !burg.removed ? burg : undefined;
+  const mobility =
+    (liveBurg?.state ? pack.states?.[liveBurg.state]?.contactMobility : undefined) ??
+    pack.states?.[character.nationalityStateId ?? character.state]?.contactMobility;
+  if (mobility === undefined) return null;
+  return venerealDiseasePressure({
+    people: (Number(liveBurg?.population) || 0) * (world.populationRate || 0),
+    port: (liveBurg?.port ?? 0) > 0,
+    contactMobility: mobility
+  });
 }
 
 /** Weighted pick over {def, chance} pairs; `total` must equal the sum of all `chance` values. */
@@ -390,20 +459,35 @@ export function advanceCharacterHealth(deltaYears: number): void {
 
     const sanitation = resolveCharacterSanitation(character);
     const waterSecurity = resolveCharacterWaterSecurity(character);
-    const { multiplier, isElder } = characterVulnerability(character);
+    const { multiplier, isElder, isChild } = characterVulnerability(character);
     const currentHealth = getCharacterHealth(character);
 
     if (character.affliction) {
       const affliction = character.affliction;
       const severity = affliction.severity;
+      const def = AFFLICTION_CATALOG[affliction.kind];
+      // Only venereal disease meets mercury and Salvarsan (§6.3); other diseases skip these reads
+      // and rolls entirely, so their outcomes stay as they were.
+      const doctrine = def.venereal ? resolveCharacterMedicalDoctrine(character) : undefined;
+      const mercury = doctrine?.mercurialTherapy ?? 0;
+      if (def.venereal && !affliction.treatment && mercury > 0 && rollPerYear(mercury, deltaYears)) {
+        affliction.treatment = { kind: "mercurial", sinceYear: getCurrentYear() };
+      }
+      const treated = affliction.treatment?.kind === "mercurial";
 
-      const drain = SEVERITY_HEALTH_DRAIN_PER_YEAR[severity] * deltaYears;
+      const drain =
+        (SEVERITY_HEALTH_DRAIN_PER_YEAR[severity] + (treated ? MERCURY_TOXICITY_HEALTH_DRAIN_PER_YEAR : 0)) *
+        deltaYears;
       character.health = minmax(currentHealth - drain, 1, HEALTH_FULL);
 
       // Better constitution/wealth/sanitation (lower vulnerability multiplier) improves recovery odds.
       const { recoveryScale, escalationScale } = medicalCareScales(character, severity);
+      const cure = def.venereal ? 1 + ARSPHENAMINE_RECOVERY_BOOST * (doctrine?.arsphenamine ?? 0) : 1;
       const recoveryChance = minmax(
-        (SEVERITY_RECOVERY_CHANCE_PER_YEAR[severity] / multiplier) * recoveryScale,
+        (SEVERITY_RECOVERY_CHANCE_PER_YEAR[severity] / multiplier) *
+          recoveryScale *
+          (def.recoveryMultiplier ?? 1) *
+          cure,
         0.02,
         0.9
       );
@@ -413,7 +497,12 @@ export function advanceCharacterHealth(deltaYears: number): void {
         continue;
       }
 
-      const escalationChance = SEVERITY_ESCALATION_CHANCE_PER_YEAR[severity] * multiplier * escalationScale;
+      const escalationChance =
+        SEVERITY_ESCALATION_CHANCE_PER_YEAR[severity] *
+        multiplier *
+        escalationScale *
+        (def.escalationMultiplier ?? 1) *
+        (treated ? 1 - MERCURY_ESCALATION_RELIEF : 1);
       if (escalationChance > 0 && rollPerYear(escalationChance, deltaYears)) {
         const nextIndex = Math.min(SEVERITY_ORDER.length - 1, SEVERITY_ORDER.indexOf(severity) + 1);
         affliction.severity = SEVERITY_ORDER[nextIndex];
@@ -431,11 +520,12 @@ export function advanceCharacterHealth(deltaYears: number): void {
 
     // Roll for a new infection across all sanitation/water-gate-eligible diseases at once.
     const { infectionScale } = medicalCareScales(character);
-    const weighted = eligibleAfflictions(sanitation, waterSecurity).map(def => ({
+    const venerealPressure = isChild ? null : resolveCharacterVenerealPressure(character);
+    const weighted = eligibleAfflictions(sanitation, waterSecurity, venerealPressure).map(def => ({
       def,
       chance:
         BASE_ANNUAL_INFECTION_RATE *
-        diseasePressure(def, sanitation, waterSecurity, isElder) *
+        diseasePressure(def, sanitation, waterSecurity, isElder, venerealPressure ?? 0) *
         def.pickWeight *
         multiplier *
         infectionScale
@@ -460,9 +550,8 @@ export function advanceCharacterHealth(deltaYears: number): void {
  */
 export function diseaseDeathRiskFor(character: Character): number {
   if (character.affliction) {
-    const def = AFFLICTION_CATALOG[character.affliction.kind];
-    const { multiplier } = characterVulnerability(character);
-    return SEVERITY_DEATH_RISK_PER_YEAR[character.affliction.severity] * def.deathRiskMultiplier * multiplier;
+    const { disease, poisoning } = afflictionDeathRisks(character, character.affliction);
+    return disease + poisoning;
   }
 
   const health = getCharacterHealth(character);
@@ -472,8 +561,29 @@ export function diseaseDeathRiskFor(character: Character): number {
   return 0;
 }
 
+/**
+ * The disease's own risk and, while under mercurial treatment, a separate mercury-poisoning risk
+ * that grows with the years treated (§6.3). It is its own term because health does not enter the
+ * risk while sick: easing the disease alone would make treatment look life-saving.
+ */
+function afflictionDeathRisks(
+  character: Character,
+  affliction: NonNullable<Character["affliction"]>
+): { disease: number; poisoning: number } {
+  const def = AFFLICTION_CATALOG[affliction.kind];
+  const { multiplier } = characterVulnerability(character);
+  const disease = SEVERITY_DEATH_RISK_PER_YEAR[affliction.severity] * def.deathRiskMultiplier * multiplier;
+  const poisoning =
+    affliction.treatment?.kind === "mercurial"
+      ? mercuryToxicityDeathRisk(getCurrentYear() - affliction.treatment.sinceYear) * multiplier
+      : 0;
+  return { disease, poisoning };
+}
+
 /** Death-reason flavor string for a character dying while sick — undefined when not afflicted. */
 export function diseaseDeathReason(character: Character): string | undefined {
   if (!character.affliction) return undefined;
+  const { disease, poisoning } = afflictionDeathRisks(character, character.affliction);
+  if (poisoning > disease) return "Died of mercury poisoning";
   return `Died of ${AFFLICTION_CATALOG[character.affliction.kind].label.toLowerCase()}`;
 }
