@@ -1,7 +1,12 @@
 import type { WallShape } from "../../../types/generation";
 import type { Point } from "../../../types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorBlock, VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
+import type {
+  VectorBlock,
+  VectorGeneration,
+  VectorGenerationSettings,
+  VectorPolygon
+} from "../../../types/vector/generation";
 import { planCirculadeLayout } from "../../circuladeLayout";
 import { bulkGatePoint } from "../../commerceGateFacilities";
 import { barbicanEra, MAX_BARBICAN_REACH_METERS } from "../../defenseClearance";
@@ -914,7 +919,7 @@ function skeleton(
   const stages: VectorGenerationResult["stages"] = [{ id: "inputs", document: structuredClone(doc) }],
     before = new Set(Object.keys(doc.paths)),
     center = doc.site!.center;
-  const diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[] = [];
+  const diagnostics: VectorGeneration["diagnostics"] = [];
   timed("source-validation-and-clone");
   /** Fixed roads continued through a wall shape by a generated approach; their own ends are no route ports. */
   const extended = new Set<string>();
@@ -1543,13 +1548,21 @@ function skeleton(
       castleDetached = true;
     }
   }
-  // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e).
+  // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e). Every site
+  // tried in the earlier passes cut the streets off (`castleUnplaced`), or none fits (`reserveVectorCastle`'s reason).
+  let castleReason = "blocks-streets";
   if (
     settings.castle &&
     !doc.regions[CASTLE_SITE_ID] &&
-    (options.castleUnplaced || !reserveVectorCastle(doc, settings, options.castleAvoid))
+    (options.castleUnplaced ||
+      !reserveVectorCastle(doc, settings, options.castleAvoid, { why: reason => (castleReason = reason) }))
   )
-    diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
+    diagnostics.push({
+      code: "castle-unplaced",
+      entityId: CASTLE_FEATURE_ID,
+      severity: "warning",
+      reason: castleReason
+    });
   // A bastioned wall's bastions are gun platforms: reserved before the streets, so no block or house stands there.
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
@@ -1699,8 +1712,14 @@ function skeleton(
   const townHall = doc.environment?.features[CIVIC_PLAZA_ID] && townGuildhallRole(doc);
   if (townHall) raiseTownGuildhall(doc, townHall);
   // The civic plaza holds a market day once its streets are laid (P6b).
-  if (doc.environment?.features[CIVIC_PLAZA_ID] && !raiseVectorPlazaMarket(doc))
-    diagnostics.push({ code: "market-unplaced", entityId: CIVIC_PLAZA_ID, severity: "warning" });
+  let marketReason = "";
+  if (doc.environment?.features[CIVIC_PLAZA_ID] && !raiseVectorPlazaMarket(doc, reason => (marketReason = reason)))
+    diagnostics.push({
+      code: "market-unplaced",
+      entityId: CIVIC_PLAZA_ID,
+      severity: "warning",
+      ...(marketReason ? { reason: marketReason } : {})
+    });
   // The square's stocks or cross (B6b), after its stalls and aisles.
   // Only a Christian town's square takes one; any other keeps the public basin in its middle (`wells.ts`).
   if (doc.environment?.features[CIVIC_PLAZA_ID] && vectorCrossTown(doc) && !raiseVectorPlazaFurniture(doc))

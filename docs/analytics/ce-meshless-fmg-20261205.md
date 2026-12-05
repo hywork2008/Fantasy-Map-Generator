@@ -184,6 +184,30 @@ r4 で遅い都市の上位は、3 Senilo（3,530 ms、`housing-placement` 865 m
 
 r5 で遅い都市の上位は、3 Senilo（3,528 ms、`housing-placement` 873 ms）、2 Norum（2,795 ms、壁 1,534 ms）、539 Cediovia（2,408 ms、`housing-placement` 705 ms）、49 Syrolispon（2,321 ms、港 690 ms）。
 
+## 警告の理由の記録（E の1段目）
+
+施設を置けなかった警告に、断った理由を残すようにした（出力の図形は変えない）。
+
+- 生成の診断（`VectorGeneration["diagnostics"]`）に任意の `reason` を足した。城（`castle-unplaced`）と市場（`market-unplaced`）が記録する。
+  - 城（`reserveVectorCastle` の `why`）: 候補の位置・大きさごとに最初に断った理由を数え、最も多いものを残す。`outside-site`（敷地の外）、`outside-wall`（市壁の外）、重なった相手の `water`・`reserved`・`wall`・`road`・`avoid`、候補が無い `no-candidate`、それ以外の `other`。道を塞ぐ時は従来どおり `blocks-streets`。
+  - 市場（`raiseVectorPlazaMarket`・`layoutMarketStalls` の `why`）: `not-a-market`、`no-kernel`、`too-many-entrances`、`no-hub`、`aisle-blocked`、`no-stall`（屋台が1つも置けない）。
+- ce:perf の品質に `quality.diagnosticReasons`（`"警告:理由"` ごとの件数）を足し、`ce:perf:query` に `warnings` を足した（警告ごとの都市数・burg種別・理由）。
+
+r6（全578都市、生成できた578都市）: 図形が変わった都市は無い（指紋の違いは理由の付いた警告の66都市だけ）。
+
+| 警告 | 都市 | 主な burg種別（その種別の都市数） | 理由 |
+| --- | --- | --- | --- |
+| `castle-unplaced` | 36 | fort 24/40、village 8/294 | `outside-site` 34、`blocks-streets` 1（13）、`road` 1（112） |
+| `market-unplaced` | 34 | village 17/294、trading_post 13/23、caravanserai 3/5 | `no-stall` 34 |
+| `civic-centre-unplaced` | 19 | trading_post 10/23、village 5/294 | 未記録（一時的な計測で調べた。下記） |
+
+分かったこと:
+
+- **砦（`fort`）の城**: 40都市のうち24都市で城が立たない。FMG連携の設定（`vectorHandoffSettings`、P9k-1、2026-11-30）は壁の無い砦を街道沿いの村（`plotFabric: "burgage-village"`）で開く。砦の判定（`vectorFortChoice`）は村を最初に除くため、[城の作り直し](../plan/ce-meshless-castle-overhaul.md) C2（2026-11-27）の砦の扱い（城を中央に置き、守備隊の大きさにする）が、FMGの砦では使われていない。r6 では砦40都市すべてが村で開かれている（16都市は城が立ち、24都市は立たない）。普通の城の置き方では、城の候補（一辺 95・63・42 m）が細い村の敷地（`site.domain`）からはみ出る（`outside-site`）。
+- **市場**: `no-stall` 34都市はどれも、広場が最も小さい段（18×18 m）である。屋台の区画（半幅 3.5 m × 3.0 m）が広場の外にはみ出るか（12区画）、予約地に重なる（2区画）。
+- **市の中心（`civic-centre-unplaced`）**: 一時的な計測で、村の敷地が中心から 45〜71 m しか無く、候補が道か敷地の外で断られていた。交易所（`trading_post`）23都市はすべて市場が無い（`market-unplaced` 13、`civic-centre-unplaced` 10）。
+- `castle-bastion-inner`（69都市）は、城の作り直し C3 で決めた振る舞いである。直す対象としない。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -193,7 +217,7 @@ r5 で遅い都市の上位は、3 Senilo（3,528 ms、`housing-placement` 873 m
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | **済**（上記）。試行の数そのもの（最大4,800回）は減らしていない |
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
 | G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | 未調査 |
-| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 種類ごとに理由（`unplacedFacilityReasons`）を集計して優先度を決める |
+| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録は**済**（上記）。直す施設（砦の城・交易所の市場と市の中心・村の市場など）を決める |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | `claim` の図形演算（`open` との交わり、取った土地の和）と区画の帯（`furlongs`）のどこに時間が掛かるかを測る |
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
@@ -210,7 +234,8 @@ r5 で遅い都市の上位は、3 Senilo（3,528 ms、`housing-placement` 873 m
 | r3.jsonl（R6・A・B の後、全都市） | 1eb8e0048b7cc6ce8e3824696777483bda206317b20157b6898f2d47a78c7818 |
 | r4.jsonl（C の後、全都市） | 8b0bc37462a33c2b03c2b4cfd18060f03670b8154cda517869981e779a3dbbff |
 | r5.jsonl（D の後、全都市） | 910a0b8fc8776c6b99235586e38ef8a275ee958572f0d2e189db232e8e1b6601 |
+| r6.jsonl（E の理由の記録の後、全都市） | e2d3bf62f749baaaf8cc8831d96b55510793df4794991bf0a21498f192cb3c16 |
 
 ## 次の作業
 
-失敗は無くなった。残る改善の対象は時間（F 農地の範囲、G 住宅の配置）と警告（E）である。どれから進めるかを利用者に確かめる。
+失敗は無くなった。E は理由を記録した。次は、E のどの施設から直すかを利用者が決める（砦の城は C2 と P9k-1 の決定の食い違いの解消が要る）。残る時間の対象は F（農地の範囲）と G（住宅の配置）である。

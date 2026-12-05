@@ -58,8 +58,12 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
   const report = doc.urban?.report;
   const diagnostics = doc.generation?.diagnostics ?? [];
   const cells = Object.values(doc.fabric?.cells ?? {});
-  const byCode: Record<string, number> = {};
-  for (const d of diagnostics) byCode[`${d.severity}:${d.code}`] = (byCode[`${d.severity}:${d.code}`] ?? 0) + 1;
+  const byCode: Record<string, number> = {},
+    reasons: Record<string, number> = {};
+  for (const d of diagnostics) {
+    byCode[`${d.severity}:${d.code}`] = (byCode[`${d.severity}:${d.code}`] ?? 0) + 1;
+    if (d.reason) reasons[`${d.code}:${d.reason}`] = (reasons[`${d.code}:${d.reason}`] ?? 0) + 1;
+  }
   const unplacedFacilityReasons: Record<string, number> = {};
   for (const f of report?.unplacedFacilities ?? [])
     unplacedFacilityReasons[f.reason] = (unplacedFacilityReasons[f.reason] ?? 0) + 1;
@@ -84,6 +88,8 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
     unplacedFacilityReasons,
     urbanReasons: report?.reasons ?? [],
     diagnostics: byCode,
+    // The check that refused a warned feature, where the generator records it (`code:reason`).
+    diagnosticReasons: reasons,
     // Why a port has no harbour (the stage that refused it), so the query can group them.
     harborFailure: diagnostics.find(d => d.code === "harbor-unplaced")?.entityId ?? null
   };

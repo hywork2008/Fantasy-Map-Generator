@@ -159,8 +159,9 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       g.diagnostics.length > 10000 ||
       !g.diagnostics.every(
         d =>
-          keys(d, "code,entityId,severity") &&
+          keys(d, "code,entityId,severity", "reason") &&
           id(d.code) &&
+          (d.reason === undefined || id(d.reason)) &&
           typeof d.entityId === "string" &&
           ["warning", "error"].includes(d.severity)
       )

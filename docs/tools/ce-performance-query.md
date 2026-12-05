@@ -189,6 +189,14 @@ npm run ce:perf:query -- out.jsonl harbors
 
 FMGで港（port）の都市のうち、CEが港を置けた数と、置けなかった都市を理由（`quality.harborFailure`：`harbor-no-shore`、`harbor-road-access` など、港の計画を断った段階）別に出す。集村（`burgage-village`）の数も並べる。`harborFailure` を記録する前の計測は「理由未記録」になる。
 
+### 15. warnings — 施設の未配置などの警告（meshless）
+
+```sh
+npm run ce:perf:query -- out.jsonl warnings [code]
+```
+
+生成できた都市の警告（生成の診断）を、警告ごとの都市数、burg種別（その種別の都市数）、理由（`quality.diagnosticReasons`）別に出す。理由を記録しない警告と、理由を記録する前の計測は「理由未記録」になる。`code` を渡すと、その文字を含む警告だけを出す。
+
 ## 共通オプション
 
 | オプション | 内容 |

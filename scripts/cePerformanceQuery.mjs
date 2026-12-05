@@ -20,6 +20,7 @@ const COMMANDS = {
   failures: "生成の成否: 失敗の原因別件数と都市ID（--burg に渡せる形）、burg種別・区画様式別の成功率と時間",
   meshless: "meshless（既定のエンジン）の工程別時間: 骨格・市街化・検証と、市街化の内訳",
   harbors: "港（port）の都市で港が置けたか、置けない理由（harborFailure）別の一覧",
+  warnings: "警告（quality.diagnostics）の都市数と burg種別の内訳、記録された理由（diagnosticReasons）別の都市: warnings [code の部分一致]",
 };
 
 const usage = `Usage: npm run ce:perf:query -- <report.jsonl> <command> [arg] [options]
@@ -637,6 +638,38 @@ commands.harbors = async function () {
   emit("harbors", { ports: records.length, placed, causes },
     `港町 ${records.length} 都市中 ${placed} 都市に港（${pc(placed / Math.max(1, records.length))}）\n\n` +
     (causes.length ? table(["件数", "うち集村", "理由", "burg"], causes.map((c) => [c.count, c.villages, c.cause, c.burgIds.slice(0, flags.top).join(",") + (c.burgIds.length > flags.top ? ",…" : "")])) : "港の無い港町なし"));
+};
+
+// 警告ごとの都市数・burg種別、理由（diagnosticReasons、ce:perf の記録）別の都市。理由の無い警告は「理由未記録」。
+commands.warnings = async function () {
+  const records = applyFilters(await load(file)).filter((r) => r.generated && r.quality?.diagnostics);
+  const codes = new Map();
+  for (const r of records)
+    for (const key of Object.keys(r.quality.diagnostics)) {
+      const code = key.replace(/^(warning|error):/, "");
+      if (arg && !code.includes(arg)) continue;
+      codes.set(code, [...(codes.get(code) ?? []), r]);
+    }
+  const rows = [...codes.entries()].sort((a, b) => b[1].length - a[1].length).map(([code, rs]) => {
+    const kinds = new Map(), reasons = new Map();
+    for (const r of rs) {
+      kinds.set(r.group, (kinds.get(r.group) ?? 0) + 1);
+      const found = Object.keys(r.quality.diagnosticReasons ?? {}).filter((k) => k.startsWith(`${code}:`)).map((k) => k.slice(code.length + 1));
+      for (const reason of found.length ? found : ["理由未記録"]) reasons.set(reason, [...(reasons.get(reason) ?? []), r.burgId]);
+    }
+    const all = new Map();
+    for (const r of records) all.set(r.group, (all.get(r.group) ?? 0) + 1);
+    return { code, cities: rs.length,
+      kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).map(([kind, n]) => ({ kind, n, of: all.get(kind) })),
+      reasons: [...reasons.entries()].sort((a, b) => b[1].length - a[1].length).map(([reason, burgIds]) => ({ reason, burgIds })) };
+  });
+  emit("warnings", { cities: records.length, warnings: rows },
+    `生成できた ${records.length} 都市\n\n` +
+    table(["警告", "都市", "burg種別（その種別の都市数）", "理由: 都市数 [burg]"], rows.slice(0, arg ? rows.length : flags.top).map((w) => [
+      w.code, w.cities,
+      w.kinds.slice(0, 4).map((k) => `${k.kind} ${k.n}/${k.of}`).join(", "),
+      w.reasons.map((x) => `${x.reason}: ${x.burgIds.length} [${x.burgIds.slice(0, 8).join(",")}${x.burgIds.length > 8 ? ",…" : ""}]`).join("; ")
+    ])));
 };
 
 await commands[command]();

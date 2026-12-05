@@ -77,7 +77,7 @@ export function reserveVectorCastle(
   /** Sites an earlier pass found cutting an approach off from the centre (`generateVectorSkeleton`). */
   avoid: VectorPolygon[] = [],
   /** `dryRun` only rates the best site on relief (`score`), reserving nothing: a castle apart is weighed against it. */
-  options: { dryRun?: boolean; score?: (score: number) => void } = {}
+  options: { dryRun?: boolean; score?: (score: number) => void; why?: (reason: string) => void } = {}
 ): boolean {
   const castle = settings.castle;
   if (!castle || !doc.site) return false;
@@ -132,7 +132,10 @@ export function reserveVectorCastle(
   // takes the most prominent site, a motte the low ground; both keep off ground too steep to build its court on.
   if (doc.environment?.relief) {
     const best = bestReliefSite();
-    if (!best) return false;
+    if (!best) {
+      options.why?.(misfitReason());
+      return false;
+    }
     if (!options.dryRun) doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...best.site };
     options.score?.(best.score);
     return true;
@@ -144,7 +147,41 @@ export function reserveVectorCastle(
         doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
         return true;
       }
+  options.why?.(misfitReason());
   return false;
+
+  /**
+   * Why no site fitted (docs/analytics/ce-meshless-fmg-20261205.md E): the check that refused the most candidates, each
+   * taken in the order `fits` makes them. Run only when none fitted.
+   */
+  function misfitReason(): string {
+    const kinds: [string, VectorPolygon[]][] = [
+        ["water", allVectorWater(doc)],
+        [
+          "reserved",
+          [
+            ...featureReservations(doc),
+            ...vectorOccupiedSites(doc, "reserved"),
+            ...Object.values(doc.regions).filter(r => r.kind === "reservation")
+          ]
+        ],
+        ["wall", walls.map(pathSurface)],
+        ["road", roads.map(pathSurface)],
+        ["avoid", avoid]
+      ],
+      tally = new Map<string, number>();
+    for (const position of [...new Set(positions)])
+      for (const sz of sizes)
+        for (const { site } of candidates(position, sz)) {
+          const reason = site.outer.some(p => !containsRegion(doc.site!.domain, p))
+            ? "outside-site"
+            : outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))
+              ? "outside-wall"
+              : (kinds.find(([, regions]) => regionsOverlap([site], regions, 1e-5))?.[0] ?? "other");
+          tally.set(reason, (tally.get(reason) ?? 0) + 1);
+        }
+    return [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "no-candidate";
+  }
 }
 
 /**

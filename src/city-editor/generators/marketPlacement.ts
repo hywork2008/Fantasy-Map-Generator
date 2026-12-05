@@ -357,6 +357,8 @@ export function layoutMarketStalls(input: {
   reserveAccess: (route: Point[]) => void;
   plotFree?: (plot: Point[]) => boolean;
   accept: (stall: MarketStall) => boolean;
+  /** Hears why no layout was made: no free hub, an aisle with no way, or no stall. */
+  why?: (reason: string) => void;
 }): { hub: Point; accessPaths: Point[][]; stalls: MarketStall[] } | null {
   const { boundary } = input;
   const center = polygonCentroid(boundary);
@@ -380,7 +382,10 @@ export function layoutMarketStalls(input: {
         !overlapsSolid(square(point, 2.1)) &&
         !input.wet(square(point, 2.1))
     );
-  if (!hub || input.accessTargets.length > 128) return null;
+  if (!hub || input.accessTargets.length > 128) {
+    input.why?.(hub ? "too-many-entrances" : "no-hub");
+    return null;
+  }
   const edgeTargets: Point[] = [];
   for (const [a, b] of [
     [at(u0 - 1, 0), at(u1 + 1, 0)],
@@ -395,7 +400,10 @@ export function layoutMarketStalls(input: {
   for (const target of [...edgeTargets, ...input.accessTargets]) {
     if (Math.hypot(target[0] - hub[0], target[1] - hub[1]) < 0.1) continue;
     const route = accessRoute(target, hub, boundary, input.solids, input.clearAccess);
-    if (!route) return null;
+    if (!route) {
+      input.why?.("aisle-blocked");
+      return null;
+    }
     accessPaths.push(route);
     input.reserveAccess(route);
   }
@@ -438,6 +446,7 @@ export function layoutMarketStalls(input: {
     }
     if (stalls.length >= STALL_LIMIT) break;
   }
+  if (!stalls.length) input.why?.("no-stall");
   return stalls.length ? { hub, accessPaths, stalls } : null;
 }
 

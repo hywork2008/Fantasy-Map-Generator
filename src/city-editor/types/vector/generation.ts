@@ -98,7 +98,8 @@ export interface VectorGeneration {
   pathRevisions: Record<string, number>;
   connectionFingerprint: string;
   blocks: VectorBlock[];
-  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[];
+  /** `reason`: the check that refused it, where the generator knows (docs/analytics/ce-meshless-fmg-20261205.md E). */
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[];
   inputRevision: number;
   inputNodes: VectorNode[];
 }

@@ -26,8 +26,8 @@ const AISLE_WIDTH = 4;
  * grain and cloth stalls in two rows along its long sides. The stalls are placements of the catalogue's stall
  * models; the aisles are the plaza's ground pieces. False leaves the plaza as an open square.
  */
-export function raiseVectorPlazaMarket(doc: VectorCityDocument): boolean {
-  return raiseVectorMarketDay(doc, CIVIC_PLAZA_ID, { port: false, stallPrefix: "civic:market-stall" });
+export function raiseVectorPlazaMarket(doc: VectorCityDocument, why?: (reason: string) => void): boolean {
+  return raiseVectorMarketDay(doc, CIVIC_PLAZA_ID, { port: false, stallPrefix: "civic:market-stall", why });
 }
 
 /**
@@ -38,15 +38,22 @@ export function raiseVectorPlazaMarket(doc: VectorCityDocument): boolean {
 export function raiseVectorMarketDay(
   doc: VectorCityDocument,
   featureId: string,
-  options: { port: boolean; stallPrefix: string }
+  /** `why` hears the check that refused the market (docs/analytics/ce-meshless-fmg-20261205.md E). */
+  options: { port: boolean; stallPrefix: string; why?: (reason: string) => void }
 ): boolean {
   const plaza = doc.environment?.features[featureId];
-  if (plaza?.kind !== "market") return false;
+  if (plaza?.kind !== "market") {
+    options.why?.("not-a-market");
+    return false;
+  }
   const boundary = insetConvexKernel(
     plaza.boundary.outer,
     plaza.boundary.outer.map(() => 0.1)
   );
-  if (boundary.length < 3) return false;
+  if (boundary.length < 3) {
+    options.why?.("no-kernel");
+    return false;
+  }
   const water = allVectorWater(doc),
     roads = Object.values(doc.paths).filter(p => p.role === "road"),
     wetRegion = (polygon: Point[]) => regionsOverlap([{ outer: polygon, holes: [] }], water, 1e-5),
@@ -98,7 +105,8 @@ export function raiseVectorMarketDay(
       for (let i = 1; i < route.length; i++)
         aisles.push(corridor(route[i - 1], route[i], AISLE_WIDTH, AISLE_WIDTH / 2));
     },
-    accept: () => true
+    accept: () => true,
+    why: options.why
   });
   if (!layout) return false;
   // The aisles as the plaza's ground, cut to the plaza.

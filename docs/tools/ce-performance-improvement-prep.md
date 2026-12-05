@@ -50,9 +50,10 @@ R=$D/r0.jsonl
 npm run -s ce:perf:query -- $R failures   # 失敗の原因別の件数・burg・再計測コマンド、種別ごとの成功数・住宅不足
 npm run -s ce:perf:query -- $R meshless   # 入力・骨格・市街化・検証の時間と、工程（stages）ごとの合計
 npm run -s ce:perf:query -- $R harbors    # 港の都市に港が置けたか
+npm run -s ce:perf:query -- $R warnings   # 警告ごとの都市数・burg種別・理由（城と市場は理由を記録する）
 ```
 
-`ce:perf:query` に無い集計（診断の件数、遅い都市の工程の内訳）は、次のPythonで足りる。
+`ce:perf:query` に無い集計（遅い都市の工程の内訳など）は、次のPythonで足りる。
 
 ```sh
 python3 - <<'EOF'
