@@ -189,17 +189,20 @@ export const OceanCurrentConstants = {
 /**
  * Simulated ocean current climate correction (`src/generators/oceanCurrentGyreClimate.ts`,
  * docs/plan/ocean-current-gyre-climate.md §3): the latitude baseline sea temperature advected to a
- * steady state along the solved flow, its anomaly spread inland. All values are uncalibrated
- * initial candidates; P6-5 fits them on the `atlantics` template against the Earth raster.
+ * steady state along the solved flow, its anomaly spread inland. Fitted in P6-5 on four `atlantics`
+ * maps ("beta-gyre") against the Earth raster (docs/plan/ocean-current-gyre-climate.md §3.5): the
+ * pattern is right but ±2 °C is out of reach, mainly because the solved flow has no North Atlantic
+ * Drift (Bergen +3 °C vs +9 °C) and the Gulf Stream never leaves the coast (New York +4 °C vs 0 °C).
  */
 export const SimulatedCurrentClimateConstants = {
   /** Along-flow e-folding distance back to the baseline at `RELAX_REFERENCE_SPEED`, km (scales with speed). */
-  RELAX_LENGTH_KM: 2000,
+  RELAX_LENGTH_KM: 8000,
   /**
-   * `currentSpeed` at which the relaxation length is `RELAX_LENGTH_KM`: about the 90th percentile of
-   * solved ocean speeds (docs/plan/ocean-current-gyre-climate.md §2.6), i.e. a boundary current.
+   * `currentSpeed` at which the relaxation length is `RELAX_LENGTH_KM`. With the cap below, any flow
+   * faster than 16 (beta-gyre p50 ≈ 7, p90 ≈ 48) keeps its anomaly for 16000 km; slower water relaxes
+   * proportionally sooner.
    */
-  RELAX_REFERENCE_SPEED: 50,
+  RELAX_REFERENCE_SPEED: 8,
   /** Cap on speed / `RELAX_REFERENCE_SPEED` so the fastest jets do not carry heat without limit. */
   RELAX_MAX_SPEED_RATIO: 2,
   /** Steady-state iteration stops when no ocean cell changes by more than this, °C. */
@@ -207,13 +210,18 @@ export const SimulatedCurrentClimateConstants = {
   RELAX_MAX_PASSES: 400,
   /** Inland e-folding distance with no wind along the step, km. */
   INLAND_REACH_KM: 400,
-  /** Reach multiplier per unit of (smoothed) wind blowing along the step: onshore wind carries sea air far. */
-  WIND_REACH_GAIN: 1.5,
+  /**
+   * Reach multiplier per unit of (smoothed) wind blowing along the step: onshore wind carries sea air far.
+   * 0 since P6-5: the four atlantics maps fit slightly better without it (RMS 3.40 vs 3.56 °C at gain 1).
+   */
+  WIND_REACH_GAIN: 0,
   /** Floor for the inland reach when the wind blows offshore, km. */
   INLAND_REACH_MIN_KM: 200,
   /** Entering a cell at or above this height multiplies the carried weight by `BARRIER_FACTOR`. */
   BARRIER_HEIGHT: 62,
   BARRIER_FACTOR: 0.5,
+  /** Multiplier on the annual anomaly (sea and land) so that strength 100% matches the Earth raster. */
+  ANOMALY_SCALE: 0.7,
   /** Seasonal half-amplitude change per °C of warm anomaly (negative: milder winters). Cold side: 0. */
   AMPLITUDE_PER_WARM_C: 0.45
 } as const;

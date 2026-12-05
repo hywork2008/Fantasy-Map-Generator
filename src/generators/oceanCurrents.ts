@@ -75,6 +75,11 @@ class OceanCurrentsModule {
    * quantization, kept so `advectWaterTemp()` advects along exactly the field it solved.
    */
   private lastFlow?: { grid: WorldState["grid"]; isOceanCell: Uint8Array; vx: Float32Array; vy: Float32Array };
+  /**
+   * Largest |ρ − 1| over ocean cells after the last solve: the LBM compressibility error, which grows
+   * with the forcing (docs/plan/ocean-current-gyre-climate.md §2.5). Diagnostics for probe scripts.
+   */
+  lastDensityDeviation = 0;
 
   /**
    * Full recompute: `solveFlow()` then `advectWaterTemp()`. For callers whose `grid.cells.temp`
@@ -166,6 +171,10 @@ class OceanCurrentsModule {
         ? FluidSolverConstants.ITERATIONS_LIVE_RECOMPUTE
         : FluidSolverConstants.ITERATIONS_FULL_GENERATION;
     run(lattice, iterations, FluidSolverConstants.RELAXATION_TIME, OceanCurrentConstants.DRAG_COEFFICIENT);
+    let densityDeviation = 0;
+    for (let i = 0; i < n; i++)
+      if (!lattice.obstacle[i]) densityDeviation = Math.max(densityDeviation, Math.abs(lattice.rho[i] - 1));
+    this.lastDensityDeviation = densityDeviation;
 
     // Convert the solver's internal lattice-unit velocity into the app's 0-255-ish speed scale
     // (the same scale the previous heuristic's BASE_SPEED-seeded vectors already used, so

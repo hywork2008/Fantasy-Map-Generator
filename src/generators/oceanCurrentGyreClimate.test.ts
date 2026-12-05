@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { SimulatedCurrentClimateConstants } from "../data/constants";
 import { computeSimulatedCurrentClimate, type SimulatedCurrentClimateWorld } from "./oceanCurrentGyreClimate";
 
 const SIZE = 20;
@@ -63,6 +64,10 @@ function world({
 
 const at = (x: number, y: number) => y * SIZE + x;
 
+const constants = SimulatedCurrentClimateConstants as unknown as Record<string, number>;
+const defaults = { ...constants };
+afterEach(() => Object.assign(constants, defaults));
+
 describe("computeSimulatedCurrentClimate", () => {
   it("warms downstream of a poleward current and cools downstream of an equatorward one", () => {
     const poleward = computeSimulatedCurrentClimate(world({ angle: 270 }))!; // screen y points south
@@ -75,6 +80,8 @@ describe("computeSimulatedCurrentClimate", () => {
   });
 
   it("carries the coastal anomaly farther inland when the wind blows onshore", () => {
+    // The shipped gain is 0 (P6-5 fit); the mechanism stays available.
+    constants.WIND_REACH_GAIN = 1.5;
     const onshore = computeSimulatedCurrentClimate(world({ angle: 270, windBearing: 90 }))!; // toward the east
     const offshore = computeSimulatedCurrentClimate(world({ angle: 270, windBearing: 270 }))!;
     const coast = onshore.annual[at(COAST_X, 8)];

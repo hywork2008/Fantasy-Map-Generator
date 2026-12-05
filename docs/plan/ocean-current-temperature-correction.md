@@ -2,7 +2,7 @@
 
 作成日: 2026-12-01
 改訂: 2026-12-05 レビューを反映（`auto` の判定・ラスタの格子と値の型・陸への広げ方・ロードの経路）。
-状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）・P4（World Configurator の UI、§5.7）は実装済み。P5（実地図での検証、§5.8）は済み。P6は前提（海流の西岸強化）が満たされていないため、前提ごと [ocean-current-gyre-climate.md](ocean-current-gyre-climate.md) で設計した（未着手）。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
+状態: P-1（地域テンプレートの緯度の引き伸ばしの修正、§1.2）・P0（効果表、[oceanCurrentClimate.ts](../../src/data/oceanCurrentClimate.ts)）・P1（ラスタ、§4.1）・P2（実行時の年平均の補正、§5.5）・P3（季節振幅、§5.6）・P4（World Configurator の UI、§5.7）は実装済み。P5（実地図での検証、§5.8）は済み。P6は前提（海流の西岸強化）が満たされていなかったため、前提ごと [ocean-current-gyre-climate.md](ocean-current-gyre-climate.md) で設計し、実装した（済み。D 方式は地球の値を ±2 ℃では再現できず、既定は今の海流のまま。同文書 §3.5）。表の値はすべて未較正の初期候補値。§9の決定事項は2026-12-05に決まった。
 
 関連: [染料・鉛・ピューター（britain 地図の寒さ）](dyes-lead-pewter-1300.md) §5、[季節気温](seasonal-temperature-variation.md)、
 [斜面方位・小氷期・風](wind-aspect-climate-variability.md)、[海流仕様](../simulation/ocean-currents.md)、

@@ -101,6 +101,7 @@ function compute(world: SimulatedCurrentClimateWorld): SimulatedCurrentClimate |
 
   const seaAnomaly = steadySeaAnomaly(world, isOcean, baseline, kmPerPx);
   const annual = spreadInland(world, isOcean, seaAnomaly, latitude, kmPerPx);
+  for (let i = 0; i < n; i++) annual[i] *= C.ANOMALY_SCALE;
   const amplitude = new Float32Array(n);
   for (let i = 0; i < n; i++) if (annual[i] > 0) amplitude[i] = -C.AMPLITUDE_PER_WARM_C * annual[i];
   return { annual, amplitude };
