@@ -1985,7 +1985,8 @@ function skeleton(
     shortfall.dwellings,
     barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
     shortfall.riverside,
-    !!settings.wallShare
+    !!settings.wallShare,
+    shortfall.works
   );
   doc = ribbon.document;
   if (ribbon.unplacedLength > 0)

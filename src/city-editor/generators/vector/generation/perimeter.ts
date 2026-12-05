@@ -1537,11 +1537,17 @@ export function placeVectorPerimeterHouses(
         ? samplePath(wall).map(s => Math.hypot(s.point[0] - centre[0], s.point[1] - centre[1]))
         : [doc.frame.extentMeters / 2])
     ),
+    // Beyond a wall every lot lies farther out than its reach: measured from the centre the roadside would be drawn
+    // in random order, its houses scattered along the whole ribbon. It is measured outward from the wall instead, so
+    // a suburb fills from its gate along the road, as it grew (docs/analytics/ce-meshless-fmg-20261205.md).
+    outward = Math.max(1, doc.frame.extentMeters / 2),
     rank = new Map(
       plan.houses.map(h => {
         const c = polygonCentroid(h.polygon),
-          d = Math.hypot(c[0] - centre[0], c[1] - centre[1]);
-        return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * Math.min(1, d / reach)] as const;
+          d = Math.hypot(c[0] - centre[0], c[1] - centre[1]),
+          beyondWall = !!wall && cells.has(h.cellId) && !cellInside(h.cellId),
+          spread = beyondWall ? Math.min(1, Math.max(0, d - reach) / outward) : Math.min(1, d / reach);
+        return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * spread] as const;
       })
     );
   /** Houses of the town that may rise under growth pressure, as adopted. */
