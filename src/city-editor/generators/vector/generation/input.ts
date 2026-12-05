@@ -115,17 +115,29 @@ export function filletCourse(points: Point[], minRadius: number): Point[] {
 }
 /**
  * An imported road whose course folds its own width (an FMG road that turns back on itself near the town point) is
- * drawn with its corners rounded, as a carriageway would take them.
+ * drawn with its corners rounded, as a carriageway would take them. A course that still folds on a stub at its far end
+ * shorter than the road is wide (a branch FMG cut at the window's edge a step past a turn) loses the stub.
  */
 function importedRoad(id: string, points: Point[], width: number): VectorPath {
   const path = importedPath(id, "road", points, width);
   if (surfaceHolds(path)) return path;
-  const straightened = withoutSpikes(withoutRepeats(points).points);
-  for (const course of [straightened, filletCourse(straightened, width * 0.55)]) {
+  const straightened = withoutSpikes(withoutRepeats(points).points),
+    trimmed = withoutShortEnds(straightened, width);
+  for (const course of [straightened, filletCourse(straightened, width * 0.55), trimmed]) {
     const eased = importedPath(id, "road", course, width);
     if (surfaceHolds(eased)) return eased;
   }
   return path;
+}
+/**
+ * The course without the stub at its far end: a last segment shorter than `length` is cut off, so the course ends where
+ * it last turned (docs/analytics/ce-meshless-fmg-20261205.md B). The first point, the town's, is kept.
+ */
+export function withoutShortEnds(points: Point[], length: number): Point[] {
+  const out = points.map(copy);
+  while (out.length > 2 && Math.hypot(out.at(-1)![0] - out.at(-2)![0], out.at(-1)![1] - out.at(-2)![1]) < length)
+    out.pop();
+  return out;
 }
 /**
  * The course without its spikes: an inner vertex where it turns back by more than `maxTurnDegrees` is dropped (FMG

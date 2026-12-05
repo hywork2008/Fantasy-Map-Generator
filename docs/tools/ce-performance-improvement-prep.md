@@ -185,7 +185,8 @@ cp <scratchpad>/landUse.bak $F; git status --short
 | --- | --- | --- |
 | `bridge-wall`（skeleton、`Invalid vector document`） | `geometry/network.ts` の橋の検査。`pipeline.ts` の壁の試行がすべて失敗した時 | 閉じた市壁がFMGの橋の床と重なる。合流点の町はR6で直した（[ce-meshless-river-bank-walls.md](../plan/ce-meshless-river-bank-walls.md)） |
 | `region-budget`（urban） | `geometry/regions.ts` の `regionBoolean`（頂点30,000超）。`landUse.ts` の `reach` から | 川の線が描画枠の外まで続き、円を並べすぎる（2026-12-05に直した。再発したら別の原因） |
-| `width-fold`（input） | `geometry/surfaces.ts` の `buildPathSurface`。`input.ts` の `endAtShore` から | 枠の端で短く折れて終わる道（未修正） |
+| `width-fold`（input） | `geometry/surfaces.ts` の `buildPathSurface`。`input.ts` の `endAtShore` から | 枠の端で短く折れて終わる道（2026-12-05に `importedRoad` の `withoutShortEnds` で直した。再発したら別の原因） |
+| `fixed-route-disconnected`（input） | `input.ts` の固定の渡河の接続 | 道・枝道が、橋の取り付け点（`approachA`/`approachB`）を頂点として通らない。道の頂点を落とす修正をした時に起きやすい |
 | `bridge-skew` | `bridgeSkewPolicy.ts` | 斜角の上限（AGENTS.md「河川と橋の角度」） |
 | `input: short-path`、`site-center-water` | descriptor の検査 | FMG側の入力（[ce-meshless-fmg-20261204.md](../analytics/ce-meshless-fmg-20261204.md)） |
 

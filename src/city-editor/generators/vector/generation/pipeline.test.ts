@@ -202,6 +202,28 @@ describe("M4 input and skeleton", () => {
     const roadPath = input.paths["fmg-road:10:0"];
     expect(roadPath.source.kind === "curve" && roadPath.source.segments).toHaveLength(1);
   });
+  it("cuts off a stub FMG leaves past a road's last turn at the window's edge", () => {
+    // Burg 2 of world-20261205 (docs/analytics/ce-meshless-fmg-20261205.md B): a branch cut at the window ran on 0.47 m
+    // past its last turn, with a repeated point, and its band folded on itself (`width-fold`).
+    const d = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+    delete d.fixedCrossings;
+    d.rivers = [];
+    const { sharedCrossingId: _, ...road } = d.roads[0];
+    d.roads = [
+      {
+        ...road,
+        path: [
+          [0, 0],
+          [300, 350],
+          [740, 340],
+          [740, 340],
+          [740.08, 339.54]
+        ]
+      }
+    ];
+    const roadPath = vectorInputFromDescriptor(d).paths["fmg-road:10:0"];
+    expect(roadPath.source.kind === "curve" && roadPath.source.segments.at(-1)!.to).toEqual([740, 340]);
+  });
   it("rejects inconsistent FMG geometry instead of snapping fixed approaches or accepting an illegal crossing", () => {
     const d = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
     d.roads[0].path.at(-1)![0] += 10;
