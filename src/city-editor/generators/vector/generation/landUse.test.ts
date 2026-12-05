@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import goth from "../../../data/fixtures/gothengsfeld-20261012.json";
+import mauvaa from "../../../data/fixtures/mauvaa-river-beyond-frame-20261205.json";
+import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import type { VectorLandUseKind } from "../../../types/vector/landUse";
 import { regionArea, regionBoolean } from "../geometry/regions";
@@ -8,6 +10,7 @@ import { allVectorWater } from "../geometry/water";
 import { validateVectorLandUse } from "../landUse";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
+import { generateVectorUrban } from "./urban";
 
 const town = (biome: string) => {
   const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
@@ -79,5 +82,14 @@ describe("open-field furlongs on the arable (pre-acceptance U5c)", () => {
     expect(new Set(furlongs.map(f => f.course))).toEqual(new Set(["winter", "spring", "fallow"]));
     for (const field of new Set(furlongs.map(f => f.field)))
       expect(new Set(furlongs.filter(f => f.field === field).map(f => f.course)).size).toBe(1);
+  });
+
+  // ce-meshless-fmg-20261205.md A: FMG's river runs on for kilometres past the frame; the meadow along it was drawn as
+  // discs all the way and overran the polygon kernel's budget (`region-budget`).
+  it("farms along an FMG river that runs far past the frame", () => {
+    const { source, task } = meshlessHandoffRequest(JSON.stringify(mauvaa));
+    const skeleton = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true });
+    const doc = generateVectorUrban(skeleton.document, task.urban);
+    expect(area(doc, "meadow")).toBeGreaterThan(0);
   });
 });

@@ -112,11 +112,40 @@ function along(line: Point[], step: number, closed = false): Point[] {
   return out;
 }
 
-/** Ground within `r` of the lines: discs every `r/2`, whose union bulges a little between them like a hedge line. */
-function reach(lines: { points: Point[]; closed?: boolean }[], r: number, base: VectorPolygon[] = []): VectorPolygon[] {
+/** The bounding box of regions: [minX, minY, maxX, maxY]. */
+type Box = [number, number, number, number];
+function boxOf(regions: VectorPolygon[]): Box {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const r of regions)
+    for (const [x, y] of r.outer) {
+      box[0] = Math.min(box[0], x);
+      box[1] = Math.min(box[1], y);
+      box[2] = Math.max(box[2], x);
+      box[3] = Math.max(box[3], y);
+    }
+  return box;
+}
+
+/**
+ * Ground within `r` of the lines: discs every `r/2`, whose union bulges a little between them like a hedge line. Only
+ * discs reaching into `within` are made: an FMG river or road runs on for kilometres past the frame, and its discs
+ * there, which the land use never keeps, overran the polygon kernel's budget (`region-budget`,
+ * docs/analytics/ce-meshless-fmg-20261205.md A).
+ */
+function reach(
+  lines: { points: Point[]; closed?: boolean }[],
+  r: number,
+  within: Box,
+  base: VectorPolygon[] = []
+): VectorPolygon[] {
   if (r <= 0) return [];
   const step = Math.max(8, r / 2),
-    discs = lines.flatMap(l => along(l.points, step, l.closed).map(p => disc(p, r)));
+    near = ([x, y]: Point) => x >= within[0] - r && y >= within[1] - r && x <= within[2] + r && y <= within[3] + r,
+    discs = lines.flatMap(l =>
+      along(l.points, step, l.closed)
+        .filter(near)
+        .map(p => disc(p, r))
+    );
   return discs.length || base.length ? regionBoolean([...base, ...discs], [], "union") : [];
 }
 
@@ -163,6 +192,8 @@ export function raiseVectorLandUse(
   if (!countryside.length) return doc;
   const reachable = vectorReachableLand(doc, townCentre(doc)),
     open = reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+    // Every reach is kept only where it meets the open land (`claim`).
+    box = boxOf(open),
     townAll = [...doc.site.domain, ...townLand],
     town = townAll.map(d => ({ points: d.outer, closed: true })),
     roads = Object.values(doc.paths)
@@ -186,15 +217,15 @@ export function raiseVectorLandUse(
     zones.set(kind, [...(zones.get(kind) ?? []), ...regions]);
     taken = regionBoolean([...taken, ...regions], [], "union");
   };
-  claim("meadow", reach(rivers, r.meadow));
+  claim("meadow", reach(rivers, r.meadow, box));
   claim("arable", [
-    ...reach(town, r.town, r.town > 0 ? townAll : []),
-    ...reach(roads, r.road),
-    ...reach(rivers, r.river)
+    ...reach(town, r.town, box, r.town > 0 ? townAll : []),
+    ...reach(roads, r.road, box),
+    ...reach(rivers, r.river, box)
   ]);
   // A wet land mows what it does not plough round the town.
-  claim("meadow", reach(town, r.meadowTown, townAll));
-  claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : reach(town, r.pasture, townAll));
+  claim("meadow", reach(town, r.meadowTown, box, townAll));
+  claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : reach(town, r.pasture, box, townAll));
   const wild = clean(regionBoolean(countryside, taken, "difference"));
   if (wild.length) zones.set("wild", wild);
   if (!zones.size) return doc;

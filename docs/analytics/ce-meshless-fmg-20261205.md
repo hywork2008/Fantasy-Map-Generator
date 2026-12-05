@@ -1,6 +1,6 @@
 # 新しい地図で、全都市をCE meshlessで生成した成否（2026-12-05）
 
-CEのFMG連携（meshless）の都市生成の精度を上げるため、新しいseedで世界地図を作り、全都市の成否と所要時間を測って改善の対象を洗い出した。川をまたぐ都市の失敗は、[メッシュなしCEの川岸の市壁](../plan/ce-meshless-river-bank-walls.md)（R6）で直した。
+CEのFMG連携（meshless）の都市生成の精度を上げるため、新しいseedで世界地図を作り、全都市の成否と所要時間を測って改善の対象を洗い出した。川をまたぐ都市の失敗は、[メッシュなしCEの川岸の市壁](../plan/ce-meshless-river-bank-walls.md)（R6）で直した。農地の範囲の失敗（改善の対象 A）も直し、r2 で 577 / 578 になった。
 
 ## 入力
 
@@ -26,7 +26,7 @@ CEのFMG連携（meshless）の都市生成の精度を上げるため、新し�
 | 件数 | 段階: エラー | 都市 | 原因 | 扱い |
 | --- | --- | --- | --- | --- |
 | 1 | skeleton: `bridge-wall` | 190 Buchefenb（city、人口10,354、市壁、川港） | 2本の川の合流点の町。円い市壁がどの向き・大きさでも、町の岸から出る橋44・45の床と重なった。川岸で開く市壁（`riverBankWall`）は川1本だけを前提にし、最寄りの川から遠い側の弧がもう1本の川に入ると開かなかった | **直した**（下記） |
-| 8 | urban: `region-budget` | 178, 382, 386, 396, 414, 495, 509, 513 | 農地の範囲（`landUse.ts` の `reach`）で、川に沿う帯（`r = 30 m`）を作る時、FMGの川の線が描画枠の外まで数十km続き、15 m毎の円が1,500〜1,900個（30,600〜37,680頂点）になって、図形演算の頂点数の上限（30,000）を超えた | 改善の対象 A |
+| 8 | urban: `region-budget` | 178, 382, 386, 396, 414, 495, 509, 513 | 農地の範囲（`landUse.ts` の `reach`）で、川に沿う帯（`r = 30 m`）を作る時、FMGの川の線が描画枠の外まで数十km続き、15 m毎の円が1,500〜1,900個（30,600〜37,680頂点）になって、図形演算の頂点数の上限（30,000）を超えた | **直した**（下記 A） |
 | 1 | input: `width-fold` | 2 Norum（capital、人口13,946、川と海の港） | 共有渡河の枝道（`fmg-branch:3:1:0`）が描画枠の端で0.47 m折れて終わり（重複点つき）、道の帯（`buildPathSurface`）が裏返った | 改善の対象 B |
 
 ### 生成時間
@@ -94,15 +94,35 @@ CEのFMG連携（meshless）の都市生成の精度を上げるため、新し�
 - [riverBankWall.test.ts](../../src/city-editor/generators/vector/generation/riverBankWall.test.ts) に1件: 2本の川のくさびを1本の弧で閉じ、両端がそれぞれの川へ直角に入る。
 - [fmgRiverSites.test.ts](../../src/city-editor/generators/vector/generation/fmgRiverSites.test.ts) に1件: 190 を固定入力（`buchefenb-river-fork-wall-20261205.json`）にし、壁が開いて2本の橋が残る。修正前のコードでは `bridge-wall` で失敗する。
 
+## 直したこと: 農地の範囲の円を田園の近くだけにする（A）
+
+[landUse.ts](../../src/city-editor/generators/vector/generation/landUse.ts) の `reach` は、田園（`open`、町の中心から門と橋を通って行ける土地）の外接矩形から `r` より遠い点には円を作らない。`reach` の結果は必ず `claim` で `open` と交わるので、省いた円は結果に残らない。
+
+全都市の計測し直し（r2、R6 と A の後）:
+
+| | r0 | r2 |
+| --- | --- | --- |
+| 生成成功 | 568 / 578 | **577 / 578**（残りは 2 Norum の `width-fold`） |
+| 直った都市の未収容人口 | — | 9都市とも0 |
+| `land-use` の合計 / 中央値 / p95 / 最大（両方で生成できた568都市） | 75.9 s / 100 / 371 / 691 ms | 69.8 s / 91 / 353 / 639 ms |
+| 生成時間の合計 / 中央値 / p95（同） | 247.3 s / 280 / 1,366 ms | 240.0 s / 265 / 1,301 ms |
+
+- 出力（`fingerprint`）が変わったのは、直った9都市のほかに 331 と 454 だけだった。どちらも `quality` の全項目と、農地の種類ごとの面積（1 m²単位）が同じで、454 の牧草地（meadow）の頂点が1つ違う。遠くの円が無くなり、図形演算の頂点の並びが変わっただけである。
+- `land-use` の短縮は8%にとどまった。全生成時間の約3割という重さの大半は、枠の外の円とは別の所にある（改善の対象 F）。
+- 直った 396 Berton は 3,726 ms で、r2 で最も遅い都市になった。
+
+テスト: [landUse.test.ts](../../src/city-editor/generators/vector/generation/landUse.test.ts) に1件。414 Mauvaa を固定入力（`mauvaa-river-beyond-frame-20261205.json`）にし、市街化まで生成して牧草地ができる。修正前のコードでは `region-budget` で失敗する。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
 | --- | --- | --- | --- |
-| A | 農地の範囲の川沿いの帯（`landUse.ts` の `reach`）が描画枠の外まで円を並べる | 失敗8件（`region-budget`）。`land-use` は全生成時間の31% | 枠（と町の土地）から `r` 以上離れた円を省く。失敗が消え、`land-use` が短くなる見込み |
+| A | 農地の範囲の川沿いの帯（`landUse.ts` の `reach`）が描画枠の外まで円を並べる | 失敗8件（`region-budget`） | **済**（上記） |
 | B | 描画枠の端で折れて終わる枝道（descriptor の `sharedBranches`） | 失敗1件（2 Norum、首都） | 道を取り込む時に、道の幅より短い端の区間と重複点を落とす。FMG側で枠の端の切り取りを直す案もある |
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | 港の候補の探索の打ち切りを調べる |
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15 | 48向き×大きさの試行のうち、検査に通らない候補の数を調べる |
 | E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 種類ごとに理由（`unplacedFacilityReasons`）を集計して優先度を決める |
+| F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | `claim` の図形演算（`open` との交わり、取った土地の和）と区画の帯（`furlongs`）のどこに時間が掛かるかを測る |
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
 
@@ -114,7 +134,8 @@ CEのFMG連携（meshless）の都市生成の精度を上げるため、新し�
 | r0.jsonl.summary.json | 53e05ebb29666288e3820e5cd2f42959f7eab2c293ba2249f9a7f19506f00891 |
 | r1-walls.jsonl（R6の後、市壁のある川沿いの45都市） | f338800db8a70f42ca140a58748395fce9f00174d9cf0e72b4c39c4e753c3e0c |
 | wall-survey-r0.jsonl（R6の前の壁の調査） | fa89ab14f45e9b043db2897b29ed04152b0631ea9af769620c76bcfb022e2227 |
+| r2.jsonl（R6 と A の後、全都市） | 6c838588548f099839989434bc5febf4a66bbb98b8cbef805c36435f12d446d6 |
 
 ## 次の作業
 
-改善の対象 A（`region-budget`、8件の失敗と `land-use` の時間）を直す。
+改善の対象 B（2 Norum の `width-fold`、残る唯一の失敗）を直す。
