@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
+import grandate from "../../../data/fixtures/grandate-castle-no-town-wall-20261205.json";
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
 import hrimaroWalled from "../../../data/fixtures/hrimaro-wall-at-river-20261204.json";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
@@ -10,10 +11,13 @@ import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-2026113
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
 import porvioi from "../../../data/fixtures/porvioi-fort-by-river-20261205.json";
+import skipleford from "../../../data/fixtures/skipleford-stream-off-its-water-20261205.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
+import { nearestOnPolyline } from "../../geom";
 import { pathIsClosed } from "../geometry/curves";
-import { regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionsOverlap } from "../geometry/regions";
+import { samplePath } from "../geometry/sampling";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { CASTLE_FEATURE_ID } from "./castleIds";
@@ -110,5 +114,48 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
       .map(pathSurface);
     // Clear of the village's roads; only its own approach runs up to its gate.
     expect(regionsOverlap([castle!.boundary], roads, 1)).toBe(false);
+  });
+
+  it("runs a river with no crossing in the town along its surveyed water, and mills it", () => {
+    // Skipleford (burg 203): FMG's 2 m stream ran through its cells' centres, a median 125 m off its water, and its
+    // mills found no bank (`watermill-unplaced: bank`). Its course is now the middle of its surveyed banks.
+    const doc = skeleton(skipleford),
+      water = doc.site!.water.find(w => w.riverPathId === "fmg-river:104:segment:0")!,
+      half = doc.frame.extentMeters / 2,
+      points = samplePath(doc.paths[water.riverPathId!])
+        .map(s => s.point)
+        .filter(p => Math.abs(p[0]) < half && Math.abs(p[1]) < half);
+    expect(points.length).toBeGreaterThan(1);
+    const along = points
+      .slice(1)
+      .flatMap((b, i) =>
+        Array.from({ length: 10 }, (_, k): [number, number] => [
+          points[i][0] + ((b[0] - points[i][0]) * k) / 10,
+          points[i][1] + ((b[1] - points[i][1]) * k) / 10
+        ])
+      );
+    // Off the water, how far from its bank: nearly all of it on its 2 m channel (it was a median 125 m off).
+    const banks = water.polygons.flatMap(w => [w.outer, ...w.holes]),
+      off = along.map(p =>
+        containsRegion(water.polygons, p)
+          ? 0
+          : Math.min(...banks.map(ring => nearestOnPolyline(p, [...ring, ring[0]]).dist))
+      );
+    expect(off.filter(d => d <= 3).length / off.length).toBeGreaterThan(0.95);
+    expect(doc.environment?.watermills?.length).toBeGreaterThan(0);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("watermill-unplaced");
+  });
+
+  it("keeps a town's religious house out of its castle: the curtain is not the town's wall", () => {
+    // Grandate (burg 73), an unwalled town with a castle: its friary sought the castle's curtain as the town's wall,
+    // found no land block in a castle's yard, and was left out (`monastery-unplaced`).
+    const doc = skeleton(grandate),
+      castle = doc.environment!.features["feature:castle"],
+      houses = Object.values(doc.environment?.monasteries ?? {});
+    expect(castle).toBeDefined();
+    expect(houses.length).toBeGreaterThan(0);
+    for (const m of houses)
+      expect(regionsOverlap([castle.boundary], [{ outer: m.precinct, holes: [] }], 1)).toBe(false);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("monastery-unplaced");
   });
 });

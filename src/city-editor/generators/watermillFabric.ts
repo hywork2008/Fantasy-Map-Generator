@@ -333,9 +333,10 @@ function bankOffsetIn(
   normal: Point,
   halfWidth: number,
   tangent: Point = [-normal[1], normal[0]],
-  halfFrontage = 0
+  halfFrontage = 0,
+  searchMeters = 0
 ): number | null {
-  const reach = halfWidth * 2 + 10;
+  const reach = Math.max(halfWidth * 2 + 10, searchMeters);
   const at = (d: number, u = 0): Point => [
     centre[0] + normal[0] * d + tangent[0] * u,
     centre[1] + normal[1] * d + tangent[1] * u
@@ -437,6 +438,11 @@ export interface WatermillSite {
   isLand(point: Point): boolean;
   /** A millhouse door on ground reached from the town centre through the gates and over the bridges (U5). */
   reachable(point: Point): boolean;
+  /**
+   * How far across a surveyed river's course its water is sought, at least: the river's width twice and 10 m when
+   * not given. A course drawn through FMG's coarse points can run tens of metres off its surveyed water.
+   */
+  bankSearchMeters?: number;
 }
 
 export type WatermillObstacles = ReturnType<typeof collectObstacles>;
@@ -449,7 +455,9 @@ export type WatermillObstacles = ReturnType<typeof collectObstacles>;
 export function layoutWatermills(
   site: WatermillSite,
   counts: { buildingCount: number; derivedPopulation: number; targetCount: number },
-  rng: ReturnType<typeof makeRng>
+  rng: ReturnType<typeof makeRng>,
+  /** Each candidate turned down, by its first failed test (`land`: not on dry land the site holds). Changes nothing. */
+  why?: (reason: string) => void
 ): WatermillPlan {
   const { buildingCount, derivedPopulation, targetCount } = counts,
     { rivers, obstacles, passages, fields } = site;
@@ -547,8 +555,13 @@ export function layoutWatermills(
     const py = seg.a[1] + tangent[1] * (seg.length * fraction);
     // Bank contact point. FMG water is the surveyed bank polygon, whose edge need not sit
     // at half the descriptor width: walk out from the centreline to the first dry ground.
-    const bankOffset = seg.surveyed ? bankOffsetIn(site.water, [px, py], normal, halfWidth, tangent, 6.5) : halfWidth;
-    if (bankOffset === null) continue;
+    const bankOffset = seg.surveyed
+      ? bankOffsetIn(site.water, [px, py], normal, halfWidth, tangent, 6.5, site.bankSearchMeters)
+      : halfWidth;
+    if (bankOffset === null) {
+      why?.("bank");
+      continue;
+    }
     let bankPt: Point = [px + normal[0] * bankOffset, py + normal[1] * bankOffset];
     const bankFrame = seg.surveyed ? surveyedBankFrame(site.water, bankPt, tangent, normal, halfWidth + 10) : null;
     if (bankFrame) {
@@ -558,11 +571,13 @@ export function layoutWatermills(
 
     // Spacing check against already placed mills
     if (placedLocations.some(p => Math.hypot(p[0] - bankPt[0], p[1] - bankPt[1]) < MIN_MILL_SPACING)) {
+      why?.("spacing");
       continue;
     }
 
     // Clearance check: too close to bridge structure (< 9m)
     if (obstacles.bridges.some(b => Math.hypot(bankPt[0] - b.point[0], bankPt[1] - b.point[1]) < 9)) {
+      why?.("bridge");
       continue;
     }
 
@@ -571,16 +586,20 @@ export function layoutWatermills(
       obstacles.landings.some(
         ring => pointInPolygon(bankPt, ring) || nearestOnPolyline(bankPt, [...ring, ring[0]]).dist < 8
       )
-    )
+    ) {
+      why?.("reserved");
       continue;
+    }
 
     // Clearance check: city walls (< 8m)
     if (obstacles.walls.some(([w1, w2]) => nearestOnPolyline(bankPt, [w1, w2]).dist < 8)) {
+      why?.("wall");
       continue;
     }
 
     // Clearance check: city gates (< 14m)
     if (obstacles.gates.some(g => Math.hypot(bankPt[0] - g[0], bankPt[1] - g[1]) < 14)) {
+      why?.("gate");
       continue;
     }
 
@@ -605,16 +624,23 @@ export function layoutWatermills(
         found = true;
         break;
       }
-      if (!found) continue;
+      if (!found) {
+        why?.("setback");
+        continue;
+      }
     }
     const millCenter: Point = [bankPt[0] + normal[0] * (houseDepth / 2), bankPt[1] + normal[1] * (houseDepth / 2)];
 
     // Must be on land
     if (!site.isLand(millCenter)) {
+      why?.("land");
       continue;
     }
     // Its land-side door on ground reached from the town centre through the gates and over the bridges (U5).
-    if (!site.reachable([bankPt[0] + normal[0] * (houseDepth + 2), bankPt[1] + normal[1] * (houseDepth + 2)])) continue;
+    if (!site.reachable([bankPt[0] + normal[0] * (houseDepth + 2), bankPt[1] + normal[1] * (houseDepth + 2)])) {
+      why?.("unreachable");
+      continue;
+    }
 
     // House vertices:
     // P1: river-side upstream
@@ -640,12 +666,24 @@ export function layoutWatermills(
       millCenter[1] - tangent[1] * hl2 + normal[1] * hd2
     ];
     const millhousePolygon = [p1, p2, p3, p4];
-    if (seg.surveyed && hitsWaterBodies(site.water, millhousePolygon)) continue;
-    if (passages.some(passage => obstructsPassage(millhousePolygon, passage))) continue;
+    if (seg.surveyed && hitsWaterBodies(site.water, millhousePolygon)) {
+      why?.("water");
+      continue;
+    }
+    if (passages.some(passage => obstructsPassage(millhousePolygon, passage))) {
+      why?.("road");
+      continue;
+    }
     // Cultivated plots are already laid out by the district generator. A mill
     // needs its own bank-side parcel instead of covering a working field.
-    if (fields.some(field => polygonOverlaps(millhousePolygon, field))) continue;
-    if (mills.some(mill => polygonOverlaps(millhousePolygon, mill.millhousePolygon))) continue;
+    if (fields.some(field => polygonOverlaps(millhousePolygon, field))) {
+      why?.("field");
+      continue;
+    }
+    if (mills.some(mill => polygonOverlaps(millhousePolygon, mill.millhousePolygon))) {
+      why?.("spacing");
+      continue;
+    }
 
     // Ridge line (gable roof along river tangent)
     const ridgeStart: Point = [(p1[0] + p4[0]) / 2, (p1[1] + p4[1]) / 2];
@@ -664,7 +702,10 @@ export function layoutWatermills(
       bankPt[1] - normal[1] * (wheelWidth / 2 + 0.2)
     ];
 
-    if (bankFrame && !site.water.some(water => inWater(wheelCenter, water))) continue;
+    if (bankFrame && !site.water.some(water => inWater(wheelCenter, water))) {
+      why?.("wheel");
+      continue;
+    }
     const angleRad = Math.atan2(tangent[1], tangent[0]);
 
     const wheel: WatermillWheel = {

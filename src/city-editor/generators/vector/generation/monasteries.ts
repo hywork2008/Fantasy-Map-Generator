@@ -11,10 +11,11 @@ import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
 import { regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
+import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 import { validateVectorMonasteries } from "../monastery";
 import { vectorOccupiedSites } from "../occupancy";
+import { townWallPaths } from "../townWalls";
 
 /** The mesh editor's precinct rules (`aerialLandmarks.ts`): a block pulled back from its streets and big enough. */
 const STREET_VERGE = 1.8;
@@ -27,10 +28,30 @@ const ROADSIDE_PIECES: [number, number][] = [
   [100, 78]
 ];
 const ROADSIDE_STEP_METERS = 20;
+/** A meshless town's land blocks are few and large, often bent round their streets, where the mesh editor's are its
+ * cells. Where no whole block takes a house, it takes a piece of one along a street, this long and deep (the roadside
+ * pieces and a smaller one), its rest left to the houses (docs/analytics/ce-meshless-fmg-20261205.md E). */
+const BLOCK_PIECES: [number, number][] = [...ROADSIDE_PIECES, [84, 64]];
 /** The mesh editor's glacis clearance for works outside the walls (`clearsGlacis`). */
 const GLACIS_CLEARANCE = 10;
 /** Half the width of the ground joining a precinct laid beyond the site to its road, about the gatehouse's. */
 const APRON_HALF_METERS = 4;
+
+/** The checks a land block passes, in order, for a house's precinct: where it stands from the town and the walls,
+ * apart from the other houses, a friary's walk from a gate, the precinct fitting the block, then clear of the water,
+ * the streets, the reserved works, the other precincts, the glacis, and within the site. */
+const MONASTERY_CHECKS = [
+  "place",
+  "spacing",
+  "gate",
+  "fit",
+  "water",
+  "road",
+  "reserved",
+  "overlap",
+  "glacis",
+  "site"
+] as const;
 
 const ring = (outer: Point[]): VectorPolygon => ({ outer, holes: [] });
 const hits = (polygon: Point[], regions: VectorPolygon[], grow = 0) =>
@@ -59,11 +80,12 @@ const hits = (polygon: Point[], regions: VectorPolygon[], grow = 0) =>
 export function raiseVectorMonasteries(
   doc: VectorCityDocument,
   blocks: VectorBlock[]
-): { document: VectorCityDocument; wanted: number } {
+): { document: VectorCityDocument; wanted: number; reason?: string } {
   const site = doc.site!,
     period = doc.context.historicalPeriod,
     walls = Object.values(doc.paths).filter(p => p.role === "wall"),
-    outerWall = walls.find(w => pathIsClosed(w) && !w.id.includes("inner")),
+    // The town's own wall: a castle's curtain is not the town's (castle overhaul C2), nor does it make the town walled.
+    outerWall = townWallPaths(doc).find(w => pathIsClosed(w) && !w.id.includes("inner")),
     walled = !!outerWall,
     // The counts set in the city settings replace the automatic ones kind by kind (P9i-2).
     kinds = facilityMonasteryKinds(
@@ -154,61 +176,156 @@ export function raiseVectorMonasteries(
         }
       }
     }
+  // Pieces of the land blocks along their streets, laid out only when a house finds no whole block.
+  let pieces: typeof candidates | undefined;
+  const blockPieces = (): typeof candidates =>
+    (pieces ??= blocks.flatMap(b => {
+      if (Math.abs(polygonArea(b.outer)) < MIN_BLOCK_AREA * 1.2) return [];
+      const pulled = bufferPolygon(
+        b.outer,
+        b.outer.map(() => STREET_VERGE)
+      );
+      if (pulled.length < 3) return [];
+      // `polygonArea` is positive for a ring turning left on the page (y down): the inside is on its right there.
+      const inward = polygonArea(pulled) > 0 ? -1 : 1,
+        within: VectorPolygon[] = [{ outer: pulled, holes: b.holes }];
+      // The block's outline by length: a street front bends, so a piece fronts the chord between two points on it
+      // a piece's length apart, every `ROADSIDE_STEP_METERS` round it.
+      const lengths = [0];
+      for (let k = 1; k <= pulled.length; k++) {
+        const a = pulled[k - 1],
+          c = pulled[k % pulled.length];
+        lengths.push(lengths[k - 1] + Math.hypot(c[0] - a[0], c[1] - a[1]));
+      }
+      const perimeter = lengths.at(-1)!,
+        at = (d: number): Point => {
+          const m = ((d % perimeter) + perimeter) % perimeter;
+          let k = 1;
+          while (k < lengths.length - 1 && lengths[k] < m) k++;
+          const a = pulled[k - 1],
+            c = pulled[k % pulled.length],
+            t = (m - lengths[k - 1]) / (lengths[k] - lengths[k - 1] || 1);
+          return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+        },
+        found: typeof candidates = [];
+      for (const [length, depth] of BLOCK_PIECES)
+        for (let d = 0; d < perimeter; d += ROADSIDE_STEP_METERS) {
+          const a = at(d),
+            c = at(d + length * 1.05),
+            span = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          if (span < length * 0.95 || nearestRoad(a) > 8 || nearestRoad(c) > 8 || nearestRoad(at(d + length / 2)) > 8)
+            continue;
+          const u: Point = [(c[0] - a[0]) / span, (c[1] - a[1]) / span],
+            v: Point = [-u[1] * inward, u[0] * inward],
+            corner = (du: number, dv: number): Point => [a[0] + u[0] * du + v[0] * dv, a[1] + u[1] * du + v[1] * dv],
+            square = [corner(0, 0), corner(span, 0), corner(span, depth), corner(0, depth)],
+            outer = polygonArea(square) < 0 ? square.reverse() : square;
+          // The front may bow a little off the street's bend.
+          if (regionsExceed([ring(outer)], within, span * depth * 0.03)) continue;
+          found.push({
+            id: `${b.id}:piece:${length}:${d}`,
+            ring: outer,
+            centre: polygonCentroid(outer),
+            roadside: false
+          });
+        }
+      return found;
+    }));
   const houses: Record<string, Monastery> = {};
+  // Why the first house left unfounded found no land: the furthest check any block got to (`MONASTERY_CHECKS`).
+  let reason: string | undefined;
   kinds.forEach((kind, index) => {
     const outside = kind === "abbey" && walled;
-    let best: { score: number; monastery: Monastery } | undefined;
-    for (const block of candidates) {
-      if (block.roadside && !outside) continue;
-      const inside = !outerWall || pointInPolygon(block.centre, town),
-        edge = townDistance(block.centre);
-      if (outside ? inside || edge < 40 || edge > 280 : !inside || edge < 25) continue;
-      if (Object.values(houses).some(m => Math.hypot(m.gate[0] - block.centre[0], m.gate[1] - block.centre[1]) < 140))
-        continue;
-      const nearGate = gates.length
-        ? Math.min(...gates.map(g => Math.hypot(g![0] - block.centre[0], g![1] - block.centre[1])))
-        : 0;
-      if (kind === "friary" && gates.length && (nearGate < 50 || nearGate > 340)) continue;
-      const distances = block.ring.map((a, i) => {
-          const b = block.ring[(i + 1) % block.ring.length];
-          return nearestRoad([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-        }),
-        nearest = Math.min(...distances),
-        frontEdges = distances.flatMap((d, i) => (d <= nearest + 8 ? [i] : []));
-      const fit = fitMonastery({
-        kind,
-        id: `monastery:${index}`,
-        faceId: block.id,
-        ring: block.ring,
-        rng: makeRng(`${block.id}:${kind}:${index}`),
-        frontEdges,
-        margin: outside ? 22 : 8
-      });
-      if (!fit) continue;
-      const precinct = fit.monastery.precinct;
-      if (
-        hits(precinct, water, 3) ||
-        hits(precinct, roadSurfaces) ||
-        hits(precinct, blocked) ||
-        Object.values(houses).some(m => hits(precinct, [ring(m.precinct)])) ||
-        (outside && hits(precinct, wallSurfaces, GLACIS_CLEARANCE)) ||
-        (!block.roadside && regionsExceed([ring(precinct)], site.domain, 1))
-      )
-        continue;
-      const score =
-        fit.scale * 8 -
-        Math.abs(fit.looseness - 1.9) * 0.7 -
-        Math.min(nearest, 60) * 0.03 -
-        (kind === "friary" && gates.length ? Math.abs(nearGate - 150) * 0.008 : 0) -
-        (outside ? Math.abs(edge - 110) * 0.01 : 0) +
-        rng() * 0.4;
-      if (!best || score > best.score) best = { score, monastery: fit.monastery };
+    let best: { score: number; monastery: Monastery } | undefined,
+      furthest = -1;
+    const fail = (check: (typeof MONASTERY_CHECKS)[number]) => {
+      furthest = Math.max(furthest, MONASTERY_CHECKS.indexOf(check));
+    };
+    // Whole blocks first; pieces of them only when none takes the house, so a town that had its houses keeps them.
+    for (const pool of [() => candidates, blockPieces]) {
+      if (best) break;
+      for (const block of pool()) {
+        if (block.roadside && !outside) continue;
+        const inside = !outerWall || pointInPolygon(block.centre, town),
+          edge = townDistance(block.centre);
+        if (outside ? inside || edge < 40 || edge > 280 : !inside || edge < 25) {
+          fail("place");
+          continue;
+        }
+        if (
+          Object.values(houses).some(m => Math.hypot(m.gate[0] - block.centre[0], m.gate[1] - block.centre[1]) < 140)
+        ) {
+          fail("spacing");
+          continue;
+        }
+        const nearGate = gates.length
+          ? Math.min(...gates.map(g => Math.hypot(g![0] - block.centre[0], g![1] - block.centre[1])))
+          : 0;
+        if (kind === "friary" && gates.length && (nearGate < 50 || nearGate > 340)) {
+          fail("gate");
+          continue;
+        }
+        const distances = block.ring.map((a, i) => {
+            const b = block.ring[(i + 1) % block.ring.length];
+            return nearestRoad([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+          }),
+          nearest = Math.min(...distances),
+          frontEdges = distances.flatMap((d, i) => (d <= nearest + 8 ? [i] : []));
+        const fit = fitMonastery({
+          kind,
+          id: `monastery:${index}`,
+          faceId: block.id,
+          ring: block.ring,
+          rng: makeRng(`${block.id}:${kind}:${index}`),
+          frontEdges,
+          margin: outside ? 22 : 8
+        });
+        if (!fit) {
+          fail("fit");
+          continue;
+        }
+        const precinct = fit.monastery.precinct,
+          clash = hits(precinct, water, 3)
+            ? "water"
+            : hits(precinct, roadSurfaces)
+              ? "road"
+              : hits(precinct, blocked)
+                ? "reserved"
+                : Object.values(houses).some(m => hits(precinct, [ring(m.precinct)]))
+                  ? "overlap"
+                  : outside && hits(precinct, wallSurfaces, GLACIS_CLEARANCE)
+                    ? "glacis"
+                    : !block.roadside && regionsExceed([ring(precinct)], site.domain, 1)
+                      ? "site"
+                      : undefined;
+        if (clash) {
+          fail(clash);
+          continue;
+        }
+        const score =
+          fit.scale * 8 -
+          Math.abs(fit.looseness - 1.9) * 0.7 -
+          Math.min(nearest, 60) * 0.03 -
+          (kind === "friary" && gates.length ? Math.abs(nearGate - 150) * 0.008 : 0) -
+          (outside ? Math.abs(edge - 110) * 0.01 : 0) +
+          rng() * 0.4;
+        // A precinct whose outline crosses itself would fail the stored house's check and drop every house; tried
+        // after the score so the draws of the other blocks stay as they were.
+        if (!simpleContour(precinct, true)) {
+          fail("fit");
+          continue;
+        }
+        if (!best || score > best.score) best = { score, monastery: fit.monastery };
+      }
     }
-    if (!best) return;
+    if (!best) {
+      reason ??= `${kind}:${furthest < 0 ? "no-block" : MONASTERY_CHECKS[furthest]}`;
+      return;
+    }
     best.monastery.name = `${MONASTERY_NAMES[kind]} #${index + 1}`;
     houses[best.monastery.id] = best.monastery;
   });
-  if (!Object.keys(houses).length) return { document: doc, wanted: kinds.length };
+  if (!Object.keys(houses).length) return { document: doc, wanted: kinds.length, reason };
   // The site takes in a precinct laid beyond it, and the ground from its gate out to the road.
   const beyond = Object.values(houses)
     .filter(m => regionsExceed([ring(m.precinct)], site.domain, 1e-3))
@@ -233,6 +350,6 @@ export function raiseVectorMonasteries(
     environment: { features: {}, hidden: [], ...doc.environment, monasteries: houses }
   };
   return validateVectorMonasteries(next).length
-    ? { document: doc, wanted: kinds.length }
-    : { document: next, wanted: kinds.length };
+    ? { document: doc, wanted: kinds.length, reason: "invalid" }
+    : { document: next, wanted: kinds.length, ...(reason ? { reason } : {}) };
 }

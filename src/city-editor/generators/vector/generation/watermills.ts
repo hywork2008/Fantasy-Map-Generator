@@ -22,10 +22,15 @@ import { onReachableLand, vectorReachableLand } from "./reachability";
  * bridges, the gates and walls, the ferry landings and every reserved ground, and their doors open onto ground reached
  * from the town centre. The site takes in a millhouse standing beyond it.
  */
+/** How far across an FMG river's course its surveyed water is sought for a mill's bank. */
+const BANK_SEARCH_METERS = 60;
+
 export function raiseVectorWatermills(doc: VectorCityDocument): {
   document: VectorCityDocument;
   wanted: number;
   placed: number;
+  /** Why the others were not placed: the test most bank sites failed, the spacing between mills aside. */
+  reason?: string;
 } {
   const site = doc.site,
     // A river the user may still move has no fixed bank for a mill, as it has none for a harbour.
@@ -51,6 +56,9 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
       [p[0] + r, p[1] + r],
       [p[0] - r, p[1] + r]
     ];
+  // Which part of `isLand` refused the last point it was asked about: the map's edge or the water.
+  let landFailure = "water";
+  const tally: Record<string, number> = {};
   const plan = layoutWatermills(
     {
       rivers: rivers.map(r => ({
@@ -91,13 +99,34 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
         .filter(p => p.role === "road")
         .map(p => ({ points: samplePath(p).map(s => s.point), widthMeters: p.width.leftMeters + p.width.rightMeters })),
       fields: [],
-      isLand: p => Math.abs(p[0]) <= half && Math.abs(p[1]) <= half && !containsRegion(water, p),
-      reachable: p => onReachableLand(reach, square(p))
+      isLand: p => {
+        landFailure = Math.abs(p[0]) <= half && Math.abs(p[1]) <= half ? "water" : "frame";
+        return landFailure === "water" && !containsRegion(water, p);
+      },
+      reachable: p => onReachableLand(reach, square(p)),
+      // An FMG stream's course runs through its coarse points, up to some 60 m off its surveyed water
+      // (docs/analytics/ce-meshless-fmg-20261205.md E).
+      bankSearchMeters: BANK_SEARCH_METERS
     },
     { buildingCount: buildings, derivedPopulation: doc.context.targetPopulation ?? 0, targetCount: wanted },
-    makeRng(`${doc.recipe.seed}:watermill-fabric`)
+    makeRng(`${doc.recipe.seed}:watermill-fabric`),
+    reason => {
+      const key = reason === "land" ? landFailure : reason;
+      tally[key] = (tally[key] ?? 0) + 1;
+    }
   );
-  if (!plan.mills.length) return { document: doc, wanted, placed: 0 };
+  // Bank sites beyond the map's edge say nothing of the river the map shows; when every site lies beyond it, so do
+  // the mills (the user's decision 2026-12-05 for the open landmarks).
+  const shown = Object.entries(tally).filter(([r]) => r !== "frame"),
+    reason =
+      plan.mills.length < wanted
+        ? shown.length
+          ? (shown.filter(([r]) => r !== "spacing").sort((a, b) => b[1] - a[1])[0]?.[0] ?? "spacing")
+          : tally.frame
+            ? "frame"
+            : "no-bank"
+        : undefined;
+  if (!plan.mills.length) return { document: doc, wanted, placed: 0, ...(reason ? { reason } : {}) };
   const watermills: VectorWatermill[] = plan.mills.map(m => ({
       ...m,
       millhousePolygon: polygonArea(m.millhousePolygon) < 0 ? [...m.millhousePolygon].reverse() : m.millhousePolygon
@@ -111,6 +140,6 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
     environment: { features: {}, hidden: [], ...doc.environment, watermills }
   };
   return validateVectorWatermills(next).length
-    ? { document: doc, wanted, placed: 0 }
-    : { document: next, wanted, placed: watermills.length };
+    ? { document: doc, wanted, placed: 0, reason: "invalid" }
+    : { document: next, wanted, placed: watermills.length, ...(reason ? { reason } : {}) };
 }

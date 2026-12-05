@@ -1896,11 +1896,13 @@ function skeleton(
   // Watermills on the river banks, after the harbour and the ferries have their shores (P9g-4).
   const milled = raiseVectorWatermills(doc);
   doc = milled.document;
-  if (milled.placed < milled.wanted)
+  // A river whose every bank site lies beyond the map's edge takes its mills there (the user's decision 2026-12-05).
+  if (milled.placed < milled.wanted && milled.reason !== "frame")
     diagnostics.push({
       code: "watermill-unplaced",
       entityId: String(milled.wanted - milled.placed),
-      severity: "warning"
+      severity: "warning",
+      ...(milled.reason ? { reason: milled.reason } : {})
     });
   // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
   // shore, as the mesh editor keeps harbour wards from them.
@@ -1908,7 +1910,12 @@ function skeleton(
   doc = housed.document;
   const founded = Object.keys(doc.environment?.monasteries ?? {}).length;
   if (founded < housed.wanted)
-    diagnostics.push({ code: "monastery-unplaced", entityId: String(housed.wanted - founded), severity: "warning" });
+    diagnostics.push({
+      code: "monastery-unplaced",
+      entityId: String(housed.wanted - founded),
+      severity: "warning",
+      ...(housed.reason ? { reason: housed.reason } : {})
+    });
   timed("connections-and-validation/monasteries");
   // The guilds of an FMG town's economy: halls in the core, yards outside the town (P6d).
   const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc), bulkGatePoint(vectorCommerceRoles(doc)) ?? undefined);

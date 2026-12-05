@@ -214,6 +214,69 @@ function seal(doc: VectorCityDocument, site: VectorSite): VectorCityDocument {
   assertVectorDocument(doc);
   return doc;
 }
+/** Points along a line at `count` even shares of its length. */
+function resampled(line: Point[], count: number): Point[] {
+  const lengths = [0];
+  for (let i = 1; i < line.length; i++)
+    lengths.push(lengths[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const total = lengths.at(-1)!;
+  return Array.from({ length: count }, (_, k) => {
+    const at = (total * k) / Math.max(1, count - 1);
+    let i = 1;
+    while (i < line.length - 1 && lengths[i] < at) i++;
+    const span = lengths[i] - lengths[i - 1] || 1,
+      t = Math.min(1, Math.max(0, (at - lengths[i - 1]) / span));
+    return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t];
+  });
+}
+
+/**
+ * The course of a surveyed river as its water runs: the middle of its two banks, the outline's stretches between the
+ * ends FMG cut it off at (`artificialCaps`), or between one such end and the river's own end (its source or mouth).
+ * FMG's course points are its cells' centres, and a river with no crossing in the town ran from them, up to hundreds
+ * of metres off its water (docs/analytics/ce-meshless-fmg-20261205.md E, the user's decision 2026-12-05). Undefined
+ * when the outline has no such ends (water wholly in the window) or more than two. Runs the way `along` runs.
+ */
+function surveyedCourse(
+  surveyed: {
+    rings: readonly (readonly (readonly number[])[])[];
+    artificialCaps?: readonly (readonly [number, number])[];
+  },
+  along: Point[]
+): Point[] | undefined {
+  const ring = surveyed.rings[0].map(copy),
+    n = ring.length,
+    caps = (surveyed.artificialCaps ?? [])
+      .filter(c => c[0] === 0)
+      .map(c => c[1])
+      .sort((a, b) => a - b),
+    at = (i: number) => ring[((i % n) + n) % n];
+  if (n < 6 || !caps.length || caps.length > 2) return undefined;
+  let left: Point[], right: Point[];
+  if (caps.length === 2) {
+    const [a, b] = caps;
+    left = Array.from({ length: b - a }, (_, k) => at(a + 1 + k));
+    right = Array.from({ length: n - (b - a) }, (_, k) => at(a - k));
+  } else {
+    // One cut end: the banks meet at the river's own end, halfway round the outline from the cut.
+    const cut = caps[0],
+      half = Math.floor(n / 2);
+    left = Array.from({ length: half }, (_, k) => at(cut + 1 + k));
+    right = Array.from({ length: n - half }, (_, k) => at(cut - k));
+  }
+  if (left.length < 2 || right.length < 2) return undefined;
+  const count = Math.max(left.length, right.length),
+    l = resampled(left, count),
+    r = resampled(right, count),
+    course = withoutRepeats(l.map((p, i): Point => [(p[0] + r[i][0]) / 2, (p[1] + r[i][1]) / 2])).points;
+  if (course.length < 2) return undefined;
+  const d = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  return d(course[0], along[0]) + d(course.at(-1)!, along.at(-1)!) >
+    d(course[0], along.at(-1)!) + d(course.at(-1)!, along[0])
+    ? course.reverse()
+    : course;
+}
+
 export function vectorInputFromDescriptor(
   descriptor: BurgSiteDescriptor,
   /** Draw unsurveyed rivers as smooth curves through their course points (a synthesized meshless site). */
@@ -317,7 +380,13 @@ export function vectorInputFromDescriptor(
       }
     } else
       for (let i = 0; i < river.segments.length; i++) {
-        const course = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters);
+        const drawn = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters),
+          // A river in one course takes the course of its surveyed water.
+          ownCourse =
+            surveyed?.rings.length && river.segments.length === 1 && drawn.points.length >= 2
+              ? surveyedCourse(surveyed, drawn.points)
+              : undefined,
+          course = ownCourse ? { points: ownCourse, widths: ownCourse.map(() => river.widthMeters) } : drawn;
         if (course.points.length < 2) continue;
         const trimmed = trimToWindow(course.points, course.widths, doc.frame.extentMeters / 2),
           smoothed =
@@ -336,8 +405,9 @@ export function vectorInputFromDescriptor(
             });
         });
         // A drawn course can bend tighter than its own width, which folds the channel's banks. Such a course is
-        // eased until its banks stay apart (an unsurveyed river only; surveyed banks are kept as given).
-        if (!surveyed?.rings.length)
+        // eased until its banks stay apart (an unsurveyed river, or the middle of surveyed banks; surveyed banks are
+        // kept as given).
+        if (!surveyed?.rings.length || ownCourse)
           for (const tolerance of [0, 2, 5, 10, 20]) {
             try {
               pathSurface(doc.paths[id]);
