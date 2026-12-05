@@ -240,6 +240,7 @@ python3 temp/dbg/prof.py temp/dbg/prof | head -60
 - 呼び出し回数は、一時的な計装（4.4）で `console.error` を入れ、`sort | uniq -c` で数える。
 - 速度だけの修正は、全都市の `fingerprint` が修正前と一致することで確かめる（6.1）。一致すればテストは足さない。
 - 図形演算（`regionBoolean`）が遅い時は、まず相手の多角形の頂点数と呼び出し回数を見る。大きな水域を相手にする時は、外接矩形で先に切る（`convexIntersection`）、索引つきの判定（`regionContains`）を使う、などがある（[記録](../analytics/ce-meshless-fmg-20261205.md) の C）。
+- 同じ多角形に何度も点の内外判定をする所（`containsRegion` をループで呼ぶ所）は、答えが同一の `regionContains` に替えるだけで大きく縮むことが多い（同 D）。
 
 ### 4.6 既知の失敗の原因（2026-12-05時点）
 

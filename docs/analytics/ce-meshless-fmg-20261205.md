@@ -1,6 +1,6 @@
 # 新しい地図で、全都市をCE meshlessで生成した成否（2026-12-05）
 
-CEのFMG連携（meshless）の都市生成の精度を上げるため、新しいseedで世界地図を作り、全都市の成否と所要時間を測って改善の対象を洗い出した。川をまたぐ都市の失敗は、[メッシュなしCEの川岸の市壁](../plan/ce-meshless-river-bank-walls.md)（R6）で直した。農地の範囲の失敗（改善の対象 A）と枝道の切れ端（B）も直し、r3 で全578都市を生成できた。小さな港の港の計画の時間（C）も、出力を変えずに約4分の1にした（r4）。
+CEのFMG連携（meshless）の都市生成の精度を上げるため、新しいseedで世界地図を作り、全都市の成否と所要時間を測って改善の対象を洗い出した。川をまたぐ都市の失敗は、[メッシュなしCEの川岸の市壁](../plan/ce-meshless-river-bank-walls.md)（R6）で直した。農地の範囲の失敗（改善の対象 A）と枝道の切れ端（B）も直し、r3 で全578都市を生成できた。小さな港の港の計画の時間（C）と市壁の向きの探索の時間（D）も、出力を変えずに縮めた（r4、r5）。
 
 ## 入力
 
@@ -154,6 +154,36 @@ CPUプロファイル（`node --cpu-prof`、304・477・491 の骨格を2回ず�
 
 r4 で遅い都市の上位は、3 Senilo（3,530 ms、`housing-placement` 865 ms）、2 Norum（2,933 ms、`walls-gates-bridges` 1,743 ms）、15 Lubechin（2,566 ms、同 1,333 ms）、190 Buchefenb（2,475 ms、同 1,182 ms）で、市壁の向きの探索（D）が多い。
 
+## 直したこと: 市壁の向きの探索の時間（D）
+
+市壁は、48向き×3つの大きさ（と、合わなければ5つの大きさ）の輪郭を作って検査する。CPUプロファイル（2・15・190・433の骨格）では、5.5秒のうち3.9秒が輪郭を作る処理（`pipeline.ts` の `outerSource`）で、次の2つが大半だった。
+
+- 川岸で開く壁（`riverBankWall`、2.9秒）: 弧の各点・脚の先の川幅（0.5 m刻みで最大400 m）・`forkWall` の1 m刻みの道を、素の `containsRegion` で水中判定していた。
+- 起伏のある敷地で壁を地形に合わせる処理（`fitWallToGround`）: 試す場所ごとに、敷地の中かを素の `containsRegion` で判定していた。
+
+変更（判定の答えは変えない）:
+
+1. [riverBankWall.ts](../../src/city-editor/generators/vector/generation/riverBankWall.ts) の `inRiver`: 水中判定を索引つきの `regionContains` にし、同じ川の配列には同じ判定を使い回す（`WeakMap`）。
+2. 同じく `riverLeg`: 川幅は、壁の端が川に入る長さ `min(foot, 幅×1/4)` が `foot` に決まる所（幅 ≥ 4×foot）で測るのをやめる。それより先を測っても長さは変わらない。
+3. [pipeline.ts](../../src/city-editor/generators/vector/generation/pipeline.ts) の `onSite`: `fitWallToGround` に渡す敷地の判定を `regionContains` にした。
+
+結果（r5、全都市）:
+
+| | r4 | r5 |
+| --- | --- | --- |
+| 出力（`fingerprint`） | — | **全578都市で r4 と同一** |
+| 壁・門・橋の工程（`walls-gates-bridges`）の合計 / p95 / 最大 | 19.0 s / 118 / 2,097 ms | 11.9 s / 105 / 1,534 ms |
+| 生成時間の合計 / p95 / 最大 | 241.6 s / 1,242 / 3,530 ms | 236.5 s / 1,164 / 3,528 ms |
+| 433 Dmitlitsk（壁の工程） | 2,414 ms（2,097） | 412 ms（99） |
+| 15 Lubechin（同） | 2,566 ms（1,333） | 1,470 ms（249） |
+| 190 Buchefenb（同） | 2,475 ms（1,182） | 1,671 ms（377） |
+| 2 Norum（同） | 2,933 ms（1,743） | 2,795 ms（1,534） |
+
+- 2 Norum の残りは、壁を地形に合わせる計算（`fitWallToGround` の動的計画法）そのものである。向きごとに別の輪郭を合わせるので、縮めるには向きの数を減らすなど探索を変える必要がある（単独で測ると壁の工程は約0.8秒、6並列の計測では1.5秒）。
+- テスト: 出力が変わらないので足さず、全都市の `fingerprint` の一致で確かめた。壁の関連テスト（`riverBankWall`・`fmgRiverSites`・`wallTerrain`・`wallShape`・`curvedRivers`・`doubleWalls`、30件）は成功。
+
+r5 で遅い都市の上位は、3 Senilo（3,528 ms、`housing-placement` 873 ms）、2 Norum（2,795 ms、壁 1,534 ms）、539 Cediovia（2,408 ms、`housing-placement` 705 ms）、49 Syrolispon（2,321 ms、港 690 ms）。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -161,7 +191,8 @@ r4 で遅い都市の上位は、3 Senilo（3,530 ms、`housing-placement` 865 m
 | A | 農地の範囲の川沿いの帯（`landUse.ts` の `reach`）が描画枠の外まで円を並べる | 失敗8件（`region-budget`） | **済**（上記） |
 | B | 描画枠の端で折れて終わる枝道（descriptor の `sharedBranches`） | 失敗1件（2 Norum、首都） | **済**（上記）。FMG側で枠の端の切り取りを直す案は残る |
 | C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | **済**（上記）。試行の数そのもの（最大4,800回）は減らしていない |
-| D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | 48向き×大きさの試行のうち、検査に通らない候補の数を調べる |
+| D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
+| G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | 未調査 |
 | E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 種類ごとに理由（`unplacedFacilityReasons`）を集計して優先度を決める |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | `claim` の図形演算（`open` との交わり、取った土地の和）と区画の帯（`furlongs`）のどこに時間が掛かるかを測る |
 
@@ -178,7 +209,8 @@ r4 で遅い都市の上位は、3 Senilo（3,530 ms、`housing-placement` 865 m
 | r2.jsonl（R6 と A の後、全都市） | 6c838588548f099839989434bc5febf4a66bbb98b8cbef805c36435f12d446d6 |
 | r3.jsonl（R6・A・B の後、全都市） | 1eb8e0048b7cc6ce8e3824696777483bda206317b20157b6898f2d47a78c7818 |
 | r4.jsonl（C の後、全都市） | 8b0bc37462a33c2b03c2b4cfd18060f03670b8154cda517869981e779a3dbbff |
+| r5.jsonl（D の後、全都市） | 910a0b8fc8776c6b99235586e38ef8a275ee958572f0d2e189db232e8e1b6601 |
 
 ## 次の作業
 
-失敗は無くなった。残る改善の対象は時間（D 市壁の向きの探索、F 農地の範囲）と警告（E）である。どれから進めるかを利用者に確かめる。
+失敗は無くなった。残る改善の対象は時間（F 農地の範囲、G 住宅の配置）と警告（E）である。どれから進めるかを利用者に確かめる。

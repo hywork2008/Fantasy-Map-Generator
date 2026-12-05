@@ -1,6 +1,6 @@
 import type { Point } from "../../../types/primitives";
 import type { VectorPolygon } from "../../../types/vector/generation";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionContains, regionsOverlap } from "../geometry/regions";
 
 /** Share of the walled dry land beyond the river above which the far bank is walled too: the town spans both banks
  * (a synthesized `through` river leaves a quarter of the town beyond it). An FMG town on one bank holds a sliver. */
@@ -11,6 +11,21 @@ const RIVER_FOOT_METERS = 1;
 const RIVER_FOOT_SHARE = 0.25;
 /** The least the wall is drawn in to keep the land it holds when opened on the river. */
 const MIN_RIVER_BANK_SCALE = 0.5;
+
+const wetTests = new WeakMap<VectorPolygon[], (p: Point) => boolean>();
+/**
+ * `containsRegion(river, p)` with the same answers, indexed (`regionContains`) and kept for the river: a wall's outline
+ * is tried at every turn and size against the same water (docs/analytics/ce-meshless-fmg-20261205.md D).
+ */
+function inRiver(river: VectorPolygon[], p: Point): boolean {
+  let test = wetTests.get(river);
+  if (!test) {
+    const probes = river.map(regionContains);
+    test = (q: Point) => probes.some(contains => contains(q));
+    wetTests.set(river, test);
+  }
+  return test(p);
+}
 
 function nearestOnEdges(p: Point, water: VectorPolygon[]): { point: Point; distance: number } | undefined {
   let best: { point: Point; distance: number } | undefined;
@@ -47,7 +62,7 @@ export function riverBankWall(
   /** Half the wall's width: its ends reach into the water by it and `RIVER_FOOT_METERS`. */
   halfWall: number
 ): Point[] | undefined {
-  if (ring.length < 4 || !river.length || containsRegion(river, center)) return undefined;
+  if (ring.length < 4 || !river.length || inRiver(river, center)) return undefined;
   const bank = nearestOnEdges(center, river);
   if (!bank || bank.distance < 1e-6) return undefined;
   // `n` points from the river to the town, `u` along the river.
@@ -75,7 +90,7 @@ export function riverBankWall(
     arc = mean(first) >= mean(second) ? first : second;
   // The land arc must stay on the town's bank. Where it runs into water again (a second river at a confluence, or the
   // same river bending round the town), each end is measured against its own river instead.
-  if (arc.some(p => containsRegion(river, p))) return forkWall(ring, center, river, halfWall);
+  if (arc.some(p => inRiver(river, p))) return forkWall(ring, center, river, halfWall);
   const a = riverLeg(arc[0], n, river, halfWall),
     b = riverLeg(arc.at(-1)!, n, river, halfWall);
   if (!a || !b) return undefined;
@@ -98,14 +113,17 @@ function riverLeg(end: Point, n: Point, river: VectorPolygon[], halfWall: number
   const dx = (shore.point[0] - end[0]) / shore.distance,
     dy = (shore.point[1] - end[1]) / shore.distance;
   if (dx * n[0] + dy * n[1] > 0) return undefined;
-  // The river's width straight out from the bank: the foot keeps to its near quarter.
+  // The river's width straight out from the bank: the foot keeps to its near quarter. Measured only as far as it
+  // can cut the foot short.
+  const foot = halfWall + RIVER_FOOT_METERS;
   let width = 0;
   while (
     width < 400 &&
-    containsRegion(river, [shore.point[0] + dx * (width + 0.5), shore.point[1] + dy * (width + 0.5)])
+    width * RIVER_FOOT_SHARE < foot &&
+    inRiver(river, [shore.point[0] + dx * (width + 0.5), shore.point[1] + dy * (width + 0.5)])
   )
     width += 0.5;
-  const into = Math.min(halfWall + RIVER_FOOT_METERS, width * RIVER_FOOT_SHARE);
+  const into = Math.min(foot, width * RIVER_FOOT_SHARE);
   return [shore.point[0] + dx * into, shore.point[1] + dy * into];
 }
 
@@ -113,7 +131,7 @@ function riverLeg(end: Point, n: Point, river: VectorPolygon[], halfWall: number
 function dryWay(a: Point, b: Point, river: VectorPolygon[]): boolean {
   const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
   for (let i = 1; i < steps; i++)
-    if (containsRegion(river, [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps])) return false;
+    if (inRiver(river, [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps])) return false;
   return true;
 }
 
@@ -124,7 +142,7 @@ function dryWay(a: Point, b: Point, river: VectorPolygon[]): boolean {
  * wall on one bank is (`riverBankWall`). Undefined when no dry stretch is seen from the centre across dry land.
  */
 function forkWall(ring: Point[], center: Point, river: VectorPolygon[], halfWall: number): Point[] | undefined {
-  const wet = ring.map(p => containsRegion(river, p)),
+  const wet = ring.map(p => inRiver(river, p)),
     first = wet.indexOf(true);
   if (first < 0) return undefined;
   // The dry stretches of the outline, in its order, starting after a wet point.

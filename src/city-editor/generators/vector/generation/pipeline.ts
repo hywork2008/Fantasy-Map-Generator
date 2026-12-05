@@ -1044,7 +1044,13 @@ function skeleton(
     // bastioned trace is a geometric figure and keeps its form.
     const wallGround =
         shape === "bastioned" ? undefined : vectorWallGround(doc, center, Math.max(half, halfY) * 1.1 + 40),
-      siteDomain = doc.site!.domain;
+      siteDomain = doc.site!.domain,
+      // The same answers as `containsRegion(siteDomain, p)`, indexed: every turn's fitting asks it at each place it
+      // tries (docs/analytics/ce-meshless-fmg-20261205.md D).
+      onSite = (() => {
+        const probes = siteDomain.map(regionContains);
+        return (p: Point) => probes.some(contains => contains(p));
+      })();
     // Each turn's line is asked for again by the attempts: it is fitted once.
     const fitted = new Map<string, Point[]>();
     const ringAt = (rotation: number, scale = 1): Point[] => {
@@ -1054,9 +1060,7 @@ function skeleton(
         const ring = vectorUnitWallRing(settings.seed, shape as WallShape, sides, rotation).map(
           ([x, y]) => [center[0] + x * half * scale, center[1] + y * halfY * scale] as Point
         );
-        line = clearOfSea(
-          wallGround ? fitWallToGround(ring, center, wallGround, p => containsRegion(siteDomain, p)) : ring
-        );
+        line = clearOfSea(wallGround ? fitWallToGround(ring, center, wallGround, onSite) : ring);
         fitted.set(key, line);
       }
       return line.map(p => [p[0], p[1]] as Point);
