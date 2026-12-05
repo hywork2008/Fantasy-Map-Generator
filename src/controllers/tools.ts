@@ -116,6 +116,7 @@ import { createRoute } from "./routes-editor";
 import { overviewRoutes } from "./routes-overview";
 import { openSubmapTool } from "./submap-tool";
 import { overviewTechnology } from "./technologyOverview";
+import { openTechnologyTree } from "./technologyTree";
 import { openTransformTool } from "./transform-tool";
 import { editUnits } from "./units-editor";
 import { editWorld } from "./world-configurator";
@@ -221,6 +222,7 @@ document.addEventListener("react-tool-action", e => {
   else if (button === "overviewMilitaryButton") toggleEditor("militaryOverview", "toggleMilitary", overviewMilitary);
   else if (button === "overviewPopulationButton") toggleEditor("populationOverview", null, overviewPopulation);
   else if (button === "overviewTechnologyButton") toggleEditor("technologyOverview", null, overviewTechnology);
+  else if (button === "openTechnologyTreeButton") toggleEditor("technologyTree", null, openTechnologyTree);
   else if (button === "overviewRegimentsButton") toggleEditor("regimentsOverview", "toggleMilitary", overviewRegiments);
   else if (button === "overviewMarkersButton")
     toggleEditor("markersOverview", "toggleMarkers", MarkersOverview.overviewMarkers);

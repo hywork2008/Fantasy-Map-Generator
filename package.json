@@ -145,6 +145,7 @@
     "@stdlib/math-base-special-tan": "0.3.1",
     "@tanstack/react-virtual": "^3.14.26",
     "@tinymce/tinymce-react": "^6.3.1",
+    "3d-force-graph": "^1.80.2",
     "alea": "^1.0.1",
     "clipper-lib": "6.4.2",
     "d3": "^7.9.2",
@@ -165,11 +166,18 @@
     "rgbquant": "^1.1.2",
     "simplify-js": "^1.2.4",
     "three": "^0.187.0",
+    "three-spritetext": "^1.10.0",
     "three-subdivide": "^1.1.5",
     "tinymce": "^8.10.2",
     "zustand": "^5.1.0"
   },
   "engines": {
     "node": ">=24.0.0"
+  },
+  "overrides": {
+    "three-forcegraph": "1.43.6",
+    "three-render-objects": "1.45.0",
+    "d3-force-3d": "3.0.6",
+    "float-tooltip": "1.8.0"
   }
 }

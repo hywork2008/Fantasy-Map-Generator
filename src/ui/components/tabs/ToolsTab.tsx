@@ -126,6 +126,13 @@ const STATIC_EDIT_BUTTONS: StaticEditButton[] = [
     dialogId: "technologyOverview"
   },
   {
+    key: "technologyTree",
+    label: "Technology tree",
+    tooltip: "Open the 3D technology tree — how technologies lead to one another across eras and domains",
+    eventName: "openTechnologyTreeButton",
+    dialogId: "technologyTree"
+  },
+  {
     key: "provinces",
     label: "Provinces",
     tooltip: "Click to open Provinces Editor",

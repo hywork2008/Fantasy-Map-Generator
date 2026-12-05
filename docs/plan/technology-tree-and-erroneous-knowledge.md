@@ -2,7 +2,7 @@
 
 ## 状態
 
-**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。
+**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）は実装済み（2026-12-06、§3.7）。
 
 二つのことを扱う。
 
@@ -60,7 +60,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 版 | `3d-force-graph` 1.80.2（2026-11-05。1.80.3 は出てから2週間たっていない）。`three` を `>=0.179 <1` で求めるので、プロジェクトの `three` 0.187 を共用する |
+| 版 | `3d-force-graph` 1.80.2（2026-11-05。1.80.3 は出てから2週間たっていない）と `three-spritetext` 1.10.0。`three` を `>=0.179 <1` で求めるので、プロジェクトの `three` 0.187 を共用する。間接の依存のうち出てから2週間たっていなかった4つは、[package.json](/package.json) の `overrides` で前の版に固定した（`three-forcegraph` 1.43.6、`three-render-objects` 1.45.0、`d3-force-3d` 3.0.6、`float-tooltip` 1.8.0）。固定は、それぞれの次の版が2週間を過ぎたら外してよい |
 | 読み込み | ダイアログを開いた時に動的 import（`import("3d-force-graph")`）で読む。地図の画面の初めの読み込みは増やさない |
 | オフライン | PWA は実行時だけキャッシュする（[vite.config.ts](/vite.config.ts) の `injectionPoint: undefined`）。オフラインで開けるのは、一度オンラインで開いた後である |
 | WebGL | 地図（deck.gl）とは別の WebGL の文脈を1つ使う。ダイアログを閉じたら `_destructor()` と renderer の `dispose()`・`forceContextLoss()` で必ず返す。ダイアログを最小化したら `pauseAnimation()` する |
@@ -90,14 +90,14 @@
 - **初めの位置を決める**: 力学は初めの位置が乱数だと、開くたびに形が変わる。初めの (y, z) を `θ(domain)` と、ノードの id から作る決まった小さなずれで置く。こうすると、同じ技術グラフなら毎回同じ形に落ち着く。
 - **止める**: 落ち着いたら（`cooldownTicks` か `cooldownTime` の上限で）力学を止める。カメラの回転だけは続けられる。
 
-配置の初めの位置と力の目標は、純粋な関数 `buildTechTree3dLayout(graph, domains) → { id, fx, y0, z0, targetY, targetZ }[]` にする。DOM と WebGL に依存させずにテストする。
+配置の初めの位置と力の目標は、純粋な関数 `buildTechTree3dLayout(graph, domainOrder)`（[tree3dLayout.ts](/src/ui/technologyTree/layout/tree3dLayout.ts)）にする。各ノードの `fx`・初めの `x, y, z`・`targetY, targetZ` と、時代の x の範囲（`eraBands`）を返す。分野へ引く力は `createDomainForce()`。DOM と WebGL に依存させずにテストする。
 
 ### 3.4 名前の出し分けと焦点
 
 - 常に出す名前: 時代の目盛り、選んだノード、その前提と後続（[technologyGraph.ts](/src/ui/technologyTree/layout/technologyGraph.ts) の `extractFocusSubgraph()` で、既定は前後3段）。
 - マウスを乗せたノードは、名前をツールチップで出す。
 - カメラに近いノード（距離の上限以内）は、名前を出す。遠いノードは球だけにする。
-- **焦点**: ノードを押すと、カメラがそのノードの方へ移る（`cameraPosition(…, 1000ms)`）。焦点の部分グラフに入らないノードと線を薄くする。もう一度押すか Esc で全体に戻る。
+- **焦点**: ノードを押すと、カメラがそのノードの方へ移る（`cameraPosition(…, 1000ms)`）。焦点の部分グラフに入らないノードと線を薄くする。背景を押すか、横の欄の一覧で「すべての技術」を選ぶと全体に戻る。Esc は FMG のダイアログ共通の「閉じる」なので使わない。横の欄の一覧（`#technologyTreePick`）からも焦点の技術を選べる。
 
 例として、`massFirearms` を選んだ時は、`highTempFurnace` → `blackPowder` → `cornedPowder` / `cannonFoundry` → `massFirearms`、`recordReplication`、`commercialFinance` が濃く残る。さらに、横の欄の「取れるもの」に「銃兵（`demonstrated` から）」が出る。
 
@@ -118,6 +118,40 @@
 自前の方が良かったが、どちらも横 8866 × 縦 705〜1643 と、とても横長だった。また、2D で分野を帯に分ければ、分野をまたぐ線がほかの分野の帯を横切る（この時点では `domain` が無く、測ってはいない）。そこで、3D で描くことに改め、2D の配置と比べたコードは消した。残したのは、時代の位置（`assignTechnologyRanks()`）と焦点の部分グラフ（`extractFocusSubgraph()`）だけである。
 
 `@dagrejs/dagre` で列を固定する時の注意も残しておく。内部で列の番号を2倍にし、根のノードを足すので、`ranker: "none"` では落ちる。`ranker` に関数を渡して `rank × 2` を入れる。
+
+### 3.7 Phase 0b の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [technologyTypes.ts](/src/generators/technologyTypes.ts) | 分野の一覧 `TECHNOLOGY_DOMAINS`（12）と、`TechnologyDefinition.domain`（任意。評価器は読まない） |
+| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | 92の技術すべてに `domain` を付けた（テストで確かめる） |
+| [tree3dLayout.ts](/src/ui/technologyTree/layout/tree3dLayout.ts) | `buildTechTree3dLayout()`・`createDomainForce()` |
+| [techTree3dView.ts](/src/ui/technologyTree/techTree3dView.ts) | `3d-force-graph` の表示。ダイアログから動的 import で読む |
+| [TechnologyTreeDialog.tsx](/src/ui/dialogs/TechnologyTreeDialog.tsx) | ダイアログ（`technologyTree`）。ツールタブの「Technology tree」から開く |
+| [domainColors.ts](/src/ui/technologyTree/domainColors.ts) | 分野の色 |
+
+分野と、x 軸の周りの並び（関係の深い分野を隣に置く。学術は農業の隣に戻る）:
+
+農業（`agriculture`）→ 土木（`construction`）→ 医療（`medicine`）→ 化学（`chemistry`）→ 石油（`petroleum`）→ 宇宙（`aerospace`）→ 電気（`electricity`）→ 機械・蒸気（`machinery`）→ 冶金（`metallurgy`）→ 軍事（`military`）→ 航海（`navigation`）→ 学術（`scholarship`）
+
+ブラウザ（Chromium、SwiftShader）で確かめたこと:
+
+- 全体: 時代が長い軸に沿って並び、時代の境目に輪、上に時代の名前が出る。初めのカメラは斜めから見る。
+- `massFirearms` を選ぶと、カメラが移り、`blackPowder` → `cornedPowder` / `cannonFoundry` → `massFirearms` の前提の鎖だけが明るく残って名前が出る。横の欄に時代・分野・前提・後続が出る。
+- 開いて閉じるのを3回繰り返しても、キャンバスは1つで、エラーは出なかった。
+
+分かったこと:
+
+- **描画先の要素に React の子を置かない。** 初めは「読み込み中」の表示を同じ要素の中に置いていた。`3d-force-graph` と後片付け（`replaceChildren()`）が中身を書き換えるので、React が `removeChild` で落ち、画面全体が消えた。描画先（`.technology-tree__mount`）を専用の要素に分けた。
+- **Esc はダイアログを閉じる。** 焦点を外す操作は、背景を押すか「すべての技術」を選ぶ形にした（§3.4）。
+
+Phase 0c に持ち越すこと:
+
+- 分野の分かれ方が、全体の図ではまだ弱い。分野をまたぐ線のばね（今は 0.03）と、分野へ引く力（今は 0.06）を合わせる。
+- 名前は、カメラに近いノード（距離 260 以内）と焦点の部分グラフだけに出している。全体の図では名前が出ないので、主な技術（後続の多いものなど）の名前を常に出すかを決める。
+- `vite build` で、`3d-force-graph` が別のチャンクに分かれることを確かめる（開発サーバーでは動的 import で読まれることを確かめた）。
 
 ---
 
@@ -446,7 +480,7 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | Phase | 内容 | 依存 |
 | --- | --- | --- |
 | 0a | 2D の配置の比較。**済み（2026-12-06）。その後 3D に改めたので、時代の位置と焦点の部分グラフだけを残した（§3.6）** | なし |
-| 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる | 0a |
+| 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる。**済み（2026-12-06、§3.7）** | 0a |
 | 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、`effectSummaryKey`、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | 0b |
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |

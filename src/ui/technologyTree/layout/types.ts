@@ -6,6 +6,8 @@
 export interface TechGraphNode {
   id: string;
   era: number;
+  /** Display grouping (TechnologyDomain); the 3D view places each domain at its own angle. */
+  domain?: string;
 }
 
 export interface TechGraphEdge {

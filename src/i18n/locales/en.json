@@ -2901,6 +2901,10 @@
         "label": "Technologies",
         "tooltip": "Open Technology Overview — each state's knowledge stage, discovery years, and steam pumping progress"
       },
+      "technologyTree": {
+        "label": "Technology tree",
+        "tooltip": "Open the 3D technology tree — how technologies lead to one another across eras and domains"
+      },
       "provinces": {
         "label": "Provinces",
         "tooltip": "Click to open Provinces Editor"
@@ -3210,6 +3214,7 @@
       "directions": "Directions: {{from}} → {{to}}",
       "populationOverview": "Population Overview",
       "technologyOverview": "Technology Overview",
+      "technologyTree": "Technology Tree",
       "burgsOverview": "Burgs Overview",
       "militaryOverview": "Military Overview",
       "regimentsOverview": "Regiments Overview",
@@ -3665,6 +3670,32 @@
       "quality": "Qual",
       "qualityTip": "Mean land regiment quality (1=veteran, green recruits lower this)",
       "empty": "No states to show. Generate a map first."
+    },
+    "technologyTree": {
+      "loading": "Loading the 3D view…",
+      "failed": "The 3D view could not start (WebGL may be unavailable).",
+      "hint": "Drag to rotate, scroll to zoom. Time runs along the long axis; each color is a domain. Click a technology to focus on its prerequisites and successors; click the background or choose “All technologies” to return.",
+      "era": "Era",
+      "domain": "Domain",
+      "prerequisites": "Prerequisites",
+      "successors": "Leads to",
+      "none": "None",
+      "pick": "Focus on",
+      "all": "All technologies",
+      "domains": {
+        "agriculture": "Agriculture",
+        "construction": "Construction",
+        "medicine": "Medicine",
+        "chemistry": "Chemistry",
+        "petroleum": "Petroleum",
+        "aerospace": "Aerospace",
+        "electricity": "Electricity",
+        "machinery": "Machinery",
+        "metallurgy": "Metallurgy",
+        "military": "Military",
+        "navigation": "Navigation",
+        "scholarship": "Scholarship"
+      }
     },
     "technology": {
       "heading": "Each state's place on the technology graph — including whether atmospheric steam pumping has been discovered, demonstrated, or adopted.",

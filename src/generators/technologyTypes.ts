@@ -201,10 +201,33 @@ export interface TechnologyThresholds {
   readonly flags?: Partial<Record<"atWar" | "capitalPort", boolean>>;
 }
 
+/**
+ * Display grouping for the technology tree (docs/plan/technology-tree-and-erroneous-knowledge.md
+ * §3.3). Ordered so related domains are adjacent around the 3D view's time axis; the list wraps
+ * (scholarship sits next to agriculture).
+ */
+export const TECHNOLOGY_DOMAINS = [
+  "agriculture",
+  "construction",
+  "medicine",
+  "chemistry",
+  "petroleum",
+  "aerospace",
+  "electricity",
+  "machinery",
+  "metallurgy",
+  "military",
+  "navigation",
+  "scholarship"
+] as const;
+export type TechnologyDomain = (typeof TECHNOLOGY_DOMAINS)[number];
+
 export interface TechnologyDefinition {
   readonly id: string;
   readonly label: string;
   readonly era: TechnologyEraBand;
+  /** Display grouping only; never read by the evaluator. Every shipped definition sets it. */
+  readonly domain?: TechnologyDomain;
   readonly scope: TechnologyScope;
   readonly prerequisites: readonly string[];
   /** World-level gates (e.g. gunpowder must exist in this map). */

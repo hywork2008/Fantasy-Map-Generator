@@ -2901,6 +2901,10 @@
         "label": "技術",
         "tooltip": "技術概要を開きます — 国家ごとの知識段階、発見年、蒸気排水機関の到達"
       },
+      "technologyTree": {
+        "label": "技術ツリー",
+        "tooltip": "3D の技術ツリーを開く — 技術が時代と分野をまたいでどうつながるか"
+      },
       "provinces": {
         "label": "州",
         "tooltip": "州エディターを開きます"
@@ -3210,6 +3214,7 @@
       "directions": "経路案内：{{from}} → {{to}}",
       "populationOverview": "人口概要",
       "technologyOverview": "技術概要",
+      "technologyTree": "技術ツリー",
       "burgsOverview": "都市概要",
       "militaryOverview": "軍事概要",
       "regimentsOverview": "連隊概要",
@@ -3665,6 +3670,32 @@
       "quality": "質",
       "qualityTip": "陸上連隊の平均質（1 = 精鋭。新兵はこれを下げます）",
       "empty": "表示する国家がありません。先に地図を生成してください。"
+    },
+    "technologyTree": {
+      "loading": "3D 表示を読み込んでいます…",
+      "failed": "3D 表示を開始できませんでした（WebGL が使えない可能性があります）。",
+      "hint": "ドラッグで回転、ホイールで拡大縮小します。長い軸に沿って時代が進み、色は分野を表します。技術を押すと、その前提と後続に焦点を当てます。背景を押すか「すべての技術」を選ぶと全体に戻ります。",
+      "era": "時代",
+      "domain": "分野",
+      "prerequisites": "前提",
+      "successors": "後続",
+      "none": "なし",
+      "pick": "焦点を当てる技術",
+      "all": "すべての技術",
+      "domains": {
+        "agriculture": "農業",
+        "construction": "土木",
+        "medicine": "医療",
+        "chemistry": "化学",
+        "petroleum": "石油",
+        "aerospace": "宇宙",
+        "electricity": "電気",
+        "machinery": "機械・蒸気",
+        "metallurgy": "冶金",
+        "military": "軍事",
+        "navigation": "航海",
+        "scholarship": "学術"
+      }
     },
     "technology": {
       "heading": "国家ごとの技術グラフ上の位置です。大気圧排水機関が知られているか、実証されたか、採用されたかもここに出ます。",
