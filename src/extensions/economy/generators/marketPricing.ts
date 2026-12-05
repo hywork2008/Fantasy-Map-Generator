@@ -92,7 +92,10 @@ export function customerBuyPrice(midPrice: number, burgId?: number, goodId?: num
  * that pushed price (docs/plan/staple-price-harvest-coverage.md §3.4).
  */
 export function hasSettledPrice(good: Pick<Good, "name"> & { tags?: readonly string[] }): boolean {
-  return good.name === "Salt" || good.name === "Meat" || good.tags?.includes("stapleFood") === true;
+  // Flour follows the market's grain price each month (foodLedgerConsumption.ts settleFlourPrice).
+  return (
+    good.name === "Salt" || good.name === "Meat" || good.name === "Flour" || good.tags?.includes("stapleFood") === true
+  );
 }
 
 /**

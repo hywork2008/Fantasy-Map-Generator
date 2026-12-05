@@ -31,6 +31,7 @@ import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { grainPerFlourBatch } from "./millCapacity";
 import { settlePayables } from "./payables";
+import { roundMarketPrice } from "./priceElasticity";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
@@ -260,6 +261,21 @@ type TownFlourSale = {
   revenue: number;
   sacks: number;
 };
+
+/**
+ * Prices the market's Flour at its grain's retail price, at the catalog's ratio of a sack to its grain
+ * (value 0.16 against 0.134 wain at 1: 1.19 times the grain), as the assize tied bread to grain
+ * (docs/plan/town-flour-share.md §6). Flour is not priced from its own stock (marketPricing.ts hasSettledPrice).
+ */
+function settleFlourPrice(market: Market, grainRetailPrice: number): void {
+  const flour = getGoods().find(good => good.name === "Flour");
+  const grain = getStapleFoodGood();
+  if (!flour || !grain || !(grain.value > 0) || !(grainRetailPrice > 0)) return;
+  const price = Math.max(0.0001, roundMarketPrice((grainRetailPrice * flour.value) / grain.value));
+  const row = market.goods[flour.i];
+  if (row) row.price = price;
+  else market.goods[flour.i] = { stock: 0, price };
+}
 
 /** Opens the month's flour sale for towns needing `townNeed` staple wains, or null when there is none. */
 function openTownFlourSale(market: Market, townNeed: number): TownFlourSale | null {
@@ -507,6 +523,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       getMarketPriceLevel(market)
     );
 
+    settleFlourPrice(market, retailPrice);
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
     rollParishAlms(market, settlementMonth);
     let almsLeft = getParishAlms(market);

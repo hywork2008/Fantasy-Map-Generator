@@ -283,13 +283,15 @@ describe("settleMonthlyFoodConsumption", () => {
 
     const sacks = 1_000_000 - market.goods[2].stock;
     const consumption = market.foodLedger!.monthlyConsumption!;
+    // Flour is priced from the grain it is ground from, at the catalog ratio (0.16 against grain at 1).
+    expect(market.goods[2].price).toBeCloseTo(market.goods[1].price * 0.16, 4);
     // A sack stands for the grain it was ground from, so the town needs no more food than before.
     expect(sacks * 0.134).toBeCloseTo(need * 0.25, 0);
     expect(consumption.urbanFlour).toBeCloseTo(need * 0.25, 0);
     expect(consumption.urbanSupplied).toBeCloseTo(need, 0);
     expect(1_000_000 - market.foodLedger!.foodStockAge0).toBeCloseTo(need * 0.75, 0);
     // The households paid for the flour, and it reached the market as a staple sale.
-    expect(consumption.urbanPaid).toBeGreaterThan(sacks * 0.2 - 0.01);
+    expect(consumption.urbanPaid).toBeGreaterThan(sacks * market.goods[2].price - 0.01);
     expect(market.marketTreasury!.balance).toBeCloseTo(consumption.urbanPaid, 1);
   });
 

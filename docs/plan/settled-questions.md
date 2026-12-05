@@ -66,7 +66,7 @@
 | 問い | 結論 | 根拠 | 再開の条件 |
 | --- | --- | --- | --- |
 | 経済の水車の数に、CEと同じ川の上限を入れるか | 入れる。川ごとに、堰の場所の数とその川の上限（`watermillStreamCapacity`、FMGの描く川幅から）の小さい方。町のセルの小川の1基も上限0なら0。上限はCEと共通の規則で、設定に出さない（2026-12-05、ユーザーの決定） | [watermill-stream-capacity.md](watermill-stream-capacity.md) §4・§6、[mill-capacity-20261205](../analytics/mill-capacity-20261205.md)（world-2201 の12か月で、挽いた粉 −3.9%、値段の差2%以内） | 経済の計測で粉の不足が校正を崩すと分かった時 |
-| 町の主食を粉（`Flour`）で賄うか | 賄う（2026-12-05、ユーザーの決定、案A）。町の家が主食の必要量のうち`townFlourShare`（既定0.8、Langdon の風車・水車の割合）を市場の粉で買い、残りは穀物。水車1基の挽く量は`millSacksPerMonth`（既定110袋、臼1組の年250〜500 quarter）。world-2201で町の主食の約49%が粉になり、水車の稼働88% | [town-flour-share.md](town-flour-share.md)、[town-flour-20261205](../analytics/town-flour-20261205.md) | 粉の値段を元の穀物より高くする直しをした時。村の水車を数える時 |
+| 町の主食を粉（`Flour`）で賄うか | 賄う（2026-12-05、ユーザーの決定、案A）。町の家が主食の必要量のうち`townFlourShare`（既定0.8、Langdon の風車・水車の割合）を市場の粉で買い、残りは穀物。水車1基の挽く量は`millSacksPerMonth`（既定110袋、臼1組の年250〜500 quarter）。world-2201で町の主食の約49%が粉になり、水車の稼働88%。粉の値段は穀物の小売の値段 × 0.16（元の穀物の1.19倍、`settleFlourPrice`）に結び、在庫では動かさない（2026-12-05） | [town-flour-share.md](town-flour-share.md) §5・§6、[town-flour-20261205](../analytics/town-flour-20261205.md) | 村の水車を数える時。粉と穀物の値段の比を史料で確かめる時 |
 
 ## 前から失敗していたテスト
 
