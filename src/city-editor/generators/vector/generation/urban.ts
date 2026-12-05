@@ -3,6 +3,7 @@ import type { GenerationSettings } from "../../../types/generation";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorFabricDetachedLine } from "../../../types/vector/fabric";
+import type { VectorLandUse } from "../../../types/vector/landUse";
 import type { VectorStage, VectorUrbanSettings } from "../../../types/vector/urban";
 import { burgageLandFactor, isBurgageFabric } from "../../burgage/profiles";
 import { bvFacilityAsset } from "../../bvFacilityAsset";
@@ -115,6 +116,8 @@ export interface VectorUrbanRun {
   housingAttempts?: number;
   profile?: VectorUrbanProfile;
   timings?: GenerationTimingObserver;
+  /** False leaves the open land by use to `raiseVectorUrbanLandUse`, run after the town (ce-meshless-deferred-land-use.md). */
+  landUse?: boolean;
   progress?: (phase: "lanes" | "facilities" | "housing" | "validation", completed?: number, total?: number) => void;
   /** Each district request with its plans, in order; a worker hands them to the page to keep (async runs only). */
   planned?: (request: VectorUrbanDistrictRequest, results: PerimeterStreetPlan[] | PerimeterCellResult[]) => void;
@@ -149,6 +152,29 @@ export function generateVectorUrban(
   let step = steps.next();
   while (!step.done) step = steps.next(planPerimeterRequest(step.value));
   return step.value;
+}
+
+/**
+ * The open land by use of a town generated without it (`VectorUrbanRun.landUse: false`): the same land the urban pass
+ * would have split round the finished town (ce-meshless-deferred-land-use.md §3). Undefined for a document with no
+ * town, or no open land. The document is not changed.
+ */
+export function vectorUrbanLandUse(doc: VectorCityDocument): VectorLandUse | undefined {
+  if (!doc.urban) return undefined;
+  const { landUse: _old, ...environment } = doc.environment ?? { features: {}, hidden: [] },
+    bare = doc.environment ? { ...doc, environment } : doc;
+  return raiseVectorLandUse(bare, doc.urban.domain).environment?.landUse;
+}
+
+/** `doc` with the open land `vectorUrbanLandUse` split for it, or without any; its revision is kept (the land is the
+ * town's dressing, not an input of it). */
+export function withVectorLandUse(doc: VectorCityDocument, landUse: VectorLandUse | undefined): VectorCityDocument {
+  const { landUse: _old, ...environment } = doc.environment ?? { features: {}, hidden: [] };
+  return landUse
+    ? { ...doc, environment: { ...environment, landUse } }
+    : doc.environment
+      ? { ...doc, environment }
+      : doc;
 }
 
 /** Same result as `generateVectorUrban`; `plan` may compute the district plans anywhere, but must return them in
@@ -995,10 +1021,12 @@ function* vectorUrbanSteps(
   timed("residual-land");
   doc.site = sourceSite;
   doc.context.targetPopulation = settings.population;
-  // The open land by use round the finished town and its suburbs (U5b).
-  const used = raiseVectorLandUse(doc, domain).environment?.landUse;
-  if (used) doc.environment = { features: {}, hidden: [], ...doc.environment, landUse: used };
-  timed("land-use");
+  // The open land by use round the finished town and its suburbs (U5b), unless the caller adds it later.
+  if (run?.landUse !== false) {
+    const used = raiseVectorLandUse(doc, domain).environment?.landUse;
+    if (used) doc.environment = { features: {}, hidden: [], ...doc.environment, landUse: used };
+    timed("land-use");
+  }
   doc.revision++;
   doc.generation = { ...doc.generation!, blocks, inputRevision: doc.revision };
   doc.urban = {

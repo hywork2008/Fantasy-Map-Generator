@@ -51,7 +51,7 @@ self.onmessage = async ({ data }: MessageEvent<VectorGenerationRequest>) => {
               task.urban,
               plan,
               undefined,
-              { progress, planned: keep, timings: observe("urban") }
+              { progress, planned: keep, timings: observe("urban"), landUse: task.landUse }
             ),
             stages: []
           }
@@ -61,7 +61,8 @@ self.onmessage = async ({ data }: MessageEvent<VectorGenerationRequest>) => {
               document: await generateVectorUrbanAsync(source, task.settings, plan, undefined, {
                 progress,
                 planned: keep,
-                timings: observe("urban")
+                timings: observe("urban"),
+                landUse: task.landUse
               }),
               stages: []
             };

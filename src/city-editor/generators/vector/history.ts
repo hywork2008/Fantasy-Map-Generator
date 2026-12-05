@@ -62,6 +62,18 @@ export class VectorDocumentHistory implements DocumentHistoryState<VectorCityDoc
     });
     this.cursor++;
   }
+  /**
+   * Dresses the entry `key` names with `document` (its open land, added after the town: ce-meshless-deferred-land-use
+   * §4.2) in place: no step is added, its key, label and the steps after it are kept. Kept without a copy, as `adopt`.
+   * False when no entry has the key any more.
+   */
+  dress(key: object, document: VectorCityDocument): boolean {
+    const snapshot = this.snapshots.find(s => s.key === key);
+    if (!snapshot) return false;
+    assertVectorDocument(document);
+    snapshot.document = document;
+    return true;
+  }
   amendTop(document: VectorCityDocument, label = this.snapshots[this.cursor].entry.label): VectorCityDocument {
     const snapshot = this.snapshot(document, label);
     this.snapshots.splice(this.cursor, this.snapshots.length, snapshot);

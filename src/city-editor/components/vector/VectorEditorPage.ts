@@ -1,4 +1,4 @@
-import { editorText } from "../../../i18n/editorMessages";
+import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import { defaultGenerationSettings } from "../../generators/generation/settings";
 import { createVectorDocument, createVectorExample } from "../../generators/vector/document";
 import { clearFabricHouse, detachFabricHouse } from "../../generators/vector/editing/fabricHouses";
@@ -10,6 +10,12 @@ import { beginEditorMount } from "../../services/editorLifetime";
 import { exportCityMap, readCityMap } from "../../services/io/cityEditorFile";
 import { restoreLegacyCopy } from "../../services/io/vector/legacyCopy";
 import type { VectorRecipe } from "../../services/io/vector/share";
+import {
+  type LandUseMode,
+  landUseShown,
+  readLandUseViewPreferences,
+  writeLandUseViewPreferences
+} from "../../services/landUseViewPreferences";
 import { createVectorPlanPreparation } from "../../services/vectorPlanPreparation";
 import { VECTOR_RELEASE_CHANNEL } from "../../services/vectorRelease";
 import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
@@ -33,6 +39,7 @@ import { createVectorPlacementPanel } from "./VectorPlacementPanel";
 import { createVectorPresentationPanel, vectorViewExtent } from "./VectorPresentationPanel";
 import { createVectorShipPanel } from "./VectorShipPanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
+import { createVectorLandUseJobs, lacksVectorLandUse } from "./vectorLandUseJobs";
 import { attachVectorMeasure } from "./vectorMeasure";
 
 export interface VectorEditorSession {
@@ -176,6 +183,8 @@ export function mountVectorCityEditor(
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
     workbench?.refresh();
+    landUse.sync();
+    syncLandUse();
     status.textContent = editorText("cityEditor.vector.summary", {
       paths: Object.keys(current.paths).length,
       nodes: Object.keys(current.connections.nodes).length,
@@ -227,7 +236,12 @@ export function mountVectorCityEditor(
     session.history.commit(imported.document, editorText("cityEditor.vector.openDocument"));
     refresh();
   });
-  const save = makeButton(editorText("cityEditor.vector.saveDocument"), () => exportCityMap(session.history.document));
+  const save = makeButton(editorText("cityEditor.vector.saveDocument"), async () => {
+    // The open land being split goes into the saved document (ce-meshless-deferred-land-use.md §2.2).
+    const current = scope.ticket("vector-save");
+    await landUse.whenLandUseReady();
+    if (current()) exportCityMap(session.history.document);
+  });
   save.className = "ce-vector-save";
   const back = makeButton(editorText("cityEditor.vector.returnToMesh"), options.returnToMesh);
   back.className = "ce-vector-return";
@@ -238,7 +252,75 @@ export function mountVectorCityEditor(
   release.className = "ce-vector-release-status";
   release.dataset.releaseChannel = VECTOR_RELEASE_CHANNEL;
   release.textContent = editorText("cityEditor.vector.release.preview");
-  controls.append(heading, release, help, actions, status);
+  // The town's open land, split after the town (ce-meshless-deferred-land-use.md §4.2, §4.3).
+  const landUseText = (key: string) => editorText(`cityEditor.vector.landUse.${key}` as EditorMessageKey);
+  const landUseBox = document.createElement("fieldset"),
+    landUseLegend = document.createElement("legend"),
+    landUseModeRow = document.createElement("label"),
+    landUseModeSelect = document.createElement("select"),
+    landUseVisibleRow = document.createElement("label"),
+    landUseVisible = document.createElement("input"),
+    landUseStatus = document.createElement("output");
+  landUseBox.dataset.vectorLandUse = "";
+  landUseBox.style.cssText = "display:flex;flex-direction:column;gap:6px;margin:10px 0";
+  landUseLegend.textContent = landUseText("title");
+  landUseModeSelect.dataset.landUseField = "mode";
+  for (const value of ["background", "on-demand"] as LandUseMode[]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = landUseText(`modes.${value}`);
+    landUseModeSelect.append(option);
+  }
+  landUseModeRow.append(landUseText("mode"), landUseModeSelect);
+  landUseVisible.type = "checkbox";
+  landUseVisible.dataset.landUseField = "visible";
+  landUseVisibleRow.append(landUseVisible, landUseText("visible"));
+  landUseStatus.setAttribute("aria-live", "polite");
+  const landUseAdd = makeButton(landUseText("add"), () => {
+    landUse.add();
+    syncLandUse();
+  });
+  landUseAdd.dataset.landUseAction = "add";
+  landUseBox.append(landUseLegend, landUseModeRow, landUseAdd, landUseVisibleRow, landUseStatus);
+  {
+    const prefs = readLandUseViewPreferences();
+    landUseModeSelect.value = prefs.landUseMode;
+    landUseVisible.checked = prefs.visible;
+  }
+  function syncLandUse() {
+    const background = landUseModeSelect.value === "background";
+    landUseAdd.hidden = background;
+    landUseAdd.disabled = landUse.running || !lacksVectorLandUse(session.history.peek());
+  }
+  const landUse = createVectorLandUseJobs(
+    scope,
+    session.history,
+    key => {
+      if (key !== session.history.currentEntryKey) return;
+      // Drawn in place: no step is added, and what is being drawn or selected is kept.
+      environmentPanel?.refresh();
+      workbench?.redraw();
+      syncLandUse();
+    },
+    state => {
+      landUseStatus.textContent = state === "idle" ? "" : landUseText(state);
+      syncLandUse();
+    }
+  );
+  scope.listen(landUseModeSelect, "change", () => {
+    writeLandUseViewPreferences({
+      ...readLandUseViewPreferences(),
+      landUseMode: landUseModeSelect.value as LandUseMode
+    });
+    landUse.sync();
+    syncLandUse();
+  });
+  scope.listen(landUseVisible, "change", () => {
+    writeLandUseViewPreferences({ ...readLandUseViewPreferences(), visible: landUseVisible.checked });
+    workbench?.redraw();
+    presentation.redraw();
+  });
+  controls.append(heading, release, help, actions, landUseBox, status);
   const viewport = document.createElement("div"),
     threeHost = document.createElement("div");
   viewport.style.cssText = "flex:1;min-width:0;position:relative";
@@ -276,7 +358,8 @@ export function mountVectorCityEditor(
       );
       if (feature) environmentPanel?.select(feature.id);
       else if (doc.regions[id]) environmentPanel?.select(id);
-    }
+    },
+    () => landUse.whenLandUseReady()
   );
   const copyStatus = document.createElement("output"),
     copyList = document.createElement("ul");
@@ -588,7 +671,12 @@ export function mountVectorCityEditor(
   }
   if (session.sharedStage) {
     presentation.rendered(session.history.document, session.sharedStage);
-    const sharedSvg = renderVectorDocument(session.history.document, undefined, undefined, session.sharedStage);
+    const sharedSvg = renderVectorDocument(
+      landUseShown(session.history.document),
+      undefined,
+      undefined,
+      session.sharedStage
+    );
     sharedSvg.style.cssText = "width:100%;height:100%;min-height:300px";
     map.replaceChildren(sharedSvg);
     session.sharedStage = undefined;

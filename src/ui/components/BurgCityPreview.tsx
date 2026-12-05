@@ -110,7 +110,8 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
       timings.input = performance.now() - inputStarted;
       if (disposed) return;
       const workerStarted = performance.now();
-      const job = startVectorGeneration(source, task, undefined, value => {
+      // The preview shows the town without its open land (ce-meshless-deferred-land-use.md §4.4).
+      const job = startVectorGeneration(source, { ...task, landUse: false }, undefined, value => {
         if (!disposed) setProgress(value);
       });
       cancel = job.cancel;

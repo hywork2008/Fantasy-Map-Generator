@@ -10,6 +10,18 @@
       "loadExample": "線形状のサンプルを読み込む",
       "openDocument": "都市文書を開く",
       "saveDocument": "メッシュなし文書を保存",
+      "landUse": {
+        "title": "耕作地",
+        "mode": "耕作地を作る時",
+        "modes": {
+          "background": "町の後にバックグラウンドで作る",
+          "on-demand": "追加ボタンを押した時"
+        },
+        "add": "耕作地を追加",
+        "visible": "耕作地を表示",
+        "running": "耕作地を作成中…",
+        "failed": "耕作地を作成できませんでした。"
+      },
       "invalidDocument": "文書を開けません。形式・形状・接続先の参照を確認してください。",
       "returnToMesh": "メッシュ版の編集画面に戻る",
       "modeSwitch": "生成方式",

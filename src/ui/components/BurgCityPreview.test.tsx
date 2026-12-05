@@ -164,5 +164,6 @@ it("generates the meshless city CE opens an FMG city with, in CE's frame", async
     { seed: "same" },
     expect.any(Function)
   );
-  expect(mocks.jobs[0].task).toEqual({ kind: "city" });
+  // The preview shows the town without its open land (ce-meshless-deferred-land-use.md §4.4).
+  expect(mocks.jobs[0].task).toEqual({ kind: "city", landUse: false });
 });
