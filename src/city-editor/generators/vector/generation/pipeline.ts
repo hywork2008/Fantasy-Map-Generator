@@ -1870,20 +1870,31 @@ function skeleton(
     if (doc.environment?.harbor) {
       const before = structuredClone(doc),
         known = new Set(validateVectorDocument(doc));
-      let placed = raiseVectorHarborMarket(doc);
+      let marketReason: string | undefined;
+      let placed = raiseVectorHarborMarket(doc, reason => {
+        marketReason = reason;
+      });
       if (placed)
         try {
           if (
             deriveVectorBlocks(doc).some(b => [b.outer, ...b.holes].some(r => contourFaults(r).length)) ||
             validateVectorDocument(doc).some(e => !known.has(e))
-          )
+          ) {
             placed = false;
+            marketReason = "invalid";
+          }
         } catch {
           placed = false;
+          marketReason = "invalid";
         }
       if (!placed) {
         doc = before;
-        diagnostics.push({ code: "harbor-market-unplaced", entityId: HARBOR_MARKET_ID, severity: "warning" });
+        diagnostics.push({
+          code: "harbor-market-unplaced",
+          entityId: HARBOR_MARKET_ID,
+          severity: "warning",
+          ...(marketReason ? { reason: marketReason } : {})
+        });
       }
       // The port's warehouses on its quays, by its economy's port profile (P9g-2).
       const stored = raiseVectorQuayWarehouses(doc, deriveVectorBlocks(doc));

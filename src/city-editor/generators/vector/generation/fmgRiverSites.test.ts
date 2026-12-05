@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
+import escueganes from "../../../data/fixtures/escueganes-harbor-market-behind-shore-road-20261205.json";
 import grandate from "../../../data/fixtures/grandate-castle-no-town-wall-20261205.json";
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
 import hrimaroWalled from "../../../data/fixtures/hrimaro-wall-at-river-20261204.json";
@@ -157,5 +158,15 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     for (const m of houses)
       expect(regionsOverlap([castle.boundary], [{ outer: m.precinct, holes: [] }], 1)).toBe(false);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("monastery-unplaced");
+  });
+
+  it("finds its harbour market ground behind a shore road close to the quay", () => {
+    // Escueganes (burg 52), a trading post whose shore road runs close behind its quay: every one of the mesh editor's
+    // twenty grounds behind each quay met the road (`harbor-market-unplaced`).
+    const doc = skeleton(escueganes),
+      market = doc.environment!.features["feature:harbor-market"];
+    expect(market?.kind).toBe("market");
+    expect(market.placementIds.length).toBeGreaterThan(0);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("harbor-market-unplaced");
   });
 });
