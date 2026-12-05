@@ -1993,6 +1993,15 @@ describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge
     expect(rowOf("therapeuticBloodletting", 1)).toBeUndefined();
   });
 
+  it("starts miasma theory known and writes its practice once diffused (§6.4)", () => {
+    simulationContext.worldSettings = { ...ON };
+    settleTechnologyAnnual(1200);
+    expect(getTechnologyStage("miasmaTheory", 1)).not.toBe("locked");
+    expect(doctrineOf(1)).not.toHaveProperty("miasma");
+    withStage("miasmaTheory", 1, "diffused");
+    expect(getStateMedicalDoctrine(1).miasma).toBe(1);
+  });
+
   describe("great pox (§6.3)", () => {
     const mobilityOf = (stateId: number) =>
       (worldContext.pack.states[stateId] as { contactMobility?: number }).contactMobility;

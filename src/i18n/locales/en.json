@@ -2097,7 +2097,7 @@
     "technologyRequirementEase": "Technology requirement ease",
     "technologyRequirementEaseTip": "How easily states meet mines, workshops, treasury, trial years, and other evidence gates. 1× is the historical bar. Raise it so steam engines and later technologies do not stall on a missing deep mine, a multi-year trial, or a thin guild. At 100× those evidence bars are waived. Knowledge accumulation speed is still controlled separately.",
     "erroneousKnowledge": "Erroneous knowledge",
-    "erroneousKnowledgeTip": "Adds knowledge people once believed and later found wrong to the technology graph: humoral theory, therapeutic bloodletting and mercurial therapy for the great pox (syphilis). It spreads like any other technology and has real effects: bloodletting slows recovery and worsens illness, more for the gravely ill; mercury eases the visible signs of the great pox while poisoning the patient. Once a state adopts the knowledge that replaced it (the numerical clinical method, arsenical chemotherapy), the practice slowly dies out. The great pox itself exists only with this setting on: rare where people hardly mix, common in great cities and ports. New maps start on; maps saved before this setting existed stay off.",
+    "erroneousKnowledgeTip": "Adds knowledge people once believed and later found wrong to the technology graph: humoral theory, therapeutic bloodletting, mercurial therapy for the great pox (syphilis) and miasma theory. It spreads like any other technology and has real effects: bloodletting slows recovery and worsens illness, more for the gravely ill; mercury eases the visible signs of the great pox while poisoning the patient; miasma theory makes towns clear their filth, but flush it into the rivers that downstream towns drink from (with Economy). Once a state adopts the knowledge that replaced it (the numerical clinical method, arsenical chemotherapy, germ theory), the practice slowly dies out. The great pox itself exists only with this setting on: rare where people hardly mix, common in great cities and ports. New maps start on; maps saved before this setting existed stay off.",
     "erroneousAbandonmentRate": "Erroneous knowledge abandonment %/year",
     "erroneousAbandonmentRateTip": "Share of practitioners who give up a superseded practice each year once the replacing knowledge is adopted. 5% means about 20 years. Cultures that care little for learning, and states with a thick academic medicine, hold on longer.",
     "currencyHeading": "Currency denominations:",
@@ -3779,6 +3779,7 @@
         "diffused": "Diffused"
       },
       "catalog": {
+        "miasmaTheory": "Miasma theory",
         "mercurialTherapy": "Mercurial therapy",
         "germTheory": "Germ theory",
         "arsenicalChemotherapy": "Arsenical chemotherapy",

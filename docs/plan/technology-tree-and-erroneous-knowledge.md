@@ -216,7 +216,7 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 
 | ファイル | 中身 |
 | --- | --- |
-| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | 水銀療法（`mercurialTherapy`、時代2、誤った知識）、病原菌説（`germTheory`、時代5）、ヒ素の化学療法（`arsenicalChemotherapy`、時代6、サルバルサン）。どれも世界の条件 `erroneousKnowledgeWorld` の後ろにあり、リストの最後に足した。病原菌説は、ヒ素の化学療法の前提なので Phase 3 から前に出した |
+| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | 水銀療法（`mercurialTherapy`、時代2、誤った知識）、細菌説（`germTheory`、時代5）、ヒ素系化学療法（`arsenicalChemotherapy`、時代6、サルバルサン）。どれも世界の条件 `erroneousKnowledgeWorld` の後ろにあり、リストの最後に足した。細菌説は、ヒ素系化学療法の前提なので Phase 3 から前に出した |
 | [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) | 人の交わり（`contactMobility()`）、梅毒の圧力（`venerealDiseasePressure()`）、水銀の手に入りやすさ（`mercuryAvailability()`）、水銀中毒の死亡の危険（`mercuryToxicityDeathRisk()`）と定数 |
 | [technologyProgress.ts](/src/generators/technologyProgress.ts) | 国の信号 `venerealDiseasePressure`（国でいちばん圧力の高い町）。`State.medicalDoctrine` に `mercurialTherapy`（実践の割合 × 水銀の手に入りやすさ）と `arsphenamine` を書き、`State.contactMobility` を書く。設定がオフなら両方を消す |
 | [characterHealth.ts](/src/extensions/characters/characterHealth.ts) | 梅毒（`greatPox`）。成人だけがかかり、国に `contactMobility` が無い世界では候補に入らない。水銀療法（`CharacterAffliction.treatment`）の開始、健康の減り、悪化の緩和、水銀中毒の死亡の項と死因「Died of mercury poisoning」。サルバルサンで回復が上がる |
@@ -236,12 +236,38 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 
 - **§9 の確かめ**: 10万人の港町で、中等症の梅毒の600人を30年追った（乱数は固定）。治療しない時の死者235人に対し、水銀療法を全員に行う時は319人。水銀は病状を抑えるが、命は救わない。
 - **設定がオフの地図は変わらない。** Phase 1 と同じく、`HEAD`（Phase 1 の後）と Phase 2 の作業で golden の検査を走らせ、0日・30日・365日の節ごとの hash が全て一致した。
-- **ブラウザ（新しい地図、大航海時代の開始、Economy あり）**: 最初の年の評価の後、各国の `contactMobility` が 0.50〜0.95 になり、2年目に人物の中に梅毒が出た。水銀療法は開始時に全国で `diffused` だが、この地図はどの国の市場にも `Cinnabar` の在庫が無く、`medicalDoctrine` に `mercurialTherapy` が出なかった（下の「残ったこと」）。ツリーでは水銀療法が八面体で出て、ヒ素の化学療法から赤い線が伸びた。
+- **ブラウザ（新しい地図、大航海時代の開始、Economy あり）**: 最初の年の評価の後、各国の `contactMobility` が 0.50〜0.95 になり、2年目に人物の中に梅毒が出た。水銀療法は開始時に全国で `diffused` だが、この地図はどの国の市場にも `Cinnabar` の在庫が無く、`medicalDoctrine` に `mercurialTherapy` が出なかった（下の「残ったこと」）。ツリーでは水銀療法が八面体で出て、ヒ素系化学療法から赤い線が伸びた。
 - テスト: 設定オフでは `contactMobility` を書かず梅毒にかからないこと、子どもはかからないこと、戦争中は人の交わりが高いこと、Economy の下で水銀の割合が辰砂と工場で決まること、水銀中毒の死因、サルバルサンで回復が増えること、圧力・人の交わり・水銀の手に入りやすさの関数。
 
 残ったこと:
 
 - Economy がある地図では、辰砂の在庫が無い国は水銀療法を実践しない（`mercuryAvailability()` が 0）。開始時に `diffused` で置かれても同じである。ツリーの横の欄の「今も実践している割合」は、水銀の手に入りやすさを掛ける前の割合を出している。辰砂の流通は Phase 4 で決める時に合わせて見直す。
+
+
+### 3.11 Phase 3 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | 瘴気説（`miasmaTheory`、時代1、`wrongButUseful`）。前提は四体液説、置き換える知識は細菌説。開始は `known`、閾値は `urbanSanitationPressure`（Economy が無くても値がある）と学術・国庫 |
+| [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) | `miasmaMunicipalTargetBonus()`（＋0.05 × 実践）、`miasmaOutfallExportMultiplier()`（×(1 ＋ 0.5 × 実践)、出口が無ければ1） |
+| [urbanWaterTech.ts](/src/extensions/economy/generators/urbanWaterTech.ts) | `evolveWaterTechStocks()` の自治体の衛生の目標に足す |
+| [urbanWaterSystem.ts](/src/extensions/economy/generators/urbanWaterSystem.ts) | 下流への汚れに掛ける。実践は町の国の `State.medicalDoctrine.miasma` から読む |
+
+`State.medicalDoctrine.miasma` の書き出しは、Phase 1 の仕組み（`MEDICAL_DOCTRINE_TECHNOLOGIES`）のままで、ノードを足しただけで始まった。
+
+§6.4 の初版にあった「`earlyPublicHealth` が病院のある町の `municipalSanitation` の目標を ＋0.1 する」という処理は、コードに無かった。そこで、目標の式（`evolveWaterTechStocks()`）に直に足した。
+
+確かめたこと:
+
+- **設定がオフの地図は変わらない。** `HEAD`（Phase 2 の後）と Phase 3 の作業で golden の検査を走らせ、0日・30日・365日の節ごとの hash が全て一致した。
+- **ブラウザ（新しい地図、大航海時代の開始、Economy あり）**: 瘴気説は開始時に全国で `diffused`（時代の前線より前）。最初の年の評価の後、各国の `medicalDoctrine` が `{ bloodletting: 1, miasma: 1 }` になった。川へ出せる町288の下流への汚れの平均は 0.365 から 0.522 に、全602の町の上流からの汚れの平均は 0.081 から 0.099 に、自治体の衛生の平均は 0 から 0.020 に上がった（1年でほかの値も動くので、全部が瘴気説の分ではない）。ツリーの横の欄に「誤りだが役に立つ」と、置き換える知識の細菌説が出た。
+- テスト: 実践が無い時に効果がちょうど0・1であること、実践で目標と下流への汚れが上がること、出口の無い町は変わらないこと、瘴気説が開始時に `known` で、`diffused` で実践1になること。
+
+残ったこと:
+
+- 大航海時代より後の開始では全国で実践1から始まり、下流への汚れが1.5倍になる。細菌説が採用されるまで続く。強すぎないかは、長い期間の観測で見る。
 
 ---
 
@@ -428,9 +454,20 @@ risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
 
 ### 6.4 瘴気説（`miasmaTheory`）— 誤りだが役に立つ
 
-- 町の衛生の目標を、少し引き上げる。具体的には、`earlyPublicHealth` が病院のある町の `municipalSanitation` の目標を +0.1 するのと同じ場所で、+0.05 × 実践の割合を足す。
-- 細菌説（`germTheory`）が採用されて瘴気説が廃れても、**すでに整えた下水や換気は残る**。効果は衛生の目標の引き上げだけなので、廃れると目標は元に戻る。ただし、施設そのものは維持の処理で決まる。
-- 誤った面として、水を介する病気（`cholera`）を軽く見る。瘴気説はコレラを「空気」のせいにしたので、水源を守る動機を弱めた（ロンドン、Snow、1854年）。水の安全（`waterSecurity`）を求める上水の判断を遅らせるかは、後で決める（§11）。
+瘴気説は、病気を汚物や沼から出る悪い空気のせいにした。だから町は臭う汚物を片付け、下水に投資した（Chadwick の衛生改革、ロンドンの大下水道）。誤りが出たのは投資の量ではなく向きである。汚水溜めを廃して下水を川へ流し、その川から下流の町が飲み水を取った。ロンドンでは1848〜54年のコレラがかえって悪化した（Snow、1854年）。§11.4（2026-12-06 決定）。
+
+効果は Economy の上下水道（[urbanWaterSystem.ts](/src/extensions/economy/generators/urbanWaterSystem.ts)）に入れる。どちらも、国の実践の割合（`State.medicalDoctrine.miasma`）`m` に比例する。
+
+| 面 | 効果 | 場所 |
+| --- | --- | --- |
+| 役に立つ面 | 町の自治体の衛生（`municipalSanitation`）の目標に ＋0.05 × `m` | `evolveWaterTechStocks()` |
+| 誤った面 | 川へ出せる町（`hasDownstreamOutfall`）の下流への汚れ（`downstreamPollutionExport`）を ×(1 ＋ 0.5 × `m`) | `computeUrbanWaterSystem()` |
+
+- 下流の汚れは、既にある川の汚れの受け渡し（`upstreamPollutionImport`）で下流の町の `waterContamination` と飲み水（`drinkingWaterSecurity`）を悪くし、水の安全（`waterSecurity`）を下げる。
+- 自分の町の汚れは、自治体の衛生が上がる分だけ下がる（下水の容量が増える）。害を受けるのは下流の町である。
+- 細菌説（`germTheory`）が採用されると瘴気説は廃れ、両方の効果が消える。ただし、すでに上がった `municipalSanitation` は、ほかの値と同じ速さでゆっくり戻る。
+- 瘴気のある場所（沼地・低地）を避ける面は、町の立地の話なので扱わない（§12）。
+- Economy が無い地図では、上下水道の計算が無いので効果は無い。ノードは同じように広まる。
 
 ### 6.5 四体液説（`humoralTheory`）
 
@@ -447,7 +484,7 @@ risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
 | `humoralTheory` | 四体液説 | erroneous | 0 | — | `germTheory ≥ adopted` | 開始時の段階で与える（§7.2） |
 | `therapeuticBloodletting` | 瀉血 | erroneous | 0 | `humoralTheory` | `numericalClinicalMethod ≥ adopted` | 開始時の段階で与える。あとから得る国は `medicineDemandPressure` |
 | `mercurialTherapy` | 水銀療法 | erroneous | 2 | `humoralTheory`、`apothecaryCompounding` | `arsenicalChemotherapy ≥ adopted` | `medicineDemandPressure`、`cinnabarAccess`、梅毒の圧力（新しいシグナル `venerealDiseasePressure`） |
-| `miasmaTheory` | 瘴気説 | wrongButUseful | 1 | `humoralTheory` | `germTheory ≥ adopted` | `urbanSanitationPressure`、`epidemicPressure` |
+| `miasmaTheory` | 瘴気説 | wrongButUseful | 1 | `humoralTheory` | `germTheory ≥ adopted` | `urbanSanitationPressure`（`epidemicPressure` は Economy が無いと0なので使わない） |
 | `numericalClinicalMethod` | 数量的臨床観察 | sound | 4 | `hospitalMedicine`、`experimentalNaturalPhilosophy` | — | `hospitalInstallations`、`medicine`（Academy）、`experimentRecord` |
 | `germTheory` | 細菌説 | sound | 5 | `earlyPublicHealth`、`precisionInstrumentMaking`（顕微鏡） | — | `medicine`、`epidemicPressure`、`hospitalTrialYears` |
 | `arsenicalChemotherapy` | ヒ素系化学療法 | sound | 6 | `organicChemistryAndDyes`、`germTheory` | — | `medicine`、`venerealDiseasePressure` |
@@ -461,7 +498,7 @@ risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
 | 古典古代・古代末期 | `adopted` | `adopted` | `known` |
 | 中世以降 | `diffused` | `diffused` | `known` |
 
-開始の時代は、既存の開始時の段階の仕組み（`startStage` と、早い時代用の `EARLY_PERIOD_START_STAGE`）で与える。
+開始の時代は、既存の開始時の段階の仕組み（`startStage` と、早い時代用の `EARLY_PERIOD_START_STAGE`）で与える。大航海時代より後の開始では、ほかの技術と同じく時代の前線（`HISTORICAL_PERIOD_FRONTIER_ERA`）で決まり、瘴気説（時代1）と水銀療法（時代2）は `diffused` で始まる。
 
 途中まで進んだ地図で、誤った知識のノードが初めて評価に入る時。これは、新しい版で古い地図を開いた時と、§8.4 の設定（`technologyErroneousKnowledge`）を後からオンにした時の両方である。どちらも同じ初期化を通す。
 
@@ -595,7 +632,7 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | 0d | `effectSummaryKey`。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す | 0c |
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害。ツリーで誤った知識を見せる（八面体・置き換えの線・実践の割合）。**済み（2026-12-06、§3.9）** | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`germTheory`（`arsenicalChemotherapy` の前提なので 3 から移した）、`arsenicalChemotherapy`。**済み（2026-12-06、§3.10）** | 1 |
-| 3 | `miasmaTheory`、衛生の目標への効果（`germTheory` は Phase 2 で足した） | 1 |
+| 3 | `miasmaTheory`、自治体の衛生の目標と、下流への汚れ（`germTheory` は Phase 2 で足した）。**済み（2026-12-06、§3.11）** | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
 
 Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初に出す。Phase 1 は 0d を待たずに始められる。
@@ -607,7 +644,7 @@ Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初
 1. ~~梅毒（`greatPox`）が出てくる時期~~ → 全時代。人の交わりが少ない古い時代は感染しにくく、ただし大都市では起こり得る（2026-12-06、§6.3）。
 2. ~~廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか~~ → 入れる。文化と学術を半々にする（2026-12-06）。
 3. ~~瀉血の害を、症状の重さで変えるか~~ → 重いほど強くする（2026-12-06、§6.2）。
-4. 瘴気説が、水の安全への投資を遅らせるか（§6.4）。
+4. ~~瘴気説が、水の安全への投資を遅らせるか~~ → 遅らせない。投資は増やし、その下水が川を汚して下流の町の飲み水を悪くする（2026-12-06、§6.4）。
 5. ~~配置を自前にするかライブラリにするか~~ → 3D（`3d-force-graph`）にした（§3.6、2026-12-06）。
 6. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。
 7. 誤った知識をほかの分野にも広げるか。候補: 錬金術（`alchemy`、誤りだが蒸留・化学の前提になった）、占星術による暦の決定（農業）、天動説（航海。誤りだが実用には足りた）。v1 は医療だけにする。
@@ -622,5 +659,7 @@ Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初
 - **`d3.tree` で焦点図を木にする。** 70%のノードが親を複数持つので、祖先の複製か長い補助線が増える。
 - **2D の段組み（自前の Sugiyama の方式、`@dagrejs/dagre`）で描く。** Phase 0a で比べて自前の方が良かったが、横に長すぎ、分野を帯に分ければ分野をまたぐ線がほかの分野を横切る（§3.6）。
 - **3D で、力学に配置を任せきる**（`dagMode` も時代の固定も使わない）。古い技術と新しい技術が混ざり、発展の順が見えなくなる。
+- **瘴気説で、水の安全への投資を減らす。** 史実では、瘴気説は上下水道への投資を増やした。誤りは投資の向き（下水を川へ流した）に出たので、そちらで表す（§6.4）。
+- **瘴気説で、沼地や低地への投資や居住を避ける。** 町の立地の話で、技術の効果の外にある。
 - **3D で、`dagMode('lr')`（前提をたどった段数で並べる）を使う。** 段数は時代とずれる（時代0の根から深い技術ほど先へ行く）。時代の位置は `assignTechnologyRanks()` で決める。
 - 初版は「DAG 用のライブラリは足さない」と決めていた。2026-12-06 のレビューで比べることに改め、その後 3D に改めた。

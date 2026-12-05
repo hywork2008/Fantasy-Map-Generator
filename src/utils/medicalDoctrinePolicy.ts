@@ -153,3 +153,29 @@ export const ARSPHENAMINE_RECOVERY_BOOST = 4;
 export function mercuryToxicityDeathRisk(yearsTreated: number): number {
   return MERCURY_TOXICITY_DEATH_RISK_PER_YEAR * share(Math.max(0, yearsTreated) / MERCURY_TOXICITY_RAMP_YEARS);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Miasma theory and the town's water (technology-tree-and-erroneous-knowledge.md §6.4)
+// ---------------------------------------------------------------------------------------------
+
+/** Full miasma practice raises the town's municipal-sanitation target by this much. */
+export const MIASMA_MUNICIPAL_TARGET_BONUS = 0.05;
+/**
+ * Full miasma practice raises a town's sewage export into its river by this share: cesspits
+ * abolished and flushed into the river to rid the streets of smell (London, 1848–1854).
+ */
+export const MIASMA_OUTFALL_EXPORT_FACTOR = 0.5;
+
+/** Added to the municipal-sanitation target. 0 without practice. */
+export function miasmaMunicipalTargetBonus(miasmaPractice: number | undefined): number {
+  return MIASMA_MUNICIPAL_TARGET_BONUS * share(miasmaPractice);
+}
+
+/** Multiplier on a town's downstream pollution export. Exactly 1 without practice or outfall. */
+export function miasmaOutfallExportMultiplier(
+  miasmaPractice: number | undefined,
+  hasDownstreamOutfall: boolean
+): number {
+  if (!hasDownstreamOutfall) return 1;
+  return 1 + MIASMA_OUTFALL_EXPORT_FACTOR * share(miasmaPractice);
+}

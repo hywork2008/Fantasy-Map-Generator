@@ -1442,8 +1442,7 @@ const MEDICAL_DOCTRINE: readonly TechnologyDefinition[] = [
     minimumYearsAtPreviousStage: { demonstrated: 2, adopted: 3 }
   },
   {
-    // Pasteur and Koch, 1860s–1880s. Brought in with arsenical chemotherapy; its effect on
-    // humoral theory is supersession only until miasma theory joins (Phase 3).
+    // Pasteur and Koch, 1860s–1880s. Supersedes humoral and miasma theory.
     id: "germTheory",
     label: "Germ theory",
     era: 5,
@@ -1468,6 +1467,25 @@ const MEDICAL_DOCTRINE: readonly TechnologyDefinition[] = [
     known: { min: { medicine: 0.55, venerealDiseasePressure: 0.1, treasury: 150 } },
     demonstrated: { min: { medicine: 0.65, experimentRecord: 0.5, treasury: 200 } },
     adopted: { min: { medicine: 0.7, hospitalInstallations: 3, treasury: 250 } },
+    minimumYearsAtPreviousStage: { demonstrated: 2, adopted: 3 }
+  },
+  {
+    // Bad air from filth and marshes, antiquity to the 1880s. Wrong, but it drove cities to clear
+    // filth and build sewers — which, unfiltered, carried the filth into the rivers they drank
+    // from (§6.4).
+    id: "miasmaTheory",
+    label: "Miasma theory",
+    era: 1,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["humoralTheory"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    validity: "wrongButUseful",
+    supersededBy: [{ id: "germTheory", minimum: "adopted" }],
+    startStage: "known",
+    known: { min: { urbanSanitationPressure: 0.2 } },
+    demonstrated: { min: { urbanSanitationPressure: 0.3, treasury: 20 } },
+    adopted: { min: { urbanSanitationPressure: 0.35, medicine: 0.15, treasury: 40 } },
     minimumYearsAtPreviousStage: { demonstrated: 2, adopted: 3 }
   }
 ];

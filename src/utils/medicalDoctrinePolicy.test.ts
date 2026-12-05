@@ -7,6 +7,8 @@ import {
   MERCURY_TOXICITY_DEATH_RISK_PER_YEAR,
   mercuryAvailability,
   mercuryToxicityDeathRisk,
+  miasmaMunicipalTargetBonus,
+  miasmaOutfallExportMultiplier,
   nextAbandonment,
   practiceShare,
   venerealDiseasePressure
@@ -89,6 +91,19 @@ describe("medicalDoctrinePolicy", () => {
       expect(mercuryToxicityDeathRisk(0)).toBe(0);
       expect(mercuryToxicityDeathRisk(2)).toBeLessThan(mercuryToxicityDeathRisk(4));
       expect(mercuryToxicityDeathRisk(30)).toBe(MERCURY_TOXICITY_DEATH_RISK_PER_YEAR);
+    });
+  });
+
+  describe("miasma theory (§6.4)", () => {
+    it("is exactly neutral without practice", () => {
+      expect(miasmaMunicipalTargetBonus(undefined)).toBe(0);
+      expect(miasmaOutfallExportMultiplier(undefined, true)).toBe(1);
+      expect(miasmaOutfallExportMultiplier(1, false)).toBe(1);
+    });
+
+    it("raises the sanitation target and the river export with practice", () => {
+      expect(miasmaMunicipalTargetBonus(1)).toBeGreaterThan(miasmaMunicipalTargetBonus(0.4));
+      expect(miasmaOutfallExportMultiplier(1, true)).toBeGreaterThan(miasmaOutfallExportMultiplier(0.4, true));
     });
   });
 });

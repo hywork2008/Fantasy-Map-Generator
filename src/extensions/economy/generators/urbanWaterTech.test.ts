@@ -126,6 +126,28 @@ describe("water tech ceilings and evolution", () => {
     expect(next.waterLifting).toBeGreaterThan(0.1);
   });
 
+  it("raises municipal sanitation under miasma theory (technology-tree-and-erroneous-knowledge.md §6.4)", () => {
+    const args = {
+      previous: { waterLifting: 0.1, municipalSanitation: 0.1, sanitaryEngineering: 0 },
+      period: "lateMedieval",
+      tier: 2 as const,
+      hasRiver: true,
+      droughtDemand: 0.2,
+      contamination: 0.3,
+      sanitationBurden: 0.3,
+      connectionPermitCoverage: 0.1,
+      dischargeRegulation: 0.1,
+      cleaningTaxRate: 0.01,
+      administrationBonus: 1,
+      masonryStock: 0.2
+    };
+    const plain = evolveWaterTechStocks(args);
+    expect(evolveWaterTechStocks({ ...args, miasmaPractice: 0 })).toEqual(plain);
+    expect(evolveWaterTechStocks({ ...args, miasmaPractice: 1 }).municipalSanitation).toBeGreaterThan(
+      plain.municipalSanitation
+    );
+  });
+
   it("lets a ceilingBonus push waterLifting past the un-boosted period ceiling", () => {
     const args = {
       previous: { waterLifting: 0.32, municipalSanitation: 0.3, sanitaryEngineering: 0 },
