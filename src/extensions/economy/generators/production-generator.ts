@@ -24,6 +24,7 @@ import {
   getMarkets,
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
+  getSimulationMonth,
   getStrategicLaborMarkets,
   getStrategicProcurementOrders,
   getWorldContext,
@@ -125,7 +126,7 @@ import { MerchantTradeCapital } from "./merchantTradeCapital";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
 import { MetallurgWork } from "./metallurgWork";
 import { MilitaryResources } from "./militaryResources";
-import { settleMilling } from "./millCapacity";
+import { millersForSacks, settleMilling } from "./millCapacity";
 import { MineOperations } from "./mineOperations";
 import { isMineSuppliedGoodName } from "./mineralResources";
 import { Minting } from "./minting";
@@ -223,6 +224,7 @@ import {
 import { TradeSecurity } from "./tradeSecurity";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { recordUrbanCraftCapacity } from "./urbanCraftCapacity";
+import { refreshMillPlans } from "./villageMills";
 import { advanceViticultureAllocationShares, getViticultureAllocationMultiplier } from "./viticultureAllocation";
 import { VolcanicOperations } from "./volcanicOperations";
 import { settleWinterSlaughter } from "./winterSlaughterSettlement";
@@ -663,6 +665,12 @@ export class ProductionModule {
         });
         this.recordServiceEmployment(cycle, burg.i, "baking", peopleToPoints(people * fedShare, rate));
       }
+      // The millers work what the town's mills ground this month; their guild is the bakers'
+      // (occupationalCalibration.ts `milling`, grain-milling-methods.md §4.6).
+      const milling = market?.foodLedger?.monthlyMilling;
+      const sacks = milling?.month === getSimulationMonth() ? (milling.sacksByBurg[burg.i] ?? 0) : 0;
+      if (sacks > 0)
+        this.recordServiceEmployment(cycle, burg.i, "baking", peopleToPoints(millersForSacks(sacks), rate));
     }
   }
 
@@ -3318,7 +3326,11 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "settleMilling",
         moves: ["granary", "goods", "market", ...RIGHT_HOLDERS],
         tick: "production:milling",
-        run: () => settleMilling()
+        // The mills follow the settings and the years before they grind (grain-milling-methods.md §20).
+        run: () => {
+          refreshMillPlans();
+          settleMilling();
+        }
       },
       // Lords' households buy at their seat towns before the towns' own demand (docs/plan/lords-share.md §2.3).
       // Rent and tithe reach the lords and the church before the lords' households spend (lords-share.md §2.2).

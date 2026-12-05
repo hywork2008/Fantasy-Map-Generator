@@ -7,6 +7,7 @@ import { generateCityOnDocument } from "./generation/generateCity";
 import { defaultGenerationSettings } from "./generation/settings";
 import { landmarkDwellingCapacity } from "./landmarkDwellings";
 import { populationFacilityRequests } from "./populationFacilities";
+import { buildPopulationFacilityRequests, economyHorseMills } from "./populationFacilityRequests";
 import { defaultPopulationSettings } from "./populationPlan";
 import { measureHousingCapacity, residentialCapacity } from "./residentialCapacity";
 
@@ -27,6 +28,19 @@ describe("population facilities in normal city generation", () => {
       if (!r.asset.bvModel) expect(r.asset.dimensionSource).toContain("Provisional");
       if (r.id.includes(":tanning:")) expect(r).toMatchObject({ zone: "outskirts", riverbankMaxDistanceMeters: 50 });
     }
+  });
+  it("raises the economy's horse mills in place of the millers' population count (grain-milling-methods.md §16)", () => {
+    const horseMills = (economy?: Parameters<typeof economyHorseMills>[0]) =>
+      buildPopulationFacilityRequests(5000, {
+        period: "highMedieval",
+        port: false,
+        horseMills: economyHorseMills(economy)
+      }).requests.filter(r => r.id.includes(":workshop:milling:"));
+    expect(horseMills().length).toBeGreaterThan(0);
+    expect(horseMills({ mills: { wind: 3, water: 2 } })).toHaveLength(0);
+    const two = horseMills({ mills: { wind: 0, water: 0, horse: 2 } });
+    expect(two).toHaveLength(2);
+    expect(two[0].asset.bvModel?.id).toBe("trade-workshop.dedicated-horse-mill");
   });
   it("preserves the opt-in mode in a shared generation recipe", () => {
     const settings = { ...defaultGenerationSettings(), facilityLayout: "population" as const };

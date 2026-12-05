@@ -17,6 +17,8 @@ export interface StateEmploymentOverviewRow {
   viticultureWorkers: number;
   /** Husbandry headcount — informational "of which" breakdown of ruralEmployed. */
   husbandryWorkers: number;
+  /** Village millers — informational "of which" breakdown of ruralEmployed (grain-milling-methods.md §19). */
+  millingWorkers: number;
   /**
    * Rural adults left after food-first planting. Independent: reserved child→adult outflow.
    * Megacity: hinterland labour-export pool (~32%) plus land-constrained leftover.

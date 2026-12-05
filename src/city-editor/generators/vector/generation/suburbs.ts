@@ -476,11 +476,12 @@ export function vectorFacilityLand(
   period: string,
   port: boolean,
   facilityLayout: string | undefined,
-  culture: OpusWorkhomeCulture
+  culture: OpusWorkhomeCulture,
+  horseMills?: number
 ): VectorFacilityLand {
   if (facilityLayout !== "population" || !population) return NO_FACILITY_LAND;
   const land = { coreM2: 0, outskirtsM2: 0, riversideM2: 0 };
-  for (const r of buildPopulationFacilityRequests(population, { period, port, culture }).requests) {
+  for (const r of buildPopulationFacilityRequests(population, { period, port, culture, horseMills }).requests) {
     const m2 =
       r.asset.minimumSite.reduce((n, p) => n + regionArea({ outer: p.outer, holes: [] }), 0) * FACILITY_PARCEL_FACTOR;
     if (r.zone !== "outskirts") land.coreM2 += m2 * FACILITY_CORE_DISPLACEMENT;

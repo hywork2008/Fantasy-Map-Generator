@@ -170,6 +170,15 @@ export const StateEmploymentOverviewDialog: React.FC = () => {
                 tip={t("economy.stateEmploymentOverview.columns.husbandryTip")}
               />
               <SortableHeader
+                field="millingWorkers"
+                label={t("economy.stateEmploymentOverview.columns.milling")}
+                sortBy={sortBy}
+                sortOrder={sortOrder}
+                onSort={toggleSortBy}
+                numeric
+                tip={t("economy.stateEmploymentOverview.columns.millingTip")}
+              />
+              <SortableHeader
                 field="ruralSurplus"
                 label={t("economy.stateEmploymentOverview.columns.ruralSurplus")}
                 sortBy={sortBy}
@@ -282,7 +291,7 @@ export const StateEmploymentOverviewDialog: React.FC = () => {
           {rows.length === 0 ? (
             <tbody>
               <tr>
-                <td colSpan={19}>{t("economy.stateEmploymentOverview.emptyState")}</td>
+                <td colSpan={21}>{t("economy.stateEmploymentOverview.emptyState")}</td>
               </tr>
             </tbody>
           ) : (
@@ -305,6 +314,7 @@ function renderRow(row: StateEmploymentOverviewRow): React.ReactNode {
       <td className="numeric">{row.fishingWorkers > 0 ? format(row.fishingWorkers) : ""}</td>
       <td className="numeric">{row.viticultureWorkers > 0 ? format(row.viticultureWorkers) : ""}</td>
       <td className="numeric">{row.husbandryWorkers > 0 ? format(row.husbandryWorkers) : ""}</td>
+      <td className="numeric">{row.millingWorkers > 0 ? format(row.millingWorkers) : ""}</td>
       <td className="numeric">{format(row.ruralSurplus)}</td>
       <td className="numeric">{format(row.urbanPopulation)}</td>
       <td className="numeric">{row.administration > 0 ? format(row.administration) : ""}</td>

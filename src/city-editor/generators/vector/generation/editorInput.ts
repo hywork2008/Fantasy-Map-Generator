@@ -8,6 +8,7 @@ import { burgageLandFactor } from "../../burgage/profiles";
 import { isCompactV2Fabric } from "../../compactBlocks";
 import { facilityMonasteryKinds, requestedFacilityCounts } from "../../facilitySettings";
 import { bastionEra } from "../../generation/skeleton/wallShapes";
+import { economyHorseMills } from "../../populationFacilityRequests";
 import { planPopulation } from "../../populationPlan";
 import { riverSettings } from "../../site/siteConfig";
 import { synthSite } from "../../site/synthSite";
@@ -385,7 +386,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         period,
         !!descriptor.burg.port,
         settings.facilityLayout,
-        vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings))
+        vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+        economyHorseMills(descriptor.economy)
       ).coreM2,
       // On burgage plots a facility takes whole plots, its yard with it (plan §6).
       // An FMG burg with an urban-morphology profile houses its outside budget beyond its land (P9e-2).
@@ -542,7 +544,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     period,
     vectorFeature(settings, "port"),
     settings.facilityLayout,
-    vectorTownCulture(vectorTownProfile(first))
+    vectorTownCulture(vectorTownProfile(first)),
+    economyHorseMills(settings.descriptor?.economy)
   ).coreM2;
   // The religious houses the skeleton will found take whole blocks of the houses' land too (P6c); a walled town's
   // abbey stands outside the walls.

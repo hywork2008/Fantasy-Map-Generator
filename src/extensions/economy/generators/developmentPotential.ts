@@ -44,6 +44,7 @@ import {
   getSimulationYear,
   getSoilFertility,
   getStateAgriculturalProductivity,
+  getVillageMillerWorkers,
   getViticultureWorkers,
   getWorldContext,
   getYieldPerArea,
@@ -80,6 +81,7 @@ import {
   setSettlementDevelopmentPotential,
   setSoilFertility,
   setTownHarvestHelperDays,
+  setVillageMillerWorkers,
   setViticultureRequiredWorkers,
   setViticultureWorkers,
   setYieldPerArea
@@ -98,6 +100,7 @@ import { calculateHerdDietShare, getMeatSoldShare } from "./herdDiet";
 import { calculateDesiredPastureAreaHectares, getHusbandryWorkerFactor, isGrazedLivestockGood } from "./husbandry";
 import { getWetPastoralFieldCapacityMultiplier } from "./ruralDiet";
 import { allocateRuralOccupations, type RuralOccupationAllocation } from "./ruralOccupationAllocation";
+import { getVillageMillersByCell } from "./villageMills";
 
 /** Each cell's share of its market's slaughtered meat the towns bought (herdDiet.ts). */
 function meatSoldShareByCell(): (cellId: number) => number {
@@ -374,6 +377,7 @@ export class DevelopmentPotentialModule {
     setFloodProtection(new Float32Array());
     setHarvestWeatherFactor(new Float32Array());
     setHuntingWorkers(new Float32Array());
+    setVillageMillerWorkers(new Float32Array());
     setFishingWorkers(new Float32Array());
     setFishingRequiredWorkers(new Float32Array());
     setViticultureWorkers(new Float32Array());
@@ -499,8 +503,9 @@ export class DevelopmentPotentialModule {
 
     // The calendar allocator combines staple fields and all resident rural occupations before it
     // derives migration surplus, so these columns are not a second annual deduction from Grain.
-    const occupations = allocateRuralOccupations(world, agriculture);
+    const occupations = allocateRuralOccupations(world, { ...agriculture, villageMillers: getVillageMillersByCell() });
     setHuntingWorkers(occupations.huntingWorkers);
+    setVillageMillerWorkers(occupations.villageMillerWorkers ?? new Float32Array());
     setFishingWorkers(occupations.fishingWorkers);
     setFishingRequiredWorkers(occupations.fishingRequiredWorkers);
     setViticultureWorkers(occupations.viticultureWorkers);
@@ -548,7 +553,8 @@ export class DevelopmentPotentialModule {
       getFishingWorkers(),
       getViticultureWorkers(),
       getHusbandryWorkers(),
-      getHouseholdTextileWorkers()
+      getHouseholdTextileWorkers(),
+      getVillageMillerWorkers()
     ];
     const ration = getGrainRation();
     for (const input of resolveStaticLandUseInputs(world)) {

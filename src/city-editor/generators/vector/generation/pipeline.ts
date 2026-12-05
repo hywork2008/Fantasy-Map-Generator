@@ -17,6 +17,7 @@ import {
   planPolygonalCirculadeLayout,
   urbanDiskRadiusMeters
 } from "../../polygonalCirculadeLayout";
+import { economyHorseMills } from "../../populationFacilityRequests";
 import { mapDocumentAnchors } from "../editing/anchors";
 import {
   createVectorGate,
@@ -1977,7 +1978,8 @@ function skeleton(
         period,
         !!doc.site?.descriptor?.burg.port,
         doc.context.requestedSettings?.facilityLayout,
-        vectorTownCulture(vectorTownProfile(doc))
+        vectorTownCulture(vectorTownProfile(doc)),
+        economyHorseMills(doc.site?.descriptor?.economy)
       ),
       !!settings.wallShare
     );

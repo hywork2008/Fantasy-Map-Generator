@@ -11,7 +11,7 @@ import { isCompactV2Fabric } from "../../compactBlocks";
 import { facilityPlacementOrder, facilityUseOf } from "../../facilityUses";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
+import { buildPopulationFacilityRequests, economyHorseMills } from "../../populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "../editing/fabricHouses";
 import { isDetachedFabricLinePath } from "../editing/fabricLines";
 import { rebuildRoadGraph } from "../editing/network";
@@ -324,7 +324,8 @@ function* vectorUrbanSteps(
             period: doc.context.historicalPeriod,
             port: !!doc.site.descriptor?.burg.port,
             culture: vectorTownCulture(vectorTownProfile(doc)),
-            plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village"
+            plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village",
+            horseMills: economyHorseMills(doc.site.descriptor?.economy)
           })
             // The town's guildhall raised in its market place with the civic centre (plan W5c) is not placed again.
             .requests.filter(r => !(doc.placements[TOWN_GUILDHALL_ID] && r.id.endsWith(":guild:town")))

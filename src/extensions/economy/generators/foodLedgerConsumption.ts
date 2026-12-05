@@ -23,19 +23,31 @@ import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import {
+  buildDietFormsRecord,
+  type DietFormsRecord,
+  getCropBreadShare,
+  homeQuernShare,
+  openQuernRule,
+  ruralDietForms,
+  type TownDietForms,
+  townDietForms
+} from "./grainDietForms";
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { trackGranary } from "./granaryMoves";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
-import { grainPerFlourBatch } from "./millCapacity";
+import { grainPerFlourBatch, millersForSacks } from "./millCapacity";
 import { settlePayables } from "./payables";
 import { roundMarketPrice } from "./priceElasticity";
 import { getGranaryReserveMultiplier } from "./publicWorks";
+import { getTownRightOwner } from "./rightsOwnership";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { drawStapleCropFood } from "./stapleCropInventory";
 import { setStock } from "./stockMoves";
+import { getVillageMillStock, villageMillsAtWork } from "./villageMills";
 
 const STRESS_THRESHOLD = 0.05;
 const SEVERE_DEFICIT_THRESHOLD = 0.1;
@@ -255,7 +267,6 @@ type TownFlourSale = {
   row: { stock: number; price: number };
   /** Staple wains one sack stands for: the grain its recipe grinds. */
   grainPerSack: number;
-  share: number;
   /** Share of each town's flour want the market's stock covers, the same for every town. */
   fill: number;
   revenue: number;
@@ -277,10 +288,41 @@ function settleFlourPrice(market: Market, grainRetailPrice: number): void {
   else market.goods[flour.i] = { stock: 0, price };
 }
 
-/** Opens the month's flour sale for towns needing `townNeed` staple wains, or null when there is none. */
-function openTownFlourSale(market: Market, townNeed: number): TownFlourSale | null {
-  const share = getMarketSettings().townFlourShare;
-  if (!(share > 0) || !(townNeed > 0)) return null;
+/**
+ * The countryside's bread from its village mills and querns, and the record of both town and country
+ * (grain-milling-methods.md §12.3). Moves nothing: the households eat the grain they drew either way.
+ */
+function settleCountrysideDiet(
+  market: Market,
+  observation: { ruralNeed: number; ruralSupplied: number },
+  cropBreadShare: number,
+  towns: readonly TownDietForms[],
+  month: number
+): DietFormsRecord {
+  const village = getVillageMillStock(market.i);
+  const flour = getGoods().find(good => good.name === "Flour");
+  const grain = getStapleFoodGood();
+  const grainPerSack = flour && grain ? grainPerFlourBatch(flour, grain) : 0;
+  const sacksPerMill = Math.max(1, getMarketSettings().millSacksPerMonth);
+  const millWains = village && grainPerSack > 0 ? villageMillsAtWork(village, month) * sacksPerMill * grainPerSack : 0;
+  const mode = getMarketSettings().handQuernSuppression;
+  const lordsMills =
+    Boolean(village && village.water + village.wind > 0) &&
+    getTownRightOwner("mill", market.centerBurgId)?.kind !== "burg";
+  const rural = ruralDietForms({
+    ruralNeed: observation.ruralNeed,
+    ruralSupplied: observation.ruralSupplied,
+    breadShare: village?.breadShare ?? cropBreadShare,
+    millWains,
+    quernsForbidden: mode === "all" || (mode === "lordMills" && lordsMills)
+  });
+  const sacks = grainPerSack > 0 ? rural.millBread / grainPerSack : 0;
+  return buildDietFormsRecord({ towns, rural, villageMillSacks: sacks, villageMillers: millersForSacks(sacks) });
+}
+
+/** Opens the month's flour sale for towns wanting `townWant` staple wains as flour, or null when there is none. */
+function openTownFlourSale(market: Market, townWant: number): TownFlourSale | null {
+  if (!(townWant > 0)) return null;
   const flour = getGoods().find(good => good.name === "Flour");
   const grain = getStapleFoodGood();
   if (!flour || !grain || !isGoodEnabled(flour)) return null;
@@ -288,16 +330,16 @@ function openTownFlourSale(market: Market, townNeed: number): TownFlourSale | nu
   const row = market.goods[flour.i];
   const stock = Math.max(0, row?.stock ?? 0);
   if (!row || !(grainPerSack > 0) || !(stock > 0) || !(row.price > 0)) return null;
-  const fill = Math.min(1, (stock * grainPerSack) / (townNeed * share));
-  return { flour, row, grainPerSack, share, fill, revenue: 0, sacks: 0 };
+  const fill = Math.min(1, (stock * grainPerSack) / townWant);
+  return { flour, row, grainPerSack, fill, revenue: 0, sacks: 0 };
 }
 
 /**
- * A town's households buy their share of the month's staple as Flour, as far as the market's stock
- * and their purse go. Returns the staple wains it stands for; the rest they eat as grain.
+ * A town's households buy the bread share of the month's staple as Flour, as far as the market's stock
+ * and their purse go. Returns the staple wains it stands for; the rest they buy as grain.
  */
-function buyTownFlour(sale: TownFlourSale, market: Market, burgId: number, monthlyNeed: number): number {
-  const wanted = (monthlyNeed * sale.share * sale.fill) / sale.grainPerSack;
+function buyTownFlour(sale: TownFlourSale, market: Market, burgId: number, flourWant: number): number {
+  const wanted = (flourWant * sale.fill) / sale.grainPerSack;
   const stock = Math.max(0, sale.row.stock);
   const affordable = getHouseholdWealth(burgId) / sale.row.price;
   const sacks = Math.floor(Math.min(wanted, stock, affordable) * 100) / 100;
@@ -477,6 +519,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
 
     const marketBurgs = pack.burgs.filter(b => b.i && !b.removed && b.market === market.i);
     const granaryBefore = granaryStock(ledger);
+    // The crops the month's food is drawn from, before the draws empty them (grain-milling-methods.md §4.7).
+    const cropBreadShare = getCropBreadShare(ledger, getGoods());
     for (const burg of marketBurgs) topUpBurgFoodReserve(burg, ledger, populationRate, urbanization);
 
     const ruralSettlement = drawRuralMonthlyNeed(market.i, ledger, populationRate);
@@ -529,21 +573,28 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     let almsLeft = getParishAlms(market);
     /** Each town's need this month, its lodgers' included, and what it got (§10.11). */
     const burgFood = new Map<number, { needed: number; satisfied: number }>();
+    const quernTown = openQuernRule();
+    // The bread each town buys as flour: what it wants less the households' home share (§14, option A).
+    const breadShare = Math.max(0, getMarketSettings().townBreadDietShare);
+    const flourWant = (burg: Burg) =>
+      getBurgDailyNeed(burg, populationRate, urbanization) *
+      (DAYS_PER_YEAR / 12) *
+      breadShare *
+      (1 - homeQuernShare(quernTown(burg.i ?? 0)));
     const flourSale = openTownFlourSale(
       market,
-      marketBurgs.reduce(
-        (sum, burg) => sum + getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12),
-        0
-      )
+      marketBurgs.reduce((sum, burg) => sum + flourWant(burg), 0)
     );
     let urbanFlour = 0;
+    const dietByBurg: Record<number, TownDietForms> = {};
     for (const burg of marketBurgs) {
       const burgId = burg.i ?? 0;
       const fullNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
       // Bread bought from the town's mills first; what flour does not cover is grain (town-flour-share.md §3).
-      const flourEaten = flourSale ? buyTownFlour(flourSale, market, burgId, fullNeed) : 0;
+      const flourEaten = flourSale ? buyTownFlour(flourSale, market, burgId, flourWant(burg)) : 0;
       urbanFlour += flourEaten;
       const monthlyNeed = Math.max(0, fullNeed - flourEaten);
+      const breadWanted = fullNeed * breadShare;
       // L2 Phase 2/3: residents pay for their own food out of their own wallet, capped by what it
       // holds (docs/plan/economy-coupling-audit.md). In a dearth the town sells grain cheap out of
       // its treasury while that lasts (§10.7). What they still cannot pay, the parish's alms buy as far
@@ -559,6 +610,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       recordCountrysideFlow(market.i, burgId, stapleFoodGood?.i, satisfied, "inbound");
       urbanMonthlyNeed += needed + flourEaten;
       urbanDrawn += satisfied + flourEaten;
+      const diet = townDietForms(breadWanted, flourEaten, satisfied, cropBreadShare, quernTown(burgId));
+      dietByBurg[burgId] = diet;
       const relieved = Math.min(satisfied, reliefUnits);
       const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
       if (townPaid > 0) postBurgCash(burg, -townPaid, "food.townRelief");
@@ -612,7 +665,12 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     urbanRevenue += observation.ruralPaid;
     const flourRevenue = rn(flourSale?.revenue ?? 0, 2);
     observation.urbanPaid += flourRevenue;
-    ledger.monthlyConsumption = { ...observation, urbanFlour: rn(urbanFlour, 2) };
+    ledger.monthlyConsumption = {
+      ...observation,
+      urbanFlour: rn(urbanFlour, 2),
+      dietForms: settleCountrysideDiet(market, observation, cropBreadShare, Object.values(dietByBurg), settlementMonth),
+      dietByBurg
+    };
     updateUnpaidGrainShare(ledger, observation);
     urbanMonthlyNeed = rn(urbanMonthlyNeed, 2);
     urbanDrawn = rn(urbanDrawn, 2);

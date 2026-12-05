@@ -79,6 +79,7 @@ let _viticultureWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Arra
 let _viticultureRequiredWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _householdTextileWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _villageMillerWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _husbandryWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _husbandryMonthlyWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
@@ -419,6 +420,17 @@ export function setHouseholdTextileWorkers(value: Float32Array<ArrayBufferLike>)
   });
 }
 
+/** Village millers at work by farm cell, real headcount (docs/plan/grain-milling-methods.md §19). */
+export function getVillageMillerWorkers(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("villageMillerWorkers", _villageMillerWorkersFallback);
+}
+
+export function setVillageMillerWorkers(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("villageMillerWorkers", value, next => {
+    _villageMillerWorkersFallback = next;
+  });
+}
+
 /** Husbandry (docs/plan/biome-goods-producer-ecosystem.md §5.4, Phase 3) — same workerFactor pattern as viticulture. */
 export function getHusbandryWorkers(): Float32Array<ArrayBufferLike> {
   return getSliceFloat32Column("husbandryWorkers", _husbandryWorkersFallback);
@@ -571,6 +583,7 @@ registerContextFallbackReset(() => {
   _hayCatchUpDaysFallback = new Float32Array();
   _restDayHayDaysFallback = new Float32Array();
   _householdTextileWorkersFallback = new Float32Array();
+  _villageMillerWorkersFallback = new Float32Array();
   _husbandryRequiredWorkersFallback = new Float32Array();
   _stateAgriculturalProductivityFallback = new Float32Array();
   _harvestWeatherFactorFallback = new Float32Array();

@@ -2,7 +2,7 @@
  * Town flour share (docs/plan/town-flour-share.md §5): per month, the towns' staple need, the part eaten
  * as Flour, mill capacity and use, Flour stock and prices, tradeable grain and the towns' food gaps.
  * Caravan raids off, so two runs of the same map, code and settings give the same result.
- * Usage: npx tsx scripts/auditTownFlour.mts <archive.fmg> <output.json> <townFlourShare> [months] [millSacksPerMonth]
+ * Usage: npx tsx scripts/auditTownFlour.mts <archive.fmg> <output.json> <townBreadDietShare> [months] [millSacksPerMonth]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { getGoods, getMarkets } from "../src/extensions/economy/economyContext";
@@ -22,7 +22,7 @@ const rows: unknown[] = [];
 let lastMilled = 0;
 for (let month = 1; month <= Number(length); month++) {
   // Settings are re-applied each month in case an advance reloads them from the archive.
-  setMarketSettings({ townFlourShare: Number(shareArg), ...(sacksArg ? { millSacksPerMonth: Number(sacksArg) } : {}) });
+  setMarketSettings({ townBreadDietShare: Number(shareArg), ...(sacksArg ? { millSacksPerMonth: Number(sacksArg) } : {}) });
   await advanceWorld(host, { months: 1 });
   const goods = getGoods();
   const flour = goods.find(g => g.name === "Flour")!;
@@ -43,7 +43,7 @@ for (let month = 1; month <= Number(length); month++) {
   lastMilled = milledTotal;
   const row = {
     month,
-    settings: { townFlourShare: getMarketSettings().townFlourShare, millSacksPerMonth: getMarketSettings().millSacksPerMonth },
+    settings: { townBreadDietShare: getMarketSettings().townBreadDietShare, millSacksPerMonth: getMarketSettings().millSacksPerMonth },
     urbanNeed: round(urbanNeed),
     urbanFlour: round(urbanFlour),
     flourShareEaten: urbanNeed > 0 ? round(urbanFlour / urbanNeed, 4) : 0,

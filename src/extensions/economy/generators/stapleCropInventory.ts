@@ -145,16 +145,40 @@ export function drawTradeableStapleCrop(ledger: FoodLedger, goodId: number, unit
 }
 
 function drawTradeableStapleCropNow(ledger: FoodLedger, goodId: number, units: number): number {
-  const inventory = ledger.stapleCropInventories?.[goodId];
-  const available = getTradeableStapleCropUnits(ledger, goodId);
-  if (!inventory || available === null || !(units > EPSILON)) return 0;
+  return drawTradeableStapleCropsNow(ledger, [{ goodId, units }]);
+}
 
-  let remaining = Math.min(units, available);
-  const fromOverflow = Math.min(Math.max(0, inventory.overflow), remaining);
-  inventory.overflow = rn(Math.max(0, inventory.overflow - fromOverflow), 2);
-  remaining -= fromOverflow;
+/**
+ * Removes several crops from the tradeable portion at once, each up to what was tradeable before any of them was
+ * drawn. Drawn one after another, each draw would lower the exportable grain and so the later crops' share of it.
+ */
+export function drawTradeableStapleCrops(
+  ledger: FoodLedger,
+  draws: readonly { goodId: number; units: number }[]
+): number {
+  return trackGranary(ledger, "granary.tradeableDraw", () => drawTradeableStapleCropsNow(ledger, draws));
+}
 
-  const fromStored = debitOldest(inventory, remaining);
+function drawTradeableStapleCropsNow(ledger: FoodLedger, draws: readonly { goodId: number; units: number }[]): number {
+  const planned = draws.map(draw => ({
+    inventory: ledger.stapleCropInventories?.[draw.goodId],
+    available: getTradeableStapleCropUnits(ledger, draw.goodId),
+    units: draw.units
+  }));
+  let touched = false;
+  let fromOverflow = 0;
+  let fromStored = 0;
+  for (const { inventory, available, units } of planned) {
+    if (!inventory || available === null || !(units > EPSILON)) continue;
+    touched = true;
+    let remaining = Math.min(units, available);
+    const overflow = Math.min(Math.max(0, inventory.overflow), remaining);
+    inventory.overflow = rn(Math.max(0, inventory.overflow - overflow), 2);
+    remaining -= overflow;
+    fromOverflow += overflow;
+    fromStored += debitOldest(inventory, remaining);
+  }
+  if (!touched) return 0;
   refreshLegacyFoodLedgerTotals(ledger);
   ledger.exportable = rn(Math.max(0, ledger.exportable - fromStored), 2);
   observeDraw(ledger, "tradeable", fromOverflow + fromStored);

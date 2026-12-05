@@ -16,10 +16,11 @@ export interface BurgSiteEconomy {
   facilities: SiteLodging[];
   tradePartners: SiteTradePartner[];
   /**
-   * Grain mills. Wind is 0 or 1. Water is a count of river sites.
-   * Absent: windmill and watermill counts stay on the population bands.
+   * The town's grain mills the economy planned, pairs of stones each (docs/plan/grain-milling-methods.md §10):
+   * watermills, windmills and horse mills (absent: none). The countryside's village mills are not here.
+   * Absent: windmill, watermill and horse mill counts stay on the population bands.
    */
-  mills?: { wind: number; water: number };
+  mills?: { wind: number; water: number; horse?: number };
   /**
    * Monthly harvest weights (12, January first) of each perennial crop under the burg's climate,
    * keyed by the perennial crop catalogue. City Editor times orchard fruit from them

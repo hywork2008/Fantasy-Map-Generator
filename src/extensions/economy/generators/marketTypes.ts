@@ -1,6 +1,8 @@
 import type { ReturnedCaskDrink } from "./foodLots";
 import type { ForestGlasshouseLedger } from "./forestGlasshouses";
+import type { DietFormsRecord, TownDietForms } from "./grainDietForms";
 import type { HearthAshLedger } from "./hearthAsh";
+import type { MonthlyMillingRecord } from "./millCapacity";
 import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
@@ -518,7 +520,13 @@ export interface FoodLedger {
     lodgerPaid: number;
     /** Staple wains the towns ate as Flour, inside urbanSupplied (docs/plan/town-flour-share.md §3). */
     urbanFlour?: number;
+    /** The form the staple was eaten in, a record only (docs/plan/grain-milling-methods.md §4.7). */
+    dietForms?: DietFormsRecord;
+    /** The same for each town of the market, lodgers left out (grain-milling-methods.md P2). */
+    dietByBurg?: Record<number, TownDietForms>;
   };
+  /** The month's milling at the market's mills, a record only (docs/plan/grain-milling-methods.md §4.6). */
+  monthlyMilling?: MonthlyMillingRecord;
   /** Current quarter's Grain physically sold by rural households into this Market. */
   foodProduced: number;
   /** Total rural staple requirement this quarter, including food met from household stores. */

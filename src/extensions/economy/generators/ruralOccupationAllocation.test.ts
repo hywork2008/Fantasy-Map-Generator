@@ -234,6 +234,69 @@ describe("ruralOccupationAllocation", () => {
     expect(offField.migratableAdults[0]).toBeCloseTo(without.migratableAdults[0], 4);
   });
 
+  it("takes the village millers from the farm workforce first and in full (grain-milling-methods.md §19)", () => {
+    worldContext.pack = {
+      cells: {
+        i: Uint16Array.from([0]),
+        h: Uint8Array.from([30]),
+        biomeCode: Uint8Array.from([0]),
+        pop: Float32Array.from([100]),
+        maleAdults: Float32Array.from([30]),
+        femaleAdults: Float32Array.from([30]),
+        c: [[]]
+      },
+      burgs: []
+    } as unknown as PackedGraph;
+    worldContext.populationRate = 1;
+    worldContext.biomesData = { tags: [[]], habitability: [0] } as never;
+    setGoodCellColumn(Uint16Array.from([0]));
+    setGoods([]);
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    const days = new Float32Array(12);
+    const run = (millers: number) =>
+      allocateRuralOccupations(worldContext, {
+        cropLaborDaysByMonth: days,
+        minimumCropLaborDaysByMonth: days.slice(),
+        farmLaborRequired: new Float32Array([0]),
+        migratableAdults: new Float32Array([60]),
+        villageMillers: new Float32Array([millers])
+      }).villageMillerWorkers?.[0] ?? 0;
+    const without = allocateRuralOccupations(worldContext, {
+      cropLaborDaysByMonth: days,
+      minimumCropLaborDaysByMonth: days.slice(),
+      farmLaborRequired: new Float32Array([0]),
+      migratableAdults: new Float32Array([60])
+    });
+    const withMillers = allocateRuralOccupations(worldContext, {
+      cropLaborDaysByMonth: days,
+      minimumCropLaborDaysByMonth: days.slice(),
+      farmLaborRequired: new Float32Array([0]),
+      migratableAdults: new Float32Array([60]),
+      villageMillers: new Float32Array([2])
+    });
+    expect(run(2)).toBeCloseTo(2, 4);
+    expect(withMillers.farmLaborRequired[0]).toBeCloseTo(without.farmLaborRequired[0] + 2, 4);
+    // The farm safety margin is kept on top, so migration falls by a little more than the millers.
+    expect(withMillers.migratableAdults[0]).toBeLessThanOrEqual(without.migratableAdults[0] - 2);
+    // The millers do not go to the harvest (§19 option A): fields that take every adult still lose them, and the
+    // fields' work they leave falls to the seasonal shortage.
+    days.fill(60 * WORKABLE_DAYS_PER_ADULT_PER_MONTH);
+    const full = (millers: number) =>
+      allocateRuralOccupations(worldContext, {
+        cropLaborDaysByMonth: days,
+        minimumCropLaborDaysByMonth: days.slice(),
+        farmLaborRequired: new Float32Array([0]),
+        migratableAdults: new Float32Array([0]),
+        villageMillers: new Float32Array([millers])
+      });
+    expect(full(2).villageMillerWorkers?.[0]).toBeCloseTo(2, 4);
+    const shortage = (allocation: ReturnType<typeof full>) =>
+      allocation.seasonalLaborShortage.reduce((sum, value) => sum + value, 0);
+    expect(shortage(full(2))).toBeGreaterThan(shortage(full(0)));
+    // Never more millers than the cell has adults.
+    expect(full(100).villageMillerWorkers?.[0]).toBeCloseTo(60, 4);
+  });
+
   it("claims a small fixed hunting headcount from a forest cell's surplus, leaving the rest as release pressure", () => {
     worldContext.pack = {
       cells: {

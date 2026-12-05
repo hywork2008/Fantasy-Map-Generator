@@ -2,7 +2,7 @@ import type { CityDocument } from "../types/document";
 import type { GenerationSettings } from "../types/generation";
 import { allocateBVFacilities } from "./allocateBVFacilities";
 import { buildBlockFabric } from "./blockInfill";
-import { buildPopulationFacilityRequests } from "./populationFacilityRequests";
+import { buildPopulationFacilityRequests, economyHorseMills } from "./populationFacilityRequests";
 
 const PREFIX = "population-facility:";
 /** Generated reservations are recreated from the selected mode, never treated as manual geometry. */
@@ -18,7 +18,8 @@ export function withoutGeneratedFacilities(source: CityDocument): CityDocument {
 export function populationFacilityRequests(population: number, settings: GenerationSettings) {
   return buildPopulationFacilityRequests(population, {
     period: settings.historicalPeriod ?? settings.descriptor?.historicalPeriod ?? "highMedieval",
-    port: settings.descriptor?.burg.port ? true : settings.config.features.port
+    port: settings.descriptor?.burg.port ? true : settings.config.features.port,
+    horseMills: economyHorseMills(settings.descriptor?.economy)
   });
 }
 
