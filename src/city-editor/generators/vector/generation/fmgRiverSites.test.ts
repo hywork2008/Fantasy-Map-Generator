@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import andiete from "../../../data/fixtures/andiete-open-town-harbor-road-past-square-20261205.json";
 import aytayla from "../../../data/fixtures/aytayla-fairground-taken-20261205.json";
 import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
+import chechevsk from "../../../data/fixtures/chechevsk-quay-rounding-20261205.json";
 import cifuen from "../../../data/fixtures/cifuen-abbey-beside-village-20261205.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
 import escueganes from "../../../data/fixtures/escueganes-harbor-market-behind-shore-road-20261205.json";
@@ -9,9 +11,11 @@ import grandate from "../../../data/fixtures/grandate-castle-no-town-wall-202612
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
 import hrimaroWalled from "../../../data/fixtures/hrimaro-wall-at-river-20261204.json";
 import hrimaro from "../../../data/fixtures/hrimaro-wide-river-bank-20261130.json";
+import kolyn from "../../../data/fixtures/kolyn-harbor-market-past-village-land-20261205.json";
 import lempaamaa from "../../../data/fixtures/lempaamaa-village-castle-at-crossroads-20261205.json";
 import marenay from "../../../data/fixtures/marenay-harbor-land-rounding-20261130.json";
 import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
+import mtsen from "../../../data/fixtures/mtsen-quay-under-bank-quay-20261205.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
 import porvioi from "../../../data/fixtures/porvioi-fort-by-river-20261205.json";
 import skipleford from "../../../data/fixtures/skipleford-stream-off-its-water-20261205.json";
@@ -56,10 +60,23 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(regionsOverlap([pathSurface(road)], allVectorWater(doc), 1e-5)).toBe(false);
   });
 
-  it("keeps a harbour whose shore land the polygon kernel rounds a hair past the navigation land", () => {
+  it.each([
     // Marenay: a shore's land stood out of the navigation land by 2e-5 m² (harbor:land-and-access).
-    const doc = skeleton(marenay);
+    ["Marenay", marenay],
+    // ce-meshless-fmg-20261205.md: Chechevsk (burg 122), a quay along its land's edge stood out of the land by
+    // 8.5e-5 m² (harbor:land-and-access).
+    ["Chechevsk", chechevsk]
+  ])("keeps %s's harbour where the polygon kernel rounds a hair past its land", (_, share) => {
+    const doc = skeleton(share);
     expect(doc.environment?.harbor).toBeDefined();
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+  });
+
+  it("lays a river port's quay where the bank quay already holds its strip", () => {
+    // ce-meshless-fmg-20261205.md: Mtsen (burg 305), a village on a wide river. The bank quay took each shore's whole
+    // strip, its middle on the land's convex cut or in a road's gap, so no shore had a quay (harbor-road-access).
+    const doc = skeleton(mtsen);
+    expect(doc.environment?.harbor?.accesses.length).toBeGreaterThan(0);
     expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });
 
@@ -77,7 +94,10 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     ["Champiervil", champiervil],
     // Hrimaro (harbour-model map): its wall runs 20 m from the river; the harbour road through its water gate ended
     // at the wall, with the quays outside it.
-    ["Hrimaro", hrimaroWalled]
+    ["Hrimaro", hrimaroWalled],
+    // ce-meshless-fmg-20261205.md: Andiete (burg 128), an open town whose nearest road lies across its square from
+    // the river: the harbour road to the quay crossed the square.
+    ["Andiete", andiete]
   ])("gives %s's port a harbour on the port quarter's last try", (_, share) => {
     const doc = skeleton(share);
     expect(doc.environment?.harbor).toBeDefined();
@@ -169,6 +189,16 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
       market = doc.environment!.features["feature:harbor-market"];
     expect(market?.kind).toBe("market");
     expect(market.placementIds.length).toBeGreaterThan(0);
+    expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("harbor-market-unplaced");
+  });
+
+  it("takes in a harbour market's ground that stands a little past a village's land", () => {
+    // Kolyn (burg 444), a village whose land ends a few metres behind its quay yards: every clear ground reached from
+    // a street stood partly beyond it (harbor-market-unplaced).
+    const doc = skeleton(kolyn),
+      market = doc.environment!.features["feature:harbor-market"];
+    expect(market?.placementIds.length).toBeGreaterThan(0);
+    expect(regionsExceed([market.boundary], doc.site!.domain, 1e-3)).toBe(false);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("harbor-market-unplaced");
   });
 

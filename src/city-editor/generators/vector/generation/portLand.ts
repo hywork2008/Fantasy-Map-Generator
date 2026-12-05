@@ -419,7 +419,8 @@ function raise(
       // A village's nearest street can lead its harbour road across its churchyard or castle: the nearest that does not.
       // On the last try, so can a walled town's: the nearest road outside its wall can cross the wall to the quay, and
       // no street finds a water gate clear of its precincts; a farther road outside reaches the quay round the wall.
-      if (!road && (village || openWall || (fallback && wall)) && (!gate || (fallback && wall))) {
+      // And an open town's: its nearest road can lie across its square from the shore.
+      if (!road && (village || openWall || fallback) && (!gate || (fallback && wall))) {
         const outsideStarts = fallback && wall && !village && !openWall ? starts : starts.slice(1);
         for (const s of outsideStarts.slice(0, VILLAGE_ROAD_STARTS)) {
           if (crosses(s.point, end)) continue;

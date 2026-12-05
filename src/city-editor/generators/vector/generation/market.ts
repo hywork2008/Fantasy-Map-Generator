@@ -1,6 +1,6 @@
 import { placementPalette } from "../../../../buildings/placementModels";
 import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
 import type { VectorPolygon } from "../../../types/vector/generation";
 import { polygonOverlaps } from "../../fortifications";
 import { nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "../../geom";
@@ -11,9 +11,9 @@ import { defenseAccessSurface } from "../defense";
 import { featureReservations } from "../environmentState";
 import { evaluateAnchor } from "../geometry/curves";
 import { gateOpening, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
+import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
+import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
 
 export const CIVIC_PLAZA_ID = "feature:civic-plaza";
@@ -263,6 +263,10 @@ export function raiseVectorHarborMarket(
           const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * FINER_STEP_METERS;
           tries.push({ root, depth, shift, turned });
         }
+  // Grounds that stand partly beyond the town's land, clear of the frame: tried after every ground within it, those
+  // standing out least first, and the land then takes the market in (as it takes a millhouse beyond it).
+  const beyond: { boundary: VectorPolygon; c: Point; out: number }[] = [],
+    frameHalf = doc.frame.extentMeters / 2;
   for (const [index, { root, depth, shift, turned }] of tries.entries()) {
     const half = turned ? { halfAlong: HARBOR_MARKET.halfDepth, halfDepth: HARBOR_MARKET.halfAlong } : HARBOR_MARKET;
     // Past the quay and its handling strip, within the market's reach of it.
@@ -286,15 +290,42 @@ export function raiseVectorHarborMarket(
       boundary: VectorPolygon = { outer: polygonArea(outer) < 0 ? outer.reverse() : outer, holes: [] };
     if (regionsExceed([boundary], site.domain, 1e-3)) {
       fail("site");
+      if (boundary.outer.every(p => Math.abs(p[0]) <= frameHalf && Math.abs(p[1]) <= frameHalf))
+        beyond.push({
+          boundary,
+          c,
+          out: regionBoolean([boundary], site.domain, "difference").reduce((n, r) => n + regionArea(r), 0)
+        });
       continue;
     }
+    const road = streetTo(boundary, c);
+    if (road && raiseOn(boundary, c, road)) return true;
+  }
+  for (const { boundary, c } of beyond.sort((a, b) => a.out - b.out)) {
+    const road = streetTo(boundary, c);
+    if (!road) continue;
+    doc.site = { ...site, domain: regionBoolean(site.domain, [boundary], "union") };
+    if (
+      doc.site.domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))) &&
+      raiseOn(boundary, c, road)
+    )
+      return true;
+    doc.site = site;
+  }
+  const worst = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
+  why?.(roots.length ? (worst?.[0] ?? "reach") : "no-frontage");
+  return false;
+
+  /** The road a ground is reached from: undefined when the ground meets the water or a blocked ground, or no street
+   * reaches it. */
+  function streetTo(boundary: VectorPolygon, c: Point) {
     if (regionsOverlap([boundary], water, 1e-3)) {
       fail("water");
-      continue;
+      return undefined;
     }
     if (regionsOverlap([boundary], blocked, 1e-3)) {
       fail(`blocked:${blocker(boundary)}`);
-      continue;
+      return undefined;
     }
     // Reached from a street within 24 m of its edge or its middle, as the mesh editor's harbour market is.
     const probes = [
@@ -312,10 +343,15 @@ export function raiseVectorHarborMarket(
         .sort((a, b) => a.d - b.d)[0];
     if (!road || road.d > MARKET_STREET_REACH_METERS) {
       fail("street");
-      continue;
+      return undefined;
     }
-    const access = nearestRoadAnchor(road.r, c),
-      target = evaluateAnchor(road.r, access),
+    return road.r;
+  }
+
+  /** Raises the market on a ground within the site, reached from `road`: false when no stall fits. */
+  function raiseOn(boundary: VectorPolygon, c: Point, road: VectorPath): boolean {
+    const access = nearestRoadAnchor(road, c),
+      target = evaluateAnchor(road, access),
       entrance = nearestOnPolyline(target, [...boundary.outer, boundary.outer[0]]).point;
     doc.environment!.features[HARBOR_MARKET_ID] = {
       id: HARBOR_MARKET_ID,
@@ -352,8 +388,6 @@ export function raiseVectorHarborMarket(
     fail(`stalls:${stalls ?? "none"}`);
     // No stall fits: the ground is not a market.
     delete doc.environment!.features[HARBOR_MARKET_ID];
+    return false;
   }
-  const worst = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  why?.(roots.length ? (worst?.[0] ?? "reach") : "no-frontage");
-  return false;
 }
