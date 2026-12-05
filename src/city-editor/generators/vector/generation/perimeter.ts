@@ -1431,13 +1431,18 @@ export function placeVectorPerimeterHouses(
   alwaysBuilt: (cellId: string) => boolean = () => false,
   /** Whether a lot beyond the town keeps its house (P7a): as roadside ribbon first, then, while the ribbon leaves
    * people unhoused, as a residential suburb (the mesh editor's residential outskirts). */
-  keepsLot: (cellId: string, polygon: Point[], residential: boolean) => boolean = () => true,
+  keepsLot: (cellId: string, polygon: Point[], residential: boolean, spare?: boolean) => boolean = () => true,
   /** Street blocks a facility stands in: recorded even beyond the wall with no house, so its door keeps its line. */
   facilityCells: ReadonlySet<string> = new Set(),
   /** An FMG burg's growth beyond its town (P9e-2): the region a lot there belongs to, and each region's dwellings
    * left, spent as its houses are built. Its lots are built first, whatever the demand, up to the budget; the town
-   * then houses the rest. */
-  growth?: { region: (polygon: Point[]) => string | undefined; budget: Record<string, number> }
+   * then houses the rest. `spare` also takes the rows the plan leaves open at first; `reach` is how far a lot stands
+   * from the town. */
+  growth?: {
+    region: (polygon: Point[], spare?: boolean) => string | undefined;
+    budget: Record<string, number>;
+    reach: (polygon: Point[]) => number;
+  }
 ): { dwellings: number; houses: number } {
   // A detached line stays detached only where the plan drew the same line again; anything else is refused,
   // because the plan's new line would run beside or across the user's road.
@@ -1603,8 +1608,9 @@ export function placeVectorPerimeterHouses(
   const relief = doc.environment?.relief ? vectorTerrain(doc) : undefined;
   /** Farmsteads whose house stands: their outbuildings follow it. */
   const farmsteads = new Set<string>();
-  /** Adopts one house if its lot fits; `held` when it waits for the second pass. */
-  const adoptHouse = (house: (typeof plan.houses)[number], pass: number): void => {
+  /** Adopts one house if its lot fits; `held` when it waits for the second pass. `spare` builds a growth lot on a
+   * row its plan left open. */
+  const adoptHouse = (house: (typeof plan.houses)[number], pass: number, spare = false): void => {
     const origin = origins.get(house.cellId);
     // An outbuilding comes with its farmstead's house, drawn or not.
     if (
@@ -1619,7 +1625,7 @@ export function placeVectorPerimeterHouses(
     if (protectedIndex.search(boxOf(fit.polygon)).some(o => surfacesOverlap(lot, o.polygon))) return;
     let { ring, polygon } = fit,
       site = { outer: polygon, holes: [] };
-    if (!keepsLot(house.cellId, polygon, pass === 1)) {
+    if (!keepsLot(house.cellId, polygon, pass === 1, spare)) {
       if (!pass) held.push(house);
       return;
     }
@@ -1679,7 +1685,7 @@ export function placeVectorPerimeterHouses(
     // On relief a lot whose house would stand too high downhill, or on too steep ground, stays unbuilt (P8c).
     if (relief && !relief.buildable(polygon, best.to)) return;
     // A growth lot takes its region's budget; one past it waits for the second pass, as a lot the town may need.
-    const region = !pass && growth && budgeted(house) ? growth.region(polygon) : undefined;
+    const region = !pass && growth && budgeted(house) ? growth.region(polygon, spare) : undefined;
     if (!pass && growth && budgeted(house) && (!region || (growth.budget[region] ?? 0) < dwellings)) {
       held.push(house);
       return;
@@ -1710,11 +1716,29 @@ export function placeVectorPerimeterHouses(
     count++;
     if (house.farmstead && !house.outbuilding) farmsteads.add(house.farmstead);
   };
+  /** A region whose rows left its budget unspent builds the rows its plan left open, nearest the town first: the land
+   * beyond the wall was laid out for its whole budget (docs/analytics/ce-meshless-fmg-20261205.md, L). It comes right
+   * after the budget's own lots, before the town's; the lots it leaves wait for the second pass in their order. */
+  const spendBudget = () => {
+    if (!growth || !Object.values(growth.budget).some(n => n > 0)) return;
+    const waiting = held.splice(0),
+      index = new Map(waiting.map((h, i) => [h, i]));
+    for (const { house } of waiting
+      .map(house => ({ house, reach: growth.reach(house.polygon) }))
+      .sort((a, b) => a.reach - b.reach))
+      adoptHouse(house, 0, true);
+    held.sort((a, b) => index.get(a)! - index.get(b)!);
+  };
   for (let pass = 0; pass < 2; pass++) {
     // A town that cannot house its people raises its houses before it builds beyond itself (P9e-3).
     if (pass && capacity < required) capacity += liftUnderPressure(required - capacity);
     if (pass && capacity >= required) break;
+    let spent = !!pass;
     for (const house of pass ? held.splice(0) : order) {
+      if (!spent && beyond(house) >= 0) {
+        spent = true;
+        spendBudget();
+      }
       if (
         capacity >= required &&
         rank.get(house)! > keepDraw &&
@@ -1726,7 +1750,10 @@ export function placeVectorPerimeterHouses(
       }
       adoptHouse(house, pass);
     }
+    if (!spent) spendBudget();
   }
+  for (let added = 1; capacity < required && added > 0; capacity += added)
+    added = liftUnderPressure(required - capacity);
   for (const house of plan.houses)
     if (house.outbuilding && house.farmstead && farmsteads.has(house.farmstead)) adoptHouse(house, 1);
   const algorithm = vectorUrbanAlgorithm({ plotFabric: plan.plotFabric ?? plan.compactFabric }),

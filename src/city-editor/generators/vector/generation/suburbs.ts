@@ -43,7 +43,7 @@ export function vectorSuburbanLots(
   /** Tannery yards: houses beyond the wall keep `TANNERY_HOUSE_CLEARANCE_METERS` from them and thin out to
    * `TANNERY_THINNING_METERS` (pre-acceptance U4). */
   stench: Point[][] = []
-): (cellId: string, polygon: Point[], residential: boolean) => boolean {
+): (cellId: string, polygon: Point[], residential: boolean, spare?: boolean) => boolean {
   const { bands, walls, ring: bandRing, open } = vectorApproachBands(doc);
   const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if ((!outer && !open) || !bands.length) return () => true;
@@ -60,7 +60,7 @@ export function vectorSuburbanLots(
       containsRegion(outskirts, polygonCentroid(polygon)) &&
       !polygon.some(p => wallDistance(p) < glacisMeters);
   if (growth)
-    return (cellId, polygon, residential) => {
+    return (cellId, polygon, residential, spare) => {
       if (pointInPolygon(polygonCentroid(polygon), ring) || inOutskirts(polygon)) return true;
       // The shanty, and the houses the town needs beyond what its interior and the rows hold, keep only the glacis, as
       // on any other town: no one is left unhoused.
@@ -68,7 +68,7 @@ export function vectorSuburbanLots(
         const glacis = Math.min(...bands.map(b => b.clearance));
         return !polygon.some(p => wallDistance(p) < glacis);
       }
-      return !!vectorGrowthRegionOf(growth, polygon, wallDistance);
+      return !!vectorGrowthRegionOf(growth, polygon, wallDistance, !spare);
     };
   const ctx: SuburbanLotContext = {
     bands,

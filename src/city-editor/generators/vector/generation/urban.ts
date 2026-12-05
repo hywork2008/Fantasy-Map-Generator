@@ -900,11 +900,12 @@ function* vectorUrbanSteps(
     wallLines = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(p => samplePath(p).map(q => q.point)),
+    wallDistance = (p: Point) => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)),
     growth = growthPlan && {
-      region: (polygon: Point[]) =>
-        vectorGrowthRegionOf(growthPlan, polygon, p => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)))
-          ?.id,
-      budget: growthBudget
+      region: (polygon: Point[], spare?: boolean) =>
+        vectorGrowthRegionOf(growthPlan, polygon, wallDistance, !spare, id => (growthBudget[id] ?? 0) > 0)?.id,
+      budget: growthBudget,
+      reach: (polygon: Point[]) => wallDistance(polygonCentroid(polygon))
     };
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric);
@@ -924,12 +925,12 @@ function* vectorUrbanSteps(
       id => wards.get(id)?.ward === "shanty" || (!compactV2 && ribbon && outsideBlocks.has(id)),
       // A park ward holds no house while the rest of the town houses the demand; its block becomes the park's
       // lawn (P7c). A town short of room builds on it in the second pass instead.
-      (id, polygon, residential) =>
+      (id, polygon, residential, spare) =>
         // A village's tofts are all homes; its green is its open space (ce-meshless-roadside-burgage-village.md V5).
         (residential || villageFabric || wards.get(id)?.ward !== "park") &&
         // The market ground inside the main gate of a town with approach commerce stays open (P9f).
         !inMarketFunnel(commercePlan, polygon) &&
-        suburbanLots(id, polygon, residential),
+        suburbanLots(id, polygon, residential, spare),
       facilityCells,
       growth
     );

@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import brapino from "../../../data/fixtures/brapino-growth-regions-on-one-road-20261205.json";
+import subea from "../../../data/fixtures/subea-growth-rows-left-open-20261205.json";
+import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
 import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
 import { defaultGenerationSettings } from "../../generation/settings";
 import { defaultPopulationSettings } from "../../populationPlan";
@@ -53,6 +56,26 @@ describe("an FMG burg's growth plan beyond its town (feature parity P9e-2)", () 
     const fair = city.environment!.features[FAIR_FEATURE_ID];
     expect(fair.settings.activity).toBe("market-day");
     expect(fair.placementIds.length).toBeGreaterThan(0);
+  });
+});
+
+describe("FMG walled towns spending their outside budget (ce:perf, docs/analytics/ce-meshless-fmg-20261205.md, L)", () => {
+  const town = (share: unknown) => {
+    const { source, task } = meshlessHandoffRequest(JSON.stringify(share));
+    const skeleton = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true });
+    return generateVectorUrban(skeleton.document, task.urban, undefined, { landUse: false });
+  };
+
+  it("builds the whole budget of a region whose rows its plan left open at first", () => {
+    // Subea: every row of its eastern approach drew open, and the land laid out for its 27 dwellings stood empty.
+    const growth = town(subea).urban!.growth!;
+    for (const r of growth.regions) expect(r.placed).toBe(r.budget);
+  });
+
+  it("builds the budget of each of two regions laid along the same road", () => {
+    // Brapino: every lot of its eastern road joined the first of the two regions there; the second built nothing.
+    const growth = town(brapino).urban!.growth!;
+    expect(growth.regions.reduce((n, r) => n + r.placed, 0)).toBe(growth.outsideBudget);
   });
 });
 

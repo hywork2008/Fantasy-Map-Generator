@@ -60,7 +60,7 @@ import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
 import { FAIR_FEATURE_ID, raiseVectorFair, vectorGrowthPlan } from "./growthPlan";
 import { raiseVectorGuilds } from "./guilds";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
-import { expectedVectorHouseStoreys } from "./housingHeights";
+import { vectorHousingHeights } from "./housingHeights";
 import { raiseVectorInns } from "./inns";
 import { unavailableRoadBearings } from "./input";
 import { raiseVectorOpenLandmarks } from "./landmarks";
@@ -1965,10 +1965,12 @@ function skeleton(
   timed("connections-and-validation/shanty");
   // Land for the roadside ribbon along each approach beyond the glacis (P7a).
   // Dwellings the interior cannot hold lengthen the ribbon, which keeps a barbican's reach in its era (W2).
+  // The interior is counted at the storeys its houses take: a tradition without varied heights builds every house
+  // at its period's standard (docs/analytics/ce-meshless-fmg-20261205.md, L).
   const period = doc.context.historicalPeriod ?? "ageOfExploration",
     shortfall = vectorRibbonShortfall(
       doc,
-      expectedVectorHouseStoreys(period, doc.context.requestedSettings),
+      vectorHousingHeights(doc).expectedStoreys,
       1,
       vectorFacilityLand(
         doc.context.targetPopulation ?? 0,

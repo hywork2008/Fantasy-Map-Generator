@@ -195,18 +195,23 @@ export function vectorGrowthPlan(doc: VectorCityDocument): VectorGrowthPlan | un
 export function vectorGrowthRegionOf(
   plan: VectorGrowthPlan,
   polygon: Point[],
-  wallDistance: (p: Point) => number = () => Infinity
+  wallDistance: (p: Point) => number = () => Infinity,
+  /** The rows the plan leaves open at first (`thinned`); a region that has not spent its budget builds them too. */
+  thinned = true,
+  /** Regions with budget left: of regions laid along the same road, a lot joins one still building. */
+  open: (id: string) => boolean = () => true
 ): VectorGrowthRegion | undefined {
   if (plan.fair && polygonOverlaps(polygon, plan.fair)) return undefined;
   if (plan.openWedges.some(w => gapBelow(polygon, [w.points], w.halfWidth))) return undefined;
   const area = Math.abs(polygonArea(polygon));
   if (area < LOT_M2.min || area > LOT_M2.max) return undefined;
-  const region = plan.regions.find(r =>
-    polygon.every(p => {
-      const hit = polylineArc(p, r.points);
-      return hit.s >= r.start && hit.s <= r.start + r.length && hit.distance <= r.halfWidth;
-    })
-  );
+  const holding = plan.regions.filter(r =>
+      polygon.every(p => {
+        const hit = polylineArc(p, r.points);
+        return hit.s >= r.start && hit.s <= r.start + r.length && hit.distance <= r.halfWidth;
+      })
+    ),
+    region = holding.find(r => open(r.id)) ?? holding[0];
   if (!region) return undefined;
   if (region.kind === "approachRibbon") {
     if (frontageSkewDegrees(polygon, region.points) > 15) return undefined;
@@ -214,7 +219,9 @@ export function vectorGrowthRegionOf(
   }
   const s = polylineArc(polygonCentroid(polygon), region.points).s,
     progress = Math.min(1, Math.max(0, (s - region.start) / region.length));
-  return growthRandom(`row:${Math.floor(s / 35)}:${region.id}`) <= 0.85 - 0.55 * progress ? region : undefined;
+  return !thinned || growthRandom(`row:${Math.floor(s / 35)}:${region.id}`) <= 0.85 - 0.55 * progress
+    ? region
+    : undefined;
 }
 
 /** The record the urban stage keeps of the plan: its budget, each region's share and what it built, and the street

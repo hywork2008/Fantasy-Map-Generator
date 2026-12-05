@@ -6,7 +6,7 @@ import { nearestOnPolyline } from "../../geom";
 import { makeRng } from "../../prng";
 import { samplePath } from "../geometry/sampling";
 import { reliefHeightFunction } from "../relief";
-import { expectedVectorHouseStoreys } from "./housingHeights";
+import { vectorHousingHeights } from "./housingHeights";
 
 /**
  * Where a windmill may stand (docs/plan/ce-windmill-siting.md, P9i-3): nothing upwind that takes its wind (W1, after
@@ -80,8 +80,7 @@ export function vectorWindmillSiting(doc: VectorCityDocument, stench: Point[][] 
   const facing = vectorWindFacing(doc),
     upwind: Point = [Math.cos(facing), Math.sin(facing)],
     ground = doc.environment?.relief ? reliefHeightFunction(doc.environment.relief) : () => 0,
-    period = doc.context.historicalPeriod ?? "ageOfExploration",
-    house = expectedVectorHouseStoreys(period, doc.context.requestedSettings) * STOREY_METERS + ROOF_METERS,
+    house = vectorHousingHeights(doc).expectedStoreys * STOREY_METERS + ROOF_METERS,
     obstacles: { at: Point; height: number }[] = [];
   for (const wall of Object.values(doc.paths).filter(p => p.role === "wall")) {
     const line = samplePath(wall).map(s => s.point),
