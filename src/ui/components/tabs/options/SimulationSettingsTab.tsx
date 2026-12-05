@@ -25,6 +25,13 @@ import {
   type EconomyPresetId
 } from "../../../../simulation/economyPresets";
 import {
+  ERRONEOUS_ABANDONMENT_RATE_LIMITS,
+  getErroneousAbandonmentRate,
+  isErroneousKnowledgeEnabled,
+  setErroneousAbandonmentRate,
+  setErroneousKnowledgeEnabled
+} from "../../../../simulation/erroneousKnowledgeSettings";
+import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
@@ -235,6 +242,8 @@ export const SimulationSettingsTab: React.FC = () => {
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
+  const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
+  const [erroneousAbandonmentRate, setErroneousAbandonmentRateState] = useState(getErroneousAbandonmentRate);
   const generationSpacing = getMarketGenerationSpacing(
     worldContext.graphWidth,
     worldContext.graphHeight,
@@ -439,6 +448,38 @@ export const SimulationSettingsTab: React.FC = () => {
                 step="1"
                 value={options.technologyRequirementEase}
                 onChange={v => updateOptionAndLock("technologyRequirementEase", clampTechnologyRequirementEase(v))}
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("simulation.erroneousKnowledgeTip")}>
+            <td />
+            <td>
+              <label htmlFor="erroneousKnowledge">{t("simulation.erroneousKnowledge")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="erroneousKnowledge"
+                type="checkbox"
+                checked={erroneousKnowledge}
+                onChange={e => setErroneousKnowledgeState(setErroneousKnowledgeEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.erroneousAbandonmentRateTip")}>
+            <td />
+            <td>{t("simulation.erroneousAbandonmentRate")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="erroneousAbandonmentRate"
+                min={ERRONEOUS_ABANDONMENT_RATE_LIMITS.min * 100}
+                max={ERRONEOUS_ABANDONMENT_RATE_LIMITS.max * 100}
+                step={ERRONEOUS_ABANDONMENT_RATE_LIMITS.step * 100}
+                value={Math.round(erroneousAbandonmentRate * 100)}
+                onChange={v => {
+                  const rate = Number(v) / 100;
+                  if (Number.isFinite(rate)) setErroneousAbandonmentRateState(setErroneousAbandonmentRate(rate));
+                }}
               />
             </td>
           </tr>

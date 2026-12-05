@@ -26,7 +26,25 @@ export interface TechnologyProgress {
   adoptedYear?: number;
   /** 0..1 progress from adopted toward diffused (or network spread). */
   diffusion: number;
+  /**
+   * Erroneous knowledge only (docs/plan/technology-tree-and-erroneous-knowledge.md §5.3): first
+   * year any `supersededBy` entry reached its minimum stage for this owner.
+   */
+  supersededYear?: number;
+  /** Erroneous knowledge only: 0..1 share of practitioners that gave the practice up. Never decreases; missing = 0. */
+  abandonment?: number;
 }
+
+/**
+ * How the knowledge looks from today (technology-tree-and-erroneous-knowledge.md §5.2). The
+ * evaluator does not read it: people of the time believed erroneous knowledge was true.
+ */
+export const TECHNOLOGY_VALIDITIES = ["sound", "erroneous", "wrongButUseful"] as const;
+export type TechnologyValidity = (typeof TECHNOLOGY_VALIDITIES)[number];
+
+/** World-level gates a definition can require (see getActiveTechnologyDefinitions). */
+export type TechnologyWorldGate = "gunpowderWorld" | "shipbuildingWorld" | "erroneousKnowledgeWorld";
+export type TechnologyWorldGates = Readonly<Record<TechnologyWorldGate, boolean>>;
 
 /**
  * Per-owner signal snapshot used by the annual evaluator.
@@ -231,7 +249,7 @@ export interface TechnologyDefinition {
   readonly scope: TechnologyScope;
   readonly prerequisites: readonly string[];
   /** World-level gates (e.g. gunpowder must exist in this map). */
-  readonly worldGates?: readonly ("gunpowderWorld" | "shipbuildingWorld")[];
+  readonly worldGates?: readonly TechnologyWorldGate[];
   /** Starting profile: seeded as this stage for every valid owner at map init. */
   readonly startStage?: TechnologyStage;
   readonly known: TechnologyThresholds;
@@ -243,6 +261,13 @@ export interface TechnologyDefinition {
    * requirement ease (floor of requiredYears / speed / ease).
    */
   readonly minimumYearsAtPreviousStage?: Partial<Record<"known" | "demonstrated" | "adopted", number>>;
+  /** Omitted = "sound". */
+  readonly validity?: TechnologyValidity;
+  /**
+   * Erroneous / wrongButUseful only: knowledge whose adoption makes this practice decline. The
+   * stage never drops; only TechnologyProgress.abandonment grows.
+   */
+  readonly supersededBy?: readonly { readonly id: string; readonly minimum: TechnologyStage }[];
 }
 
 export interface TechnologySimulationState {

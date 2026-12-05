@@ -2095,6 +2095,10 @@
     "technologyDevelopmentSpeedTip": "How many years of knowledge and technology accumulation each simulation year represents. 1× is the historical pace. Guild, academy, and state-secret stocks, plus technology diffusion, all scale with this multiplier. It does not lower mine, trial-year, or treasury gates — use Technology requirement ease for those.",
     "technologyRequirementEase": "Technology requirement ease",
     "technologyRequirementEaseTip": "How easily states meet mines, workshops, treasury, trial years, and other evidence gates. 1× is the historical bar. Raise it so steam engines and later technologies do not stall on a missing deep mine, a multi-year trial, or a thin guild. At 100× those evidence bars are waived. Knowledge accumulation speed is still controlled separately.",
+    "erroneousKnowledge": "Erroneous knowledge",
+    "erroneousKnowledgeTip": "Adds knowledge people once believed and later found wrong, such as humoral theory and therapeutic bloodletting, to the technology graph. It spreads like any other technology and has real effects: bloodletting slows recovery and worsens illness, more for the gravely ill. Once a state adopts the knowledge that replaced it (the numerical clinical method), the practice slowly dies out. New maps start on; maps saved before this setting existed stay off.",
+    "erroneousAbandonmentRate": "Erroneous knowledge abandonment %/year",
+    "erroneousAbandonmentRateTip": "Share of practitioners who give up a superseded practice each year once the replacing knowledge is adopted. 5% means about 20 years. Cultures that care little for learning, and states with a thick academic medicine, hold on longer.",
     "currencyHeading": "Currency denominations:",
     "currencyHeadingTip": "Display-only coin denominations. Internal prices, treasuries, and personal wealth remain stored as silver-piece values.",
     "oneGoldPiece": "1 Gold Piece",
@@ -3692,6 +3696,13 @@
       "goods": "Goods this state can make",
       "from": "from {{stage}}",
       "inactive": "Disabled in this world (world setting).",
+      "practice": "Still practised by {{share}}% of its doctors",
+      "supersededBy": "Superseded by",
+      "supersedes": "Supersedes",
+      "validity": {
+        "erroneous": "Erroneous knowledge: believed at the time, wrong in theory and harmful in practice.",
+        "wrongButUseful": "Wrong but useful: the theory was wrong, yet the practice helped."
+      },
       "domains": {
         "agriculture": "Agriculture",
         "construction": "Construction",
@@ -3767,6 +3778,9 @@
         "diffused": "Diffused"
       },
       "catalog": {
+        "humoralTheory": "Humoral theory",
+        "therapeuticBloodletting": "Therapeutic bloodletting",
+        "numericalClinicalMethod": "Numerical clinical method",
         "threeFieldAgriculture": "Three-field agriculture",
         "ironToolsAndDraftAnimals": "Iron tools and draft animals",
         "waterAndWindMills": "Water and wind mills",

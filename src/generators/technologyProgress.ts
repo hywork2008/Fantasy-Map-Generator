@@ -9,6 +9,7 @@
 import { simulationContext } from "../context/simulationContext";
 import { worldContext } from "../context/worldContext";
 import { pow } from "../simulation/deterministicMath";
+import { getErroneousAbandonmentRate, isErroneousKnowledgeEnabled } from "../simulation/erroneousKnowledgeSettings";
 import {
   BRIDGE_SKEW_TECHNOLOGY_GATES,
   type BridgeSkewTier,
@@ -16,9 +17,16 @@ import {
   bridgeSkewLimitForTier,
   bridgeSkewTierForPeriod
 } from "../utils/bridgeSkewPolicy";
+import { getCultureKnowledgeValue } from "../utils/cultureKnowledgeValue";
 import { getCultureTradition } from "../utils/cultureTradition";
 import { isGunpowderEraEnabled } from "../utils/gunpowderEra";
 import { continuousLivestockTechStageEffect } from "../utils/livestockHusbandryPolicy";
+import {
+  abandonmentInertia,
+  type MedicalDoctrineShares,
+  nextAbandonment,
+  practiceShare
+} from "../utils/medicalDoctrinePolicy";
 import { getWorldMoneyScale } from "../utils/moneyScale";
 import { getTechnologyDevelopmentSpeed } from "../utils/technologyDevelopmentSpeed";
 import {
@@ -42,6 +50,7 @@ import {
   type TechnologySimulationState,
   type TechnologyStage,
   type TechnologyThresholds,
+  type TechnologyWorldGates,
   technologyStageRank
 } from "./technologyTypes";
 
@@ -433,7 +442,11 @@ const EARLY_PERIOD_START_STAGE: Readonly<Partial<Record<HistoricalPeriod, Readon
       commercialFinance: "known",
       mathAstronomyGeography: "known",
       recordReplication: "known",
-      surgicalAnatomy: "known"
+      surgicalAnatomy: "known",
+      // Galen's humoral medicine and its bloodletting were practised, not yet universal
+      // (technology-tree-and-erroneous-knowledge.md §7.2); later periods start them diffused.
+      humoralTheory: "adopted",
+      therapeuticBloodletting: "adopted"
     },
     lateAntiquity: {
       threeFieldAgriculture: "known",
@@ -444,7 +457,11 @@ const EARLY_PERIOD_START_STAGE: Readonly<Partial<Record<HistoricalPeriod, Readon
       urbanCoveredDrainage: "known",
       mathAstronomyGeography: "known",
       recordReplication: "known",
-      surgicalAnatomy: "known"
+      surgicalAnatomy: "known",
+      // Galen's humoral medicine and its bloodletting were practised, not yet universal
+      // (technology-tree-and-erroneous-knowledge.md §7.2); later periods start them diffused.
+      humoralTheory: "adopted",
+      therapeuticBloodletting: "adopted"
     },
     earlyMedieval: {
       threeFieldAgriculture: "demonstrated",
@@ -587,11 +604,12 @@ function resolveStartStage(
 /** Seed start-profile technologies for every live political state. */
 export function seedTechnologyStartProfile(year = simulationContext.currentYear): void {
   const tech = ensureTechnologyState();
-  const gates = worldGates();
+  const gates = currentTechnologyWorldGates();
   const active = getActiveTechnologyDefinitions(gates);
   const states = worldContext.pack?.states ?? [];
   const period = worldContext.options?.historicalPeriod;
   const byKey = new Map(tech.progress.map(p => [progressKey(p.technologyId, p.scope, p.ownerId), p]));
+  const added: TechnologyProgress[] = [];
 
   for (const state of states) {
     if (!state?.i || state.removed) continue;
@@ -605,26 +623,36 @@ export function seedTechnologyStartProfile(year = simulationContext.currentYear)
         state.i,
         period
       );
-      if (!start || start === "locked") {
-        byKey.set(key, {
-          technologyId: def.id,
-          scope: "state",
-          ownerId: state.i,
-          stage: "locked",
-          diffusion: 0
-        });
-        continue;
-      }
-      byKey.set(key, {
-        technologyId: def.id,
-        scope: "state",
-        ownerId: state.i,
-        stage: start,
-        discoveredYear: year,
-        demonstratedYear: technologyStageRank(start) >= 2 ? year : undefined,
-        adoptedYear: technologyStageRank(start) >= 3 ? year : undefined,
-        diffusion: start === "diffused" ? 1 : 0
-      });
+      const row: TechnologyProgress =
+        !start || start === "locked"
+          ? { technologyId: def.id, scope: "state", ownerId: state.i, stage: "locked", diffusion: 0 }
+          : {
+              technologyId: def.id,
+              scope: "state",
+              ownerId: state.i,
+              stage: start,
+              discoveredYear: year,
+              demonstratedYear: technologyStageRank(start) >= 2 ? year : undefined,
+              adoptedYear: technologyStageRank(start) >= 3 ? year : undefined,
+              diffusion: start === "diffused" ? 1 : 0
+            };
+      byKey.set(key, row);
+      added.push(row);
+    }
+  }
+
+  // A practice that joins a world where its successor is already in use starts out abandoned
+  // (old saves, or the setting turned on later — technology-tree-and-erroneous-knowledge.md §7.2).
+  // Checked after every row exists, so the successor's own new row counts too.
+  for (const row of added) {
+    const def = getTechnologyDefinition(row.technologyId);
+    if (!def?.supersededBy?.length) continue;
+    const supersededNow = def.supersededBy.some(gate =>
+      isTechnologyStageAtLeast(byKey.get(progressKey(gate.id, "state", row.ownerId))?.stage ?? "locked", gate.minimum)
+    );
+    if (supersededNow) {
+      row.supersededYear = year;
+      row.abandonment = 1;
     }
   }
 
@@ -643,7 +671,7 @@ export function settleTechnologyAnnual(year = simulationContext.currentYear): bo
   // Ensure every live state has rows for active definitions (new conquests / first run).
   seedTechnologyStartProfile(year);
 
-  const gates = worldGates();
+  const gates = currentTechnologyWorldGates();
   const active = getActiveTechnologyDefinitions(gates);
   const activeIds = new Set(active.map(d => d.id));
   const signalsByState = buildStateSignals();
@@ -718,15 +746,105 @@ export function settleTechnologyAnnual(year = simulationContext.currentYear): bo
   }
 
   tech.progress = [...byKey.values()];
+  settleSupersededKnowledge(year, active, byKey, liveStateIds, signalsByState);
+  writeStateMedicalDoctrines(liveStateIds);
   return true;
 }
 
-function worldGates(): { gunpowderWorld: boolean; shipbuildingWorld: boolean } {
+/**
+ * Superseded practices decline (technology-tree-and-erroneous-knowledge.md §5.3): once any
+ * `supersededBy` entry reaches its minimum, abandonment grows every year. Stages never drop.
+ */
+function settleSupersededKnowledge(
+  year: number,
+  active: readonly TechnologyDefinition[],
+  byKey: ReadonlyMap<string, TechnologyProgress>,
+  liveStateIds: ReadonlySet<number>,
+  signalsByState: ReadonlyMap<number, TechnologySignals>
+): void {
+  const superseded = active.filter(def => def.supersededBy?.length);
+  if (!superseded.length) return;
+  const rate = getErroneousAbandonmentRate();
+  const speed = getTechnologyDevelopmentSpeed();
+  for (const stateId of liveStateIds) {
+    const stageOf = (id: string): TechnologyStage => byKey.get(progressKey(id, "state", stateId))?.stage ?? "locked";
+    let inertia: number | null = null;
+    for (const def of superseded) {
+      const entry = byKey.get(progressKey(def.id, "state", stateId));
+      if (!entry) continue;
+      if (entry.supersededYear === undefined) {
+        if (!def.supersededBy?.some(gate => isTechnologyStageAtLeast(stageOf(gate.id), gate.minimum))) continue;
+        entry.supersededYear = year;
+      }
+      inertia ??= stateAbandonmentInertia(stateId, signalsByState.get(stateId));
+      entry.abandonment = nextAbandonment(entry.abandonment, rate, speed, inertia);
+    }
+  }
+}
+
+function stateAbandonmentInertia(stateId: number, signals: TechnologySignals | undefined): number {
+  const pack = worldContext.pack;
+  const cultureId = pack?.states?.[stateId]?.culture;
+  const culture = typeof cultureId === "number" ? pack?.cultures?.[cultureId] : undefined;
+  const knowledgeValue = culture ? getCultureKnowledgeValue(culture) : 0.5;
+  return abandonmentInertia(knowledgeValue, signals?.medicine ?? 0);
+}
+
+/** Which doctrine each practice share feeds (State.medicalDoctrine). */
+const MEDICAL_DOCTRINE_TECHNOLOGIES: Readonly<Record<keyof MedicalDoctrineShares, string>> = {
+  bloodletting: "therapeuticBloodletting",
+  mercurialTherapy: "mercurialTherapy",
+  miasma: "miasmaTheory"
+};
+
+/**
+ * Practice shares of the erroneous medical doctrines for one State (§6.1). All 0 when the
+ * erroneous-knowledge setting is off or the node does not exist yet.
+ */
+export function getStateMedicalDoctrine(stateId: number): MedicalDoctrineShares {
+  const shares: MedicalDoctrineShares = {};
+  if (!isErroneousKnowledgeEnabled()) return shares;
+  const progress = getProgressIndex(getTechnologyState().progress);
+  for (const [field, technologyId] of Object.entries(MEDICAL_DOCTRINE_TECHNOLOGIES) as [
+    keyof MedicalDoctrineShares,
+    string
+  ][]) {
+    const entry = progress.get(progressKey(technologyId, "state", stateId));
+    if (!entry) continue;
+    const value = practiceShare(
+      getTechnologyAdoptionShare({ id: technologyId, minimum: "adopted" }, stateId),
+      entry.abandonment
+    );
+    if (value > 0) shares[field] = value;
+  }
+  return shares;
+}
+
+/**
+ * Characters cannot import host modules (blob URL — charactersContext.ts), so the shares go on
+ * the State in the pack. Removed when the setting is off, so such worlds save as before.
+ */
+function writeStateMedicalDoctrines(liveStateIds: ReadonlySet<number>): void {
+  const states = worldContext.pack?.states ?? [];
+  const enabled = isErroneousKnowledgeEnabled();
+  for (const state of states) {
+    if (!state?.i) continue;
+    if (!enabled || !liveStateIds.has(state.i)) {
+      if (state.medicalDoctrine !== undefined) delete state.medicalDoctrine;
+      continue;
+    }
+    state.medicalDoctrine = getStateMedicalDoctrine(state.i);
+  }
+}
+
+/** World gates for the current map; every caller of getActiveTechnologyDefinitions reads these. */
+export function currentTechnologyWorldGates(): TechnologyWorldGates {
   return {
     gunpowderWorld: isGunpowderEraEnabled(worldContext.options),
     // Shipbuilding nodes evaluate whenever coastal infrastructure exists; the extension
     // may be disabled, but hull signals will simply stay at zero.
-    shipbuildingWorld: true
+    shipbuildingWorld: true,
+    erroneousKnowledgeWorld: isErroneousKnowledgeEnabled()
   };
 }
 

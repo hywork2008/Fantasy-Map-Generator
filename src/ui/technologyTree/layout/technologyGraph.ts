@@ -7,12 +7,23 @@ import type { TechnologyDefinition } from "../../../generators/technologyTypes";
 import type { TechGraph } from "./types";
 
 export function buildTechnologyGraph(
-  definitions: readonly Pick<TechnologyDefinition, "id" | "era" | "domain" | "prerequisites">[]
+  definitions: readonly Pick<
+    TechnologyDefinition,
+    "id" | "era" | "domain" | "prerequisites" | "validity" | "supersededBy"
+  >[]
 ): TechGraph {
   const ids = new Set(definitions.map(d => d.id));
   return {
-    nodes: definitions.map(d => ({ id: d.id, era: d.era, domain: d.domain })),
-    edges: definitions.flatMap(d => d.prerequisites.filter(p => ids.has(p)).map(p => ({ source: p, target: d.id })))
+    nodes: definitions.map(d => ({
+      id: d.id,
+      era: d.era,
+      domain: d.domain,
+      ...(d.validity && d.validity !== "sound" ? { validity: d.validity } : {})
+    })),
+    edges: definitions.flatMap(d => d.prerequisites.filter(p => ids.has(p)).map(p => ({ source: p, target: d.id }))),
+    supersessions: definitions.flatMap(d =>
+      (d.supersededBy ?? []).filter(s => ids.has(s.id)).map(s => ({ source: s.id, target: d.id }))
+    )
   };
 }
 

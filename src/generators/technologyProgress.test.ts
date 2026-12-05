@@ -287,7 +287,8 @@ describe("technologyProgress", () => {
     resetTechnologyProgress();
     installMinimalWorld({ historicalPeriod: "highMedieval" });
     seedTechnologyStartProfile(1200);
-    for (const def of TECHNOLOGY_DEFINITIONS.filter(d => d.era === 0)) {
+    // World-gated era 0 nodes (erroneous knowledge) are absent while their setting is off.
+    for (const def of TECHNOLOGY_DEFINITIONS.filter(d => d.era === 0 && !d.worldGates?.length)) {
       expect(getTechnologyStage(def.id, 1)).toBe("diffused");
     }
   });
@@ -1897,5 +1898,93 @@ describe("technologyProgress", () => {
       expect(getTechnologyStage("experimentalNaturalPhilosophy", 2)).toBe("locked");
       expect(explainTechnologyGate(2, "experimentalNaturalPhilosophy")).toContain("hint is not live");
     });
+  });
+});
+
+describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge.md §5)", () => {
+  const ON = { "fmg-technology-erroneous-knowledge": "on" };
+  const rowOf = (id: string, ownerId: number) =>
+    getTechnologyProgressEntries().find(p => p.technologyId === id && p.ownerId === ownerId);
+  const withStage = (id: string, ownerId: number, stage: TechnologyProgress["stage"]) =>
+    setTechnologyProgressForTests(
+      getTechnologyProgressEntries().map(p =>
+        p.technologyId === id && p.ownerId === ownerId ? { ...p, stage, adoptedYear: 1190 } : p
+      )
+    );
+  const doctrineOf = (stateId: number) =>
+    (worldContext.pack.states[stateId] as { medicalDoctrine?: { bloodletting?: number } }).medicalDoctrine;
+
+  beforeEach(() => {
+    useOptionsState.setState({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
+    installMinimalWorld({ gunpowder: false });
+    resetTechnologyProgress();
+  });
+
+  afterEach(() => {
+    simulationContext.worldSettings = undefined;
+  });
+
+  it("leaves the graph and the States untouched when the setting is off", () => {
+    simulationContext.worldSettings = {};
+    settleTechnologyAnnual(1200);
+    expect(rowOf("therapeuticBloodletting", 1)).toBeUndefined();
+    expect(rowOf("numericalClinicalMethod", 1)).toBeUndefined();
+    expect(doctrineOf(1)).toBeUndefined();
+  });
+
+  it("starts bloodletting diffused and fully practised in a medieval world", () => {
+    simulationContext.worldSettings = { ...ON };
+    settleTechnologyAnnual(1200);
+    expect(getTechnologyStage("humoralTheory", 1)).toBe("diffused");
+    expect(getTechnologyStage("therapeuticBloodletting", 1)).toBe("diffused");
+    expect(rowOf("therapeuticBloodletting", 1)?.abandonment).toBeUndefined();
+    expect(doctrineOf(1)).toEqual({ bloodletting: 1 });
+  });
+
+  it("starts bloodletting adopted in classical antiquity", () => {
+    simulationContext.worldSettings = { ...ON };
+    installMinimalWorld({ historicalPeriod: "classicalAntiquity" });
+    seedTechnologyStartProfile(1200);
+    expect(getTechnologyStage("therapeuticBloodletting", 1)).toBe("adopted");
+  });
+
+  it("abandons bloodletting yearly once the numerical method is adopted, without lowering the stage", () => {
+    simulationContext.worldSettings = { ...ON };
+    settleTechnologyAnnual(1200);
+    withStage("numericalClinicalMethod", 1, "adopted");
+
+    settleTechnologyAnnual(1201);
+    const first = rowOf("therapeuticBloodletting", 1)?.abandonment ?? 0;
+    expect(rowOf("therapeuticBloodletting", 1)?.supersededYear).toBe(1201);
+    expect(first).toBeGreaterThan(0);
+    settleTechnologyAnnual(1202);
+    const second = rowOf("therapeuticBloodletting", 1)?.abandonment ?? 0;
+    expect(second).toBeGreaterThan(first);
+
+    expect(getTechnologyStage("therapeuticBloodletting", 1)).toBe("diffused");
+    expect(doctrineOf(1)?.bloodletting).toBeCloseTo(1 - second);
+    // State 2 never adopted the numerical method.
+    expect(rowOf("therapeuticBloodletting", 2)?.abandonment).toBeUndefined();
+    expect(doctrineOf(2)).toEqual({ bloodletting: 1 });
+  });
+
+  it("seeds a practice already abandoned when its successor is in use before it joins the graph", () => {
+    simulationContext.worldSettings = { ...ON };
+    setTechnologyProgressForTests([
+      { technologyId: "numericalClinicalMethod", scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
+    ]);
+    seedTechnologyStartProfile(1250);
+    expect(rowOf("therapeuticBloodletting", 1)).toMatchObject({ abandonment: 1, supersededYear: 1250 });
+    expect(rowOf("therapeuticBloodletting", 2)?.abandonment).toBeUndefined();
+  });
+
+  it("removes the doctrine from the States when the setting is turned off", () => {
+    simulationContext.worldSettings = { ...ON };
+    settleTechnologyAnnual(1200);
+    expect(doctrineOf(1)).toBeDefined();
+    simulationContext.worldSettings = {};
+    settleTechnologyAnnual(1201);
+    expect(doctrineOf(1)).toBeUndefined();
+    expect(rowOf("therapeuticBloodletting", 1)).toBeUndefined();
   });
 });

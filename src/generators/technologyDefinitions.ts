@@ -9,7 +9,7 @@
  * evaluator — ExperimentalWorkshop / SteamPumpTrial remain later refinements.
  */
 
-import type { TechnologyDefinition } from "./technologyTypes";
+import type { TechnologyDefinition, TechnologyWorldGates } from "./technologyTypes";
 
 /**
  * Stage 0: mature medieval baseline — seeded diffused at map init from highMedieval onward.
@@ -1373,6 +1373,59 @@ const ERA_8: readonly TechnologyDefinition[] = [
   }
 ];
 
+/**
+ * Erroneous medical knowledge and the knowledge that superseded it
+ * (docs/plan/technology-tree-and-erroneous-knowledge.md §7). All behind the
+ * erroneousKnowledgeWorld gate, so a world with the setting off evaluates exactly as before.
+ * Appended last so the evaluation order of every earlier node stays the same.
+ */
+const MEDICAL_DOCTRINE: readonly TechnologyDefinition[] = [
+  {
+    id: "humoralTheory",
+    label: "Humoral theory",
+    era: 0,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: [],
+    worldGates: ["erroneousKnowledgeWorld"],
+    validity: "erroneous",
+    supersededBy: [{ id: "germTheory", minimum: "adopted" }],
+    startStage: "diffused",
+    known: { min: { medicine: 0.05 } },
+    demonstrated: { min: { medicine: 0.1 } },
+    adopted: { min: { medicine: 0.15 } }
+  },
+  {
+    id: "therapeuticBloodletting",
+    label: "Therapeutic bloodletting",
+    era: 0,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["humoralTheory"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    validity: "erroneous",
+    supersededBy: [{ id: "numericalClinicalMethod", minimum: "adopted" }],
+    startStage: "diffused",
+    known: { min: { medicineDemandPressure: 0.1 } },
+    demonstrated: { min: { medicineDemandPressure: 0.2 } },
+    adopted: { min: { medicineDemandPressure: 0.3, treasury: 10 } }
+  },
+  {
+    // Louis's numerical method (1835): counting outcomes showed bloodletting did not help.
+    id: "numericalClinicalMethod",
+    label: "Numerical clinical method",
+    era: 4,
+    domain: "medicine",
+    scope: "state",
+    prerequisites: ["hospitalMedicine", "experimentalNaturalPhilosophy"],
+    worldGates: ["erroneousKnowledgeWorld"],
+    known: { min: { medicine: 0.3, hospitalInstallations: 1, treasury: 50 } },
+    demonstrated: { min: { medicine: 0.45, hospitalInstallations: 2, experimentRecord: 0.3, treasury: 80 } },
+    adopted: { min: { medicine: 0.55, hospitalInstallations: 3, experimentRecord: 0.45, treasury: 120 } },
+    minimumYearsAtPreviousStage: { demonstrated: 3, adopted: 5 }
+  }
+];
+
 export const TECHNOLOGY_DEFINITIONS: readonly TechnologyDefinition[] = [
   ...START_PROFILE,
   ...ERA_1,
@@ -1382,7 +1435,8 @@ export const TECHNOLOGY_DEFINITIONS: readonly TechnologyDefinition[] = [
   ...ERA_5,
   ...ERA_6,
   ...ERA_7,
-  ...ERA_8
+  ...ERA_8,
+  ...MEDICAL_DOCTRINE
 ];
 
 export const TECHNOLOGY_DEFINITION_BY_ID: ReadonlyMap<string, TechnologyDefinition> = new Map(
@@ -1394,15 +1448,6 @@ export function getTechnologyDefinition(id: string): TechnologyDefinition | unde
 }
 
 /** Definitions active under the current world gates. */
-export function getActiveTechnologyDefinitions(args: {
-  gunpowderWorld: boolean;
-  shipbuildingWorld: boolean;
-}): readonly TechnologyDefinition[] {
-  return TECHNOLOGY_DEFINITIONS.filter(def => {
-    for (const gate of def.worldGates ?? []) {
-      if (gate === "gunpowderWorld" && !args.gunpowderWorld) return false;
-      if (gate === "shipbuildingWorld" && !args.shipbuildingWorld) return false;
-    }
-    return true;
-  });
+export function getActiveTechnologyDefinitions(gates: TechnologyWorldGates): readonly TechnologyDefinition[] {
+  return TECHNOLOGY_DEFINITIONS.filter(def => (def.worldGates ?? []).every(gate => gates[gate]));
 }

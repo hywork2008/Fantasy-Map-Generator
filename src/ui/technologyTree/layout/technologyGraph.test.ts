@@ -53,3 +53,16 @@ describe("extractFocusSubgraph", () => {
     expect(ids.has("gunpowderFortification")).toBe(false);
   });
 });
+
+describe("buildTechnologyGraph supersessions", () => {
+  it("keeps supersession links out of the prerequisite edges and marks erroneous nodes", () => {
+    const graph = buildTechnologyGraph(TECHNOLOGY_DEFINITIONS);
+    expect(graph.supersessions).toContainEqual({
+      source: "numericalClinicalMethod",
+      target: "therapeuticBloodletting"
+    });
+    expect(graph.edges).not.toContainEqual({ source: "numericalClinicalMethod", target: "therapeuticBloodletting" });
+    expect(graph.nodes.find(n => n.id === "therapeuticBloodletting")?.validity).toBe("erroneous");
+    expect(graph.nodes.find(n => n.id === "numericalClinicalMethod")?.validity).toBeUndefined();
+  });
+});

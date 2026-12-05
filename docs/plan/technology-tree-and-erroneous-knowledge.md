@@ -2,7 +2,7 @@
 
 ## 状態
 
-**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）と Phase 0c（ダイアログ・解禁の一覧）は実装済み（2026-12-06、§3.7・§3.8）。
+**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）・Phase 0c（ダイアログ・解禁の一覧）・Phase 1（誤った知識の仕組みと瀉血）は実装済み（2026-12-06、§3.7・§3.8・§3.9）。
 
 二つのことを扱う。
 
@@ -186,6 +186,30 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 - 技術概要の行から「技術ツリーで見る」を押すと、その行の国と技術でツリーが開く。
 - `vite build` で、`3d-force-graph` は別のチャンク（`techTree3dView-*.js`、236 kB）に分かれ、`index.html` からは読まれない。
 
+### 3.9 Phase 1 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [technologyTypes.ts](/src/generators/technologyTypes.ts) | `TechnologyDefinition.validity` / `supersededBy`、`TechnologyProgress.supersededYear` / `abandonment`、世界の条件の型 `TechnologyWorldGate`（`erroneousKnowledgeWorld` を足した） |
+| [technologyDefinitions.ts](/src/generators/technologyDefinitions.ts) | `humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`（リストの最後に足した。前からある技術の評価の順は変わらない）。`getActiveTechnologyDefinitions()` は世界の条件を表で受ける |
+| [technologyProgress.ts](/src/generators/technologyProgress.ts) | 古典古代・古代末期は `adopted` で始める。行を作る時の「もう置き換えられている」の判定、毎年の廃れ（`settleSupersededKnowledge()`）、`getStateMedicalDoctrine()`、国への書き出し、`currentTechnologyWorldGates()` |
+| [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) | 医療の補正（`baseMedicalCareScales()`・`applyMedicalDoctrine()`）、実践の割合、廃れの遅さと進み方。純粋な関数と定数だけ |
+| [erroneousKnowledgeSettings.ts](/src/simulation/erroneousKnowledgeSettings.ts) | 二つの世界の設定（§8.4） |
+| [characterHealth.ts](/src/extensions/characters/characterHealth.ts) | `escalationScale` を分け、病気の人にだけ教えを掛ける。`resolveCharacterMedicalDoctrine()`（町の国 → 国籍の国） |
+| [SimulationSettingsTab.tsx](/src/ui/components/tabs/options/SimulationSettingsTab.tsx) | 「誤った知識」のチェックと、廃れの速さ（%/年） |
+| 技術ツリー（[techTree3dView.ts](/src/ui/technologyTree/techTree3dView.ts)・[TechnologyTreeDialog.tsx](/src/ui/dialogs/TechnologyTreeDialog.tsx)） | 誤った知識は八面体で、廃れるほど透ける。置き換える知識から誤った知識へ、赤い線と流れる粒。横の欄に「誤った知識」の説明、今も実践している割合、置き換える知識・置き換えた誤った知識 |
+
+`State.medicalDoctrine` は、Phase 1 では `bloodletting` だけを書く。水銀療法と瘴気説は、そのノードを足す Phase 2・3 で書き始める。
+
+確かめたこと:
+
+- **設定がオフの地図は変わらない。** golden の Node の検査（`goldenParity.node.test.ts`）は、Phase 1 の前（`HEAD`）から既に記録と合っていなかった（`simulation.cells` など、技術と関係の無い所を含む）。そこで、`HEAD` と Phase 1 の作業の両方で同じ検査を走らせ、0日・30日・365日の地図を書き出して、節ごとの hash（`hashArchiveBytes()`）を比べた。すべての節が一致した。golden の記録は、この Phase では更新していない。
+- **新しい地図（設定オン）**: ブラウザで、開始時に瀉血が全国で `diffused`、最初の年の評価の後に各国の `medicalDoctrine` が `{ bloodletting: 1 }` になった。2年進めてもエラーは出なかった。
+- **ツリーの表示**: 表示の確認のために、ある国の `numericalClinicalMethod` を `adopted`、瀉血の `abandonment` を 0.6 に書き換えて開いた。瀉血の八面体が透け、数量的臨床観察から赤い線が伸び、横の欄に「今も実践している割合 40%」と置き換える知識が出た。
+- テスト: 設定オフで行も教えも無いこと、中世の開始で瀉血が `diffused` で実践1、古典古代で `adopted`、置き換える知識の採用で毎年廃れて段階は下がらないこと、後から入る時に廃れ切った状態で入ること、オフに戻すと国から教えが消えること。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -248,7 +272,7 @@ adoptedShare  = getTechnologyAdoptionShare({ id, minimum: "adopted" }, stateId)
 置き換える知識（supersededBy）のどれかが条件の段階以上
   → abandonment += ABANDONMENT_RATE × 速さ × (1 − inertia)
 inertia = 0.5 × 文化の学問への関心の低さ（1 − getCultureKnowledgeValue(国の主な文化)）
-          + 0.5 × 医療の学術の厚さ（Academy の medicine）    ← §11 で決める
+          + 0.5 × 医療の学術の厚さ（Academy の medicine）    ← 入れる（§11.2、2026-12-06）
 ```
 
 - 文化の学問への関心は、既存の [cultureKnowledgeValue.ts](/src/utils/cultureKnowledgeValue.ts) の `getCultureKnowledgeValue()`（0〜1、`culture.knowledgeValue` が無ければ文化の種類の既定値）を使う。国の主な文化は `state.culture` である。
@@ -299,7 +323,7 @@ escalationScale ×= 1 + 0.10 × s
 infectionScale  は変えない
 ```
 
-- 重い症状（`severe` / `critical`）ほど害を大きくするかは、後で決める（§11）。史実では、失血が重い病人をさらに弱らせた。
+- 重い症状ほど害を大きくする（§11.3、2026-12-06 に決めた）。史実では、失血が重い病人をさらに弱らせた。`s` に症状の重さの重み（`BLOODLETTING_SEVERITY_WEIGHT`。`mild` 0.5、`moderate` 1、`severe` 1.5、`critical` 2）を掛ける。`critical` は悪化の先が無いので、回復だけに効く。
 - 病院（`burg.medicalCare` が 50 より大きい町）では、瀉血の実践は家庭より多かった。v1 では町ごとに差をつけない。
 
 ### 6.3 梅毒（`greatPox`）と水銀療法（`mercurialTherapy`）
@@ -393,7 +417,7 @@ risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
 
 - `seedTechnologyStartProfile()` は、生きている国に足りない行を毎年足す。そのため、新しいノードは開始時の段階で入る。
 - 行を足す時に、置き換える知識が既に条件の段階にあれば、`abandonment = 1`、`supersededYear` をその年にして入れる（もう廃れている）。
-- 設定をオフにしても、行は消さない。効果を0にするだけにする。オンに戻した時は、残っている行をそのまま使う。
+- 設定をオフにすると、火薬の世界の条件と同じく、行を消す（`worldGates` の `erroneousKnowledgeWorld`。§8.4）。オンに戻した時は、上の初期化で行を作り直す。置き換える知識が既に採用されていれば、廃れ切った状態で入る。
 
 ### 7.3 図（医療の分野、新しいノードを太字で表す）
 
@@ -488,10 +512,12 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 
 | 識別子 | 呼び名 | 場所 | 新しい地図 | キーの無い地図 |
 | --- | --- | --- | --- | --- |
-| `technologyErroneousKnowledge` | 誤った知識 | Options の Simulation settings | オン | オフ（今までの進み方を変えない） |
-| `technologyErroneousAbandonmentRate` | 誤った知識の廃れの速さ | 同上 | 0.05/年 | 0.05/年 |
+| `fmg-technology-erroneous-knowledge` | 誤った知識 | Options の Simulation settings（世界の設定。`.fmg` に保存） | オン（`NEW_WORLD_SETTING_DEFAULTS`） | オフ（今までの進み方を変えない） |
+| `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 同上 | 0.05/年 | 0.05/年 |
 
-オフにすると、誤った知識のノードを評価器から外し、効果も0にする。火薬の世界の条件（`worldGates`）と同じ外し方にするかは、実装の時に決める。
+設定は [erroneousKnowledgeSettings.ts](/src/simulation/erroneousKnowledgeSettings.ts) にある。地図ごとに違う値を持つので、`options` ではなく世界の設定（`worldSettings`）にした。
+
+オフにすると、火薬の世界の条件と同じ外し方をする。誤った知識と、それを置き換えるためだけの新しいノード（`numericalClinicalMethod` など）に、世界の条件 `erroneousKnowledgeWorld` を付ける。`currentTechnologyWorldGates()` がこれを読み、評価器・技術概要・技術ツリーが同じ値を使う。オフの国からは `state.medicalDoctrine` を消す。
 
 ---
 
@@ -517,7 +543,7 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる。**済み（2026-12-06、§3.7）** | 0a |
 | 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る。**済み（2026-12-06、§3.8）** | 0b |
 | 0d | `effectSummaryKey`。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す | 0c |
-| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0c（図で確かめるため） |
+| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害。ツリーで誤った知識を見せる（八面体・置き換えの線・実践の割合）。**済み（2026-12-06、§3.9）** | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |
 | 3 | `miasmaTheory`、`germTheory`、衛生の目標への効果 | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
@@ -529,8 +555,8 @@ Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初
 ## 11. 決めること
 
 1. 梅毒（`greatPox`）が出てくる時期: 時代2以降に限るか、全期間か。
-2. 廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか。入れると「学術のある国ほど古い療法を長く守る」になる。史実に近いが、遊ぶ人には分かりにくい。
-3. 瀉血の害を、症状の重さで変えるか。
+2. ~~廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか~~ → 入れる。文化と学術を半々にする（2026-12-06）。
+3. ~~瀉血の害を、症状の重さで変えるか~~ → 重いほど強くする（2026-12-06、§6.2）。
 4. 瘴気説が、水の安全への投資を遅らせるか（§6.4）。
 5. ~~配置を自前にするかライブラリにするか~~ → 3D（`3d-force-graph`）にした（§3.6、2026-12-06）。
 6. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。

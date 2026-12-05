@@ -11,6 +11,7 @@ import {
   isCharacterSick,
   MEDICAL_CARE_DEFAULT,
   resolveCharacterMedicalCare,
+  resolveCharacterMedicalDoctrine,
   resolveCharacterSanitation,
   resolveCharacterWaterSecurity,
   WATER_SECURITY_DEFAULT
@@ -162,6 +163,25 @@ describe("resolveCharacterMedicalCare", () => {
     worldContext.pack.states = [{}, { i: 1, medicalCare: 61 }] as never;
     expect(resolveCharacterMedicalCare({ location: 0, state: 1 })).toBe(61);
     expect(resolveCharacterMedicalCare({ location: undefined, state: 2 })).toBe(50);
+  });
+});
+
+describe("resolveCharacterMedicalDoctrine", () => {
+  afterEach(() => {
+    clearCharactersContext();
+  });
+
+  beforeEach(() => {
+    initCharactersContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.pack = {} as unknown as PackedGraph;
+  });
+
+  it("follows the burg's State, then the character's own State, else none", () => {
+    worldContext.pack.states = [{}, { i: 1, medicalDoctrine: { bloodletting: 1 } }, { i: 2 }] as never;
+    worldContext.pack.burgs = [{ i: 0, state: 1 }] as never;
+    expect(resolveCharacterMedicalDoctrine({ location: 0, state: 2 })).toEqual({ bloodletting: 1 });
+    expect(resolveCharacterMedicalDoctrine({ location: undefined, state: 1 })).toEqual({ bloodletting: 1 });
+    expect(resolveCharacterMedicalDoctrine({ location: undefined, state: 2 })).toBeUndefined();
   });
 });
 

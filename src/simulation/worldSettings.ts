@@ -47,7 +47,11 @@ export const WORLD_SETTING_KEYS = [
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */
-  "fmg-container-reuse-cost"
+  "fmg-container-reuse-cost",
+  /** "on": erroneous medical knowledge joins the technology graph (docs/plan/technology-tree-and-erroneous-knowledge.md §8.4). */
+  "fmg-technology-erroneous-knowledge",
+  /** Yearly share of practitioners giving up superseded knowledge (technology-tree-and-erroneous-knowledge.md §5.3). */
+  "fmg-technology-erroneous-abandonment-rate"
 ] as const;
 
 export type WorldSettingKey = (typeof WORLD_SETTING_KEYS)[number];
@@ -81,7 +85,9 @@ export const NEW_WORLD_SETTING_DEFAULTS: Readonly<Partial<Record<WorldSettingKey
   // docs/plan/money-supply-mint.md §11.12: calibrated over 100 years on new-catalogue maps.
   "fmg-money-supply": "on",
   // docs/plan/long-distance-merchant-reach-capital.md §15: calibrated on new world and province maps.
-  "fmg-long-distance-trade": "on"
+  "fmg-long-distance-trade": "on",
+  // docs/plan/technology-tree-and-erroneous-knowledge.md §8.4: older saves keep running without it.
+  "fmg-technology-erroneous-knowledge": "on"
 };
 
 /** Starts a newly generated world from the host's current values. */

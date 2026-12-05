@@ -2095,6 +2095,10 @@
     "technologyDevelopmentSpeedTip": "シミュレーション1年あたりに進む知識・技術蓄積の年数です。1倍が歴史的なペースです。ギルド・学院・国家機密の蓄積と技術の普及がこの倍率に従います。鉱山・試作年数・国庫などの証拠条件は下げません。それらは「技術要件の緩和」で設定します。",
     "technologyRequirementEase": "技術要件の緩和",
     "technologyRequirementEaseTip": "鉱山・工房・国庫・試作年数など、技術段階の証拠条件をどれだけ緩めるかです。1倍が歴史的な基準です。上げると、深部鉱山や複数年の試作が無くても蒸気機関など後続技術が進みやすくなります。100倍ではそれらの証拠条件を免除します。知識の蓄積速度は「技術の発展速度」で別に設定します。",
+    "erroneousKnowledge": "誤った知識",
+    "erroneousKnowledgeTip": "当時は正しいと信じられ、のちに誤りと分かった知識（四体液説・瀉血など）を技術グラフに加えます。ほかの技術と同じように広まり、実際に効果が出ます。瀉血は病気の回復を遅らせ、悪化を早めます。重い病人ほど害が大きくなります。置き換える知識（数量的臨床観察）を採用した国では、実践がゆっくり廃れます。新しい地図ではオン、この設定ができる前に保存した地図ではオフです。",
+    "erroneousAbandonmentRate": "誤った知識の廃れの速さ（%/年）",
+    "erroneousAbandonmentRateTip": "置き換える知識が採用された後、古い実践をやめる人の毎年の割合です。5%でおよそ20年で廃れます。学問への関心が低い文化と、医療の学術が厚い国ほど、長く守ります。",
     "currencyHeading": "通貨単位：",
     "currencyHeadingTip": "表示専用の硬貨単位です。内部の価格・国庫・個人資産は銀貨価値のまま保持されます。",
     "oneGoldPiece": "金貨 1 枚",
@@ -3692,6 +3696,13 @@
       "goods": "この国が作れる Good",
       "from": "{{stage}} から",
       "inactive": "この世界では無効です（世界の設定）。",
+      "practice": "今も実践している割合: {{share}}%",
+      "supersededBy": "置き換える知識",
+      "supersedes": "置き換えた誤った知識",
+      "validity": {
+        "erroneous": "誤った知識: 当時は正しいと信じられたが、理屈も実践も誤りで、害がある。",
+        "wrongButUseful": "誤りだが役に立つ: 理屈は誤りだが、実践は結果として役に立った。"
+      },
       "domains": {
         "agriculture": "農業",
         "construction": "土木",
@@ -3767,6 +3778,9 @@
         "diffused": "普及"
       },
       "catalog": {
+        "humoralTheory": "四体液説",
+        "therapeuticBloodletting": "瀉血",
+        "numericalClinicalMethod": "数量的臨床観察",
         "threeFieldAgriculture": "三圃制農業",
         "ironToolsAndDraftAnimals": "鉄製農具と役畜",
         "waterAndWindMills": "水車と風車",

@@ -13,7 +13,13 @@ import {
   TECHNOLOGY_DEFINITION_BY_ID,
   TECHNOLOGY_DEFINITIONS
 } from "../../generators/technologyDefinitions";
-import { explainTechnologyGate, getTechnologyStage } from "../../generators/technologyProgress";
+import {
+  currentTechnologyWorldGates,
+  explainTechnologyGate,
+  getTechnologyAdoptionShare,
+  getTechnologyProgressEntries,
+  getTechnologyStage
+} from "../../generators/technologyProgress";
 import {
   isTechnologyStageAtLeast,
   TECHNOLOGY_DOMAINS,
@@ -24,7 +30,7 @@ import {
 import { listTechnologyUnlocks, type TechnologyUnlock } from "../../generators/technologyUnlocks";
 import { useDialogState } from "../../store/dialogState";
 import { useTechnologyTreeState } from "../../store/technologyTreeState";
-import { isGunpowderEraEnabled } from "../../utils/gunpowderEra";
+import { practiceShare } from "../../utils/medicalDoctrinePolicy";
 import { stageTint, TECHNOLOGY_DOMAIN_COLORS } from "../technologyTree/domainColors";
 import { buildTechnologyGraph } from "../technologyTree/layout/technologyGraph";
 import type { TechTree3dView } from "../technologyTree/techTree3dView";
@@ -121,12 +127,7 @@ export const TechnologyTreeDialog: React.FC = () => {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: worldGates follow the map; revision tracks map/simulation changes.
   const inactive = useMemo(() => {
-    const active = new Set(
-      getActiveTechnologyDefinitions({
-        gunpowderWorld: isGunpowderEraEnabled(worldContext.options),
-        shipbuildingWorld: true
-      }).map(def => def.id)
-    );
+    const active = new Set(getActiveTechnologyDefinitions(currentTechnologyWorldGates()).map(def => def.id));
     return new Set(TECHNOLOGY_DEFINITIONS.filter(def => !active.has(def.id)).map(def => def.id));
   }, [isOpen, revision]);
 
@@ -134,6 +135,16 @@ export const TechnologyTreeDialog: React.FC = () => {
   const stages = useMemo(() => {
     if (stateId === null || stateId === NO_STATE) return null;
     return new Map(TECHNOLOGY_DEFINITIONS.map(def => [def.id, getTechnologyStage(def.id, stateId)]));
+  }, [stateId, revision]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-reads abandonment after the simulation advances.
+  const abandonment = useMemo(() => {
+    if (stateId === null || stateId === NO_STATE) return null;
+    return new Map(
+      getTechnologyProgressEntries()
+        .filter(entry => entry.ownerId === stateId && entry.abandonment)
+        .map(entry => [entry.technologyId, entry.abandonment ?? 0])
+    );
   }, [stateId, revision]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: unlocks follow the map's military units and Goods catalogue.
@@ -191,6 +202,7 @@ export const TechnologyTreeDialog: React.FC = () => {
     if (status !== "ready") return;
     viewRef.current?.setAppearance({
       stageOf: stages ? id => stages.get(id) ?? "locked" : undefined,
+      abandonmentOf: abandonment ? id => abandonment.get(id) ?? 0 : undefined,
       matches:
         domainFilter || eraFilter !== null
           ? id => {
@@ -199,7 +211,7 @@ export const TechnologyTreeDialog: React.FC = () => {
             }
           : undefined
     });
-  }, [status, stages, domainFilter, eraFilter]);
+  }, [status, stages, abandonment, domainFilter, eraFilter]);
 
   useEffect(() => {
     if (status !== "ready" || !requestedFocusId) return;
@@ -212,6 +224,9 @@ export const TechnologyTreeDialog: React.FC = () => {
     () => (selectedId ? TECHNOLOGY_DEFINITIONS.filter(d => d.prerequisites.includes(selectedId)).map(d => d.id) : []),
     [selectedId]
   );
+  const supersedes = selectedId
+    ? TECHNOLOGY_DEFINITIONS.filter(d => d.supersededBy?.some(gate => gate.id === selectedId)).map(d => d.id)
+    : [];
   const selectedStage = selectedId && stages ? (stages.get(selectedId) ?? "locked") : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-reads the gate after the simulation advances.
   const gateLines = useMemo(() => {
@@ -362,6 +377,36 @@ export const TechnologyTreeDialog: React.FC = () => {
                 ) : null}
               </p>
               {inactive.has(selected.id) ? <p>{t("dialogs.technologyTree.inactive")}</p> : null}
+              {selected.validity && selected.validity !== "sound" ? (
+                <p id="technologyTreeValidity">
+                  {t(`dialogs.technologyTree.validity.${selected.validity}`)}
+                  {selectedStage && stateId ? (
+                    <>
+                      <br />
+                      {t("dialogs.technologyTree.practice", {
+                        share: Math.round(
+                          practiceShare(
+                            getTechnologyAdoptionShare({ id: selected.id, minimum: "adopted" }, stateId),
+                            abandonment?.get(selected.id)
+                          ) * 100
+                        )
+                      })}
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              {selected.supersededBy?.length ? (
+                <>
+                  <strong>{t("dialogs.technologyTree.supersededBy")}</strong>
+                  {techList(selected.supersededBy.map(gate => gate.id))}
+                </>
+              ) : null}
+              {supersedes.length ? (
+                <>
+                  <strong>{t("dialogs.technologyTree.supersedes")}</strong>
+                  {techList(supersedes)}
+                </>
+              ) : null}
               {gateLines.length ? (
                 <>
                   <strong>{t("dialogs.technologyTree.unmet")}</strong>

@@ -8,6 +8,8 @@ export interface TechGraphNode {
   era: number;
   /** Display grouping (TechnologyDomain); the 3D view places each domain at its own angle. */
   domain?: string;
+  /** "erroneous" / "wrongButUseful" knowledge is drawn differently; omitted = sound. */
+  validity?: string;
 }
 
 export interface TechGraphEdge {
@@ -19,6 +21,11 @@ export interface TechGraphEdge {
 
 export interface TechGraph {
   nodes: TechGraphNode[];
-  /** Prerequisite edges only. Supersession links are added by the view as a separate kind. */
+  /** Prerequisite edges only; they drive placement. */
   edges: TechGraphEdge[];
+  /**
+   * Supersession links, display only (never in placement or ranks): `source` is the replacing
+   * knowledge, `target` the erroneous knowledge it makes decline. They point back in time.
+   */
+  supersessions?: TechGraphEdge[];
 }

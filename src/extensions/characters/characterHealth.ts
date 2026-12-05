@@ -13,6 +13,12 @@
  */
 
 import { pow } from "../../simulation/deterministicMath";
+import {
+  applyMedicalDoctrine,
+  baseMedicalCareScales,
+  type MedicalCareScales,
+  type MedicalDoctrineShares
+} from "../../utils/medicalDoctrinePolicy";
 import { getWorldMoneyScale } from "../../utils/moneyScale";
 import { minmax, normalize, P } from "../hostUtils";
 import { resolveCharacterRaceId } from "./appearance";
@@ -246,15 +252,33 @@ export function resolveCharacterMedicalCare(
   return MEDICAL_CARE_DEFAULT;
 }
 
-function medicalCareScales(character: Pick<Character, "location" | "state" | "nationalityStateId">): {
-  recoveryScale: number;
-  infectionScale: number;
-} {
-  const care = resolveCharacterMedicalCare(character) / 100;
-  return {
-    recoveryScale: 0.7 + 0.6 * care,
-    infectionScale: 1.25 - 0.5 * care
-  };
+/**
+ * Erroneous medical doctrines the character's doctors follow (State.medicalDoctrine, written by
+ * the host's annual technology pass): the burg's State → the character's State → none.
+ * Same resolution order as resolveCharacterMedicalCare().
+ */
+export function resolveCharacterMedicalDoctrine(
+  character: Pick<Character, "location" | "state" | "nationalityStateId">
+): MedicalDoctrineShares | undefined {
+  if (!hasCharactersContext()) return undefined;
+  const { pack } = getWorldContext();
+  if (character.location !== undefined) {
+    const burg = pack.burgs?.[character.location];
+    if (burg && !burg.removed && burg.state) {
+      const doctrine = pack.states?.[burg.state]?.medicalDoctrine;
+      if (doctrine) return doctrine;
+    }
+  }
+  return pack.states?.[character.nationalityStateId ?? character.state]?.medicalDoctrine;
+}
+
+function medicalCareScales(
+  character: Pick<Character, "location" | "state" | "nationalityStateId">,
+  severity?: AfflictionSeverity
+): MedicalCareScales {
+  const base = baseMedicalCareScales(resolveCharacterMedicalCare(character));
+  // Doctrines are treatments of the sick: only an existing affliction (with a severity) feels them.
+  return severity ? applyMedicalDoctrine(base, resolveCharacterMedicalDoctrine(character), severity) : base;
 }
 
 interface Vulnerability {
@@ -377,7 +401,7 @@ export function advanceCharacterHealth(deltaYears: number): void {
       character.health = minmax(currentHealth - drain, 1, HEALTH_FULL);
 
       // Better constitution/wealth/sanitation (lower vulnerability multiplier) improves recovery odds.
-      const { recoveryScale, infectionScale } = medicalCareScales(character);
+      const { recoveryScale, escalationScale } = medicalCareScales(character, severity);
       const recoveryChance = minmax(
         (SEVERITY_RECOVERY_CHANCE_PER_YEAR[severity] / multiplier) * recoveryScale,
         0.02,
@@ -389,7 +413,7 @@ export function advanceCharacterHealth(deltaYears: number): void {
         continue;
       }
 
-      const escalationChance = SEVERITY_ESCALATION_CHANCE_PER_YEAR[severity] * multiplier * infectionScale;
+      const escalationChance = SEVERITY_ESCALATION_CHANCE_PER_YEAR[severity] * multiplier * escalationScale;
       if (escalationChance > 0 && rollPerYear(escalationChance, deltaYears)) {
         const nextIndex = Math.min(SEVERITY_ORDER.length - 1, SEVERITY_ORDER.indexOf(severity) + 1);
         affliction.severity = SEVERITY_ORDER[nextIndex];
