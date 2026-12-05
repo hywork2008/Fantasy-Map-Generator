@@ -139,9 +139,10 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     expect(regionsOverlap([castle!.boundary], roads, 1)).toBe(false);
   });
 
-  it("runs a river with no crossing in the town along its surveyed water, and mills it", () => {
+  it("runs a river with no crossing in the town along its surveyed water, too small a brook to mill", () => {
     // Skipleford (burg 203): FMG's 2 m stream ran through its cells' centres, a median 125 m off its water, and its
-    // mills found no bank (`watermill-unplaced: bank`). Its course is now the middle of its surveyed banks.
+    // mills found no bank (`watermill-unplaced: bank`). Its course is now the middle of its surveyed banks. Its water
+    // is a 0.7 m headwater brook, which turns no wheel (docs/plan/watermill-stream-capacity.md).
     const doc = skeleton(skipleford),
       water = doc.site!.water.find(w => w.riverPathId === "fmg-river:104:segment:0")!,
       half = doc.frame.extentMeters / 2,
@@ -165,7 +166,7 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
           : Math.min(...banks.map(ring => nearestOnPolyline(p, [...ring, ring[0]]).dist))
       );
     expect(off.filter(d => d <= 3).length / off.length).toBeGreaterThan(0.95);
-    expect(doc.environment?.watermills?.length).toBeGreaterThan(0);
+    expect(doc.environment?.watermills ?? []).toEqual([]);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("watermill-unplaced");
   });
 

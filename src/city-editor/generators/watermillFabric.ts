@@ -80,6 +80,31 @@ function obstructsPassage(house: Point[], passage: Passage): boolean {
  * - Major city (7,000-13,000 pop, 1,555-2,888 buildings): 7-10 mills
  * - Metropolis (13,000+ pop, 2,888+ buildings): 10-15 mills
  */
+/**
+ * A stream's discharge from its width (docs/plan/watermill-stream-capacity.md): the downstream hydraulic geometry of
+ * natural channels, width growing with the square root of discharge (Leopold & Maddock, w = a·Q^0.5), with a = 3.5
+ * in metres and m³/s. Depth grows with the same discharge, so a shallow stream is a narrow one here.
+ */
+const STREAM_WIDTH_PER_ROOT_DISCHARGE = 3.5;
+/** Below this a stream turns no wheel, even one fed from a millpond for part of the day (about 0.8 m wide). */
+export const WATERMILL_MIN_DISCHARGE = 0.05;
+/** One mill's water: a pair of stones (1.5 kW) on a breastshot wheel under a 2 m head at 45% (ρ·g·Q·H·η). */
+export const WATERMILL_DISCHARGE = 0.17;
+
+/** A stream's discharge in m³/s from its water's width in metres. */
+export function streamDischarge(widthMeters: number): number {
+  return widthMeters > 0 ? (widthMeters / STREAM_WIDTH_PER_ROOT_DISCHARGE) ** 2 : 0;
+}
+
+/**
+ * How many mills a stream of this width keeps turning: none below `WATERMILL_MIN_DISCHARGE`, else one for each
+ * `WATERMILL_DISCHARGE` and at least one. A headwater brook takes none or one; a lake-fed river is wide from its source.
+ */
+export function watermillStreamCapacity(widthMeters: number): number {
+  const discharge = streamDischarge(widthMeters);
+  return discharge < WATERMILL_MIN_DISCHARGE ? 0 : Math.max(1, Math.floor(discharge / WATERMILL_DISCHARGE));
+}
+
 export function calculateWatermillCount(buildingCount: number): number {
   if (buildingCount <= 0) return 0;
   const population = Math.round(buildingCount * URBAN_DWELLING_SIZE);
@@ -98,6 +123,8 @@ interface RiverSegmentData {
   riverId: Id;
   riverPoints: Point[];
   widthMeters: number;
+  /** The width of the water itself, by which its mills are counted and their wheels sized. */
+  channelWidthMeters: number;
   segIndex: number;
   a: Point;
   b: Point;
@@ -429,7 +456,14 @@ export function buildWatermillPlan(
 
 /** What the watermill planner reads of a town, with or without cells (shared with meshless, P9g-4). */
 export interface WatermillSite {
-  rivers: readonly { id: Id; points: Point[]; widthMeters: number; surveyed: boolean }[];
+  rivers: readonly {
+    id: Id;
+    points: Point[];
+    widthMeters: number;
+    surveyed: boolean;
+    /** The water's own width where it is known apart from the course's (a surveyed brook narrower than its course). */
+    channelWidthMeters?: number;
+  }[];
   /** The drawn water of the rivers, by which a surveyed river's bank is found. */
   water: readonly SurveyedWater[];
   obstacles: WatermillObstacles;
@@ -479,6 +513,7 @@ export function layoutWatermills(
         surveyed: river.surveyed,
         riverPoints: pts,
         widthMeters: width,
+        channelWidthMeters: river.channelWidthMeters ?? width,
         segIndex: i,
         a,
         b,
@@ -541,8 +576,15 @@ export function layoutWatermills(
   candidates.sort((a, b) => b.score - a.score);
 
   let millIndex = 0;
+  // Each river keeps as many mills turning as its water allows (`watermillStreamCapacity`).
+  const capacity = new Map(allSegments.map(s => [s.riverId, watermillStreamCapacity(s.channelWidthMeters)])),
+    milled = new Map<Id, number>();
   for (const cand of candidates) {
     if (mills.length >= targetCount) break;
+    if ((milled.get(cand.seg.riverId) ?? 0) >= (capacity.get(cand.seg.riverId) ?? 0)) {
+      why?.("stream");
+      continue;
+    }
 
     const { seg, fraction, side, isNearBridge } = cand;
     const halfWidth = seg.widthMeters / 2;
@@ -563,6 +605,8 @@ export function layoutWatermills(
       continue;
     }
     let bankPt: Point = [px + normal[0] * bankOffset, py + normal[1] * bankOffset];
+    // How far the millhouse's river wall stands back from the water (`bankOffsetIn` steps 0.3 m past it).
+    let shoreGap = 0.3;
     const bankFrame = seg.surveyed ? surveyedBankFrame(site.water, bankPt, tangent, normal, halfWidth + 10) : null;
     if (bankFrame) {
       tangent = bankFrame.tangent;
@@ -621,6 +665,7 @@ export function layoutWatermills(
         const at: Point = [bankFrame.shore[0] + normal[0] * setback, bankFrame.shore[1] + normal[1] * setback];
         if (hitsWaterBodies(site.water, footprint(at))) continue;
         bankPt = at;
+        shoreGap = setback;
         found = true;
         break;
       }
@@ -696,11 +741,12 @@ export function layoutWatermills(
 
     // Waterwheel dimensions and position (attached to river-side wall)
     const wheelRadius = 1.9 + rng.range(0, 0.4);
-    const wheelWidth = 1.6 + rng.range(0, 0.3);
-    const wheelCenter: Point = [
-      bankPt[0] - normal[0] * (wheelWidth / 2 + 0.2),
-      bankPt[1] - normal[1] * (wheelWidth / 2 + 0.2)
-    ];
+    // A brook narrower than the wheel takes a narrower wheel, clear of its far bank, its near edge at the shore the
+    // millhouse stands back from.
+    const fullWidth = 1.6 + rng.range(0, 0.3),
+      wheelWidth = Math.min(fullWidth, Math.max(0.5, cand.seg.channelWidthMeters - 0.5)),
+      wheelOffset = wheelWidth < fullWidth ? shoreGap + wheelWidth / 2 + 0.05 : wheelWidth / 2 + 0.2;
+    const wheelCenter: Point = [bankPt[0] - normal[0] * wheelOffset, bankPt[1] - normal[1] * wheelOffset];
 
     if (bankFrame && !site.water.some(water => inWater(wheelCenter, water))) {
       why?.("wheel");
@@ -780,6 +826,7 @@ export function layoutWatermills(
     });
 
     placedLocations.push(bankPt);
+    milled.set(seg.riverId, (milled.get(seg.riverId) ?? 0) + 1);
     millIndex++;
   }
 
