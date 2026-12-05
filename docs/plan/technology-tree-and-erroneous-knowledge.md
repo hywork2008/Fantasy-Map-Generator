@@ -22,11 +22,11 @@
 
 ## 1. 要約
 
-- **図のライブラリは足さない。** `d3`（v7、`d3-hierarchy` を含む）で足りる。技術グラフは前提が複数ある有向グラフ（DAG）なので、`d3.tree` をそのまま使えない。全体図は、時代を列にした段組みを自前で配置し、d3 はズームと描画に使う。焦点図は、選んだ技術の前提と後続を `d3.tree` で左右に広げ、残りの親は補助線で描く。これは既存の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)）と同じ方式である（§3）。
+- **配置（レイアウト）は差し替えられる層に分け、ライブラリを使うかは Phase 0 で実際のグラフに当てて決める。** 技術グラフは、親を複数持つノードが7割あり、時代を2つ以上またぐ線が3割ある密な有向グラフ（DAG）である（§2）。既存の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)）が使う `d3.tree` は、そのままでは使えない。描画とズームは既存の `d3` で行い、ノードの位置と線の経由点を返す配置の関数だけを、自前の実装と DAG 用のライブラリ（第一候補 `@dagrejs/dagre`）で比べる（§3.2、§3.4）。
 - **「何が取れるか」は、既にある解禁の条件から集めて表示する。** 技術の定義に同じことを書き写さない。集める先は、Good の `requiredTechnology` と、軍の兵科の `requiresTechnology` である（§4）。
 - **誤った知識は、普通の技術と同じ評価器で広まる。** 評価器の中からは、誤りか正しいかは区別できない。違いは二つだけである。一つは、採用すると実際には害が出ること。もう一つは、置き換える知識（`supersededBy`）が採用されると、実践が少しずつ廃れることである（§5）。
 - **段階は下げない。** 廃れても `adopted` / `diffused` の記録は残す。効果の強さだけを「実践の割合」で弱める。[技術の維持と退行](./technology-maintenance-regression.md) の「知識そのものは忘れない」と同じ考え方である（§5.3）。
-- **害は既存の入口から入れる。** キャラクターの回復と悪化の補正（`medicalCareScales`）、新しい病気の梅毒（`greatPox`）、水銀中毒による健康の低下である。Characters は Economy を import しない（§6）。
+- **害は既存の入口から入れる。** キャラクターの回復と悪化の補正（`medicalCareScales`、悪化の補正を感染の補正から分ける）、新しい病気の梅毒（`greatPox`）、水銀中毒による健康の低下と死亡のリスクである。Characters は host も Economy も import せず、host が国（`pack.states`）に書いた実践の割合を読む（§6）。
 - 最初の4ノード: 四体液説（`humoralTheory`）、瀉血（`therapeuticBloodletting`）、水銀療法（`mercurialTherapy`）、瘴気説（`miasmaTheory`）。これらを置き換える知識として3ノードを足す: 数量的臨床観察（`numericalClinicalMethod`）、細菌説（`germTheory`）、ヒ素系化学療法（`arsenicalChemotherapy`）（§7）。
 
 ---
@@ -36,6 +36,7 @@
 | 項目 | 現状 |
 | --- | --- |
 | 図のライブラリ | `d3` v7.9（[package.json](/package.json)）。`d3.tree` / `d3.stratify` は文化・宗教の系統図（[hierarchy-tree.ts](/src/controllers/hierarchy-tree.ts)、`HierarchyTreeDialog`）で使っている。主たる親1本を木にし、`origins[1..]` を補助線（`secondaryLinks`）で描く。`d3.treemap` / `d3.pack` は統計図で使っている。DAG専用のライブラリ（`d3-dag` など）は無い |
+| 技術グラフの形（2026-12-06 の実測） | 92ノード、前提の線169本。親を複数持つノード64（70%、最大4）。同じ時代の中の線72本（43%）。時代を2つ以上またぐ線53本（31%、最大7）。1つのノードから出る線の最大は10（`recordReplication`）。本設計の7ノードを足すと99ノード・178本と、置き換えの線4本になる |
 | 技術の表示 | 技術概要ダイアログ（[TechnologyOverviewDialog.tsx](/src/ui/dialogs/TechnologyOverviewDialog.tsx)、`technologyOverview`）。国ごとの段階を表で見せる。前提のつながりは図にしていない |
 | 技術の型 | [technologyTypes.ts](/src/generators/technologyTypes.ts) の `TechnologyDefinition`（`prerequisites`、`era`、`known` / `demonstrated` / `adopted` の閾値、`startStage`、`worldGates`）と `TechnologyProgress`（`stage`、`diffusion`） |
 | 評価器 | [technologyProgress.ts](/src/generators/technologyProgress.ts) の `settleTechnologyAnnual()` → `advanceStage()`。段階は上げるだけで下げない |
@@ -66,15 +67,33 @@
 
 ### 3.2 全体図（時代を列にした段組み）
 
-- x は `era`（0〜8）の列。同じ時代の中では、前提の深さで小さな列に分ける。
-- y は分野で帯に分ける。帯の中の順番は、前提の平均の位置で並べ、線の交差を減らす（重心法を2〜3回繰り返す）。
-- 配置は純粋な関数 `layoutTechnologyGraph(definitions) → { x, y }[]` にする。DOM に依存させずにテストする。
-- 描画とズームは d3（`d3.zoom`、`d3.linkHorizontal`）。約100ノードなので SVG で足りる。
+- x は `era`（0〜8）の列。同じ時代の中の線が43%あるので、時代の列の中を前提の深さで小さな列に分ける。
+- 分野は y の帯に固定しない。分野をまたぐ線が多い（`recordReplication` から10本など）ので、帯に固定すると帯を縦に横切る線が増える。分野はノードの色で見せ、絞り込み（§3.1）で減らす。
+- 時代を2つ以上またぐ線（31%）は、間の列に経由点を置いて、ほかのノードの枠の上を通らないようにする。Sugiyama の方式の「ダミーノード」である。
+- 描画とズームは d3（`d3.zoom`、`d3.line` で経由点を結ぶ曲線）。約100ノードなので SVG で足りる。
+
+配置の関数の型（純粋な関数。DOM に依存させずにテストする）:
+
+```ts
+interface TechLayoutInput {
+  nodes: { id: string; era: number; width: number; height: number }[];
+  edges: { source: string; target: string }[]; // prerequisites only
+}
+interface TechLayoutResult {
+  nodes: { id: string; x: number; y: number; width: number; height: number }[];
+  edges: { source: string; target: string; points: { x: number; y: number }[] }[];
+}
+type TechLayoutEngine = (input: TechLayoutInput) => TechLayoutResult;
+```
+
+- ノードの大きさ（`width` / `height`）は、名前の長さと右に並ぶ解禁の札の数から、描く側が先に測って渡す。
+- 置き換えの線（`supersededBy`）は、時代の新しい技術から古い技術へ向かう逆向きの線である。配置の計算には入れない。配置の後に、別の層へ曲線で重ねて描く。
+- 配置の関数は、全体図と焦点図で同じものを使う。描く側は `TechLayoutResult` だけを読むので、配置の関数を差し替えても描く側は変わらない。
 
 ### 3.3 焦点図（マインドマップ）
 
-- ノードを1つ選ぶと、その前提をたどって左へ、後続をたどって右へ、`d3.tree` の横向きの配置で広げる。
-- 親が複数あるノードは、最初の親を木の枝にし、残りは補助線で描く。既存の系統図と同じ扱いである。
+- ノードを1つ選ぶと、その前提をたどった祖先と、後続をたどった子孫だけを抜き出した部分のグラフを作る。これを全体図と同じ配置の関数で並べる。選んだノードが真ん中の列に来る。
+- 親が複数あるので、左へたどると同じ祖先（`recordReplication`・`basicMetallurgy` など）に何本もの枝から着く。`d3.tree` で木にすると、祖先を複製して描くか、長い補助線を引くことになる。そのため `d3.tree` は使わない。部分のグラフも DAG のまま並べ、祖先は1つだけ描く。
 - 前提が多い技術（例: `massFirearms` の前提は `cornedPowder`・`cannonFoundry`・`commercialFinance`）では、深さの既定を左右とも3段にし、「もっと見る」で広げる。
 
 例として、`massFirearms` を選んだ時の焦点図:
@@ -85,6 +104,27 @@ recordReplication┘               └─ cannonFoundry ─┼─ massFirearms �
                                    commercialFinance┘                 └─ （後続の技術）
 ```
 
+### 3.4 配置をライブラリにするかの決め方（Phase 0 の最初に行う）
+
+自前の実装は、§3.2 の段組みと経由点、交差を減らす並べ替えを全部書くことになる。これは DAG 用のライブラリが既にしていることである。そこで、Phase 0 の最初に、同じ `TechLayoutEngine` の型で2つを作り、今の99ノードで比べる。
+
+| 候補 | 特徴 |
+| --- | --- |
+| 自前（重心法） | 依存を足さない。経由点と交差の削減を自分で書いて保守する |
+| `@dagrejs/dagre` | Sugiyama の方式の段組み、経由点、ノードの大きさを考えた配置を持つ。小さい。第一候補 |
+| `elkjs` | 配置の質と細かい設定は最もよい。大きく、Web Worker で動かす前提 |
+| `d3-dag` | d3 と書き方が近い。版ごとの API の変わり方を確かめる必要がある |
+
+比べる目安（実際のグラフで測る）:
+
+1. 線が、ほかのノードの枠の上を通らないこと（0本）。
+2. 線の交差の数。
+3. `massFirearms` などの焦点図が、ひと目で読めること（スクリーンショットで確かめる）。
+4. 配置にかかる時間（99ノードで、ダイアログを開いた時に待たせないこと）。
+5. 足す依存の大きさと、PWA のオフラインのキャッシュへの影響。
+
+自前が 1 を満たし、2 と 3 でライブラリと大きく変わらなければ、自前にする。そうでなければライブラリを足す。どちらを選んでも、描く側と `TechLayoutResult` は変えない。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -94,6 +134,7 @@ recordReplication┘               └─ cannonFoundry ─┼─ massFirearms �
 | 出どころ | 取れるもの | 集め方 |
 | --- | --- | --- |
 | 軍の兵科（`military-generator.ts` の既定の兵科の `requiresTechnology`） | 兵科（銃兵、砲兵、ライフル兵など）と、要る段階 | host から読める。純粋な関数 `listMilitaryTechnologyUnlocks()` を出す |
+| 軍の兵科の組み合わせの条件（`military-generator.ts` の航空の条件。`unit.type` が aviation の兵科に、`internalCombustionEngine ≥ adopted` と `electrolyticIndustry ≥ demonstrated` の両方を求める） | 航空の兵科 | 条件が関数の中に直に書かれている。条件を定数（例: `AVIATION_TECHNOLOGY_GATES`）に出し、`military-generator.ts` と `listMilitaryTechnologyUnlocks()` の両方がそれを読むようにする。v1 で拾う |
 | Good の `requiredTechnology`（Economy の `goods-generator.ts`） | 作れる Good | Economy の中にある。host が Economy を import しないように、host 側に「解禁の一覧を返す関数」の登録口を作り、Economy が登録する（§8.3） |
 | host の効果の関数（`getFourCourseRotationEffect` など、`technologyProgress.ts` の `get…Effect`） | 文章の効果（収量、橋の斜角の上限など） | 関数からは集められない。技術の定義に、短い英語の説明 `effectSummary` を書く（多言語化のキー）。数値は書かない |
 
@@ -145,9 +186,12 @@ adoptedShare  = getTechnologyAdoptionShare({ id, minimum: "adopted" }, stateId)
 ```text
 置き換える知識（supersededBy）のどれかが条件の段階以上
   → abandonment += ABANDONMENT_RATE × 速さ × (1 − inertia)
-inertia = 0.5 × 文化の学問への関心の低さ（1 − cultureKnowledgeValue）
+inertia = 0.5 × 文化の学問への関心の低さ（1 − getCultureKnowledgeValue(国の主な文化)）
           + 0.5 × 医療の学術の厚さ（Academy の medicine）    ← §11 で決める
 ```
+
+- 文化の学問への関心は、既存の [cultureKnowledgeValue.ts](/src/utils/cultureKnowledgeValue.ts) の `getCultureKnowledgeValue()`（0〜1、`culture.knowledgeValue` が無ければ文化の種類の既定値）を使う。国の主な文化は `state.culture` である。
+- 医療の学術の厚さは、技術のシグナルの `medicine`（`TechnologySignals.medicine`）を使う。
 
 - `ABANDONMENT_RATE` の初期値は 0.05/年（ほぼ20年で廃れ切る）。Options の Simulation settings で変えられるようにする（`technologyErroneousAbandonmentRate`）。
 - 「速さ」は、既存の技術の発展速度（`getTechnologyDevelopmentSpeed()`）を使う。
@@ -170,17 +214,28 @@ inertia = 0.5 × 文化の学問への関心の低さ（1 − cultureKnowledgeVa
 
 - 効果の基準値と判定は、新しい `src/utils/medicalDoctrinePolicy.ts` に一本化する。[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts) と同じ層の作りで、純粋な関数と定数だけを置く。
 - host の `technologyProgress.ts` に `getStateMedicalDoctrine(stateId)` を足す。これは、国ごとの実践の割合を返す。
-- Characters は、host の関数と pack のフィールドだけを読む。Economy は import しない。今の `medicalCareScales()` と同じ扱いである。
+- **Characters は host のモジュールを import しない。** Characters は blob URL で読み込まれるので、host を直に import すると別の実体になり、技術の状態を共有できない（[charactersContext.ts](/src/extensions/characters/charactersContext.ts) の冒頭のコメント）。そこで、host が年ごとの技術の評価（`settleTechnologyAnnual()`）の最後に、国へ書き出す。
+
+  ```ts
+  // src/types/models.ts — State
+  /** Practice shares (0..1) of medical doctrines, written by settleTechnologyAnnual(). Missing = 0. */
+  medicalDoctrine?: { bloodletting: number; mercurialTherapy: number; miasma: number };
+  ```
+
+  Characters は、`resolveCharacterMedicalCare()` と同じ順番（町の国 → 国籍の国 → 無ければ 0）で `pack.states[i].medicalDoctrine` を読む。`burg.medicalCare` を Economy が書き、Characters が pack から読むのと同じ形である。
+- Economy は、Economy の中で既に host の技術の関数を import している（`hospitalInstallations.ts` など）。Economy の側はその形のままでよい。
 - Economy がオフでも、技術の評価器は動く。ただし、医療の需要の圧力（`medicineDemandPressure`）などの Economy のシグナルが0になるので、誤った知識は開始時の段階（§7.2）のままになる。廃れは、置き換える知識が採用された時だけ進む。
 
 ### 6.2 瀉血（`therapeuticBloodletting`）
 
-病気の人に対して、`medicalCareScales()` の結果に掛ける。
+今の `medicalCareScales()` は `{ recoveryScale, infectionScale }` を返す。`infectionScale` は、新しい感染の確率と、病気の悪化の確率の両方に使われている。瀉血は病気の人にする治療なので、悪化だけに効かせたい。そこで、戻り値に `escalationScale` を足して分ける。
 
 ```text
+// 分けた直後は、escalationScale = infectionScale（今の値と同じ。既存の地図を変えない）
 s = practiceShare(therapeuticBloodletting)
 recoveryScale   ×= 1 − 0.15 × s
 escalationScale ×= 1 + 0.10 × s
+infectionScale  は変えない
 ```
 
 - 重い症状（`severe` / `critical`）ほど害を大きくするかは、後で決める（§11）。史実では、失血が重い病人をさらに弱らせた。
@@ -208,6 +263,25 @@ m = practiceShare(mercurialTherapy) × 水銀の手に入りやすさ
 ```
 
 - 治療を受ける人の健康は、梅毒そのものより速く下がることがある。歯が抜ける、よだれが止まらない、腎臓を傷める、という水銀中毒である。
+
+**健康の低下だけでは死亡が増えない。** 今の `diseaseDeathRiskFor()` は、病気の間は `severity` だけで死亡のリスクを決め、`character.health` を見ない。`health` が低い時のリスク（`CHRONIC_LOW_HEALTH_DEATH_RISK`）は、病気でない時だけに掛かる。さらに `health` は下限1で止まる。このまま悪化だけを減らすと、重い段階に進む人が減り、治療を受けるほど死ににくくなる。これは意図と逆である。
+
+そこで、水銀中毒の死亡のリスクを独立の項として足す。
+
+```text
+// CharacterAffliction に足す
+treatment?: { kind: "mercurial"; sinceYear: number }
+
+// diseaseDeathRiskFor() — 病気の項に足す（ほかの病気の値は変えない）
+risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
+        × min(1, 治療の年数 / MERCURY_TOXICITY_RAMP_YEARS)
+        × multiplier
+```
+
+- 治療の年数とともに中毒のリスクが上がる。長く治療するほど、中毒で死ぬ人が増える。
+- この項で死んだ時の理由は「水銀中毒で死亡」にする（`diseaseDeathReason()` に分岐を足す）。
+- 数値は、§9 の検査を満たすように決める。検査は「梅毒の人の、治療ありの累積の死亡が、治療なしより低くならないこと」である。
+- 病気の時に低い `health` のリスクも足すという案もある。しかし、それはすべての病気の死亡を変え、校正をやり直すことになるので採らない。
 - 「水銀の手に入りやすさ」は、`Mercury` が無い時代には `Cinnabar` で代える。史実でも、辰砂の燻蒸は16世紀の梅毒治療に使われた。
 
 | 時期 | 材料 | 読むシグナル |
@@ -254,7 +328,11 @@ m = practiceShare(mercurialTherapy) × 水銀の手に入りやすさ
 
 開始の時代は、既存の開始時の段階の仕組み（`startStage` と、早い時代用の `EARLY_PERIOD_START_STAGE`）で与える。
 
-途中まで進んだ既存の地図を開いた時: `seedTechnologyStartProfile()` は、生きている国に足りない行を毎年足す。そのため、新しいノードは開始時の段階で入る。その時点で置き換える知識が既に採用されていれば、`abandonment = 1` で入れる（もう廃れている）。
+途中まで進んだ地図で、誤った知識のノードが初めて評価に入る時。これは、新しい版で古い地図を開いた時と、§8.4 の設定（`technologyErroneousKnowledge`）を後からオンにした時の両方である。どちらも同じ初期化を通す。
+
+- `seedTechnologyStartProfile()` は、生きている国に足りない行を毎年足す。そのため、新しいノードは開始時の段階で入る。
+- 行を足す時に、置き換える知識が既に条件の段階にあれば、`abandonment = 1`、`supersededYear` をその年にして入れる（もう廃れている）。
+- 設定をオフにしても、行は消さない。効果を0にするだけにする。オンに戻した時は、残っている行をそのまま使う。
 
 ### 7.3 図（医療の分野、新しいノードを太字で表す）
 
@@ -357,10 +435,11 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 
 ## 9. 検証
 
-- `layoutTechnologyGraph()`: すべてのノードが自分の時代の列に入ること、前提の線が左から右へ向くこと（同じ時代の中も含む）。
+- 配置の関数（`TechLayoutEngine`）: すべてのノードが自分の時代の列に入ること、前提の線が左から右へ向くこと（同じ時代の中も含む）、線の経由点がほかのノードの枠に入らないこと、ノードの枠どうしが重ならないこと。同じ検査を、自前とライブラリの両方に通す。
+- `medicalCareScales()`: `escalationScale` を分けた直後に、既存の地図の結果が変わらないこと。
 - 誤った知識の評価: 置き換える知識が採用されると、`abandonment` が毎年増え、段階は下がらないこと。置き換える知識が無い間は、`abandonment` が0のままであること。
 - `medicalDoctrinePolicy.ts`: 実践の割合が0なら、今の `medicalCareScales()` と同じ値を返すこと（既存の地図を変えない）。
-- 水銀療法: 梅毒の人の悪化は減るが、健康の低下が増え、梅毒の死亡は減らないこと（小さな固定の乱数で比べる）。
+- 水銀療法: 梅毒の人の悪化は減るが、健康の低下が増えること。梅毒と水銀中毒を合わせた累積の死亡が、治療なしより低くならないこと（同じ人の集まりを、固定の乱数で、治療ありとなしで比べる）。
 - 実地の確認: 小さな地図で、Settlement pattern を Standard にし、開始の時代を中世にして、瀉血が `diffused` で始まること、時代4で数量的臨床観察が出た国から廃れること、を技術ツリーで見る。
 - golden: 新しいノードを足す Phase では `src/simulation/__golden__` の記録が変わる。設定をオフにした時に記録が変わらないことを確かめてから更新する。
 
@@ -370,13 +449,14 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 
 | Phase | 内容 | 依存 |
 | --- | --- | --- |
-| 0 | 技術ツリーのダイアログ（全体図・焦点図）、`domain` と `effectSummaryKey`、解禁の一覧（軍の兵科・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | なし |
-| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0（図で確かめるため） |
-| 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、`arsenicalChemotherapy` | 1 |
+| 0a | 配置の関数の型（`TechLayoutEngine`）と検査。自前と `@dagrejs/dagre` で今のグラフを並べ、§3.4 の目安で比べて、どちらにするかを決める | なし |
+| 0b | 技術ツリーのダイアログ（全体図・焦点図）、`domain` と `effectSummaryKey`、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | 0a |
+| 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0b（図で確かめるため） |
+| 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |
 | 3 | `miasmaTheory`、`germTheory`、衛生の目標への効果 | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
 
-Phase 0 は、誤った知識が無くても単独で役に立つ。最初に出す。
+Phase 0a・0b は、誤った知識が無くても単独で役に立つ。最初に出す。
 
 ---
 
@@ -386,8 +466,9 @@ Phase 0 は、誤った知識が無くても単独で役に立つ。最初に出
 2. 廃れの遅さ（`inertia`）に、Academy の医療の学術（`medicine`）を入れるか。入れると「学術のある国ほど古い療法を長く守る」になる。史実に近いが、遊ぶ人には分かりにくい。
 3. 瀉血の害を、症状の重さで変えるか。
 4. 瘴気説が、水の安全への投資を遅らせるか（§6.4）。
-5. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。
-6. 誤った知識をほかの分野にも広げるか。候補: 錬金術（`alchemy`、誤りだが蒸留・化学の前提になった）、占星術による暦の決定（農業）、天動説（航海。誤りだが実用には足りた）。v1 は医療だけにする。
+5. 配置を自前にするかライブラリにするか（§3.4 の比較の結果で、Phase 0a で決める）。
+6. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。
+7. 誤った知識をほかの分野にも広げるか。候補: 錬金術（`alchemy`、誤りだが蒸留・化学の前提になった）、占星術による暦の決定（農業）、天動説（航海。誤りだが実用には足りた）。v1 は医療だけにする。
 
 ---
 
@@ -396,4 +477,6 @@ Phase 0 は、誤った知識が無くても単独で役に立つ。最初に出
 - **段階を下げて廃れを表す。** 後続の技術の前提の判定まで止まるので採らない（§5.3）。
 - **誤った知識を、正しい知識の「マイナスの効果」として持たせる**（例: `hospitalMedicine` の効果を時代によって下げる）。誤りが一つの技術として見えず、何に置き換わったかを図に出せないので採らない。
 - **`Mercury` に、時代1から作れる手工業のレシピを足す。** [辰砂・水銀チェーン](./cinnabar-mercury-vertical-slice.md) は、二つの供給の経路を作らないと決めている。近世は `Cinnabar` の燻蒸で代える（§6.3）。
-- **DAG用のライブラリ（`d3-dag` など）を足す。** ノードは約100で、時代という自然な列がある。重心法で足りる。
+- **`d3.tree` で焦点図を木にする。** 70%のノードが親を複数持つので、祖先の複製か長い補助線が増える（§3.3）。DAG のまま並べる。
+- **分野を y の帯に固定する。** 分野をまたぐ線が帯を縦に横切り、交差が増える（§3.2）。分野は色と絞り込みで見せる。
+- 初版は「DAG 用のライブラリは足さない」と決めていた。2026-12-06 のレビューで、グラフが密なことを確かめ、§3.4 の比較で決めることに改めた。
