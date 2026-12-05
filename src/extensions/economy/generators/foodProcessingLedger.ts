@@ -564,9 +564,27 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
     case "Soap":
     case "Castile Soap":
       return getMonthlyTownSoapDemand(market, goodName);
+    case "Flour":
+      return getMonthlyTownFlourDemand(market);
     default:
       return 0;
   }
+}
+
+/**
+ * Sacks of Flour the market's towns want a month: their staple need last month times
+ * `townFlourShare`, at the grain one sack is ground from (docs/plan/town-flour-share.md §3).
+ */
+function getMonthlyTownFlourDemand(market: Market): number {
+  const share = getMarketSettings().townFlourShare;
+  const need = market.foodLedger?.monthlyConsumption?.urbanNeed ?? 0;
+  if (!(share > 0) || !(need > 0)) return 0;
+  const goods = getGoods();
+  const flour = goods.find(good => good.name === "Flour");
+  const grain = goods.find(good => good.tags?.includes("stapleFood"));
+  // grainPerFlourBatch (millCapacity.ts), read here: that module imports this one.
+  const grainPerSack = flour && grain ? (flour.recipes?.find(recipe => (recipe[grain.i] ?? 0) > 0)?.[grain.i] ?? 0) : 0;
+  return grainPerSack > 0 ? (need * share) / grainPerSack : 0;
 }
 
 /** Months of filling the market keeps in clean empties; it puts back in stock what is past twice this. */

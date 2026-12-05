@@ -4,6 +4,7 @@ import { getMarketSettings } from "../../../simulation/marketSettings";
 import type { Burg } from "../../hostTypes";
 import { minmax, rn } from "../../hostUtils";
 import {
+  getGoods,
   getMarketCellColumn,
   getMarkets,
   getRuralFoodCapacity,
@@ -18,13 +19,17 @@ import { getMarketPriceLevel } from "./currencySufficiency";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
+import type { Good } from "./goods-generator";
+import { isGoodEnabled } from "./goods-generator";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
+import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { trackGranary } from "./granaryMoves";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
+import { grainPerFlourBatch } from "./millCapacity";
 import { settlePayables } from "./payables";
 import { getGranaryReserveMultiplier } from "./publicWorks";
 import { getRuralGrainDietShare } from "./ruralDiet";
@@ -243,6 +248,61 @@ function topUpBurgFoodReserve(burg: Burg, ledger: FoodLedger, populationRate: nu
  * unmet urban need to `updateStressCounters`/`computeUrbanFoodSecurity` below — no separate L3
  * wiring needed, an empty purse already becomes a food-stress quarter.
  */
+/** The market's Flour its towns eat this month in place of grain (docs/plan/town-flour-share.md §3). */
+type TownFlourSale = {
+  flour: Good;
+  row: { stock: number; price: number };
+  /** Staple wains one sack stands for: the grain its recipe grinds. */
+  grainPerSack: number;
+  share: number;
+  /** Share of each town's flour want the market's stock covers, the same for every town. */
+  fill: number;
+  revenue: number;
+  sacks: number;
+};
+
+/** Opens the month's flour sale for towns needing `townNeed` staple wains, or null when there is none. */
+function openTownFlourSale(market: Market, townNeed: number): TownFlourSale | null {
+  const share = getMarketSettings().townFlourShare;
+  if (!(share > 0) || !(townNeed > 0)) return null;
+  const flour = getGoods().find(good => good.name === "Flour");
+  const grain = getStapleFoodGood();
+  if (!flour || !grain || !isGoodEnabled(flour)) return null;
+  const grainPerSack = grainPerFlourBatch(flour, grain);
+  const row = market.goods[flour.i];
+  const stock = Math.max(0, row?.stock ?? 0);
+  if (!row || !(grainPerSack > 0) || !(stock > 0) || !(row.price > 0)) return null;
+  const fill = Math.min(1, (stock * grainPerSack) / (townNeed * share));
+  return { flour, row, grainPerSack, share, fill, revenue: 0, sacks: 0 };
+}
+
+/**
+ * A town's households buy their share of the month's staple as Flour, as far as the market's stock
+ * and their purse go. Returns the staple wains it stands for; the rest they eat as grain.
+ */
+function buyTownFlour(sale: TownFlourSale, market: Market, burgId: number, monthlyNeed: number): number {
+  const wanted = (monthlyNeed * sale.share * sale.fill) / sale.grainPerSack;
+  const stock = Math.max(0, sale.row.stock);
+  const affordable = getHouseholdWealth(burgId) / sale.row.price;
+  const sacks = Math.floor(Math.min(wanted, stock, affordable) * 100) / 100;
+  if (!(sacks > 0)) return 0;
+  const paid = debitHouseholdWealth(burgId, rn(sacks * sale.row.price, 2), "food.urbanFlour");
+  const bought = Math.min(sacks, Math.floor((paid / sale.row.price) * 100) / 100);
+  if (!(bought > 0)) return 0;
+  setStock(sale.row, sale.flour.i, rn(Math.max(0, stock - bought), 2), "food.townFlour");
+  recordGoodFlow({
+    direction: "sink",
+    category: "householdFood",
+    goodId: sale.flour.i,
+    units: bought,
+    marketId: market.i,
+    burgId
+  });
+  sale.revenue += paid;
+  sale.sacks += bought;
+  return rn(bought * sale.grainPerSack, 2);
+}
+
 function drawBurgMonthlyNeed(
   burg: Burg,
   ledger: FoodLedger,
@@ -452,9 +512,21 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     let almsLeft = getParishAlms(market);
     /** Each town's need this month, its lodgers' included, and what it got (§10.11). */
     const burgFood = new Map<number, { needed: number; satisfied: number }>();
+    const flourSale = openTownFlourSale(
+      market,
+      marketBurgs.reduce(
+        (sum, burg) => sum + getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12),
+        0
+      )
+    );
+    let urbanFlour = 0;
     for (const burg of marketBurgs) {
       const burgId = burg.i ?? 0;
-      const monthlyNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
+      const fullNeed = getBurgDailyNeed(burg, populationRate, urbanization) * (DAYS_PER_YEAR / 12);
+      // Bread bought from the town's mills first; what flour does not cover is grain (town-flour-share.md §3).
+      const flourEaten = flourSale ? buyTownFlour(flourSale, market, burgId, fullNeed) : 0;
+      urbanFlour += flourEaten;
+      const monthlyNeed = Math.max(0, fullNeed - flourEaten);
       // L2 Phase 2/3: residents pay for their own food out of their own wallet, capped by what it
       // holds (docs/plan/economy-coupling-audit.md). In a dearth the town sells grain cheap out of
       // its treasury while that lasts (§10.7). What they still cannot pay, the parish's alms buy as far
@@ -468,8 +540,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       const affordableUnits = ownUnits + almsUnits;
       const { satisfied, needed } = drawBurgMonthlyNeed(burg, ledger, monthlyNeed, affordableUnits);
       recordCountrysideFlow(market.i, burgId, stapleFoodGood?.i, satisfied, "inbound");
-      urbanMonthlyNeed += needed;
-      urbanDrawn += satisfied;
+      urbanMonthlyNeed += needed + flourEaten;
+      urbanDrawn += satisfied + flourEaten;
       const relieved = Math.min(satisfied, reliefUnits);
       const townPaid = rn(Math.min(relieved * gap, Math.max(0, burg.treasury ?? 0)), 2);
       if (townPaid > 0) postBurgCash(burg, -townPaid, "food.townRelief");
@@ -482,8 +554,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         townPaid +
         alms;
       urbanRevenue += paid;
-      observation.urbanNeed += needed;
-      observation.urbanSupplied += satisfied;
+      observation.urbanNeed += needed + flourEaten;
+      observation.urbanSupplied += satisfied + flourEaten;
       observation.urbanPaid += paid;
       const budgetGap = Math.min(needed, Math.max(0, rn(needed - affordableUnits, 2)));
       observation.urbanBudgetGap += budgetGap;
@@ -505,8 +577,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       );
       urbanRevenue += lodgerPaid;
       burgFood.set(burgId, {
-        needed: needed + temporaryDraw.needed,
-        satisfied: satisfied + temporaryDraw.satisfied
+        needed: needed + flourEaten + temporaryDraw.needed,
+        satisfied: satisfied + flourEaten + temporaryDraw.satisfied
       });
       observation.lodgerNeed += temporaryDraw.needed;
       observation.lodgerSupplied += temporaryDraw.satisfied;
@@ -521,7 +593,9 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       "food.ruralRetail"
     );
     urbanRevenue += observation.ruralPaid;
-    ledger.monthlyConsumption = observation;
+    const flourRevenue = rn(flourSale?.revenue ?? 0, 2);
+    observation.urbanPaid += flourRevenue;
+    ledger.monthlyConsumption = { ...observation, urbanFlour: rn(urbanFlour, 2) };
     updateUnpaidGrainShare(ledger, observation);
     urbanMonthlyNeed = rn(urbanMonthlyNeed, 2);
     urbanDrawn = rn(urbanDrawn, 2);
@@ -535,9 +609,10 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       sumStock(granaryStock(ledger)),
       urbanRevenue
     );
-    settleUrbanRevenue(market, rn(urbanRevenue - merchantsPaid, 2));
+    // Flour is the market's own grain, ground: its sale pays the farms like grain, not the consigners.
+    settleUrbanRevenue(market, rn(urbanRevenue - merchantsPaid + flourRevenue, 2));
     const sales = ledger.grainSalesByMonth?.length === 12 ? ledger.grainSalesByMonth : new Array(12).fill(-1);
-    sales[(((settlementMonth - 1) % 12) + 12) % 12] = rn(urbanRevenue, 2);
+    sales[(((settlementMonth - 1) % 12) + 12) % 12] = rn(urbanRevenue + flourRevenue, 2);
     ledger.grainSalesByMonth = sales;
 
     // exportable is a current surplus, not a quarterly snapshot. Monthly

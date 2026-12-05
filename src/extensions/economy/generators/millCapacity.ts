@@ -3,7 +3,8 @@
  *
  * Flour's catalog recipe is already `{ Grain: 1 }`. The worker loop cannot run it:
  * Grain is the Food Ledger, and buying the market mirror would not debit the reserve.
- * Each windmill or watermill applies that recipe once per production month, and only
+ * Each windmill or watermill applies that recipe `millSacksPerMonth` times per production month
+ * (docs/plan/town-flour-share.md §2), and only
  * to grain the ledger already marks tradeable (exportable surplus and storage overflow).
  * The famine reserve stays in the age buckets.
  *
@@ -317,7 +318,10 @@ function payMulture(
 /** Cap Flour market stock at this many months of local mill capacity so mills do not stockpile indefinitely. */
 const FLOUR_STOCK_CAP_MONTHS = 3;
 
-/** Mills every market's tradeable grain, up to one Flour batch per mill and the market's Flour stock cap. Returns Flour sacks made. */
+/**
+ * Mills every market's tradeable grain, up to `millSacksPerMonth` Flour sacks per mill and the market's Flour
+ * stock cap (docs/plan/town-flour-share.md §2). Returns Flour sacks made.
+ */
 export function settleMilling(): number {
   const goods = getGoods();
   const flour = goods.find(good => good.name === "Flour");
@@ -328,6 +332,7 @@ export function settleMilling(): number {
 
   const burgs = liveBurgs();
   const dams = damCountsByBurg(burgs);
+  const sacksPerMill = Math.max(1, getMarketSettings().millSacksPerMonth);
   let produced = 0;
   for (const market of getMarkets()) {
     const ledger = market.foodLedger;
@@ -342,8 +347,9 @@ export function settleMilling(): number {
     const mills = millsByBurg.reduce((sum, entry) => sum + entry.mills, 0);
     if (mills <= 0) continue;
     const currentFlourStock = Math.max(0, market.goods[flour.i]?.stock ?? 0);
-    const stockCap = mills * FLOUR_STOCK_CAP_MONTHS;
-    const maxBatches = Math.min(mills, Math.max(0, stockCap - currentFlourStock));
+    const capacity = mills * sacksPerMill;
+    const stockCap = capacity * FLOUR_STOCK_CAP_MONTHS;
+    const maxBatches = Math.min(capacity, Math.max(0, stockCap - currentFlourStock));
     if (!(maxBatches > 0)) continue;
     const drawn = drawTradeableGrain(ledger, maxBatches * perBatch);
     if (!(drawn > 0)) continue;

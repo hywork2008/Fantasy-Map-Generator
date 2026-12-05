@@ -2749,6 +2749,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.millSacksPerMonthTip")}>
+            <td />
+            <td>{t("simulation.millSacksPerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millSacksPerMonth"
+                min={MARKET_SETTING_LIMITS.millSacksPerMonth.min}
+                max={MARKET_SETTING_LIMITS.millSacksPerMonth.max}
+                step={MARKET_SETTING_LIMITS.millSacksPerMonth.step}
+                value={marketSettings.millSacksPerMonth}
+                onChange={v => updateMarketSetting("millSacksPerMonth", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townFlourShareTip")}>
+            <td />
+            <td>{t("simulation.townFlourShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townFlourShare"
+                min={MARKET_SETTING_LIMITS.townFlourShare.min}
+                max={MARKET_SETTING_LIMITS.townFlourShare.max}
+                step={MARKET_SETTING_LIMITS.townFlourShare.step}
+                value={marketSettings.townFlourShare}
+                onChange={v => updateMarketSetting("townFlourShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.lordPurseMonthlySpendTip")}>
             <td />
             <td>{t("simulation.lordPurseMonthlySpend")}</td>

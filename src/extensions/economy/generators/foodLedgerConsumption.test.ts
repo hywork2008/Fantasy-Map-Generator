@@ -14,6 +14,10 @@ vi.mock("../economyContext", () => ({
 }));
 
 vi.mock("./approachLedger", () => ({ recordCountrysideFlow: vi.fn() }));
+vi.mock("./goodsBalanceLedger", async importActual => ({
+  ...(await importActual<typeof import("./goodsBalanceLedger")>()),
+  recordGoodFlow: vi.fn()
+}));
 const purses: Record<string, number> = {};
 vi.mock("./rightsOwnership", async importActual => ({
   ...(await importActual<typeof import("./rightsOwnership")>()),
@@ -250,6 +254,43 @@ describe("settleMonthlyFoodConsumption", () => {
     // outstanding debt first before anything reaches the merchant's own balance.
     expect(market.marketTreasury!.claims?.ruralGrain).toBe(0);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("feeds townFlourShare of the towns' need from the market's Flour, paid like grain, and the rest as grain", () => {
+    vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
+    const grain = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    const flour = { i: 2, name: "Flour", tags: ["food"], value: 0.16, recipes: [{ 1: 0.134 }] } as any;
+    vi.mocked(getGoods).mockReturnValue([grain, flour]);
+    mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1000, foodReserve: 0 } as any];
+    setBurgMarketLedgers([{ burgId: 1, householdWealth: 1_000_000 }] as BurgMarketLedger[]);
+    const need = (1000 * getTownNeedLots(getGrainRation())) / 12;
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: { 2: { stock: 1_000_000, price: 0.2 } },
+      foodLedger: makeLedger({ foodStockAge0: 1_000_000 }),
+      marketTreasury: { balance: 0 }
+    } as Market;
+    setMarket(market);
+    setMarketSettings({ townFlourShare: 0.25 });
+    try {
+      settleMonthlyFoodConsumption();
+    } finally {
+      setMarketSettings({ townFlourShare: DEFAULT_MARKET_SETTINGS.townFlourShare });
+    }
+
+    const sacks = 1_000_000 - market.goods[2].stock;
+    const consumption = market.foodLedger!.monthlyConsumption!;
+    // A sack stands for the grain it was ground from, so the town needs no more food than before.
+    expect(sacks * 0.134).toBeCloseTo(need * 0.25, 0);
+    expect(consumption.urbanFlour).toBeCloseTo(need * 0.25, 0);
+    expect(consumption.urbanSupplied).toBeCloseTo(need, 0);
+    expect(1_000_000 - market.foodLedger!.foodStockAge0).toBeCloseTo(need * 0.75, 0);
+    // The households paid for the flour, and it reached the market as a staple sale.
+    expect(consumption.urbanPaid).toBeGreaterThan(sacks * 0.2 - 0.01);
+    expect(market.marketTreasury!.balance).toBeCloseTo(consumption.urbanPaid, 1);
   });
 
   it("keeps urban retail revenue in the market's balance between quarter days", () => {

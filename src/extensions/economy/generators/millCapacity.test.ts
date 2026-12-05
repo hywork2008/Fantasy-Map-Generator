@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
@@ -172,15 +173,17 @@ describe("settleMilling", () => {
       { i: 2, name: "Flour", tags: ["food"], value: 1.5, unit: "sack", recipes: [{ 1: 1 }] }
     ] as Good[]);
     setDamSites([]);
+    setMarketSettings({ millSacksPerMonth: 2 });
   });
 
   afterEach(() => {
     worldContext.pack = pack;
     worldContext.options = options;
+    setMarketSettings({ millSacksPerMonth: DEFAULT_MARKET_SETTINGS.millSacksPerMonth });
     clearEconomyContext();
   });
 
-  it("mills one sack per watermill and leaves the rest of the surplus", () => {
+  it("mills millSacksPerMonth sacks per watermill and leaves the rest of the surplus", () => {
     const market = {
       i: 1,
       centerBurgId: 1,
@@ -189,11 +192,11 @@ describe("settleMilling", () => {
       foodLedger: ledger({ foodStockAge0: 8, exportable: 8 })
     } as Market;
     setMarkets([market]);
-    expect(settleMilling()).toBe(1);
-    expect(market.goods[2].stock).toBe(1);
-    expect(market.foodLedger?.foodStockAge0).toBe(7);
-    expect(market.foodLedger?.exportable).toBe(7);
-    expect(market.goods[1].stock).toBe(7);
+    expect(settleMilling()).toBe(2);
+    expect(market.goods[2].stock).toBe(2);
+    expect(market.foodLedger?.foodStockAge0).toBe(6);
+    expect(market.foodLedger?.exportable).toBe(6);
+    expect(market.goods[1].stock).toBe(6);
   });
 
   it("mills nothing where there is no wind and no river", () => {
@@ -219,13 +222,13 @@ describe("settleMilling", () => {
       i: 1,
       centerBurgId: 1,
       color: "#000",
-      goods: { 2: { stock: 2.6, price: 1.5 } },
+      goods: { 2: { stock: 5.6, price: 1.5 } },
       foodLedger: ledger({ foodStockAge0: 8, exportable: 8 })
     } as Market;
     setMarkets([market]);
-    // 1 watermill -> stock cap = 3 sacks; 2.6 already held -> mills only 0.4 sack.
+    // 1 watermill at 2 sacks a month -> stock cap = 6 sacks; 5.6 already held -> mills only 0.4 sack.
     expect(settleMilling()).toBeCloseTo(0.4, 2);
-    expect(market.goods[2].stock).toBeCloseTo(3, 2);
+    expect(market.goods[2].stock).toBeCloseTo(6, 2);
     // Once at cap, further milling stops.
     expect(settleMilling()).toBe(0);
   });

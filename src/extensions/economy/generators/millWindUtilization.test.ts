@@ -12,6 +12,7 @@ vi.mock("../../hostCore", async importOriginal => ({
   })
 }));
 
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
@@ -42,10 +43,12 @@ describe("windmill utilization from the wind climate", () => {
       { i: 2, name: "Flour", tags: ["food"], value: 1.5, unit: "sack", recipes: [{ 1: 1 }] }
     ] as Good[]);
     setDamSites([]);
+    setMarketSettings({ millSacksPerMonth: 1 });
   });
 
   afterEach(() => {
     Object.assign(worldContext, { pack, grid, options, mapCoordinates, graphHeight });
+    setMarketSettings({ millSacksPerMonth: DEFAULT_MARKET_SETTINGS.millSacksPerMonth });
     clearEconomyContext();
   });
 

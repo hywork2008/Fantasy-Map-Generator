@@ -516,6 +516,8 @@ export interface FoodLedger {
     lodgerNeed: number;
     lodgerSupplied: number;
     lodgerPaid: number;
+    /** Staple wains the towns ate as Flour, inside urbanSupplied (docs/plan/town-flour-share.md §3). */
+    urbanFlour?: number;
   };
   /** Current quarter's Grain physically sold by rural households into this Market. */
   foodProduced: number;

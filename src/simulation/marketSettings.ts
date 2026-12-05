@@ -505,6 +505,18 @@ export type MarketSettings = {
    */
   millMultureShare: number;
   /**
+   * Flour sacks (50 kg, from 62.3 kg of grain) one mill grinds a month, a mill being one pair of stones
+   * (docs/plan/town-flour-share.md §2). Langdon (2004): a pair of stones ground 250-500 quarters a year in
+   * ordinary work, 73-146 sacks a month; 110 is the middle. 1 is the earlier rule (one recipe a month).
+   */
+  millSacksPerMonth: number;
+  /**
+   * Share of the towns' monthly staple need bought as Flour from the market instead of grain
+   * (docs/plan/town-flour-share.md §3). What flour cannot cover is eaten as grain. 0.8: Langdon's share of
+   * grain wind and water mills ground c.1300, the rest by hand and horse mills (§5). 0 is the earlier rule.
+   */
+  townFlourShare: number;
+  /**
    * Share of an undetailed lord's purse its household spends each month at its seat town, split as the
    * Earl of Lancaster's household account of 1313-14 (docs/plan/lords-share.md §2.3). No source fixes
    * the pace; 0.25 keeps about four months of income in hand. 0 is the earlier rule: purses only fill.
@@ -818,6 +830,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   craftSaleToll: 0.01,
   marketTollOwner: "marketOwner",
   millMultureShare: 0.0625,
+  millSacksPerMonth: 110,
+  townFlourShare: 0.8,
   lordPurseMonthlySpend: 0.25,
   lordsRentIncomeShare: 0.16,
   harvestTithe: "on",
@@ -975,6 +989,8 @@ export const MARKET_SETTING_LIMITS = {
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
   millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
+  millSacksPerMonth: { min: 1, max: 300, step: 1 },
+  townFlourShare: { min: 0, max: 1, step: 0.05 },
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
@@ -1469,6 +1485,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
     millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
+    millSacksPerMonth: clamp("millSacksPerMonth", parsed.millSacksPerMonth),
+    townFlourShare: clamp("townFlourShare", parsed.townFlourShare),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
@@ -1667,6 +1685,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
     millMultureShare: clamp("millMultureShare", next.millMultureShare),
+    millSacksPerMonth: clamp("millSacksPerMonth", next.millSacksPerMonth),
+    townFlourShare: clamp("townFlourShare", next.townFlourShare),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(next.harvestTithe),
