@@ -9,7 +9,9 @@
 import ForceGraph3D, { type ForceGraph3DInstance } from "3d-force-graph";
 import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from "three";
 import SpriteText from "three-spritetext";
-import { extractFocusSubgraph } from "./layout/technologyGraph";
+import type { TechnologyStage } from "../../generators/technologyTypes";
+import { stageTint } from "./domainColors";
+import { extractFocusSubgraph, selectLandmarks } from "./layout/technologyGraph";
 import { buildTechTree3dLayout, createDomainForce } from "./layout/tree3dLayout";
 import type { TechGraph } from "./layout/types";
 
@@ -22,8 +24,17 @@ export interface TechTree3dInput {
   onSelect: (id: string | null) => void;
 }
 
+/** Per-State coloring and filtering; both optional. */
+export interface TechTree3dAppearance {
+  /** Stage of each technology for the chosen State; omitted = plain domain colors. */
+  stageOf?: (id: string) => TechnologyStage;
+  /** Filter; nodes it rejects are dimmed, not removed, so the shape stays put. */
+  matches?: (id: string) => boolean;
+}
+
 export interface TechTree3dView {
   focus(id: string | null): void;
+  setAppearance(appearance: TechTree3dAppearance): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
@@ -46,8 +57,16 @@ interface ViewLink {
 }
 
 const FOCUS_DEPTH = 3;
+/** Technologies with at least this many successors keep their names in the overview. */
+const LANDMARK_SUCCESSORS = 4;
 const LABEL_DISTANCE = 260;
-const DIMMED_ALPHA = 0.12;
+// Force tuning (docs/plan/technology-tree-and-erroneous-knowledge.md §3.3): cross-domain links
+// barely pull, so each domain holds its own angle around the time axis.
+const DOMAIN_LINK_STRENGTH = 0.4;
+const CROSS_DOMAIN_LINK_STRENGTH = 0.01;
+const CHARGE_STRENGTH = -30;
+const DOMAIN_PULL_STRENGTH = 0.15;
+const DIMMED_ALPHA = 0.06;
 const BACKGROUND = "#0f1420";
 
 const endId = (end: string | ViewNode) => (typeof end === "string" ? end : end.id);
@@ -65,10 +84,16 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
   let focusNodes: Set<string> | null = null;
   let focusLinks: Set<string> | null = null;
   let focusId: string | null = null;
+  let appearance: TechTree3dAppearance = {};
   const labels = new Map<string, SpriteText>();
+  const landmarks = selectLandmarks(input.graph, LANDMARK_SUCCESSORS);
 
-  const colorOf = (id: string, alpha = 1) =>
-    withAlpha(input.domainColors[domainById.get(id) ?? ""] ?? "#cccccc", alpha);
+  const domainHexOf = (id: string) => input.domainColors[domainById.get(id) ?? ""] ?? "#cccccc";
+  const colorOf = (id: string, alpha = 1) => withAlpha(domainHexOf(id), alpha);
+  const nodeHexOf = (id: string) =>
+    appearance.stageOf ? stageTint(domainHexOf(id), appearance.stageOf(id)) : domainHexOf(id);
+  /** Shown at full strength: inside the focus (if any) and passing the filter (if any). */
+  const isLit = (id: string) => (!focusNodes || focusNodes.has(id)) && (appearance.matches?.(id) ?? true);
   const linkKey = (link: ViewLink) => `${endId(link.source)}->${endId(link.target)}`;
 
   // The constructor is not generic; the instance is typed to this view's node/link shapes.
@@ -85,8 +110,10 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
     .nodeLabel(node => escapeHtml(input.labelOf(node.id)))
     .nodeThreeObjectExtend(true)
     .nodeThreeObject(node => {
-      const label = new SpriteText(input.labelOf(node.id), 4, "#f2f2f2");
-      label.position.set(0, 7, 0);
+      // Landmarks are read from the overview distance, so their names are larger.
+      const landmark = landmarks.has(node.id);
+      const label = new SpriteText(input.labelOf(node.id), landmark ? 11 : 4, landmark ? "#ffffff" : "#f2f2f2");
+      label.position.set(0, landmark ? 11 : 7, 0);
       label.visible = false;
       labels.set(node.id, label);
       return label;
@@ -99,11 +126,11 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
 
   // Domains stay apart: links across domains pull weakly, links inside a domain pull normally.
   const linkForce = graph.d3Force("link") as { strength?: (fn: (link: ViewLink) => number) => unknown } | undefined;
-  linkForce?.strength?.(link => (link.crossDomain ? 0.03 : 0.4));
+  linkForce?.strength?.(link => (link.crossDomain ? CROSS_DOMAIN_LINK_STRENGTH : DOMAIN_LINK_STRENGTH));
   const charge = graph.d3Force("charge") as { strength?: (value: number) => unknown } | undefined;
-  charge?.strength?.(-45);
+  charge?.strength?.(CHARGE_STRENGTH);
   graph.d3Force("center", null);
-  graph.d3Force("domain", createDomainForce());
+  graph.d3Force("domain", createDomainForce(DOMAIN_PULL_STRENGTH));
 
   applyStyles();
   graph.graphData({ nodes, links });
@@ -126,16 +153,19 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
 
   function applyStyles(): void {
     graph
-      .nodeColor(node => colorOf(node.id, focusNodes && !focusNodes.has(node.id) ? DIMMED_ALPHA : 1))
-      .nodeVal(node => (node.id === focusId ? 3 : 1.4))
+      .nodeColor(node => withAlpha(nodeHexOf(node.id), isLit(node.id) ? 1 : DIMMED_ALPHA))
+      .nodeVal(node => (node.id === focusId ? 3 : appearance.stageOf?.(node.id) === "diffused" ? 1.9 : 1.4))
       .linkColor(link => {
-        const dimmed = focusLinks !== null && !focusLinks.has(linkKey(link));
-        return colorOf(endId(link.source), dimmed ? DIMMED_ALPHA * 0.6 : link.crossDomain ? 0.35 : 0.6);
+        const alpha = !isLinkLit(link) ? DIMMED_ALPHA * 0.6 : link.crossDomain ? 0.35 : 0.6;
+        return colorOf(endId(link.source), alpha);
       })
       .linkWidth(link => (focusLinks?.has(linkKey(link)) ? 1.2 : 0))
-      .linkDirectionalArrowColor(link =>
-        colorOf(endId(link.source), focusLinks && !focusLinks.has(linkKey(link)) ? DIMMED_ALPHA : 0.8)
-      );
+      .linkDirectionalArrowColor(link => colorOf(endId(link.source), isLinkLit(link) ? 0.8 : DIMMED_ALPHA));
+  }
+
+  function isLinkLit(link: ViewLink): boolean {
+    const inFocus = focusLinks === null || focusLinks.has(linkKey(link));
+    return inFocus && isLit(endId(link.source)) && isLit(endId(link.target));
   }
 
   function updateLabels(): void {
@@ -144,7 +174,9 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
       const label = labels.get(node.id);
       if (!label) continue;
       const near = Math.hypot(node.x - camera.x, node.y - camera.y, node.z - camera.z) < LABEL_DISTANCE;
-      label.visible = focusNodes ? focusNodes.has(node.id) : near;
+      label.visible = focusNodes
+        ? focusNodes.has(node.id)
+        : (near || landmarks.has(node.id)) && (appearance.matches?.(node.id) ?? true);
     }
   }
 
@@ -174,10 +206,13 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
   }
 
   function select(id: string | null): void {
+    const wasFocused = focusId !== null;
     focusId = id;
     if (id === null) {
       focusNodes = null;
       focusLinks = null;
+      // Leaving a focus returns to the whole tree, not the zoomed-in spot.
+      if (wasFocused) graph.zoomToFit(900, 40);
     } else {
       const sub = extractFocusSubgraph(input.graph, id, FOCUS_DEPTH);
       focusNodes = new Set(sub.nodes.map(n => n.id));
@@ -200,6 +235,11 @@ export function createTechTree3dView(container: HTMLElement, input: TechTree3dIn
 
   return {
     focus: select,
+    setAppearance(next) {
+      appearance = next;
+      applyStyles();
+      updateLabels();
+    },
     resize(width, height) {
       graph.width(width).height(height);
     },

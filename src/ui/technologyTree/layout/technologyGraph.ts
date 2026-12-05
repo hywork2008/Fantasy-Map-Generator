@@ -47,3 +47,10 @@ export function extractFocusSubgraph(graph: TechGraph, focusId: string, depth: n
     )
   };
 }
+
+/** Technologies many others build on; their names stay visible in the overview. */
+export function selectLandmarks(graph: TechGraph, minSuccessors: number): Set<string> {
+  const successors = new Map<string, number>();
+  for (const edge of graph.edges) successors.set(edge.source, (successors.get(edge.source) ?? 0) + 1);
+  return new Set([...successors].filter(([, count]) => count >= minSuccessors).map(([id]) => id));
+}

@@ -2,7 +2,7 @@
 
 ## 状態
 
-**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）は実装済み（2026-12-06、§3.7）。
+**設計中。** Phase 0a（2D の配置の比較、2026-12-06）の後、表示を 3D（`3d-force-graph`）に改めた（§3.6）。Phase 0b（3D の試作）と Phase 0c（ダイアログ・解禁の一覧）は実装済み（2026-12-06、§3.7・§3.8）。
 
 二つのことを扱う。
 
@@ -72,13 +72,13 @@
 
 | 要素 | 内容 |
 | --- | --- |
-| 国の選択 | 段階の色分けに使う国。初期値は技術概要で選んでいた国 |
-| 絞り込み | 分野（`domain`）、時代、「誤った知識だけ」。絞り込んだ外のノードは消さずに薄くする（形が変わると、どこを見ていたか分からなくなるため） |
+| 国の選択 | 段階の色分けに使う国。技術概要の行の「技術ツリーで見る」（`#technologyOverviewShowInTree`）から開くと、その行の国と技術になる。ツールタブから開くと、前に選んだ国、無ければ段階の合計が最も高い国になる。「分野の色だけ」を選ぶと段階の色分けを外す |
+| 絞り込み | 分野（`domain`）、時代、「誤った知識だけ」（Phase 1 で足す）。絞り込んだ外のノードは消さずに薄くする（形が変わると、どこを見ていたか分からなくなるため） |
 | ノード | 球。色は段階（`locked` 灰、`known` 薄い色、`demonstrated` 中間、`adopted` / `diffused` 濃い色）。誤った知識は八面体にする。廃れた知識は半透明にする |
 | 前提の線 | 細い線と、向きの矢印（`linkDirectionalArrowLength`）。色は元の分野の色 |
 | 置き換えの線 | 赤。置き換える知識から誤った知識へ、粒が流れる（`linkDirectionalParticles`） |
 | 時代の目盛り | x 軸に沿って、時代の境目に薄い輪と、時代の名前の文字の板を置く |
-| 横の欄 | 選んだ技術の名前、段階、閾値の不足（既存の `explainTechnologyGate()` の行）、取れるもの（§4）、前提と後続の一覧（名前を押すとそのノードへ移る）。誤った知識なら「実践の割合」と「置き換える知識」。3D の中の小さな文字を読まなくても、ここで全部読めるようにする |
+| 横の欄 | 選んだ技術の名前、段階、閾値の不足（既存の `explainTechnologyGate()` の行のうち、今の段階より先の段階のもの）、取れるもの（§4）、前提と後続の一覧（名前を押すとそのノードへ移る）。誤った知識なら「実践の割合」と「置き換える知識」。3D の中の小さな文字を読まなくても、ここで全部読めるようにする |
 
 分野は、技術の定義に `domain` を足して持たせる（§8.1）。今は `era` しか無いので、分野の角度（§3.3）と絞り込みのために要る。
 
@@ -153,6 +153,39 @@ Phase 0c に持ち越すこと:
 - 名前は、カメラに近いノード（距離 260 以内）と焦点の部分グラフだけに出している。全体の図では名前が出ないので、主な技術（後続の多いものなど）の名前を常に出すかを決める。
 - `vite build` で、`3d-force-graph` が別のチャンクに分かれることを確かめる（開発サーバーでは動的 import で読まれることを確かめた）。
 
+### 3.8 Phase 0c の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [technologyUnlocks.ts](/src/generators/technologyUnlocks.ts) | `TechnologyUnlock`、航空の条件の定数 `AVIATION_TECHNOLOGY_GATES`、`listMilitaryTechnologyUnlocks()`、登録口 `registerTechnologyUnlockProvider()`（登録を外す関数を返す）と `listTechnologyUnlocks(militaryUnits)` |
+| [military-generator.ts](/src/generators/military-generator.ts) | 航空の条件を `AVIATION_TECHNOLOGY_GATES` から読む（振る舞いは同じ） |
+| [goodTechnologyUnlocks.ts](/src/extensions/economy/generators/goodTechnologyUnlocks.ts) | Good の条件の定数（`GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM`、国ごとの条件 `STATE_TECHNOLOGY_GATED_GOODS`）と `listGoodTechnologyUnlocks()`。`isGoodManufacturableInState()` も同じ定数を読む（振る舞いは同じ） |
+| [economy/index.tsx](/src/extensions/economy/index.tsx) | `init()` で Good の一覧を登録し、外す時に登録も外す。Economy が無効の時は空を返す |
+| [technologyTreeState.ts](/src/store/technologyTreeState.ts) | ツリーの国と、開いた時に焦点を当てる技術 |
+| [TechnologyTreeDialog.tsx](/src/ui/dialogs/TechnologyTreeDialog.tsx) | 国の選択（`#technologyTreeState`）、分野（`#technologyTreeDomain`）・時代（`#technologyTreeEra`）の絞り込み、段階・閾値の不足・兵科・Good の横の欄。時間が進むと段階を読み直す |
+| [techTree3dView.ts](/src/ui/technologyTree/techTree3dView.ts) | `setAppearance()`（段階の色・絞り込み）。主な技術の名前を常に出す。焦点を外すと全体に戻る |
+
+Good の条件は2段ある。世界のどこかの国が `requiredTechnology` を `demonstrated` にすると、Good が世界の品目に現れる（`isGoodEnabled()`）。国が作れるのは、その国が `adopted` にしてから（`isGoodManufacturableInState()`）。ツリーは国ごとの図なので、横の欄には `adopted` を出す。`Liquor` は `requiredTechnology` を持たず、国の `distillation` が `known` で作れる。これも一覧に出す。
+
+決めたこと:
+
+- **主な技術の名前**: 後続が4つ以上の技術（14個。`recordReplication`・`commercialFinance`・`standardMachineWorks` など）は、全体の図でも名前を大きめに出す（`selectLandmarks()`）。
+- **力の強さ**: 分野をまたぐ線のばねを 0.03 から 0.01 に、分野へ引く力を 0.06 から 0.15 に、反発を -45 から -30 にした。分野の色だけで見ると、航海・医療・電気などがまとまって見える。
+- **段階の色**: `locked` は灰（`#7a8494`）、`known` は分野の色を3割、`demonstrated` は6割、`adopted` / `diffused` は分野の色そのもの。`diffused` は球を少し大きくする。絞り込みで外れたノードは、ほぼ透明（不透明度 0.06）にし、`locked` の灰と見分けられるようにした。
+- **効果の一行説明（`effectSummaryKey`）は 0c から外した。** 92 の技術それぞれの効果の関数を読んで書く作業なので、Phase 0d に分けた（§10）。
+
+ブラウザ（Chromium、SwiftShader）で確かめたこと:
+
+- 国を選ぶと、早い時代の技術に色が付き、後の時代は灰になる。
+- `massFirearms` を選ぶと、横の欄に「段階: Demonstrated」、`adopted` の閾値の不足、「兵科: 🔫 musketeers — Demonstrated から ✓」が出る。前提の各技術にも、その国の段階が付く。
+- `electrolyticIndustry` を選ぶと、兵科に「✈️ aviation — Demonstrated から」が出る（航空の条件の2つめ）。
+- Economy を有効にした地図で `highTempFurnace` を選ぶと、Good に「Firebrick — Adopted から ✓」が出る。
+- 分野の絞り込み（冶金）で、冶金のノードだけが残り、ほかはほぼ透明になる。
+- 技術概要の行から「技術ツリーで見る」を押すと、その行の国と技術でツリーが開く。
+- `vite build` で、`3d-force-graph` は別のチャンク（`techTree3dView-*.js`、236 kB）に分かれ、`index.html` からは読まれない。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -161,10 +194,10 @@ Phase 0c に持ち越すこと:
 
 | 出どころ | 取れるもの | 集め方 |
 | --- | --- | --- |
-| 軍の兵科（`military-generator.ts` の既定の兵科の `requiresTechnology`） | 兵科（銃兵、砲兵、ライフル兵など）と、要る段階 | host から読める。純粋な関数 `listMilitaryTechnologyUnlocks()` を出す |
-| 軍の兵科の組み合わせの条件（`military-generator.ts` の航空の条件。`unit.type` が aviation の兵科に、`internalCombustionEngine ≥ adopted` と `electrolyticIndustry ≥ demonstrated` の両方を求める） | 航空の兵科 | 条件が関数の中に直に書かれている。条件を定数（例: `AVIATION_TECHNOLOGY_GATES`）に出し、`military-generator.ts` と `listMilitaryTechnologyUnlocks()` の両方がそれを読むようにする。v1 で拾う |
-| Good の `requiredTechnology`（Economy の `goods-generator.ts`） | 作れる Good | Economy の中にある。host が Economy を import しないように、host 側に「解禁の一覧を返す関数」の登録口を作り、Economy が登録する（§8.3） |
-| host の効果の関数（`getFourCourseRotationEffect` など、`technologyProgress.ts` の `get…Effect`） | 文章の効果（収量、橋の斜角の上限など） | 関数からは集められない。技術の定義に、短い英語の説明 `effectSummary` を書く（多言語化のキー）。数値は書かない |
+| 軍の兵科（`military-generator.ts` の既定の兵科の `requiresTechnology`） | 兵科（銃兵、砲兵、ライフル兵など）と、要る段階 | host から読める。純粋な関数 `listMilitaryTechnologyUnlocks()` を出す（済み、§3.8） |
+| 軍の兵科の組み合わせの条件（`military-generator.ts` の航空の条件。`unit.type` が aviation の兵科に、`internalCombustionEngine ≥ adopted` と `electrolyticIndustry ≥ demonstrated` の両方を求める） | 航空の兵科 | 条件が関数の中に直に書かれている。条件を定数 `AVIATION_TECHNOLOGY_GATES` に出し、`military-generator.ts` と `listMilitaryTechnologyUnlocks()` の両方がそれを読む（済み、§3.8） |
+| Good の `requiredTechnology`（Economy の `goods-generator.ts`）と、国ごとの条件（`Liquor` → `distillation`） | 作れる Good | Economy の中にある。host が Economy を import しないように、host 側に「解禁の一覧を返す関数」の登録口を作り、Economy が登録する（§8.3。済み、§3.8） |
+| host の効果の関数（`getFourCourseRotationEffect` など、`technologyProgress.ts` の `get…Effect`） | 文章の効果（収量、橋の斜角の上限など） | 関数からは集められない。技術の定義に、短い英語の説明 `effectSummary` を書く（多言語化のキー）。数値は書かない（Phase 0d） |
 
 橋の斜角の上限は、[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts) の段階の表から集められる。これを集めるかは後で決める（§11）。
 
@@ -439,16 +472,17 @@ abandonment?: number;
 
 ```ts
 export interface TechnologyUnlock {
-  technologyId: string;
-  minimum: TechnologyStage;
-  kind: "good" | "militaryUnit" | "effect";
-  label: string; // display name (good name, unit name, or i18n key)
+  readonly technologyId: string;
+  readonly minimum: TechnologyStage;
+  readonly kind: "good" | "militaryUnit";
+  readonly label: string; // Good name or military unit name
+  readonly icon?: string; // military unit emoji
 }
-export function registerTechnologyUnlockProvider(provider: () => readonly TechnologyUnlock[]): void;
-export function listTechnologyUnlocks(): readonly TechnologyUnlock[];
+export function registerTechnologyUnlockProvider(provider: () => readonly TechnologyUnlock[]): () => void;
+export function listTechnologyUnlocks(militaryUnits: readonly MilitaryUnit[]): TechnologyUnlock[];
 ```
 
-Economy は、起動の時に Good の `requiredTechnology` から一覧を作る関数を登録する。軍の兵科は host が自分で登録する。
+Economy は、起動の時に Good の `requiredTechnology` から一覧を作る関数を登録する。軍の兵科は登録せず、呼ぶ側が地図の兵科（`options.military`）を渡す。兵科は Military Options で地図ごとに変えられるためである。効果の説明（`kind: "effect"`）は Phase 0d で足す。
 
 ### 8.4 設定
 
@@ -481,13 +515,14 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | --- | --- | --- |
 | 0a | 2D の配置の比較。**済み（2026-12-06）。その後 3D に改めたので、時代の位置と焦点の部分グラフだけを残した（§3.6）** | なし |
 | 0b | 3D の試作。`3d-force-graph` を動的 import で読み、今の技術グラフを x＝時代・分野の角度で描く。`buildTechTree3dLayout()` とテスト、`domain` の割り当て。見た目と操作（回転・焦点・名前の出し分け）を確かめる。**済み（2026-12-06、§3.7）** | 0a |
-| 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、`effectSummaryKey`、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る | 0b |
+| 0c | 技術ツリーのダイアログ（国の選択・絞り込み・横の欄）、解禁の一覧（軍の兵科・航空の条件の定数化・Good）。既存の技術だけを見せる。これで「火薬・冶金 → 銃」が図に出る。**済み（2026-12-06、§3.8）** | 0b |
+| 0d | `effectSummaryKey`。各技術の `get…Effect` などの効果を読み、一行の説明（英語と日本語。数値は書かない）を書いて横の欄に出す | 0c |
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害 | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`arsenicalChemotherapy` | 1 |
 | 3 | `miasmaTheory`、`germTheory`、衛生の目標への効果 | 1 |
 | 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
 
-Phase 0a〜0c は、誤った知識が無くても単独で役に立つ。最初に出す。
+Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初に出す。Phase 1 は 0d を待たずに始められる。
 
 ---
 

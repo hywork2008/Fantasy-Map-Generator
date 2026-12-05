@@ -1,9 +1,5 @@
 import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
-import {
-  getMechanizedTextilesOutputMultiplier,
-  getTechnologyStage,
-  isDistillationKnown
-} from "../../../generators/technologyProgress";
+import { getMechanizedTextilesOutputMultiplier, getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
 import { getContainerReuseCost } from "../../../simulation/containerReuseSettings";
 import { getCraftEmploymentScale } from "../../../simulation/craftSettings";
@@ -97,6 +93,7 @@ import {
   isGoodEnabled
 } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import { GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM, STATE_TECHNOLOGY_GATED_GOODS } from "./goodTechnologyUnlocks";
 import { getGuildBonus } from "./guildKnowledge";
 import {
   CRAFT_KNOWLEDGE_DOMAINS,
@@ -260,19 +257,16 @@ const SMITH_REPAIR_SHARE = 0.3;
 /** Planning attempts the local stage gives one good in a cycle. */
 const LOCAL_STAGE_ATTEMPTS_PER_GOOD = 4;
 
-const STATE_TECH_GATED_GOODS: Readonly<Record<string, (stateId: number) => boolean>> = {
-  Liquor: isDistillationKnown
-};
-
 /** State-scoped technology availability for otherwise globally registered manufactured goods. */
 export function isGoodManufacturableInState(good: Pick<Good, "name" | "requiredTechnology">, stateId: number): boolean {
   if (
     good.requiredTechnology &&
-    !isTechnologyStageAtLeast(getTechnologyStage(good.requiredTechnology, stateId), "adopted")
+    !isTechnologyStageAtLeast(getTechnologyStage(good.requiredTechnology, stateId), GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM)
   ) {
     return false;
   }
-  return STATE_TECH_GATED_GOODS[good.name]?.(stateId) ?? true;
+  const stateGate = STATE_TECHNOLOGY_GATED_GOODS[good.name];
+  return stateGate ? isTechnologyStageAtLeast(getTechnologyStage(stateGate.id, stateId), stateGate.minimum) : true;
 }
 
 /** Converts accumulated wine-press residue into Pomace Wine at the local market. */
