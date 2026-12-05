@@ -9,7 +9,7 @@
 | 1 | 新しい地図を作る（`fmg:small`） | 約20秒 |
 | 2 | 全都市を計測する（`ce:perf`） | 578都市で約2分半 |
 | 3 | 集計する（`ce:perf:query`） | 数秒 |
-| 4 | 失敗した都市を再現し、原因を特定する（デバッグ用ランナー） | 1都市あたり数秒〜十数秒 |
+| 4 | 失敗した都市・遅い都市を再現し、原因を特定する（デバッグ用ランナー、CPUプロファイル） | 1都市あたり数秒〜十数秒 |
 | 5 | 直した後、対象の都市だけ計測し直して比べる | 数十秒 |
 | 6 | 記録を書く | — |
 
@@ -76,7 +76,7 @@ EOF
 
 よく使う項目: `status`、`failedStage`、`error`、`stack`（先頭8行）、`timings.generationMs`（skeletonMs + urbanMs）、`stages[]`（`group`・`phase`・`ms`）、`quality.unplacedPopulation` / `targetPopulation`、`quality.diagnostics`（`warning:<code>` → 件数）、`fingerprint`（文書のハッシュ。前後比較に使う）、`walls`・`port`・`riverPort`・`group`・`population`。
 
-## 4. 失敗した都市を再現する
+## 4. 失敗した都市・遅い都市を再現する
 
 ### 4.1 デバッグ用ランナー（tsx では動かない）
 
@@ -179,7 +179,69 @@ cp <scratchpad>/landUse.bak $F; git status --short
 
 エラーの出どころは `grep -rn 'new Error("<code>")' src/city-editor` で探す。
 
-### 4.5 既知の失敗の原因（2026-12-05時点）
+### 4.5 遅い工程のCPUプロファイル
+
+工程の時間（`stages`）だけでは、工程の中のどこが遅いか分からない。骨格だけを作るスクリプトを `node --cpu-prof` で動かし、関数ごとの時間（子を含む・自分だけ）に集計する。
+
+`temp/dbg/skel.ts`（第2引数にburgをカンマ区切り、第3引数に繰り返し回数）:
+
+```ts
+import "/<repo>/src/test-setup";
+import { readCsv } from "/<repo>/src/city-editor/services/analysis/batchCsv";
+import { meshlessHandoffRequest } from "/<repo>/src/city-editor/services/analysis/meshlessCityPerformance";
+import { generateVectorSkeleton } from "/<repo>/src/city-editor/generators/vector/generation/pipeline";
+import * as fs from "node:fs";
+export async function main([csvPath, ids, reps = "1"]: string[]) {
+  const rows = readCsv(fs.readFileSync(csvPath, "utf8")).filter(r => ids.split(",").includes(r.burg_id));
+  for (let k = 0; k < +reps; k++)
+    for (const row of rows) {
+      const { source, task } = meshlessHandoffRequest(row.share_json);
+      const stages: [string, number][] = [];
+      const t = performance.now();
+      const sk = generateVectorSkeleton(source, task.settings, (p: string, ms: number) => stages.push([p, Math.round(ms)]), undefined, { urbanFollows: true });
+      console.log(row.burg_id, Math.round(performance.now() - t), JSON.stringify(stages.filter(s => s[1] > 30)), JSON.stringify(sk.document.generation?.diagnostics?.map((d: any) => d.code)));
+    }
+}
+```
+
+`temp/dbg/prof.py`（第1引数にプロファイルのディレクトリ、第2引数に関数名・ファイル名の絞り込み）:
+
+```python
+import json, sys, collections, glob
+f = sorted(glob.glob(sys.argv[1] + '/*.cpuprofile'))[-1]; P = json.load(open(f))
+nodes = {n['id']: n for n in P['nodes']}; parent = {}
+for n in P['nodes']:
+    for c in n.get('children', []): parent[c] = n['id']
+dt = collections.Counter()
+for s, d in zip(P['samples'], P['timeDeltas']): dt[s] += d
+name = lambda n: f"{n['callFrame']['functionName'] or '(anon)'} {n['callFrame']['url'].split('/')[-1]}:{n['callFrame']['lineNumber'] + 1}"
+self_ = collections.Counter(); incl = collections.Counter()
+for nid, t in dt.items():
+    self_[name(nodes[nid])] += t
+    seen = set(); x = nid
+    while x is not None:
+        k = name(nodes[x])
+        if k not in seen: incl[k] += t; seen.add(k)
+        x = parent.get(x)
+flt = sys.argv[2] if len(sys.argv) > 2 else ''
+print('--- inclusive (ms)')
+for k, v in incl.most_common(400):
+    if flt in k and 'node:' not in k: print(round(v / 1000), k)
+print('--- self (ms)')
+for k, v in self_.most_common(15): print(round(v / 1000), k)
+```
+
+```sh
+rm -rf temp/dbg/prof
+node --cpu-prof --cpu-prof-dir=temp/dbg/prof temp/dbg/run.mjs $PWD/temp/dbg/skel.ts $D/r0.jsonl.inputs.csv <ids> 2
+python3 temp/dbg/prof.py temp/dbg/prof | head -60
+```
+
+- 呼び出し回数は、一時的な計装（4.4）で `console.error` を入れ、`sort | uniq -c` で数える。
+- 速度だけの修正は、全都市の `fingerprint` が修正前と一致することで確かめる（6.1）。一致すればテストは足さない。
+- 図形演算（`regionBoolean`）が遅い時は、まず相手の多角形の頂点数と呼び出し回数を見る。大きな水域を相手にする時は、外接矩形で先に切る（`convexIntersection`）、索引つきの判定（`regionContains`）を使う、などがある（[記録](../analytics/ce-meshless-fmg-20261205.md) の C）。
+
+### 4.6 既知の失敗の原因（2026-12-05時点）
 
 | エラー | 出どころ | 分かっている原因 |
 | --- | --- | --- |

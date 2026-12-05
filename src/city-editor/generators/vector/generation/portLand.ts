@@ -7,7 +7,14 @@ import { curveSource } from "../editing/paths";
 import { featureReservations } from "../environmentState";
 import { pathIsClosed } from "../geometry/curves";
 import { nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
+import {
+  containsRegion,
+  convexIntersection,
+  regionArea,
+  regionBoolean,
+  regionContains,
+  regionsOverlap
+} from "../geometry/regions";
 import { samplePath } from "../geometry/sampling";
 import { pathSurface, simpleContour } from "../geometry/surfaces";
 import { vectorHarborWater, vectorPortWater } from "../harbor";
@@ -48,6 +55,40 @@ const ring = (outer: Point[]): VectorPolygon => ({
   holes: []
 });
 
+/**
+ * The water a ring can meet: each body cut to the ring's box (a metre wider), so a harbour road tried against a long
+ * river or a sea shore is measured against its own stretch only. A body with islands, or one the box cuts into
+ * several pieces, is kept whole. A village tries up to `VILLAGE_QUAYSIDE_TRIES` x `VILLAGE_ROAD_STARTS` roads
+ * (docs/analytics/ce-meshless-fmg-20261205.md C).
+ */
+function waterAround(ring: Point[], water: { body: VectorPolygon; box: Box }[]): VectorPolygon[] {
+  const box = boxOf(ring, 1),
+    clip: Point[] = [
+      [box[0], box[1]],
+      [box[2], box[1]],
+      [box[2], box[3]],
+      [box[0], box[3]]
+    ];
+  return water.flatMap(({ body, box: b }) =>
+    b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]
+      ? []
+      : body.holes.length
+        ? [body]
+        : (convexIntersection(body.outer, clip) ?? [body])
+  );
+}
+type Box = [number, number, number, number];
+/** The ring's bounding box, `margin` wider: [minX, minY, maxX, maxY]. */
+function boxOf(ring: Point[], margin = 0): Box {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of ring) {
+    box[0] = Math.min(box[0], x - margin);
+    box[1] = Math.min(box[1], y - margin);
+    box[2] = Math.max(box[2], x + margin);
+    box[3] = Math.max(box[3], y + margin);
+  }
+  return box;
+}
 /**
  * The port quarter of an FMG port whose water lies beyond the town's land (feature parity P9g-1). FMG places a port
  * town a few hundred metres from its shore and reaches the water by an access way (`riverPlacement.accessMeters`);
@@ -91,6 +132,12 @@ function raise(
   const served = vectorPortWater(doc),
     water = bodies.map(b => b.polygon),
     land = regionBoolean(site.domain, water, "difference"),
+    // Tried at every road point and harbour road (`layQuayside`): the same answers as `containsRegion(water, p)`.
+    wet = (() => {
+      const probes = water.map(regionContains);
+      return (p: Point) => probes.some(contains => contains(p));
+    })(),
+    boxedWater = water.map(body => ({ body, box: boxOf(body.outer) })),
     onLand = (p: Point) => containsRegion(land, p),
     hub = site.center,
     wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")),
@@ -252,7 +299,7 @@ function raise(
               point
             }))
           )
-          .filter(s => outside(s.point) && !containsRegion(water, s.point))
+          .filter(s => outside(s.point) && !wet(s.point))
           .map(s => ({
             ...s,
             d: Math.hypot(s.point[0] - end[0], s.point[1] - end[1])
@@ -354,7 +401,10 @@ function raise(
           if (regionsOverlap([surface], featureReservations(next), 1e-3)) return undefined;
           if ((waterGate || village) && regionsOverlap([surface], placed, 1e-3)) return undefined;
           if (
-            regionBoolean([surface], water, "intersection").reduce((n, r) => n + regionArea(r), 0) >
+            regionBoolean([surface], waterAround(surface.outer, boxedWater), "intersection").reduce(
+              (n, r) => n + regionArea(r),
+              0
+            ) >
             HARBOR_ROAD_HALF_METERS * 2 * 2
           )
             return undefined;
