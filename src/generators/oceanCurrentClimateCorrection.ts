@@ -293,6 +293,10 @@ export interface OceanCurrentClimateSummary {
   readonly effectIds: readonly string[];
   /** Mean annual offset over land grid cells (h ≥ 20), °C; null when inactive or without land. */
   readonly landMeanC: number | null;
+  /** Land offset with the largest magnitude, °C (sign kept); null when inactive or without land. */
+  readonly landPeakC: number | null;
+  /** True when the simulated source runs on "wind-drag" currents (no western intensification). */
+  readonly simulatedOnWindDrag: boolean;
 }
 
 /** Status plus what the active correction does on this map, for the World Configurator (docs §5.4). */
@@ -300,19 +304,28 @@ export function summarizeOceanCurrentClimate(
   world: OceanCurrentClimateWorld & { readonly grid: { readonly cells?: { readonly h?: ArrayLike<number> } } }
 ): OceanCurrentClimateSummary {
   const status = getOceanCurrentClimateStatus(world.options, world.mapCoordinates);
-  if (!status.active) return { status, effectIds: [], landMeanC: null };
+  if (!status.active) return { status, effectIds: [], landMeanC: null, landPeakC: null, simulatedOnWindDrag: false };
   const effectIds =
     status.source === "raster" ? listOceanCurrentEffectsNearWindow(world.mapCoordinates).map(effect => effect.id) : [];
   const offset = computeOceanCurrentAnnualOffset(world);
   const heights = world.grid.cells?.h;
   let sum = 0;
   let count = 0;
+  let peak = 0;
   if (offset && heights) {
     for (let i = 0; i < offset.length; i++) {
       if (heights[i] < 20) continue;
       sum += offset[i];
       count++;
+      if (Math.abs(offset[i]) > Math.abs(peak)) peak = offset[i];
     }
   }
-  return { status, effectIds, landMeanC: count ? sum / count : null };
+  return {
+    status,
+    effectIds,
+    landMeanC: count ? sum / count : null,
+    landPeakC: count ? peak : null,
+    simulatedOnWindDrag:
+      status.source === "simulated" && normalizeOceanCurrentDynamics(world.options.oceanCurrentDynamics) === "wind-drag"
+  };
 }

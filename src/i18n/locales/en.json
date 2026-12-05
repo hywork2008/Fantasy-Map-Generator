@@ -4025,7 +4025,13 @@
       "northPoleTip": "Set the North Pole average yearly temperature",
       "oceanCurrentClimate": {
         "mode": "Ocean currents:",
-        "modeTip": "Correct temperatures for warm and cold ocean currents (Gulf Stream, Kuroshio, Humboldt…) using a real-Earth anomaly map. Auto applies only to Earth region templates left at their own latitude and longitude",
+        "modeTip": "Correct temperatures for warm and cold ocean currents. Earth currents uses a real-Earth anomaly map (Gulf Stream, Kuroshio, Humboldt…); Simulated carries sea temperature along this map's solved currents. Auto uses the Earth map on Earth region templates left at their own latitude and longitude, otherwise Simulated when the currents have western intensification",
+        "dynamics": "Current dynamics:",
+        "dynamicsTip": "How the ocean currents are solved. Western intensification adds the latitude change of the Coriolis effect, forming gyres and strong western boundary currents like the Gulf Stream. Changing it recalculates currents, temperatures, precipitation and biomes",
+        "dynamicsModes": {
+          "wind-drag": "Wind only",
+          "beta-gyre": "Western intensification"
+        },
         "modes": {
           "auto": "Auto (Earth templates)",
           "earth": "Earth currents",
@@ -4041,8 +4047,9 @@
           "noCurrent": "no current nearby",
           "off": "Ocean current correction is off",
           "activeSimulated": "Applied: simulated (from the solved currents)",
-          "activeSimulatedWithLand": "Applied: simulated (from the solved currents). Land mean {{delta}} °C",
-          "needsBetaGyre": "Not applied: not an Earth region template map, and the currents have no western intensification. Choose Simulated to apply",
+          "activeSimulatedWithLand": "Applied: simulated. Land mean {{delta}} °C, peak {{peak}} °C",
+          "simulatedOnWindDrag": " (computed from currents without western intensification)",
+          "needsBetaGyre": "Not applied: not an Earth region template map, and the currents have no western intensification. Set the current dynamics to Western intensification, or choose Simulated, to apply",
           "moved": "Not applied: latitude, longitude or map size differ from the Earth region template. Choose Earth currents to apply anyway",
           "rasterUnavailable": "Not applied: the ocean current climate data could not be loaded"
         },

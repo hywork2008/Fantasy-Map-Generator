@@ -1,7 +1,7 @@
 # 海流の西岸強化と、海流の水温による気温補正（架空の地図用）
 
 作成日: 2026-12-05
-状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。`wind-drag` の風の向きの読み違いを直した（§2.7）。P6-2（生成の順の分割、§5.4）・P6-3（D 方式の計算と組み込み、§3.4）は済み。次は P6-4（World Configurator の UI）。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて決まった（1〜4は推奨案、5は「直す」）。
+状態: P6-0（試作と計測、§2.5）・P6-1（西岸強化の実装、§2.6）は済み。`wind-drag` の風の向きの読み違いを直した（§2.7）。P6-2（生成の順の分割、§5.4）・P6-3（D 方式の計算と組み込み、§3.4）・P6-4（World Configurator の UI、§6.1）は済み。次は P6-5（検証と合わせ込み）。[暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6 を、この文書で詳しく決める。§9 は2026-12-05にすべて決まった（1〜4は推奨案、5は「直す」）。
 
 関連: [海流仕様](../simulation/ocean-currents.md)、[海流調査](ocean-current-system-investigation.md)、[斜面方位・小氷期・風](wind-aspect-climate-variability.md)
 
@@ -351,6 +351,30 @@ calculateMapCoordinates
 - 「海流の動き」（`oceanCurrentDynamics`）の行を足す: 風だけ / 西岸強化あり。ロックのアイコン付き。変えると `currents`・`temps`・`prec`・`biomes` を再計算する。
 - 状態の行: D 方式では「適用中: シミュレーション。陸の平均 +x.x °C、最大 +y.y °C」。近くの海流の名前は出さない（効果表が無いため）。
 
+### 6.1 P6-4 の結果（2026-12-05）
+
+**実装**（[WorldConfiguratorDialog.tsx](../../src/ui/dialogs/WorldConfiguratorDialog.tsx)）:
+
+- 「海流の動き」（`oceanCurrentDynamics`、新しい地図での既定値は `"wind-drag"`）の行を、「海流」の行の上に足した。選択肢は「風だけ」（`wind-drag`）と「西岸強化あり」（`beta-gyre`）で、ロックのアイコンが付く。
+- 変えると `worldContext.options`・オプションストア・ロックに書き、自動更新がオンなら World Configurator の「Update world」と同じ再計算を行う。順は、海流 → 気温 → 降水 → 川 → バイオーム。
+- 状態の行（`summarizeOceanCurrentClimate` に `landPeakC`・`simulatedOnWindDrag` を足した）:
+  - D 方式では「適用中：シミュレーション。陸の平均 x °C、最大 y °C」と出す。最大は絶対値が最も大きい陸の値で、符号を付ける。
+  - `simulated` を `wind-drag` の流れで使うときは「（西岸強化なしの流れで計算）」を足す。
+  - `needs-beta-gyre` の文言で、海流の動きを「西岸強化あり」にするか「シミュレーション」を選べば効くと示す。
+- モードの説明（`modeTip`）を、地球の海流・シミュレーション・自動の働きが分かる文に書き直した。日英の文言を足した（`dynamics`・`dynamicsTip`・`dynamicsModes`・`simulatedOnWindDrag`）。
+
+**確かめたこと**: ヘッドレスの Chromium で操作した。地図は `oldWorld` 種2302、`wind-drag`・`auto` で作った。
+
+| 操作 | 状態の行 | `temp` |
+| --- | --- | --- |
+| 開いた時 | 適用なし（`needs-beta-gyre`） | — |
+| 「西岸強化あり」に変える | 適用中：シミュレーション。陸の平均 ±0 °C、最大 +3.1 °C | 変わる |
+| 「風だけ」に戻す | 適用なし（`needs-beta-gyre`） | 開いた時と同じハッシュに戻る |
+| モードを「シミュレーション」にする | 適用中：シミュレーション。陸の平均 ±0 °C、最大 −2.2 °C（西岸強化なしの流れで計算） | 変わる |
+
+- ページのエラーは無かった。`localStorage` の `oceanCurrentDynamics` も選んだ値になった。
+- 「風だけ」に戻した後の `currentSpeed` は、開いた時と少し違う。World Configurator からの再計算は回数の少ない `"live"`（`ITERATIONS_LIVE_RECOMPUTE`）で解くためで、今までと同じ動き。
+
 ## 7. テスト
 
 - [fluidSolver.test.ts](../../src/generators/fluidSolver.test.ts): β 項。流れの無い所に力が出ないこと、東向きの流れが北半球側（`y < y_c`）で南へ曲がること、上下の壁で質量が保たれること。
@@ -366,7 +390,7 @@ calculateMapCoordinates
 | P6-1（済） | 西岸強化の実装（β 項・上下の壁・なめらかな風の帯・`oceanCurrentDynamics` の設定とセーブ）。架空の地図2枚で確かめ、`currentSpeed` の尺度（上位10%点を合わせる）と回数（1500回のまま）を決めた。`beta-gyre` の風の向きの読み方を直した（§2.6）。`wind-drag` の読み方も直した（§2.7） |
 | P6-2（済） | 生成の順の分割（§5.1・§5.2・§5.4）。同じ種の地図で、海流・水温・気温・降水の配列が変わらないことを確かめた |
 | P6-3（済） | D 方式の計算（§3）と `calculateTemperatures`・`cellClimateNormals` への組み込み。モード `simulated`・`auto` の判定・状態の理由 `needs-beta-gyre`・状態の行の最小限の文言も入れた（§3.4） |
-| P6-4 | World Configurator の UI（§6）: `oceanCurrentDynamics` の選択の行、状態の行の最大値・「西岸強化なしの流れで計算」、モードの説明（`modeTip`）の書き直し |
+| P6-4（済） | World Configurator の UI（§6・§6.1）: `oceanCurrentDynamics` の選択の行、状態の行の最大値・「西岸強化なしの流れで計算」、モードの説明（`modeTip`）の書き直し |
 | P6-5 | 検証: ① `atlantics` で `earth`（B）と `simulated`（D）を同じ種で比べ、親の計画 §6.1 の都市（ブレスト・ベルゲン・ヌアディブ・ナイン・ニューヨーク）で差が±2 ℃以内になるよう `L_relax`・`INLAND_REACH_KM`・`WIND_REACH_GAIN` を合わせる。② 架空の地図（Settlement pattern は Standard、陸が東西に分かれて海盆を作る種を選ぶ。無ければ Map scope を足して作る）で人口・バイオーム・氷・交易路の日数・港の数を `wind-drag` と比べる。③ その結果で §9 の1を決め直す |
 
 ## 9. 決めること

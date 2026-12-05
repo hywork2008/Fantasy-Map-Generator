@@ -28,6 +28,11 @@ import {
   type OceanCurrentClimateSummary,
   summarizeOceanCurrentClimate
 } from "../../generators/oceanCurrentClimateCorrection";
+import {
+  normalizeOceanCurrentDynamics,
+  OCEAN_CURRENT_DYNAMICS,
+  type OceanCurrentDynamics
+} from "../../generators/oceanCurrentDynamics";
 import { useDialogState } from "../../store/dialogState";
 import { useGenerationProgressState } from "../../store/generationProgressState";
 import { useOptionsState } from "../../store/optionsState";
@@ -63,12 +68,15 @@ export const WorldConfiguratorDialog: React.FC = () => {
     normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate)
   );
   const oceanCurrentStrengthPct = rn(oceanCurrentClimate.strength * 100);
+  const [oceanCurrentDynamics, setOceanCurrentDynamics] = useState<OceanCurrentDynamics>(() =>
+    normalizeOceanCurrentDynamics(worldContext.options.oceanCurrentDynamics)
+  );
   // Bumped after recalculation so the status line re-reads coordinates and the loaded raster.
   const [oceanCurrentSummaryVersion, setOceanCurrentSummaryVersion] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: settings and version are triggers; the summary reads worldContext.
   const oceanCurrentSummary = useMemo(
     () => (isOpen ? summarizeOceanCurrentClimate(worldContext) : null),
-    [isOpen, oceanCurrentClimate, oceanCurrentSummaryVersion]
+    [isOpen, oceanCurrentClimate, oceanCurrentDynamics, oceanCurrentSummaryVersion]
   );
   const mapSize = useOptionsState(s => s.mapSize);
   const template = useOptionsState(s => s.template);
@@ -214,6 +222,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
         useOptionsState.getState().prec
       );
     setOceanCurrentClimate(normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate));
+    setOceanCurrentDynamics(normalizeOceanCurrentDynamics(worldContext.options.oceanCurrentDynamics));
     refreshGlobe();
   }, [isOpen, refreshGlobe]);
 
@@ -234,6 +243,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
     const handler = () => {
       if (!isOpen) return;
       setOceanCurrentClimate(normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate));
+      setOceanCurrentDynamics(normalizeOceanCurrentDynamics(worldContext.options.oceanCurrentDynamics));
       setOceanCurrentSummaryVersion(version => version + 1);
       refreshGlobe();
     };
@@ -337,6 +347,21 @@ export const WorldConfiguratorDialog: React.FC = () => {
     if (next.mode !== "off" && getLoadedOceanCurrentClimateRaster() === undefined)
       void loadOceanCurrentClimateRaster().then(recalculate);
     else recalculate();
+  }
+
+  /**
+   * Ocean current dynamics (docs/plan/ocean-current-gyre-climate.md §6): changes the solved currents, and
+   * with them sea-route speeds, enclosure and (simulated correction) temperatures, so the whole world
+   * update runs (currents → temps → prec → rivers → biomes).
+   */
+  function applyOceanCurrentDynamics(value: string): void {
+    const next = normalizeOceanCurrentDynamics(value);
+    worldContext.options.oceanCurrentDynamics = next;
+    setOceanCurrentDynamics(next);
+    useOptionsState.getState().setOption("oceanCurrentDynamics", next);
+    lock("oceanCurrentDynamics", next);
+    setOceanCurrentSummaryVersion(version => version + 1);
+    if (autoChange) scheduleWorldUpdate();
   }
 
   function handleOceanCurrentStrengthChange(event: React.ChangeEvent<HTMLInputElement>): void {
@@ -510,6 +535,23 @@ export const WorldConfiguratorDialog: React.FC = () => {
                     value={temperatureSouthPole}
                     onChange={handleControlsChange}
                   />
+                </label>
+              </div>
+              <div>
+                <LockIconButton id="oceanCurrentDynamics" />
+                <label data-tip={t("dialogs.worldConfig.oceanCurrentClimate.dynamicsTip")}>
+                  <i>{t("dialogs.worldConfig.oceanCurrentClimate.dynamics")}</i>
+                  <select
+                    id="oceanCurrentDynamicsInput"
+                    value={oceanCurrentDynamics}
+                    onChange={event => applyOceanCurrentDynamics(event.target.value)}
+                  >
+                    {OCEAN_CURRENT_DYNAMICS.map(dynamics => (
+                      <option key={dynamics} value={dynamics}>
+                        {t(`dialogs.worldConfig.oceanCurrentClimate.dynamicsModes.${dynamics}`)}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
               <div>
@@ -938,12 +980,16 @@ function formatOceanCurrentStatus(summary: OceanCurrentClimateSummary | null, t:
   if (!status.active)
     return t(`dialogs.worldConfig.oceanCurrentClimate.status.${OCEAN_CURRENT_INACTIVE_KEYS[status.reason]}`);
   if (status.source === "simulated") {
-    const delta = summary.landMeanC === null ? null : rn(summary.landMeanC, 1);
-    return delta === null
-      ? t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulated")
-      : t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulatedWithLand", {
-          delta: formatSignedDelta(delta)
-        });
+    const text =
+      summary.landMeanC === null || summary.landPeakC === null
+        ? t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulated")
+        : t("dialogs.worldConfig.oceanCurrentClimate.status.activeSimulatedWithLand", {
+            delta: formatSignedDelta(rn(summary.landMeanC, 1)),
+            peak: formatSignedDelta(rn(summary.landPeakC, 1))
+          });
+    return summary.simulatedOnWindDrag
+      ? `${text}${t("dialogs.worldConfig.oceanCurrentClimate.status.simulatedOnWindDrag")}`
+      : text;
   }
   const [first, ...rest] = summary.effectIds;
   const currents = !first

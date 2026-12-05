@@ -153,10 +153,14 @@ describe("ocean current climate correction", () => {
     expect(summary.status.active).toBe(true);
     expect(summary.effectIds[0]).toBe("north-atlantic-drift");
     expect(summary.landMeanC).toBeCloseTo(-4.25, 1);
+    expect(summary.landPeakC).toBeCloseTo(-11.5, 1);
+    expect(summary.simulatedOnWindDrag).toBe(false);
     expect(summarizeOceanCurrentClimate(world({ mode: "off" }))).toEqual({
       status: { active: false, reason: "off" },
       effectIds: [],
-      landMeanC: null
+      landMeanC: null,
+      landPeakC: null,
+      simulatedOnWindDrag: false
     });
   });
 
