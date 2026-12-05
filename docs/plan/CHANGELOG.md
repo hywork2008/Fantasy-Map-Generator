@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-06
+
+- docs/plan/technology-tree-and-erroneous-knowledge.md - 技術グラフが表の技術概要でしか見られず、火薬・冶金から銃が取れるつながりが技術の側から見えないこと、医療の技術がすべて正しい知識として扱われていることに対して、既存の `d3` で時代を列にした全体図と `d3.tree` の焦点図（マインドマップ）を描く技術ツリーのダイアログ（`technologyTree`）、Good の `requiredTechnology` と軍の兵科の `requiresTechnology` から集める解禁の一覧、および当時は正しいと信じられた誤った知識（`validity: "erroneous" / "wrongButUseful"`）を同じ評価器で広め、置き換える知識（`supersededBy`）の採用で段階を下げずに実践の割合（`abandonment`）だけを廃れさせる仕組みの設計。四体液説・瀉血・水銀療法（梅毒 `greatPox` を新設、近世は辰砂の燻蒸）・瘴気説（誤りだが衛生に役立つ）と、それを置き換える数量的臨床観察・細菌説・ヒ素系化学療法の7ノード、効果を `medicalDoctrinePolicy.ts` に一本化して `medicalCareScales()` に掛ける方法、Phase 0〜4と決めること6つを記録
+
 2026-12-05
 
 - docs/plan/ocean-current-gyre-climate.md - [暖流・寒流による気温補正](ocean-current-temperature-correction.md) の P6（架空の地図向けに、FMG の海流の水温と基準の差を陸へ広げる D 方式）の前提「海流が西岸境界流を作ること」が、今の海流（風の帯の外力と線形の抵抗だけの LBM、β効果なし、帯の中で風の応力の回転が0）では満たされないことに対して、LBM に地図の中央を0とする β 項（Stommel の境界層の幅 100 km に合わせる）と上下の壁、なめらかな風の帯を足す西岸強化（設定`oceanCurrentDynamics`、既定`"wind-drag"`）と、基準の海面水温を定常まで移流・緩和した偏差を風下へ遠く届くように陸へ広げる D 方式（`oceanCurrentClimateMode: "simulated"`）の設計。`temp` を読まずに作って再計算で重ならないようにする生成の順の分割、流れを読む航路・湾の囲まれ具合への影響、合成の箱の海での試作の合格の目安（P6-0）、`atlantics` で B 方式のラスタに合わせる校正（P6-5）、決めること4つを記録
