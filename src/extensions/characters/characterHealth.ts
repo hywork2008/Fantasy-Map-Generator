@@ -15,6 +15,7 @@
 import { pow } from "../../simulation/deterministicMath";
 import {
   ARSPHENAMINE_RECOVERY_BOOST,
+  apothecaryMercuryHealthDrag,
   applyMedicalDoctrine,
   baseMedicalCareScales,
   MERCURY_ESCALATION_RELIEF,
@@ -353,6 +354,23 @@ function characterVulnerability(character: Character): Vulnerability {
   return { multiplier: Math.max(0.05, multiplier), isElder, isChild };
 }
 
+const APOTHECARY_SPECIALIZATION = "learning.medicine.apothecary";
+
+/**
+ * Health-ceiling drag for an apothecary (a practical apothecary specialization) living under a
+ * State's mercurial therapy (technology-tree-and-erroneous-knowledge.md §6.3 Phase 4). 0 for
+ * everyone else, and for everyone while erroneous knowledge is off (no doctrine on the State).
+ */
+export function resolveApothecaryMercuryDrag(
+  character: Pick<Character, "location" | "state" | "nationalityStateId" | "specializations">
+): number {
+  const practises = character.specializations?.domains.some(
+    domain => domain.domainId === APOTHECARY_SPECIALIZATION && domain.practiceRef !== undefined
+  );
+  if (!practises) return 0;
+  return apothecaryMercuryHealthDrag(resolveCharacterMedicalDoctrine(character)?.mercurialTherapy);
+}
+
 /** Unafflicted health drifts toward this sanitation-capped ceiling ("always a bit run down" in a squalid city). */
 function chronicHealthTarget(sanitation: number): number {
   const drag =
@@ -510,8 +528,9 @@ export function advanceCharacterHealth(deltaYears: number): void {
       continue;
     }
 
-    // Not afflicted: drift health toward the sanitation-capped baseline.
-    const target = chronicHealthTarget(sanitation);
+    // Not afflicted: drift health toward the sanitation-capped baseline, lowered for an
+    // apothecary who handles mercury.
+    const target = chronicHealthTarget(sanitation) - resolveApothecaryMercuryDrag(character);
     const recovery = HEALTH_RECOVERY_RATE_PER_YEAR * deltaYears;
     character.health =
       currentHealth < target

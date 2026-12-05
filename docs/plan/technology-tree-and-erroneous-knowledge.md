@@ -269,6 +269,34 @@ Good の条件は2段ある。世界のどこかの国が `requiredTechnology` �
 
 - 大航海時代より後の開始では全国で実践1から始まり、下流への汚れが1.5倍になる。細菌説が採用されるまで続く。強すぎないかは、長い期間の観測で見る。
 
+
+### 3.12 Phase 4 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [mercurialTherapySupply.ts](/src/extensions/economy/generators/mercurialTherapySupply.ts) | 薬種商の年ごとの水銀（§6.3 の「Economy での材料」）。記録 `mercurialTherapySupply`（[chemistryTypes.ts](/src/extensions/economy/generators/chemistryTypes.ts) の `MercurialTherapySupplyRow`）。水銀プラントの後に走る（[simulation.ts](/src/extensions/economy/simulation.ts)） |
+| [markets-generator.ts](/src/extensions/economy/generators/markets-generator.ts) | `addMercurialTherapyDemand()`。記録の量を取引の需要に足す |
+| [technologyProgress.ts](/src/generators/technologyProgress.ts) | `getStateMercurialPractice()`（手に入りやすさを掛ける前の実践の割合）。水銀の手に入りやすさを記録から読む |
+| [medicalDoctrinePolicy.ts](/src/utils/medicalDoctrinePolicy.ts) | 患者の割合・1人の量、`mercuryAvailability()` の `supplyCoverage`、薬学の人物の健康の上限の下げ |
+| [characterHealth.ts](/src/extensions/characters/characterHealth.ts) | `resolveApothecaryMercuryDrag()`。病気でない時の健康の上限から引く。乱数は引かない |
+| [extensionStateSlices.ts](/src/runtime/extensionStateSlices.ts)・[annualGates.ts](/src/extensions/economy/context/annualGates.ts) | 記録の保存の検査、年に一度の門 |
+
+確かめたこと:
+
+- **設定がオフの地図は変わらない。** `HEAD`（Phase 3 の後）と Phase 4 の作業で golden の検査を走らせ、0日・30日・365日の節ごとの hash が全て一致した。
+- **ブラウザ（新しい地図、大航海時代の開始、Economy あり、3年）**: 24国・36の市場で、年に約1400人の患者の記録ができた。ところが、世界のどの市場にも辰砂が無く、材料の足りた割合は全国で0だった。この地図の辰砂の鉱床2つは、道・川・港から離れていて（`accessibility` 0.35）、鉱山は作られない（生成時は0.5以上。下の「残ったこと」）。
+- 既存の探鉱の命令（`economy.mines.prospect`、0.35以上を開く）で鉱山を開いて同じ3年を進めると、辰砂は2つの市場に溜まった（9 → 15単位）が、ほかの市場へは運ばれなかった。3年目に、鉱山の市場を持つ国が足りた割合1、もう一国が0.06になり、その国々の `medicalDoctrine.mercurialTherapy` が1と0.06になった。
+- テスト: 設定オフで何もせず何も書かないこと、在庫の辰砂で燻蒸して取引に需要を出すこと、薄い在庫では一部だけ足りること、記録から手に入りやすさを読むこと（在庫が無くても記録が決める）、患者の数、薬学の人物だけ健康の上限が下がること。
+
+残ったこと:
+
+- **辰砂が運ばれない。** 世界の需要は年に約0.07単位（70 kg）と小さく、辰砂の値（1 t で8）も安いので、商人の取引の採算に乗らない。史実の水銀は、少数の鉱山（Almadén、Idrija）から遠くまで運ばれた高価な品だった。辰砂を顔料（朱）として値を上げる、少量で高価な品を運ぶ取引を作る、などは取引の側の課題である。
+- **辰砂の鉱山が開かない地図がある。** 鉱床が道から離れていると、生成時に鉱山が作られず、探鉱の命令を実行しない限り開かない。鉱山の側の課題で、水銀療法に限らない。
+- 薬学・調剤の人物が、この地図の3年の間にいなかった。曝露はテストだけで確かめた。
+- ツリーの横の欄の「今も実践している割合」は、手に入りやすさを掛ける前の値のまま（§3.10）。
+
 ---
 
 ## 4. 「何が取れるか」の集め方
@@ -452,6 +480,21 @@ risk += MERCURY_TOXICITY_DEATH_RISK_PER_YEAR
 
 辰砂も水銀も無い国は、水銀療法を `adopted` にできない（閾値に `cinnabarAccess` を入れる）。Economy の経済の中で材料をどれだけ消費するかは、Phase 4 で決める（§10）。
 
+**Economy での材料（Phase 4、2026-12-06）**
+
+薬種商は、水銀療法を実践する国の町ごとに、梅毒の患者の分の水銀を買う。
+
+```text
+患者（町・年）= 町の人口 × 0.01 × 梅毒の圧力 × 国の水銀療法の実践の割合（手に入りやすさを掛ける前）
+1人・1年に要る量 = 水銀 0.1 kg（軟膏と丸薬）、または辰砂 0.05 kg（燻蒸）
+```
+
+- 毎年、町の市場の在庫から、まず `Mercury`（1単位 34.5 kg のフラスコ）、足りない分を `Cinnabar`（1単位 1 t）で使う（[mercurialTherapySupply.ts](/src/extensions/economy/generators/mercurialTherapySupply.ts)、水銀プラントの後）。国ごと・市場ごとの患者と、材料が足りた患者を、Economy の記録 `mercurialTherapySupply` に残す。
+- 同じ量を、市場の取引の需要（`strategicDemandByMarket`。農具の需要と同じ口）に足す。辰砂の鉱山の無い国にも、商人が運ぶ。`Mercury` が世界に出てから（`cinnabarRoastingAndMercuryRecovery`）は `Mercury` を求める。
+- **水銀の手に入りやすさ**は、前の年の記録で、材料が足りた患者の割合にする（`mercuryAvailability()` の `supplyCoverage`）。記録の無い最初の年は、今までどおり在庫（`cinnabarAccess`）と水銀プラントで決める。Economy が無ければ1。
+- **治療する人の曝露**: 水銀療法を実践する国に住む、実践の付いた薬学・調剤の専門（`learning.medicine.apothecary`）を持つ人物は、病気でない時の健康の上限が、最大25（水銀療法の割合 × 25）下がる。死亡の項は足さない。上限は、衛生の悪い町の分（最大20）と合わせても55までなので、病気でない時の死亡のリスク（`CHRONIC_LOW_HEALTH_THRESHOLD` の20未満）には届かない。命より暮らしを削る害である。辰砂・水銀チェーンの設計書は「水銀プラントの汚染を人物の病気につながない」と決めているが、これはプラントの話で、治療の曝露は別である（§11 の8、2026-12-06）。
+- 設定がオフの時、記録も取引の需要も書かない。オフにすると記録を消す。
+
 ### 6.4 瘴気説（`miasmaTheory`）— 誤りだが役に立つ
 
 瘴気説は、病気を汚物や沼から出る悪い空気のせいにした。だから町は臭う汚物を片付け、下水に投資した（Chadwick の衛生改革、ロンドンの大下水道）。誤りが出たのは投資の量ではなく向きである。汚水溜めを廃して下水を川へ流し、その川から下流の町が飲み水を取った。ロンドンでは1848〜54年のコレラがかえって悪化した（Snow、1854年）。§11.4（2026-12-06 決定）。
@@ -633,7 +676,7 @@ Economy は、起動の時に Good の `requiredTechnology` から一覧を作�
 | 1 | `validity` / `supersededBy` / `abandonment`、設定、`medicalDoctrinePolicy.ts`、`state.medicalDoctrine` の書き出し、`escalationScale` の分離。`humoralTheory`・`therapeuticBloodletting`・`numericalClinicalMethod`。瀉血の害。ツリーで誤った知識を見せる（八面体・置き換えの線・実践の割合）。**済み（2026-12-06、§3.9）** | 0c（図で確かめるため） |
 | 2 | `greatPox`、`venerealDiseasePressure`、`mercurialTherapy`（辰砂の燻蒸）、水銀中毒の死亡の項、`germTheory`（`arsenicalChemotherapy` の前提なので 3 から移した）、`arsenicalChemotherapy`。**済み（2026-12-06、§3.10）** | 1 |
 | 3 | `miasmaTheory`、自治体の衛生の目標と、下流への汚れ（`germTheory` は Phase 2 で足した）。**済み（2026-12-06、§3.11）** | 1 |
-| 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露 | 2 |
+| 4 | Economy: 水銀療法で消費する `Cinnabar` / `Mercury` の量、薬種商の需要、治療する人の水銀の曝露。**済み（2026-12-06、§3.12）** | 2 |
 
 Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初に出す。Phase 1 は 0d を待たずに始められる。
 
@@ -648,6 +691,7 @@ Phase 0a〜0d は、誤った知識が無くても単独で役に立つ。最初
 5. ~~配置を自前にするかライブラリにするか~~ → 3D（`3d-force-graph`）にした（§3.6、2026-12-06）。
 6. 解禁の一覧に、橋の斜角の上限（[bridgeSkewPolicy.ts](/src/utils/bridgeSkewPolicy.ts)）を入れるか。
 7. 誤った知識をほかの分野にも広げるか。候補: 錬金術（`alchemy`、誤りだが蒸留・化学の前提になった）、占星術による暦の決定（農業）、天動説（航海。誤りだが実用には足りた）。v1 は医療だけにする。
+8. ~~治療する人の水銀の曝露をどう扱うか~~ → 薬学・調剤の人物の健康の上限を下げる（2026-12-06、§6.3）。
 
 ---
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   abandonmentInertia,
+  apothecaryMercuryHealthDrag,
   applyMedicalDoctrine,
   baseMedicalCareScales,
   contactMobility,
   MERCURY_TOXICITY_DEATH_RISK_PER_YEAR,
+  mercurialPatients,
   mercuryAvailability,
   mercuryToxicityDeathRisk,
   miasmaMunicipalTargetBonus,
@@ -104,6 +106,28 @@ describe("medicalDoctrinePolicy", () => {
     it("raises the sanitation target and the river export with practice", () => {
       expect(miasmaMunicipalTargetBonus(1)).toBeGreaterThan(miasmaMunicipalTargetBonus(0.4));
       expect(miasmaOutfallExportMultiplier(1, true)).toBeGreaterThan(miasmaOutfallExportMultiplier(0.4, true));
+    });
+  });
+
+  describe("mercurial therapy under Economy (§6.3 Phase 4)", () => {
+    it("takes availability from the supplied share once there is a record", () => {
+      const noStock = { economy: true, cinnabarAccess: 0, mercuryPlantInstallations: 0 };
+      expect(mercuryAvailability({ ...noStock, supplyCoverage: 0.6 })).toBeCloseTo(0.6);
+      expect(mercuryAvailability({ ...noStock, cinnabarAccess: 1, supplyCoverage: 0 })).toBe(0);
+      expect(
+        mercuryAvailability({ economy: false, cinnabarAccess: 0, mercuryPlantInstallations: 0, supplyCoverage: 0 })
+      ).toBe(1);
+    });
+
+    it("treats a share of the town scaled by pressure and practice", () => {
+      expect(mercurialPatients({ people: 100000, pressure: 1, practice: 1 })).toBeCloseTo(1000);
+      expect(mercurialPatients({ people: 100000, pressure: 0.5, practice: 0.5 })).toBeCloseTo(250);
+      expect(mercurialPatients({ people: 100000, pressure: 1, practice: 0 })).toBe(0);
+    });
+
+    it("drags an apothecary's health only where mercury is in use", () => {
+      expect(apothecaryMercuryHealthDrag(undefined)).toBe(0);
+      expect(apothecaryMercuryHealthDrag(1)).toBeGreaterThan(apothecaryMercuryHealthDrag(0.2));
     });
   });
 });

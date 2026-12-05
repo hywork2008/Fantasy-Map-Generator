@@ -824,12 +824,45 @@ export function getStateMedicalDoctrine(stateId: number, signals?: TechnologySig
       value *= mercuryAvailability({
         economy: isRecord(simulationContext.extensions?.economy),
         cinnabarAccess: signals?.cinnabarAccess ?? 1,
-        mercuryPlantInstallations: signals?.mercuryPlantInstallations ?? 0
+        mercuryPlantInstallations: signals?.mercuryPlantInstallations ?? 0,
+        supplyCoverage: mercurialSupplyCoverage(stateId)
       });
     }
     if (value > 0) shares[field] = value;
   }
   return shares;
+}
+
+/**
+ * Share of practitioners in a State still treating the great pox with mercury, before any
+ * material limit (§6.3 Phase 4). Economy sizes its apothecaries' Cinnabar/Mercury need from it.
+ * 0 while erroneous knowledge is off.
+ */
+export function getStateMercurialPractice(stateId: number): number {
+  if (!isErroneousKnowledgeEnabled()) return 0;
+  const entry = getProgressIndex(getTechnologyState().progress).get(progressKey("mercurialTherapy", "state", stateId));
+  if (!entry) return 0;
+  return practiceShare(
+    getTechnologyAdoptionShare({ id: "mercurialTherapy", minimum: "adopted" }, stateId),
+    entry.abandonment
+  );
+}
+
+/**
+ * Share of a State's apothecary need its markets supplied at Economy's last settlement
+ * (economy.mercurialTherapySupply). Undefined without a record or without need.
+ */
+function mercurialSupplyCoverage(stateId: number): number | undefined {
+  const economy = simulationContext.extensions?.economy;
+  if (!isRecord(economy)) return undefined;
+  let need = 0;
+  let supplied = 0;
+  for (const row of asStockArray(economy.mercurialTherapySupply)) {
+    if (asNumber(row.stateId) !== stateId) continue;
+    need += asNumber(row.patients);
+    supplied += asNumber(row.suppliedPatients);
+  }
+  return need > 0 ? supplied / need : undefined;
 }
 
 /**

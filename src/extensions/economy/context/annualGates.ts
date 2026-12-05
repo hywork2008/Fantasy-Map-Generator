@@ -45,6 +45,7 @@ export const ANNUAL_GATE = {
   electrolysisPlants: "electrolysisPlants",
   chlorAlkaliPlants: "chlorAlkaliPlants",
   mercuryPlants: "mercuryPlants",
+  mercurialTherapySupply: "mercurialTherapySupply",
   oilRefineryPlants: "oilRefineryPlants",
   lngPlants: "lngPlants",
   coldStorageDepots: "coldStorageDepots",

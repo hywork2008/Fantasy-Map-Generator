@@ -229,6 +229,7 @@ import { MartialIndividualMastery } from "./generators/martialIndividualMastery"
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
+import { MercurialTherapySupply } from "./generators/mercurialTherapySupply";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
 import { MilitaryResources } from "./generators/militaryResources";
@@ -2624,6 +2625,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // deliberately minor-scale chemistry plant (§9.5's "少量生産"), not a bulk industrial
     // process. docs/plan/cinnabar-mercury-vertical-slice.md §3.7.
     MercuryPlants.settleAnnual();
+    // Apothecaries draw this year's Mercury (after the plants' output) or Cinnabar for the great
+    // pox (docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4).
+    MercurialTherapySupply.settleAnnual();
     // Crude Oil/Coal/Firebrick only, independent of every other plant above — the era-7
     // refining step. docs/plan/petroleum-and-internal-combustion-vertical-slice.md §3.7.
     OilRefineryPlants.settleAnnual();

@@ -20,6 +20,7 @@ import {
   getStateLivestockTechTarget,
   getStateMaritimeAptitude,
   getStateMedicalDoctrine,
+  getStateMercurialPractice,
   getTechnologyProgressEntries,
   getTechnologyStage,
   HINTABLE_KNOWN_RATIO_KEYS,
@@ -2048,6 +2049,25 @@ describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge
       expect(
         getStateMedicalDoctrine(1, signals({ cinnabarAccess: 0, mercuryPlantInstallations: 0 })).mercurialTherapy
       ).toBeUndefined();
+    });
+
+    it("takes mercury availability from the share of the apothecaries' need supplied (Phase 4)", () => {
+      simulationContext.worldSettings = { ...ON };
+      settleTechnologyAnnual(1200);
+      withMercury("diffused");
+      expect(getStateMercurialPractice(1)).toBe(1);
+      simulationContext.extensions = {
+        economy: {
+          mercurialTherapySupply: [
+            { stateId: 1, marketId: 1, patients: 30, suppliedPatients: 30 },
+            { stateId: 1, marketId: 2, patients: 70, suppliedPatients: 0 },
+            { stateId: 2, marketId: 3, patients: 50, suppliedPatients: 50 }
+          ]
+        }
+      };
+      // Even with no cinnabar in stock, the record decides.
+      const none = signals({ cinnabarAccess: 0, mercuryPlantInstallations: 0 });
+      expect(getStateMedicalDoctrine(1, none).mercurialTherapy).toBeCloseTo(0.3);
     });
   });
 });

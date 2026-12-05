@@ -477,6 +477,8 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
     "chlorAlkaliPlants",
     // docs/plan/cinnabar-mercury-vertical-slice.md §3.7.
     "mercuryPlants",
+    // docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4.
+    "mercurialTherapySupply",
     // docs/plan/petroleum-and-internal-combustion-vertical-slice.md §3.7.
     "oilRefineryPlants",
     // docs/plan/natural-gas-lng-power-generation.md §3.8-3.9.

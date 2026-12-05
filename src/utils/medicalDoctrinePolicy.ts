@@ -126,17 +126,48 @@ export function venerealDiseasePressure(input: { people: number; port: boolean; 
 }
 
 /**
- * How easily a State's physicians get mercury for treatment (0..1): cinnabar fumigation from the
- * market's stock, or mercury from its own plants. Without Economy there is no material model, so
- * supply is not the limit (1).
+ * How easily a State's physicians get mercury for treatment (0..1). Without Economy there is no
+ * material model, so supply is not the limit (1). Under Economy it is the share of last year's
+ * apothecary need its markets supplied (`supplyCoverage`, Phase 4); before the first settlement
+ * (no record), cinnabar fumigation from the market's stock or mercury from its own plants.
  */
 export function mercuryAvailability(input: {
   economy: boolean;
   cinnabarAccess: number;
   mercuryPlantInstallations: number;
+  supplyCoverage?: number;
 }): number {
   if (!input.economy) return 1;
+  if (input.supplyCoverage !== undefined) return share(input.supplyCoverage);
   return share(Math.max(input.cinnabarAccess * 2, input.mercuryPlantInstallations > 0 ? 1 : 0));
+}
+
+/**
+ * Townspeople under mercurial treatment in a year at full great-pox pressure and full practice
+ * (§6.3 Phase 4). Scaled by the town's pressure and the State's practice share.
+ */
+export const MERCURY_PATIENT_SHARE_AT_FULL_PRESSURE = 0.01;
+/** Mercury rubbed in or swallowed per patient per year (ointment and pills, about 100 g). */
+export const MERCURY_KG_PER_PATIENT_YEAR = 0.1;
+/** Cinnabar burned per patient per year in fumigation, where mercury itself is not to be had. */
+export const CINNABAR_KG_PER_PATIENT_YEAR = 0.05;
+
+/** Patients a town's apothecaries treat with mercury this year. */
+export function mercurialPatients(input: { people: number; pressure: number; practice: number }): number {
+  return (
+    Math.max(0, input.people) * MERCURY_PATIENT_SHARE_AT_FULL_PRESSURE * share(input.pressure) * share(input.practice)
+  );
+}
+
+/**
+ * Health ceiling an apothecary loses at full mercurial practice in their State: rubbing ointment
+ * and tending fumigations poisoned the practitioner slowly (§6.3 Phase 4, decided 2026-12-06).
+ */
+export const APOTHECARY_MERCURY_HEALTH_DRAG = 25;
+
+/** Health-ceiling drag for an apothecary in a State with this mercurial practice. 0 without it. */
+export function apothecaryMercuryHealthDrag(mercurialPractice: number | undefined): number {
+  return APOTHECARY_MERCURY_HEALTH_DRAG * share(mercurialPractice);
 }
 
 /** Mercury makes the visible signs recede: worsening falls by this share while treated. */

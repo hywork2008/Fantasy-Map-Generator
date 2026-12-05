@@ -10,6 +10,7 @@ import {
   HEALTH_FULL,
   isCharacterSick,
   MEDICAL_CARE_DEFAULT,
+  resolveApothecaryMercuryDrag,
   resolveCharacterMedicalCare,
   resolveCharacterMedicalDoctrine,
   resolveCharacterSanitation,
@@ -476,6 +477,28 @@ describe("great pox and mercurial therapy (technology-tree-and-erroneous-knowled
     const treated = deathsOver({ mercurialTherapy: 1 });
     expect(treated.treatedCount).toBeGreaterThan(0);
     expect(treated.deaths).toBeGreaterThanOrEqual(untreated.deaths);
+  });
+
+  it("lowers the health ceiling of a practising apothecary under mercurial therapy (Phase 4)", () => {
+    const apothecary = {
+      location: 0,
+      state: 1,
+      specializations: {
+        domains: [{ domainId: "learning.medicine.apothecary", practiceRef: { owner: "economy", domain: "apothecary" } }]
+      }
+    } as unknown as Character;
+    installCity({ contactMobility: 1 });
+    expect(resolveApothecaryMercuryDrag(apothecary)).toBe(0);
+    installCity({ contactMobility: 1, medicalDoctrine: { mercurialTherapy: 0.5 } });
+    expect(resolveApothecaryMercuryDrag(apothecary)).toBeGreaterThan(0);
+    expect(resolveApothecaryMercuryDrag({ location: 0, state: 1 })).toBe(0);
+
+    const healthy = baseCharacter({ ...apothecary, health: HEALTH_FULL });
+    const other = baseCharacter({ i: 1, location: 0, state: 1, health: HEALTH_FULL });
+    random.mockReturnValue(0.999999); // no new infection
+    worldContext.pack.characters = [healthy, other] as never;
+    advanceCharacterHealth(20);
+    expect(healthy.health).toBeLessThan(other.health ?? HEALTH_FULL);
   });
 
   it("cures far more often once Salvarsan is adopted", () => {
