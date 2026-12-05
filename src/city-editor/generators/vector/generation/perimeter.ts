@@ -166,6 +166,28 @@ export interface PerimeterDistrictResult {
 }
 
 /** The ring in whole centimetres without repeated points, or undefined when that is not a simple polygon. */
+/** The record keeps the outline in whole centimetres, so the plan works on that outline. Rounding can fold a fine
+ * outline onto itself; a coarser simplification is tried before the block is given up. */
+function centimetreOutline(outer: Point[]): Point[] | undefined {
+  for (const tolerance of [0.05, 0.2, 0.5]) {
+    const ring = centimetreRing(simplifyFreehand([...outer, outer[0]], tolerance).slice(0, -1));
+    if (ring) return ring;
+  }
+  return undefined;
+}
+
+/** A block's outline rounded to centimetres and resolved into the simple pieces it pinches into; slivers dropped. */
+function pinchedPieces(outer: Point[]): Point[][] {
+  const rounded = outer.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
+  try {
+    return regionBoolean([{ outer: rounded, holes: [] }], [], "union")
+      .filter(p => !p.holes.length && regionArea(p) > 100)
+      .map(p => p.outer);
+  } catch {
+    return [];
+  }
+}
+
 function centimetreRing(points: Point[]): Point[] | undefined {
   const ring: Point[] = [];
   for (const p of points) {
@@ -353,22 +375,34 @@ export function perimeterJobs(
   const splitHoles = compactV2 ? withoutHolesNatural : withoutHoles;
   const jobs: PerimeterDistrictJob[] = [],
     districtIds = new Set<string>();
-  for (const sourceBlock of blocks.flatMap(splitHoles)) {
+  const claimId = (block: Pick<VectorBlock, "outer" | "holes" | "frontage">) => {
     // Blocks never coincide, but a collision must not merge two districts' random streams.
-    let districtId = vectorDistrictId(sourceBlock);
-    for (let n = 2; districtIds.has(districtId); n++) districtId = `${vectorDistrictId(sourceBlock)}:${n}`;
+    let districtId = vectorDistrictId(block);
+    for (let n = 2; districtIds.has(districtId); n++) districtId = `${vectorDistrictId(block)}:${n}`;
     districtIds.add(districtId);
+    return districtId;
+  };
+  for (const sourceBlock of blocks.flatMap(splitHoles)) {
+    const districtId = claimId(sourceBlock);
     // Every street block of the town is laid out, a main road at its edge or not: lanes run round every block, along
     // the river and the wall too, so each opens onto its neighbours (docs/plan/ce-outskirts-workshop-sizes.md §8.20).
     if (sourceBlock.holes.length) continue;
-    // The record keeps the outline in whole centimetres, so the plan works on that outline. Rounding can fold a
-    // fine outline onto itself; a coarser simplification is tried before the block is left without a district.
-    const outline = [0.05, 0.2, 0.5]
-      .map(tolerance =>
-        centimetreRing(simplifyFreehand([...sourceBlock.outer, sourceBlock.outer[0]], tolerance).slice(0, -1))
-      )
-      .find(ring => ring !== undefined);
-    if (outline) jobs.push({ districtId, outline });
+    const outline = centimetreOutline(sourceBlock.outer);
+    if (outline) {
+      jobs.push({ districtId, outline });
+      continue;
+    }
+    // An outline that folds onto itself at any simplification (pinched to a neck narrower than the rounding, say,
+    // beside reserved works) is laid out as the simple pieces the fold resolves into, the two sides of the neck,
+    // instead of left empty (docs/analytics/ce-meshless-fmg-20261205.md).
+    for (const piece of pinchedPieces(sourceBlock.outer)) {
+      const pieceOutline = centimetreOutline(piece);
+      if (pieceOutline)
+        jobs.push({
+          districtId: claimId({ outer: piece, holes: [], frontage: sourceBlock.frontage }),
+          outline: pieceOutline
+        });
+    }
   }
   markNeighbourEdges(jobs);
   markFacilitySides(doc, jobs);
@@ -1063,6 +1097,12 @@ function withoutRepeatedStreets<T extends { points: Point[] }>(streets: T[]): T[
   return kept;
 }
 
+/** Whether the record can keep a street block's outline at centimetre precision; one it cannot holds no house, and
+ * its lanes are not recorded (`placeVectorPerimeterHouses`). */
+export function recordableCellRing(ring: Point[]): boolean {
+  return !!packedRing(ring, roundedOrigin(ring));
+}
+
 /** Largest share of a lot that may be trimmed away where it overlaps an adopted neighbour. */
 const MAX_SLIVER_SHARE = 0.02;
 
@@ -1686,6 +1726,15 @@ export function placeVectorPerimeterHouses(
   const algorithm = vectorUrbanAlgorithm({ plotFabric: plan.plotFabric ?? plan.compactFabric }),
     districts: VectorFabric["districts"] = {},
     fabricCells: VectorFabric["cells"] = {};
+  // Districts and street blocks whose street or lane a facility's door opens onto stay in the record with that line,
+  // houses or none: a tanners' row or edge works beyond the wall is joined to its line before the houses.
+  const doorLines = new Set(
+    Object.values(doc.placements).flatMap(p =>
+      p.building?.kind === "facility"
+        ? p.building.entrances.flatMap(e => (e.fabricLine === undefined ? [] : [e.fabricLine.replace(/~[sl]\d+$/, "")]))
+        : []
+    )
+  );
   for (const district of plan.districts) {
     const origin = roundedOrigin(district.outline),
       outline = packPoints(district.outline, origin);
@@ -1696,6 +1745,7 @@ export function placeVectorPerimeterHouses(
         cells.has(c.id) &&
         (cellInside(c.id) ||
           facilityCells.has(c.id) ||
+          doorLines.has(c.id) ||
           !!adopted.get(c.id)?.length ||
           !!cleared[c.id]?.length ||
           !!detachedLines[c.id]?.length)
@@ -1703,7 +1753,8 @@ export function placeVectorPerimeterHouses(
     if (
       !kept.length &&
       !district.cells.some(c => cells.has(c.id) && cellInside(c.id)) &&
-      !detachedLines[district.id]?.length
+      !detachedLines[district.id]?.length &&
+      !doorLines.has(district.id)
     )
       continue;
     const record: Omit<VectorFabricDistrict, "hash"> = {

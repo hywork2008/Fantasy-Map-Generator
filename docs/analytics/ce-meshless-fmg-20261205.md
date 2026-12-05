@@ -529,6 +529,41 @@ r11 で城の立たなかった12都市（`castle-unplaced`）のうち、11都�
 - 固定入力: 84 Cifuen の共有（`cifuen-abbey-beside-village-20261205.json`）
 - 確かめること: 大修道院が立ち、境内が広げた敷地に収まり、警告が出ない。
 
+## 直したこと: 施設モードの生成の失敗と住宅の無い町（H）
+
+ここまでの計測は、FMGから開いた都市の既定（施設なしの `medieval`）だけを測っていた。人口に応じた施設を置く建物の生成（設定 `facilityLayout: "population"`、市街化の `medieval-facilities`。FMGから開いた都市の既定は未指定＝`medieval`）も測れるよう、ce:perf の `--setting` に `facilityLayout=population` を足した（meshless で使える設定は `walledVillagePlots` と `facilityLayout`。docs/tools/ce-performance.md）。
+
+r34-fac（施設モード、全578都市）では17都市が失敗し、148 Felheimsey は町に家が1軒も無かった（住めない人口 2,535）。
+
+| 原因 | 都市 | 直したこと |
+| --- | --- | --- |
+| 施設の建物の外形が合わせた敷地からはみ出す（`urban-footprint`、約2e-5 m²） | 1・3・4・25（首都） | 敷地の格子に合わせた後も建物の外形が敷地に収まるかの確かめを、区画様式によらず行う（`facilityLots.ts`。今まで compact-v2 だけ） |
+| 敷地の正面に直角に突き当たる道の端が、記録の 1 cm の丸めで敷地に 5 mm 入る（`dependency-protected-placement`） | 82・84・87・105・152・289・318・402・525・537（村） | 施設の線の判定（`facilityLines` の `surfaceOf`）で、線の幅だけでなく両端も余白（`LINE_MARGIN_METERS` の半分）だけ延ばす |
+| 皮なめしの列・町外れの作業場の戸口の道や小路の持ち主が、家の無い区画として記録から落ちる（`dependency-protected-access`） | 38・565 | 記録（`doc.fabric`）を作る時、施設の戸口が開く道・小路を持つ区画と街区を、家が無くても残す（`placeVectorPerimeterHouses`） |
+| 外形を 1 cm に丸められない街区（記録に残らない）の小路に戸口を付ける（同） | 95 | 記録に残らない街区の小路を、施設の線の候補から外す（`recordableCellRing`） |
+| 町の唯一の大きな街区（61,840 m²）の外形が、予約した作業場の脇で 2 mm まで自分に近づき、どの単純化でも 1 cm に丸められず、街区ごと捨てられる | 148 | 丸められない外形を、丸めた後の和（`regionBoolean` の union）で単純な部分に分け、それぞれを街区として計画する（`perimeterJobs` の `pinchedPieces`）。148 は 31,061 m² と 30,777 m² の2つに分かれた |
+
+結果（r33・r37 は施設なし、r34〜r36 は施設モード。全578都市）:
+
+| | r34-fac | r35-fac（はみ出し・道の端・戸口の後） | r36-fac（丸められない街区の後） | r33 | r37 |
+| --- | --- | --- | --- | --- | --- |
+| 生成できた都市 | 561 | 578 | 578 | 578 | 578 |
+| 住めない人口の合計 | 3,673（生成できた都市） | 3,673 | 1,138 | 967 | 967 |
+| 置けた施設 / 要る施設 | 33,506 / 35,969 | 38,146 / 40,895 | 38,254 / 40,895 | | |
+| 生成時間の中央値 / 合計 | 439 ms / 549.6 s | 537 ms / 747.5 s | 498 ms / 630.4 s | | 269 ms / 237.4 s |
+| 指紋の変わった都市 | | | 4（19・148・232・396） | | 2（19・232。r33 と比べて） |
+
+- 施設なし（r37）では、警告・住めない人口・生成できた都市は r33 と同じ。指紋が変わったのは、丸められずに捨てていた街区を計画するようになった 19 Parnalo（区画 141→144）と 232 Rouvre（106→114）だけである。
+- 施設モードの残りの住めない人口は 190（985）と 559（153）で、施設なしでも住めない人口がある（778・189）。
+- 施設モードの生成時間は、施設なしのおよそ2.7倍（合計）。r35 と r36 の合計の差（747.5 s → 630.4 s）は、148 の家の分を足した後も縮んでおり、計測の揺れを含む。
+- 施設モードの警告は施設なしより `land-without-frontage`（57、施設なし47）と `harbor-market-unplaced`（12、同7）が多い。
+
+テスト: `fmgFacilityMode.test.ts` を足した（4例とも変更前は落ちる）。首都4都市（はみ出し）は1都市6〜26秒かかるので例にしていない。
+
+- 固定入力: 289 Brorough（`brorough-workshop-at-street-end-20261205.json`）・565 Altahar（`altahar-tannery-lane-beyond-houses-20261205.json`）・95 Certe（`certe-smithy-lane-unrecorded-20261205.json`）・148 Felheimsey（`felheimsey-pinched-block-20261205.json`）
+- 確かめること: 施設モードで生成でき、施設の戸口の線が記録にある。148 は区画が2つ以上でき、住めない人口が0。
+- `parks.test.ts` の木のある公園の例は、合成の町 p7c-d で丸められない外形の街区（1,915 m²）を計画するようになって公園に木が無くなったので、種を p7c-j に替えた。
+
 ## 改善の対象
 
 | | 対象 | 件数・影響 | 見込み |
@@ -539,6 +574,7 @@ r11 で城の立たなかった12都市（`castle-unplaced`）のうち、11都�
 | D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15。r4 で 2・15・190 が1.1〜1.7秒（遅い都市の上位） | **済**（上記）。2 Norum の地形合わせ（`fitWallToGround`）は残る |
 | G | 大きな都市の住宅の配置（`housing-placement`） | r5 の遅い都市の上位（3 Senilo 873 ms、539 Cediovia 705 ms） | **済**（上記）。遅い都市で3〜6割縮んだ。全体の合計は16.4 sから14.4 s |
 | E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 理由の記録、砦の城・村の市の中心・小さな広場の市場、枠の外の風車・絞首台は**済**（上記）。城のある村の城、水車（40→16都市、渡る所の無い川の川筋の作り直し）、修道院（33→8→0都市。市壁の無い集落の脇の大修道院を含む）、港の市場（26→7都市）、定期市（7→0都市）も**済** |
+| H | 施設モード（`facilityLayout: "population"`）の生成の失敗と、家の無い町 | r34-fac で失敗17件、148 は住めない人口 2,535 | **済**（上記）。施設モードの `land-without-frontage`・`harbor-market-unplaced` が施設なしより多い理由は見ていない |
 | F | 農地の範囲（`land-use`）が A の後も全生成時間の約3割（r2 で 69.8 s / 240.0 s） | 全都市 | **済**（上記）。町の後にバックグラウンドで作る。耕作地そのものの時間（`claim` の図形演算と区画の帯 `furlongs`）は縮めていない |
 
 ## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
@@ -580,7 +616,16 @@ r11 で城の立たなかった12都市（`castle-unplaced`）のうち、11都�
 | r31.jsonl（E の8段目の後、全都市） | 7abc30dd85b51dc379e4ac97da1f51ec289fe5ccbe3927abae4f49e87223933a |
 | r32-abbey.jsonl（E の9段目の後、r31 で修道院の警告の出た8都市） | c29cff5b9dc34b87f860e8c8a698a6d006691ad48fd5eb504a970c07978761e2 |
 | r33.jsonl（E の9段目の後、全都市） | 298be830f0d5015864882fd213f5e99eb282a82df17cead8d22b8b5ffbb0e2e5 |
+| r34-fac.jsonl（施設モード、全都市。17都市失敗） | 847461d237895098d8748bf01f0e686bc739a5ebdc3347521dee9c582a48c2ca |
+| r35-fac.jsonl（H のはみ出し・道の端・戸口の後、施設モード、全都市） | 0cd3b7a0784e93ccae35ebff6881c72980f7449b5a229169a14f024af2e5e417 |
+| r36-fac.jsonl（H の後、施設モード、全都市） | 39b5817d03c66240eadef0c52843f137d8f431df8bdea531b827fdae7eac6f8a |
+| r37.jsonl（H の後、全都市） | 82d2b4fc69110a8b843e97d9a47c10a61cee53fe539eb92019d7fc0ec853e87b |
 
 ## 次の作業
 
-失敗は無い。E の9段目（市壁の無い集落の脇の大修道院）で E を区切った。E で挙げた施設の未配置の残りは、`watermill-unplaced` 16・`harbor-market-unplaced` 7・`harbor-unplaced` 5 で、多くは場所そのものが足りない。施設以外の警告では `land-without-frontage`（47）・`ribbon-extent`（27）が多く、理由はまだ記録していない。`castle-bastion-inner`（63）は城の作り直し C3 で決めた振る舞いで、直す対象としない。
+失敗は無い（施設なし・施設モードとも）。E で挙げた施設の未配置の残りは、施設なしで `watermill-unplaced` 16・`harbor-market-unplaced` 7・`harbor-unplaced` 5。一つずつの都市でまだ確かめていないので、場所が足りないのか、置き方の制約で置けないのかは分からない。施設以外の警告では `land-without-frontage`（47）・`ribbon-extent`（27）が多く、理由はまだ記録していない。`castle-bastion-inner`（63）は城の作り直し C3 で決めた振る舞いで、直す対象としない。
+
+次の候補:
+
+1. 施設モードで、川沿いの街区が空いたまま残る理由を調べる（首都 5・7・6 で川沿いの街区の空き地が多い）。
+2. 施設の未配置の残り（施設なしで28都市）を、一つずつ図で確かめる。

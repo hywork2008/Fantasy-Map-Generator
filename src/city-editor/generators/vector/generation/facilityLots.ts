@@ -32,7 +32,7 @@ import { pathSurface, simpleContour, surfacesOverlap } from "../geometry/surface
 import { allVectorWater } from "../geometry/water";
 import { vectorOccupiedSites } from "../occupancy";
 import type { VectorPerimeterPlan } from "./perimeter";
-import { restRectangle } from "./perimeter";
+import { recordableCellRing, restRectangle } from "./perimeter";
 import { TANNERS_ROW_DEFAULTS, type TannersRowYard, tannersRow } from "./tannersRow";
 import { waterDistance } from "./urbanPacking";
 
@@ -483,8 +483,10 @@ export function placeFacilitiesOnLots(
               !protectedLand.search(boxOf(parcel[0].outer, 1e-6)).some(o => surfacesOverlap(parcel[0], o.polygon)) &&
               // The leftovers of the lots reach no street or lane either.
               !crossesLine(parcel[0]) &&
-              // The building footprint must remain wholly inside the merged parcel.
-              (!compactV2 || !regionsExceed(footprint, parcel, 1e-5)) &&
+              // The building footprint must remain wholly inside the merged parcel, in every lot fabric: the
+              // lattice the lots are joined on can draw the parcel's edge a hair inside a footprint that stood on
+              // the outline alone, which validation then refuses (docs/analytics/ce-meshless-fmg-20261205.md).
+              !regionsExceed(footprint, parcel, 1e-5) &&
               // The door keeps standing on the parcel as validation tests it.
               candidate.building!.entrances.every(e => containsRegion(parcel, e.point))
             ) {
@@ -537,7 +539,8 @@ export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan
   for (const d of plan.districts) {
     for (const [k, l] of d.streets.entries())
       lines.push({ points: l.points, widthMeters: l.widthMeters, fabric: fabricStreetId(d.id, k) });
-    for (const c of d.cells)
+    // A street block the record cannot keep loses its lanes with it: no door opens onto them.
+    for (const c of d.cells.filter(c => c.lanes.length && recordableCellRing(c.ring)))
       for (const [k, l] of c.lanes.entries())
         lines.push({ points: l.points, widthMeters: l.widthMeters, fabric: fabricLaneId(c.id, k) });
   }
@@ -549,7 +552,15 @@ export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan
       try {
         // A few centimetres wider: the fabric records the lines rounded to the centimetre, and the check on the
         // recorded lines (reattachFabricEntrances) must find no sliver the rounding moved onto the parcel.
-        surfaces.set(k, fabricLineSurface({ ...lines[k], widthMeters: lines[k].widthMeters + LINE_MARGIN_METERS }));
+        // Its ends are drawn out by the margin too: a street ending square on a parcel's edge has its flat end moved
+        // onto the parcel by the rounding as well (docs/analytics/ce-meshless-fmg-20261205.md).
+        surfaces.set(
+          k,
+          fabricLineSurface({
+            points: lengthened(lines[k].points, LINE_MARGIN_METERS / 2),
+            widthMeters: lines[k].widthMeters + LINE_MARGIN_METERS
+          })
+        );
       } catch {
         surfaces.set(k, undefined);
       }
@@ -558,6 +569,16 @@ export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan
   const lineIndex = new RBush<Box & { k: number }>();
   lineIndex.load(lines.map((l, k) => ({ ...boxOf(l.points), k })));
   return { lines, lineIndex, surfaceOf };
+}
+
+/** A polyline with its first and last points moved outward along their segments by `by` metres. */
+function lengthened(points: Point[], by: number): Point[] {
+  if (points.length < 2) return points;
+  const out = (end: Point, next: Point): Point => {
+    const d = Math.hypot(end[0] - next[0], end[1] - next[1]);
+    return d < 1e-9 ? end : [end[0] + ((end[0] - next[0]) / d) * by, end[1] + ((end[1] - next[1]) / d) * by];
+  };
+  return [out(points[0], points[1]), ...points.slice(1, -1), out(points.at(-1)!, points.at(-2)!)];
 }
 
 /** Land a facility keeps off: occupied sites, gate openings and junction discs. */
@@ -588,7 +609,8 @@ export function refitRetainedFacilities(doc: VectorCityDocument, plan: VectorPer
   for (const d of plan.districts) {
     for (const [k, l] of d.streets.entries())
       lines.push({ points: l.points, id: fabricStreetId(d.id, k), widthMeters: l.widthMeters });
-    for (const c of d.cells)
+    // A street block the record cannot keep loses its lanes with it: no door opens onto them.
+    for (const c of d.cells.filter(c => c.lanes.length && recordableCellRing(c.ring)))
       for (const [k, l] of c.lanes.entries())
         lines.push({ points: l.points, id: fabricLaneId(c.id, k), widthMeters: l.widthMeters });
   }
