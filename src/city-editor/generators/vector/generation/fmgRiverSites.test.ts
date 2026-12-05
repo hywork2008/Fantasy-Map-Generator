@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import buchefenb from "../../../data/fixtures/buchefenb-river-fork-wall-20261205.json";
 import champiervil from "../../../data/fixtures/champiervil-walled-coast-20261204.json";
 import eigenesvog from "../../../data/fixtures/eigenesvog-open-sea-wall-20261130.json";
 import hrafjorni from "../../../data/fixtures/hrafjorni-shore-corner-20261130.json";
@@ -9,6 +10,7 @@ import meyask from "../../../data/fixtures/meyask-bridge-at-edge-20261130.json";
 import myolicea from "../../../data/fixtures/myolicea-town-edge-at-shore-20261130.json";
 import tinay from "../../../data/fixtures/tinay-road-along-river-20261130.json";
 import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
+import { pathIsClosed } from "../geometry/curves";
 import { regionsOverlap } from "../geometry/regions";
 import { pathSurface } from "../geometry/surfaces";
 import { allVectorWater } from "../geometry/water";
@@ -70,5 +72,15 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
     const doc = skeleton(share);
     expect(doc.environment?.harbor).toBeDefined();
     expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+  });
+
+  // ce-meshless-fmg-20261205.md: a city in the fork of two rivers, bridged from its own bank over both. A closed wall
+  // crossed both bridges at every turn and size (`bridge-wall`).
+  it("opens a town wall in the fork of two rivers on both rivers", () => {
+    const doc = skeleton(buchefenb);
+    const wall = doc.paths["auto-wall"];
+    expect(wall).toBeDefined();
+    expect(pathIsClosed(wall)).toBe(false);
+    expect(Object.keys(doc.connections.bridges)).toHaveLength(2);
   });
 });

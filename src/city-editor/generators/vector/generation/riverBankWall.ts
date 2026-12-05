@@ -73,32 +73,97 @@ export function riverBankWall(
     first = walk(lo, hi),
     second = walk(hi, lo).reverse(),
     arc = mean(first) >= mean(second) ? first : second;
-  // The land arc must stay on the town's bank.
-  if (arc.some(p => containsRegion(river, p))) return undefined;
-  // The wall's end is founded in the river, so no one walks round it along the bank (the user's decision 2026-12-05).
-  const foot = halfWall + RIVER_FOOT_METERS;
-  const leg = (end: Point): Point | undefined => {
-    const shore = nearestOnEdges(end, river);
-    if (!shore || shore.distance < 1e-6) return undefined;
-    // The leg runs down to the river, not back across the town.
-    const dx = (shore.point[0] - end[0]) / shore.distance,
-      dy = (shore.point[1] - end[1]) / shore.distance;
-    if (dx * n[0] + dy * n[1] > 0) return undefined;
-    // The river's width straight out from the bank: the foot keeps to its near quarter.
-    let width = 0;
-    while (
-      width < 400 &&
-      containsRegion(river, [shore.point[0] + dx * (width + 0.5), shore.point[1] + dy * (width + 0.5)])
-    )
-      width += 0.5;
-    const into = Math.min(foot, width * RIVER_FOOT_SHARE);
-    return [shore.point[0] + dx * into, shore.point[1] + dy * into];
-  };
-  const a = leg(arc[0]),
-    b = leg(arc.at(-1)!);
+  // The land arc must stay on the town's bank. Where it runs into water again (a second river at a confluence, or the
+  // same river bending round the town), each end is measured against its own river instead.
+  if (arc.some(p => containsRegion(river, p))) return forkWall(ring, center, river, halfWall);
+  const a = riverLeg(arc[0], n, river, halfWall),
+    b = riverLeg(arc.at(-1)!, n, river, halfWall);
   if (!a || !b) return undefined;
+  return openWallLine(a, arc, b);
+}
+
+function openWallLine(a: Point, arc: Point[], b: Point): Point[] {
   const line = [a, ...arc, b];
   return line.filter((p, i) => i === 0 || Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) > 0.05);
+}
+
+/**
+ * A wall's straight run from `end` down to the nearest bank, square to it, its foot founded a little out in the river
+ * so no one walks round it along the bank (the user's decision 2026-12-05). `n` points from the river to the town:
+ * a run that would go back across the town is refused.
+ */
+function riverLeg(end: Point, n: Point, river: VectorPolygon[], halfWall: number): Point | undefined {
+  const shore = nearestOnEdges(end, river);
+  if (!shore || shore.distance < 1e-6) return undefined;
+  const dx = (shore.point[0] - end[0]) / shore.distance,
+    dy = (shore.point[1] - end[1]) / shore.distance;
+  if (dx * n[0] + dy * n[1] > 0) return undefined;
+  // The river's width straight out from the bank: the foot keeps to its near quarter.
+  let width = 0;
+  while (
+    width < 400 &&
+    containsRegion(river, [shore.point[0] + dx * (width + 0.5), shore.point[1] + dy * (width + 0.5)])
+  )
+    width += 0.5;
+  const into = Math.min(halfWall + RIVER_FOOT_METERS, width * RIVER_FOOT_SHARE);
+  return [shore.point[0] + dx * into, shore.point[1] + dy * into];
+}
+
+/** Whether the straight way from `a` to `b` stays out of the water, tried every metre. */
+function dryWay(a: Point, b: Point, river: VectorPolygon[]): boolean {
+  const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+  for (let i = 1; i < steps; i++)
+    if (containsRegion(river, [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps])) return false;
+  return true;
+}
+
+/**
+ * The river-bank wall of a town with water on more than one side: in the fork of two rivers (Koblenz, Lyon) or in a
+ * river's bend (Besançon). The outline's dry stretch on the town's side is kept, and each of its ends, measured against
+ * the river it meets, is drawn back to the widest point parallel to that river and run straight down to it, as a
+ * wall on one bank is (`riverBankWall`). Undefined when no dry stretch is seen from the centre across dry land.
+ */
+function forkWall(ring: Point[], center: Point, river: VectorPolygon[], halfWall: number): Point[] | undefined {
+  const wet = ring.map(p => containsRegion(river, p)),
+    first = wet.indexOf(true);
+  if (first < 0) return undefined;
+  // The dry stretches of the outline, in its order, starting after a wet point.
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (let k = 1; k <= ring.length; k++) {
+    const i = (first + k) % ring.length;
+    if (wet[i]) {
+      if (run.length) runs.push(run);
+      run = [];
+    } else run.push(ring[i]);
+  }
+  const home = runs
+    .filter(r => r.length >= 3 && dryWay(center, r[Math.floor(r.length / 2)], river))
+    .sort((p, q) => q.length - p.length)[0];
+  if (!home) return undefined;
+  const middle = home[Math.floor(home.length / 2)];
+  /** The index of the stretch's widest point toward `end`, parallel to the river `end` meets, and that river's `n`. */
+  const widest = (end: Point) => {
+    const shore = nearestOnEdges(end, river);
+    if (!shore || shore.distance < 1e-6) return undefined;
+    const n: Point = [(end[0] - shore.point[0]) / shore.distance, (end[1] - shore.point[1]) / shore.distance];
+    let u: Point = [-n[1], n[0]];
+    const along = (p: Point) => (p[0] - middle[0]) * u[0] + (p[1] - middle[1]) * u[1];
+    if (along(end) < 0) u = [-u[0], -u[1]];
+    let best = 0;
+    home.forEach((p, i) => {
+      if (along(p) > along(home[best])) best = i;
+    });
+    return { index: best, n };
+  };
+  const s = widest(home[0]),
+    e = widest(home.at(-1)!);
+  if (!s || !e || s.index >= e.index) return undefined;
+  const arc = home.slice(s.index, e.index + 1),
+    a = riverLeg(arc[0], s.n, river, halfWall),
+    b = riverLeg(arc.at(-1)!, e.n, river, halfWall);
+  if (!a || !b) return undefined;
+  return openWallLine(a, arc, b);
 }
 
 /**

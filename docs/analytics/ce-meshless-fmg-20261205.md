@@ -1,0 +1,120 @@
+# 新しい地図で、全都市をCE meshlessで生成した成否（2026-12-05）
+
+CEのFMG連携（meshless）の都市生成の精度を上げるため、新しいseedで世界地図を作り、全都市の成否と所要時間を測って改善の対象を洗い出した。川をまたぐ都市の失敗は、[メッシュなしCEの川岸の市壁](../plan/ce-meshless-river-bank-walls.md)（R6）で直した。
+
+## 入力
+
+| 地図 | 作り方 | 都市 |
+| --- | --- | --- |
+| world-20261205.fmg | `npm run fmg:small -- <dir> --scope world --start-seed 20261205 --tries 5 --require burg,river-burg,river-port,road,sea-port --local-storage settings.json`（settings.json は `{"initialSettlementPattern":"standard","culturesSet":"european"}`） | 578（川182本） |
+
+計測: `npm run ce:perf -- <map.fmg> <out.jsonl> --warm --warmup 1 --jobs 6`（Apple M4, Node v26.12.1）。
+
+## 結果（r0）
+
+| | r0 |
+| --- | --- |
+| 生成成功 | 568 / 578（98.3%） |
+| 文書検証の違反（`invalid`） | 0 |
+| 斜角の上限を超える橋（`overSkewedBridges`） | 0 |
+| 未収容人口（生成できた全都市） | 189 / 904,628（0.02%） |
+| 未収容が10%を超える都市 | 0 |
+| 生成時間 中央値 / p95 / 最大 | 280 / 1,366 / 3,794 ms |
+
+### 失敗（10件）
+
+| 件数 | 段階: エラー | 都市 | 原因 | 扱い |
+| --- | --- | --- | --- | --- |
+| 1 | skeleton: `bridge-wall` | 190 Buchefenb（city、人口10,354、市壁、川港） | 2本の川の合流点の町。円い市壁がどの向き・大きさでも、町の岸から出る橋44・45の床と重なった。川岸で開く市壁（`riverBankWall`）は川1本だけを前提にし、最寄りの川から遠い側の弧がもう1本の川に入ると開かなかった | **直した**（下記） |
+| 8 | urban: `region-budget` | 178, 382, 386, 396, 414, 495, 509, 513 | 農地の範囲（`landUse.ts` の `reach`）で、川に沿う帯（`r = 30 m`）を作る時、FMGの川の線が描画枠の外まで数十km続き、15 m毎の円が1,500〜1,900個（30,600〜37,680頂点）になって、図形演算の頂点数の上限（30,000）を超えた | 改善の対象 A |
+| 1 | input: `width-fold` | 2 Norum（capital、人口13,946、川と海の港） | 共有渡河の枝道（`fmg-branch:3:1:0`）が描画枠の端で0.47 m折れて終わり（重複点つき）、道の帯（`buildPathSurface`）が裏返った | 改善の対象 B |
+
+### 生成時間
+
+| 種別 | 都市 | 中央値 | 最大 |
+| --- | --- | --- | --- |
+| capital | 24 | 1,429 ms | 3,716 ms |
+| city | 33 | 762 ms | 2,633 ms |
+| town | 71 | 281 ms | 2,409 ms |
+| village | 291 | 299 ms | 3,794 ms |
+| trading_post | 21 | 309 ms | 3,433 ms |
+
+全都市の生成時間の合計247秒のうち、工程別の上位は次のとおり。
+
+| 工程 | 合計 | 割合 |
+| --- | --- | --- |
+| urban: `land-use` | 75.9 s | 30.7% |
+| skeleton: `connections-and-validation/harbor` | 39.8 s | 16.1% |
+| urban: `ce-perimeter-plan-and-native-connections` | 29.6 s | 12.0% |
+| skeleton: `walls-gates-bridges` | 16.3 s | 6.6% |
+| urban: `housing-placement` | 15.7 s | 6.3% |
+
+遅い都市の例: 304 Lintoma（trading_post、人口379）は港の計画に2,778 ms、477 Borolyso（village、人口158）は2,560 ms、491 Eskyryvas（village、人口1,045）は2,123 ms。433 Dmitlitsk（town、市壁）は壁・門・橋に2,064 ms。
+
+### 警告の多いもの（生成できた568都市のうち、その警告が出た都市の数）
+
+| 診断 | 都市 |
+| --- | --- |
+| `castle-bastion-inner` | 68 |
+| `landmark-unplaced` | 50 |
+| `watermill-unplaced` | 39 |
+| `land-without-frontage` | 37 |
+| `castle-unplaced` | 35 |
+| `market-unplaced` | 33 |
+| `monastery-unplaced` | 32 |
+| `ribbon-extent` | 26 |
+| `harbor-market-unplaced` | 25 |
+| `bridge-unavailable` | 13 |
+| `harbor-unplaced` | 5 |
+
+## 川沿いの市壁の町（45都市）
+
+市壁を持ち、descriptor に川がある45都市の骨格を作り、市壁が閉じているか・壁の長さのうち水の上にある割合を測った（`wall-survey-r0.jsonl`）。
+
+- 生成できた市壁の町で、閉じた壁が川を横切るものは無かった（水上の割合は全て0）。開いた壁は14都市。
+- 例外は 3 Senilo（海と川の角、海側で開いた壁）の16.7%。壁の西端が川岸に沿って約220 m走る。失敗ではない。
+- 失敗は 190（上記）だけ。2 Norum と 396 Berton は壁の前の段階で失敗した。
+
+## 直したこと: 2本の川に挟まれた町の市壁（R6）
+
+[riverBankWall.ts](../../src/city-editor/generators/vector/generation/riverBankWall.ts) の `riverBankWall` は、最寄りの川から遠い側の弧が水に入る時、閉じた円に戻らずに `forkWall` を試す。
+
+- 輪郭のうち乾いた区間で、町の中心から水を渡らずに見える最長の区間を残す。
+- 区間の両端は、それぞれ自分が当たる川で測る。その川と平行な向きの最大幅の点まで弧を戻し、その川岸へ直角に下ろす（R2・R3と同じ脚 `riverLeg`）。
+
+190 の結果: 壁は北西の弧と2本の脚で、川21・川52のくさびを閉じる。
+
+| 町 | 壁の長さ | 水上の壁 | 住めなかった人口 | 生成時間 |
+| --- | --- | --- | --- | --- |
+| Buchefenb (190) | 生成に失敗（`bridge-wall`）→ 555 m（開いた壁） | — → 0% | 失敗 → 0 / 10,354 | 2,608 ms |
+
+市壁のある川沿いの45都市を測り直し（r1-walls）、出力（`fingerprint`）が変わったのは 190 だけだった。
+
+テスト:
+- [riverBankWall.test.ts](../../src/city-editor/generators/vector/generation/riverBankWall.test.ts) に1件: 2本の川のくさびを1本の弧で閉じ、両端がそれぞれの川へ直角に入る。
+- [fmgRiverSites.test.ts](../../src/city-editor/generators/vector/generation/fmgRiverSites.test.ts) に1件: 190 を固定入力（`buchefenb-river-fork-wall-20261205.json`）にし、壁が開いて2本の橋が残る。修正前のコードでは `bridge-wall` で失敗する。
+
+## 改善の対象
+
+| | 対象 | 件数・影響 | 見込み |
+| --- | --- | --- | --- |
+| A | 農地の範囲の川沿いの帯（`landUse.ts` の `reach`）が描画枠の外まで円を並べる | 失敗8件（`region-budget`）。`land-use` は全生成時間の31% | 枠（と町の土地）から `r` 以上離れた円を省く。失敗が消え、`land-use` が短くなる見込み |
+| B | 描画枠の端で折れて終わる枝道（descriptor の `sharedBranches`） | 失敗1件（2 Norum、首都） | 道を取り込む時に、道の幅より短い端の区間と重複点を落とす。FMG側で枠の端の切り取りを直す案もある |
+| C | 小さな港の港の計画（`connections-and-validation/harbor`）が2.5秒を超える | 304・477・491 | 港の候補の探索の打ち切りを調べる |
+| D | 市壁の向きの探索（`walls-gates-bridges`）が2秒を超える | 433・15 | 48向き×大きさの試行のうち、検査に通らない候補の数を調べる |
+| E | 警告の多い施設の未配置（`landmark-unplaced`、`watermill-unplaced`、`castle-unplaced`、`market-unplaced` など） | 各30〜70都市 | 種類ごとに理由（`unplacedFacilityReasons`）を集計して優先度を決める |
+
+## 全量出力（Git管理外 `docs/analytics/raw/ce-meshless-20261205/`）
+
+| ファイル | SHA-256 |
+| --- | --- |
+| world-20261205.fmg | e92c9d5fbee1d3c714049dbe731155deeac627e95e0229628deca6b1994fb652 |
+| r0.jsonl | d45aced29a07a43c77ba3fa961ee21a23b9da1e19e44e30cc9d77dbcf7066faa |
+| r0.jsonl.inputs.csv | c523e8947933dc4c43006d161eda06e2148e0e6f648c7dd52252b96ae412b015 |
+| r0.jsonl.summary.json | 53e05ebb29666288e3820e5cd2f42959f7eab2c293ba2249f9a7f19506f00891 |
+| r1-walls.jsonl（R6の後、市壁のある川沿いの45都市） | f338800db8a70f42ca140a58748395fce9f00174d9cf0e72b4c39c4e753c3e0c |
+| wall-survey-r0.jsonl（R6の前の壁の調査） | fa89ab14f45e9b043db2897b29ed04152b0631ea9af769620c76bcfb022e2227 |
+
+## 次の作業
+
+改善の対象 A（`region-budget`、8件の失敗と `land-use` の時間）を直す。

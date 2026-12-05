@@ -58,6 +58,32 @@ describe("riverBankWall", () => {
     expect(riverBankWallScale(k => circle(100 * k), [0, 0], domain, narrow, 1)).toBeUndefined();
   });
 
+  it("closes the fork of two rivers with one land arc, each end square to its own river", () => {
+    // A second river, 40 m wide, whose near bank runs 60 m east of the centre (burg 190 of world-20261205).
+    const fork: VectorPolygon[] = [
+      ...river,
+      {
+        outer: [
+          [60, -500],
+          [100, -500],
+          [100, 60],
+          [60, 60]
+        ],
+        holes: []
+      }
+    ];
+    const line = riverBankWall(circle(100), [0, 0], fork, 1)!;
+    expect(line).toBeDefined();
+    const [a, b] = [line[0], line.at(-1)!].sort((p, q) => p[0] - q[0]);
+    // One end runs north into the first river from the span's west end, the other east into the second.
+    expect(a[0]).toBeCloseTo(-100, 5);
+    expect(a[1]).toBeCloseTo(62, 5);
+    expect(b[0]).toBeCloseTo(62, 5);
+    expect(b[1]).toBeCloseTo(-100, 5);
+    // The land arc keeps to the south-west, away from both rivers.
+    expect(line.slice(1, -1).every(p => p[0] <= 1e-6 && p[1] <= 1e-6)).toBe(true);
+  });
+
   it("leaves an outline clear of the river alone", () => {
     expect(riverBankWallScale(k => circle(50 * k), [0, 0], domain, river, 1)).toBeUndefined();
   });
