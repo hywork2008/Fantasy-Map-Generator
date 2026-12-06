@@ -25,6 +25,7 @@ export type {
 export { CHARACTER_GENDER_MODES, DEFAULT_CULTURE_TYPE } from "../types/models";
 export type { PackedGraph } from "../types/PackedGraph";
 export {
+  isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullReleaseRequest,
@@ -40,6 +41,8 @@ export {
   isShipbuildingSurplusShipRequest,
   SHIP_GOOD_NAMES,
   SHIPBUILDING_MATERIAL_IDS,
+  type ShipbuildingHullMaterialOutlook,
+  type ShipbuildingHullOutlook,
   type ShipbuildingInitialStockRequest,
   type ShipbuildingMaterialBlockedReason,
   type ShipbuildingMaterialId,

@@ -23,6 +23,7 @@ import { recordQuarterlyNonFoodDemand } from "./generators/faunaPopulation";
 import { settleMonthlyFoodConsumption } from "./generators/foodLedgerConsumption";
 import { FoodProduction } from "./generators/foodProduction";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
+import { settleForestTarKilns } from "./generators/forestTarKilns";
 import { settleMonthlyHeating } from "./generators/heating";
 import {
   payOutMarketSurplus,
@@ -184,6 +185,12 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
     moves: ["goods", "market", "ruralHousehold"],
     tick: "production:forestGlasshouses",
     run: () => settleForestGlasshouses()
+  },
+  {
+    id: "settleForestTarKilns",
+    moves: ["goods", "market", "ruralHousehold"],
+    tick: "production:forestTarKilns",
+    run: () => settleForestTarKilns()
   },
   // Completed forge Goods are transferred from market stock to the queue before the next
   // planning pass refreshes maintenance and consumable demand.

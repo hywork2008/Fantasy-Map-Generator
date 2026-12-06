@@ -85,6 +85,7 @@ import { StatesChartDialog } from "./StatesChartDialog";
 import { StyleSaverDialog } from "./StyleSaverDialog";
 import { SubmapToolDialog } from "./SubmapToolDialog";
 import { TechnologyOverviewDialog } from "./TechnologyOverviewDialog";
+import { TechnologyTreeDialog } from "./TechnologyTreeDialog";
 import { TemperatureGraphDialog } from "./TemperatureGraphDialog";
 import { TemplateEditorDialog } from "./TemplateEditorDialog";
 import { TextureUrlDialog } from "./TextureUrlDialog";
@@ -196,6 +197,7 @@ export const DialogsContainer: React.FC = () => {
           <SubmapToolDialog />
           <TemperatureGraphDialog />
           <TechnologyOverviewDialog />
+          <TechnologyTreeDialog />
           <TemplateEditorDialog />
           <TextureUrlDialog />
           <TransformToolDialog />

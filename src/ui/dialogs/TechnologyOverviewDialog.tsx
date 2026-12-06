@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { zoomTo } from "../../actions";
+import { openTechnologyTree } from "../../controllers/technologyTree";
 import {
   collectTechnologyOverviewRows,
   summarizeAtmosphericSteamPumping,
@@ -256,6 +257,15 @@ export const TechnologyOverviewDialog: React.FC = () => {
                     })
                   })}
                 </div>
+                <button
+                  type="button"
+                  id="technologyOverviewShowInTree"
+                  onClick={() =>
+                    openTechnologyTree({ stateId: selectedRow.stateId, technologyId: selectedRow.technologyId })
+                  }
+                >
+                  {t("dialogs.technology.showInTree")}
+                </button>
                 <ul className="technology-overview-dialog__gate-list">
                   {gateLines.map(line => (
                     <li key={line}>{line}</li>

@@ -172,6 +172,7 @@ import {
   MerchantTradeCapital
 } from "./merchantTradeCapital";
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
+import { getMercurialTherapyTradeDemand } from "./mercurialTherapySupply";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
 import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
@@ -2940,6 +2941,7 @@ export class MarketsModule {
     this.addCalibratedMetalInputDemand(goods, strategicDemandByMarket);
     this.addFarmToolsDemand(goods, strategicDemandByMarket);
     this.addTownSoapDemand(goods, strategicDemandByMarket);
+    this.addMercurialTherapyDemand(goods, strategicDemandByMarket);
     for (const market of getMarkets()) {
       for (const good of goods.filter(good => isOrchardDrink(good.name))) {
         const demand = strategicDemandByMarket.get(market.i) ?? new Map<number, number>();
@@ -3128,6 +3130,23 @@ export class MarketsModule {
       const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
       demandByGood.set(tools.i, (demandByGood.get(tools.i) || 0) + units);
       demandByMarket.set(marketId, demandByGood);
+    }
+  }
+
+  /**
+   * Mercury or Cinnabar the apothecaries of each market treated the great pox with last year
+   * (docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4), so trade carries it from
+   * the mining districts. Empty while erroneous knowledge is off.
+   */
+  private addMercurialTherapyDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
+    for (const [marketId, byName] of getMercurialTherapyTradeDemand()) {
+      for (const [name, units] of byName) {
+        const good = goods.find(candidate => candidate.name === name);
+        if (!good || !(units > 0)) continue;
+        const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+        demandByGood.set(good.i, (demandByGood.get(good.i) || 0) + units);
+        demandByMarket.set(marketId, demandByGood);
+      }
     }
   }
 

@@ -15,6 +15,7 @@
 
 import { getTechnologyStage } from "../../../generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
+import { miasmaOutfallExportMultiplier } from "../../../utils/medicalDoctrinePolicy";
 import { isLichRaceKey } from "../../characters/lichPolicy";
 import { getCultureFuneralMechanics, getCultureModernizationAffinity, optionsStore } from "../../hostCore";
 import type { Burg, CultureType } from "../../hostTypes";
@@ -1172,7 +1173,11 @@ export function computeUrbanWaterSystem(args: {
       dischargeRegulation,
       hasDownstreamOutfall,
       people
-    }) * Math.max(0.15, treatmentFactor)
+    }) *
+      Math.max(0.15, treatmentFactor) *
+      // Miasma theory flushes the town's filth into its river (§6.4 of technology-tree-and-
+      // erroneous-knowledge.md); exactly 1 without the practice.
+      miasmaOutfallExportMultiplier(miasmaPracticeForBurg(burg), hasDownstreamOutfall)
   );
   const coalSmokeExposure =
     getMarkets().find(market => market.i === burg.market)?.heatingLedger?.coalSmokeExposure ?? 0;
@@ -1848,6 +1853,7 @@ export function settleBurgWaterInvestment(args: {
   // ── Phase 4 tech stocks ──────────────────────────────────────────────────
   const period = getWorldContext().options?.historicalPeriod;
   const tech = evolveWaterTechStocks({
+    miasmaPractice: miasmaPracticeForBurg(burg),
     previous: {
       waterLifting: system.waterLifting,
       municipalSanitation: system.municipalSanitation,
@@ -1891,6 +1897,14 @@ export function settleBurgWaterInvestment(args: {
     municipalSanitation: tech.municipalSanitation,
     sanitaryEngineering: tech.sanitaryEngineering
   };
+}
+
+/**
+ * Miasma-theory practice share of the burg's State (State.medicalDoctrine, written by the host
+ * only while erroneous knowledge is on). 0 otherwise.
+ */
+function miasmaPracticeForBurg(burg: Burg): number {
+  return getWorldContext().pack.states?.[burg.state ?? 0]?.medicalDoctrine?.miasma ?? 0;
 }
 
 function ambientTemperatureForBurg(burg: Burg): number {

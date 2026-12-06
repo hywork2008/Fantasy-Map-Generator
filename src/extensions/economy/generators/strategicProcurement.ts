@@ -1,7 +1,7 @@
 import {
   SHIPBUILDING_MATERIAL_IDS,
-  type ShipbuildingProcurementStatus,
-  type ShipbuildingStrategicProcurementDemand
+  type ShipbuildingHullMaterialOutlook,
+  type ShipbuildingProcurementStatus
 } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import {
@@ -17,10 +17,11 @@ import {
   setStrategicGoodsPolicies,
   setStrategicProcurementOrders
 } from "../economyContext";
-import { postBurgCash, setStateCash } from "./accounts";
-import { Caravans } from "./caravans";
+import { postBurgCash, postExternal, setStateCash } from "./accounts";
+import { Caravans, type StrategicDispatchFailure } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
+import { isOneWayRiverCraftEra, MerchantTransportAssets } from "./merchantTransportAssets";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { setStock } from "./stockMoves";
 import {
@@ -40,6 +41,7 @@ import { registerStrategicProcurementExpense } from "./taxes-generator";
 import { getTransportCost } from "./tradeOpportunityEstimator";
 import { calculateRouteDurationDays, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
+import { getRiverBargeWages } from "./transportAssetOrders";
 
 export type {
   ProcurementOrder,
@@ -49,6 +51,23 @@ export type {
 } from "./strategicProcurementTypes";
 
 /** A material shortage from the Metallurg queue, funded by the market's governing State. */
+/** What `debugDispatch()` did, or why nothing left (docs/plan/simulation-debug-commands.md §5.6). */
+export type DebugDispatchOutcome =
+  | {
+      orderId: number;
+      caravanId: number;
+      sourceMarketId: number;
+      units: number;
+      landedUnitPrice: number;
+      treasuryTopUp: number;
+    }
+  | {
+      reason: StrategicDispatchFailure | "noSupply" | "foreignPolicy" | "noTreasury";
+      sourceMarketId?: number;
+      /** The route's ways of travel (land, river, sea): which transport a `noTransport` lacked. */
+      modes?: string[];
+    };
+
 export interface MetallurgMaterialProcurementDemand {
   stateId: number;
   destinationMarketId: number;
@@ -64,6 +83,8 @@ interface ProcurementRoute {
 
 interface CandidateWithRoute extends StrategicProcurementCandidate {
   route: ProcurementRoute;
+  /** The carrier's freight in `landedUnitPrice`. */
+  freightPerUnit: number;
 }
 
 const DEFAULT_POLICY: Omit<StrategicGoodsPolicy, "stateId" | "goodIds"> = {
@@ -130,28 +151,80 @@ export class StrategicProcurementModule {
     setNextStrategicProcurementOrderId(0);
   }
 
-  handleShipbuildingDemand(demand: ShipbuildingStrategicProcurementDemand): void {
+  /**
+   * The monthly outlook of the State hulls on the slip (docs/plan/shipyard-hull-material-orders.md
+   * §3.2). Per (State, destination market, material): the materials of the next `targetReserveDays`
+   * of work at every yard there — the rest of the hull on the slip, then hulls of the same class —
+   * less the market's stock and what is already on order, bought once. A river shipment too small
+   * to pay for its barge is raised, up to what the hulls on the slip still draw. Blocked shipbuilding orders
+   * whose shortfall is gone, or whose yards are, are dropped.
+   */
+  handleShipbuildingHullOutlook(outlook: ShipbuildingHullMaterialOutlook): void {
     const { pack } = this.worldContext;
     const goods = getGoods();
-    const state = pack.states[demand.stateId];
-    const destination = getMarketById(demand.destinationMarketId);
-    if (!state || state.removed || !destination) return;
-
-    const materialGoodIds = Object.entries(demand.annualMaterials)
-      .map(([name, annualDemand]) => {
-        const good = goods.find(candidate => candidate.name === name);
-        return good && annualDemand > 0 ? good.i : undefined;
-      })
-      .filter((goodId): goodId is number => goodId !== undefined);
-    const policy = this.getOrCreatePolicy(demand.stateId, materialGoodIds);
-
-    for (const [name, annualDemand] of Object.entries(demand.annualMaterials)) {
-      if (!(annualDemand > 0)) continue;
-      const good = goods.find(candidate => candidate.name === name);
-      if (!good || !policy.goodIds.includes(good.i)) continue;
-      this.refreshOpenOrderPriority(demand.stateId, demand.destinationMarketId, good.i, "shipbuilding");
-      this.procureToReserve({ stateId: demand.stateId, destination, good, annualDemand, policy });
+    const needs = new Map<
+      string,
+      { stateId: number; destination: Market; good: Good; units: number; currentHullUnits: number }
+    >();
+    for (const hull of outlook.hulls) {
+      const state = pack.states[hull.stateId];
+      const destination = getMarketById(hull.destinationMarketId);
+      if (!state || state.removed || !destination) continue;
+      const policy = this.getOrCreatePolicy(hull.stateId, []);
+      const work = (hull.workPointsPerYear * policy.targetReserveDays) / 365;
+      const currentShare = hull.remainingWorkPoints > EPSILON ? Math.min(1, work / hull.remainingWorkPoints) : 0;
+      const nextWork = hull.hullWorkPoints > EPSILON ? Math.max(0, work - hull.remainingWorkPoints) : 0;
+      for (const material of SHIPBUILDING_MATERIAL_IDS) {
+        const good = goods.find(candidate => candidate.name === material);
+        if (!good) continue;
+        const nextHulls = nextWork > 0 ? (nextWork * hull.hullMaterials[material]) / hull.hullWorkPoints : 0;
+        const units = hull.remainingMaterials[material] * currentShare + nextHulls;
+        if (!(units > EPSILON)) continue;
+        const key = this.getOrderKey(hull.stateId, destination.i, good.i, "shipbuilding");
+        const need = needs.get(key);
+        const currentHullUnits = hull.remainingMaterials[material];
+        if (need) {
+          need.units += units;
+          need.currentHullUnits += currentHullUnits;
+        } else needs.set(key, { stateId: hull.stateId, destination, good, units, currentHullUnits });
+      }
     }
+
+    const stillShort = new Set<string>();
+    for (const [key, { stateId, destination, good, units, currentHullUnits }] of needs) {
+      const policy = this.getOrCreatePolicy(stateId, [good.i]);
+      this.refreshOpenOrderPriority(stateId, destination.i, good.i, "shipbuilding");
+      if (!destination.goods[good.i]) destination.goods[good.i] = { stock: 0, price: good.value };
+      const onHand =
+        destination.goods[good.i].stock + this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
+      const remainingUnits = units - onHand;
+      if (remainingUnits <= EPSILON) continue;
+      const unmet = this.procureUnits({
+        stateId,
+        destination,
+        good,
+        requestedUnits: remainingUnits,
+        policy,
+        purpose: "shipbuilding",
+        // A river shipment may grow to the barge minimum, but not past the hulls on the slip: the
+        // class of the hulls after them is not settled yet (§3.3).
+        riverTopUpUnits: Math.max(0, currentHullUnits - onHand)
+      });
+      if (unmet > EPSILON) stillShort.add(key);
+    }
+    this.pruneBlockedShipbuildingOrders(stillShort);
+  }
+
+  /** Drops blocked shipbuilding orders whose (State, market, material) is not short after this month's outlook. */
+  private pruneBlockedShipbuildingOrders(stillShort: ReadonlySet<string>): void {
+    const orders = this.getOrders();
+    const kept = orders.filter(
+      order =>
+        !hasPurpose(order, "shipbuilding") ||
+        order.status !== "blocked" ||
+        stillShort.has(this.getOrderKey(order.stateId, order.destinationMarketId, order.goodId, "shipbuilding"))
+    );
+    if (kept.length !== orders.length) setStrategicProcurementOrders(kept);
   }
 
   /**
@@ -256,29 +329,6 @@ export class StrategicProcurementModule {
     }
   }
 
-  private procureToReserve({
-    stateId,
-    destination,
-    good,
-    annualDemand,
-    policy
-  }: {
-    stateId: number;
-    destination: Market;
-    good: Good;
-    annualDemand: number;
-    policy: StrategicGoodsPolicy;
-  }): void {
-    if (!destination.goods[good.i]) destination.goods[good.i] = { stock: 0, price: good.value };
-    const destinationStock = destination.goods[good.i].stock;
-    const targetStock = annualDemand * (policy.targetReserveDays / 365);
-    const assignedUnits = this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
-    const remainingUnits = targetStock - destinationStock - assignedUnits;
-    if (remainingUnits <= EPSILON) return;
-
-    this.procureUnits({ stateId, destination, good, requestedUnits: remainingUnits, policy, purpose: "shipbuilding" });
-  }
-
   private procureExactUnits({
     stateId,
     destination,
@@ -325,7 +375,8 @@ export class StrategicProcurementModule {
     good,
     requestedUnits,
     policy,
-    purpose
+    purpose,
+    riverTopUpUnits = 0
   }: {
     stateId: number;
     destination: Market;
@@ -333,7 +384,12 @@ export class StrategicProcurementModule {
     requestedUnits: number;
     policy: StrategicGoodsPolicy;
     purpose: ProcurementOrderPurpose;
-  }): void {
+    /**
+     * How many units this call may buy in all when a river shipment is raised to the barge minimum
+     * (docs/plan/shipyard-hull-material-orders.md §3.3); 0 never raises one.
+     */
+    riverTopUpUnits?: number;
+  }): number {
     let remainingUnits = requestedUnits;
 
     const candidates = this.buildCandidates(destination, good, policy);
@@ -347,13 +403,23 @@ export class StrategicProcurementModule {
         reason: this.getBlockedReason(candidates, policy.foreignProcurement),
         purpose
       });
-      return;
+      return remainingUnits;
     }
 
     let remainingBlockedReason: ProcurementOrderBlockedReason | undefined;
     for (const candidate of ranked) {
       if (remainingUnits <= EPSILON) break;
-      const units = Math.min(remainingUnits, candidate.availableUnits);
+      let units = Math.min(remainingUnits, candidate.availableUnits);
+      if (this.isBelowRiverCargoMinimum(candidate, units)) {
+        const minimumUnits = this.getRiverCargoMinimumUnits(candidate);
+        // Ship more of what the hull will draw anyway, up to the barge minimum, if the hull needs it.
+        const allowedUnits = Math.min(candidate.availableUnits, riverTopUpUnits - (requestedUnits - remainingUnits));
+        if (minimumUnits > allowedUnits + EPSILON) {
+          remainingBlockedReason = "belowRiverCargoMinimum";
+          continue;
+        }
+        units = minimumUnits;
+      }
       const order = this.createOrder({
         stateId,
         destinationMarketId: destination.i,
@@ -380,20 +446,41 @@ export class StrategicProcurementModule {
         continue;
       }
 
-      const deal = this.createDeal({
-        source,
-        destination,
-        good,
+      // A caravan that could not leave (a river leg with no free barge, most often) makes no deal.
+      // The order is still discarded rather than never made, so order ids run as before.
+      const ready = Caravans.checkStrategicDispatch({
+        sourceMarketId: source.i,
+        destinationMarketId: destination.i,
+        goodId: good.i,
         units,
-        landedUnitPrice: candidate.landedUnitPrice,
-        order,
-        purpose
+        routeSegments: candidate.route.segments
       });
-      const caravan = Caravans.spawnStrategicProcurement(deal, candidate.route.segments);
-      if (!caravan) {
-        getDeals().pop();
+      const spawned =
+        "ready" in ready
+          ? Caravans.spawnStrategicProcurementWithReason(
+              this.createDeal({
+                source,
+                destination,
+                good,
+                units,
+                landedUnitPrice: candidate.landedUnitPrice,
+                order,
+                purpose
+              }),
+              candidate.route.segments
+            )
+          : ready;
+      if (!("caravan" in spawned)) {
+        // Ask the dispatching market for a barge, as trade cargo that found none does.
+        if (spawned.riverShortfall)
+          MerchantTransportAssets.recordStrategicRiverShortfall(
+            spawned.riverShortfall.marketId,
+            `${destination.i}:${good.i}:${purpose}`,
+            spawned.riverShortfall.cargoSlots
+          );
+        if ("ready" in ready) getDeals().pop();
         this.discardOrder(order.id);
-        remainingBlockedReason = "noRoute";
+        remainingBlockedReason = spawned.riverShortfall ? "noRiverBarge" : "noRoute";
         continue;
       }
 
@@ -405,7 +492,7 @@ export class StrategicProcurementModule {
       const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
       if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
       order.status = "inTransit";
-      order.caravanId = caravan.i;
+      order.caravanId = spawned.caravan.i;
       remainingUnits -= units;
     }
 
@@ -419,6 +506,131 @@ export class StrategicProcurementModule {
         purpose
       });
     }
+    return Math.max(0, remainingUnits);
+  }
+
+  /**
+   * Debug commands `debug.procurement.order` (`pay`) and `debug.trade.dispatch` in caravan mode
+   * (docs/plan/simulation-debug-commands.md §5.6): one order of purpose `debug` and one caravan,
+   * through the same route, deal and caravan as a shipbuilding order. The whole source stock may
+   * go (no safety reserve); `units` is cut to it. `ignorePolicy` lifts the foreign-procurement
+   * mode, the enemy embargo and the day limit. `ignoreTreasury` tops the treasury up by the
+   * shortfall from outside (channel `debug`) after the caravan has left. Without `pay` no money
+   * moves. Nothing is written when it fails; the reason says where it stopped.
+   */
+  debugDispatch(input: {
+    stateId: number;
+    destination: Market;
+    good: Good;
+    units: number;
+    sourceMarketId?: number;
+    pay: boolean;
+    ignoreTreasury?: boolean;
+    ignorePolicy?: boolean;
+  }): DebugDispatchOutcome {
+    const { stateId, destination, good } = input;
+    const stored = getStrategicGoodsPolicies().find(policy => policy.stateId === stateId);
+    const base: StrategicGoodsPolicy = stored ?? { stateId, goodIds: [], ...DEFAULT_POLICY };
+    const policy: StrategicGoodsPolicy = input.ignorePolicy
+      ? { ...base, foreignProcurement: "unrestricted", maxProcurementDays: Number.POSITIVE_INFINITY }
+      : base;
+    const stockOf = (candidate: CandidateWithRoute) =>
+      getMarketById(candidate.sourceMarketId)?.goods[good.i]?.stock ?? 0;
+    const candidates = this.buildCandidates(destination, good, policy).filter(
+      candidate => input.sourceMarketId === undefined || candidate.sourceMarketId === input.sourceMarketId
+    );
+    const stocked = candidates.filter(candidate => stockOf(candidate) > EPSILON);
+    const permitted = input.ignorePolicy
+      ? stocked.toSorted((a, b) => a.landedUnitPrice - b.landedUnitPrice || a.sourceMarketId - b.sourceMarketId)
+      : (rankStrategicProcurementCandidates(stocked, policy.foreignProcurement) as CandidateWithRoute[]);
+    const candidate = permitted[0];
+    if (!candidate) {
+      if (stocked.length) return { reason: "foreignPolicy" };
+      const sources =
+        input.sourceMarketId === undefined
+          ? getMarkets().filter(market => market.i !== destination.i)
+          : [getMarketById(input.sourceMarketId)].filter((market): market is Market => !!market);
+      const anyStock = sources.some(market => (market.goods[good.i]?.stock ?? 0) > EPSILON);
+      return { reason: anyStock ? "noRoute" : "noSupply" };
+    }
+
+    const source = getMarketById(candidate.sourceMarketId)!;
+    const sourceGood = source.goods[good.i];
+    const units = rn(Math.min(input.units, sourceGood.stock), 2);
+    if (!(units > EPSILON)) return { reason: "noSupply", sourceMarketId: source.i };
+    const state = this.worldContext.pack.states[stateId];
+    const treasury = state?.treasury ?? 0;
+    const totalCost = candidate.landedUnitPrice * units;
+    const topUp = input.pay && treasury + EPSILON < totalCost ? rn(totalCost - treasury, 2) : 0;
+    if (topUp > 0 && !input.ignoreTreasury) return { reason: "noTreasury", sourceMarketId: source.i };
+
+    const order = this.createOrder({
+      stateId,
+      destinationMarketId: destination.i,
+      goodId: good.i,
+      requestedUnits: units,
+      maxLandedUnitPrice: candidate.landedUnitPrice,
+      sourceMarketId: source.i,
+      purpose: "debug"
+    });
+    const deal = this.createDeal({
+      source,
+      destination,
+      good,
+      units,
+      landedUnitPrice: candidate.landedUnitPrice,
+      order,
+      purpose: "debug"
+    });
+    const spawned = Caravans.spawnStrategicProcurementWithReason(deal, candidate.route.segments);
+    if (!("caravan" in spawned)) {
+      getDeals().pop();
+      this.discardOrder(order.id);
+      setNextStrategicProcurementOrderId(order.id);
+      return {
+        reason: spawned.reason,
+        sourceMarketId: source.i,
+        modes: [...new Set(candidate.route.segments.map(segment => segment.type))]
+      };
+    }
+
+    setStock(
+      sourceGood,
+      good.i,
+      rn(Math.max(0, sourceGood.stock - units), 2),
+      input.pay ? "procurement.strategicDispatch" : "debug.dispatch"
+    );
+    markRetailInventoryDirty(source.i);
+    if (input.pay && state) {
+      if (topUp > 0) {
+        setStateCash(state, rn(treasury + topUp, 2), "debug");
+        postExternal(-topUp, "debug");
+      }
+      setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - totalCost), 2), "procurement.strategic");
+      registerStrategicProcurementExpense(stateId, totalCost);
+      const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
+      if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
+    }
+    order.status = "inTransit";
+    order.caravanId = spawned.caravan.i;
+    return {
+      orderId: order.id,
+      caravanId: spawned.caravan.i,
+      sourceMarketId: source.i,
+      units,
+      landedUnitPrice: rn(candidate.landedUnitPrice, 2),
+      treasuryTopUp: topUp
+    };
+  }
+
+  /** Debug command `debug.procurement.setPolicy`: the State's foreign-procurement mode (a new policy gets the defaults). */
+  setForeignProcurementForDebug(stateId: number, mode: ForeignProcurementMode): boolean {
+    const policy = this.getOrCreatePolicy(stateId, []);
+    const changed = policy.foreignProcurement !== mode;
+    policy.foreignProcurement = mode;
+    // A slice without the array hands out a fresh one: store it.
+    setStrategicGoodsPolicies(getStrategicGoodsPolicies().includes(policy) ? getStrategicGoodsPolicies() : [policy]);
+    return changed;
   }
 
   private buildCandidates(destination: Market, good: Good, policy: StrategicGoodsPolicy): CandidateWithRoute[] {
@@ -440,10 +652,8 @@ export class StrategicProcurementModule {
 
       const sourceBurg = pack.burgs[source.centerBurgId];
       const salesTax = sourceBurg?.state ? (pack.states[sourceBurg.state]?.salesTax ?? 0) : 0;
-      const landedUnitPrice =
-        sourceGood.price +
-        sourceGood.price * salesTax +
-        getTransportCost(route.distance, mapDiagonal, good, route.segments);
+      const freightPerUnit = getTransportCost(route.distance, mapDiagonal, good, route.segments);
+      const landedUnitPrice = sourceGood.price + sourceGood.price * salesTax + freightPerUnit;
       candidates.push({
         sourceMarketId: source.i,
         sourceStateId: getMarketStateId(source, pack.burgs),
@@ -451,7 +661,8 @@ export class StrategicProcurementModule {
         landedUnitPrice,
         durationDays: route.durationDays,
         availableUnits,
-        route
+        route,
+        freightPerUnit
       });
     }
 
@@ -637,12 +848,41 @@ export class StrategicProcurementModule {
       units: rn(units, 2),
       price: rn(landedUnitPrice, 2),
       tax: rn(source.goods[good.i].price * salesTax * units, 2),
-      purpose: purpose === "metallurg" ? "metallurgProcurement" : "strategicProcurement",
+      purpose:
+        purpose === "metallurg"
+          ? "metallurgProcurement"
+          : purpose === "debug"
+            ? "debugProcurement"
+            : "strategicProcurement",
       payerStateId: order.stateId,
       strategicProcurementOrderId: order.id
     };
     deals.push(deal);
     return deal;
+  }
+
+  /**
+   * Before steam a river barge is built for the trip and broken up downstream, so a shipment by
+   * river waits until its freight at least pays the wrights who build the barge.
+   */
+  private isBelowRiverCargoMinimum(candidate: CandidateWithRoute, units: number): boolean {
+    const source = this.getOneWayRiverSource(candidate);
+    return !!source && candidate.freightPerUnit * units + EPSILON < getRiverBargeWages(source);
+  }
+
+  /** The fewest units whose freight pays the barge, rounded up to the two decimals of market stock. */
+  private getRiverCargoMinimumUnits(candidate: CandidateWithRoute): number {
+    const source = this.getOneWayRiverSource(candidate);
+    if (!source) return 0;
+    if (!(candidate.freightPerUnit > 0)) return Number.POSITIVE_INFINITY;
+    return Math.ceil((getRiverBargeWages(source) / candidate.freightPerUnit) * 100 - EPSILON) / 100;
+  }
+
+  /** The dispatching market when the route has a river leg and its barges are built for one trip. */
+  private getOneWayRiverSource(candidate: CandidateWithRoute): Market | undefined {
+    if (!candidate.route.segments.some(segment => segment.type === "river")) return undefined;
+    const source = getMarketById(candidate.sourceMarketId);
+    return source && isOneWayRiverCraftEra(source.i) ? source : undefined;
   }
 
   private getBlockedReason(

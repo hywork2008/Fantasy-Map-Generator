@@ -26,6 +26,7 @@ import type {
   HospitalInstallation,
   LNGPlant,
   MedicalCareReliefRow,
+  MercurialTherapySupplyRow,
   MercuryPlant,
   OilRefineryPlant,
   PhosphateFertilizerPlant,
@@ -312,6 +313,15 @@ export function getMercuryPlants(): MercuryPlant[] {
 
 export function setMercuryPlants(rows: readonly MercuryPlant[]): void {
   setSliceArray("mercuryPlants", rows);
+}
+
+/** Apothecaries' mercury for the great pox. Design: docs/plan/technology-tree-and-erroneous-knowledge.md §6.3. */
+export function getMercurialTherapySupply(): MercurialTherapySupplyRow[] {
+  return getSliceArray<MercurialTherapySupplyRow>("mercurialTherapySupply");
+}
+
+export function setMercurialTherapySupply(rows: readonly MercurialTherapySupplyRow[]): void {
+  setSliceArray("mercurialTherapySupply", rows);
 }
 
 /**

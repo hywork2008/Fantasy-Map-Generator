@@ -1,3 +1,4 @@
+import { registerTechnologyUnlockProvider } from "../../generators/technologyUnlocks";
 import type { ExtensionAPI } from "../../types/extension-api";
 import type { Point } from "../hostCore";
 import { tip } from "../hostServices";
@@ -9,6 +10,7 @@ import {
 } from "../hostUi";
 import { formatPrice, rn, si } from "../hostUtils";
 import { getBurgEconomySummary } from "./burgEconomySummary";
+import { getGoods } from "./context/trade";
 import {
   recordAdvanceBalanceSnapshot,
   recordInitialBalanceSnapshot,
@@ -19,6 +21,7 @@ import { bindEconomyView } from "./economyContext";
 import { burgApproachProfiles, burgApproachTraffic } from "./generators/approachLedger";
 import { getBurgEmploymentComposition } from "./generators/burgEmploymentComposition";
 import { buildBurgSiteEconomy } from "./generators/burgSiteEconomy";
+import { listGoodTechnologyUnlocks } from "./generators/goodTechnologyUnlocks";
 import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "./generators/productionRegeneration";
 import { restartSettlementPeriod } from "./generators/settlementReport";
 import { getBurgSettlementValue, getStateSettlementValue } from "./generators/settlementValuation";
@@ -378,6 +381,7 @@ function unregisterOverviewColumns(api: ExtensionAPI): void {
 
 let _unsubscribe: (() => void) | null = null;
 let _unregisterSimulation: (() => void) | null = null;
+let _unregisterTechnologyUnlocks: (() => void) | null = null;
 let _mapPickCandidatesHandler: ((e: Event) => void) | null = null;
 let _timeAdvanceCompletedHandler: (() => void) | null = null;
 let _worldLoadedHandler: (() => void) | null = null;
@@ -401,6 +405,10 @@ export function init(api: ExtensionAPI): void {
     false
   );
   _unregisterSimulation = api.registerSimulationExtension(economySimulation);
+  // The technology tree lists the Goods each technology lets a State make (catalogue of this map).
+  _unregisterTechnologyUnlocks = registerTechnologyUnlockProvider(() =>
+    api.isExtensionEnabled(ECONOMY_EXTENSION_ID) ? listGoodTechnologyUnlocks(getGoods()) : []
+  );
   bindEconomyView(api);
 
   _goodsChangedHandler = event => {
@@ -1374,6 +1382,8 @@ export function cleanup(api: ExtensionAPI): void {
   }
   _unregisterSimulation?.();
   _unregisterSimulation = null;
+  _unregisterTechnologyUnlocks?.();
+  _unregisterTechnologyUnlocks = null;
   bindEconomyView(null);
 
   // Remove layers, presets and clear tooltip hooks

@@ -1,5 +1,6 @@
 import type { ReturnedCaskDrink } from "./foodLots";
 import type { ForestGlasshouseLedger } from "./forestGlasshouses";
+import type { ForestTarKilnLedger } from "./forestTarKilns";
 import type { DietFormsRecord, TownDietForms } from "./grainDietForms";
 import type { HearthAshLedger } from "./hearthAsh";
 import type { MonthlyMillingRecord } from "./millCapacity";
@@ -74,6 +75,8 @@ export interface Market {
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */
   forestGlasshouses?: ForestGlasshouseLedger;
+  /** The market's pine-forest tar kilns and its monthly Tar draw (forestTarKilns.ts). */
+  forestTarKilns?: ForestTarKilnLedger;
   i: number;
   centerBurgId: number;
   color: string;
@@ -728,7 +731,7 @@ export interface Deal {
   /** Links a market↔market deal to its export-warehouse lot (Phase C). */
   stagingLotId?: number;
   /** Purpose metadata is only set for state-funded material procurement. */
-  purpose?: "strategicProcurement" | "metallurgProcurement";
+  purpose?: "strategicProcurement" | "metallurgProcurement" | "debugProcurement";
   payerStateId?: number;
   strategicProcurementOrderId?: number;
 }
@@ -835,6 +838,8 @@ export type MerchantRiverAssetBalance = {
   inTransit: number;
   maintenance: number;
   recoveryDays: number;
+  /** Rope (Ropes coils) bound in these barges, taken back when a one-way barge is broken up. */
+  ropeCoils?: number;
 };
 
 /** Economy's durable reference to one Shipbuilding-owned merchant hull. */
@@ -880,6 +885,13 @@ export type MerchantTransportLedger = {
    * (docs/plan/river-vessels-and-downstream-trade.md §10). Read and reset when barges are ordered.
    */
   riverShortfallSlots?: number;
+  /**
+   * River cargo slots of strategic procurement that could not leave for want of a barge since the
+   * last replenishment, by request (destination market, good, purpose). A request is retried many
+   * times a cycle, so each keeps its largest shortfall instead of a sum. Reset with
+   * `riverShortfallSlots`.
+   */
+  strategicRiverShortfallSlots?: Record<string, number>;
   /** Barges sent downstream since the last replenishment. */
   riverDeparturesThisCycle?: number;
   /** Smoothed barges sent downstream per production cycle; sizes the pre-built stock. */

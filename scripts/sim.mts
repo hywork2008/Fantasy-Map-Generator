@@ -12,6 +12,9 @@
  * --settings   JSON object of simulation settings (localStorage keys), for keys the .fmg does not carry.
  * --world-setting key=value   set a world setting (simulation/worldSettings.ts) on the loaded world,
  *              e.g. fmg-money-supply=on; repeatable. Unlike --settings it overrides the .fmg's value.
+ * --commands scenario.json   run a debug scenario (docs/plan/simulation-debug-commands.md §6) after
+ *              loading, before the --days/--months/--years advance; stops the run if a step fails.
+ * --command-results f.ndjson   with --commands: one line per scenario step (ids, read values, errors).
  * --hash       print the golden digest of the result (same hash as `npm run test:sim-golden`).
  * --sample-every-months N   advance in N-month strides and append an observatory sample per stride
  *              to --samples (docs/plan/approach-traffic-observatory.md §6); same strides as sim:server.
@@ -50,7 +53,9 @@ function parseArgs(argv: string[]) {
     samples: undefined as string | undefined,
     sampleDetail: undefined as string | undefined,
     moneyFlows: undefined as string | undefined,
-    settlementReports: undefined as string | undefined
+    settlementReports: undefined as string | undefined,
+    commands: undefined as string | undefined,
+    commandResults: undefined as string | undefined
   };
   const args = [...argv];
   const value = (flag: string) => {
@@ -86,6 +91,8 @@ function parseArgs(argv: string[]) {
     else if (arg === "--sample-detail") options.sampleDetail = value(arg);
     else if (arg === "--money-flows") options.moneyFlows = resolve(value(arg));
     else if (arg === "--settlement-reports") options.settlementReports = resolve(value(arg));
+    else if (arg === "--commands") options.commands = resolve(value(arg));
+    else if (arg === "--command-results") options.commandResults = resolve(value(arg));
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
     else if (!options.input) options.input = resolve(arg);
     else throw new Error(`Unexpected argument: ${arg}`);
@@ -94,6 +101,7 @@ function parseArgs(argv: string[]) {
   if (Boolean(options.sampleEveryMonths) !== Boolean(options.samples))
     throw new Error("--sample-every-months and --samples go together");
   if (options.moneyFlows && !options.samples) throw new Error("--money-flows needs --sample-every-months and --samples");
+  if (options.commandResults && !options.commands) throw new Error("--command-results needs --commands");
   return options;
 }
 
@@ -113,6 +121,23 @@ async function main() {
   await host.prepare();
   const date = () => `${host.simulation.currentYear}-${host.simulation.currentMonth}-${host.simulation.currentDay}`;
   log(`loaded ${options.input} (${options.extensions.join(", ") || "core only"}) at ${date()} in ${ms(started)}`);
+  const debugCommands = host.simulation.debug?.log.length ?? 0;
+  if (debugCommands) log(`this world was changed by ${debugCommands} debug commands (simulation.debug.log)`);
+
+  if (options.commands) {
+    started = performance.now();
+    const scenario = await host.runDebugScenario(JSON.parse(readFileSync(options.commands, "utf8")));
+    if (options.commandResults)
+      writeFileSync(options.commandResults, scenario.results.map(result => `${JSON.stringify(result)}\n`).join(""));
+    for (const result of scenario.results.filter(result => !result.ok))
+      log(`scenario step ${result.index} (${result.command ?? "advance"}) failed: ${result.error}`);
+    log(`ran ${scenario.results.length} scenario steps to ${date()} in ${ms(started)}`);
+    if (!scenario.ok) {
+      host.dispose();
+      process.exitCode = 1;
+      return;
+    }
+  }
 
   let reports = 0;
   let stopReports: (() => void) | null = null;

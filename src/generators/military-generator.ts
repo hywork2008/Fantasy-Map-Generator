@@ -48,6 +48,7 @@ import {
 import { getNavalTechBonus } from "./navalTechBonus";
 import { buildSeaRouteGraph } from "./seaRouteGraph";
 import { getTechnologyAdoptionShare } from "./technologyProgress";
+import { AVIATION_TECHNOLOGY_GATES } from "./technologyUnlocks";
 import { ensureUndeadMilitaryUnits, reinjectRaisedUndead, snapshotRisenRegiments } from "./undeadRaising";
 
 /** At most this many consolidated field armies per state (plus one capital guard, plus one fleet). */
@@ -419,12 +420,9 @@ class MilitaryModule {
         // mature as its least-developed input, and 0 (either prerequisite unmet) means "not built
         // yet", same "falsy -> skip this unit" semantics as every other gate here.
         if (unit.type === "aviation") {
-          const engineShare = getTechnologyAdoptionShare({ id: "internalCombustionEngine", minimum: "adopted" }, s.i);
-          const airframeShare = getTechnologyAdoptionShare(
-            { id: "electrolyticIndustry", minimum: "demonstrated" },
-            s.i
+          s.temp[unit.name] *= Math.min(
+            ...AVIATION_TECHNOLOGY_GATES.map(gate => getTechnologyAdoptionShare(gate, s.i))
           );
-          s.temp[unit.name] *= Math.min(engineShare, airframeShare);
         }
       }
 

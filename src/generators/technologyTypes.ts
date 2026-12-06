@@ -26,7 +26,25 @@ export interface TechnologyProgress {
   adoptedYear?: number;
   /** 0..1 progress from adopted toward diffused (or network spread). */
   diffusion: number;
+  /**
+   * Erroneous knowledge only (docs/plan/technology-tree-and-erroneous-knowledge.md §5.3): first
+   * year any `supersededBy` entry reached its minimum stage for this owner.
+   */
+  supersededYear?: number;
+  /** Erroneous knowledge only: 0..1 share of practitioners that gave the practice up. Never decreases; missing = 0. */
+  abandonment?: number;
 }
+
+/**
+ * How the knowledge looks from today (technology-tree-and-erroneous-knowledge.md §5.2). The
+ * evaluator does not read it: people of the time believed erroneous knowledge was true.
+ */
+export const TECHNOLOGY_VALIDITIES = ["sound", "erroneous", "wrongButUseful"] as const;
+export type TechnologyValidity = (typeof TECHNOLOGY_VALIDITIES)[number];
+
+/** World-level gates a definition can require (see getActiveTechnologyDefinitions). */
+export type TechnologyWorldGate = "gunpowderWorld" | "shipbuildingWorld" | "erroneousKnowledgeWorld";
+export type TechnologyWorldGates = Readonly<Record<TechnologyWorldGate, boolean>>;
 
 /**
  * Per-owner signal snapshot used by the annual evaluator.
@@ -149,6 +167,11 @@ export interface TechnologySignals {
    * copperWireAccess. See docs/plan/cinnabar-mercury-vertical-slice.md §3.4.
    */
   cinnabarAccess: number;
+  /**
+   * 0..1 great-pox pressure: the State's most exposed town (size × how much people mix), see
+   * medicalDoctrinePolicy.ts venerealDiseasePressure(). 0 while erroneous knowledge is off.
+   */
+  venerealDiseasePressure: number;
   /** MercuryPlant.documentedRuns state max, same shape as acidPlantTrialYears. */
   mercuryPlantTrialYears: number;
   /** Count of active MercuryPlant entries, same shape as acidPlantInstallations. */
@@ -201,14 +224,37 @@ export interface TechnologyThresholds {
   readonly flags?: Partial<Record<"atWar" | "capitalPort", boolean>>;
 }
 
+/**
+ * Display grouping for the technology tree (docs/plan/technology-tree-and-erroneous-knowledge.md
+ * §3.3). Ordered so related domains are adjacent around the 3D view's time axis; the list wraps
+ * (scholarship sits next to agriculture).
+ */
+export const TECHNOLOGY_DOMAINS = [
+  "agriculture",
+  "construction",
+  "medicine",
+  "chemistry",
+  "petroleum",
+  "aerospace",
+  "electricity",
+  "machinery",
+  "metallurgy",
+  "military",
+  "navigation",
+  "scholarship"
+] as const;
+export type TechnologyDomain = (typeof TECHNOLOGY_DOMAINS)[number];
+
 export interface TechnologyDefinition {
   readonly id: string;
   readonly label: string;
   readonly era: TechnologyEraBand;
+  /** Display grouping only; never read by the evaluator. Every shipped definition sets it. */
+  readonly domain?: TechnologyDomain;
   readonly scope: TechnologyScope;
   readonly prerequisites: readonly string[];
   /** World-level gates (e.g. gunpowder must exist in this map). */
-  readonly worldGates?: readonly ("gunpowderWorld" | "shipbuildingWorld")[];
+  readonly worldGates?: readonly TechnologyWorldGate[];
   /** Starting profile: seeded as this stage for every valid owner at map init. */
   readonly startStage?: TechnologyStage;
   readonly known: TechnologyThresholds;
@@ -220,6 +266,13 @@ export interface TechnologyDefinition {
    * requirement ease (floor of requiredYears / speed / ease).
    */
   readonly minimumYearsAtPreviousStage?: Partial<Record<"known" | "demonstrated" | "adopted", number>>;
+  /** Omitted = "sound". */
+  readonly validity?: TechnologyValidity;
+  /**
+   * Erroneous / wrongButUseful only: knowledge whose adoption makes this practice decline. The
+   * stage never drops; only TechnologyProgress.abandonment grows.
+   */
+  readonly supersededBy?: readonly { readonly id: string; readonly minimum: TechnologyStage }[];
 }
 
 export interface TechnologySimulationState {

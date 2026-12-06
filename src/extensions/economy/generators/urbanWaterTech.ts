@@ -10,6 +10,7 @@
  */
 
 import type { HistoricalPeriod } from "../../../types/historicalPeriod";
+import { miasmaMunicipalTargetBonus } from "../../../utils/medicalDoctrinePolicy";
 import { rn } from "../../hostUtils";
 import type { UrbanWaterSystem, WaterSanitationTier, WaterTechStocks, WaterWorksProjectKind } from "./urbanWaterTypes";
 
@@ -220,6 +221,8 @@ export function evolveWaterTechStocks(args: {
   liftingWorksProgress?: number;
   /** Race-conditioned ceiling raise (Fantasy culture sets only) — see raceWaterTechBias.ts. */
   ceilingBonus?: WaterTechCeilingBonus | null;
+  /** Miasma-theory practice share of the State (technology-tree-and-erroneous-knowledge.md §6.4). */
+  miasmaPractice?: number;
 }): WaterTechStocks {
   const rate = 0.18;
   const ceiling = waterTechCeilings(args.period, args.ceilingBonus);
@@ -237,7 +240,9 @@ export function evolveWaterTechStocks(args: {
       args.dischargeRegulation * 0.35 +
       args.cleaningTaxRate * 8 +
       args.tier * 0.06 +
-      (args.administrationBonus - 1) * 0.4
+      (args.administrationBonus - 1) * 0.4 +
+      // Bad air from filth: clearing it was worth paying for. +0 without the practice.
+      miasmaMunicipalTargetBonus(args.miasmaPractice)
   );
   // Sanitary engineering is slow and almost unavailable before late pressure + admin + drains.
   const sanitaryTarget =

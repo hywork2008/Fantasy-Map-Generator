@@ -133,7 +133,8 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
   }
 
   for (const mine of getMineOperations()) {
-    if (!mine.active || !mine.burgId || !mine.marketId) continue;
+    // A debug-pinned crew neither changes nor draws on the market's adults (simulation-debug-commands.md §3.3).
+    if (!mine.active || !mine.burgId || !mine.marketId || mine.debugPin?.workers) continue;
     const deposit = depositsById.get(mine.depositId);
     if (!deposit) continue;
     pushMarketWorkforceSlot(marketWorkforceSlots, mine.marketId, {

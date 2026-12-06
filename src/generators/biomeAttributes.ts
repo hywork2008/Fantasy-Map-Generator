@@ -9,7 +9,7 @@ import { type CanopyKey, canopyCode, forestConditionCode, landCoverCode } from "
 import type { PackedGraph } from "../types/PackedGraph";
 import type { BiomesData } from "../types/WorldState";
 
-function canopyForKey(biomeKey: string | undefined): CanopyKey {
+export function canopyForKey(biomeKey: string | undefined): CanopyKey {
   if (!biomeKey) return "none";
   if (biomeKey === "taiga" || biomeKey === "temperateConiferousForest" || biomeKey === "montaneForest")
     return "conifer";

@@ -23,18 +23,20 @@ import {
   setFrontierSpendingPayee
 } from "../hostCore";
 import {
+  isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullsSnapshot,
   isShipbuildingProcurementStatusRequest,
   isShipbuildingShipGoodStockRequest,
-  isShipbuildingStrategicProcurementDemand,
   isShipbuildingSurplusShipRequest
 } from "../hostTypes";
 import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
+import { applyMarketPricePins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
+import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
   ANNUAL_GATE,
   clearAnnualGateYear,
@@ -122,6 +124,7 @@ import { resetEffectiveCapacities } from "./generators/foodImportNetwork";
 import { FoodProduction } from "./generators/foodProduction";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
 import { tickForestRegrowth } from "./generators/forestStock";
+import { settleForestTarKilns } from "./generators/forestTarKilns";
 import { FortificationMastery } from "./generators/fortificationMastery";
 import { consumeFuneralMaterialsFromPending } from "./generators/funeralGoodsConsumption";
 import { GasPowerStations } from "./generators/gasPowerStations";
@@ -182,6 +185,7 @@ import {
   migrateSyntheticAmmoniaGoods,
   migrateTallowByproduct,
   migrateTallowCandleGoods,
+  migrateTarredRopes,
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
@@ -229,6 +233,7 @@ import { MartialIndividualMastery } from "./generators/martialIndividualMastery"
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
+import { MercurialTherapySupply } from "./generators/mercurialTherapySupply";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
 import { MilitaryResources } from "./generators/militaryResources";
@@ -438,7 +443,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   migrateDyedWoolClothGoods,
   // Same plan §3.2: the town households' pewter, of tin and lead.
   migratePewterGood,
-  migrateMedievalArmourGoods
+  migrateMedievalArmourGoods,
+  // docs/plan/town-demand-coverage.md §7: hemp rope tarred, the coil at 6.
+  migrateTarredRopes
 ];
 
 /**
@@ -470,6 +477,8 @@ let _unregisterSettlementsRebuildCommand: (() => void) | null = null;
 /** The economy cleared while Tools rebuilds the towns, the States or the population (settlements.rebuild). */
 let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
+let _unregisterMineDebugCommands: (() => void) | null = null;
+let _unregisterMarketDebugCommands: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
 let _unregisterJobsResignCommand: (() => void) | null = null;
@@ -760,6 +769,7 @@ function generateEconomyAfterProduction(step: GenerationStep): void {
   step("reconcileAnnualBasicEmploymentWorkers", () => reconcileAnnualBasicEmploymentWorkers({ initial: true }));
   step("settleMonthlyHeating", () => settleMonthlyHeating());
   step("settleForestGlasshouses", () => settleForestGlasshouses());
+  step("settleForestTarKilns", () => settleForestTarKilns());
   step("Taxes.collectTaxes", () => Taxes.collectTaxes());
   step("MetallurgWork.generate", () => MetallurgWork.generate());
   step("MetallurgWork.settleMonthly", () => MetallurgWork.settleMonthly());
@@ -1196,6 +1206,10 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       return { changed: true };
     }
   });
+  // docs/plan/simulation-debug-commands.md §5.3, §5.4.
+  _unregisterMineDebugCommands = registerMineDebugCommands(command => api.registerExtensionCommand(command));
+  // docs/plan/simulation-debug-commands.md §5.5, §5.6.
+  _unregisterMarketDebugCommands = registerMarketDebugCommands(command => api.registerExtensionCommand(command));
   _unregisterMineProspectingCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "mines.prospect",
@@ -2112,6 +2126,8 @@ function register(api: SimulationExtensionAPI): () => void {
         name: "production.settle",
         payload: request
       });
+      // Pinned debug prices win over the settlement's repricing (simulation-debug-commands.md §3.3).
+      applyMarketPricePins();
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
     });
@@ -2147,6 +2163,8 @@ function register(api: SimulationExtensionAPI): () => void {
   };
   const unregisterDayFinalizer = registerDayFinalizer(() => {
     if (productionSettlementScheduled) drainProductionSettlement();
+    // The day's trade moved the prices too; pinned debug prices go back before the next day.
+    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyMarketPricePins();
   });
 
   // Core owns burg creation; the extension only enriches the newly created
@@ -2221,13 +2239,13 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:shipbuilding-merchant-hulls-unavailable", () => MerchantTransportAssets.setWaterAssetModeActive(false));
   MerchantTransportAssets.requestMerchantHullSnapshot();
 
-  // Shipbuilding only signals demand. Economy owns policy, payment, Deal, Caravan,
-  // and delivery lifecycle after this extension boundary.
-  on("fmg:shipbuilding-strategic-procurement-demand", e => {
+  // Shipbuilding only reports its hulls, once a calendar month. Economy owns policy, payment, Deal,
+  // Caravan, and delivery lifecycle after this extension boundary.
+  on("fmg:shipbuilding-hull-material-outlook", e => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
-    if (!isShipbuildingStrategicProcurementDemand(detail)) return;
-    StrategicProcurement.handleShipbuildingDemand(detail);
+    if (!isShipbuildingHullMaterialOutlook(detail)) return;
+    StrategicProcurement.handleShipbuildingHullOutlook(detail);
   });
 
   // New-map initial-stock warm-up only (§4.6). Unlike the reactive demand handler above, this
@@ -2624,6 +2642,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // deliberately minor-scale chemistry plant (§9.5's "少量生産"), not a bulk industrial
     // process. docs/plan/cinnabar-mercury-vertical-slice.md §3.7.
     MercuryPlants.settleAnnual();
+    // Apothecaries draw this year's Mercury (after the plants' output) or Cinnabar for the great
+    // pox (docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4).
+    MercurialTherapySupply.settleAnnual();
     // Crude Oil/Coal/Firebrick only, independent of every other plant above — the era-7
     // refining step. docs/plan/petroleum-and-internal-combustion-vertical-slice.md §3.7.
     OilRefineryPlants.settleAnnual();
@@ -2833,6 +2854,10 @@ function register(api: SimulationExtensionAPI): () => void {
     pendingSettlementsInitialization = null;
     _unregisterMineProspectingCommand?.();
     _unregisterMineProspectingCommand = null;
+    _unregisterMineDebugCommands?.();
+    _unregisterMineDebugCommands = null;
+    _unregisterMarketDebugCommands?.();
+    _unregisterMarketDebugCommands = null;
     _unregisterJobsApplyCommand?.();
     _unregisterJobsApplyCommand = null;
     _unregisterJobsResignCommand?.();

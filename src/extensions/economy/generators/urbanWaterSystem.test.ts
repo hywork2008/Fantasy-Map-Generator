@@ -512,6 +512,31 @@ describe("computeUrbanWaterSystem", () => {
     expect(regulated.drinkingWaterSecurity).toBeGreaterThan(mixed.drinkingWaterSecurity);
   });
 
+  it("flushes more filth downstream under miasma theory, and only with an outfall (technology-tree-and-erroneous-knowledge.md §6.4)", () => {
+    const originalStates = worldContext.pack.states;
+    const input = (hasRiver: boolean) => ({
+      burg: burg({ population: 8, state: 1 }),
+      geography: baseGeography({ hasRiver }),
+      people: 8000,
+      cultureType: "Generic" as const,
+      ambientTemperature: 12
+    });
+    try {
+      worldContext.pack.states = [{ i: 0 }, { i: 1 }] as never;
+      const plain = computeUrbanWaterSystem(input(true));
+      const plainInland = computeUrbanWaterSystem(input(false));
+      worldContext.pack.states = [{ i: 0 }, { i: 1, medicalDoctrine: { miasma: 1 } }] as never;
+      const miasma = computeUrbanWaterSystem(input(true));
+      const miasmaInland = computeUrbanWaterSystem(input(false));
+      expect(plain.hasDownstreamOutfall).toBe(true);
+      expect(plain.downstreamPollutionExport).toBeGreaterThan(0);
+      expect(miasma.downstreamPollutionExport).toBeGreaterThan(plain.downstreamPollutionExport);
+      expect(miasmaInland.downstreamPollutionExport).toBe(plainInland.downstreamPollutionExport);
+    } finally {
+      worldContext.pack.states = originalStates;
+    }
+  });
+
   it("worsens contamination when upstream pollution is imported", () => {
     const clean = computeUrbanWaterSystem({
       burg: burg({ population: 5 }),

@@ -15,6 +15,26 @@
 | `fmg-long-distance-trade` | 遠距離交易 | 長距離交易、遠隔地交易（一般の意味で使う文書もある） | `on` | オフ | [long-distance-merchant-reach-capital.md](plan/long-distance-merchant-reach-capital.md) |
 | `fmg-money-supply` | 通貨の供給 | お金の量、貨幣供給、通貨供給 | `on` | オフ | [money-supply-mint.md](plan/money-supply-mint.md) |
 | `fmg-caravan-raids` | 隊商の襲撃 | キャラバンの襲撃 | 値なし（襲われる） | 襲われる（`off` で止まる） | [goods-physical-units.md](plan/goods-physical-units.md) §12.7 |
+| `fmg-technology-erroneous-knowledge` | 誤った知識 | 誤った医療、迷信の医療 | `on` | オフ | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §8.4 |
+| `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 廃れの率 | 値なし（0.05/年） | 0.05/年 | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §5.3 |
+
+## 誤った知識（技術グラフ）
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `humoralTheory` | 四体液説 | 体液病理説、ガレノス医学 | 誤った知識。瀉血の前提 |
+| `therapeuticBloodletting` | 瀉血 | 放血、刺絡 | 誤った知識。病人の回復を遅らせ、悪化を早める |
+| `numericalClinicalMethod` | 数量的臨床観察 | 数量的方法、臨床統計 | 瀉血を置き換える知識（Louis、1835年） |
+| `abandonment` | 廃れ | 放棄の割合 | 古い実践をやめた人の割合（0〜1）。段階は下げない |
+| `medicalDoctrine` | 医療の教え | 治療の流儀 | 国が書き出す、誤った医療の実践の割合（`State.medicalDoctrine`） |
+| `mercurialTherapy` | 水銀療法 | 辰砂の燻蒸、水銀の塗り薬 | 誤った知識。梅毒の悪化を抑えるが、水銀中毒で健康と命を削る |
+| `germTheory` | 細菌説 | 病原菌説 | 病気は微生物が起こすという知識。四体液説を置き換える |
+| `arsenicalChemotherapy` | ヒ素系化学療法 | サルバルサン、アルスフェナミン（`arsphenamine`） | 水銀療法を置き換える知識（1910年）。梅毒を治す |
+| `miasmaTheory` | 瘴気説 | ミアズマ説 | 誤りだが役に立つ知識。町に汚物を片付けさせるが、下水を川へ流して下流の飲み水を汚す |
+| `mercurialTherapySupply` | 水銀療法の材料の記録 | 薬種商の水銀 | Economy が国・市場ごとに残す、梅毒の患者の数と、`Mercury` / `Cinnabar` が足りた患者の数。翌年の水銀の手に入りやすさになる |
+| `greatPox` | 梅毒 | 大痘瘡 | 性で移る慢性の病気。成人だけがかかり、大きな町・港・人の交わりの多い時代ほどかかりやすい |
+| `contactMobility` | 人の交わり | 人の行き来 | 国の中で見知らぬ人と交わる度合い（0〜1、`State.contactMobility`）。時代と戦争で決まる |
+| `venerealDiseasePressure` | 梅毒の圧力 | 性病の圧力 | 町の大きさ × 人の交わりで決まる、梅毒のかかりやすさ（0〜1） |
 
 ## 市場の交易のお金（`MarketTreasury`）
 
@@ -37,3 +57,14 @@
 | `repartitionMarkets`（コマンド `regenerate` の `markets`） | 組み替え | 市場の再生成 | 動いている世界で、市場の範囲と所属だけを変える。お金・商品・債権の総量は変わらない（[regeneration-balance.md](plan/economy/regeneration-balance.md) §4.2） |
 | `initializeEconomy`（コマンド `regenerate` の `economy`） | 経済の初期化 | 経済の再生成、Tools の Economy | 経済を、新しい地図と同じ手順で開始時の状態から作り直す。消したお金と作ったお金を `external` に出す（同 §14） |
 | `external`（`AccountKind`） | 外部 | 経済の外 | 世界の外とのお金の出入りを表す、台帳の口座の種類 |
+
+## デバッグ命令
+
+設計は [simulation-debug-commands.md](plan/simulation-debug-commands.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `debug.*`（`defineDebugCommand()`） | デバッグ命令 | デバッグ API、debug コマンド | 世界の値を一つずつ直に変える命令。普段の不変条件（段階を下げない、保存則など）を守らない。技術の前提のつながりだけは守る |
+| `runDebugScenario()` | 場面のファイル | シナリオ、場面 | デバッグ命令と時間を進める段を並べた JSON。`window.fmg.debug.run()` と `npm run sim -- --commands` で流す |
+| `SimulationContext.debug` | 命令の記録 | debugLog、God mode の印 | 世界を変えたデバッグ命令の一覧。地図と一緒に保存し、計測の時にその地図を見分ける |
+| `SimulationContext.debug.pins`（`pin: true`） | 固定の印 | pin、固定 | デバッグ命令で書いた値を、毎年・毎月の計算し直しで戻さないための印。`debug.unpin` で外す。host の値は `debug.pins` に、拡張の値はその拡張の slice に持つ |

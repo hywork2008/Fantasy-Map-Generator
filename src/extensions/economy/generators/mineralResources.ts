@@ -116,6 +116,34 @@ const DISTRICT_PROFILES: readonly DistrictProfile[] = [
   { type: "cinnabarVein", provinces: ["volcanic", "orogen"], primary: "cinnabar", commodities: ["cinnabar"] }
 ];
 
+/** Annual capacity of a richness-1 primary yield; a secondary commodity gets a quarter. */
+const BASE_ANNUAL_CAPACITY_TONS: Readonly<Record<MineralCommodity, number>> = {
+  iron: 180,
+  copper: 35,
+  tin: 8,
+  lead: 65,
+  silver: 3,
+  // A Kremnica-class gold field (richness 5) yields about a tonne a year, a fifteenth of the
+  // silver districts' output, as in late-medieval Europe. At coin value (money-supply-mint.md §11)
+  // the former 1 t base made one placer worth several % of a map's money a year.
+  gold: 0.2,
+  chromium: 20,
+  nickel: 16,
+  molybdenum: 6,
+  silicon: 100,
+  coal: 160,
+  saltpeter: 12,
+  sulfur: 15,
+  "phosphate rock": 140, // calibration TBD — bulk sedimentary rock, slightly below coal's scale
+  bauxite: 120, // calibration TBD — bulk lateritic ore, below Phosphate Rock's scale
+  cinnabar: 5, // calibration TBD — rare hydrothermal ore, well below Sulfur(15)/Saltpeter(12)
+  "crude oil": 70, // calibration TBD — bulk fuel mineral like Coal(160)/Bauxite(120), but scarcer at this era
+  "natural gas": 50 // calibration TBD — same order of magnitude as Crude Oil(70); the 0.25x
+  // secondary-commodity discount (createYield's primary flag) applies on top, same as
+  // saltpeter riding along evaporite's primary sulfur. docs/plan/natural-gas-lng-power-
+  // generation.md §3.2.
+};
+
 const PROFILE_PRIORITY: readonly MineralDistrictType[] = [
   "polymetallicVein",
   "mvt",
@@ -480,33 +508,7 @@ export class MineralResourcesModule {
     seed: string,
     cell: number
   ): MineralYield {
-    const baseAnnualCapacity: Record<MineralCommodity, number> = {
-      iron: 180,
-      copper: 35,
-      tin: 8,
-      lead: 65,
-      silver: 3,
-      // A Kremnica-class gold field (richness 5) yields about a tonne a year, a fifteenth of the
-      // silver districts' output, as in late-medieval Europe. At coin value (money-supply-mint.md §11)
-      // the former 1 t base made one placer worth several % of a map's money a year.
-      gold: 0.2,
-      chromium: 20,
-      nickel: 16,
-      molybdenum: 6,
-      silicon: 100,
-      coal: 160,
-      saltpeter: 12,
-      sulfur: 15,
-      "phosphate rock": 140, // calibration TBD — bulk sedimentary rock, slightly below coal's scale
-      bauxite: 120, // calibration TBD — bulk lateritic ore, below Phosphate Rock's scale
-      cinnabar: 5, // calibration TBD — rare hydrothermal ore, well below Sulfur(15)/Saltpeter(12)
-      "crude oil": 70, // calibration TBD — bulk fuel mineral like Coal(160)/Bauxite(120), but scarcer at this era
-      "natural gas": 50 // calibration TBD — same order of magnitude as Crude Oil(70); the 0.25x
-      // secondary-commodity discount (createYield's primary flag) applies on top, same as
-      // saltpeter riding along evaporite's primary sulfur. docs/plan/natural-gas-lng-power-
-      // generation.md §3.2.
-    };
-    const capacity = baseAnnualCapacity[commodity] * richness * (primary ? 1 : 0.25);
+    const capacity = BASE_ANNUAL_CAPACITY_TONS[commodity] * richness * (primary ? 1 : 0.25);
     const mineLifeYears = 60 + Math.floor(this.hash(seed, `${commodity}:life`, cell) * 190);
     return {
       commodity,
@@ -534,6 +536,46 @@ export class MineralResourcesModule {
 }
 
 export const MineralResources = new MineralResourcesModule();
+
+/** Mine life (years of capacity) a debug deposit gets: the middle of generation's 60..249. */
+const DEBUG_DEPOSIT_LIFE_YEARS = 155;
+
+/**
+ * District type and commodities a deposit of `commodity` gets when a debug command adds one
+ * (docs/plan/simulation-debug-commands.md §5.3): the generation profile whose primary it is,
+ * else the first profile that carries it, with `commodity` moved to the front as primary.
+ * No random draw: the life is fixed (§3.4).
+ */
+export function getDebugDepositDefaults(
+  commodity: MineralCommodity,
+  richness: number
+): { type: MineralDistrictType; commodities: MineralCommodity[]; yields: MineralYield[] } {
+  const profile =
+    DISTRICT_PROFILES.find(candidate => candidate.primary === commodity) ??
+    DISTRICT_PROFILES.find(candidate => candidate.commodities.includes(commodity));
+  if (!profile) throw new Error(`No mineral district carries ${commodity}`);
+  const commodities = [commodity, ...profile.commodities.filter(other => other !== commodity)];
+  const yields = commodities.map(other => {
+    const capacity = BASE_ANNUAL_CAPACITY_TONS[other] * richness * (other === commodity ? 1 : 0.25);
+    return {
+      commodity: other,
+      annualCapacityTons: Math.max(0.1, Math.round(capacity * 100) / 100),
+      reserveTons: Math.max(1, Math.round(capacity * DEBUG_DEPOSIT_LIFE_YEARS * 100) / 100)
+    };
+  });
+  return { type: profile.type, commodities, yields };
+}
+
+export function isMineralCommodity(value: unknown): value is MineralCommodity {
+  return typeof value === "string" && Object.hasOwn(BASE_ANNUAL_CAPACITY_TONS, value);
+}
+
+export function isMineralDistrictType(value: unknown): value is MineralDistrictType {
+  return (
+    typeof value === "string" &&
+    (DISTRICT_PROFILES.some(profile => profile.type === value) || value === "ironSand" || value === "bogIron")
+  );
+}
 
 /**
  * Persistent local groundwater pressure for a mineral deposit.

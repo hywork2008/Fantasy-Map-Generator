@@ -186,3 +186,20 @@ export interface MedicalCareReliefRow {
   burgId: number;
   relief: number;
 }
+
+/** Design: docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4 (mercurialTherapySupply.ts). */
+/** One State's apothecaries in one market, last settlement. */
+export interface MercurialTherapySupplyRow {
+  stateId: number;
+  marketId: number;
+  year: number;
+  /** Patients the apothecaries meant to treat. */
+  patients: number;
+  /** Patients the market's Mercury and Cinnabar covered. */
+  suppliedPatients: number;
+  /** Market units the need asks of trade, of `goodName`. */
+  needUnits: number;
+  goodName: "Mercury" | "Cinnabar";
+  mercuryUsed: number;
+  cinnabarUsed: number;
+}

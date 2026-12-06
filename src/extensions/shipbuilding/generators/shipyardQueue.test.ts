@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
 import type { Burg, State } from "../../hostTypes";
+import { getShipbuildingRuntimeState } from "../shipbuildingContext";
 import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {
@@ -11,6 +12,7 @@ import {
   getHullsAtBurg,
   getInitialStateOwnedDemand,
   getQueueEntry,
+  getStateHullMaterialOutlook,
   getStateNavalCrewCapacity,
   getStateTechPoints,
   isStateAtWar,
@@ -222,27 +224,29 @@ describe("shipyardQueue", () => {
     expect(getQueueEntry(1)?.progress).toBeGreaterThan(0);
   });
 
-  it("notifies Economy of annual material demand for state-owned queues only", () => {
-    const burgs = makeBurgs([{ i: 1, state: 1, capital: 1, market: 2 }]);
-    const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
-    const demands: unknown[] = [];
+  it("reports what each state-owned hull on the slip has still to draw, and no merchant hull", () => {
+    const burgs = makeBurgs([
+      { i: 1, state: 1, capital: 1, market: 2 },
+      { i: 2, state: 1, market: 2 }
+    ]);
+    const candidates: ShipyardCandidate[] = [
+      { burgId: 1, forestRatio: 0.5 },
+      { burgId: 2, forestRatio: 0.5 }
+    ];
 
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      1,
-      noSkill,
-      () => ({ status: "fulfilled" }),
-      demand => demands.push(demand)
-    );
+    runShipyardTick(candidates, burgs, [], 1, noSkill, () => ({ status: "fulfilled" })); // 2 of the sloop's 10 points
 
-    expect(demands).toEqual([
+    expect(getStateHullMaterialOutlook(candidates, burgs)).toEqual([
       {
-        source: "shipbuilding",
+        burgId: 1,
         stateId: 1,
         destinationMarketId: 2,
-        annualMaterials: { Wood: 3, Sails: 0.4, Ropes: 0.4, Tar: 0.2 }
+        shipClassId: "sloop",
+        remainingWorkPoints: 8,
+        hullWorkPoints: 10,
+        remainingMaterials: { Wood: 12, Sails: 1.6, Ropes: 1.6, Tar: 0.8 },
+        hullMaterials: { Wood: 15, Sails: 2, Ropes: 2, Tar: 1 },
+        workPointsPerYear: 2
       }
     ]);
   });
@@ -278,6 +282,23 @@ describe("shipyardQueue", () => {
     expect(getQueueEntry(1)?.shipClassId).toBe("caravel");
   });
 
+  it("finishes a hull in the class it was laid down in and builds the next one in the newer class", () => {
+    const burgs = makeBurgs([{ i: 1, state: 1, capital: 1 }]);
+    const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
+
+    runShipyardTick(candidates, burgs, [], 0.5, noSkill); // 1 point of a sloop
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "sloop", progress: 1 });
+
+    unlockOceanGoingHulls(1, "demonstrated");
+    getShipbuildingRuntimeState().stateTechPoints[1] = 60; // caravel unlocked
+    runShipyardTick(candidates, burgs, [], 0.25, noSkill);
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "sloop", progress: 1.5 });
+
+    runShipyardTick(candidates, burgs, [], 4.25, noSkill); // the sloop's last 8.5 points
+    expect(getCompletedHulls("state", 1, "sloop")).toBe(1);
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "caravel", progress: 0 });
+  });
+
   it("turns only a market queue's unused capacity into a port-limited generic ship stock", () => {
     const burgs = makeBurgs([{ i: 1, state: 0, market: 1 }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
@@ -296,30 +317,8 @@ describe("shipyardQueue", () => {
       return true;
     };
 
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      5,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      portCapacity
-    );
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      1,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      portCapacity
-    );
+    runShipyardTick(candidates, burgs, [], 5, noSkill, requestMaterials, getShipStock, addShipStock, portCapacity);
+    runShipyardTick(candidates, burgs, [], 1, noSkill, requestMaterials, getShipStock, addShipStock, portCapacity);
 
     expect(completed).toEqual(["sloop"]);
     expect(stock).toEqual({ Sloop: 1, Caravel: 0, Galleon: 0 });
@@ -339,7 +338,6 @@ describe("shipyardQueue", () => {
       5,
       noSkill,
       ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
-      undefined,
       () => ({ Sloop: 0, Caravel: 0, Galleon: 0 }),
       (_burgId, _marketId, shipClassId) => {
         completed.push(shipClassId);
@@ -375,7 +373,6 @@ describe("shipyardQueue", () => {
       5,
       noSkill,
       ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
-      undefined,
       getShipStock,
       addShipStock,
       capacity
@@ -390,7 +387,6 @@ describe("shipyardQueue", () => {
       5,
       noSkill,
       ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
-      undefined,
       getShipStock,
       addShipStock,
       capacity
@@ -402,7 +398,6 @@ describe("shipyardQueue", () => {
       1,
       noSkill,
       ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
-      undefined,
       getShipStock,
       addShipStock,
       capacity
@@ -431,56 +426,12 @@ describe("shipyardQueue", () => {
     // before the surplus stream is exercised.
     unlockOceanGoingHulls(1, "demonstrated");
     runShipyardTick(candidates, burgs, [], 50, noSkill, requestMaterials);
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      12.5,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      capacity
-    );
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      0.5,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      capacity
-    );
+    runShipyardTick(candidates, burgs, [], 12.5, noSkill, requestMaterials, getShipStock, addShipStock, capacity);
+    runShipyardTick(candidates, burgs, [], 0.5, noSkill, requestMaterials, getShipStock, addShipStock, capacity);
     expect(completed).toEqual(["caravel"]);
 
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      5,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      capacity
-    );
-    runShipyardTick(
-      candidates,
-      burgs,
-      [],
-      1,
-      noSkill,
-      requestMaterials,
-      undefined,
-      getShipStock,
-      addShipStock,
-      capacity
-    );
+    runShipyardTick(candidates, burgs, [], 5, noSkill, requestMaterials, getShipStock, addShipStock, capacity);
+    runShipyardTick(candidates, burgs, [], 1, noSkill, requestMaterials, getShipStock, addShipStock, capacity);
 
     expect(completed).toEqual(["caravel", "sloop"]);
     expect(completed).not.toContain("galleon");
@@ -508,7 +459,6 @@ describe("shipyardQueue", () => {
       2.75,
       noSkill,
       requestMaterials,
-      undefined,
       () => ({ Sloop: 0, Caravel: 0, Galleon: 0 }),
       addShipStock,
       capacity
@@ -526,7 +476,6 @@ describe("shipyardQueue", () => {
       2.75,
       noSkill,
       requestMaterials,
-      undefined,
       () => ({ Sloop: 1, Caravel: 0, Galleon: 0 }),
       addShipStock,
       capacity

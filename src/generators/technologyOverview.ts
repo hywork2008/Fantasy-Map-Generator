@@ -4,9 +4,8 @@
  */
 
 import { worldContext } from "../context/worldContext";
-import { isGunpowderEraEnabled } from "../utils/gunpowderEra";
 import { getActiveTechnologyDefinitions } from "./technologyDefinitions";
-import { getTechnologyState } from "./technologyProgress";
+import { currentTechnologyWorldGates, getTechnologyState } from "./technologyProgress";
 import { progressKey, type TechnologyEraBand, type TechnologyStage, technologyStageRank } from "./technologyTypes";
 
 export interface TechnologyOverviewRow {
@@ -42,10 +41,7 @@ export function collectTechnologyOverviewRows(): TechnologyOverviewRow[] {
   const byKey = new Map(
     tech.progress.map(entry => [progressKey(entry.technologyId, entry.scope, entry.ownerId), entry])
   );
-  const active = getActiveTechnologyDefinitions({
-    gunpowderWorld: isGunpowderEraEnabled(worldContext.options),
-    shipbuildingWorld: true
-  });
+  const active = getActiveTechnologyDefinitions(currentTechnologyWorldGates());
 
   const rows: TechnologyOverviewRow[] = [];
   for (const state of states) {

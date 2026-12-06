@@ -16,6 +16,7 @@
 import { rn } from "../../hostUtils";
 import { getGoods, getMarkets } from "../economyContext";
 import { recordGlassDraw } from "./forestGlasshouses";
+import { recordTarDraw } from "./forestTarKilns";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import { isGoodEnabled } from "./goods-generator";
 import { granaryStock, recordAnnualGoodFlow } from "./goodsAnnualBalance";
@@ -239,6 +240,16 @@ function findById<T extends { i: number }>(list: readonly T[], id: number): T | 
   return list.find(item => item.i === id);
 }
 
+/**
+ * Flows that take Tar out of the market for the kilns to make good (forest-tar-kilns.md §3.2):
+ * ropes, ships, river craft and shipments to other markets. Navy exports and merchants' orders are not counted.
+ */
+const TAR_DRAW_CATEGORIES: ReadonlySet<GoodFlowCategory> = new Set([
+  "recipeInput",
+  "shipbuilding",
+  "marketInvestment",
+  "exportDeparture"
+]);
 const GLASS_DRAW_CATEGORIES: ReadonlySet<GoodFlowCategory> = new Set([
   "recipeInput",
   "burgDemand",
@@ -294,6 +305,16 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
   ) {
     const market = findById(getMarkets(), flow.marketId);
     if (market) recordGlassDraw(market, flow.units);
+  }
+  // The market's tar kilns keep as much Tar as its ropes, ships, river craft and shipments draw.
+  if (
+    flow.direction === "sink" &&
+    TAR_DRAW_CATEGORIES.has(flow.category) &&
+    flow.marketId !== undefined &&
+    good?.name === "Tar"
+  ) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) recordTarDraw(market, flow.units);
   }
   // Casks travel with their drink and come back empty to the market that drinks it.
   if (
@@ -396,6 +417,7 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         containerReturn: categoryTotal(flows, "containerReturn", good.i),
         hearthAsh: categoryTotal(flows, "hearthAsh", good.i),
         forestGlass: categoryTotal(flows, "forestGlass", good.i),
+        forestTar: categoryTotal(flows, "forestTar", good.i),
         theft: categoryTotal(flows, "theft", good.i),
         farmReturn: categoryTotal(flows, "farmReturn", good.i),
         farmRetention: categoryTotal(flows, "farmRetention", good.i),

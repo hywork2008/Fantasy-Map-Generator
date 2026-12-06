@@ -4,6 +4,7 @@ import { isPeaceMode } from "../../hostCore";
 import {
   type Burg,
   SHIPBUILDING_MATERIAL_IDS,
+  type ShipbuildingHullOutlook,
   type ShipbuildingMaterialId,
   type ShipbuildingMaterialRequest,
   type ShipbuildingMaterialRequestResult,
@@ -57,12 +58,10 @@ export type RequestShipbuildingMaterialsFn = (
   request: Omit<ShipbuildingMaterialRequest, "result">
 ) => ShipbuildingMaterialRequestResult;
 
-export type NotifyStrategicProcurementDemandFn = (demand: ShipbuildingStrategicProcurementDemand) => void;
 export type RequestShipGoodStockFn = (marketId: number) => ShipGoodStock | undefined;
 export type NotifySurplusShipCompletedFn = (burgId: number, marketId: number, shipClassId: string) => boolean;
 
 const allowMaterialsForUnitTests: RequestShipbuildingMaterialsFn = () => ({ status: "fulfilled" });
-const ignoreStrategicProcurementDemand: NotifyStrategicProcurementDemandFn = () => {};
 const noShipGoodStock: RequestShipGoodStockFn = () => undefined;
 const doNotAddSurplusShip: NotifySurplusShipCompletedFn = () => false;
 
@@ -364,8 +363,8 @@ export function getStateTechPoints(stateId: number): number {
 
 /**
  * Aggregated state-owned shipyard material demand for new-map initial stock warm-up
- * (docs/plan/shipbuilding-industrial-policy.md §4.6). Unlike the per-shipyard notifications
- * `runShipyardTick()` fires every tick, this runs once at generation time before any queue
+ * (docs/plan/shipbuilding-industrial-policy.md §4.6). Unlike the monthly hull material outlook
+ * (getStateHullMaterialOutlook()), this runs once at generation time before any queue
  * exists, so ownership/ship-class come straight from burgs/tech points (both queue-independent)
  * and multiple state-owned shipyards sharing a market are summed into one entry per (state, market).
  */
@@ -598,6 +597,38 @@ function advanceMerchantHullOrder(
 }
 
 /**
+ * Every state-owned hull on the slip with what it still has to draw
+ * (docs/plan/shipyard-hull-material-orders.md §3.1). Read from the queues each time; nothing is kept.
+ * A yard whose queue has not started yet (the first tick creates it) is left out.
+ */
+export function getStateHullMaterialOutlook(
+  candidates: readonly ShipyardCandidate[],
+  burgs: readonly Burg[]
+): ShipbuildingHullOutlook[] {
+  const hulls: ShipbuildingHullOutlook[] = [];
+  for (const { burgId } of candidates) {
+    const burg = burgs[burgId];
+    const entry = getShipbuildingRuntimeState().queues[burgId];
+    if (!burg || burg.removed || !burg.state || !burg.market || entry?.owner !== "state") continue;
+    const shipClass = getShipClass(entry.shipClassId);
+    if (!shipClass) continue;
+    const remainingWorkPoints = Math.max(0, shipClass.buildPointsRequired - entry.progress);
+    hulls.push({
+      burgId,
+      stateId: burg.state,
+      destinationMarketId: burg.market,
+      shipClassId: shipClass.id,
+      remainingWorkPoints,
+      hullWorkPoints: shipClass.buildPointsRequired,
+      remainingMaterials: getMaterialsForWork(shipClass, remainingWorkPoints),
+      hullMaterials: getMaterialsForWork(shipClass, shipClass.buildPointsRequired),
+      workPointsPerYear: SHIPYARD_BUILD_POINTS_PER_YEAR
+    });
+  }
+  return hulls;
+}
+
+/**
  * Called on every advanceTime() tick (via Shipbuilding's shipbuilding.tick system). Advances
  * each shipyard candidate's build queue and each state's naval tech points. Ship class
  * tiers are gated by the burg's own state's tech points (0 for stateless/free-city burgs);
@@ -611,7 +642,6 @@ export function runShipyardTick(
   deltaYears: number,
   getEffectiveSkill: GetEffectiveSkillFn,
   requestMaterials: RequestShipbuildingMaterialsFn = allowMaterialsForUnitTests,
-  notifyStrategicProcurementDemand: NotifyStrategicProcurementDemandFn = ignoreStrategicProcurementDemand,
   requestShipGoodStock: RequestShipGoodStockFn = noShipGoodStock,
   notifySurplusShipCompleted: NotifySurplusShipCompletedFn = doNotAddSurplusShip,
   portCapacityByBurg: ReadonlyMap<number, PortCapacity> = new Map()
@@ -649,15 +679,6 @@ export function runShipyardTick(
       entry.owner = owner;
     }
 
-    if (entry.owner === "state" && burg.state && burg.market) {
-      notifyStrategicProcurementDemand({
-        source: "shipbuilding",
-        stateId: burg.state,
-        destinationMarketId: burg.market,
-        annualMaterials: getAnnualShipbuildingMaterialDemand(getShipClass(entry.shipClassId) ?? unlockedClass)
-      });
-    }
-
     const classDef = getShipClass(entry.shipClassId) ?? unlockedClass;
     const earnedWorkPoints = SHIPYARD_BUILD_POINTS_PER_YEAR * deltaYears;
     const ownWorkPoints =
@@ -680,8 +701,10 @@ export function runShipyardTick(
         portCapacityByBurg.get(burgId)
       );
     }
-    // Re-evaluate the target class for the next hull — tech may have advanced.
-    entry.shipClassId = targetClass.id;
+    // The class is fixed when the keel is laid: a hull that has drawn materials keeps its class to
+    // the end, so its whole bill of materials is known from the start. Points banked in
+    // `pendingWorkPoints` draw nothing yet and buy the same materials per point in every class.
+    if (entry.progress <= EPSILON) entry.shipClassId = targetClass.id;
   }
 }
 

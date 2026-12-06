@@ -74,6 +74,17 @@ export interface FMGNamespace {
   readonly simulation: SimulationContext;
   /** Dependency-injection API for dynamically loaded extensions. */
   readonly extensionAPI: ExtensionAPI;
+  /**
+   * Debug commands (docs/plan/simulation-debug-commands.md): `run` a scenario file of commands and
+   * time advances, `read` a value of the world by path, `find` an id by conditions.
+   */
+  readonly debug: {
+    run(
+      steps: readonly import("../simulation/debug/debugScenario").DebugScenarioStep[]
+    ): ReturnType<typeof import("../simulation/debug/debugScenario").runDebugScenario>;
+    read: typeof import("../simulation/debug/debugRead").debugRead;
+    find: typeof import("../simulation/debug/debugFind").debugFind;
+  };
   /** River-Port Lab debug generation (docs/plan/river-port-lab.md); applies to Province scope only. */
   readonly lab: {
     getOptions(): import("../debug/riverPortLab/labOptions").RiverPortLabOptions;

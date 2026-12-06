@@ -105,12 +105,17 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "woodworking",
     inlandShare: 0.3,
     portShare: 0.5,
-    provenances: ["householdPerCapita", "strategicOrder"],
-    annualLotsPerPerson: 0.002,
-    fixtureLotsPerMonth: 1.5,
+    // Rope is made to the shipwrights' and raftsmen's orders, as sails are: no household buys the
+    // tarred coil, and a per-head floor of 0.002 coils left years of it unsold
+    // (docs/plan/rope-demand-floor.md). The floor keeps a town's ropers in practice.
+    provenances: ["strategicOrder"],
+    fixtureLotsPerMonth: 0.05,
     laborPointsPerLotAtDefaultRate: 0.00396,
     residualWeight: 0,
-    sources: ["0.002 coil/person/year; port adds strategic shipbuilding orders at runtime"]
+    sources: [
+      "floor 0.05 coil/month at the 9,000-person fixture, as Sails; shipbuilding orders add at runtime",
+      "5.94 labor points of ropers over the former 1.5-coil floor (craft-demand-calibration.md §5)"
+    ]
   },
   {
     goodName: "Arrows",
@@ -688,13 +693,16 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: null,
     inlandShare: 0,
     portShare: 0,
-    provenances: ["householdPerCapita", "strategicOrder"],
-    annualLotsPerPerson: 0.5 / 144,
-    fixtureLotsPerMonth: 2.604,
+    provenances: ["recipeDerived", "strategicOrder"],
+    // The tar of the towns' rope floor (Ropes 0.05 coil a month at the fixture, 0.6 barrel a coil;
+    // docs/plan/rope-demand-floor.md). Households are not a buyer: tar went to ships, whose orders
+    // add at runtime, and the farms that tarred boats, roofs and sheep made their own
+    // (docs/plan/town-demand-coverage.md §7).
+    fixtureLotsPerMonth: 0.05 * 0.6,
     laborPointsPerLotAtDefaultRate: 0.0001,
-    residualWeight: 1,
+    residualWeight: 0,
     sources: [
-      "provisional: 0.5 kg a person a year for boats, carts, roofs and cordage, in 144 kg barrels; shipbuilding orders add at runtime",
+      "recipe-derived: the tar of the rope floor at 0.6 barrel a coil (1902 Britannica, Rope: a quarter of the yarn's weight); shipbuilding orders add at runtime",
       "0.1 person-month a barrel: tending the kiln and casking, the wood being the forester's"
     ]
   }

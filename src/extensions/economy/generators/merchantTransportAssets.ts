@@ -107,6 +107,14 @@ export const RIVER_BARGE_WOOD_UNITS = 5;
  * downstream-trade.md §10).
  */
 export const RIVER_BARGE_SALVAGE_WOOD_SHARE = 0.5;
+/**
+ * Rope one river barge is bound with, in 450 kg coils: about 90 kg to lash some forty logs to their
+ * cross-beams and to moor and steer the raft (an estimate; docs/plan/forest-tar-kilns.md §8). The
+ * rope is already tarred (Ropes' recipe), so the raft takes no Tar of its own.
+ */
+export const RIVER_BARGE_ROPE_COILS = 0.2;
+/** Share of that rope taken back when the raft is broken up downstream; the rest is cut or worn. */
+export const RIVER_BARGE_ROPE_RECOVERY_SHARE = 0.8;
 /** Weight of the latest cycle in the smoothed barge departures. */
 const RIVER_DEPARTURE_SMOOTHING = 0.2;
 /** A market keeps barges built ahead only once it sends at least this many a cycle. */
@@ -125,17 +133,34 @@ export function isOneWayRiverCraftEra(marketId: number): boolean {
   return !(stateId > 0 && isTechnologyAtLeast("coastalSteamNavigation", stateId, "adopted"));
 }
 
-/** Breaks up arrived one-way barges at `marketId`: their recoverable wood goes to its stock. */
-function salvageRiverBarges(marketId: number | undefined, barges: number): void {
+/**
+ * Takes the rope bound in `barges` of a market's barges out of its ledger, each barge carrying an
+ * even share of the rope its barges were built with (none for barges built without rope).
+ */
+function takeBargeRope(balance: MerchantRiverAssetBalance, barges: number): number {
+  const pool = balance.ropeCoils ?? 0;
+  if (!(pool > 0) || !(barges > 0)) return 0;
+  const total = balance.available + balance.reserved + balance.inTransit + balance.maintenance;
+  const taken = total > 0 ? Math.min(pool, (pool * barges) / total) : pool;
+  balance.ropeCoils = rn(pool - taken, 6);
+  return taken;
+}
+
+/** Breaks up arrived one-way barges at `marketId`: their recoverable wood and rope go to its stock. */
+function salvageRiverBarges(marketId: number | undefined, barges: number, ropeCoils: number): void {
   if (!(barges > 0) || typeof marketId !== "number") return;
   const market = getMarketById(marketId);
-  const wood = getGoods().find(good => good.name === "Wood");
-  if (!market || !wood) return;
-  const units = barges * RIVER_BARGE_WOOD_UNITS * RIVER_BARGE_SALVAGE_WOOD_SHARE;
-  const row = market.goods[wood.i] ?? { stock: 0, price: wood.value };
-  market.goods[wood.i] = row;
-  postStock(row, wood.i, units, "transport.bargeSalvage", null);
-  recordGoodFlow({ direction: "source", category: "vesselSalvage", goodId: wood.i, units, marketId });
+  if (!market) return;
+  const salvage = (name: string, units: number) => {
+    const good = getGoods().find(candidate => candidate.name === name);
+    if (!good || !(units > 0)) return;
+    const row = market.goods[good.i] ?? { stock: 0, price: good.value };
+    market.goods[good.i] = row;
+    postStock(row, good.i, units, "transport.bargeSalvage", null);
+    recordGoodFlow({ direction: "source", category: "vesselSalvage", goodId: good.i, units, marketId });
+  };
+  salvage("Wood", barges * RIVER_BARGE_WOOD_UNITS * RIVER_BARGE_SALVAGE_WOOD_SHARE);
+  salvage("Ropes", ropeCoils * RIVER_BARGE_ROPE_RECOVERY_SHARE);
 }
 
 export type MerchantTransportAssetAvailability = {
@@ -816,11 +841,12 @@ export class MerchantTransportAssetsModule {
       if (allocation.mode !== "river") continue;
       const sourceBalance = ledger.riverAssets.find(asset => asset.assetId === allocation.transportId);
       if (!sourceBalance) continue;
+      const rope = takeBargeRope(sourceBalance, allocation.unitCount);
       sourceBalance.inTransit -= allocation.unitCount;
       if (oneWay || outcome === "raided") {
-        // Built for this trip: broken up for its wood on arrival, lost with its cargo otherwise.
+        // Built for this trip: broken up for its wood and rope on arrival, lost with its cargo otherwise.
         // A raided barge is lost in any era.
-        if (outcome === "arrived") salvageRiverBarges(destinationMarketId, allocation.unitCount);
+        if (outcome === "arrived") salvageRiverBarges(destinationMarketId, allocation.unitCount, rope);
         assertBalance(sourceBalance);
         continue;
       }
@@ -836,6 +862,7 @@ export class MerchantTransportAssetsModule {
         };
         destinationLedger.riverAssets.push(destinationBalance);
       }
+      if (rope > 0) destinationBalance.ropeCoils = rn((destinationBalance.ropeCoils ?? 0) + rope, 6);
       if (outcome === "arrived") destinationBalance.available += allocation.unitCount;
       else {
         destinationBalance.maintenance += allocation.unitCount;
@@ -1491,6 +1518,20 @@ export class MerchantTransportAssetsModule {
   }
 
   /**
+   * A strategic procurement request found no free barge for its river leg at `marketId`. Barges
+   * built for trade are taken by the trade cargo waiting at the landing, so without this the
+   * request never saw one (docs/plan/simulation-debug-commands.md §16).
+   */
+  recordStrategicRiverShortfall(marketId: number, requestKey: string, cargoSlots: number): void {
+    if (!(cargoSlots > 0)) return;
+    const ledger = this.ensureLedger(marketId);
+    if (!ledger) return;
+    const shortfalls = ledger.strategicRiverShortfallSlots ?? {};
+    ledger.strategicRiverShortfallSlots = shortfalls;
+    shortfalls[requestKey] = Math.max(shortfalls[requestKey] ?? 0, cargoSlots);
+  }
+
+  /**
    * Barges a market should have built or building this cycle: enough for the river cargo that
    * waited for one or is loading at the landing for one, plus — while craft are one-way — about a
    * cycle's usual departures built ahead where the river trade is steady. Resets the cycle's
@@ -1514,9 +1555,14 @@ export class MerchantTransportAssetsModule {
       const slots = caravan.payload.reduce((sum, item) => sum + item.units * (item.cargoSlotsPerUnit ?? 1), 0);
       loading += Math.max(1, Math.ceil(slots / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001));
     }
+    // Each strategic request sails in its own barge, as a loading shipment does.
+    let strategic = 0;
+    for (const slots of Object.values(ledger.strategicRiverShortfallSlots ?? {}))
+      strategic += Math.max(1, Math.ceil(slots / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001));
     const shortfall =
-      Math.ceil((ledger.riverShortfallSlots ?? 0) / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001) + loading;
+      Math.ceil((ledger.riverShortfallSlots ?? 0) / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001) + loading + strategic;
     ledger.riverShortfallSlots = undefined;
+    ledger.strategicRiverShortfallSlots = undefined;
     const prebuilt =
       isOneWayRiverCraftEra(marketId) && smoothed >= RIVER_PREBUILD_MIN_DEPARTURES_PER_CYCLE ? Math.floor(smoothed) : 0;
     const balance = ledger.riverAssets.find(asset => asset.assetId === "river-barge");
@@ -1524,23 +1570,25 @@ export class MerchantTransportAssetsModule {
     return Math.max(0, shortfall + prebuilt - ready);
   }
 
-  /** Credits completed shallow-draft vessels to Economy's aggregate river-asset ledger. */
-  addAvailableRiverAssets(marketId: number, quantity: number): void {
+  /** Credits completed shallow-draft vessels, and the rope they are bound with, to Economy's aggregate river-asset ledger. */
+  addAvailableRiverAssets(marketId: number, quantity: number, ropeCoils = 0): void {
     if (!(quantity > 0)) return;
     const ledger = this.ensureLedger(marketId);
     if (!ledger) return;
-    const balance = ledger.riverAssets.find(asset => asset.assetId === "river-barge");
+    let balance = ledger.riverAssets.find(asset => asset.assetId === "river-barge");
     if (balance) balance.available += quantity;
     else {
-      ledger.riverAssets.push({
+      balance = {
         assetId: "river-barge",
         available: quantity,
         reserved: 0,
         inTransit: 0,
         maintenance: 0,
         recoveryDays: 0
-      });
+      };
+      ledger.riverAssets.push(balance);
     }
+    if (ropeCoils > 0) balance.ropeCoils = rn((balance.ropeCoils ?? 0) + ropeCoils, 6);
   }
 
   clear(): void {

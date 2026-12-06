@@ -6,10 +6,10 @@ import {
 } from "../../simulation/settlementRebuild";
 import { readReference } from "../characters/reference/model";
 import type {
+  ShipbuildingHullMaterialOutlook,
   ShipbuildingMaterialRequest,
   ShipbuildingMaterialRequestResult,
   ShipbuildingShipGoodStockRequest,
-  ShipbuildingStrategicProcurementDemand,
   ShipbuildingSurplusShipRequest,
   SimulationExtension,
   SimulationExtensionAPI
@@ -34,6 +34,7 @@ import {
   clearShipyardQueues,
   getHulls,
   getInitialStateOwnedDemand,
+  getStateHullMaterialOutlook,
   getStateNavyHullsCount,
   isStateAtWar,
   orderMerchantHull,
@@ -126,8 +127,17 @@ function requestShipbuildingMaterials(
   return detail.result ?? { status: "economyUnavailable" };
 }
 
-function notifyStrategicProcurementDemand(demand: ShipbuildingStrategicProcurementDemand): void {
-  simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-strategic-procurement-demand", { detail: demand }));
+/**
+ * Monthly outlook of the state hulls' materials (docs/plan/shipyard-hull-material-orders.md §3.1).
+ * Sent only when a calendar month begins — never on a new map (its initial stock covers the start)
+ * nor on load (saved orders must not be re-placed and re-paid on every load).
+ */
+function notifyHullMaterialOutlook(): void {
+  const detail: ShipbuildingHullMaterialOutlook = {
+    source: "shipbuilding",
+    hulls: getStateHullMaterialOutlook(_candidates, getWorldContext().pack.burgs)
+  };
+  simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-hull-material-outlook", { detail }));
 }
 
 function requestShipGoodStock(marketId: number) {
@@ -436,11 +446,12 @@ function register(api: SimulationExtensionAPI): () => void {
         effectiveDeltaYears,
         api.getEffectiveSkill,
         requestShipbuildingMaterials,
-        notifyStrategicProcurementDemand,
         requestShipGoodStock,
         notifySurplusShipCompleted,
         _portCapacity
       );
+      // Once per calendar month, however many months a Fast-Forward step crossed.
+      if ((context.calendarMonthsCrossed ?? 0) > 0) notifyHullMaterialOutlook();
       runVoyageTick(burgs, states, effectiveDeltaYears);
       checkForeignInterference(_candidates, burgs, effectiveDeltaYears);
       // Layer redraw goes through RenderCoordinator + registerDrawLayerHook after

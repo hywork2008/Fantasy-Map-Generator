@@ -128,9 +128,8 @@ export interface ShipbuildingMaterialRequest {
 }
 
 /**
- * Read-only demand signal emitted by a state-owned Shipbuilding queue. Economy
- * resolves the named materials to its own Good ids and owns every later mutation:
- * policy, order, treasury payment, Deal, and Caravan.
+ * One year of a (state, market)'s state-owned shipyard material demand, for the new-map initial
+ * stock (ShipbuildingInitialStockRequest).
  */
 export interface ShipbuildingStrategicProcurementDemand {
   source: "shipbuilding";
@@ -139,10 +138,40 @@ export interface ShipbuildingStrategicProcurementDemand {
   annualMaterials: ShipbuildingMaterials;
 }
 
+/** One state-owned hull on the slip, as ShipbuildingHullMaterialOutlook reports it. */
+export interface ShipbuildingHullOutlook {
+  burgId: number;
+  stateId: number;
+  destinationMarketId: number;
+  shipClassId: string;
+  /** Points the hull still needs (buildPointsRequired - progress; banked points have drawn nothing yet). */
+  remainingWorkPoints: number;
+  /** Points of one whole hull of this class; Economy cannot read Shipbuilding's class table. */
+  hullWorkPoints: number;
+  /** Materials the hull has still to draw from the market. */
+  remainingMaterials: ShipbuildingMaterials;
+  /** Materials of one whole hull, for the hulls that follow (taken to be of the same class). */
+  hullMaterials: ShipbuildingMaterials;
+  workPointsPerYear: number;
+}
+
+/**
+ * Read-only monthly outlook of every state-owned hull on the slip
+ * (docs/plan/shipyard-hull-material-orders.md §3.1), sent when a calendar month begins. Economy
+ * resolves the named materials to its own Good ids and owns every later mutation: policy, order,
+ * treasury payment, Deal, and Caravan.
+ */
+export interface ShipbuildingHullMaterialOutlook {
+  source: "shipbuilding";
+  hulls: readonly ShipbuildingHullOutlook[];
+}
+
 export type ShipbuildingProcurementBlockedReason =
   | "noDomesticSupply"
   | "foreignPolicy"
   | "noRoute"
+  | "noRiverBarge"
+  | "belowRiverCargoMinimum"
   | "insufficientTreasury";
 
 export interface ShipbuildingProcurementStatus {
@@ -308,11 +337,10 @@ export function isShipbuildingSurplusShipRequest(value: unknown): value is Shipb
 }
 
 /**
- * One-shot, generation-time warm-up signal (docs/plan/shipbuilding-industrial-policy.md §4.6).
- * Reuses ShipbuildingStrategicProcurementDemand's shape but, unlike the per-shipyard/per-tick
- * demand notifications, is dispatched once per new map, already aggregated by (state, market).
- * The listener must only seed market stock directly — never spend treasury or spawn Caravans/
- * ProcurementOrders, which is what the reactive demand handler does with the same-shaped data.
+ * One-shot, generation-time warm-up signal (docs/plan/shipbuilding-industrial-policy.md §4.6),
+ * dispatched once per new map, already aggregated by (state, market). The listener must only seed
+ * market stock directly — never spend treasury or spawn Caravans/ProcurementOrders, which is what
+ * the monthly hull material outlook leads to.
  */
 export interface ShipbuildingInitialStockRequest {
   source: "shipbuilding";
@@ -342,6 +370,44 @@ export function isShipbuildingStrategicProcurementDemand(
     const amount = demand.annualMaterials?.[material];
     return typeof amount === "number" && Number.isFinite(amount) && amount >= 0;
   });
+}
+
+function isMaterials(value: unknown): value is ShipbuildingMaterials {
+  if (!value || typeof value !== "object") return false;
+  return SHIPBUILDING_MATERIAL_IDS.every(material => {
+    const amount = (value as Partial<Record<ShipbuildingMaterialId, unknown>>)[material];
+    return typeof amount === "number" && Number.isFinite(amount) && amount >= 0;
+  });
+}
+
+function isNonNegative(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isShipbuildingHullOutlook(value: unknown): value is ShipbuildingHullOutlook {
+  if (!value || typeof value !== "object") return false;
+  const hull = value as Partial<ShipbuildingHullOutlook>;
+  return (
+    Number.isInteger(hull.burgId) &&
+    Number.isInteger(hull.stateId) &&
+    (hull.stateId ?? 0) > 0 &&
+    Number.isInteger(hull.destinationMarketId) &&
+    (hull.destinationMarketId ?? 0) > 0 &&
+    typeof hull.shipClassId === "string" &&
+    isNonNegative(hull.remainingWorkPoints) &&
+    isNonNegative(hull.hullWorkPoints) &&
+    isNonNegative(hull.workPointsPerYear) &&
+    isMaterials(hull.remainingMaterials) &&
+    isMaterials(hull.hullMaterials)
+  );
+}
+
+export function isShipbuildingHullMaterialOutlook(value: unknown): value is ShipbuildingHullMaterialOutlook {
+  if (!value || typeof value !== "object") return false;
+  const outlook = value as Partial<ShipbuildingHullMaterialOutlook>;
+  return (
+    outlook.source === "shipbuilding" && Array.isArray(outlook.hulls) && outlook.hulls.every(isShipbuildingHullOutlook)
+  );
 }
 
 export function isShipbuildingInitialStockRequest(value: unknown): value is ShipbuildingInitialStockRequest {

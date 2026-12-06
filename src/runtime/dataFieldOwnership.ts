@@ -146,6 +146,7 @@ export const DATA_FIELD_OWNERSHIP: readonly DataFieldOwnership[] = [
   simulation("simulation.frontier", "simulation.cells", "cell.id", ["cell.id", "state.id"]),
   simulation("simulation.wilderness", "simulation.cells", "cell.id", ["cell.id", "state.id"]),
   simulation("simulation.technology", "simulation.states", "state.id", ["state.id"]),
+  simulation("simulation.debug", "simulation.clock"),
   extension("simulation.extensions.characters.characters", "characters", "character.id"),
   extension("simulation.extensions.economy.goods", "economy", "good.id"),
   extension("simulation.extensions.economy.markets", "economy", "market.id"),

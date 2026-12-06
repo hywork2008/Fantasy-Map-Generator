@@ -1256,7 +1256,8 @@ describe("solveRuralBudgetScale", () => {
     module.fillBurgsDemand([burgs[1], burgs[2]], {
       goods: [boots, leatherGoods],
       demandCoverageByGood: [],
-      demandGoodsByCategory: Array.from({ length: 10 }, () => [])
+      demandGoodsByCategory: Array.from({ length: 10 }, () => []),
+      demandTargetScale: []
     });
 
     // Both urban (~41.67) and rural (~375) Boots demand (~416.67) should be fully bought without scaling down.

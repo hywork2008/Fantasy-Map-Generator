@@ -420,6 +420,36 @@ function validateCharactersSlice(slice: Record<string, unknown>): void {
   }
 }
 
+/** `MineOperation.debugPin` (docs/plan/simulation-debug-commands.md §3.3): optional flags only. */
+function validateMineDebugPins(mines: unknown): void {
+  if (!Array.isArray(mines)) return;
+  for (const [index, mine] of mines.entries()) {
+    const pin = (mine as { debugPin?: unknown } | null)?.debugPin;
+    if (pin === undefined) continue;
+    if (
+      typeof pin !== "object" ||
+      pin === null ||
+      Array.isArray(pin) ||
+      Object.entries(pin).some(
+        ([key, value]) => !["workers", "ignoreMarketPrice", "anchor"].includes(key) || typeof value !== "boolean"
+      )
+    ) {
+      throw new Error(`Archive simulation.extensions.economy.mineOperations[${index}].debugPin is invalid`);
+    }
+  }
+}
+
+/** `debugPricePins` (docs/plan/simulation-debug-commands.md §5.5): absent unless a price was pinned. */
+function validatePriceDebugPins(pins: unknown): void {
+  if (pins === undefined) return;
+  if (!Array.isArray(pins)) throw new Error("Archive simulation.extensions.economy.debugPricePins must be an array");
+  for (const [index, pin] of pins.entries()) {
+    const { marketId, goodId, price } = (pin ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(marketId) || !Number.isInteger(goodId) || typeof price !== "number" || !(price >= 0))
+      throw new Error(`Archive simulation.extensions.economy.debugPricePins[${index}] is invalid`);
+  }
+}
+
 function validateEconomySlice(slice: Record<string, unknown>, world: WorldContext): void {
   if (slice.personalCash !== undefined) validatePersonalCash(slice.personalCash);
   for (const field of [
@@ -477,6 +507,8 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
     "chlorAlkaliPlants",
     // docs/plan/cinnabar-mercury-vertical-slice.md §3.7.
     "mercuryPlants",
+    // docs/plan/technology-tree-and-erroneous-knowledge.md §6.3 Phase 4.
+    "mercurialTherapySupply",
     // docs/plan/petroleum-and-internal-combustion-vertical-slice.md §3.7.
     "oilRefineryPlants",
     // docs/plan/natural-gas-lng-power-generation.md §3.8-3.9.
@@ -500,6 +532,8 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
     assertOptionalArrayField(slice, field, "economy");
   }
   validateTechnologyHints(slice.technologyHints);
+  validateMineDebugPins(slice.mineOperations);
+  validatePriceDebugPins(slice.debugPricePins);
   if (slice.cullCooldowns !== undefined) {
     if (typeof slice.cullCooldowns !== "object" || slice.cullCooldowns === null || Array.isArray(slice.cullCooldowns)) {
       throw new Error("Archive simulation.extensions.economy.cullCooldowns must be a record");

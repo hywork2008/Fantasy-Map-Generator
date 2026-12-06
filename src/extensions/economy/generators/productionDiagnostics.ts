@@ -3,6 +3,8 @@ export type ProductionConstraint =
   | "technology"
   | "recipeUnavailable"
   | "recipeCycle"
+  /** The market's forest kilns supply the good (forestTarKilns.ts). */
+  | "forestSupplied"
   | "unboundedRecipeYield"
   | "nonPositiveRecipeYield"
   | "noPreparationAction"

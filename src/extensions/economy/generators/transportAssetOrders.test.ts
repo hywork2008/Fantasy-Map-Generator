@@ -6,6 +6,7 @@ import {
   clearEconomyContext,
   getGoods,
   getMarkets,
+  getMerchantTransportLedgers,
   initEconomyContext,
   setCraftDomainEmploymentRecords,
   setGoods,
@@ -15,7 +16,7 @@ import { setEconomyCalibrationState } from "../store/economyCalibrationState";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getLivestockLotLedger } from "./livestockLots";
-import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { MerchantTransportAssets, RIVER_BARGE_ROPE_COILS } from "./merchantTransportAssets";
 import { TransportAssetOrders } from "./transportAssetOrders";
 
 /** A wright's month at the craft wage, with no grain market (`getSubsistenceWage`): 1.5 × 0.43 / 12. */
@@ -299,7 +300,7 @@ describe("transport asset orders", () => {
     expect(worldContext.pack.markets[0].marketTreasury?.tradeWorkingCapital).toBeCloseTo(50 - (CART_COST - 4), 1);
   });
 
-  it("credits a completed river barge to the durable ledger instead of market goods", () => {
+  it("credits a completed river barge, bound with tarred rope and no Tar of its own, to the durable ledger", () => {
     worldContext.pack.markets[0].goods[4] = { stock: 20, price: 2 };
     worldContext.pack.markets[0].goods[5] = { stock: 20, price: 1 };
     setCraftDomainEmploymentRecords([{ burgId: 1, domain: "woodworking", workers: 24 }]);
@@ -312,6 +313,10 @@ describe("transport asset orders", () => {
     expect(MerchantTransportAssets.getAvailability(1).find(asset => asset.assetId === "river-barge")?.available).toBe(
       1
     );
+    expect(worldContext.pack.markets[0].goods[4].stock).toBeCloseTo(20 - RIVER_BARGE_ROPE_COILS);
+    expect(worldContext.pack.markets[0].goods[5].stock).toBe(20);
+    const ledger = getMerchantTransportLedgers().find(entry => entry.marketId === 1);
+    expect(ledger?.riverAssets[0].ropeCoils).toBeCloseTo(RIVER_BARGE_ROPE_COILS);
   });
 
   describe("applyCalibration real-people transport capacity (docs/plan/craft-demand-calibration.md Key Decision 10, PR 3)", () => {

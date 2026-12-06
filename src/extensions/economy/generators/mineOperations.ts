@@ -391,7 +391,7 @@ export class MineOperationsModule {
     const operations = getMineOperations();
     let reanchored = 0;
     for (const operation of operations) {
-      if (!operation.active) continue;
+      if (!operation.active || operation.debugPin?.anchor) continue;
       const deposit = depositsById.get(operation.depositId);
       if (!deposit || deposit.exhausted) continue;
       const marketId = marketColumn[deposit.cell] ?? 0;
@@ -403,7 +403,7 @@ export class MineOperationsModule {
       operation.burgId = burgId;
       // Same as a newly opened mine: staff immediately, then let the next January
       // reconcile pull the crew down toward the new market's actual adults.
-      if (operation.workers <= 0) operation.workers = getMineRequiredWorkers(deposit);
+      if (operation.workers <= 0 && !operation.debugPin?.workers) operation.workers = getMineRequiredWorkers(deposit);
       reanchored += 1;
     }
     return reanchored;
@@ -560,7 +560,11 @@ export class MineOperationsModule {
       for (const yieldInfo of deposit.yields) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
         if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) continue;
-        if (getMarketPriceRatio(operation.marketId, good) <= EXTRACTION_UNSOLD_PRICE_RATIO) continue;
+        if (
+          !operation.debugPin?.ignoreMarketPrice &&
+          getMarketPriceRatio(operation.marketId, good) <= EXTRACTION_UNSOLD_PRICE_RATIO
+        )
+          continue;
         const market = Markets.get(operation.marketId);
         const existingStock = market?.goods?.[good.i]?.stock ?? 0;
         const marketDemand = market?.rawGoodDemand?.[good.i] ?? 0;
@@ -598,6 +602,29 @@ export class MineOperationsModule {
       );
       if (deposit.exhausted) operation.active = false;
     }
+  }
+
+  /**
+   * Debug command `debug.mines.open` (docs/plan/simulation-debug-commands.md §5.4): opens a mine on
+   * any deposit, whatever its accessibility or discovery. An omitted market is the one covering
+   * the deposit's cell, an omitted town the market's nearest; a given one is kept (`anchor`).
+   */
+  openForDebug(deposit: MineralDeposit, choice: { burgId?: number; marketId?: number }): MineOperation {
+    const burgs = getWorldContext().pack.burgs;
+    let marketId = choice.marketId;
+    if (marketId === undefined && choice.burgId !== undefined) marketId = burgs[choice.burgId]?.market ?? 0;
+    marketId ??= getMarketCellColumn()[deposit.cell] ?? 0;
+    if (!marketId || !getMarkets().some(market => market.i === marketId))
+      throw new Error(`No market for the mine on deposit ${deposit.i}; give marketId`);
+    const burgId = choice.burgId ?? this.findNearestBurgId(deposit.cell, marketId);
+    if (!burgId) throw new Error(`Market ${marketId} has no town for the mine; give burgId`);
+    const operations = getMineOperations();
+    const id = operations.reduce((max, operation) => Math.max(max, operation.i), 0) + 1;
+    const operation = this.createOperation(id, deposit, burgId, marketId);
+    if (choice.burgId !== undefined || choice.marketId !== undefined) operation.debugPin = { anchor: true };
+    operations.push(operation);
+    setMineOperations(operations);
+    return operation;
   }
 
   private findNearestBurgId(cellId: number, marketId: number): number {

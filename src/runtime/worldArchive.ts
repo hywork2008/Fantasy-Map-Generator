@@ -10,6 +10,7 @@ import type { WorldContext } from "../context/worldContext";
 import { ensureBiomeCatalogFields } from "../data/biomeCatalog";
 import { ensureCoreMilitaryUnits } from "../data/coreMilitaryUnits";
 import { flushReference } from "../extensions/characters/reference/model";
+import { assertValidDebugState } from "../simulation/debug/debugState";
 import { assertValidLandUseSnapshot } from "../types/landUse";
 import type { BiomesData } from "../types/WorldState";
 import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
@@ -1136,6 +1137,7 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
   assertManpowerAccumulator(simulation);
   assertAndNormalizeTechnology(simulation);
   assertAndNormalizeWilderness(simulation);
+  assertValidDebugState(simulation.debug);
   const cells = pack.cells as Record<string, unknown>;
   if (cells.i !== undefined && !isTypedArray(cells.i)) {
     throw new Error("Archive pack.cells.i must be a typed array");

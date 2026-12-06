@@ -1489,6 +1489,18 @@ export interface State {
   medicalCare?: number;
   /** State-wide drinking-water quality score from 0 (contaminated) to 100 (secure). */
   waterSecurity?: number;
+  /**
+   * Practice shares (0..1) of erroneous medical doctrines, written by settleTechnologyAnnual()
+   * so Characters can read them from the pack (docs/plan/technology-tree-and-erroneous-knowledge.md
+   * §6.1). Absent when the erroneous-knowledge setting is off; a missing field is 0.
+   */
+  medicalDoctrine?: { bloodletting?: number; mercurialTherapy?: number; miasma?: number; arsphenamine?: number };
+  /**
+   * 0..1 how much strangers mix in this State (technology era and war), written by
+   * settleTechnologyAnnual(); Characters multiply it by town size for the great-pox pressure
+   * (technology-tree-and-erroneous-knowledge.md §6.3). Absent when the setting is off.
+   */
+  contactMobility?: number;
 }
 
 export interface Zone {
