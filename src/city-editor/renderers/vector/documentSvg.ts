@@ -155,16 +155,6 @@ export function renderVectorDocument(
           "data-vector-gate": gate.id
         })
       );
-  for (const node of data.nodes)
-    svg.append(
-      element("circle", {
-        cx: String(node.position[0]),
-        cy: String(-node.position[1]),
-        r: String(extent / 320),
-        fill: "#be593b",
-        "data-vector-node": node.id
-      })
-    );
   svg.dataset.vectorExtent = String(extent);
   svg.append(
     vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId, selectedObjectId, svg)

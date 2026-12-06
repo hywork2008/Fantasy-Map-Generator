@@ -6,6 +6,7 @@ import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves"
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { Point } from "@/city-editor/types/primitives";
@@ -382,9 +383,10 @@ describe("M4 input and skeleton", () => {
     expect(
       renderVectorDocument(result, undefined, undefined, "inputs").querySelectorAll("[data-vector-path]")
     ).toHaveLength(Object.keys(input.paths).length);
+    expect(vectorRenderData(result, "inputs").nodes).toHaveLength(Object.keys(input.connections.nodes).length);
     expect(
       renderVectorDocument(result, undefined, undefined, "inputs").querySelectorAll("[data-vector-node]")
-    ).toHaveLength(Object.keys(input.connections.nodes).length);
+    ).toHaveLength(0);
     expect(
       renderVectorDocument(result, undefined, undefined, "skeleton").querySelectorAll("[data-vector-block]")
     ).toHaveLength(0);

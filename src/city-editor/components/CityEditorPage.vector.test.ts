@@ -145,7 +145,7 @@ describe("meshless editor boundary", () => {
     expect(root.querySelectorAll("[data-vector-path]")).toHaveLength(5);
     expect(root.querySelector('[data-vector-path="circle"]')!.getAttribute("d")).toContain("A30 30");
     expect(root.querySelector('[data-vector-path="water"]')!.getAttribute("d")).toContain("C-50 -150 50 -30 150 -110");
-    expect(root.querySelectorAll("[data-vector-node]")).toHaveLength(2);
+    expect(root.querySelectorAll("[data-vector-node]")).toHaveLength(0);
     click(".ce-vector-undo");
     expect(root.querySelectorAll("[data-vector-path]")).toHaveLength(0);
     click(".ce-vector-redo");
