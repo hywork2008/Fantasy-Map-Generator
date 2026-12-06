@@ -2944,6 +2944,7 @@ export class MarketsModule {
     this.addFarmToolsDemand(goods, strategicDemandByMarket);
     this.addTownSoapDemand(goods, strategicDemandByMarket);
     this.addMercurialTherapyDemand(goods, strategicDemandByMarket);
+    this.addMerchantYardMaterialDemand(goods, strategicDemandByMarket);
     for (const market of getMarkets()) {
       for (const good of goods.filter(good => isOrchardDrink(good.name))) {
         const demand = strategicDemandByMarket.get(market.i) ?? new Map<number, number>();
@@ -3132,6 +3133,27 @@ export class MarketsModule {
       const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
       demandByGood.set(tools.i, (demandByGood.get(tools.i) || 0) + units);
       demandByMarket.set(marketId, demandByGood);
+    }
+  }
+
+  /**
+   * The materials of the hulls the State does not own, three months of each yard's work
+   * (docs/plan/merchant-yard-material-supply.md §4). The total, not net of the stock: the trade
+   * keeps its own reserve above the demand, and a net shortfall would put the yard's market up as
+   * an exporter of the very materials it waits for.
+   */
+  private addMerchantYardMaterialDemand(
+    goods: readonly Good[],
+    demandByMarket: Map<number, Map<number, number>>
+  ): void {
+    const traded = new Set(goods.map(good => good.i));
+    for (const marketId of MerchantYardMaterials.getMarketIds()) {
+      for (const [goodId, units] of MerchantYardMaterials.getDemandByGood(marketId)) {
+        if (!traded.has(goodId) || !(units > 0)) continue;
+        const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+        demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
+        demandByMarket.set(marketId, demandByGood);
+      }
     }
   }
 

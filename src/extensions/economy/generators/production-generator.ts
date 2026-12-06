@@ -124,6 +124,7 @@ import { Markets } from "./markets-generator";
 import type { Deal, Market } from "./marketTypes";
 import { MerchantTradeCapital } from "./merchantTradeCapital";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { MerchantYardMaterials } from "./merchantYardMaterials";
 import { MetallurgWork } from "./metallurgWork";
 import { MilitaryResources } from "./militaryResources";
 import { millersForSacks, settleMilling } from "./millCapacity";
@@ -944,6 +945,9 @@ export class ProductionModule {
     // use (urban-craft-staffing.md §10.2).
     const procurementDemand = getStrategicProductionDemandByGood(getStrategicProcurementOrders(), marketId);
     const procurementOrder = (goodId: number): number => procurementDemand.get(goodId)?.outstandingUnits ?? 0;
+    // The merchants' yards have no orders: what their hulls need and the market lacks is made as
+    // the cartwrights' fittings are (merchant-yard-material-supply.md §4).
+    const yardShortfall = MerchantYardMaterials.getShortfallByGood(marketId);
     const populationRate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
     const laborPeopleBurg = laborPeople(population, populationRate);
     const port = Boolean(burg.port);
@@ -1021,6 +1025,7 @@ export class ProductionModule {
       const ordered =
         merchantOrder +
         (transportMaterialDemand.get(good.i) ?? 0) +
+        (yardShortfall.get(good.i) ?? 0) +
         (row.provenances.includes("militaryLedger") ? militaryOrder(good.i) : 0) +
         (row.provenances.includes("strategicOrder") ? procurementOrder(good.i) : 0);
       remainingCalibratedLots.set(good.i, Math.max(0, lots) + ordered);
@@ -1059,10 +1064,16 @@ export class ProductionModule {
     }
     // Fittings the cartwrights went without are made to their order
     // (port-freight-queue-and-warehouses.md §10.12).
-    for (const [goodId, units] of TransportAssetOrders.getMaterialDemandByGood(marketId)) {
-      const existing = combined.get(goodId);
-      if (existing) existing.outstandingUnits += units;
-      else combined.set(goodId, { goodId, outstandingUnits: units, priorityCycles: 1 });
+    // So are the materials the merchants' yards lack (merchant-yard-material-supply.md §4).
+    for (const source of [
+      TransportAssetOrders.getMaterialDemandByGood(marketId),
+      MerchantYardMaterials.getShortfallByGood(marketId)
+    ]) {
+      for (const [goodId, units] of source) {
+        const existing = combined.get(goodId);
+        if (existing) existing.outstandingUnits += units;
+        else combined.set(goodId, { goodId, outstandingUnits: units, priorityCycles: 1 });
+      }
     }
     // The orders for Tar go to the market's kilns where it has them (forest-tar-kilns.md §3.4).
     if (hasForestTarKilns(Markets.get(marketId)))

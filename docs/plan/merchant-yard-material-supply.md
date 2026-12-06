@@ -9,7 +9,7 @@
 - [shipyard-hull-material-orders.md](shipyard-hull-material-orders.md)（国の造船所の月の見通しと発注）
 - [rope-demand-floor.md](rope-demand-floor.md)、[forest-tar-kilns.md](forest-tar-kilns.md)（綱と Tar は注文で作る）
 
-状態: §7 は決定済み（2026-12-07）。M1 を実装した（§6.1）。次は M2。
+状態: §7 は決定済み（2026-12-07）。M1・M2 を実装した（§6.1、§6.2）。次は M3（[shipyard-build-speed.md](shipyard-build-speed.md) の S3 と一緒に回す）。
 
 ## 1. 問題
 
@@ -111,6 +111,27 @@ Shipbuilding は、月の見通しに国以外が持つ船体（`owner` が `"ma
 - Economy: `MerchantYardMaterials`（`merchantYardMaterials.ts`）が月の見通しで市場ごとの需要（総量、Wood は同じセルを使う造船所の間で伐れる残りを減らしながら引く）を置き換える。総量（`getDemandByGood()`）と、その時の在庫を引いた不足（`getShortfallByGood()`）を返す。保存しない。地図を作り直す時と Economy を片付ける時に消す。
 - M1 だけではどこも需要を読まないので、シミュレーションの結果は変わらない。
 - テスト: `shipyardQueue.test.ts` に3件（最初の引き出しが失敗した自由都市の造船所を数える、市場の発注と自分の列で1つの枠を分ける、国の船体と起工していない列を外す）、`merchantYardMaterials.test.ts` に3件。
+
+### 6.2 M2 の結果（2026-12-07）
+
+- 交易: `addMerchantYardMaterialDemand()`（`markets-generator.ts`）が、市場ごとの需要の総量（`MerchantYardMaterials.getDemandByGood()`）を交易の需要（`strategicDemandByMarket`）に足す。農具などと同じく、交易の発注の印（`stateProcurement`）も立つ。
+- 町の工房: 在庫を引いた不足（`getShortfallByGood()`）を、作る量の上限（`buildRemainingCalibratedLots()` の `ordered`）と作る品の順位（`getCombinedStrategicDemand()`、`priorityCycles` 1）に足す。川船の材料と同じ形。窯のある市場の Tar は、今までどおり工房では作らない。
+- 森の窯: 商会の Tar の総量を国の発注の残りに足し、その和を下限・月の引き出しの3か月分と比べて大きい方を目標にする（`forestTarKilns.ts`）。窯は目標から在庫を引くので、在庫を引いた不足を国の発注の残りに足したことになる。
+- テスト: 関わるテスト（`forestTarKilns`・`merchantYardMaterials`・`production-generator`・`transportAssetOrders`、63件）が通った。窯の目標の足し合わせは月の処理全体で試す準備が大きいので、単体テストは足さず、次の監査で確かめた。
+
+golden の監査（`scripts/auditShipyardHullOrders.mts`、1,095日。出力は `docs/analytics/raw/merchant-yard-m2-1095.json`、SHA-256 `36855b3747e67be20ef75793ea916fa760f4228db17865c2c02d29505b9b2dd1`、af85ce25a に M2 の未コミットの変更を足して回した）:
+
+| 造船所 | 所有者 | 市場 | 完成 | 材料の待ち | S1（§1） |
+| --- | --- | ---: | --- | ---: | --- |
+| 3 | 国 | 3 | ガレオン船 1（1066-01） | 32日 | 完成1、32〜93日 |
+| 4・15 | 国 | 3 | ガレオン船 各1（1066-04） | 各92日 | 同上 |
+| 95 | 商会 | 3 | ガレオン船 1（1066-04） | 92日 | 完成1、94日 |
+| 35 | 商会 | 2 | ガレオン船 1（1066-08） | 213日 | なし、1,065日 |
+
+- 町35の待ちは、1年目の1064-02〜08（帆と綱。生成の時の在庫が尽きてから工房と交易が追いつくまで）と、1066-06〜07の綱の約30日だけになった。1年目の待ちは、同じ時期の国の造船所の待ち（1064-03〜06、帆と綱）と同じ形である。
+- Tar の待ちは1064-02の2日だけだった。§5 の2（窯の無い市場の Tar）は、golden では表に出なかった。M3 で他の地図を見る。
+- 国の造船所の待ちと完成の時期は S1 と変わらない。
+- 市場3の在庫（1066-12）: Wood 5,256、Sails 16.1、Ropes 17.4、Tar 8.0。
 
 ## 7. 決めたこと（2026-12-07）
 
