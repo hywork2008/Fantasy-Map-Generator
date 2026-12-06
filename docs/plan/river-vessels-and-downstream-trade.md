@@ -357,6 +357,10 @@ Trade Details と Market Overview に次を追加する。新規 UI は React / 
 
 - 注文の材料費は、市場が自分の在庫を使うのに市場の現金から払い、払った先がない(荷車・荷馬車の注文も同じ)。お金が消える。金額は小さいが、川船の注文が増えたので、long-distance-merchant-reach-capital.md の R3(出資)で、商会の資本から大工の賃金として払う形に直すのがよい。
 
+### 10.6 材料の見直し(2026-12-06)
+
+片道の川船の材料を、材木 5(必須)・ロープ 0.2(在庫があるときだけ)に改め、タールを外した。着いた所で解体するとき、縛ったロープの 0.8 も到着地の市場の在庫に戻す。設計は [forest-tar-kilns.md](forest-tar-kilns.md) §8。
+
 ### 参考資料
 
 - [The Ulmer Schachtel (Ulm)](https://english.ulm.de/0/the-ulmer-schachtel) / [The Ulmer Schachtel (Donauschwäbisches Zentralmuseum)](https://www.dzm-museum.de/en/?p=108653)
@@ -365,4 +369,3 @@ Trade Details と Market Overview に次を追加する。新規 UI は React / 
 - [Rowing downstream and returning upstream by horse-drawn boat on the Traun (UNESCO Austria)](https://www.unesco.at/en/culture/intangible-cultural-heritage/inventory/element/naufahrt-und-schiffsgegentrieb-mittels-pferdezug-auf-der-traun)
 - [Flatboat (Wikipedia)](https://en.wikipedia.org/wiki/Flatboat) / [Mississippi River Flatboats (Louisiana Maritime Museum)](https://maritimemuseumlouisiana.org/maritimeblog/mississippi-river-flatboats-the-semis-of-yesteryear)
 - [How raftsmen invented logistics](https://en.tellerrandstories.de/rafting-logistik/) / Black Forest rafting objects (museum-digital Baden-Württemberg)
-

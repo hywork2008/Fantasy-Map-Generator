@@ -828,6 +828,8 @@ export type MerchantRiverAssetBalance = {
   inTransit: number;
   maintenance: number;
   recoveryDays: number;
+  /** Rope (Ropes coils) bound in these barges, taken back when a one-way barge is broken up. */
+  ropeCoils?: number;
 };
 
 /** Economy's durable reference to one Shipbuilding-owned merchant hull. */

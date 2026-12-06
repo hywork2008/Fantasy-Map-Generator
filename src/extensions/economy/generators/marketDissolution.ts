@@ -490,6 +490,8 @@ export function absorbMarketHoldings(from: Market, into: Market, cancelled = noC
         target.reserved += asset.reserved;
         target.inTransit += asset.inTransit;
         target.maintenance += asset.maintenance;
+        if (asset.assetId === "river-barge" && target.assetId === "river-barge" && asset.ropeCoils)
+          target.ropeCoils = (target.ropeCoils ?? 0) + asset.ropeCoils;
         target.recoveryDays = Math.max(target.recoveryDays, asset.recoveryDays);
       }
       // Shipbuilding owns the hulls; the references follow their market.
