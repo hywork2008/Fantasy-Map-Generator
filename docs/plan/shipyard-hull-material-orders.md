@@ -22,18 +22,18 @@
 
 ## 2. 方針
 
-1. **型は起工した時に決める。** 船の型を選び直すのは、船体を作り終えて次を起工する時（`progress` と `pendingWorkPoints` が0の時）だけにする。作っている途中で技術が進んでも、その船体は起工した時の型で仕上げる。
+1. **型は起工した時に決める。** 船の型を選び直すのは、船体を作り終えて次を起工する瞬間（`advanceQueueWithMaterials()` の `onComplete` 直後、または `progress` が 0 でまだ材料を1度も消費していない時）だけにする。`onComplete` 後に余った `availableWorkPoints` が同じ tick 内で次の船体の `pendingWorkPoints` に持ち越されるため、tick の終わりで `pendingWorkPoints === 0` を条件にしてはならない。作っている途中で技術が進んでも、その船体は起工した時の型で仕上げる。国の造船所だけでなく商会の造船所自身の列も同じ扱いとする（D4）。
 2. **船体ごとの材料の表。** 起工した時に、その船体の材料の全量が決まる。残りの量は「全量 − 進んだ点の分」で、いつでも計算できる（溜めた点 `pendingWorkPoints` の分は、まだ市場から使っていないので残りに入る）。
-3. **月に1回、市場ごとにまとめて発注する。** 国・行き先の市場・品ごとに、そこで作っている国の造船所の分を足して、生産の周期（30日）に1回だけ発注する。冶金職（`requestMetallurgMaterials()`）と同じ周期になる。
+3. **月に1回、市場ごとにまとめて発注する。** 国・行き先の市場・品ごとに、そこで作っている国の造船所の分を足して、カレンダー月が変わる時（`context.calendarMonthsCrossed > 0`）に1回だけ発注する。冶金職（`requestMetallurgMaterials()`）と同じ月次の周期になる。
 4. **先の期間の分をまとめて買う。** 発注する量は、これからの一定の日数（先の期間）の仕事に要る材料から、行き先の市場の在庫と発注済みの量を引いた分とする。
-5. **川の経路の下限は、まとめる量を増やして満たす。** 先の期間の分では運賃が川船の賃金に届かない時は、今の船体の残りの量までまとめる量を増やす。それでも届かなければ `belowRiverCargoMinimum` とする。
-6. **止まった発注は次の月までやり直さない。** やり直しは月に1回の発注の時だけになる。
+5. **川の経路の下限は、まとめる量を増やして満たす。** 先の期間の分では運賃が川船の賃金に届かない時は、今の船体の残りの量（在庫と発注済みを引いた分）までまとめる量を増やす。それでも届かなければ `belowRiverCargoMinimum` とする。
+6. **止まった発注は次の月までやり直さない。** やり直しは月に1回の発注の時だけにし、不要になった `blocked` 発注もその時に掃除する。
 
 ## 3. 設計
 
 ### 3.1 Shipbuilding から Economy へ知らせること
 
-毎日の `fmg:shipbuilding-strategic-procurement-demand`（1年分の需要）をやめ、月に1回、国の造船所の船体の材料の見通しを知らせる。
+毎日の `fmg:shipbuilding-strategic-procurement-demand`（1年分の需要）をやめ、月に1回、新しいイベント `fmg:shipbuilding-hull-material-outlook` で国の造船所の船体の材料の見通しをまとめて知らせる。
 
 ```ts
 // Shipbuilding -> Economy。Good id は Economy が解決する（今の契約と同じ）。
@@ -44,6 +44,10 @@ interface ShipbuildingHullMaterialOutlook {
     stateId: number;
     destinationMarketId: number;
     shipClassId: string;
+    /** 今の船体の残りの点（buildPointsRequired - progress。溜めた点 pendingWorkPoints は未消費なので引かない）。 */
+    remainingWorkPoints: number;
+    /** 1隻の点（buildPointsRequired）。Economy は Shipbuilding の船型定義を直接読めないため一緒に渡す。 */
+    hullWorkPoints: number;
     /** 今の船体の残りの材料（溜めた点の分を含めて、まだ市場から使っていない量）。 */
     remainingMaterials: ShipbuildingMaterials;
     /** 1隻分の材料。今の船体を作り終えた後も同じ型を作り続けるとみなす時に使う。 */
@@ -54,8 +58,11 @@ interface ShipbuildingHullMaterialOutlook {
 }
 ```
 
-- 知らせる時: `shipbuilding.tick` で、月が変わった最初の日に1回。新しい地図の開始とロードの直後にも1回。
-- Shipbuilding は状態を増やさない。残りの量は造船所の列（`ShipyardQueueEntry` の `progress`・`pendingWorkPoints`）から毎回計算する。
+- 知らせる時:
+  - `shipbuilding.tick` で、カレンダー月が変わった時（`context.calendarMonthsCrossed > 0`）に1回（Fast-Forward で複数月進んだ時も1回）。
+  - 新しい地図の開始時は、初期在庫（`requestNewMapStock()`）の直後に1回。
+  - **ロード直後（`fmg:world-loaded`）には知らせない。** セーブデータに既存の `ProcurementOrder` が保存されているため、ロードのたびに発注・国庫消費・`priorityCycles` の増加が起きるのを防ぐ。
+- Shipbuilding は状態を増やさない。残りの点と残りの量は造船所の列（`ShipyardQueueEntry` の `progress`・`pendingWorkPoints`）から毎回計算する。
 - 型を起工した時に決める（§2 の1）ので、今の船体の残りの量は作っている途中で増えない。
 
 ### 3.2 Economy が発注する量
@@ -63,23 +70,27 @@ interface ShipbuildingHullMaterialOutlook {
 国 `s`・行き先の市場 `m`・品 `g` ごとに、先の期間 `W` 日の量を次のように決める。
 
 ```
-仕事の量(y, W) = workPointsPerYear(y) × W / 365          // 造船所 y の先の期間の点
-要る量(y, W)   = 今の船体の残り(y, g) のうち 仕事の量 の分
-               ＋ 仕事の量 が残りを超えた分 × 1隻分の材料(y, g) / 1隻の点   // 次の船体の分
-要る量(W)      = Σ_y 要る量(y, W)
-発注する量     = 要る量(W) − 行き先の市場の在庫(g) − 発注済みの量(open・assigned・inTransit)
+仕事の量(y, W)     = workPointsPerYear(y) × W / 365                       // 造船所 y の先の期間の点
+今の船体の分(y, g) = remainingWorkPoints(y) > 0
+                   ? remainingMaterials(y, g) × min(1, 仕事の量(y, W) / remainingWorkPoints(y))
+                   : 0
+次の船体の分(y, g) = max(0, 仕事の量(y, W) − remainingWorkPoints(y))
+                   × hullMaterials(y, g) / hullWorkPoints(y)             // 次の船体を同じ型とみなす（D3）
+要る量(W)          = Σ_y (今の船体の分(y, g) ＋ 次の船体の分(y, g))
+発注する量         = 要る量(W) − 行き先の市場の在庫(g) − 発注済みの量(open・assigned・inTransit)
 ```
 
-- `W`（先の期間）は、国ごとの方針の `targetReserveDays`（今は「1年分の需要の何日分を蓄えるか」）を「何日分の仕事の材料を先に揃えるか」と読み替えて使う。新しい設定は作らない。既定値をどうするかは決めること D1。
-- 発注する量が0以下なら発注しない。
+- `W`（先の期間）は、国ごとの方針の `targetReserveDays`（既定値 365日、`DEFAULT_POLICY.targetReserveDays`）を「何日分の仕事の材料を先に揃えるか」と読み替えて使う。新しい設定は作らない（D1）。
+- `(stateId, destinationMarketId, goodId)` ごとにまとめて 1 回だけ `refreshOpenOrderPriority()` と調達を実行する。
+- 発注する量が0以下なら発注しない。需要が満たされた組（発注する量が0以下）および見通し `hulls` に含まれなくなった組の古い `blocked` 発注（`purpose: "shipbuilding"`）は、冶金職の `pruneBlockedMetallurgOrders()` と同様に掃除する。
 - 量が決まった後の候補の選び方・支払い・隊商は今と同じ（`procureUnits()`）。
 
 ### 3.3 川の経路の下限とまとめる量
 
 蒸気以前（`isOneWayRiverCraftEra()`）の川の区間のある候補で、`運賃 × 発注する量 < 川船1隻の賃金`（`getRiverBargeWages()`）の時は、発注する量を次の順に増やす。
 
-1. 運賃が賃金に届く量（`川船1隻の賃金 / 1単位の運賃`）。
-2. ただし、行き先の造船所の今の船体の残りの量の合計（起工した時に分かっている量）を超えない。出どころの使える量も超えない。
+1. 運賃が賃金に届く量（`Math.ceil((川船1隻の賃金 / 1単位の運賃) * 100) / 100`。市場在庫の 2 桁丸め `rn(..., 2)` で下限を割らないよう切り上げる）。
+2. ただし、上限は `max(0, 行き先の造船所の今の船体の残りの量の合計 − 行き先の市場の在庫 − 発注済みの量)` を超えない。出どころの使える量（`availableUnits`）も超えない。
 
 増やした量でも届かなければ、その候補は飛ばして `belowRiverCargoMinimum` とする（今と同じ）。今の船体の残りまでしか増やさないのは、次の船体の型がまだ決まっていないためである。
 
@@ -87,16 +98,16 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 
 ### 3.4 やり直しと周期
 
-- 月に1回の発注の時に、止まった発注（`blocked`）も含めてやり直す。日の途中ではやり直さない。
-- その時に川船が無ければ、不足を記録して（`recordStrategicRiverShortfall()`）`noRiverBarge` とする。同じ周期の輸送手段の補充（`queueSimulationReplenishment()` → `takeRiverBargeTarget()`）で川船が注文され、組み上がれば次の月の発注で運べる。発注は輸送手段の補充より前に置く。
-- `priorityCycles` は月に1回だけ増える。冶金職と同じ「生産の周期の数」になる。
+- カレンダー月が変わった時の発注で、止まった発注（`blocked`）も含めてやり直し、不要になった `blocked` 発注は掃除する。日の途中ではやり直さない。
+- その時に川船が無ければ、不足を記録して（`recordStrategicRiverShortfall()`）`noRiverBarge` とする。`shipbuilding.tick` は `economy` phase で `economy.foodCalendar` の後、月次決済マイクロタスク（`MONTHLY_SETTLEMENT_STEPS` → `Production.produce()` → `TransportAssetOrders.beginProductionCycle()` → `queueSimulationReplenishment()` → `takeRiverBargeTarget()`）の前に走るため、同じ月替わりの周期内で自然に輸送手段の補充より前になる。川船が注文され組み上がれば、次の月の発注で運べる。
+- `priorityCycles` は月に1回だけ増える。冶金職と同じ「月次の生産の周期の数」になる。
 
 ### 3.5 隊商の側の無駄（全ての用途）
 
 [simulation-debug-commands.md](simulation-debug-commands.md) §16 の提案の1と2はこの設計と別に入れる。
 
 - `spawnStrategicProcurementWithReason()` は、輸送手段の容量の検査を経路の移動の計算（`bakeCaravanTravelLegs()`）より前に置く。
-- `procureUnits()` は、川の区間のある候補で、出す市場に空いた川船が無ければ、取引と発注を作らずに不足を記録して `noRiverBarge` とする。
+- `procureUnits()` は、川の区間のある候補で、出す市場に空いた川船が無ければ、取引と発注を作らずに不足を記録して `noRiverBarge` とする。ただし、本来 `notDomestic` や `notPermitted` で運べない経路のために川船を建造させないよう、取引可否の判定（`isDomesticTradePair()`・`isGoodTradePermitted()`）より後に置く（または `caravans.ts` 側に純粋な出発可否チェックを切り出して共通化する）。
 
 ## 4. 今の作りから変わること
 
@@ -104,23 +115,23 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 | :--- | :--- | :--- |
 | 船の型を選ぶ時 | 毎日（作っている途中でも変わる） | 起工する時だけ |
 | 知らせる周期 | 毎日、造船所ごと | 月に1回、全ての国の造船所をまとめて |
-| 知らせる量 | 1年分の需要（`annualMaterials`） | 今の船体の残り、1隻分、1年の点 |
+| 知らせる量 | 1年分の需要（`annualMaterials`） | 今の船体の残りの点・残り材料、1隻の点・1隻分、1年の点 |
 | 目標 | 造船所1つの1年分 × `targetReserveDays / 365` | 同じ市場の全ての造船所の、先の `W` 日の仕事の分 |
-| やり直し | 毎日 | 月に1回 |
-| `priorityCycles` | 日の数 | 生産の周期の数 |
-| 川の経路の下限 | 量を増やさない | 今の船体の残りまで増やす |
+| やり直し | 毎日（不要な `blocked` が残る） | カレンダー月に1回（不要な `blocked` を掃除） |
+| `priorityCycles` | 日の数 | 月次の生産の周期の数 |
+| 川の経路の下限 | 量を増やさない | 今の船体の残り（在庫・発注済み除く）まで増やす |
 
 - 型を起工した時に決めると、技術が進んでから大きな船が出るまでが遅くなる（作りかけの船体を仕上げてから）。今は、途中まで作った船体が大きな型に変わるので、大きな船が早く出る。商会の注文の船（`advanceMerchantHullOrder()`）はいつもスループで、余力の船（`advanceSurplusQueue()`）は作りかけの船体の型を変えない（コード中のコメントのとおり）。毎日選び直しているのは造船所自身の列（`ShipyardQueueEntry`）で、国の造船所と商会の造船所が同じ処理を通る。
 - 初期在庫（`fmg:shipbuilding-initial-stock-request`、[shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.6）は変えない。
 - 造船所の表示（Shipyards Overview の調達の状態、`getShipbuildingProcurementStatus()`）は今の問い合わせのまま使える。
 - 保存: Economy・Shipbuilding とも新しい保存項目は要らない。毎月計算し直す。
 
-## 5. 決めること
+## 5. 決めたこと
 
-- **D1 先の期間 `W` の既定値。** 今の `targetReserveDays` の既定値は365日である。候補: 365日（今と同じ量の蓄え。1回の量は大きいが、届くまで次の発注は出ない）、180日、90日（造船所が材料を使う0.5点の間隔と同じ）。日数が長いほど、発注の回数と川船の数は減り、運んだ材料が市場に長く置かれる。
-- **D2 届いた材料の置き場所。** 今は行き先の市場の在庫に入り、誰でも買える（商会の造船所、ほかの職人）。まとめて買うほど、ほかの買い手に回る量と値下がりが大きくなる。国の造船所の材料置き場（届いた材料を造船所のものとして持ち、そこから先に使う）を作るかどうか。作るなら、在庫の台帳の出どころと、市場の値段への影響を別に設計する。
-- **D4 商会の造船所自身の列。** 型を起工した時に決める直し方（§2 の1）は、同じ処理を通る商会の造船所の列にもそのまま効く。商会の造船所も含めるか、国の造船所（`owner: "state"`）だけにするか。含めるのが自然で、コードも分けずに済む。
-- **D3 次の船体の材料。** 先の期間が今の船体の残りを超える時、次の船体を同じ型として数える（§3.2）か、今の船体の残りまでで止めるか。止めると、船体の変わり目で材料が途切れ、造船所が待つ。
+- **D1 先の期間 `W` の既定値 → 365日（現行の `DEFAULT_POLICY.targetReserveDays` を維持）。** 造船所1箇所の年間需要は Sails 0.4・Ropes 0.4・Tar 0.2 単位と小さく、365日分でも川の経路の下限（約0.5〜1.0単位）を下回る水準である。90日では輸送日数（最大 `maxProcurementDays = 90` 日）や川船建造待ちを吸収できない。既存の既定値を維持することで H0→H2→H3 の変化を純粋に比較でき、市場への滞留が問題になれば H2/H3 計測後に 180日へ縮める。
+- **D2 届いた材料の置き場所 → 今は作らない（市場在庫のまま据え置き、Phase H4 は保留）。** 専用置き場は永続化・在庫台帳（`stockMoves.node`）・消費優先順・領土変更時の移管など設計コストが大きい一方、木材は自家伐採（`timberCellId`）が優先され他の材料も年間需要が小さい。H0〜H3 完了後の計測で、他者への流出による造船停止や市場価格の崩れが確認された場合のみ別設計として進める。
+- **D3 次の船体の材料 → 次の船体を同じ型として数える（§3.2）。** 国の造船所は完成すれば即座に次を起工するため、今の船体の残りまでで止めると船体の変わり目で材料待ちが生じる。現行のレシピ（`MATERIALS_PER_TEN_BUILD_POINTS`）は1点あたりの材料比が船型によらないため、次の船体が上位の型に変わっても必要量の見込み違いは起きない（川の経路の下限による引き上げ上限だけを §3.3 のとおり今の船体の残りに抑える）。
+- **D4 商会の造船所自身の列 → 商会の造船所も含める。** 余力の船（`advanceSurplusQueue()`）はすでに作りかけの型を変えない仕様であり、商会の造船所自身の列も同じ扱いにする方が自然で、`owner` ごとの分岐も増えずに済む。
 
 ## 6. 進める順
 
@@ -128,9 +139,9 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 | :--- | :--- |
 | H0 | 計測: golden の地図で2年、試みの数・発注の量・届いた量・造船所の進み（完成した船体の数、材料待ちの日数）を記録する（今の作りの基準） |
 | H1 | §3.5（隊商の側の無駄）。振る舞いは変わらず、`noRiverBarge` の時に取引を作らない |
-| H1b | 国の造船所の型を起工した時に決める（§2 の1）。造船所の進みと完成した船体の型を H0 と比べる |
-| H2 | §3.1・§3.2・§3.4（月に1回、市場ごとにまとめた発注）。`priorityCycles` の数え方の変化を生産の優先で確かめる |
+| H1b | 造船所の型を起工した時に決める（§2 の1、D4: 国の造船所と商会の造船所の両方）。造船所の進みと完成した船体の型を H0 と比べる |
+| H2 | §3.1・§3.2・§3.4（カレンダー月に1回、市場ごとにまとめた発注と不要な `blocked` の掃除）。`priorityCycles` の数え方の変化を生産の優先で確かめる |
 | H3 | §3.3（川の経路の下限でまとめる量を増やす） |
-| H4 | D2（材料置き場）を決めた場合のみ |
+| H4 | 保留（D2: 材料置き場は H0〜H3 の計測で実害が出た場合のみ別設計として進める） |
 
 確かめること: H0 と同じ計測で、試みの数が減り、造船所の進みが落ちないこと（材料待ちの日数が増えないこと）。物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）が通ること。
