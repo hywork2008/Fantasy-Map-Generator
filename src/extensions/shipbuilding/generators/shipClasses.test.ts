@@ -54,10 +54,10 @@ describe("shipClasses", () => {
 
   it("derives one shipyard's annual material forecast from its build rate", () => {
     expect(getAnnualShipbuildingMaterialDemand(SHIP_CLASSES[0])).toEqual({
-      Wood: 3,
-      Sails: 0.4,
-      Ropes: 0.4,
-      Tar: 0.2
+      Wood: 45,
+      Sails: 6,
+      Ropes: 6,
+      Tar: 3
     });
   });
 });

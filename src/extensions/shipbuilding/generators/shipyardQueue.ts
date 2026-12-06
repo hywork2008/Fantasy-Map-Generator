@@ -21,7 +21,7 @@ import {
   getMaterialsForWork,
   getShipClass,
   getShipSizeTier,
-  SHIPYARD_BUILD_POINTS_PER_YEAR,
+  getShipyardBuildPointsPerYear,
   type ShipClass
 } from "./shipClasses";
 import type { ShipyardCandidate } from "./shipyardCandidates";
@@ -50,8 +50,13 @@ type ShipHullOwner = Exclude<ShipyardOwner, "shipyard">;
 export type GetEffectiveSkillFn = (characterId: number, skill: string) => number;
 
 const TECH_POINTS_PER_YEAR_PER_SHIPYARD = 1;
-/** 0.5 points maps to material quantities representable by Economy's two-decimal stocks. */
-const MATERIAL_REQUEST_WORK_POINTS = 0.5;
+/**
+ * A yard draws its materials in 2.5-point chunks: about a month at the default 30 points a year,
+ * the period of the monthly hull material orders, and quantities (Wood 3.75, Sails 0.5, Ropes 0.5,
+ * Tar 0.25) representable by Economy's two-decimal stocks (docs/plan/shipyard-build-speed.md §5.3).
+ * Fixed in points: the build-speed setting changes how often a yard draws, not how much.
+ */
+const MATERIAL_REQUEST_WORK_POINTS = 2.5;
 const EPSILON = 0.000001;
 
 export type RequestShipbuildingMaterialsFn = (
@@ -622,7 +627,7 @@ export function getStateHullMaterialOutlook(
       hullWorkPoints: shipClass.buildPointsRequired,
       remainingMaterials: getMaterialsForWork(shipClass, remainingWorkPoints),
       hullMaterials: getMaterialsForWork(shipClass, shipClass.buildPointsRequired),
-      workPointsPerYear: SHIPYARD_BUILD_POINTS_PER_YEAR
+      workPointsPerYear: getShipyardBuildPointsPerYear()
     });
   }
   return hulls;
@@ -659,6 +664,7 @@ export function runShipyardTick(
     getShipbuildingRuntimeState().stateTechPoints[stateId] = getStateTechPoints(stateId) + gained;
   }
 
+  const buildPointsPerYear = getShipyardBuildPointsPerYear();
   for (const { burgId } of candidates) {
     const burg = burgs[burgId];
     if (!burg || burg.removed) continue;
@@ -680,7 +686,7 @@ export function runShipyardTick(
     }
 
     const classDef = getShipClass(entry.shipClassId) ?? unlockedClass;
-    const earnedWorkPoints = SHIPYARD_BUILD_POINTS_PER_YEAR * deltaYears;
+    const earnedWorkPoints = buildPointsPerYear * deltaYears;
     const ownWorkPoints =
       owner === "market"
         ? advanceMerchantHullOrder(burg, candidates, burgs, earnedWorkPoints, requestMaterials, states)
@@ -754,13 +760,12 @@ function advanceQueueWithMaterials(
       entry.blockedReason = result.status;
       entry.missingMaterials = result.status === "insufficientMaterials" ? result.missing : undefined;
       // Preserve the work points this attempt was for — they represent capacity the shipyard has
-      // already earned (SHIPYARD_BUILD_POINTS_PER_YEAR accrual), not capacity contingent on the
+      // already earned (the yard's build-points-per-year accrual), not capacity contingent on the
       // material check succeeding. Discarding them here (as this used to do) meant a single
       // materials shortfall reset the accumulator to 0, forcing MATERIAL_REQUEST_WORK_POINTS worth
-      // of days (~91 at the default rate) to reaccumulate from scratch before the next attempt —
-      // so a state-owned shipyard whose supply chain simply hadn't caught up yet by the first
-      // ~quarterly checkpoint could show 0% progress for an entire year even once material became
-      // available on every other day. Carrying it forward means next tick retries immediately.
+      // of days (about a month at the default rate) to reaccumulate from scratch before the next
+      // attempt, even once material became available on every other day. Carrying it forward
+      // means next tick retries immediately.
       entry.pendingWorkPoints = requestedWorkPoints;
       return Math.max(0, availableWorkPoints - requestedWorkPoints);
     }

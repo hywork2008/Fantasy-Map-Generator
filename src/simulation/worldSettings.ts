@@ -45,6 +45,8 @@ export const WORLD_SETTING_KEYS = [
   "fmg-town-soap-kg",
   /** Months of craft spending a town's workshops may owe its market's dealers (docs/plan/craft-book-credit.md). */
   "fmg-craft-credit-months",
+  /** Build points one shipyard works in a year (docs/plan/shipyard-build-speed.md §7). */
+  "fmg-shipyard-build-points-per-year",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

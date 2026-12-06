@@ -203,6 +203,11 @@ import {
   type SettlementRebuildShipsMode
 } from "@/simulation/settlementRebuild";
 import {
+  getShipyardBuildPointsPerYear,
+  SHIPYARD_BUILD_POINTS_LIMITS,
+  setShipyardBuildPointsPerYear
+} from "@/simulation/shipyardBuildSettings";
+import {
   getTreelessTownAleWoodland,
   setTreelessTownAleWoodland,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
@@ -262,6 +267,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [townMeadLiters, setTownMeadLitersState] = useState(getTownMeadLiters);
   const [townSoapKilograms, setTownSoapKilogramsState] = useState(getTownSoapKilograms);
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
+  const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
@@ -2507,6 +2513,23 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.farmHarnessLeatherPerHead.step}
                 value={marketSettings.farmHarnessLeatherPerHead}
                 onChange={v => updateMarketSetting("farmHarnessLeatherPerHead", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardBuildPointsPerYearTip")}>
+            <td />
+            <td>{t("simulation.shipyardBuildPointsPerYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipyardBuildPointsPerYear"
+                min={SHIPYARD_BUILD_POINTS_LIMITS.min}
+                max={SHIPYARD_BUILD_POINTS_LIMITS.max}
+                step={SHIPYARD_BUILD_POINTS_LIMITS.step}
+                value={shipyardBuildPoints}
+                onChange={v => {
+                  const points = Number(v);
+                  if (Number.isFinite(points)) setShipyardBuildPointsState(setShipyardBuildPointsPerYear(points));
+                }}
               />
             </td>
           </tr>

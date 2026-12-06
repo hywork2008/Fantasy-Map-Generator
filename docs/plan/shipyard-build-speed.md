@@ -126,6 +126,7 @@ develop（08aa9feaf）の golden の地図で造船所の監査（`scripts/audit
 
 - 注文を探す `findMerchantHullOrder()` は今、商会の造船所だけを候補にする。候補に、空いた国の造船所（目標に届き、自分の船を起工していない）を足す。目標に届いていない国の造船所は候補にしない。
 - 別の造船所が着工した注文（`order.build` がある注文）は、最寄りが変わっても奪わない。着工した造船所を注文に記録し、その造船所が造り続ける。
+- 国の造船所が着工した注文は、その後に国の船が減って目標を下回っても、仕上げてから国の船に戻る（起工中の船は最後まで造る、と同じ）。着工した造船所の町が消えた（`removed`）時は、注文の割り当てを外し、次の最寄りの造船所が引き継ぐ。
 - 回す先も無い時の造船所の動きは、史料での造船所の動きを調べてから決める（§8 の3）。それまでは、今の余りの船と同じく、使わなかった仕事は貯めずに捨てる。
 
 ### 5.2 商会の造船所の自分の列
@@ -149,7 +150,7 @@ develop（08aa9feaf）の golden の地図で造船所の監査（`scripts/audit
 ### 5.4 材料の見通しと初期在庫
 
 - **見通し**: `getStateHullMaterialOutlook()` は、国の列があるだけで船体を返す。起工していない国の造船所（目標に届いて自分の船が無い列）は返さない。返さないと、造らない船の材料を毎月調達する。
-- **先買い**: `handleShipbuildingHullOutlook()` は、先の期間（`targetReserveDays`、既定365日）の仕事を見て、今の船体の残りと次の船（`nextHulls`）の材料を発注する。年30点では次の船の分が大きくなるので、次の船の材料は目標までの残りの隻数で打ち切る。見通しに、その国の目標までの残りの隻数を足す。
+- **先買い**: `handleShipbuildingHullOutlook()` は、先の期間（`targetReserveDays`、既定365日）の仕事を見て、今の船体の残りと次の船（`nextHulls`）の材料を発注する。年30点では次の船の分が大きくなるので、次の船の材料は目標までの残りの隻数で打ち切る。残りの隻数（目標 − 完成した国の船 − 起工中の国の船）は国ごとの枠で、同じ国の国の造船所の間で配る。見通しは、造船所ごとに配った残りの隻数を渡す（造船所ごとに国の残りをそのまま渡すと、2か所なら2隻分を先買いする）。
 - **初期在庫**: 新しい地図の初期在庫は、今は年の材料の見込み（`getAnnualShipbuildingMaterialDemand()`）から決める。年30点では15倍になるが、目標に届いた国の造船所は使わない。初期在庫は、目標までに造る国の船の材料（目標 − 生成の時の国の船）から決める。目標に届いている国には置かない。
 
 ## 6. 影響
@@ -172,7 +173,7 @@ develop（08aa9feaf）の golden の地図で造船所の監査（`scripts/audit
 | `shipyardBuildPointsPerYear` | `fmg-shipyard-build-points-per-year` | 30 | 5〜60 | 造船所1か所の年の仕事（点） |
 
 - 年2点は史料に合わない古い値なので、選べる値として残さない。
-- Shipbuilding の拡張は、拡張の API の設定（`SimulationExtensionAPI.settings`）から読む。
+- 読み書きは `src/simulation/shipyardBuildSettings.ts`（`getShipyardBuildPointsPerYear()`）に置き、世界の設定（`worldSettings`）を通す。Shipbuilding の拡張はこれを読む（`craftCreditSettings.ts` と同じ形）。拡張の API の設定（`SimulationExtensionAPI.settings`）はブラウザや Node の生の設定で、地図に保存した値を通らないので使わない。
 - 材料の見通し（`workPointsPerYear`）と年の材料の見込み（`getAnnualShipbuildingMaterialDemand()`）も、同じ設定を読む。
 
 ## 8. 決めたこと（2026-12-07）
@@ -194,6 +195,23 @@ develop（08aa9feaf）の golden の地図で造船所の監査（`scripts/audit
 
 | Phase | 内容 | 確かめること |
 | --- | --- | --- |
-| S1 | 設定 `shipyardBuildPointsPerYear`（世界の設定の鍵）、材料を引き出す単位、材料の見通しと年の見込みを設定から読む。`shipyardQueue.test.ts` | 関わるテスト。golden の監査（730日）で船体が完成し、材料の待ちが出ないこと |
+| S1 | 設定 `shipyardBuildPointsPerYear`（世界の設定の鍵）、材料を引き出す単位、材料の見通しと年の見込みを設定から読む。`shipyardQueue.test.ts` | 関わるテスト。golden の監査（1,095日）で船体が完成し、材料の待ちが出ないこと |
 | S2 | 国の艦隊の目標の計算と保存、国の造船所の起工の条件と空いた仕事（5.1）、商会の造船所の自分の列（5.2）、見通しと初期在庫（5.4） | 関わるテスト。golden の監査（1,460日）で、国の船が目標で止まること、国の船を1隻減らす場面で造り直して目標で止まること、空いた国の造船所が商会の注文を造ること |
 | S3 | world-2101・2103・2104・2106 の36か月（[rope-demand-floor-20261206.md](../analytics/rope-demand-floor-20261206.md) の after-* と比べる） | 完成した船体、材料の待ち、綱・Tar・帆・Wood の流れ、造船所の周りの森、国庫の給料、初期在庫の使われ方 |
+
+### 9.1 S1 の結果（2026-12-07）
+
+実装: 設定 `fmg-shipyard-build-points-per-year`（`src/simulation/shipyardBuildSettings.ts`、Simulation settings の欄と訳語）、`getShipyardBuildPointsPerYear()`（`shipClasses.ts`）を造船所の列・材料の見通し・年の材料の見込みが読む。`MATERIAL_REQUEST_WORK_POINTS` 2.5。
+
+golden の監査（`scripts/auditShipyardHullOrders.mts`）:
+
+| 日数 | 完成した船体 | 国の造船所の材料の待ち | 商会の造船所の材料の待ち |
+| ---: | --- | --- | --- |
+| 730 | 0（国3か所の進みは50〜55 / 60点） | 217日（1年目の3〜5月、綱・帆） | 794日 |
+| 1,095 | ガレオン船4隻（国3・商会1。1066-01に1隻、1066-04に3隻） | 217日（1年目だけ） | 1,159日 |
+
+- ガレオン船は、1年目の待ちを含めて約2年1〜4か月で完成した。初めに決めた確認の期間 730日は、ガレオン船の2年ちょうどで、完成まで届かないので 1,095日に改めた。
+- 国の造船所の待ちは、1年目の3〜5月だけで、2年目からは出ない。
+- 商会の造船所の1つ（町35、市場2）は、1,095日のうち1,065日タールと綱を待ち、進みは0点のまま。商会の造船所が自分から材料を取り寄せる手段を持たない、前からの穴（[shipbuilding-merchant-material-procurement.md](shipbuilding-merchant-material-procurement.md) §2.4、未着手）が、年30点で表に出た。もう1つの商会の造船所（町95、市場3）は国の造船所と同じ市場で、ガレオン船を1隻造った。
+- 造船所の市場（3）の Wood の在庫は、3年で約6,900から約4,200に減った。
+

@@ -4,6 +4,7 @@ import {
   type ShipbuildingMaterials,
   type ShipClassDefinition
 } from "@/extensions/hostTypes";
+import { getShipyardBuildPointsPerYear as readShipyardBuildPointsPerYear } from "@/simulation/shipyardBuildSettings";
 
 /**
  * Age-of-Sail ship class tech tree. Deliberately cannon-free: this world's baseline
@@ -30,10 +31,13 @@ export const MATERIALS_PER_TEN_BUILD_POINTS: ShipbuildingMaterials = {
 };
 
 /**
- * Baseline construction throughput of one shipyard. Keep this beside the material
- * recipe so strategic-procurement forecasts cannot drift from queue progress.
+ * Construction throughput of one shipyard, build points a year (the world setting
+ * `fmg-shipyard-build-points-per-year`, docs/plan/shipyard-build-speed.md). Read here, beside the
+ * material recipe, so strategic-procurement forecasts cannot drift from queue progress.
  */
-export const SHIPYARD_BUILD_POINTS_PER_YEAR = 2;
+export function getShipyardBuildPointsPerYear(): number {
+  return readShipyardBuildPointsPerYear();
+}
 
 export function getMaterialsForWork(_shipClass: ShipClass, workPoints: number): ShipbuildingMaterials {
   const ratio = Math.max(0, workPoints) / SHIP_CLASSES[0].buildPointsRequired;
@@ -51,7 +55,7 @@ export function getMaterialsForWork(_shipClass: ShipClass, workPoints: number): 
  * distinct material recipes.
  */
 export function getAnnualShipbuildingMaterialDemand(shipClass: ShipClass): ShipbuildingMaterials {
-  return getMaterialsForWork(shipClass, SHIPYARD_BUILD_POINTS_PER_YEAR);
+  return getMaterialsForWork(shipClass, getShipyardBuildPointsPerYear());
 }
 
 /**

@@ -2435,6 +2435,8 @@
     "oxCartGreaseTallowKgTip": "Tallow the farms keep from their own slaughter each year per grown head of cattle (breeding and old, cows included) for ox-drawn carts, plows, and mill bearings. 0: none.",
     "farmHarnessLeatherPerHead": "Farm draft harness & repair leather (hides/grown head/year)",
     "farmHarnessLeatherPerHeadTip": "Cattle hides the farms keep from their own slaughter each year per grown head of cattle or horse (breeding and old, cows included) for yokes, collars, traces, and repair. 0: none.",
+    "shipyardBuildPointsPerYear": "Shipyard build points per year",
+    "shipyardBuildPointsPerYearTip": "Construction work one shipyard does in a year. A sloop takes 10 points, a galley 20, a caravel 25, a galleon 60 and a steamship 80; at 30 a sloop takes four months, a caravel ten months and a galleon two years. Contract sloops of the Royal Navy took 4 to 7 months from keel to launch, the Bremen cog about a year, the Mary Rose about 18 months and the Spanish galleons about two years. The yard draws its materials every 2.5 points.",
     "shipbuildingTallowPerTar": "Shipbuilding graving tallow (barrels/barrel of tar)",
     "shipbuildingTallowPerTarTip": "Optional tallow consumed from market stock alongside shipbuilding tar for hull graving and launchway grease; never blocks shipbuilding. 0: none.",
     "fullingSoapBarrelsPerLot": "Wool fulling soap (barrels/lot)",
