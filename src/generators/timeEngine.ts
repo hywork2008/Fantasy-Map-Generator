@@ -26,6 +26,7 @@ import {
   stepDaySimulation
 } from "../runtime/worldRuntime";
 import { telemetry } from "../services/simulationTelemetry";
+import { resetDebugState } from "../simulation/debug/debugState";
 import { simEvents } from "../simulation/events";
 import { isSimulationExtensionEnabled } from "../simulation/extensionEnablement";
 import { withSimulationAmbientRandom } from "../simulation/simulationRandom";
@@ -588,6 +589,7 @@ export function initSimulationClock(): void {
   seedTechnologyStartProfile(simulationContext.currentYear);
   resetPopulationLossTracker();
   resetFuneralState();
+  resetDebugState();
 }
 
 // Economy seeds state.treasury during map-ready tasks, after initSimulationClock.

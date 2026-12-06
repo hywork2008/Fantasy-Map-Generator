@@ -2,7 +2,7 @@
 
 ## 状態
 
-**設計中（2026-12-06）。** 実装はまだ無い。同日、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
+**実装中。** Phase D0（枠組み）は実装済み（2026-12-06、§13）。D1 以降はまだ。2026-12-06 に、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
 
 関連設計:
 
@@ -216,8 +216,10 @@
 | --- | --- | --- |
 | `debug.economy.rerunAnnual` | `gate`（`ANNUAL_GATE` のキー） | その年の処理の済みの印を外す。次の日の処理で、もう一度走る |
 | `debug.unpin` | `target`（命令の名前と ID） | §3.3 の固定を外す |
-| `debug.read` | `extensionId`、`slice` または `path`、`range?` | slice や `pack` の値を読んで返す。世界は変えないので、命令の記録（§8）には残さない。型付き配列と、千を超える配列は、長さ・最小・最大だけを返す。中身が要る時は `range`（始まりと長さ）で切って読む |
-| `debug.find` | `kind`、条件、`order?` | 条件に合う物の ID を一つ返す（§6.2）。世界は変えない |
+| `debug.read` | `extensionId`、`slice` または `path`、`range?` | slice や `pack` の値を読んで返す。`path` は `pack`・`world`・`simulation` から始め、区切りごとに `$名前` を書ける（`pack.burgs.$port.name`）。無い値は失敗にする。世界は変えないので、命令の記録（§8）には残さない。型付き配列と、千を超える配列は、長さ・最小・最大だけを返す。中身が要る時は `range`（始まりと長さ）で切って読む |
+| `debug.find` | `kind`、`where`、`order?` | 条件に合う物の ID を一つ返す（§6.2）。世界は変えない |
+
+`debug.read` と `debug.find` は、命令（`dispatchExtensionCommand`）ではなく関数として呼ぶ。世界を変えない命令は commit にならず、`dispatchExtensionCommand` が結果を返さない（`null`）ためである。場面のファイルの中では、ほかの命令と同じ形で書ける。ブラウザでは `window.fmg.debug.read()` / `find()` でも呼べる。
 
 ---
 
@@ -261,14 +263,16 @@
 
 命令の引数は地図の ID（`stateId`・`burgId`・`cell`・`characterId`）なので、そのままでは別の地図に使えない。`debug.find` で条件から ID を引き、`as` で名前を付けて後の命令に渡す。
 
-| `kind` | 条件の例 |
-| --- | --- |
-| `state` | 町の数・人口の多い順、港を持つ、ほかの国と陸で隣り合う（`neighborOf`） |
-| `burg` | 国、港町、人口の下限、市場を持つ |
-| `cell` | 国、陸、鉱床が無い、町から道でつながる |
-| `market` | 町の属する市場、国 |
-| `character` | 住む町・国、生きている成人、病気が無い、専門 |
+| `kind` | 条件（`where`） | 順（`order`） | 持ち主 |
+| --- | --- | --- | --- |
+| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn` | `id`、`population`（多い順）、`area`（広い順） | host（D0） |
+| `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn` | `id`、`population`（多い順） | host（D0） |
+| `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn` | `id` | host（D0） |
+| `market` | `state`、`burg`、`notIn` | `id` | host（D0） |
+| `character` | 住む町・国、生きている成人、病気が無い、専門 | — | Characters（D4） |
 
+- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。鉱床の無いセルを探す条件なども、D2 で Economy が足す。
+- 知らない条件の名前は失敗にする（書き違いで全てに合うことを防ぐ）。
 - 選び方は決まった順（`order`、既定は ID の昇順）の最初の一つで、乱数は引かない。
 - 合う物が無い時は失敗する。人物なら、続けて `debug.characters.create` で作れる（`"optional": true` を付けた段は、失敗しても次へ進む）。
 
@@ -316,7 +320,7 @@
 ## 8. 記録と見分け
 
 - **置き場所。** host のデバッグの状態を、`SimulationContext` の省略可能な欄 `debug?: { log, pins }` に持つ。土地の利用（`landUse`）と同じ形の、host が持つ欄である。拡張の slice（`simulation.extensions.<id>`）には置かない。`extensionId: "debug"` は命令の名前の置き場所で、拡張ではないためである。D0 で、セーブの読み書きと、データの持ち主の一覧（`dataFieldOwnership.ts`）に足す。
-- **命令の記録。** 世界を変えた命令は、`debug.log` に年・日・命令の名前・引数を一行ずつ足す。拡張の命令も、host が拡張に渡す口（`SimulationExtensionAPI` に足す `appendDebugLog()`）で同じ記録に書く。`debug.read` と `debug.find` は世界を変えないので書かない。命令を使わない地図には、この欄は現れない。
+- **命令の記録。** 世界を変えた命令は、`debug.log` に年・日・命令の名前・引数を一行ずつ足す。どの命令も host の `defineDebugCommand()`（[debugState.ts](/src/simulation/debug/debugState.ts)）で包んで登録し、包みが `changed: true` の時に記録する。拡張も、この関数を import して使う。`debug.read` と `debug.find` は世界を変えないので書かない。命令を使わない地図には、この欄は現れない。
 - **God mode の印を兼ねる。** [regeneration-after-start.md](./economy/regeneration-after-start.md) §3.7 の God mode の印と同じ役を持つ。God mode を実装する時は、この記録に合わせる。
 - **台帳。** 物とお金の増減は `stockMoves.ts`・`accounts.ts` を通し、出どころ `debug` で出す。保存則の検査（`stockMoves.node.test.ts` など）は、出どころ `debug` の分を外部との出入りとして数える。
 - **計測。** `npm run sim` は、`debug.log` のある地図を読んだ時、そのことを出力の頭に書く。
@@ -344,10 +348,10 @@
 
 | Phase | 内容 | 依存 |
 | --- | --- | --- |
-| D0 | 枠組み。`extensionId: "debug"` の登録、`SimulationContext.debug`（セーブ・`dataFieldOwnership.ts`）、`appendDebugLog()`、出どころ `debug`、場面のファイル（`window.fmg.debug.run`、`npm run sim -- --commands`・`--command-results`、時間を進める段）、`debug.read`・`debug.find` | なし |
-| D1 | 技術（§5.1）と国・町（§5.2）。固定の印の仕組み | D0 |
+| D0 | 枠組み。`SimulationContext.debug`（セーブ・`dataFieldOwnership.ts`）、`defineDebugCommand()`、出どころ `debug` の定数、場面のファイル（`window.fmg.debug.run`、`npm run sim -- --commands`・`--command-results`、時間を進める段）、`debug.read`・`debug.find`。**済み（2026-12-06、§13）** | なし |
+| D1 | host の命令の登録（`extensionId: "debug"`）、技術（§5.1）と国・町（§5.2）。固定の印の仕組み | D0 |
 | D2 | 鉱床と鉱山（§5.3・§5.4） | D1（固定の印） |
-| D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由 | D0 |
+| D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由。保存則の検査が出どころ `debug` を外部との出入りとして数えること（最初に物とお金を湧かせる Phase） | D0 |
 | D4 | 人物（§5.7。作る命令を含む）、年の処理のやり直し（§5.8） | D0 |
 | D5 | §7 の場面で、辰砂から水銀療法までを確かめる | D1〜D4 |
 
@@ -368,3 +372,35 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 - **普段の不変条件を守る、制限つきの命令。** 段階を下げられないと、段階の違う場面を試すたびに地図を最初から作り直すことになる。デバッグの用途では、全てのことを制限なくできるようにする（2026-12-06、ユーザーの決定）。
 - **在庫を足す命令だけで済ませる。** 運搬を飛ばせば水銀療法の効果は確かめられるが、鉱山から隊商までの流れは確かめられない。鉱山・運搬の命令も持ち、在庫の命令は近道として併せて持つ。
 - **確かめたい場面を含む地図を生成で作る。** 地図の生成は乱数で決まり、辰砂の鉱床の位置や、国の技術を狙って作れない。小さな地図（Map scope）は役に立つが、場面の細部は命令で作る。
+
+---
+
+## 13. Phase D0 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [debugState.ts](/src/simulation/debug/debugState.ts) | `SimulationContext.debug`（`log`）、`appendDebugLog()`、`defineDebugCommand()`、`DEBUG_EXTENSION_ID`（`"debug"`）、`DEBUG_LEDGER_CHANNEL`（`"debug"`）、セーブの検査 `assertValidDebugState()`、新しい地図で消す `resetDebugState()` |
+| [debugRead.ts](/src/simulation/debug/debugRead.ts) | `debugRead()`。型付き配列と千を超える配列は長さ・最小・最大に縮める |
+| [debugFind.ts](/src/simulation/debug/debugFind.ts) | `debugFind()`、`registerDebugFinder()`。host の `state`・`burg`・`cell`・`market` |
+| [debugScenario.ts](/src/simulation/debug/debugScenario.ts) | `runDebugScenario()`。`as` / `"$名前"`、命令の持ち主（`DEBUG_COMMAND_OWNERS`）、時間を進める段、`optional` |
+| [host.ts](/src/simulation/host.ts) | `SimulationHost.runDebugScenario()`。進めた後、経済の月の決済を待つ |
+| [app.ts](/src/app.ts)・[fmg.d.ts](/src/types/fmg.d.ts) | `window.fmg.debug`（`run`・`read`・`find`） |
+| [sim.mts](/scripts/sim.mts) | `--commands`・`--command-results`。命令の記録のある地図を読んだ時に知らせる。場面が失敗したら終了コード1 |
+| [simulationContext.ts](/src/context/simulationContext.ts)・[worldArchive.ts](/src/runtime/worldArchive.ts)・[dataFieldOwnership.ts](/src/runtime/dataFieldOwnership.ts)・[timeEngine.ts](/src/generators/timeEngine.ts) | 欄の型、セーブの検査、データの持ち主（`simulation.debug`、topic `simulation.clock`）、新しい地図での消去 |
+
+設計から変えたこと:
+
+- **`debug.read` と `debug.find` は関数にした。** 世界を変えない命令は commit にならず、`dispatchExtensionCommand` が結果を返さないため（§5.8）。
+- **記録は `SimulationExtensionAPI` の口でなく、命令を包む関数で取る。** `defineDebugCommand()` が、変化のあった命令だけを記録する。拡張は host の関数を直に import する（ほかの host の関数と同じ）。API を広げずに済み、記録し忘れも起きない。
+- **host の命令の登録（`extensionId: "debug"`）は D1 へ移した。** D0 では、世界を変える命令が一つも無いためである。
+- **出どころ `debug` は定数だけ。** 保存則の検査に組み込むのは、初めて物とお金を湧かせる D3 で行う。
+
+確かめたこと:
+
+- **命令を使わない地図は変わらない。** HEAD（117985baa）と D0 の作業で golden の地図を0日・30日・365日進め、節ごとの hash が全て一致した。golden の保存値（`__golden__/node.json`）との検査は HEAD でも失敗しており（0日目から `simulation.cells` などが違う）、D0 とは関わらない。
+- **Node**（[debugScenario.node.test.ts](/src/simulation/debug/debugScenario.node.test.ts)）: golden の地図で、国を探す → 試しの命令で名前を変える → 2日進める → 読む → 町を探す、を流した。記録は1行で、セーブと読み込みの後も残った。
+- **`npm run sim -- --commands`**: 港を持つ国 → その港町 → その市場を探し、3日進めて、`pack.burgs.$port` を読めた。
+- **ブラウザ**（新しい地図、Economy と Characters あり）: `window.fmg.debug.run()` で港町を探し、1日進めて、`pack.burgs.$port.name` を読めた。まだ無い `debug.mines.open` は「登録されていない」で止まり、失敗の理由が返った。
+- テスト（[debug.test.ts](/src/simulation/debug/debug.test.ts)）: 変化のあった命令だけの記録、名前の検査、セーブの検査、読み出しの縮め方と `range` と無い値、検索の条件・順・知らない条件・合う物の無い時・拡張の登録、場面の名前の置き換え・持ち主・`optional`・止まり方・進める段の検査。

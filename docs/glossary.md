@@ -57,3 +57,13 @@
 | `repartitionMarkets`（コマンド `regenerate` の `markets`） | 組み替え | 市場の再生成 | 動いている世界で、市場の範囲と所属だけを変える。お金・商品・債権の総量は変わらない（[regeneration-balance.md](plan/economy/regeneration-balance.md) §4.2） |
 | `initializeEconomy`（コマンド `regenerate` の `economy`） | 経済の初期化 | 経済の再生成、Tools の Economy | 経済を、新しい地図と同じ手順で開始時の状態から作り直す。消したお金と作ったお金を `external` に出す（同 §14） |
 | `external`（`AccountKind`） | 外部 | 経済の外 | 世界の外とのお金の出入りを表す、台帳の口座の種類 |
+
+## デバッグ命令
+
+設計は [simulation-debug-commands.md](plan/simulation-debug-commands.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `debug.*`（`defineDebugCommand()`） | デバッグ命令 | デバッグ API、debug コマンド | 世界の値を一つずつ直に変える命令。普段の不変条件（段階を下げない、保存則など）を守らない。技術の前提のつながりだけは守る |
+| `runDebugScenario()` | 場面のファイル | シナリオ、場面 | デバッグ命令と時間を進める段を並べた JSON。`window.fmg.debug.run()` と `npm run sim -- --commands` で流す |
+| `SimulationContext.debug` | 命令の記録 | debugLog、God mode の印 | 世界を変えたデバッグ命令の一覧。地図と一緒に保存し、計測の時にその地図を見分ける |

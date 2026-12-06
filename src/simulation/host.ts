@@ -25,6 +25,7 @@ import { raceService } from "../services/raceService";
 import { getEffectiveSkill, registerSkillModifier } from "../services/skillModifierService";
 import { optionsStore } from "../state/optionsStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "../types/extension-api";
+import { type DebugScenarioStep, runDebugScenario } from "./debug/debugScenario";
 import { installDeterministicMath } from "./deterministicMath";
 import { simEvents } from "./events";
 import {
@@ -95,6 +96,12 @@ export interface SimulationHost {
   /** Encodes the current world as a .fmg. */
   saveArchive(): Promise<Uint8Array>;
   dispatch(request: ExtensionCommandRequest): WorldCommit<unknown> | null;
+  /**
+   * Runs a debug scenario file (docs/plan/simulation-debug-commands.md §6): debug commands and
+   * time advances in order. Each advance also waits for the work the advance leaves behind
+   * (Economy's monthly settlement).
+   */
+  runDebugScenario(steps: readonly DebugScenarioStep[]): ReturnType<typeof runDebugScenario>;
   /** Unregisters every simulation entry (reverse order). Module caches are listed in the plan §19. */
   dispose(): void;
 }
@@ -261,6 +268,16 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
       return new Uint8Array(await blob.arrayBuffer());
     },
     dispatch: request => dispatchExtensionCommand(request),
+    runDebugScenario: steps =>
+      runDebugScenario(steps, {
+        dispatch: request => dispatchExtensionCommand(request),
+        advance: async duration => {
+          advanceTime(duration.years, duration.months, duration.days);
+          // Economy's monthly settlement runs right after the advance returns (same wait as `npm run sim`).
+          await new Promise(done => setTimeout(done, 0));
+        },
+        date: () => `${simulationContext.currentYear}-${simulationContext.currentMonth}-${simulationContext.currentDay}`
+      }),
     dispose: () => {
       while (registrations.length) {
         const registration = registrations.pop()!;

@@ -418,6 +418,11 @@ export interface SimulationContext {
    * See docs/plan/technology-development-roadmap.md §12.
    */
   technology: TechnologySimulationState;
+  /**
+   * Log of the debug commands that changed this world (docs/plan/simulation-debug-commands.md §8).
+   * Absent until the first one runs; a new map clears it.
+   */
+  debug?: import("../simulation/debug/debugState").DebugSimulationState;
 }
 
 /**

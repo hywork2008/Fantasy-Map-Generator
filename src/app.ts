@@ -55,6 +55,9 @@ import {
 } from "./services/extensionMapPickHandlers";
 import { tip, tooltipExtensions } from "./services/tooltipService";
 import { UITour } from "./services/ui-tour";
+import { debugFind } from "./simulation/debug/debugFind";
+import { debugRead } from "./simulation/debug/debugRead";
+import type { DebugScenarioStep } from "./simulation/debug/debugScenario";
 import { connectSimulationEventsToDocument } from "./simulation/events";
 import type { SimulationExtensionEnablement } from "./simulation/extensionEnablement";
 import { createSimulationHost, type SimulationHost, setSimulationHost } from "./simulation/host";
@@ -330,6 +333,11 @@ export async function initApp(options: FMGInitOptions = {}): Promise<void> {
       prepareWorldArchive
     }),
     extensionAPI: buildExtensionAPI(simulationHost),
+    debug: Object.freeze({
+      run: (steps: readonly DebugScenarioStep[]) => simulationHost.runDebugScenario(steps),
+      read: debugRead,
+      find: debugFind
+    }),
     lab: Object.freeze({
       getOptions: getLabOptions,
       setOptions: setLabOptions,
