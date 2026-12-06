@@ -82,6 +82,7 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   ruralCraft: "made",
   smelterSupply: "made",
   forestGlass: "made",
+  forestTar: "made",
   stapleImport: "fromOffMap",
   navyImport: "fromOffMap",
   householdFood: "usedAsIs",

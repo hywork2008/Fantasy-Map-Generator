@@ -124,6 +124,7 @@ import { resetEffectiveCapacities } from "./generators/foodImportNetwork";
 import { FoodProduction } from "./generators/foodProduction";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
 import { tickForestRegrowth } from "./generators/forestStock";
+import { settleForestTarKilns } from "./generators/forestTarKilns";
 import { FortificationMastery } from "./generators/fortificationMastery";
 import { consumeFuneralMaterialsFromPending } from "./generators/funeralGoodsConsumption";
 import { GasPowerStations } from "./generators/gasPowerStations";
@@ -768,6 +769,7 @@ function generateEconomyAfterProduction(step: GenerationStep): void {
   step("reconcileAnnualBasicEmploymentWorkers", () => reconcileAnnualBasicEmploymentWorkers({ initial: true }));
   step("settleMonthlyHeating", () => settleMonthlyHeating());
   step("settleForestGlasshouses", () => settleForestGlasshouses());
+  step("settleForestTarKilns", () => settleForestTarKilns());
   step("Taxes.collectTaxes", () => Taxes.collectTaxes());
   step("MetallurgWork.generate", () => MetallurgWork.generate());
   step("MetallurgWork.settleMonthly", () => MetallurgWork.settleMonthly());

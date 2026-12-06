@@ -1,5 +1,6 @@
 import type { ReturnedCaskDrink } from "./foodLots";
 import type { ForestGlasshouseLedger } from "./forestGlasshouses";
+import type { ForestTarKilnLedger } from "./forestTarKilns";
 import type { HearthAshLedger } from "./hearthAsh";
 import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
@@ -72,6 +73,8 @@ export interface Market {
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */
   forestGlasshouses?: ForestGlasshouseLedger;
+  /** The market's pine-forest tar kilns and its monthly Tar draw (forestTarKilns.ts). */
+  forestTarKilns?: ForestTarKilnLedger;
   i: number;
   centerBurgId: number;
   color: string;

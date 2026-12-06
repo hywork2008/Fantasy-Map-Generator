@@ -69,8 +69,10 @@ import {
   type FeedShortfallTimingMode,
   FODDER_VALUE_MODES,
   FOOTWEAR_DEMAND_MODES,
+  FOREST_TAR_KILN_MODES,
   type FodderValueMode,
   type FootwearDemandMode,
+  type ForestTarKilnMode,
   FUEL_CHOICE_MODES,
   type FuelChoiceMode,
   GRAIN_ARBITRAGE_MODES,
@@ -2942,6 +2944,59 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.forestTarKilnsTip")}>
+            <td />
+            <td>
+              <label htmlFor="forestTarKilns">{t("simulation.forestTarKilns")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="forestTarKilns"
+                value={marketSettings.forestTarKilns}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      forestTarKilns: e.target.value as ForestTarKilnMode
+                    })
+                  )
+                }
+              >
+                {FOREST_TAR_KILN_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.forestTarKilns_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.tarKilnBarrelsPerHouseholdTip")}>
+            <td />
+            <td>{t("simulation.tarKilnBarrelsPerHousehold")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tarKilnBarrelsPerHousehold"
+                min={MARKET_SETTING_LIMITS.tarKilnBarrelsPerHousehold.min}
+                max={MARKET_SETTING_LIMITS.tarKilnBarrelsPerHousehold.max}
+                step={MARKET_SETTING_LIMITS.tarKilnBarrelsPerHousehold.step}
+                value={marketSettings.tarKilnBarrelsPerHousehold}
+                onChange={v => updateMarketSetting("tarKilnBarrelsPerHousehold", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.tarKilnReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.tarKilnReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tarKilnReserveMonths"
+                min={MARKET_SETTING_LIMITS.tarKilnReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.tarKilnReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.tarKilnReserveMonths.step}
+                value={marketSettings.tarKilnReserveMonths}
+                onChange={v => updateMarketSetting("tarKilnReserveMonths", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.mineRoyaltyOwnerTip")}>

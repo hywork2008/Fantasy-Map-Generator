@@ -84,6 +84,7 @@ import {
   isCountrysideGood
 } from "./footwearDemand";
 import { hasForestGlasshouses } from "./forestGlasshouses";
+import { hasForestTarKilns } from "./forestTarKilns";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
   DEMAND_PRIORITY,
@@ -945,6 +946,9 @@ export class ProductionModule {
     for (const good of index.productiveGoods) {
       const row = getGoodDemandCalibration(good.name);
       if (!row) continue;
+      // Pine-forest kilns burn the market's Tar, the shipyards' and cartwrights' orders included
+      // (forest-tar-kilns.md §3.4).
+      if (good.name === "Tar" && hasForestTarKilns(market)) continue;
       // Without the town soap need, soap is made by profit as an uncalibrated good.
       if ((row.floorFromTownSoap || row.floorFromSoapPotash) && !isTownSoapEnabled()) continue;
       let lots = getCalibratedMonthlyLots({ goodName: good.name, laborPeopleBurg, port, capital, market });
@@ -1053,6 +1057,9 @@ export class ProductionModule {
       if (existing) existing.outstandingUnits += units;
       else combined.set(goodId, { goodId, outstandingUnits: units, priorityCycles: 1 });
     }
+    // The orders for Tar go to the market's kilns where it has them (forest-tar-kilns.md §3.4).
+    if (hasForestTarKilns(Markets.get(marketId)))
+      for (const goodId of combined.keys()) if (Goods.get(goodId)?.name === "Tar") combined.delete(goodId);
     return combined;
   }
 
@@ -2467,6 +2474,11 @@ export class ProductionModule {
     }
     if (path[good.i]) {
       constraints?.add("recipeCycle");
+      return null;
+    }
+    // Neither for its own sake nor for a rope's missing tar: the market's kilns burn it (forest-tar-kilns.md §3.4).
+    if (good.name === "Tar" && hasForestTarKilns(state.market)) {
+      constraints?.add("forestSupplied");
       return null;
     }
 
