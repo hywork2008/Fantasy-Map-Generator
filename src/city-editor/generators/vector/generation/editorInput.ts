@@ -1,7 +1,7 @@
 import { monasteryCountFor, monasteryKindsFor } from "@/city-editor/generators/aerialLandmarks";
 import { supportsBuildingHeightVariation } from "@/city-editor/generators/buildingHeightPolicy";
 import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
-import { isCompactV2Fabric } from "@/city-editor/generators/compactBlocks";
+import { isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { facilityMonasteryKinds, requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
 import { bastionEra } from "@/city-editor/generators/generation/skeleton/wallShapes";
 import { economyHorseMills } from "@/city-editor/generators/populationFacilityRequests";
@@ -397,7 +397,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         dwellings - (profile ? vectorGrowthBudget(profile, dwellings, wall.wall !== "none").budget : 0)
       ),
       housingDwellings =
-        isCompactV2Fabric(settings.plotFabric) && settings.facilityLayout === "population"
+        (isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)) &&
+        settings.facilityLayout === "population"
           ? Math.max(1, Math.round(townDwellings * 0.87))
           : townDwellings,
       // The castle's precinct and the open ground before it take the houses' land too, as on a synthesized site
@@ -477,7 +478,9 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // On compact-v2 walled towns with population facilities, facilities themselves provide ~13–15% of dwellings;
   // discounting housing dwellings avoids oversizing the wall and leaving empty perimeter blocks inside.
   const compactV2WalledDwellings = (dwellings: number) =>
-    isCompactV2Fabric(settings.plotFabric) && wall.wall !== "none" && settings.facilityLayout === "population"
+    (isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)) &&
+    wall.wall !== "none" &&
+    settings.facilityLayout === "population"
       ? Math.max(1, Math.round(dwellings * 0.87))
       : dwellings;
   const size = (reservedM2: number, facilityLandM2 = 0) => {

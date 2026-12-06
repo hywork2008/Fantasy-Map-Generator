@@ -348,6 +348,7 @@
           "compact-medium": "Compact, medium blocks (between compact and dense burgage)",
           "compact-v2": "Compact v2 (medieval block improvements, experimental)",
           "compact-medium-v2": "Compact, medium blocks v2 (medieval block improvements, experimental)",
+          "subdivided": "Subdivided blocks (gapless line-cut 2D prototype)",
           "burgage": "Burgage plots with yards (village, small town)",
           "burgage-dense": "Dense burgage plots (walled town, yards built over)",
           "burgage-village": "Roadside village, up to 2,000 people (single-storey tofts, unwalled)"

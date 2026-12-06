@@ -147,6 +147,7 @@ function validateShare(value: unknown): VectorShare | null {
           "compact-medium",
           "compact-v2",
           "compact-medium-v2",
+          "subdivided",
           "burgage",
           "burgage-dense",
           "burgage-village"

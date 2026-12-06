@@ -75,7 +75,8 @@ const ALGORITHMS = [
   "vector-urban-v65",
   "vector-urban-v66",
   "vector-urban-v67",
-  "vector-urban-v68"
+  "vector-urban-v68",
+  "vector-urban-v69"
 ];
 type RecordValue = Record<string, unknown>;
 const record = (v: unknown): v is RecordValue => !!v && typeof v === "object" && !Array.isArray(v);

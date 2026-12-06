@@ -1,6 +1,6 @@
 import { burgageLandFactor, isBurgageFabric } from "@/city-editor/generators/burgage/profiles";
 import { bvFacilityAsset } from "@/city-editor/generators/bvFacilityAsset";
-import { isCompactV2Fabric } from "@/city-editor/generators/compactBlocks";
+import { isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { facilityPlacementOrder, facilityUseOf } from "@/city-editor/generators/facilityUses";
 import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
@@ -857,7 +857,9 @@ function* vectorUrbanSteps(
             core,
             tanneryRow.placed,
             barred,
-            isCompactV2Fabric(settings.plotFabric) ? { compactV2: true } : undefined
+            isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
+              ? { compactV2: true }
+              : undefined
           );
     unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap);
     ownedPlacements.push(...lots.placed);
@@ -918,7 +920,7 @@ function* vectorUrbanSteps(
       reach: (polygon: Point[]) => wallDistance(polygonCentroid(polygon))
     };
   if (organic && remaining > 0) {
-    const compactV2 = isCompactV2Fabric(settings.plotFabric);
+    const compactV2 = isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric);
     const placed = placeVectorPerimeterHouses(
       doc,
       organic,

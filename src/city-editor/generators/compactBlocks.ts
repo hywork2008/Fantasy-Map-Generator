@@ -22,6 +22,9 @@ export const COMPACT_BLOCK_SCALE_MAX = 2.2;
 export const isCompactV2Fabric = (fabric: PlotFabric | undefined): fabric is "compact-v2" | "compact-medium-v2" =>
   fabric === "compact-v2" || fabric === "compact-medium-v2";
 
+/** True for the experimental gapless line-subdivision plot pattern (2D prototype). */
+export const isSubdividedFabric = (fabric: PlotFabric | undefined): fabric is "subdivided" => fabric === "subdivided";
+
 /** True for a compact pattern that takes a block edge multiplier (`compactBlockScale`). */
 export const usesCompactBlockScale = (
   fabric: PlotFabric | undefined
