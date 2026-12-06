@@ -8,7 +8,8 @@
  * Usage: tsx scripts/auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730] [--at <day>:<scenario.json>]...
  * --at runs a debug scenario (docs/plan/simulation-debug-commands.md §6, commands only) once <day>
  * days have been advanced (0 = right after loading); repeatable.
- * FMG_SETTINGS='{"forestTarKilns":"off"}' sets market settings right after loading.
+ * FMG_SETTINGS='{"forestTarKilns":"off"}' sets market settings right after loading; FMG_CONFLICT_AUTONOMY=peace
+ * overrides the saved conflict policy (scripts/lib/conflictAutonomyFromEnv.mts).
  */
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -24,6 +25,7 @@ import { getShipyardCandidates } from "../src/extensions/shipbuilding/simulation
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
 import { setMarketSettings } from "../src/simulation/marketSettings";
 import { simEvents } from "../src/simulation/events";
+import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
 const argv = process.argv.slice(2);
 const scenarios = new Map<number, string>();
@@ -178,6 +180,7 @@ wrap(caravans, "spawnStrategicProcurementWithReason", (original, args) => {
 const host = createNodeSimulationHost();
 const fixture = readFileSync(input);
 await loadWorld(host, new Uint8Array(fixture.buffer, fixture.byteOffset, fixture.byteLength));
+applyConflictAutonomyFromEnv();
 if (process.env.FMG_SETTINGS) setMarketSettings(JSON.parse(process.env.FMG_SETTINGS));
 const sim = host.simulation;
 const monthKey = () => `${sim.currentYear}-${String(sim.currentMonth).padStart(2, "0")}`;

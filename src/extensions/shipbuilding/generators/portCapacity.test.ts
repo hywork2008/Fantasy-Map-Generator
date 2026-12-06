@@ -38,35 +38,35 @@ describe("computePortCapacity", () => {
     return [{ burgId: 1, forestRatio: 0.5 }];
   }
 
-  it("gives a small fishing village a couple of small berths and nothing bigger", () => {
+  it("gives a small fishing village a few small berths and nothing bigger", () => {
     const candidates = setup({ population: 1 }, 2);
     const capacity = computePortCapacity(candidates)?.get(1);
-    expect(capacity).toEqual({ small: 2, medium: 0, large: 0 });
+    expect(capacity).toEqual({ small: 7, medium: 0, large: 0 });
   });
 
   it("unlocks medium berths once a town clears the medium threshold", () => {
     const candidates = setup({ population: 5 }, 3);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 4, medium: 1, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 14, medium: 5, large: 0 });
   });
 
   it("keeps large berths locked below the large threshold even with a decent harbor", () => {
     const candidates = setup({ population: 15 }, 4);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 7, medium: 2, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 24, medium: 8, large: 0 });
   });
 
   it("unlocks a large berth once total score and harbor quality both clear their thresholds", () => {
     const candidates = setup({ population: 30 }, 5);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 10, medium: 3, large: 1 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 33, medium: 11, large: 4 });
   });
 
   it("applies the capital bonus multiplicatively", () => {
     const candidates = setup({ population: 30, capital: 1 }, 5);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 15, medium: 5, large: 1 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 50, medium: 17, large: 6 });
   });
 
   it("stacks capital and citadel bonuses with a maxed-out harbor", () => {
     const candidates = setup({ population: 30, capital: 1, citadel: 1 }, 6);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 20, medium: 7, large: 2 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 69, medium: 24, large: 8 });
   });
 
   it("guarantees at least one small berth even for a tiny population", () => {
@@ -87,14 +87,14 @@ describe("computePortCapacity", () => {
   it("shrinks capacity via elevationFactor at Marginal elevation (h=25, ~33m)", () => {
     (worldContext.pack.cells.h as Uint8Array)[1] = 25;
     const candidates = setup({ population: 30 }, 5);
-    // Baseline at ideal elevation (h=20) for the same population/harbor is {small:10, medium:3, large:1}.
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 9, medium: 3, large: 1 });
+    // Baseline at ideal elevation (h=20) for the same population/harbor is {small:33, medium:11, large:4}.
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 32, medium: 11, large: 3 });
   });
 
   it("shrinks capacity further as elevation climbs toward the Unsuitable boundary (h=30, ~88m)", () => {
     (worldContext.pack.cells.h as Uint8Array)[1] = 30;
     const candidates = setup({ population: 30 }, 5);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 5, medium: 1, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 17, medium: 5, large: 0 });
   });
 
   // ---------------------------------------------------------------------------
@@ -103,19 +103,19 @@ describe("computePortCapacity", () => {
   it("closes the large tier when nearby water is shallower than the marginal floor (haven h=19, ~2.6m)", () => {
     (worldContext.pack.cells.h as Uint8Array)[2] = 19;
     const candidates = setup({ population: 30, capital: 1, citadel: 1 }, 6);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 20, medium: 7, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 69, medium: 24, large: 0 });
   });
 
   it("halves the large tier in the 4-6m dredging-maintenance band (haven h=18, ~5.6m)", () => {
     (worldContext.pack.cells.h as Uint8Array)[2] = 18;
     const candidates = setup({ population: 30, capital: 1, citadel: 1 }, 6);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 20, medium: 7, large: 1 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 69, medium: 24, large: 4 });
   });
 
   it("opens the large tier fully once nearby water reaches 6m (haven h=17, ~8.8m)", () => {
     (worldContext.pack.cells.h as Uint8Array)[2] = 17;
     const candidates = setup({ population: 30, capital: 1, citadel: 1 }, 6);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 20, medium: 7, large: 2 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 69, medium: 24, large: 8 });
   });
 
   // ---------------------------------------------------------------------------
@@ -137,8 +137,8 @@ describe("computePortCapacity", () => {
     ]);
     const candidates = setup({ population: 30 }, 5);
     // Baseline with no coastalHabitat column at all (undefined -> "none" -> ideal) is
-    // {small:10, medium:3, large:1}; rockyIntertidal must match it exactly.
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 10, medium: 3, large: 1 });
+    // {small:33, medium:11, large:4}; rockyIntertidal must match it exactly.
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 33, medium: 11, large: 4 });
   });
 
   it("shrinks capacity via coastalHabitatFactor on a sandy beach", () => {
@@ -155,8 +155,8 @@ describe("computePortCapacity", () => {
       0
     ]);
     const candidates = setup({ population: 30 }, 5);
-    // Baseline at ideal substrate for the same population/harbor is {small:10, medium:3, large:1}.
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 5, medium: 1, large: 0 });
+    // Baseline at ideal substrate for the same population/harbor is {small:33, medium:11, large:4}.
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 16, medium: 5, large: 0 });
   });
 
   it("shrinks capacity by the same factor on coastalDune as on sandyBeach", () => {
@@ -173,7 +173,7 @@ describe("computePortCapacity", () => {
       0
     ]);
     const candidates = setup({ population: 30 }, 5);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 5, medium: 1, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 16, medium: 5, large: 0 });
   });
 
   it("shrinks capacity less severely on tidalFlat than on sandyBeach", () => {
@@ -190,6 +190,6 @@ describe("computePortCapacity", () => {
       0
     ]);
     const candidates = setup({ population: 30 }, 5);
-    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 6, medium: 2, large: 0 });
+    expect(computePortCapacity(candidates).get(1)).toEqual({ small: 20, medium: 7, large: 0 });
   });
 });

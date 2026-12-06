@@ -17,6 +17,7 @@ import {
   STARTER_GUIDELINES
 } from "./initialFleetTables";
 import type { PortCapacity } from "./portCapacity";
+import { getShipClass, getShipSizeTier, type ShipSizeTier } from "./shipClasses";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import { registerCompletedHull } from "./shipyardQueue";
 
@@ -327,11 +328,26 @@ function sortMarketHomePorts(ports: readonly OceanPortBurg[]): OceanPortBurg[] {
   });
 }
 
-function portSeedCap(port: OceanPortBurg, capacity: ReadonlyMap<number, PortCapacity> | undefined): number {
+/** Share of a port's berths of each size the starting fleet may fill (docs/plan/shipyard-build-speed.md §9.3). */
+const SEED_BERTH_SHARE = 0.8;
+
+/**
+ * Whether the port still has a seed slot for a hull of `tier`: up to SEED_BERTH_SHARE of its berths of
+ * that size, so its yard keeps room to lay down. A port without a capacity (not a shipyard candidate)
+ * takes a soft total from its population.
+ */
+function hasSeedRoom(
+  port: OceanPortBurg,
+  tier: ShipSizeTier,
+  load: PortLoad,
+  capacity: ReadonlyMap<number, PortCapacity> | undefined
+): boolean {
   const cap = capacity?.get(port.burgId);
-  if (!cap) return Math.max(8, 4 + Math.floor(port.population));
-  return Math.max(3, cap.small + cap.medium + cap.large);
+  if (!cap) return load.total < Math.max(8, 4 + Math.floor(port.population));
+  return load[tier] < Math.floor(cap[tier] * SEED_BERTH_SHARE);
 }
+
+type PortLoad = Record<ShipSizeTier | "total", number>;
 
 export function assignHullsToPorts(
   plan: StateFleetPlan,
@@ -343,17 +359,16 @@ export function assignHullsToPorts(
   const hulls = splitHullsByOwner(plan);
   const statePorts = sortStateHomePorts(ports);
   const marketPorts = sortMarketHomePorts(ports);
-  const load = new Map<number, number>();
-  for (const p of ports) load.set(p.burgId, 0);
+  const load = new Map<number, PortLoad>();
+  for (const p of ports) load.set(p.burgId, { small: 0, medium: 0, large: 0, total: 0 });
+  const loadOf = (p: OceanPortBurg) => load.get(p.burgId) as PortLoad;
 
-  const pickPort = (ordered: OceanPortBurg[], preferUnderCap: boolean): OceanPortBurg => {
-    if (preferUnderCap) {
-      for (const p of ordered) {
-        if ((load.get(p.burgId) ?? 0) < portSeedCap(p, portCapacity)) return p;
-      }
+  const pickPort = (ordered: OceanPortBurg[], tier: ShipSizeTier): OceanPortBurg => {
+    for (const p of ordered) {
+      if (hasSeedRoom(p, tier, loadOf(p), portCapacity)) return p;
     }
-    // All over soft cap: pick least loaded.
-    return ordered.reduce((best, p) => ((load.get(p.burgId) ?? 0) < (load.get(best.burgId) ?? 0) ? p : best));
+    // No port has a berth of this size left: pick the least loaded.
+    return ordered.reduce((best, p) => (loadOf(p).total < loadOf(best).total ? p : best));
   };
 
   const assignments: HullSeedAssignment[] = [];
@@ -373,8 +388,12 @@ export function assignHullsToPorts(
       marketIdx++;
     }
 
-    const home = pickPort(ordered, true);
-    load.set(home.burgId, (load.get(home.burgId) ?? 0) + 1);
+    const hullClass = getShipClass(hull.shipClassId);
+    const tier = hullClass ? getShipSizeTier(hullClass) : "small";
+    const home = pickPort(ordered, tier);
+    const homeLoad = loadOf(home);
+    homeLoad[tier]++;
+    homeLoad.total++;
     assignments.push({ owner: hull.owner, shipClassId: hull.shipClassId, homeBurgId: home.burgId });
   }
 
