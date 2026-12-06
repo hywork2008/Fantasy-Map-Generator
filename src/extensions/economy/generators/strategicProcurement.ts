@@ -21,7 +21,7 @@ import { postBurgCash, postExternal, setStateCash } from "./accounts";
 import { Caravans, type StrategicDispatchFailure } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
-import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { isOneWayRiverCraftEra, MerchantTransportAssets } from "./merchantTransportAssets";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { setStock } from "./stockMoves";
 import {
@@ -41,6 +41,7 @@ import { registerStrategicProcurementExpense } from "./taxes-generator";
 import { getTransportCost } from "./tradeOpportunityEstimator";
 import { calculateRouteDurationDays, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
+import { getRiverBargeWages } from "./transportAssetOrders";
 
 export type {
   ProcurementOrder,
@@ -82,6 +83,8 @@ interface ProcurementRoute {
 
 interface CandidateWithRoute extends StrategicProcurementCandidate {
   route: ProcurementRoute;
+  /** The carrier's freight in `landedUnitPrice`. */
+  freightPerUnit: number;
 }
 
 const DEFAULT_POLICY: Omit<StrategicGoodsPolicy, "stateId" | "goodIds"> = {
@@ -372,6 +375,10 @@ export class StrategicProcurementModule {
     for (const candidate of ranked) {
       if (remainingUnits <= EPSILON) break;
       const units = Math.min(remainingUnits, candidate.availableUnits);
+      if (this.isBelowRiverCargoMinimum(candidate, units)) {
+        remainingBlockedReason = "belowRiverCargoMinimum";
+        continue;
+      }
       const order = this.createOrder({
         stateId,
         destinationMarketId: destination.i,
@@ -418,7 +425,7 @@ export class StrategicProcurementModule {
           );
         getDeals().pop();
         this.discardOrder(order.id);
-        remainingBlockedReason = "noRoute";
+        remainingBlockedReason = spawned.riverShortfall ? "noRiverBarge" : "noRoute";
         continue;
       }
 
@@ -589,10 +596,8 @@ export class StrategicProcurementModule {
 
       const sourceBurg = pack.burgs[source.centerBurgId];
       const salesTax = sourceBurg?.state ? (pack.states[sourceBurg.state]?.salesTax ?? 0) : 0;
-      const landedUnitPrice =
-        sourceGood.price +
-        sourceGood.price * salesTax +
-        getTransportCost(route.distance, mapDiagonal, good, route.segments);
+      const freightPerUnit = getTransportCost(route.distance, mapDiagonal, good, route.segments);
+      const landedUnitPrice = sourceGood.price + sourceGood.price * salesTax + freightPerUnit;
       candidates.push({
         sourceMarketId: source.i,
         sourceStateId: getMarketStateId(source, pack.burgs),
@@ -600,7 +605,8 @@ export class StrategicProcurementModule {
         landedUnitPrice,
         durationDays: route.durationDays,
         availableUnits,
-        route
+        route,
+        freightPerUnit
       });
     }
 
@@ -797,6 +803,17 @@ export class StrategicProcurementModule {
     };
     deals.push(deal);
     return deal;
+  }
+
+  /**
+   * Before steam a river barge is built for the trip and broken up downstream, so a shipment by
+   * river waits until its freight at least pays the wrights who build the barge.
+   */
+  private isBelowRiverCargoMinimum(candidate: CandidateWithRoute, units: number): boolean {
+    if (!candidate.route.segments.some(segment => segment.type === "river")) return false;
+    const source = getMarketById(candidate.sourceMarketId);
+    if (!source || !isOneWayRiverCraftEra(source.i)) return false;
+    return candidate.freightPerUnit * units + EPSILON < getRiverBargeWages(source);
   }
 
   private getBlockedReason(

@@ -208,6 +208,14 @@ function wagePerWorkPoint(market: Market): number {
   return getSubsistenceWage(market) / DEFAULT_PEOPLE_PER_POPULATION_POINT;
 }
 
+/**
+ * Wages for building one river barge at `market`: the wrights' person-months at the craft wage.
+ * Wages are paid as the work is done, so this is the time the wrights are bound to it.
+ */
+export function getRiverBargeWages(market: Market): number {
+  return getBlueprint("river-barge").requiredWorkPoints * wagePerWorkPoint(market);
+}
+
 function getMarketTreasury(market: NonNullable<ReturnType<typeof getMarketById>>) {
   const treasury = market.marketTreasury ?? { balance: 0 };
   market.marketTreasury = treasury;

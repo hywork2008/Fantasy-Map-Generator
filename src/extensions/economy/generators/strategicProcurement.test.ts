@@ -7,6 +7,7 @@ import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 import { StrategicProcurementModule } from "./strategicProcurement";
 import { TradeAnimation } from "./trade-animation";
+import { getRiverBargeWages } from "./transportAssetOrders";
 
 const demand = {
   source: "shipbuilding" as const,
@@ -185,6 +186,36 @@ describe("StrategicProcurementModule", () => {
     procurement.handleShipbuildingDemand(demand);
 
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "foreignPolicy" }]);
+    expect(getMarkets()[1].goods[1].stock).toBe(1);
+    expect(getCaravans()).toHaveLength(0);
+  });
+
+  it("holds a river shipment whose freight would not pay the wrights of a one-way barge", () => {
+    setupWorld();
+    vi.spyOn(TradeAnimation, "findRoutePath").mockReturnValue({
+      segments: [
+        {
+          type: "land",
+          points: [
+            [0, 0],
+            [5, 0]
+          ]
+        },
+        {
+          type: "river",
+          points: [
+            [5, 0],
+            [10, 0]
+          ]
+        }
+      ]
+    } as unknown as ReturnType<typeof TradeAnimation.findRoutePath>);
+    const wages = getRiverBargeWages(getMarkets()[1]);
+    expect(wages).toBeGreaterThan(0);
+
+    // A tiny request: its freight is far below the wages, so nothing is ordered and no stock moves.
+    procurement.handleShipbuildingDemand({ ...demand, annualMaterials: { ...demand.annualMaterials, Wood: 0.0001 } });
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "belowRiverCargoMinimum" }]);
     expect(getMarkets()[1].goods[1].stock).toBe(1);
     expect(getCaravans()).toHaveLength(0);
   });

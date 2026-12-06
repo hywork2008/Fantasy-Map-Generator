@@ -143,6 +143,8 @@ export type ShipbuildingProcurementBlockedReason =
   | "noDomesticSupply"
   | "foreignPolicy"
   | "noRoute"
+  | "noRiverBarge"
+  | "belowRiverCargoMinimum"
   | "insufficientTreasury";
 
 export interface ShipbuildingProcurementStatus {
