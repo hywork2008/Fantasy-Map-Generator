@@ -718,7 +718,7 @@ export interface Deal {
   /** Links a market↔market deal to its export-warehouse lot (Phase C). */
   stagingLotId?: number;
   /** Purpose metadata is only set for state-funded material procurement. */
-  purpose?: "strategicProcurement" | "metallurgProcurement";
+  purpose?: "strategicProcurement" | "metallurgProcurement" | "debugProcurement";
   payerStateId?: number;
   strategicProcurementOrderId?: number;
 }

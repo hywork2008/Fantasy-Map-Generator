@@ -2,7 +2,7 @@
 
 ## 状態
 
-**実装中。** Phase D0（枠組み）・D1（host の命令）・D2（鉱床と鉱山）は実装済み（2026-12-06、§13〜§15）。D3 以降はまだ。2026-12-06 に、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
+**実装中。** Phase D0（枠組み）・D1（host の命令）・D2（鉱床と鉱山）・D3（市場・国庫と運搬）は実装済み（2026-12-06、§13〜§16）。D4 以降はまだ。2026-12-06 に、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
 
 関連設計:
 
@@ -178,6 +178,10 @@
 
 主食（`stapleFood` / `stapleCrop`）の在庫の正本は市場の穀倉（`market.foodLedger`）で、`market.goods[id].stock` はその写しである。`debug.markets.setStock` は、主食なら `granaryMoves.ts` を通して穀倉を書き、写しも揃える。ほかの品は `stockMoves.ts` を通す。`market.goods[id].stock` だけを書くと、次の月の同期で戻り、在庫の検査に食い違い（`accountingGap`）が出るためである。
 
+- **主食の `units` は穀倉の量**（`granaryStock()` の読み方。作物の区画のある穀倉は作物ごと、無い穀倉は主食（Grain）の集計）。作物の区画のある穀倉に Grain を書く、区画の無い穀倉に作物を書く、のように穀倉の帳簿と合わない品は失敗にする。足す分は最も新しい区画（age0）に品の値で入れ、輸出に回せる分（`exportable`）も増やす。減らす分は溢れ（overflow）から、次に古い区画から取る。蓄え（food reserve）は守らない。`adjustGranaryForDebug()`（`stapleCropInventory.ts`）が `trackGranary(ledger, "debug", …)` の中で書き、`syncStapleFoodMarketStock()` で写しを揃える。
+- **値段の固定は書き戻しで行う。** 値段を書く所は20か所以上あり、行ごと置き換える所もあるので、全てに印を見させない。固定した値段は Economy の slice の `debugPricePins`（`marketId`・`goodId`・`price`）に持ち、月の決済の直後と、毎日の終わり（`registerDayFinalizer`）に書き戻す（`applyMarketPricePins()`）。その日の取引は、その日のうちに動いた値段を見る。外すのは `debug.unpin` の `{ command: "debug.markets.setPrice", id: { marketId, good } }`。
+- **国庫の増減は外部との出入り。** `debug.economy.setStateTreasury` は `setStateCash()` で書き、同じ額を `postExternal()` で外部（`external`）に出す。国庫は0未満にできない。
+
 ### 5.6 運ぶ（Economy）
 
 | 命令 | 引数 | すること |
@@ -200,6 +204,13 @@
 | `foreignPolicy` | 外国から買う方針で弾かれた（`ignorePolicy` で外せる） |
 
 `debug.trade.dispatch` も同じ理由を返す。在庫が足りない時は、`units` を出どころの在庫までに減らす（湧かせたい時は先に `debug.markets.setStock`）。
+
+- **失敗は命令の失敗として返す。** 世界を変えない命令は commit にならず結果が返らないので、理由はエラーの文に書く（`debug.procurement.order failed: noTransport (source market 2, route land+river)`）。経路の運び方（`land`・`river`・`sea`）も添える。場面のファイルでは、その段の `error` に出る。国庫が足りず `ignoreTreasury` も無い時の理由は `noTreasury`。
+- **出どころの在庫は全て使える。** 普段の調達は出どころの在庫の2割を残す（`SUPPLIER_SAFETY_RESERVE_FACTOR`）が、命令は残さない。
+- **`ignorePolicy`** は、外国から買う方針に加えて、敵国の禁輸と日数の上限（`maxProcurementDays`）も外す。方針の記録（`StrategicGoodsPolicy`）は作らない・変えない。
+- **`ignoreTreasury`** の足し分は、隊商が出た後に国庫へ足す。出なかった時は、お金は動かない。
+- **`debug.trade.dispatch` の `caravan`** は、用途 `debug` の発注（行き先の市場の国の名義）で隊商を出すが、お金は動かさない。外国の方針は見ない。
+- **主食は運ばない。** 主食の市場の行は穀倉の写しで、行から引くと次の同期で戻る（物が湧く）ため、`debug.procurement.order` と `debug.trade.dispatch` は主食を拒む。
 
 ### 5.7 人物（Characters）
 
@@ -327,7 +338,7 @@
 - **置き場所。** host のデバッグの状態を、`SimulationContext` の省略可能な欄 `debug?: { log, pins }` に持つ。土地の利用（`landUse`）と同じ形の、host が持つ欄である。拡張の slice（`simulation.extensions.<id>`）には置かない。`extensionId: "debug"` は命令の名前の置き場所で、拡張ではないためである。D0 で、セーブの読み書きと、データの持ち主の一覧（`dataFieldOwnership.ts`）に足す。
 - **命令の記録。** 世界を変えた命令は、`debug.log` に年・日・命令の名前・引数を一行ずつ足す。どの命令も host の `defineDebugCommand()`（[debugState.ts](/src/simulation/debug/debugState.ts)）で包んで登録し、包みが `changed: true` の時に記録する。拡張も、この関数を import して使う。`debug.read` と `debug.find` は世界を変えないので書かない。命令を使わない地図には、この欄は現れない。
 - **God mode の印を兼ねる。** [regeneration-after-start.md](./economy/regeneration-after-start.md) §3.7 の God mode の印と同じ役を持つ。God mode を実装する時は、この記録に合わせる。
-- **台帳。** 物とお金の増減は `stockMoves.ts`・`accounts.ts` を通し、出どころ `debug` で出す。保存則の検査（`stockMoves.node.test.ts` など）は、出どころ `debug` の分を外部との出入りとして数える。
+- **台帳。** 物とお金の増減は `stockMoves.ts`・`granaryMoves.ts`・`accounts.ts` を通し、出どころ `debug` で出す。在庫の検査（`stockMoves.node.test.ts`、物の収支の `accountingGap`）は、出どころを問わず「記録された増減と実際の増減の差」を見るので、出どころ `debug` で記録すれば食い違いにならない。お金は、湧かせた額を外部（`postExternal`）にも出し、口座の種類の合計が閉じるようにする（D3）。
 - **計測。** `npm run sim` は、`debug.log` のある地図を読んだ時、そのことを出力の頭に書く。
 - **設定オフの結果。** 命令を呼ばなければ何も変わらない。golden の一致（`goldenParity.node.test.ts`）は崩れない。
 
@@ -356,7 +367,7 @@
 | D0 | 枠組み。`SimulationContext.debug`（セーブ・`dataFieldOwnership.ts`）、`defineDebugCommand()`、出どころ `debug` の定数、場面のファイル（`window.fmg.debug.run`、`npm run sim -- --commands`・`--command-results`、時間を進める段）、`debug.read`・`debug.find`。**済み（2026-12-06、§13）** | なし |
 | D1 | host の命令の登録（`extensionId: "debug"`）、技術（§5.1）と国・町（§5.2）。固定の印の仕組み。**済み（2026-12-06、§14）** | D0 |
 | D2 | 鉱床と鉱山（§5.3・§5.4）。**済み（2026-12-06、§15）** | D1（固定の印） |
-| D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由。保存則の検査が出どころ `debug` を外部との出入りとして数えること（最初に物とお金を湧かせる Phase） | D0 |
+| D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由。保存則の検査が出どころ `debug` を外部との出入りとして数えること（最初に物とお金を湧かせる Phase）。**済み（2026-12-06、§16）** | D0 |
 | D4 | 人物（§5.7。作る命令を含む）、年の処理のやり直し（§5.8） | D0 |
 | D5 | §7 の場面で、辰砂から水銀療法までを確かめる | D1〜D4 |
 
@@ -462,7 +473,7 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 
 残ったこと:
 
-- 取り除いた鉱床の鉱山に製錬所の在庫（`heldIngots`）があれば、製錬所を作り直す時に消える。物を消すので、台帳に出すかは D3 で保存則の検査に出どころ `debug` を組み込む時に決める。
+- 取り除いた鉱床の鉱山に製錬所の在庫（`heldIngots`）があれば、製錬所を作り直す時に消える。D3 で、台帳には出さないと決めた（§16）。
 - `debug.read` の `path` で配列を辿る時、区切りは ID ではなく配列の位置である（鉱山12は `mineOperations.11`）。`as` で受けた ID をそのまま `path` に書けない。ID で引く書き方を足すかは、D5 で §7 の場面を書く時に決める。
 
 確かめたこと:
@@ -471,4 +482,40 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 - 既存のテスト（`basicEmployment`・`mineOperations`・`mineralResources`・`smelterOperations`・`extensionStateSlices`・`debug.test.ts`）は変わらず通った。
 - **`npm run sim -- --commands`**: §7 の前半。人口の多い国のセルに辰砂の鉱床（発見済み）を足し、鉱山を開いて固定すると、1年で辰砂を約6トン掘った（年の産出量15トン × 採掘の割合。燃料0.65・排水0.75が効く）。埋蔵量は2325トンから2319トンへ減り、市場4に届いた。
 
-次の作業: D3（市場・国庫と運搬、§5.5・§5.6）。出どころ `debug` を保存則の検査に組み込み、取り除いた鉱床の製錬所の在庫の扱いも決める。
+---
+
+## 16. Phase D3 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [marketDebugCommands.ts](/src/extensions/economy/debug/marketDebugCommands.ts) | `debug.markets.setStock`・`setPrice`、`debug.economy.setStateTreasury`、`debug.procurement.order`・`setPolicy`、`debug.trade.dispatch`。値段の固定 `debugPricePins` と書き戻し `applyMarketPricePins()`、値段の印を外す処理 |
+| [stapleCropInventory.ts](/src/extensions/economy/generators/stapleCropInventory.ts) | `adjustGranaryForDebug()`（穀倉の足し引き、出どころ `debug`）。`lint:money-writes` の穀倉の書き込みの数を 27 → 30 にした（3行とも `trackGranary` の中） |
+| [strategicProcurement.ts](/src/extensions/economy/generators/strategicProcurement.ts) | `debugDispatch()`（発注と運搬。支払いの有無だけが違う）、`setForeignProcurementForDebug()`。取引の用途 `debugProcurement` |
+| [caravans.ts](/src/extensions/economy/generators/caravans.ts) | `spawnStrategicProcurementWithReason()`。`spawnStrategicProcurement()` はその隊商を返すだけにした（普段の動きは同じ） |
+| [strategicProcurementTypes.ts](/src/extensions/economy/generators/strategicProcurementTypes.ts)・[marketTypes.ts](/src/extensions/economy/generators/marketTypes.ts) | 発注の用途 `debug`、取引の用途 `debugProcurement` |
+| [simulation.ts](/src/extensions/economy/simulation.ts) | 登録と外し。月の決済の直後と日の終わりに `applyMarketPricePins()` |
+| [extensionStateSlices.ts](/src/runtime/extensionStateSlices.ts) | `debugPricePins` のセーブの検査 |
+
+設計から変えたこと・決めたこと（§5.5・§5.6 に書いた）:
+
+- **値段の固定は書き戻し**にした。その日の取引は、その日に動いた値段を見る。
+- **主食の `units` は穀倉の量**で、蓄えも削れる。
+- **主食は運ばない**（`debug.procurement.order`・`debug.trade.dispatch`）。
+- **失敗の理由はエラーの文**に書き、経路の運び方を添える。理由に `noTreasury` を足した。
+- **取り除いた鉱床の製錬所の在庫は台帳に出さない**（§15 の残り）。製錬所の在庫は市場の在庫でも穀倉でもなく、在庫の検査の外にあるためである。
+- **`debug.unpin` の topic は足さない**（§14 の残り）。印を外しても値は変わらず、次の計算で変わる時はその計算が topic を出す。
+
+見つかったこと（普段の動き。この Phase では直していない）:
+
+- **川の区間のある経路では、戦略物資の隊商が出ない。** golden の地図の市場2→1以外の組の一部は、経路に川（`river`）があり、出す市場に川船（`river-barge`）が無いので、運べる容量が0になる（陸の荷車・荷馬車は空いている）。普段の冶金職の発注（市場4）も同じ所で止まり、発注の記録には `noRoute`（`procureUnits()` が隊商の出ない理由を全て `noRoute` にする）と残る。
+- **辰砂は陸の長い経路を運べない品と判定される。** 1袋の値が8と安く、運賃に見合う日数の上限（`getGoodMaxTradeDurationDays()` の値の密度による上限）を超える経路では `notPermitted` になる。5市場の組20通りのうち、8通りがこれで止まった。§2 の「辰砂がほかの市場へ運ばれなかった」の原因の候補である。
+
+確かめたこと:
+
+- **Node**（[marketDebugCommands.node.test.ts](/src/extensions/economy/debug/marketDebugCommands.node.test.ts)、golden の地図）: どこにも無い品を市場に500湧かせて100減らすと、在庫の台帳に出どころ `debug` で +400 が出た。国庫に1000足すと、お金の台帳に国 +1000・外部 −1000 が出た。主食（作物の区画）を穀倉に5000足して1か月進めると、全ての穀倉のその作物の増減が記録された増減（出どころ `debug` の5000を含む）と一致した。固定した値段は1か月後も同じで、`debug.unpin` で印が消えた。在庫の無い品の発注は `noSupply` で、国庫0の発注は失敗の理由を返した。
+- 既存のテスト（`strategicProcurement`・`strategicProcurementPolicy`・`caravans`・`stapleCropInventory`・`foodCoLoad`・`stockMoves.node`・`moneyAccounts.node`・`extensionStateSlices`）は変わらず通った。
+- **`npm run sim -- --commands`**: 市場2に辰砂を40置き、国1が国庫0で `ignoreTreasury`・`ignorePolicy` の発注（20）をすると、国庫に不足分 291.21 が出どころ `debug` で足されて隊商が出た。続けて `debug.trade.dispatch`（10）も隊商で出た。2か月後、市場1の辰砂は30になり、2つの発注は `fulfilled` になった。5市場の全ての組に1ずつ運ぶと、20通りのうち9通りで隊商が出た。止まった11通りは `noTransport`（経路 `land+river`）が3、`notPermitted` が8だった。
+
+次の作業: D4（人物 §5.7、年の処理のやり直し §5.8）。

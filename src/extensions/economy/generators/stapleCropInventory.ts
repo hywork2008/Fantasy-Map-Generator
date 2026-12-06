@@ -450,3 +450,58 @@ function drawStapleCropFoodNow(ledger: FoodLedger, requestedUnits: number): numb
   observeDraw(ledger, "food", drawn);
   return drawn;
 }
+
+/**
+ * Debug command `debug.markets.setStock` (docs/plan/simulation-debug-commands.md §5.5): adds
+ * (`delta` > 0, into age0 at `unitCost`) or removes (overflow first, then the oldest buckets) a
+ * staple in a granary, whatever the reserve, and keeps `exportable` within reach. Crop lots when
+ * the ledger keeps them, the aggregate buckets otherwise. Posted under the `debug` channel.
+ * Returns the change made.
+ */
+export function adjustGranaryForDebug(ledger: FoodLedger, goodId: number, delta: number, unitCost: number): number {
+  return trackGranary(ledger, "debug", () => {
+    const crops = ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length > 0;
+    let changed = 0;
+    if (delta > 0) {
+      if (crops) {
+        creditStapleCropHarvest(ledger, goodId, delta, unitCost);
+        refreshLegacyFoodLedgerTotals(ledger);
+      } else {
+        const previous = Math.max(0, ledger.foodStockAge0);
+        const next = rn(previous + delta, 2);
+        ledger.foodStockAge0UnitCost =
+          next > 0 ? rn((previous * ledger.foodStockAge0UnitCost + delta * unitCost) / next, 2) : 0;
+        ledger.foodStockAge0 = next;
+      }
+      changed = delta;
+      ledger.exportable = rn(Math.max(0, ledger.exportable) + delta, 2);
+    } else if (delta < 0) {
+      const wanted = -delta;
+      if (crops) {
+        const inventory = ledger.stapleCropInventories?.[goodId];
+        if (inventory) {
+          const fromOverflow = Math.min(Math.max(0, inventory.overflow), wanted);
+          inventory.overflow = rn(Math.max(0, inventory.overflow - fromOverflow), 2);
+          changed = fromOverflow + debitOldest(inventory, wanted - fromOverflow);
+          refreshLegacyFoodLedgerTotals(ledger);
+        }
+      } else {
+        const fromOverflow = Math.min(Math.max(0, ledger.storageOverflow ?? 0), wanted);
+        ledger.storageOverflow = rn(Math.max(0, (ledger.storageOverflow ?? 0) - fromOverflow), 2);
+        let remaining = wanted - fromOverflow;
+        for (const age of [3, 2, 1, 0] as const) {
+          const key = `foodStockAge${age}` as const;
+          const held = Math.max(0, ledger[key] ?? 0);
+          const taken = Math.min(held, remaining);
+          ledger[key] = rn(held - taken, 2);
+          if (!(ledger[key]! > EPSILON)) ledger[`foodStockAge${age}UnitCost` as const] = 0;
+          remaining -= taken;
+        }
+        changed = wanted - remaining;
+      }
+      changed = -rn(changed, 2);
+      ledger.exportable = rn(Math.max(0, ledger.exportable + changed), 2);
+    }
+    return changed;
+  });
+}

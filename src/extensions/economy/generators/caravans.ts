@@ -1145,6 +1145,9 @@ function resolveBakeContext(month: number): {
   };
 }
 
+/** Why a state-funded caravan did not leave (docs/plan/simulation-debug-commands.md §5.6). */
+export type StrategicDispatchFailure = "noRoute" | "notDomestic" | "notPermitted" | "noTransport";
+
 export class CaravansModule {
   private ensureNextCaravanId(): number {
     // A finished caravan is removed from the live array. Using only that array
@@ -1187,8 +1190,20 @@ export class CaravansModule {
    * a policy order can report `noRoute` instead of silently becoming an unshipped Deal.
    */
   spawnStrategicProcurement(deal: Deal, routeSegments: TradeRouteSegment[]): Caravan | null {
+    const spawned = this.spawnStrategicProcurementWithReason(deal, routeSegments);
+    return "caravan" in spawned ? spawned.caravan : null;
+  }
+
+  /**
+   * `spawnStrategicProcurement()` with the reason a caravan did not leave, for the debug commands
+   * (docs/plan/simulation-debug-commands.md §5.6). Same checks, in the same order.
+   */
+  spawnStrategicProcurementWithReason(
+    deal: Deal,
+    routeSegments: TradeRouteSegment[]
+  ): { caravan: Caravan } | { reason: StrategicDispatchFailure } {
     if (deal.sellerType !== "market" || deal.buyerType !== "market" || deal.strategicProcurementOrderId === undefined) {
-      return null;
+      return { reason: "noRoute" };
     }
 
     const world = getWorldContext();
@@ -1196,9 +1211,10 @@ export class CaravansModule {
     const destinationBurgId = resolveEndpointBurgId(deal.buyerType, deal.buyer);
     const originBurg = originBurgId !== null ? world.pack.burgs[originBurgId] : undefined;
     const destinationBurg = destinationBurgId !== null ? world.pack.burgs[destinationBurgId] : undefined;
-    if (!originBurg || !destinationBurg || !Markets.isDomesticTradePair(originBurg, destinationBurg)) return null;
+    if (!originBurg || !destinationBurg) return { reason: "noRoute" };
+    if (!Markets.isDomesticTradePair(originBurg, destinationBurg)) return { reason: "notDomestic" };
     const totalDistance = getRouteDistanceKm(routeSegments, world.distanceScale);
-    if (totalDistance <= 0) return null;
+    if (totalDistance <= 0) return { reason: "noRoute" };
 
     const bake = resolveBakeContext(getSimulationMonth());
     const travelLegs = bakeCaravanTravelLegs(
@@ -1219,17 +1235,17 @@ export class CaravansModule {
       "adopted"
     );
     if (!good || !isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC, refrigeratedTransport))
-      return null;
+      return { reason: "notPermitted" };
     const slotsPerUnit = good ? getRouteCargoSlotsPerUnit(good, routeSegments) : 0;
     const cargoSlots = deal.units * slotsPerUnit;
     const dispatcherMarketId = MerchantTransportAssets.getDispatcherMarketId(deal);
-    if (dispatcherMarketId === null) return null;
+    if (dispatcherMarketId === null) return { reason: "noTransport" };
     const maxCapacitySlots = MerchantTransportAssets.getLargestAvailableRouteCapacity(
       dispatcherMarketId,
       routeSegments,
       DEFAULT_DRAFT_ANIMAL_ID
     );
-    if (cargoSlots > maxCapacitySlots) return null;
+    if (cargoSlots > maxCapacitySlots) return { reason: "noTransport" };
     // A drove walks: no cart to book.
     const transportAllocations =
       cargoSlots > UNIT_EPSILON || routeHasWater(routeSegments)
@@ -1240,7 +1256,8 @@ export class CaravansModule {
     const caravanId = this.ensureNextCaravanId();
     const itinerary = reservationItinerary(deal, routeSegments);
     const reservation = MerchantTransportAssets.reserve(dispatcherMarketId, caravanId, transportAllocations, itinerary);
-    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments)) return null;
+    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments))
+      return { reason: "noTransport" };
 
     const caravan: Caravan = {
       i: caravanId,
@@ -1281,7 +1298,7 @@ export class CaravansModule {
     setNextCaravanId(caravan.i + 1);
     deal.remainingUnits = 0;
     deal.spawned = true;
-    return caravan;
+    return { caravan };
   }
 
   /**

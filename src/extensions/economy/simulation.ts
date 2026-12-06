@@ -35,6 +35,7 @@ import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
+import { applyMarketPricePins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
 import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
   ANNUAL_GATE,
@@ -473,6 +474,7 @@ let _unregisterSettlementsRebuildCommand: (() => void) | null = null;
 let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
 let _unregisterMineDebugCommands: (() => void) | null = null;
+let _unregisterMarketDebugCommands: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
 let _unregisterJobsResignCommand: (() => void) | null = null;
@@ -1201,6 +1203,8 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
   });
   // docs/plan/simulation-debug-commands.md §5.3, §5.4.
   _unregisterMineDebugCommands = registerMineDebugCommands(command => api.registerExtensionCommand(command));
+  // docs/plan/simulation-debug-commands.md §5.5, §5.6.
+  _unregisterMarketDebugCommands = registerMarketDebugCommands(command => api.registerExtensionCommand(command));
   _unregisterMineProspectingCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "mines.prospect",
@@ -2117,6 +2121,8 @@ function register(api: SimulationExtensionAPI): () => void {
         name: "production.settle",
         payload: request
       });
+      // Pinned debug prices win over the settlement's repricing (simulation-debug-commands.md §3.3).
+      applyMarketPricePins();
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
     });
@@ -2152,6 +2158,8 @@ function register(api: SimulationExtensionAPI): () => void {
   };
   const unregisterDayFinalizer = registerDayFinalizer(() => {
     if (productionSettlementScheduled) drainProductionSettlement();
+    // The day's trade moved the prices too; pinned debug prices go back before the next day.
+    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyMarketPricePins();
   });
 
   // Core owns burg creation; the extension only enriches the newly created
@@ -2843,6 +2851,8 @@ function register(api: SimulationExtensionAPI): () => void {
     _unregisterMineProspectingCommand = null;
     _unregisterMineDebugCommands?.();
     _unregisterMineDebugCommands = null;
+    _unregisterMarketDebugCommands?.();
+    _unregisterMarketDebugCommands = null;
     _unregisterJobsApplyCommand?.();
     _unregisterJobsApplyCommand = null;
     _unregisterJobsResignCommand?.();

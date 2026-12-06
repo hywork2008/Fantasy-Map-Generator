@@ -17,8 +17,8 @@ import {
   setStrategicGoodsPolicies,
   setStrategicProcurementOrders
 } from "../economyContext";
-import { postBurgCash, setStateCash } from "./accounts";
-import { Caravans } from "./caravans";
+import { postBurgCash, postExternal, setStateCash } from "./accounts";
+import { Caravans, type StrategicDispatchFailure } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
@@ -49,6 +49,23 @@ export type {
 } from "./strategicProcurementTypes";
 
 /** A material shortage from the Metallurg queue, funded by the market's governing State. */
+/** What `debugDispatch()` did, or why nothing left (docs/plan/simulation-debug-commands.md §5.6). */
+export type DebugDispatchOutcome =
+  | {
+      orderId: number;
+      caravanId: number;
+      sourceMarketId: number;
+      units: number;
+      landedUnitPrice: number;
+      treasuryTopUp: number;
+    }
+  | {
+      reason: StrategicDispatchFailure | "noSupply" | "foreignPolicy" | "noTreasury";
+      sourceMarketId?: number;
+      /** The route's ways of travel (land, river, sea): which transport a `noTransport` lacked. */
+      modes?: string[];
+    };
+
 export interface MetallurgMaterialProcurementDemand {
   stateId: number;
   destinationMarketId: number;
@@ -421,6 +438,130 @@ export class StrategicProcurementModule {
     }
   }
 
+  /**
+   * Debug commands `debug.procurement.order` (`pay`) and `debug.trade.dispatch` in caravan mode
+   * (docs/plan/simulation-debug-commands.md §5.6): one order of purpose `debug` and one caravan,
+   * through the same route, deal and caravan as a shipbuilding order. The whole source stock may
+   * go (no safety reserve); `units` is cut to it. `ignorePolicy` lifts the foreign-procurement
+   * mode, the enemy embargo and the day limit. `ignoreTreasury` tops the treasury up by the
+   * shortfall from outside (channel `debug`) after the caravan has left. Without `pay` no money
+   * moves. Nothing is written when it fails; the reason says where it stopped.
+   */
+  debugDispatch(input: {
+    stateId: number;
+    destination: Market;
+    good: Good;
+    units: number;
+    sourceMarketId?: number;
+    pay: boolean;
+    ignoreTreasury?: boolean;
+    ignorePolicy?: boolean;
+  }): DebugDispatchOutcome {
+    const { stateId, destination, good } = input;
+    const stored = getStrategicGoodsPolicies().find(policy => policy.stateId === stateId);
+    const base: StrategicGoodsPolicy = stored ?? { stateId, goodIds: [], ...DEFAULT_POLICY };
+    const policy: StrategicGoodsPolicy = input.ignorePolicy
+      ? { ...base, foreignProcurement: "unrestricted", maxProcurementDays: Number.POSITIVE_INFINITY }
+      : base;
+    const stockOf = (candidate: CandidateWithRoute) =>
+      getMarketById(candidate.sourceMarketId)?.goods[good.i]?.stock ?? 0;
+    const candidates = this.buildCandidates(destination, good, policy).filter(
+      candidate => input.sourceMarketId === undefined || candidate.sourceMarketId === input.sourceMarketId
+    );
+    const stocked = candidates.filter(candidate => stockOf(candidate) > EPSILON);
+    const permitted = input.ignorePolicy
+      ? stocked.toSorted((a, b) => a.landedUnitPrice - b.landedUnitPrice || a.sourceMarketId - b.sourceMarketId)
+      : (rankStrategicProcurementCandidates(stocked, policy.foreignProcurement) as CandidateWithRoute[]);
+    const candidate = permitted[0];
+    if (!candidate) {
+      if (stocked.length) return { reason: "foreignPolicy" };
+      const sources =
+        input.sourceMarketId === undefined
+          ? getMarkets().filter(market => market.i !== destination.i)
+          : [getMarketById(input.sourceMarketId)].filter((market): market is Market => !!market);
+      const anyStock = sources.some(market => (market.goods[good.i]?.stock ?? 0) > EPSILON);
+      return { reason: anyStock ? "noRoute" : "noSupply" };
+    }
+
+    const source = getMarketById(candidate.sourceMarketId)!;
+    const sourceGood = source.goods[good.i];
+    const units = rn(Math.min(input.units, sourceGood.stock), 2);
+    if (!(units > EPSILON)) return { reason: "noSupply", sourceMarketId: source.i };
+    const state = this.worldContext.pack.states[stateId];
+    const treasury = state?.treasury ?? 0;
+    const totalCost = candidate.landedUnitPrice * units;
+    const topUp = input.pay && treasury + EPSILON < totalCost ? rn(totalCost - treasury, 2) : 0;
+    if (topUp > 0 && !input.ignoreTreasury) return { reason: "noTreasury", sourceMarketId: source.i };
+
+    const order = this.createOrder({
+      stateId,
+      destinationMarketId: destination.i,
+      goodId: good.i,
+      requestedUnits: units,
+      maxLandedUnitPrice: candidate.landedUnitPrice,
+      sourceMarketId: source.i,
+      purpose: "debug"
+    });
+    const deal = this.createDeal({
+      source,
+      destination,
+      good,
+      units,
+      landedUnitPrice: candidate.landedUnitPrice,
+      order,
+      purpose: "debug"
+    });
+    const spawned = Caravans.spawnStrategicProcurementWithReason(deal, candidate.route.segments);
+    if (!("caravan" in spawned)) {
+      getDeals().pop();
+      this.discardOrder(order.id);
+      setNextStrategicProcurementOrderId(order.id);
+      return {
+        reason: spawned.reason,
+        sourceMarketId: source.i,
+        modes: [...new Set(candidate.route.segments.map(segment => segment.type))]
+      };
+    }
+
+    setStock(
+      sourceGood,
+      good.i,
+      rn(Math.max(0, sourceGood.stock - units), 2),
+      input.pay ? "procurement.strategicDispatch" : "debug.dispatch"
+    );
+    markRetailInventoryDirty(source.i);
+    if (input.pay && state) {
+      if (topUp > 0) {
+        setStateCash(state, rn(treasury + topUp, 2), "debug");
+        postExternal(-topUp, "debug");
+      }
+      setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - totalCost), 2), "procurement.strategic");
+      registerStrategicProcurementExpense(stateId, totalCost);
+      const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
+      if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
+    }
+    order.status = "inTransit";
+    order.caravanId = spawned.caravan.i;
+    return {
+      orderId: order.id,
+      caravanId: spawned.caravan.i,
+      sourceMarketId: source.i,
+      units,
+      landedUnitPrice: rn(candidate.landedUnitPrice, 2),
+      treasuryTopUp: topUp
+    };
+  }
+
+  /** Debug command `debug.procurement.setPolicy`: the State's foreign-procurement mode (a new policy gets the defaults). */
+  setForeignProcurementForDebug(stateId: number, mode: ForeignProcurementMode): boolean {
+    const policy = this.getOrCreatePolicy(stateId, []);
+    const changed = policy.foreignProcurement !== mode;
+    policy.foreignProcurement = mode;
+    // A slice without the array hands out a fresh one: store it.
+    setStrategicGoodsPolicies(getStrategicGoodsPolicies().includes(policy) ? getStrategicGoodsPolicies() : [policy]);
+    return changed;
+  }
+
   private buildCandidates(destination: Market, good: Good, policy: StrategicGoodsPolicy): CandidateWithRoute[] {
     const { pack } = this.worldContext;
     const mapDiagonal = Math.hypot(this.worldContext.graphWidth, this.worldContext.graphHeight) || 1;
@@ -637,7 +778,12 @@ export class StrategicProcurementModule {
       units: rn(units, 2),
       price: rn(landedUnitPrice, 2),
       tax: rn(source.goods[good.i].price * salesTax * units, 2),
-      purpose: purpose === "metallurg" ? "metallurgProcurement" : "strategicProcurement",
+      purpose:
+        purpose === "metallurg"
+          ? "metallurgProcurement"
+          : purpose === "debug"
+            ? "debugProcurement"
+            : "strategicProcurement",
       payerStateId: order.stateId,
       strategicProcurementOrderId: order.id
     };

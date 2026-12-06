@@ -439,6 +439,17 @@ function validateMineDebugPins(mines: unknown): void {
   }
 }
 
+/** `debugPricePins` (docs/plan/simulation-debug-commands.md §5.5): absent unless a price was pinned. */
+function validatePriceDebugPins(pins: unknown): void {
+  if (pins === undefined) return;
+  if (!Array.isArray(pins)) throw new Error("Archive simulation.extensions.economy.debugPricePins must be an array");
+  for (const [index, pin] of pins.entries()) {
+    const { marketId, goodId, price } = (pin ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(marketId) || !Number.isInteger(goodId) || typeof price !== "number" || !(price >= 0))
+      throw new Error(`Archive simulation.extensions.economy.debugPricePins[${index}] is invalid`);
+  }
+}
+
 function validateEconomySlice(slice: Record<string, unknown>, world: WorldContext): void {
   if (slice.personalCash !== undefined) validatePersonalCash(slice.personalCash);
   for (const field of [
@@ -522,6 +533,7 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
   }
   validateTechnologyHints(slice.technologyHints);
   validateMineDebugPins(slice.mineOperations);
+  validatePriceDebugPins(slice.debugPricePins);
   if (slice.cullCooldowns !== undefined) {
     if (typeof slice.cullCooldowns !== "object" || slice.cullCooldowns === null || Array.isArray(slice.cullCooldowns)) {
       throw new Error("Archive simulation.extensions.economy.cullCooldowns must be a record");

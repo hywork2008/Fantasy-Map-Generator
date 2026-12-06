@@ -1,7 +1,8 @@
 export type ProcurementOrderStatus = "open" | "assigned" | "inTransit" | "fulfilled" | "blocked" | "cancelled";
 export type ProcurementOrderBlockedReason = "noDomesticSupply" | "foreignPolicy" | "noRoute" | "insufficientTreasury";
 /** The demand system that owns this state-funded material movement. */
-export type ProcurementOrderPurpose = "shipbuilding" | "metallurg";
+/** `debug`: a debug command's order (docs/plan/simulation-debug-commands.md §5.6). */
+export type ProcurementOrderPurpose = "shipbuilding" | "metallurg" | "debug";
 
 export interface ProcurementOrder {
   id: number;

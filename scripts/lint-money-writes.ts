@@ -154,7 +154,7 @@ const RULES: Rule[] = [
       ["src/extensions/economy/generators/marketDissolution.ts", 1],
       ["src/extensions/economy/generators/millCapacity.ts", 2],
       ["src/extensions/economy/generators/slaughterTransactions.ts", 1],
-      ["src/extensions/economy/generators/stapleCropInventory.ts", 27]
+      ["src/extensions/economy/generators/stapleCropInventory.ts", 30]
     ]),
     owner: "src/extensions/economy/generators/granaryMoves.ts (trackGranary)"
   }
