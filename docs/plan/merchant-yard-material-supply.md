@@ -9,7 +9,7 @@
 - [shipyard-hull-material-orders.md](shipyard-hull-material-orders.md)（国の造船所の月の見通しと発注）
 - [rope-demand-floor.md](rope-demand-floor.md)、[forest-tar-kilns.md](forest-tar-kilns.md)（綱と Tar は注文で作る）
 
-状態: §7 は決定済み（2026-12-07）。M1・M2 を実装した（§6.1、§6.2）。次は M3（[shipyard-build-speed.md](shipyard-build-speed.md) の S3 と一緒に回す）。
+状態: §7 は決定済み（2026-12-07）。M1・M2 を実装した（§6.1、§6.2）。次は M3（[shipyard-build-speed.md](shipyard-build-speed.md) の S3 と一緒に回す）。S2 の後の golden では、港の泊まりに空きが無く商会の造船所が起工しない（[shipyard-build-speed.md](shipyard-build-speed.md) §9.2）。M3 の前に、その扱いを決める。
 
 ## 1. 問題
 

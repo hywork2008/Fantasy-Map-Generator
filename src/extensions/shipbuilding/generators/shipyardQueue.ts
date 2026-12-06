@@ -23,11 +23,13 @@ import {
   getShipClass,
   getShipSizeTier,
   getShipyardBuildPointsPerYear,
+  SHIP_CLASSES,
   type ShipClass
 } from "./shipClasses";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import type {
   MerchantHullOrder,
+  MerchantHullOrderBuild,
   ShipHull,
   ShipHullDuty,
   ShipHullStatus,
@@ -363,6 +365,67 @@ function determineOwner(burg: Burg): ShipHullOwner {
   return burg.state && (burg.capital || burg.citadel) ? "state" : "market";
 }
 
+/** A hull is laid down once it has drawn materials or banked points toward its first draw. */
+function isLaid(entry: { progress: number; pendingWorkPoints: number } | undefined): boolean {
+  return Boolean(entry && entry.progress + entry.pendingWorkPoints > EPSILON);
+}
+
+/** The number of State hulls the State's yards build up to; undefined builds without a limit. */
+export function getStateFleetTarget(stateId: number): number | undefined {
+  return getShipbuildingRuntimeState().stateFleetTargets?.[stateId];
+}
+
+/**
+ * The State hulls a State holds or has on the slip (docs/plan/shipyard-build-speed.md §5.1):
+ * completed hulls, those in repair too, and the hulls laid down at its own yards.
+ */
+export function countStateFleet(stateId: number, burgs: readonly Burg[]): number {
+  const runtimeState = getShipbuildingRuntimeState();
+  let count = 0;
+  for (const hull of Object.values(runtimeState.hulls)) if (hull.owner === "state" && hull.ownerId === stateId) count++;
+  for (const [burgId, entry] of Object.entries(runtimeState.queues)) {
+    const burg = burgs[Number(burgId)];
+    if (entry.owner === "state" && burg && !burg.removed && burg.state === stateId && isLaid(entry)) count++;
+  }
+  return count;
+}
+
+/** How many more State hulls the State may lay down; unlimited without a target. */
+function getStateFleetShortfall(stateId: number, burgs: readonly Burg[]): number {
+  const target = getStateFleetTarget(stateId);
+  return target === undefined ? Number.POSITIVE_INFINITY : target - countStateFleet(stateId, burgs);
+}
+
+/**
+ * Gives every State with a State yard a fleet target (docs/plan/shipyard-build-speed.md §5.1). An
+ * older save without targets takes the State hulls each State holds now, in repair too; a State
+ * with no target yet (founded after the map was made) gets one from `plan`, the generation rule.
+ */
+export function ensureStateFleetTargets(
+  candidates: readonly ShipyardCandidate[],
+  burgs: readonly Burg[],
+  states: readonly State[],
+  plan: (stateIds: readonly number[]) => Record<number, number>
+): void {
+  const runtimeState = getShipbuildingRuntimeState();
+  if (!runtimeState.stateFleetTargets) {
+    const targets: Record<number, number> = {};
+    for (const state of states) if (state?.i && !state.removed) targets[state.i] = 0;
+    for (const hull of Object.values(runtimeState.hulls)) {
+      if (hull.owner === "state") targets[hull.ownerId] = (targets[hull.ownerId] ?? 0) + 1;
+    }
+    runtimeState.stateFleetTargets = targets;
+  }
+  const targets = runtimeState.stateFleetTargets;
+  const missing = new Set<number>();
+  for (const { burgId } of candidates) {
+    const burg = burgs[burgId];
+    if (!burg || burg.removed || !burg.state || determineOwner(burg) !== "state") continue;
+    if (targets[burg.state] === undefined) missing.add(burg.state);
+  }
+  if (missing.size) Object.assign(targets, plan([...missing]));
+}
+
 export function getStateTechPoints(stateId: number): number {
   return getShipbuildingRuntimeState().stateTechPoints[stateId] ?? 0;
 }
@@ -373,34 +436,62 @@ export function getStateTechPoints(stateId: number): number {
  * (getStateHullMaterialOutlook()), this runs once at generation time before any queue
  * exists, so ownership/ship-class come straight from burgs/tech points (both queue-independent)
  * and multiple state-owned shipyards sharing a market are summed into one entry per (state, market).
+ * Only the hulls a State still has to build up to its fleet target are stocked for, shared between
+ * its yards; a State that has its fleet gets none (docs/plan/shipyard-build-speed.md §5.4).
  */
 export function getInitialStateOwnedDemand(
   candidates: readonly ShipyardCandidate[],
   burgs: readonly Burg[]
 ): ShipbuildingStrategicProcurementDemand[] {
-  const demandByKey = new Map<string, ShipbuildingStrategicProcurementDemand>();
-
+  const yardsByState = new Map<number, Burg[]>();
   for (const { burgId } of candidates) {
     const burg = burgs[burgId];
     if (!burg || burg.removed || !burg.state || !burg.market || determineOwner(burg) !== "state") continue;
+    const yards = yardsByState.get(burg.state) ?? [];
+    yards.push(burg);
+    yardsByState.set(burg.state, yards);
+  }
 
+  const demandByKey = new Map<string, ShipbuildingStrategicProcurementDemand>();
+  for (const [stateId, yards] of yardsByState) {
     const unlockedClass = getHighestUnlockedShipClass(
-      getStateTechPoints(burg.state),
-      getMaxShipClassTierForState(burg.state)
+      getStateTechPoints(stateId),
+      getMaxShipClassTierForState(stateId)
     );
-    const annualMaterials = getAnnualShipbuildingMaterialDemand(unlockedClass);
-    const key = `${burg.state}:${burg.market}`;
-    const existing = demandByKey.get(key);
-
-    demandByKey.set(key, {
-      source: "shipbuilding",
-      stateId: burg.state,
-      destinationMarketId: burg.market,
-      annualMaterials: existing ? mergeAnnualMaterials(existing.annualMaterials, annualMaterials) : annualMaterials
+    const shipClass = antiquityGalley() || unlockedClass;
+    const annualMaterials = getAnnualShipbuildingMaterialDemand(shipClass);
+    const hullMaterials = getMaterialsForWork(shipClass, shipClass.buildPointsRequired);
+    const toBuild = getStateFleetShortfall(stateId, burgs);
+    const hullsByYard = Number.isFinite(toBuild) ? shareOut(Math.max(0, toBuild), yards.length) : undefined;
+    yards.forEach((burg, index) => {
+      const hulls = hullsByYard?.[index];
+      if (hulls === 0) return;
+      const key = `${stateId}:${burg.market}`;
+      const existing = demandByKey.get(key);
+      const maxMaterials =
+        hulls === undefined ? undefined : scaleMaterials(hullMaterials, hulls, existing?.maxMaterials);
+      demandByKey.set(key, {
+        source: "shipbuilding",
+        stateId,
+        destinationMarketId: burg.market!,
+        annualMaterials: existing ? mergeAnnualMaterials(existing.annualMaterials, annualMaterials) : annualMaterials,
+        ...(maxMaterials ? { maxMaterials } : {})
+      });
     });
   }
 
   return Array.from(demandByKey.values());
+}
+
+function scaleMaterials(
+  materials: ShipbuildingMaterials,
+  factor: number,
+  add: ShipbuildingMaterials | undefined
+): ShipbuildingMaterials {
+  const scaled = {} as Record<ShipbuildingMaterialId, number>;
+  for (const material of SHIPBUILDING_MATERIAL_IDS)
+    scaled[material] = materials[material] * factor + (add?.[material] ?? 0);
+  return scaled;
 }
 
 function mergeAnnualMaterials(a: ShipbuildingMaterials, b: ShipbuildingMaterials): ShipbuildingMaterials {
@@ -539,26 +630,69 @@ export function readdressMerchantHullOrders(moves: readonly (readonly [number, n
   }
 }
 
-/** The open order whose home port has `yard` as its nearest merchant yard, lowest market id first. */
+/**
+ * The yards that may take a market's hull order (docs/plan/shipyard-build-speed.md §5.1): every
+ * merchant yard, and the State yards with no hull of their own on the slip whose State has its
+ * fleet. A State yard still short of its fleet is left out.
+ */
+interface OrderYards {
+  yards: readonly Burg[];
+  /** Live yards, to tell an order whose yard is gone. */
+  liveYardIds: ReadonlySet<number>;
+}
+
+function getOrderYards(candidates: readonly ShipyardCandidate[], burgs: readonly Burg[]): OrderYards {
+  const queues = getShipbuildingRuntimeState().queues;
+  const shortfallByState = new Map<number, number>();
+  const yards: Burg[] = [];
+  const liveYardIds = new Set<number>();
+  for (const { burgId } of candidates) {
+    const burg = burgs[burgId];
+    if (!burg?.i || burg.removed) continue;
+    liveYardIds.add(burg.i);
+    if (determineOwner(burg) === "state") {
+      const stateId = burg.state!;
+      if (!shortfallByState.has(stateId)) shortfallByState.set(stateId, getStateFleetShortfall(stateId, burgs));
+      if (isLaid(queues[burg.i]) || shortfallByState.get(stateId)! > 0) continue;
+    }
+    yards.push(burg);
+  }
+  return { yards, liveYardIds };
+}
+
+/**
+ * The order `yard` works on: the one it laid down, else the open order, lowest market id first,
+ * whose home port has `yard` as its nearest order yard. An order laid down elsewhere stays with
+ * that yard; one whose yard is gone passes to the nearest (docs/plan/shipyard-build-speed.md §5.1).
+ */
 function findMerchantHullOrder(
   yard: Burg,
-  candidates: readonly ShipyardCandidate[],
+  orderYards: OrderYards,
   burgs: readonly Burg[]
 ): MerchantHullOrder | undefined {
   const orders = getShipbuildingRuntimeState().merchantHullOrders;
   if (!orders) return undefined;
-  const merchantYards = candidates
-    .map(candidate => burgs[candidate.burgId])
-    .filter((burg): burg is Burg => Boolean(burg && !burg.removed && determineOwner(burg) === "market"));
-  for (const key of Object.keys(orders).sort((a, b) => Number(a) - Number(b))) {
-    const order = orders[Number(key)];
+  const keys = Object.keys(orders)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const open: MerchantHullOrder[] = [];
+  for (const key of keys) {
+    const order = orders[key];
     const home = burgs[order.homeBurgId];
     if (!home || home.removed) {
-      delete orders[Number(key)];
+      delete orders[key];
       continue;
     }
+    const build = order.build;
+    if (build?.yardBurgId !== undefined && !orderYards.liveYardIds.has(build.yardBurgId)) build.yardBurgId = undefined;
+    if (build?.yardBurgId === yard.i) return order;
+    if (build?.yardBurgId === undefined) open.push(order);
+  }
+  if (!orderYards.yards.includes(yard)) return undefined;
+  for (const order of open) {
+    const home = burgs[order.homeBurgId];
     const distance = (burg: Burg) => Math.hypot(burg.x - home.x, burg.y - home.y);
-    const nearest = merchantYards.reduce<Burg | undefined>(
+    const nearest = orderYards.yards.reduce<Burg | undefined>(
       (best, burg) => (!best || distance(burg) < distance(best) ? burg : best),
       undefined
     );
@@ -567,23 +701,31 @@ function findMerchantHullOrder(
   return undefined;
 }
 
+/** The order hull `burgId` has laid down, if any. */
+function getOrderBuildAt(burgId: number): MerchantHullOrderBuild | undefined {
+  const orders = getShipbuildingRuntimeState().merchantHullOrders;
+  if (!orders) return undefined;
+  return Object.values(orders).find(order => order.build?.yardBurgId === burgId)?.build;
+}
+
 /**
- * A merchant yard works on an order before its own hull: the smallest merchant class, delivered
- * to the ordering market's port (long-distance-merchant-reach-capital.md §17). Returns the work
- * points left for the yard's own queue.
+ * A yard works on an order before its own hull: the smallest merchant class, delivered to the
+ * ordering market's port (long-distance-merchant-reach-capital.md §17). Returns the work points
+ * left for the yard's own queue.
  */
 function advanceMerchantHullOrder(
   yard: Burg,
-  candidates: readonly ShipyardCandidate[],
+  orderYards: OrderYards,
   burgs: readonly Burg[],
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
   states: readonly State[]
 ): number {
-  const order = findMerchantHullOrder(yard, candidates, burgs);
+  const order = findMerchantHullOrder(yard, orderYards, burgs);
   const shipClass = getShipClass("sloop");
   if (!order || !shipClass) return earnedWorkPoints;
   order.build ??= { shipClassId: shipClass.id, owner: "market", progress: 0, pendingWorkPoints: 0 };
+  order.build.yardBurgId = yard.i;
   return advanceQueueWithMaterials(order.build, yard, shipClass, earnedWorkPoints, requestMaterials, () => {
     registerCompletedHull({
       burg: yard,
@@ -605,19 +747,29 @@ function advanceMerchantHullOrder(
 /**
  * Every state-owned hull on the slip with what it still has to draw
  * (docs/plan/shipyard-hull-material-orders.md §3.1). Read from the queues each time; nothing is kept.
- * A yard whose queue has not started yet (the first tick creates it) is left out.
+ * A yard whose queue has not started yet (the first tick creates it) is left out, and so is one
+ * with no hull laid down whose State has its fleet (docs/plan/shipyard-build-speed.md §5.4). The
+ * hulls the State may still lay down are shared out between its yards as `nextHullsAllowed`.
  */
 export function getStateHullMaterialOutlook(
   candidates: readonly ShipyardCandidate[],
   burgs: readonly Burg[]
 ): ShipbuildingHullOutlook[] {
   const hulls: ShipbuildingHullOutlook[] = [];
+  // Hulls each State may still lay down, less those the unlaid yards below will lay first.
+  const newHullsLeft = new Map<number, number>();
   for (const { burgId } of candidates) {
     const burg = burgs[burgId];
     const entry = getShipbuildingRuntimeState().queues[burgId];
     if (!burg || burg.removed || !burg.state || !burg.market || entry?.owner !== "state") continue;
     const shipClass = getShipClass(entry.shipClassId);
     if (!shipClass) continue;
+    if (!newHullsLeft.has(burg.state)) newHullsLeft.set(burg.state, getStateFleetShortfall(burg.state, burgs));
+    if (!isLaid(entry)) {
+      const left = newHullsLeft.get(burg.state)!;
+      if (left <= 0) continue;
+      newHullsLeft.set(burg.state, left - 1);
+    }
     const remainingWorkPoints = Math.max(0, shipClass.buildPointsRequired - entry.progress);
     hulls.push({
       burgId,
@@ -631,7 +783,21 @@ export function getStateHullMaterialOutlook(
       workPointsPerYear: getShipyardBuildPointsPerYear()
     });
   }
+  for (const [stateId, left] of newHullsLeft) {
+    if (!Number.isFinite(left)) continue;
+    const stateHulls = hulls.filter(hull => hull.stateId === stateId);
+    const share = shareOut(Math.max(0, left), stateHulls.length);
+    stateHulls.forEach((hull, index) => {
+      (hull as { nextHullsAllowed?: number }).nextHullsAllowed = share[index];
+    });
+  }
   return hulls;
+}
+
+/** `count` whole hulls shared between `slots`, the first slots taking the remainder. */
+function shareOut(count: number, slots: number): number[] {
+  const base = slots > 0 ? Math.floor(count / slots) : 0;
+  return Array.from({ length: slots }, (_, index) => base + (index < count - base * slots ? 1 : 0));
 }
 
 /** A yard's outlook covers three months of its work (merchant-yard-material-supply.md §4.1). */
@@ -656,7 +822,7 @@ export function getYardMaterialOutlook(
     if (!burg || burg.removed || !burg.i || !burg.market) continue;
     const queue = runtimeState.queues[candidate.burgId];
     const entries = [
-      determineOwner(burg) === "market" ? findMerchantHullOrder(burg, candidates, burgs)?.build : undefined,
+      getOrderBuildAt(burg.i),
       queue?.owner === "state" ? undefined : queue,
       runtimeState.surplusQueues[candidate.burgId]
     ];
@@ -717,6 +883,7 @@ export function runShipyardTick(
   }
 
   const buildPointsPerYear = getShipyardBuildPointsPerYear();
+  const orderYards = getOrderYards(candidates, burgs);
   for (const { burgId } of candidates) {
     const burg = burgs[burgId];
     if (!burg || burg.removed) continue;
@@ -725,45 +892,83 @@ export function runShipyardTick(
     const techPoints = burg.state ? getStateTechPoints(burg.state) : 0;
     const maxTechTier = burg.state ? getMaxShipClassTierForState(burg.state) : 0;
     const unlockedClass = getHighestUnlockedShipClass(techPoints, maxTechTier);
-    // Antiquity crown yards build the oared navy; merchants keep sailing hulls.
-    const targetClass = (owner === "state" && antiquityGalley()) || unlockedClass;
+    const portCapacity = portCapacityByBurg.get(burgId);
+    // Antiquity crown yards build the oared navy; merchants keep sailing hulls, no larger than
+    // their port can berth (docs/plan/shipyard-build-speed.md §5.2).
+    const targetClass =
+      owner === "state" ? antiquityGalley() || unlockedClass : fitClassToPort(unlockedClass, portCapacity);
 
     const runtimeState = getShipbuildingRuntimeState();
     let entry = runtimeState.queues[burgId];
     if (!entry) {
-      entry = { shipClassId: targetClass.id, owner, progress: 0, pendingWorkPoints: 0 };
+      entry = { shipClassId: targetClass?.id ?? unlockedClass.id, owner, progress: 0, pendingWorkPoints: 0 };
       runtimeState.queues[burgId] = entry;
     } else {
       entry.owner = owner;
     }
+    if (targetClass && !isLaid(entry)) entry.shipClassId = targetClass.id;
 
     const classDef = getShipClass(entry.shipClassId) ?? unlockedClass;
-    const earnedWorkPoints = buildPointsPerYear * deltaYears;
-    const ownWorkPoints =
-      owner === "market"
-        ? advanceMerchantHullOrder(burg, candidates, burgs, earnedWorkPoints, requestMaterials, states)
-        : earnedWorkPoints;
-    const unusedWorkPoints = advanceQueueWithMaterials(entry, burg, classDef, ownWorkPoints, requestMaterials, () => {
-      completeHull(burg, entry.owner, classDef.id, states);
-      return true;
-    });
-    if (owner === "market" && unusedWorkPoints > EPSILON) {
+    // An order the yard laid down is finished first, even by a State yard whose fleet has since
+    // fallen short (§5.1).
+    let workPoints = advanceMerchantHullOrder(
+      burg,
+      orderYards,
+      burgs,
+      buildPointsPerYear * deltaYears,
+      requestMaterials,
+      states
+    );
+    // A State yard lays a hull down while its State is short of its fleet; a merchant yard while its
+    // port has a berth for it, counting its ships at sea (§5.1, §5.2). A hull laid down is finished.
+    const mayLayDown = (): boolean =>
+      owner === "state"
+        ? getStateFleetShortfall(burg.state!, burgs) > 0
+        : Boolean(targetClass) &&
+          (!portCapacity ||
+            hasFreePortBerth(burgId, classDef, requestShipGoodStock(burg.market ?? 0) ?? NO_SHIPS, portCapacity));
+    if (workPoints > EPSILON && (isLaid(entry) || mayLayDown())) {
+      workPoints = advanceQueueWithMaterials(entry, burg, classDef, workPoints, requestMaterials, () => {
+        completeHull(burg, entry.owner, classDef.id, states);
+        return mayLayDown();
+      });
+    }
+    // A merchant yard's spare work, and a State yard's once its State has its fleet, build surplus
+    // ships (§5.1). Work with nowhere to go is not kept.
+    if (workPoints > EPSILON && (owner === "market" || !isLaid(entry))) {
       advanceSurplusQueue(
         burg,
         techPoints,
         maxTechTier,
-        unusedWorkPoints,
+        workPoints,
         requestMaterials,
         requestShipGoodStock,
         notifySurplusShipCompleted,
-        portCapacityByBurg.get(burgId)
+        portCapacity
       );
     }
     // The class is fixed when the keel is laid: a hull that has drawn materials keeps its class to
     // the end, so its whole bill of materials is known from the start. Points banked in
     // `pendingWorkPoints` draw nothing yet and buy the same materials per point in every class.
-    if (entry.progress <= EPSILON) entry.shipClassId = targetClass.id;
+    if (targetClass && entry.progress <= EPSILON) entry.shipClassId = targetClass.id;
   }
+}
+
+const NO_SHIPS: ShipGoodStock = { Sloop: 0, Caravel: 0, Galleon: 0 };
+
+/**
+ * The largest sailing class up to `shipClass` that the port can berth: a shallow port
+ * (`large: 0`) builds caravels in the galleon age (docs/plan/shipyard-build-speed.md §5.2).
+ * Undefined when the port berths none; `shipClass` itself without a port capacity (unit tests).
+ */
+function fitClassToPort(shipClass: ShipClass, capacity: PortCapacity | undefined): ShipClass | undefined {
+  if (!capacity) return shipClass;
+  let fit: ShipClass | undefined;
+  for (const candidate of SHIP_CLASSES) {
+    if (candidate.role === "warship" || candidate.tier > shipClass.tier) continue;
+    if (capacity[getShipSizeTier(candidate)] > 0 && (!fit || candidate.tier > fit.tier)) fit = candidate;
+  }
+  return fit;
 }
 
 /** The galley class when the map is set in antiquity (classical-antiquity-historical-period.md §6.6). */
@@ -927,15 +1132,19 @@ function selectSurplusShipClass(techPoints: number, maxTechTier: number, stock: 
   return sloop;
 }
 
+/**
+ * Whether the port has a berth of `shipClass`'s size for one more ship. Every hull whose home port
+ * it is takes one, at sea too, as she comes back to it, and so does every ship good the market
+ * stores there (docs/plan/shipyard-build-speed.md §5.2).
+ */
 function hasFreePortBerth(burgId: number, shipClass: ShipClass, stock: ShipGoodStock, capacity: PortCapacity): boolean {
   const tier = getShipSizeTier(shipClass);
-  const dockedHulls = getHullsAtBurg(burgId).filter(hull => {
+  const homedHulls = getHullsAtBurg(burgId).filter(hull => {
     const hullClass = getShipClass(hull.shipClassId);
-    return hull.status === "docked" && hullClass?.tier === shipClass.tier;
+    return hullClass && getShipSizeTier(hullClass) === tier;
   }).length;
-  const storedShips =
-    shipClass.id === "sloop" ? stock.Sloop : shipClass.id === "caravel" ? stock.Caravel : stock.Galleon;
-  return dockedHulls + storedShips < capacity[tier];
+  const storedShips = tier === "small" ? stock.Sloop : tier === "medium" ? stock.Caravel : stock.Galleon;
+  return homedHulls + storedShips < capacity[tier];
 }
 
 export function clearShipyardQueues(): void {
@@ -947,4 +1156,5 @@ export function clearShipyardQueues(): void {
   runtimeState.hulls = {};
   runtimeState.nextHullId = 1;
   runtimeState.merchantHullOrders = undefined;
+  runtimeState.stateFleetTargets = undefined;
 }

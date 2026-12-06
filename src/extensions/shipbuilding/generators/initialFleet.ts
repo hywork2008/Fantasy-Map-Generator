@@ -418,6 +418,39 @@ function resolveHistoricalPeriod(raw: unknown): HistoricalPeriod {
 }
 
 /**
+ * The number of State hulls each State's yards build up to (docs/plan/shipyard-build-speed.md
+ * §5.1): the State share of the starting fleet by the generation rule (`planStateFleet()`, the
+ * State's ocean ports and maritime role). Worked out the same on maps that seed no starting fleet
+ * or land a frontier remnant, so their States build up to it. `stateIds` limits it to those States
+ * (a State founded later); every listed or live State gets an entry, 0 without an ocean port.
+ */
+export function computeStateFleetTargets(
+  candidates: readonly ShipyardCandidate[],
+  stateIds?: readonly number[]
+): Record<number, number> {
+  const { pack, options } = getWorldContext();
+  const period = resolveHistoricalPeriod(options?.historicalPeriod);
+  const portsByState = collectOceanPortsByState(pack, new Set(candidates.map(c => c.burgId)));
+  const oceanicIds = pickOceanicEmpireStateIds(portsByState, period);
+  const states = pack.states ?? [];
+  const ids =
+    stateIds ?? states.flatMap(state => (state?.i && !(state as { removed?: boolean }).removed ? [state.i] : []));
+  const targets: Record<number, number> = {};
+  for (const stateId of ids) {
+    const ports = portsByState.get(stateId);
+    targets[stateId] = ports?.length
+      ? planStateFleet(
+          period,
+          classifyMaritimeRole({ ports, period, forceOceanic: oceanicIds.has(stateId) }),
+          ports.length,
+          stateId
+        ).stateHulls
+      : 0;
+  }
+  return targets;
+}
+
+/**
  * Seed completed hulls for every port-owning state on a freshly generated map.
  * Must run after shipbuilding reset and candidate recompute.
  */

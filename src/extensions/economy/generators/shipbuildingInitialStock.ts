@@ -185,7 +185,8 @@ export function seedShipbuildingInitialStock(demands: readonly ShipbuildingStrat
       if (!good) continue;
 
       const { days, accessScore } = getInitialStockResult(material, market, demand.stateId, access);
-      const targetStock = annualDemand * (days / 365);
+      // No more than the hulls the State still builds up to its fleet (shipyard-build-speed.md §5.4).
+      const targetStock = Math.min(annualDemand * (days / 365), demand.maxMaterials?.[material] ?? Infinity);
       const existing = market.goods[good.i];
       if (!existing || existing.stock < targetStock) {
         replaceStockRow(

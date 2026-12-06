@@ -240,6 +240,35 @@ const materialStock = (marketId: number) => {
   );
 };
 const stockByMonth: { month: string; markets: Record<number, Record<string, number>> }[] = [];
+// Each month's fleets and slips (docs/plan/shipyard-build-speed.md §9, S2): State hulls against the
+// fleet target, every yard's own, order and surplus hull, and which yard holds each order.
+const fleetSnapshot = (month: string) => {
+  const runtime = getShipbuildingRuntimeState();
+  const stateHulls: Record<number, number> = {};
+  for (const hull of Object.values(runtime.hulls)) if (hull.owner === "state") add(stateHulls, String(hull.ownerId));
+  const slip = (entry: { shipClassId: string; progress: number; pendingWorkPoints: number } | undefined) =>
+    entry && entry.progress + entry.pendingWorkPoints > 1e-6
+      ? `${entry.shipClassId}:${round(entry.progress, 2)}+${round(entry.pendingWorkPoints, 2)}`
+      : null;
+  return {
+    month,
+    stateHulls,
+    targets: { ...(runtime.stateFleetTargets ?? {}) },
+    yards: yards().map(yard => ({
+      burgId: yard.burgId,
+      owner: yard.entry?.owner,
+      own: slip(yard.entry),
+      surplus: slip(runtime.surplusQueues[yard.burgId])
+    })),
+    orders: Object.entries(runtime.merchantHullOrders ?? {}).map(([marketId, order]) => ({
+      marketId: Number(marketId),
+      homeBurgId: order.homeBurgId,
+      yardBurgId: order.build?.yardBurgId ?? null,
+      build: slip(order.build)
+    }))
+  };
+};
+const fleetByMonth: ReturnType<typeof fleetSnapshot>[] = [];
 
 let nextHullId = getShipbuildingRuntimeState().nextHullId;
 const started = performance.now();
@@ -252,6 +281,7 @@ for (let day = 1; day <= days; day++) {
       month: row.month,
       markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
     });
+    fleetByMonth.push(fleetSnapshot(row.month));
     // Work done on the month's first day belongs to the day before it began: count it in the old row.
     row = newMonth(key);
     months.push(row);
@@ -313,6 +343,7 @@ stockByMonth.push({
   month: row.month,
   markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
 });
+fleetByMonth.push(fleetSnapshot(row.month));
 
 const endYards = yards();
 const yardRows = [...yardTotals.values()].map(totals => {
@@ -383,6 +414,7 @@ const result = {
   totals,
   months: months.map(m => ({ ...m, demandHandlerMs: round(m.demandHandlerMs, 1) })),
   stockByMonth,
+  fleetByMonth,
   yards: yardRows,
   orders
 };

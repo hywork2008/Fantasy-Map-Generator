@@ -210,6 +210,26 @@ describe("StrategicProcurementModule", () => {
     expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 3 }]);
   });
 
+  it("stops the hulls that follow at the State's fleet target (shipyard-build-speed.md §5.4)", () => {
+    setupWorld({ treasury: 1000 });
+    getMarkets()[1].goods[1].stock = 100;
+
+    // A year at 30 points is 1 point of the hull on the slip and 29 of the next: none may follow.
+    procurement.handleShipbuildingHullOutlook(
+      outlook(
+        sloop(0, {
+          remainingWorkPoints: 1,
+          remainingMaterials: { Wood: 1.5, Sails: 0, Ropes: 0, Tar: 0 },
+          hullMaterials: { Wood: 15, Sails: 0, Ropes: 0, Tar: 0 },
+          workPointsPerYear: 30,
+          nextHullsAllowed: 0
+        })
+      )
+    );
+
+    expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 1.5 }]);
+  });
+
   it("drops blocked shipbuilding orders once the market holds enough or the yard is gone", () => {
     setupWorld({ sourceStateId: 2 });
     procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));

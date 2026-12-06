@@ -23,8 +23,9 @@ import {
   type SettlementIdMap,
   type SettlementsRebuiltDetail
 } from "@/simulation/settlementRebuild";
+import { registerHullDebugCommands } from "./debug/hullDebugCommands";
 import { checkForeignInterference } from "./generators/foreignInterference";
-import { seedInitialFleets } from "./generators/initialFleet";
+import { computeStateFleetTargets, seedInitialFleets } from "./generators/initialFleet";
 import { computePortCapacity, type PortCapacity } from "./generators/portCapacity";
 import { berthHullsAfterEconomyReset, repointShipbuilding } from "./generators/settlementRebuild";
 import { runVoyageTick } from "./generators/shipVoyages";
@@ -32,6 +33,7 @@ import { computeShipyardCandidates, type ShipyardCandidate } from "./generators/
 import {
   applyCaravanHullPositions,
   clearShipyardQueues,
+  ensureStateFleetTargets,
   getHulls,
   getInitialStateOwnedDemand,
   getStateHullMaterialOutlook,
@@ -162,8 +164,16 @@ export function recomputeShipyards(): void {
   _portCapacity = computePortCapacity(_candidates);
 }
 
+/** Fleet targets for an older save, and for States founded since the targets were set (§5.1). */
+function ensureLoadedFleetTargets(): void {
+  const { burgs, states } = getWorldContext().pack;
+  ensureStateFleetTargets(_candidates, burgs, states, stateIds => computeStateFleetTargets(_candidates, stateIds));
+}
+
 /** A new map's first fleets: port-owning States receive historically weighted starter hulls. */
 function seedNewMapFleets(): void {
+  // Each State's yards build up to the State share of its starting fleet (shipyard-build-speed.md §5.1).
+  getShipbuildingRuntimeState().stateFleetTargets = computeStateFleetTargets(_candidates);
   seedInitialFleets(_candidates, _portCapacity);
   publishMerchantHullSnapshot();
   notifyShipbuildingChanged();
@@ -193,6 +203,8 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:world-loaded", () => {
     if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
     recomputeShipyards();
+    // An older save takes its fleet targets from the State hulls it holds when loaded (shipyard-build-speed.md §5.1).
+    ensureLoadedFleetTargets();
     notifyShipbuildingChanged({ redrawShipyards: true });
   });
 
@@ -416,6 +428,9 @@ function register(api: SimulationExtensionAPI): () => void {
       return { changed: true };
     }
   });
+  const unregisterHullDebugCommands = registerHullDebugCommands(SHIPBUILDING_EXTENSION_ID, command =>
+    api.registerExtensionCommand(command)
+  );
   const unregisterResetCommand = api.registerExtensionCommand({
     extensionId: SHIPBUILDING_EXTENSION_ID,
     name: "reset",
@@ -443,6 +458,7 @@ function register(api: SimulationExtensionAPI): () => void {
       const { years: deltaYears, months: deltaMonths, days: deltaDays } = context.delta;
       const effectiveDeltaYears = deltaYears + deltaMonths / 12 + deltaDays / 365.2425;
       const { burgs, states } = getWorldContext().pack;
+      ensureLoadedFleetTargets();
       runShipyardTick(
         _candidates,
         burgs,
@@ -509,6 +525,7 @@ function register(api: SimulationExtensionAPI): () => void {
     unregisterMapReadyTask();
     api.dispatchExtensionCommand({ extensionId: SHIPBUILDING_EXTENSION_ID, name: "reset", payload: undefined });
     unregisterResetCommand();
+    unregisterHullDebugCommands();
     unregisterSettlementsRebuildCommand();
     unregisterTickSystem();
     simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-merchant-hulls-unavailable"));

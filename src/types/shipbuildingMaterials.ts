@@ -136,6 +136,11 @@ export interface ShipbuildingStrategicProcurementDemand {
   stateId: number;
   destinationMarketId: number;
   annualMaterials: ShipbuildingMaterials;
+  /**
+   * The materials of the hulls these yards are to build up to their State's fleet target: the stock
+   * placed goes no higher (docs/plan/shipyard-build-speed.md §5.4). Absent: no cap.
+   */
+  maxMaterials?: ShipbuildingMaterials;
 }
 
 /** One state-owned hull on the slip, as ShipbuildingHullMaterialOutlook reports it. */
@@ -153,6 +158,11 @@ export interface ShipbuildingHullOutlook {
   /** Materials of one whole hull, for the hulls that follow (taken to be of the same class). */
   hullMaterials: ShipbuildingMaterials;
   workPointsPerYear: number;
+  /**
+   * Whole hulls this yard may lay down after the one on its slip, its share of what its State still
+   * lacks of its fleet target (docs/plan/shipyard-build-speed.md §5.4). Absent: no limit.
+   */
+  nextHullsAllowed?: number;
 }
 
 /**
@@ -382,7 +392,8 @@ export function isShipbuildingStrategicProcurementDemand(
     !Number.isInteger(demand.destinationMarketId) ||
     demand.destinationMarketId <= 0 ||
     !demand.annualMaterials ||
-    typeof demand.annualMaterials !== "object"
+    typeof demand.annualMaterials !== "object" ||
+    (demand.maxMaterials !== undefined && !isMaterials(demand.maxMaterials))
   ) {
     return false;
   }
@@ -418,6 +429,7 @@ function isShipbuildingHullOutlook(value: unknown): value is ShipbuildingHullOut
     isNonNegative(hull.remainingWorkPoints) &&
     isNonNegative(hull.hullWorkPoints) &&
     isNonNegative(hull.workPointsPerYear) &&
+    (hull.nextHullsAllowed === undefined || (Number.isInteger(hull.nextHullsAllowed) && hull.nextHullsAllowed >= 0)) &&
     isMaterials(hull.remainingMaterials) &&
     isMaterials(hull.hullMaterials)
   );

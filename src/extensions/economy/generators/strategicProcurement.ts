@@ -173,7 +173,14 @@ export class StrategicProcurementModule {
       const policy = this.getOrCreatePolicy(hull.stateId, []);
       const work = (hull.workPointsPerYear * policy.targetReserveDays) / 365;
       const currentShare = hull.remainingWorkPoints > EPSILON ? Math.min(1, work / hull.remainingWorkPoints) : 0;
-      const nextWork = hull.hullWorkPoints > EPSILON ? Math.max(0, work - hull.remainingWorkPoints) : 0;
+      // The hulls after it stop at the State's fleet target (shipyard-build-speed.md §5.4).
+      const nextWork =
+        hull.hullWorkPoints > EPSILON
+          ? Math.min(
+              Math.max(0, work - hull.remainingWorkPoints),
+              (hull.nextHullsAllowed ?? Number.POSITIVE_INFINITY) * hull.hullWorkPoints
+            )
+          : 0;
       for (const material of SHIPBUILDING_MATERIAL_IDS) {
         const good = goods.find(candidate => candidate.name === material);
         if (!good) continue;

@@ -114,6 +114,22 @@ export function repointShipbuilding(ids: SettlementIdMap, burgs: readonly unknow
     if (now) addTo(techPoints, now, points);
   }
   runtime.stateTechPoints = techPoints;
+  // Fleet targets follow the States (a State merged into another adds its own); a State left with
+  // none gets one by the generation rule when its yard is next seen (shipyard-build-speed.md §5.1).
+  if (runtime.stateFleetTargets) {
+    const targets: Record<number, number> = {};
+    for (const [stateId, target] of Object.entries(runtime.stateFleetTargets)) {
+      const now = mapSettlementId(ids.states.territory, Number(stateId));
+      if (now) targets[now] = (targets[now] ?? 0) + target;
+    }
+    runtime.stateFleetTargets = targets;
+  }
+  // The yard that laid an order's hull down keeps it under its new id; one with no successor
+  // leaves it to the nearest yard.
+  for (const order of Object.values(runtime.merchantHullOrders ?? {})) {
+    if (order.build?.yardBurgId === undefined) continue;
+    order.build.yardBurgId = mapSettlementId(ids.burgs.successor, order.build.yardBurgId) || undefined;
+  }
 
   const ownerFor = (owner: string, ownerId: number): number =>
     owner === "state" ? mapSettlementId(ids.states.territory, ownerId) : portFor(ownerId);

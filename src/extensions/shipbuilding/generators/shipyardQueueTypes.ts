@@ -63,5 +63,13 @@ export interface MerchantHullOrder {
   homeBurgId: number;
   remaining: number;
   /** Hull under construction for this order. */
-  build?: ShipyardQueueEntry;
+  build?: MerchantHullOrderBuild;
+}
+
+/**
+ * The order's hull on the slip. The yard that laid it builds it to the end, even when another yard
+ * becomes nearer (docs/plan/shipyard-build-speed.md §5.1). Older saves have no yard.
+ */
+export interface MerchantHullOrderBuild extends ShipyardQueueEntry {
+  yardBurgId?: number;
 }

@@ -108,6 +108,7 @@
 - 拡張の値を変える命令は、その拡張が自分の `extensionId` で登録する。拡張が無効なら命令も無い。
     - Economy: `debug.mineral.*`・`debug.mines.*`・`debug.markets.*`・`debug.trade.*`・`debug.procurement.*`・`debug.economy.*`
     - Characters: `debug.characters.*`
+    - Shipbuilding: `debug.hulls.*`
 - host の値（技術の段階、国・町）を変える命令は、新しく `extensionId: "debug"` で登録する。host には今、命令の置き場所が無いためである。拡張の有効・無効とは関わらず、いつでもある。
 - お金を動かす命令は、host には置かない。国庫を書く `setStateCash()` は Economy の `accounts.ts` にあり、`.treasury` への直の書き込みは `npm run lint:money-writes` が拒む。host が Economy の中を import すると、拡張の分離にも反する。国庫の命令は Economy の `debug.economy.setStateTreasury` とする（§5.5）。
 - 普段の画面からは呼ばない。ブラウザでは `window.fmg.extensionAPI.dispatchExtensionCommand()` と、§6 の流し込みから使う。
@@ -236,6 +237,16 @@
 `debug.read` と `debug.find` は、命令（`dispatchExtensionCommand`）ではなく関数として呼ぶ。世界を変えない命令は commit にならず、`dispatchExtensionCommand` が結果を返さない（`null`）ためである。場面のファイルの中では、ほかの命令と同じ形で書ける。ブラウザでは `window.fmg.debug.read()` / `find()` でも呼べる。
 
 ---
+
+### 5.9 船（Shipbuilding）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.hulls.remove` | `hullId` か `stateId` | 国の船を1隻、艦隊から外す（失った時と同じく消す）。`stateId` はその国の最も新しい船。国の造船所が艦隊の目標（`stateFleetTargets`）まで造り直す場面を作る（[shipyard-build-speed.md](shipyard-build-speed.md) §5.1） |
+
+- 外せるのは国の船だけ。商会の船は Economy が隊商の荷で数えているので外さない。
+- 外国への護衛の船（`duty: "overseas"`）は、Economy の遠征が数えているので拒む。
+- 完成した船の数（`completedHulls`）と軍の艦隊の補正は戻さない。
 
 ## 6. 場面を流し込む
 

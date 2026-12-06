@@ -7,6 +7,7 @@ import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {
   clearShipyardQueues,
+  ensureStateFleetTargets,
   type GetEffectiveSkillFn,
   getCompletedHulls,
   getHulls,
@@ -288,7 +289,8 @@ describe("shipyardQueue", () => {
         shipClassId: "sloop",
         owner: "market",
         progress: 8,
-        pendingWorkPoints: 0
+        pendingWorkPoints: 0,
+        yardBurgId: 1
       };
       runtime.queues[1] = { shipClassId: "sloop", owner: "market", progress: 9, pendingWorkPoints: 0 };
 
@@ -435,7 +437,7 @@ describe("shipyardQueue", () => {
     expect(completed).toEqual([]);
   });
 
-  it("shares a berth tier between docked hulls and generic ship stock", () => {
+  it("keeps a berth for a hull at sea from its home port (shipyard-build-speed.md §5.2)", () => {
     const burgs = makeBurgs([{ i: 1, state: 1, capital: 1, market: 1 }]);
     const states = makeStates([{ i: 1, diplomacy: ["Enemy"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
@@ -465,6 +467,7 @@ describe("shipyardQueue", () => {
     );
     expect(completed).toEqual([]);
 
+    // At sea she still holds her berth; it frees only when she no longer calls the port home.
     setHullStatus(getHullsAtBurg(1)[0].id, "voyage");
     runShipyardTick(
       candidates,
@@ -482,6 +485,20 @@ describe("shipyardQueue", () => {
       burgs,
       states,
       yearsFor(2.5),
+      noSkill,
+      ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
+      getShipStock,
+      addShipStock,
+      capacity
+    );
+    expect(completed).toEqual([]);
+
+    delete getShipbuildingRuntimeState().hulls[getHullsAtBurg(1)[0].id];
+    runShipyardTick(
+      candidates,
+      burgs,
+      states,
+      yearsFor(20),
       noSkill,
       ({ owner }) => (owner === "market" ? { status: "insufficientMaterials", missing: {} } : { status: "fulfilled" }),
       getShipStock,
@@ -769,6 +786,145 @@ describe("shipyardQueue", () => {
         { burgId: 2, forestRatio: 0.5 }
       ];
 
+      expect(getInitialStateOwnedDemand(candidates, burgs)).toEqual([]);
+    });
+  });
+
+  describe("State fleet target (shipyard-build-speed.md §5.1)", () => {
+    const stateHulls = () => getHulls().filter(hull => hull.owner === "state");
+
+    it("stops a State yard at its target, turns its work to an order, and builds again when a hull is lost", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 1, capital: 1, market: 1 },
+        { i: 2, state: 1, market: 2, x: 5 }
+      ]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 1 };
+
+      runShipyardTick(candidates, burgs, [], yearsFor(10), noSkill);
+      expect(stateHulls()).toHaveLength(1);
+      expect(getQueueEntry(1)).toMatchObject({ progress: 0, pendingWorkPoints: 0 });
+
+      orderMerchantHull(2, 2);
+      runShipyardTick(candidates, burgs, [], yearsFor(10), noSkill);
+      expect(stateHulls()).toHaveLength(1);
+      expect(getHulls().filter(hull => hull.owner === "market")).toMatchObject([{ homeBurgId: 2, ownerId: 1 }]);
+
+      delete getShipbuildingRuntimeState().hulls[stateHulls()[0].id];
+      runShipyardTick(candidates, burgs, [], yearsFor(5), noSkill);
+      expect(getQueueEntry(1)?.progress).toBeCloseTo(5, 9);
+    });
+
+    it("counts the hulls laid down at the State's other yards", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 1, capital: 1, market: 1 },
+        { i: 2, state: 1, citadel: 1, market: 2 }
+      ]);
+      const candidates: ShipyardCandidate[] = [
+        { burgId: 1, forestRatio: 0.5 },
+        { burgId: 2, forestRatio: 0.5 }
+      ];
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 1 };
+
+      runShipyardTick(candidates, burgs, [], yearsFor(1), noSkill);
+      expect(getQueueEntry(1)?.pendingWorkPoints).toBeCloseTo(1, 9);
+      expect(getQueueEntry(2)).toMatchObject({ progress: 0, pendingWorkPoints: 0 });
+    });
+
+    it("leaves an order with the yard that laid it down when a nearer yard falls idle", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 0, market: 1, x: 10 },
+        { i: 2, state: 1, capital: 1, market: 2, x: 0 },
+        { i: 3, state: 0, market: 3, x: 0 }
+      ]);
+      const candidates: ShipyardCandidate[] = [
+        { burgId: 1, forestRatio: 0.5 },
+        { burgId: 2, forestRatio: 0.5 }
+      ];
+      const runtime = getShipbuildingRuntimeState();
+      runtime.stateFleetTargets = { 1: 5 };
+      orderMerchantHull(3, 3);
+
+      runShipyardTick(candidates, burgs, [], yearsFor(5), noSkill);
+      expect(runtime.merchantHullOrders?.[3].build).toMatchObject({ yardBurgId: 1, progress: 5 });
+
+      runtime.stateFleetTargets = { 1: 0 };
+      runtime.queues[2] = { shipClassId: "sloop", owner: "state", progress: 0, pendingWorkPoints: 0 };
+      runShipyardTick(candidates, burgs, [], yearsFor(5), noSkill);
+      expect(getHullsAtBurg(3)).toMatchObject([{ owner: "market", ownerId: 1 }]);
+    });
+
+    it("gives an older save the State hulls it holds and a new State the generation rule's", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 1, capital: 1, market: 1 },
+        { i: 2, state: 2, capital: 1, market: 2 }
+      ]);
+      const states = makeStates([{ i: 1 }, { i: 2 }]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
+      runShipyardTick(candidates, burgs, states, yearsFor(10), noSkill);
+      const runtime = getShipbuildingRuntimeState();
+      runtime.stateFleetTargets = undefined;
+
+      ensureStateFleetTargets(candidates, burgs, states, () => ({}));
+      expect(runtime.stateFleetTargets).toEqual({ 1: 1, 2: 0 });
+
+      delete runtime.stateFleetTargets![2];
+      ensureStateFleetTargets([...candidates, { burgId: 2, forestRatio: 0.5 }], burgs, states, ids =>
+        Object.fromEntries(ids.map(id => [id, 4]))
+      );
+      expect(runtime.stateFleetTargets).toEqual({ 1: 1, 2: 4 });
+    });
+  });
+
+  describe("merchant yard's own queue (shipyard-build-speed.md §5.2)", () => {
+    it("builds the largest class its port can berth and waits for a berth, counting hulls at sea", () => {
+      const burgs = makeBurgs([{ i: 1, state: 1, market: 1 }]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
+      unlockOceanGoingHulls(1, "demonstrated");
+      getShipbuildingRuntimeState().stateTechPoints[1] = 60; // caravel unlocked
+      const capacity = new Map([[1, { small: 1, medium: 0, large: 0 }]]);
+
+      runShipyardTick(candidates, burgs, [], yearsFor(1), noSkill, undefined, undefined, undefined, capacity);
+      expect(getQueueEntry(1)).toMatchObject({ shipClassId: "sloop", pendingWorkPoints: 1 });
+
+      runShipyardTick(candidates, burgs, [], yearsFor(9), noSkill, undefined, undefined, undefined, capacity);
+      const [hull] = getHullsAtBurg(1);
+      setHullStatus(hull.id, "voyage");
+      runShipyardTick(candidates, burgs, [], yearsFor(5), noSkill, undefined, undefined, undefined, capacity);
+      expect(getHullsAtBurg(1)).toHaveLength(1);
+      expect(getQueueEntry(1)).toMatchObject({ progress: 0, pendingWorkPoints: 0 });
+    });
+  });
+
+  describe("State yards' outlook and first stock (shipyard-build-speed.md §5.4)", () => {
+    const burgs = makeBurgs([
+      { i: 1, state: 1, capital: 1, market: 1 },
+      { i: 2, state: 1, citadel: 1, market: 2 }
+    ]);
+    const candidates: ShipyardCandidate[] = [
+      { burgId: 1, forestRatio: 0.5 },
+      { burgId: 2, forestRatio: 0.5 }
+    ];
+
+    it("leaves out a yard with no hull laid down once its State has its fleet", () => {
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 1 };
+      runShipyardTick(candidates, burgs, [], yearsFor(1), noSkill);
+      expect(getStateHullMaterialOutlook(candidates, burgs)).toMatchObject([{ burgId: 1, nextHullsAllowed: 0 }]);
+    });
+
+    it("shares the hulls still to lay down between the State's yards", () => {
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 3 };
+      runShipyardTick(candidates, burgs, [], yearsFor(1), noSkill);
+      expect(getStateHullMaterialOutlook(candidates, burgs).map(hull => hull.nextHullsAllowed)).toEqual([1, 0]);
+    });
+
+    it("stocks only for the hulls the State still has to build", () => {
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 1 };
+      expect(getInitialStateOwnedDemand(candidates, burgs)).toMatchObject([
+        { destinationMarketId: 1, maxMaterials: { Wood: 15, Sails: 2, Ropes: 2, Tar: 1 } }
+      ]);
+
+      getShipbuildingRuntimeState().stateFleetTargets = { 1: 0 };
       expect(getInitialStateOwnedDemand(candidates, burgs)).toEqual([]);
     });
   });
