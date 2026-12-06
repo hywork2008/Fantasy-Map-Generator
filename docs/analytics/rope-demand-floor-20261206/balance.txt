@@ -1,0 +1,56 @@
+kilns-2101.json
+  Ropes m12: supply 454 uses 18 stock 437
+  Ropes m24: supply 44 uses 23 stock 454
+  Ropes m36: supply 36 uses 23 stock 466
+  Tar m12: supply 311 uses 183 stock 158
+  Tar m24: supply 12 uses 36 stock 136
+  Tar m36: supply 18 uses 31 stock 125
+after-2101.json
+  Ropes m12: supply 159 uses 18 stock 142
+  Ropes m24: supply 0 uses 23 stock 119
+  Ropes m36: supply 0 uses 23 stock 94
+  Tar m12: supply 15 uses 8 stock 11
+  Tar m24: supply 12 uses 11 stock 12
+  Tar m36: supply 10 uses 11 stock 10
+kilns-2103.json
+  Ropes m12: supply 518 uses 46 stock 473
+  Ropes m24: supply 46 uses 36 stock 482
+  Ropes m36: supply 37 uses 41 stock 479
+  Tar m12: supply 299 uses 178 stock 146
+  Tar m24: supply 23 uses 24 stock 148
+  Tar m36: supply 15 uses 17 stock 148
+after-2103.json
+  Ropes m12: supply 224 uses 45 stock 176
+  Ropes m24: supply 18 uses 38 stock 156
+  Ropes m36: supply 18 uses 39 stock 138
+  Tar m12: supply 14 uses 6 stock 12
+  Tar m24: supply 7 uses 8 stock 12
+  Tar m36: supply 8 uses 8 stock 11
+kilns-2104.json
+  Ropes m12: supply 758 uses 212 stock 539
+  Ropes m24: supply 161 uses 127 stock 570
+  Ropes m36: supply 133 uses 126 stock 580
+  Tar m12: supply 396 uses 256 stock 169
+  Tar m24: supply 28 uses 45 stock 162
+  Tar m36: supply 22 uses 32 stock 157
+after-2104.json
+  Ropes m12: supply 331 uses 202 stock 122
+  Ropes m24: supply 92 uses 111 stock 104
+  Ropes m36: supply 106 uses 113 stock 94
+  Tar m12: supply 21 uses 8 stock 17
+  Tar m24: supply 8 uses 12 stock 13
+  Tar m36: supply 15 uses 21 stock 10
+base-2106.json
+  Ropes m12: supply 767 uses 163 stock 604
+  Ropes m24: supply 189 uses 159 stock 634
+  Ropes m36: supply 149 uses 151 stock 632
+  Tar m12: supply 579 uses 383 stock 239
+  Tar m24: supply 39 uses 47 stock 237
+  Tar m36: supply 23 uses 31 stock 232
+after-2106.json
+  Ropes m12: supply 149 uses 87 stock 66
+  Ropes m24: supply 100 uses 86 stock 80
+  Ropes m36: supply 90 uses 89 stock 81
+  Tar m12: supply 156 uses 50 stock 110
+  Tar m24: supply 12 uses 28 stock 94
+  Tar m36: supply 3 uses 21 stock 75

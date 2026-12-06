@@ -1,0 +1,878 @@
+{
+ "input": "tests/fixtures/sim-golden.fmg",
+ "settings": "{}",
+ "months": [
+  {
+   "month": 1,
+   "flows": {
+    "Wood:sink:funeral": 153.0753,
+    "Charcoal:source:importArrival": 1,
+    "Wood:source:ruralHarvest": 21107.7981,
+    "Charcoal:sink:smelting": 23.4369,
+    "Charcoal:source:smelterSupply": 0.2983,
+    "Wood:sink:construction": 545.2275,
+    "Wood:sink:recipeInput": 616.8666,
+    "Wood:sink:military": 0.0643,
+    "Ropes:source:burgCraft": 1.62,
+    "Tar:sink:recipeInput": 0.96,
+    "Charcoal:sink:recipeInput": 1.4191,
+    "Wood:source:burgCraft": 7.16,
+    "Wood:sink:burgDemand": 7.16,
+    "Resin:sink:burgDemand": 0.27,
+    "Charcoal:sink:burgDemand": 0.04,
+    "Wood:sink:householdHeating": 1696.9787,
+    "Tar:source:forestTar": 22.0556
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9597,
+     "tarPrice": 4.33,
+     "kilnCapacity": 18805.2609,
+     "kilnLots": 3.9597,
+     "kilnDraw": 0,
+     "kilnWood": 1.7544
+    },
+    {
+     "market": 2,
+     "tarStock": 3.8791,
+     "tarPrice": 4.63,
+     "kilnCapacity": 12653.6838,
+     "kilnLots": 3.8791,
+     "kilnDraw": 0,
+     "kilnWood": 1.7187
+    },
+    {
+     "market": 3,
+     "tarStock": 8.4551,
+     "tarPrice": 3.74,
+     "kilnCapacity": 50122.828,
+     "kilnLots": 8.4551,
+     "kilnDraw": 0.48,
+     "kilnWood": 3.7463
+    },
+    {
+     "market": 4,
+     "tarStock": 4.2328,
+     "tarPrice": 3.23,
+     "kilnCapacity": 65337.6085,
+     "kilnLots": 4.2328,
+     "kilnDraw": 0,
+     "kilnWood": 1.8754
+    },
+    {
+     "market": 5,
+     "tarStock": 1.5289,
+     "tarPrice": 2.9,
+     "kilnCapacity": 2510.6471,
+     "kilnLots": 1.5289,
+     "kilnDraw": 0,
+     "kilnWood": 0.6774
+    }
+   ]
+  },
+  {
+   "month": 2,
+   "flows": {
+    "Wood:sink:funeral": 178.4954,
+    "Charcoal:source:importArrival": 1.11,
+    "Tar:source:importArrival": 0.3,
+    "Wood:source:ruralHarvest": 2750.156,
+    "Charcoal:sink:smelting": 24.1571,
+    "Charcoal:source:smelterSupply": 5.729,
+    "Wood:sink:construction": 545.1922,
+    "Wood:sink:recipeInput": 920.9834,
+    "Wood:sink:military": 0.0648,
+    "Wood:sink:marketInvestment": 65,
+    "Ropes:sink:marketInvestment": 1.8,
+    "Ropes:source:burgCraft": 11.33,
+    "Tar:sink:recipeInput": 6.76,
+    "Charcoal:sink:recipeInput": 1.451,
+    "Wood:source:burgCraft": 7.15,
+    "Wood:sink:burgDemand": 5.62,
+    "Resin:sink:burgDemand": 0.04,
+    "Charcoal:sink:burgDemand": 0.04,
+    "Wood:sink:householdHeating": 3460.0925,
+    "Tar:source:forestTar": 7.1165
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9568,
+     "tarPrice": 3.29,
+     "kilnCapacity": 18808.6878,
+     "kilnLots": 0.3368,
+     "kilnDraw": 0.17,
+     "kilnWood": 0.1492
+    },
+    {
+     "market": 2,
+     "tarStock": 3.8706,
+     "tarPrice": 3.57,
+     "kilnCapacity": 12653.8414,
+     "kilnLots": 1.0806,
+     "kilnDraw": 0.545,
+     "kilnWood": 0.4788
+    },
+    {
+     "market": 3,
+     "tarStock": 8.4241,
+     "tarPrice": 2.68,
+     "kilnCapacity": 50125.5168,
+     "kilnLots": 0.6841,
+     "kilnDraw": 0.75,
+     "kilnWood": 0.3031
+    },
+    {
+     "market": 4,
+     "tarStock": 4.71,
+     "tarPrice": 2.39,
+     "kilnCapacity": 65342.6663,
+     "kilnLots": 3.62,
+     "kilnDraw": 1.57,
+     "kilnWood": 1.6039
+    },
+    {
+     "market": 5,
+     "tarStock": 1.755,
+     "tarPrice": 2.15,
+     "kilnCapacity": 2510.6383,
+     "kilnLots": 1.395,
+     "kilnDraw": 0.585,
+     "kilnWood": 0.6181
+    }
+   ]
+  },
+  {
+   "month": 3,
+   "flows": {
+    "Wood:sink:funeral": 167.5359,
+    "Wood:source:vesselSalvage": 30,
+    "Ropes:source:vesselSalvage": 1.44,
+    "Tar:source:importArrival": 0.3,
+    "Resin:source:importArrival": 2.09,
+    "Wood:source:ruralHarvest": 6511.0507,
+    "Charcoal:sink:smelting": 24.5118,
+    "Charcoal:source:smelterSupply": 6.76,
+    "Wood:sink:construction": 545.1837,
+    "Wood:sink:recipeInput": 899.8744,
+    "Wood:sink:military": 0.0655,
+    "Wood:sink:marketInvestment": 45,
+    "Ropes:sink:marketInvestment": 1.8,
+    "Ropes:source:burgCraft": 24.12,
+    "Tar:sink:recipeInput": 14.45,
+    "Charcoal:sink:recipeInput": 0.99,
+    "Wood:source:burgCraft": 8.11,
+    "Resin:sink:exportDeparture": 0.01,
+    "Wood:sink:burgDemand": 0.95,
+    "Resin:sink:burgDemand": 0.01,
+    "Wood:sink:householdHeating": 3018.2831,
+    "Tar:source:forestTar": 19.8399
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9649,
+     "tarPrice": 2.73,
+     "kilnCapacity": 18812.3756,
+     "kilnLots": 1.6149,
+     "kilnDraw": 0.89,
+     "kilnWood": 0.7155
+    },
+    {
+     "market": 2,
+     "tarStock": 5.3325,
+     "tarPrice": 2.95,
+     "kilnCapacity": 12653.8923,
+     "kilnLots": 4.1725,
+     "kilnDraw": 1.7775,
+     "kilnWood": 1.8487
+    },
+    {
+     "market": 3,
+     "tarStock": 9.93,
+     "tarPrice": 2.35,
+     "kilnCapacity": 50127.9736,
+     "kilnLots": 7.38,
+     "kilnDraw": 3.31,
+     "kilnWood": 3.2699
+    },
+    {
+     "market": 4,
+     "tarStock": 6.54,
+     "tarPrice": 1.92,
+     "kilnCapacity": 65347.5397,
+     "kilnLots": 4.62,
+     "kilnDraw": 2.18,
+     "kilnWood": 2.047
+    },
+    {
+     "market": 5,
+     "tarStock": 2.6325,
+     "tarPrice": 1.74,
+     "kilnCapacity": 2510.6092,
+     "kilnLots": 2.0525,
+     "kilnDraw": 0.8775,
+     "kilnWood": 0.9094
+    }
+   ]
+  },
+  {
+   "month": 4,
+   "flows": {
+    "Wood:sink:funeral": 162.295,
+    "Wood:source:vesselSalvage": 25,
+    "Ropes:source:vesselSalvage": 1.44,
+    "Ropes:sink:shipbuilding": 0.5,
+    "Tar:sink:shipbuilding": 0.25,
+    "Tar:source:importArrival": 0.2,
+    "Wood:source:ruralHarvest": 5514.8653,
+    "Charcoal:sink:smelting": 12.5169,
+    "Charcoal:source:smelterSupply": 6.5592,
+    "Wood:sink:construction": 545.1745,
+    "Wood:sink:recipeInput": 893.7692,
+    "Wood:sink:military": 0.066,
+    "Wood:sink:marketInvestment": 65,
+    "Ropes:sink:marketInvestment": 2.6,
+    "Ropes:source:burgCraft": 8.05,
+    "Tar:sink:recipeInput": 4.8,
+    "Charcoal:sink:recipeInput": 2.8421,
+    "Charcoal:source:burgCraft": 10.544,
+    "Wood:source:burgCraft": 7.19,
+    "Wood:sink:burgDemand": 0.6,
+    "Wood:sink:householdHeating": 2435.8522,
+    "Tar:source:forestTar": 2.9857
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9729,
+     "tarPrice": 2.28,
+     "kilnCapacity": 18816.1348,
+     "kilnLots": 0.1529,
+     "kilnDraw": 0.615,
+     "kilnWood": 0.0677
+    },
+    {
+     "market": 2,
+     "tarStock": 4.5714,
+     "tarPrice": 2.4,
+     "kilnCapacity": 12654.1882,
+     "kilnLots": 0.5114,
+     "kilnDraw": 1.5238,
+     "kilnWood": 0.2266
+    },
+    {
+     "market": 3,
+     "tarStock": 8.85,
+     "tarPrice": 1.94,
+     "kilnCapacity": 50131.3331,
+     "kilnLots": 1.51,
+     "kilnDraw": 2.95,
+     "kilnWood": 0.669
+    },
+    {
+     "market": 4,
+     "tarStock": 6.54,
+     "tarPrice": 1.45,
+     "kilnCapacity": 65353.6102,
+     "kilnLots": 0,
+     "kilnDraw": 1.09,
+     "kilnWood": 0
+    },
+    {
+     "market": 5,
+     "tarStock": 2.5914,
+     "tarPrice": 1.39,
+     "kilnCapacity": 2510.6309,
+     "kilnLots": 0.8114,
+     "kilnDraw": 0.8638,
+     "kilnWood": 0.3595
+    }
+   ]
+  },
+  {
+   "month": 5,
+   "flows": {
+    "Wood:sink:funeral": 167.0042,
+    "Wood:source:vesselSalvage": 32.5,
+    "Ropes:source:vesselSalvage": 2.08,
+    "Resin:source:importArrival": 0.01,
+    "Wood:source:ruralHarvest": 4227.2386,
+    "Charcoal:sink:smelting": 12.5987,
+    "Charcoal:source:smelterSupply": 4.6569,
+    "Wood:sink:construction": 545.166,
+    "Wood:sink:recipeInput": 891.2209,
+    "Wood:sink:military": 0.0665,
+    "Wood:sink:marketInvestment": 50,
+    "Ropes:sink:marketInvestment": 2,
+    "Tar:sink:recipeInput": 8.28,
+    "Ropes:source:burgCraft": 13.84,
+    "Charcoal:sink:recipeInput": 3.09,
+    "Wood:source:burgCraft": 7.6,
+    "Charcoal:source:burgCraft": 3.5903,
+    "Wood:sink:burgDemand": 1.42,
+    "Charcoal:sink:burgDemand": 0.02,
+    "Resin:sink:burgDemand": 0.05,
+    "Wood:sink:householdHeating": 1668.4915,
+    "Tar:source:forestTar": 9.2668
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9811,
+     "tarPrice": 2.04,
+     "kilnCapacity": 18820.1354,
+     "kilnLots": 0.6511,
+     "kilnDraw": 0.6275,
+     "kilnWood": 0.2885
+    },
+    {
+     "market": 2,
+     "tarStock": 6.3807,
+     "tarPrice": 2.2,
+     "kilnCapacity": 12654.5715,
+     "kilnLots": 4.5407,
+     "kilnDraw": 2.1269,
+     "kilnWood": 2.0119
+    },
+    {
+     "market": 3,
+     "tarStock": 9.525,
+     "tarPrice": 1.8,
+     "kilnCapacity": 50135.1405,
+     "kilnLots": 4.075,
+     "kilnDraw": 3.175,
+     "kilnWood": 1.8055
+    },
+    {
+     "market": 4,
+     "tarStock": 5.39,
+     "tarPrice": 1.28,
+     "kilnCapacity": 65360.3699,
+     "kilnLots": 0,
+     "kilnDraw": 1.12,
+     "kilnWood": 0
+    },
+    {
+     "market": 5,
+     "tarStock": 2.23,
+     "tarPrice": 1.27,
+     "kilnCapacity": 2510.6711,
+     "kilnLots": 0,
+     "kilnDraw": 0.6119,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 6,
+   "flows": {
+    "Wood:sink:funeral": 162.3208,
+    "Wood:source:vesselSalvage": 22.5,
+    "Ropes:source:vesselSalvage": 1.44,
+    "Wood:source:ruralHarvest": 2642.3381,
+    "Charcoal:sink:smelting": 12.639,
+    "Charcoal:source:smelterSupply": 3.985,
+    "Wood:sink:construction": 545.1573,
+    "Wood:sink:recipeInput": 885.2736,
+    "Wood:sink:military": 0.0671,
+    "Wood:sink:marketInvestment": 45,
+    "Ropes:sink:marketInvestment": 1.8,
+    "Tar:sink:recipeInput": 7.33,
+    "Ropes:source:burgCraft": 12.23,
+    "Charcoal:sink:recipeInput": 3.711,
+    "Wood:source:burgCraft": 2.4,
+    "Charcoal:source:burgCraft": 0.3906,
+    "Wood:sink:burgDemand": 0.3,
+    "Wood:sink:householdHeating": 1144.7125,
+    "Tar:source:forestTar": 7.0095
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.989,
+     "tarPrice": 1.94,
+     "kilnCapacity": 18823.9935,
+     "kilnLots": 1.259,
+     "kilnDraw": 0.9388,
+     "kilnWood": 0.5578
+    },
+    {
+     "market": 2,
+     "tarStock": 6.6105,
+     "tarPrice": 1.97,
+     "kilnCapacity": 12654.7321,
+     "kilnLots": 2.5105,
+     "kilnDraw": 2.2035,
+     "kilnWood": 1.1123
+    },
+    {
+     "market": 3,
+     "tarStock": 8.51,
+     "tarPrice": 1.57,
+     "kilnCapacity": 50138.0468,
+     "kilnLots": 0,
+     "kilnDraw": 2.0975,
+     "kilnWood": 0
+    },
+    {
+     "market": 4,
+     "tarStock": 5.85,
+     "tarPrice": 1.37,
+     "kilnCapacity": 65365.8878,
+     "kilnLots": 3.24,
+     "kilnDraw": 1.95,
+     "kilnWood": 1.4356
+    },
+    {
+     "market": 5,
+     "tarStock": 2.23,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2510.6719,
+     "kilnLots": 0,
+     "kilnDraw": 0.306,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 7,
+   "flows": {
+    "Wood:sink:funeral": 167.0806,
+    "Wood:source:vesselSalvage": 25,
+    "Ropes:source:vesselSalvage": 1.6,
+    "Ropes:sink:shipbuilding": 0.5,
+    "Tar:sink:shipbuilding": 0.25,
+    "Wood:source:ruralHarvest": 1764.0465,
+    "Charcoal:sink:smelting": 10.7565,
+    "Charcoal:source:smelterSupply": 9.1087,
+    "Wood:sink:construction": 545.149,
+    "Wood:sink:recipeInput": 419.7839,
+    "Wood:sink:military": 0.0676,
+    "Wood:sink:marketInvestment": 90,
+    "Ropes:sink:marketInvestment": 3.6,
+    "Ropes:source:burgCraft": 7.8,
+    "Tar:sink:recipeInput": 4.64,
+    "Charcoal:sink:recipeInput": 6.58,
+    "Wood:source:burgCraft": 3.22,
+    "Charcoal:source:burgCraft": 2.856,
+    "Ropes:sink:exportDeparture": 0.03,
+    "Resin:sink:burgDemand": 0.01,
+    "Wood:sink:householdHeating": 901.8657,
+    "Tar:source:forestTar": 3.2006
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 3.9974,
+     "tarPrice": 1.89,
+     "kilnCapacity": 18828.1982,
+     "kilnLots": 1.2474,
+     "kilnDraw": 1.0894,
+     "kilnWood": 0.5527
+    },
+    {
+     "market": 2,
+     "tarStock": 5.89,
+     "tarPrice": 1.74,
+     "kilnCapacity": 12655.2068,
+     "kilnLots": 0,
+     "kilnDraw": 1.4617,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.3982,
+     "tarPrice": 1.51,
+     "kilnCapacity": 50142.2755,
+     "kilnLots": 1.2782,
+     "kilnDraw": 1.7438,
+     "kilnWood": 0.5663
+    },
+    {
+     "market": 4,
+     "tarStock": 5.085,
+     "tarPrice": 1.31,
+     "kilnCapacity": 65373.2712,
+     "kilnLots": 0.675,
+     "kilnDraw": 1.695,
+     "kilnWood": 0.2991
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2510.735,
+     "kilnLots": 0,
+     "kilnDraw": 0.203,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 8,
+   "flows": {
+    "Wood:sink:funeral": 166.412,
+    "Wood:source:vesselSalvage": 40,
+    "Ropes:source:vesselSalvage": 2.56,
+    "Wood:source:ruralHarvest": 683.8595,
+    "Charcoal:sink:smelting": 10.7664,
+    "Charcoal:source:smelterSupply": 7.6219,
+    "Wood:sink:construction": 545.1412,
+    "Wood:sink:recipeInput": 323.0648,
+    "Wood:sink:military": 0.068,
+    "Wood:sink:marketInvestment": 45,
+    "Ropes:sink:marketInvestment": 1.8,
+    "Ropes:source:burgCraft": 7.21,
+    "Charcoal:sink:recipeInput": 9.07,
+    "Tar:sink:recipeInput": 4.3,
+    "Wood:source:burgCraft": 2.35,
+    "Charcoal:source:burgCraft": 0.844,
+    "Wood:sink:householdHeating": 868.9923,
+    "Tar:source:forestTar": 3.1117
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 4.0057,
+     "tarPrice": 1.81,
+     "kilnCapacity": 18832.5018,
+     "kilnLots": 0.0857,
+     "kilnDraw": 0.5847,
+     "kilnWood": 0.038
+    },
+    {
+     "market": 2,
+     "tarStock": 5.52,
+     "tarPrice": 1.64,
+     "kilnCapacity": 12655.7269,
+     "kilnLots": 0,
+     "kilnDraw": 0.9159,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.3939,
+     "tarPrice": 1.53,
+     "kilnCapacity": 50146.715,
+     "kilnLots": 2.7539,
+     "kilnDraw": 2.2519,
+     "kilnWood": 1.2202
+    },
+    {
+     "market": 4,
+     "tarStock": 4.2721,
+     "tarPrice": 1.29,
+     "kilnCapacity": 65380.9686,
+     "kilnLots": 0.2721,
+     "kilnDraw": 1.3925,
+     "kilnWood": 0.1205
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2510.8093,
+     "kilnLots": 0,
+     "kilnDraw": 0.1015,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 9,
+   "flows": {
+    "Wood:sink:funeral": 161.1395,
+    "Wood:source:vesselSalvage": 25,
+    "Ropes:source:vesselSalvage": 1.6,
+    "Ropes:source:importArrival": 0.03,
+    "Ropes:sink:shipbuilding": 0.5,
+    "Tar:sink:shipbuilding": 0.25,
+    "Wood:source:ruralHarvest": 732.165,
+    "Charcoal:source:smelterSupply": 15.3298,
+    "Charcoal:sink:smelting": 29.0285,
+    "Wood:sink:construction": 545.1338,
+    "Wood:sink:recipeInput": 839.9324,
+    "Wood:sink:military": 0.0685,
+    "Wood:sink:marketInvestment": 60,
+    "Ropes:sink:marketInvestment": 2.4,
+    "Charcoal:sink:recipeInput": 8.916,
+    "Ropes:source:burgCraft": 3.96,
+    "Tar:sink:recipeInput": 2.31,
+    "Wood:source:burgCraft": 3.22,
+    "Charcoal:source:burgCraft": 9.624,
+    "Resin:sink:burgDemand": 0.01,
+    "Wood:sink:burgDemand": 1.29,
+    "Wood:sink:householdHeating": 1161.1376,
+    "Tar:source:forestTar": 2.3229
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 4.0137,
+     "tarPrice": 1.76,
+     "kilnCapacity": 18836.6551,
+     "kilnLots": 0.0837,
+     "kilnDraw": 0.3324,
+     "kilnWood": 0.0371
+    },
+    {
+     "market": 2,
+     "tarStock": 5.27,
+     "tarPrice": 1.62,
+     "kilnCapacity": 12656.0309,
+     "kilnLots": 0,
+     "kilnDraw": 0.583,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.3897,
+     "tarPrice": 1.51,
+     "kilnCapacity": 50150.2706,
+     "kilnLots": 1.7797,
+     "kilnDraw": 2.016,
+     "kilnWood": 0.7885
+    },
+    {
+     "market": 4,
+     "tarStock": 4.2795,
+     "tarPrice": 1.3,
+     "kilnCapacity": 65387.4464,
+     "kilnLots": 0.4595,
+     "kilnDraw": 0.9213,
+     "kilnWood": 0.2036
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2510.8455,
+     "kilnLots": 0,
+     "kilnDraw": 0.0508,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 10,
+   "flows": {
+    "Wood:sink:funeral": 168.5975,
+    "Wood:source:vesselSalvage": 30,
+    "Ropes:source:vesselSalvage": 1.92,
+    "Wood:source:ruralHarvest": 1998.5955,
+    "Charcoal:source:smelterSupply": 14.3254,
+    "Charcoal:sink:smelting": 18.2906,
+    "Wood:sink:construction": 545.1247,
+    "Wood:sink:recipeInput": 383.2702,
+    "Wood:sink:military": 0.069,
+    "Wood:sink:marketInvestment": 75,
+    "Ropes:sink:marketInvestment": 3,
+    "Charcoal:sink:recipeInput": 4.9627,
+    "Tar:sink:recipeInput": 2.47,
+    "Ropes:source:burgCraft": 4.21,
+    "Wood:source:burgCraft": 3.85,
+    "Wood:sink:burgDemand": 0.55,
+    "Wood:sink:householdHeating": 1393.7581,
+    "Tar:source:forestTar": 2.3392
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 4.0221,
+     "tarPrice": 1.73,
+     "kilnCapacity": 18841.1516,
+     "kilnLots": 0.0921,
+     "kilnDraw": 0.2062,
+     "kilnWood": 0.0408
+    },
+    {
+     "market": 2,
+     "tarStock": 5.13,
+     "tarPrice": 1.6,
+     "kilnCapacity": 12656.6405,
+     "kilnLots": 0,
+     "kilnDraw": 0.3615,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.3841,
+     "tarPrice": 1.5,
+     "kilnCapacity": 50155.123,
+     "kilnLots": 1.4841,
+     "kilnDraw": 1.753,
+     "kilnWood": 0.6576
+    },
+    {
+     "market": 4,
+     "tarStock": 4.283,
+     "tarPrice": 1.29,
+     "kilnCapacity": 65395.7601,
+     "kilnLots": 0.763,
+     "kilnDraw": 0.8407,
+     "kilnWood": 0.3381
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2510.942,
+     "kilnLots": 0,
+     "kilnDraw": 0.0254,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 11,
+   "flows": {
+    "Wood:sink:funeral": 166.8654,
+    "Wood:source:vesselSalvage": 27.5,
+    "Ropes:source:vesselSalvage": 1.76,
+    "Charcoal:source:importArrival": 0.0216,
+    "Wood:source:ruralHarvest": 2210.3075,
+    "Charcoal:source:smelterSupply": 10.4039,
+    "Charcoal:sink:smelting": 10.7753,
+    "Wood:sink:construction": 545.1126,
+    "Wood:sink:recipeInput": 807.414,
+    "Wood:sink:military": 0.0694,
+    "Charcoal:transfer:military": 0.0098,
+    "Wood:sink:marketInvestment": 30,
+    "Ropes:sink:marketInvestment": 1.2,
+    "Charcoal:sink:recipeInput": 5.2059,
+    "Tar:sink:recipeInput": 1.65,
+    "Ropes:source:burgCraft": 2.91,
+    "Wood:source:burgCraft": 7.79,
+    "Charcoal:source:burgCraft": 5.6022,
+    "Ropes:sink:exportDeparture": 1.91,
+    "Wood:sink:burgDemand": 1.39,
+    "Wood:sink:householdHeating": 1966.7404,
+    "Tar:source:forestTar": 1.5774
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 4.0299,
+     "tarPrice": 1.7,
+     "kilnCapacity": 18845.5815,
+     "kilnLots": 0.2299,
+     "kilnDraw": 0.2131,
+     "kilnWood": 0.1019
+    },
+    {
+     "market": 2,
+     "tarStock": 5.05,
+     "tarPrice": 1.6,
+     "kilnCapacity": 12657.2442,
+     "kilnLots": 0,
+     "kilnDraw": 0.2208,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.3747,
+     "tarPrice": 1.48,
+     "kilnCapacity": 50159.9012,
+     "kilnLots": 1.2547,
+     "kilnDraw": 1.5065,
+     "kilnWood": 0.5559
+    },
+    {
+     "market": 4,
+     "tarStock": 4.2828,
+     "tarPrice": 1.27,
+     "kilnCapacity": 65403.9438,
+     "kilnLots": 0.0928,
+     "kilnDraw": 0.4654,
+     "kilnWood": 0.0411
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2511.0404,
+     "kilnLots": 0,
+     "kilnDraw": 0.0127,
+     "kilnWood": 0
+    }
+   ]
+  },
+  {
+   "month": 12,
+   "flows": {
+    "Wood:sink:funeral": 175.2927,
+    "Wood:source:vesselSalvage": 27.5,
+    "Ropes:source:vesselSalvage": 1.76,
+    "Wood:sink:construction": 578.6368,
+    "Ropes:sink:shipbuilding": 0.5,
+    "Tar:sink:shipbuilding": 0.25,
+    "Wood:source:clearanceSupply": 6239.6181,
+    "Wood:source:ruralHarvest": 1154.2245,
+    "Charcoal:source:smelterSupply": 8.5627,
+    "Charcoal:sink:smelting": 8.4619,
+    "Wood:sink:recipeInput": 936.2131,
+    "Wood:sink:military": 0.0698,
+    "Wood:sink:marketInvestment": 60,
+    "Ropes:sink:marketInvestment": 2.4,
+    "Charcoal:sink:recipeInput": 2.8817,
+    "Ropes:source:burgCraft": 5.72,
+    "Tar:sink:recipeInput": 3.31,
+    "Wood:source:burgCraft": 7.83,
+    "Charcoal:source:burgCraft": 10.3574,
+    "Wood:sink:burgDemand": 1.8,
+    "Resin:sink:burgDemand": 0.06,
+    "Wood:sink:householdHeating": 2491.1436,
+    "Tar:source:forestTar": 5.1935
+   },
+   "markets": [
+    {
+     "market": 1,
+     "tarStock": 4.4698,
+     "tarPrice": 1.7,
+     "kilnCapacity": 18850.1745,
+     "kilnLots": 0.5198,
+     "kilnDraw": 0.1466,
+     "kilnWood": 0.2303
+    },
+    {
+     "market": 2,
+     "tarStock": 4.41,
+     "tarPrice": 1.61,
+     "kilnCapacity": 12657.7331,
+     "kilnLots": 0,
+     "kilnDraw": 0.4304,
+     "kilnWood": 0
+    },
+    {
+     "market": 3,
+     "tarStock": 8.364,
+     "tarPrice": 1.44,
+     "kilnCapacity": 50164.3486,
+     "kilnLots": 0.974,
+     "kilnDraw": 1.2433,
+     "kilnWood": 0.4316
+    },
+    {
+     "market": 4,
+     "tarStock": 6.1197,
+     "tarPrice": 1.34,
+     "kilnCapacity": 65411.766,
+     "kilnLots": 3.6997,
+     "kilnDraw": 1.1627,
+     "kilnWood": 1.6392
+    },
+    {
+     "market": 5,
+     "tarStock": 2.13,
+     "tarPrice": 1.25,
+     "kilnCapacity": 2511.1185,
+     "kilnLots": 0,
+     "kilnDraw": 0.0064,
+     "kilnWood": 0
+    }
+   ]
+  }
+ ]
+}
