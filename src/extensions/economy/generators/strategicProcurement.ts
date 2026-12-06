@@ -21,6 +21,7 @@ import { postBurgCash, postExternal, setStateCash } from "./accounts";
 import { Caravans, type StrategicDispatchFailure } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
+import { MerchantTransportAssets } from "./merchantTransportAssets";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { setStock } from "./stockMoves";
 import {
@@ -406,8 +407,15 @@ export class StrategicProcurementModule {
         order,
         purpose
       });
-      const caravan = Caravans.spawnStrategicProcurement(deal, candidate.route.segments);
-      if (!caravan) {
+      const spawned = Caravans.spawnStrategicProcurementWithReason(deal, candidate.route.segments);
+      if (!("caravan" in spawned)) {
+        // Ask the dispatching market for a barge, as trade cargo that found none does.
+        if (spawned.riverShortfall)
+          MerchantTransportAssets.recordStrategicRiverShortfall(
+            spawned.riverShortfall.marketId,
+            `${destination.i}:${good.i}:${purpose}`,
+            spawned.riverShortfall.cargoSlots
+          );
         getDeals().pop();
         this.discardOrder(order.id);
         remainingBlockedReason = "noRoute";
@@ -422,7 +430,7 @@ export class StrategicProcurementModule {
       const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
       if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
       order.status = "inTransit";
-      order.caravanId = caravan.i;
+      order.caravanId = spawned.caravan.i;
       remainingUnits -= units;
     }
 

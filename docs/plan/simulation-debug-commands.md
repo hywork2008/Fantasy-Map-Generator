@@ -509,7 +509,7 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 
 見つかったこと（普段の動き。この Phase では直していない）:
 
-- **川の区間のある経路では、戦略物資の隊商が出ない。** golden の地図の市場2→1以外の組の一部は、経路に川（`river`）があり、出す市場に川船（`river-barge`）が無いので、運べる容量が0になる（陸の荷車・荷馬車は空いている）。普段の冶金職の発注（市場4）も同じ所で止まり、発注の記録には `noRoute`（`procureUnits()` が隊商の出ない理由を全て `noRoute` にする）と残る。
+- **川の区間のある経路では、戦略物資の隊商が出ない。** golden の地図の市場2→1以外の組の一部は、経路に川（`river`）があり、出す市場に空いた川船（`river-barge`）が無いので、運べる容量が0になる（陸の荷車・荷馬車は空いている）。普段の造船用の発注（市場4→3、帆布）も同じ所で止まり、発注の記録には `noRoute`（`procureUnits()` が隊商の出ない理由を全て `noRoute` にする）と残る。調べた結果は下の「川の区間のある経路の調査」に書いた。
 - **辰砂は陸の長い経路を運べない品と判定される。** 1袋の値が8と安く、運賃に見合う日数の上限（`getGoodMaxTradeDurationDays()` の値の密度による上限）を超える経路では `notPermitted` になる。5市場の組20通りのうち、8通りがこれで止まった。§2 の「辰砂がほかの市場へ運ばれなかった」の原因の候補である。
 
 確かめたこと:
@@ -517,5 +517,39 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 - **Node**（[marketDebugCommands.node.test.ts](/src/extensions/economy/debug/marketDebugCommands.node.test.ts)、golden の地図）: どこにも無い品を市場に500湧かせて100減らすと、在庫の台帳に出どころ `debug` で +400 が出た。国庫に1000足すと、お金の台帳に国 +1000・外部 −1000 が出た。主食（作物の区画）を穀倉に5000足して1か月進めると、全ての穀倉のその作物の増減が記録された増減（出どころ `debug` の5000を含む）と一致した。固定した値段は1か月後も同じで、`debug.unpin` で印が消えた。在庫の無い品の発注は `noSupply` で、国庫0の発注は失敗の理由を返した。
 - 既存のテスト（`strategicProcurement`・`strategicProcurementPolicy`・`caravans`・`stapleCropInventory`・`foodCoLoad`・`stockMoves.node`・`moneyAccounts.node`・`extensionStateSlices`）は変わらず通った。
 - **`npm run sim -- --commands`**: 市場2に辰砂を40置き、国1が国庫0で `ignoreTreasury`・`ignorePolicy` の発注（20）をすると、国庫に不足分 291.21 が出どころ `debug` で足されて隊商が出た。続けて `debug.trade.dispatch`（10）も隊商で出た。2か月後、市場1の辰砂は30になり、2つの発注は `fulfilled` になった。5市場の全ての組に1ずつ運ぶと、20通りのうち9通りで隊商が出た。止まった11通りは `noTransport`（経路 `land+river`）が3、`notPermitted` が8だった。
+
+### 川の区間のある経路の調査（2026-12-06）
+
+golden の地図を1年進め、普段の発注で隊商が出なかった時の理由と、出す市場の輸送手段を数えた。
+
+- 普段の造船用の発注（市場4→3、帆布（Sails）、0.01単位）が1年に1047回試みられ、全て `noTransport` だった。毎回、陸の車両は空いていて、空いた川船が0隻だった。試みは2〜5か月目に月に約270回あり、その後は無い。
+- **市場4に川船はある。** 商用の荷のために、川船は毎月1〜3隻作られている（2か月目の終わりに空きが5隻）。
+- **川船は商用の荷の分しか作られない。** 川船の数は `takeRiverBargeTarget()` が決め、数えるのは商用の積み出しが記録した不足（`recordRiverBargeShortfall()`）と、川の荷を積んで待つ隊商（`loading`）である。戦略物資の経路（`spawnStrategicProcurementWithReason()`）は、川船が無い時に不足を記録せず、待たずに止める。作られた川船は待っている商用の荷が先に使うので、戦略物資の発注が空いた川船を見ることはまず無い。river-vessels-and-downstream-trade.md §10 で商用の経路に不足の記録を足した時に、戦略物資の経路が漏れた。
+- **確かめ方。** 計測の中だけで、戦略物資の経路が川船の無い時に不足を1スロット（出す市場・月ごとに1回）記録するようにすると、1か月目に川船の注文が増え、3か月目に造船用の発注が届いた（1年で2件。記録しない時は0件）。隊商が出ない試みは506回に減り、3か月目からは無かった。
+
+直し方の候補:
+
+1. **不足の記録を足す。** 戦略物資の経路でも、川船が無い時に運ぶ荷の積載量を記録する。発注は1日に何度もやり直されるので、同じ発注の分を周期の中で重ねて数えない工夫が要る。
+2. **商用と同じく待たせる。** 荷を船着き場へ下ろして川船を待つ（`awaitVessel`）。支払いと発注の状態（`inTransit` の前の段）を足す必要があり、変更が大きい。
+
+**1を採った（2026-12-06）。**
+
+| 場所 | 中身 |
+| --- | --- |
+| [caravans.ts](/src/extensions/economy/generators/caravans.ts) | `spawnStrategicProcurementWithReason()` は、経路に川があり出す市場に空いた川船が無くて `noTransport` になった時、その市場と荷の積載量（`riverShortfall`）も返す。使われなくなった `spawnStrategicProcurement()` は外した |
+| [strategicProcurement.ts](/src/extensions/economy/generators/strategicProcurement.ts) | 普段の発注（`procureUnits()`）は、`riverShortfall` があれば `recordStrategicRiverShortfall()` で記録する。デバッグの命令（`debugDispatch()`）は失敗の時に世界を変えない約束なので記録しない |
+| [merchantTransportAssets.ts](/src/extensions/economy/generators/merchantTransportAssets.ts)・[marketTypes.ts](/src/extensions/economy/generators/marketTypes.ts) | 不足は帳簿の `strategicRiverShortfallSlots` に、要求（行き先の市場・品・用途）ごとの最大値で持つ（やり直しで重ならない）。`takeRiverBargeTarget()` は、要求ごとに川船を1隻以上（160スロットで1隻）数え、読んだら消す。待っている商用の荷と同じ数え方である |
+
+確かめたこと:
+
+- `merchantTransportAssets.test.ts` に、同じ要求を50回記録しても1隻、ほかの要求（200スロット）と合わせて3隻になることを足した。
+- golden の地図を1年進めると、造船用の発注（市場4→3、帆布）は3か月目に届き、1年で2件届いた（直す前は0件）。隊商が出ない試みは1047回から506回に減った。物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）は通った。
+- 普段の冶金職の発注は、直す前は1件届き（陸＋川）、直した後は1回 `noTransport` で止まった。どちらもその1回しか試みが無く、市場4の川船を造船用の隊商が先に使った、時期のずれと見ている（確かめてはいない）。
+
+そのほかに見つかったこと:
+
+- 0.01単位の帆布のために、川船1隻（材木5）を作ることになる。発注の最小の量があるとよい。
+- 隊商が出ない試みのたびに経路の移動の計算（`bakeCaravanTravelLegs()`）をしてから輸送手段を見る。輸送手段を先に見れば、無駄な計算が減る。
+- 発注の記録の理由は `noRoute` のままである（直していない）。`noTransport` を理由に足すと、ダイアログで原因が分かる。
 
 次の作業: D4（人物 §5.7、年の処理のやり直し §5.8）。

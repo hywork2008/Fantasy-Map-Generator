@@ -870,6 +870,13 @@ export type MerchantTransportLedger = {
    * (docs/plan/river-vessels-and-downstream-trade.md §10). Read and reset when barges are ordered.
    */
   riverShortfallSlots?: number;
+  /**
+   * River cargo slots of strategic procurement that could not leave for want of a barge since the
+   * last replenishment, by request (destination market, good, purpose). A request is retried many
+   * times a cycle, so each keeps its largest shortfall instead of a sum. Reset with
+   * `riverShortfallSlots`.
+   */
+  strategicRiverShortfallSlots?: Record<string, number>;
   /** Barges sent downstream since the last replenishment. */
   riverDeparturesThisCycle?: number;
   /** Smoothed barges sent downstream per production cycle; sizes the pre-built stock. */

@@ -1491,6 +1491,20 @@ export class MerchantTransportAssetsModule {
   }
 
   /**
+   * A strategic procurement request found no free barge for its river leg at `marketId`. Barges
+   * built for trade are taken by the trade cargo waiting at the landing, so without this the
+   * request never saw one (docs/plan/simulation-debug-commands.md §16).
+   */
+  recordStrategicRiverShortfall(marketId: number, requestKey: string, cargoSlots: number): void {
+    if (!(cargoSlots > 0)) return;
+    const ledger = this.ensureLedger(marketId);
+    if (!ledger) return;
+    const shortfalls = ledger.strategicRiverShortfallSlots ?? {};
+    ledger.strategicRiverShortfallSlots = shortfalls;
+    shortfalls[requestKey] = Math.max(shortfalls[requestKey] ?? 0, cargoSlots);
+  }
+
+  /**
    * Barges a market should have built or building this cycle: enough for the river cargo that
    * waited for one or is loading at the landing for one, plus — while craft are one-way — about a
    * cycle's usual departures built ahead where the river trade is steady. Resets the cycle's
@@ -1514,9 +1528,14 @@ export class MerchantTransportAssetsModule {
       const slots = caravan.payload.reduce((sum, item) => sum + item.units * (item.cargoSlotsPerUnit ?? 1), 0);
       loading += Math.max(1, Math.ceil(slots / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001));
     }
+    // Each strategic request sails in its own barge, as a loading shipment does.
+    let strategic = 0;
+    for (const slots of Object.values(ledger.strategicRiverShortfallSlots ?? {}))
+      strategic += Math.max(1, Math.ceil(slots / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001));
     const shortfall =
-      Math.ceil((ledger.riverShortfallSlots ?? 0) / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001) + loading;
+      Math.ceil((ledger.riverShortfallSlots ?? 0) / RIVER_BARGE_CARGO_CAPACITY_SLOTS - 0.000001) + loading + strategic;
     ledger.riverShortfallSlots = undefined;
+    ledger.strategicRiverShortfallSlots = undefined;
     const prebuilt =
       isOneWayRiverCraftEra(marketId) && smoothed >= RIVER_PREBUILD_MIN_DEPARTURES_PER_CYCLE ? Math.floor(smoothed) : 0;
     const balance = ledger.riverAssets.find(asset => asset.assetId === "river-barge");

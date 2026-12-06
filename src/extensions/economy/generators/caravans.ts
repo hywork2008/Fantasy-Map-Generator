@@ -1147,6 +1147,8 @@ function resolveBakeContext(month: number): {
 
 /** Why a state-funded caravan did not leave (docs/plan/simulation-debug-commands.md §5.6). */
 export type StrategicDispatchFailure = "noRoute" | "notDomestic" | "notPermitted" | "noTransport";
+/** A strategic caravan that did not leave for want of a free barge: where, and how much cargo. */
+export type StrategicRiverShortfall = { marketId: number; cargoSlots: number };
 
 export class CaravansModule {
   private ensureNextCaravanId(): number {
@@ -1185,23 +1187,15 @@ export class CaravansModule {
   }
 
   /**
-   * Creates a state-funded procurement caravan from an already-priced Deal. Unlike
-   * generic deal spawning, this path receives the route selected by procurement so
-   * a policy order can report `noRoute` instead of silently becoming an unshipped Deal.
-   */
-  spawnStrategicProcurement(deal: Deal, routeSegments: TradeRouteSegment[]): Caravan | null {
-    const spawned = this.spawnStrategicProcurementWithReason(deal, routeSegments);
-    return "caravan" in spawned ? spawned.caravan : null;
-  }
-
-  /**
-   * `spawnStrategicProcurement()` with the reason a caravan did not leave, for the debug commands
-   * (docs/plan/simulation-debug-commands.md §5.6). Same checks, in the same order.
+   * Creates a state-funded procurement caravan from an already-priced Deal. Unlike generic deal
+   * spawning, this path receives the route selected by procurement and says why no caravan left,
+   * so a policy order is not silently left as an unshipped Deal. A caravan held back for want of a
+   * barge names the market that should build one (docs/plan/simulation-debug-commands.md §16).
    */
   spawnStrategicProcurementWithReason(
     deal: Deal,
     routeSegments: TradeRouteSegment[]
-  ): { caravan: Caravan } | { reason: StrategicDispatchFailure } {
+  ): { caravan: Caravan } | { reason: StrategicDispatchFailure; riverShortfall?: StrategicRiverShortfall } {
     if (deal.sellerType !== "market" || deal.buyerType !== "market" || deal.strategicProcurementOrderId === undefined) {
       return { reason: "noRoute" };
     }
@@ -1245,7 +1239,14 @@ export class CaravansModule {
       routeSegments,
       DEFAULT_DRAFT_ANIMAL_ID
     );
-    if (cargoSlots > maxCapacitySlots) return { reason: "noTransport" };
+    const noBarge = (): { reason: "noTransport"; riverShortfall?: StrategicRiverShortfall } =>
+      routeSegments.some(segment => segment.type === "river") &&
+      !MerchantTransportAssets.getAvailability(dispatcherMarketId).some(
+        asset => asset.assetId === "river-barge" && asset.available > 0
+      )
+        ? { reason: "noTransport", riverShortfall: { marketId: dispatcherMarketId, cargoSlots } }
+        : { reason: "noTransport" };
+    if (cargoSlots > maxCapacitySlots) return noBarge();
     // A drove walks: no cart to book.
     const transportAllocations =
       cargoSlots > UNIT_EPSILON || routeHasWater(routeSegments)
@@ -1256,8 +1257,7 @@ export class CaravansModule {
     const caravanId = this.ensureNextCaravanId();
     const itinerary = reservationItinerary(deal, routeSegments);
     const reservation = MerchantTransportAssets.reserve(dispatcherMarketId, caravanId, transportAllocations, itinerary);
-    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments))
-      return { reason: "noTransport" };
+    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments)) return noBarge();
 
     const caravan: Caravan = {
       i: caravanId,

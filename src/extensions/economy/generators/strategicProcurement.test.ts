@@ -157,7 +157,7 @@ describe("StrategicProcurementModule", () => {
 
   it("retains one blocked Metallurg order when the same route repeatedly cannot spawn", () => {
     setupWorld();
-    vi.spyOn(Caravans, "spawnStrategicProcurement").mockReturnValue(null);
+    vi.spyOn(Caravans, "spawnStrategicProcurementWithReason").mockReturnValue({ reason: "noRoute" });
     const metallurgyDemand = {
       stateId: 1,
       destinationMarketId: 1,

@@ -301,6 +301,15 @@ describe("merchant transport assets", () => {
     expect(MerchantTransportAssets.takeRiverBargeTarget(1)).toBe(2);
   });
 
+  it("builds one barge per strategic request however often it is retried", () => {
+    for (let attempt = 0; attempt < 50; attempt++)
+      MerchantTransportAssets.recordStrategicRiverShortfall(1, "3:97:shipbuilding", 0.01);
+    MerchantTransportAssets.recordStrategicRiverShortfall(1, "3:5:metallurg", 200);
+
+    expect(MerchantTransportAssets.takeRiverBargeTarget(1)).toBe(3);
+    expect(MerchantTransportAssets.takeRiverBargeTarget(1)).toBe(0);
+  });
+
   it("reserves one concrete merchant hull at a time and releases it through Shipbuilding", () => {
     MerchantTransportAssets.reconcileMerchantHulls([
       { id: 20, shipClassId: "sloop", homeBurgId: 1, ownerId: 1, status: "voyage" }
