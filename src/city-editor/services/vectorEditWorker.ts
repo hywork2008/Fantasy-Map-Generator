@@ -7,7 +7,8 @@ self.onmessage = ({ data }: MessageEvent<VectorEditRequest>) => {
     reply = {
       id: data.id,
       inputRevision: data.inputRevision,
-      result: reconcileVectorEdit(data.source, data.candidate)
+      // The page splits the rebuilt town's open land afterwards (ce-meshless-deferred-land-use.md §4.2).
+      result: reconcileVectorEdit(data.source, data.candidate, { landUse: false })
     };
   } catch (error) {
     reply = {

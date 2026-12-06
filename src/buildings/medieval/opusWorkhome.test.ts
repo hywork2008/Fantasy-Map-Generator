@@ -147,6 +147,29 @@ describe("Opus shop-house workhome (docs/plan/bv-workhome-facade-variation.md W1
     expect(opusWorkhomeLayout({ ...b, fronts: 2 }).shops).toHaveLength(1);
   });
 
+  it("dresses only the side walls seen, inside the plot and at the same height (ce-workhome-exposed-sides.md §4)", () => {
+    const base = opusWorkhomePreset("tailoring", "standard", { widthMeters: 5.5, storeys: 3 });
+    // Two party walls keep the key a placement had before sides existed.
+    expect(opusWorkhomeSpecKey({ ...base, sides: {} })).toBe(opusWorkhomeSpecKey(base));
+    expect(opusWorkhomeSpecKey({ ...base, sides: { right: 1 } })).not.toBe(opusWorkhomeSpecKey(base));
+    // Sides are whole storeys of the house.
+    expect(opusWorkhomeLayout({ ...base, sides: { left: 7.4 } }).spec.sides).toEqual({ left: 2 });
+    for (const culture of OPUS_WORKHOME_CULTURES)
+      for (const entranceFace of ["eave", "gable"] as const)
+        for (const mirror of [false, true]) {
+          const spec = { ...base, culture, entranceFace, mirror },
+            party = measure(spec, "high");
+          for (const sides of [{ left: 0, right: 0 }, { right: 1 }]) {
+            const seen = measure({ ...spec, sides }, "high");
+            expect(seen.box.min.x).toBeGreaterThanOrEqual(-spec.widthMeters / 2 - 0.01);
+            expect(seen.box.max.x).toBeLessThanOrEqual(spec.widthMeters / 2 + 0.01);
+            expect(seen.box.max.y).toBeCloseTo(party.box.max.y, 3);
+            expect(seen.triangles).toBeGreaterThan(party.triangles);
+            expect(seen.triangles).toBeLessThanOrEqual(7000);
+          }
+        }
+  });
+
   it("registers Low and High Opus variants on every trade workhome, adopted by CE on the Codex envelope (W3)", () => {
     expect(models).toHaveLength(13);
     for (const model of models) {

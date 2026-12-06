@@ -3,7 +3,7 @@ import { createGridDocument, descriptorFrameGridOptions, seaPortShoreDistanceMet
 import { defaultVectorCityChoices, vectorCityRequest } from "../../generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "../../generators/vector/generation/handoffSettings";
 import { generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { generateVectorUrban } from "../../generators/vector/generation/urban";
+import { generateVectorUrban, vectorUrbanLandUse, withVectorLandUse } from "../../generators/vector/generation/urban";
 import { validateVectorDocument } from "../../generators/vector/validation/document";
 import type { GenerationSettings } from "../../types/generation";
 import type { VectorCityDocument } from "../../types/vector/document";
@@ -58,8 +58,12 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
   const report = doc.urban?.report;
   const diagnostics = doc.generation?.diagnostics ?? [];
   const cells = Object.values(doc.fabric?.cells ?? {});
-  const byCode: Record<string, number> = {};
-  for (const d of diagnostics) byCode[`${d.severity}:${d.code}`] = (byCode[`${d.severity}:${d.code}`] ?? 0) + 1;
+  const byCode: Record<string, number> = {},
+    reasons: Record<string, number> = {};
+  for (const d of diagnostics) {
+    byCode[`${d.severity}:${d.code}`] = (byCode[`${d.severity}:${d.code}`] ?? 0) + 1;
+    if (d.reason) reasons[`${d.code}:${d.reason}`] = (reasons[`${d.code}:${d.reason}`] ?? 0) + 1;
+  }
   const unplacedFacilityReasons: Record<string, number> = {};
   for (const f of report?.unplacedFacilities ?? [])
     unplacedFacilityReasons[f.reason] = (unplacedFacilityReasons[f.reason] ?? 0) + 1;
@@ -84,6 +88,8 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
     unplacedFacilityReasons,
     urbanReasons: report?.reasons ?? [],
     diagnostics: byCode,
+    // The check that refused a warned feature, where the generator records it (`code:reason`).
+    diagnosticReasons: reasons,
     // Why a port has no harbour (the stage that refused it), so the query can group them.
     harborFailure: diagnostics.find(d => d.code === "harbor-unplaced")?.entityId ?? null
   };
@@ -151,9 +157,18 @@ export async function measureMeshlessCityPerformance(
     progress?.({ phase: "skeleton", elapsedMs: performance.now() - skeletonStart, attempt: 1 });
     stage = "urban";
     const urbanStart = performance.now();
-    const doc = measure("urbanMs", () =>
-      generateVectorUrban(skeleton.document, task.urban, undefined, { timings: observe("urban") })
-    );
+    // The town without its open land, then the land as the editor adds it after the town (ce-meshless-deferred-land-use
+    // §4.1): still timed as `urban/land-use`, so runs compare with those before.
+    const doc = measure("urbanMs", () => {
+      const town = generateVectorUrban(skeleton.document, task.urban, undefined, {
+          timings: observe("urban"),
+          landUse: false
+        }),
+        landUseStart = performance.now(),
+        land = vectorUrbanLandUse(town);
+      observe("urban")("land-use", performance.now() - landUseStart);
+      return withVectorLandUse(town, land);
+    });
     progress?.({ phase: "urban", elapsedMs: performance.now() - urbanStart, attempt: 1 });
     timings.generationMs = timings.skeletonMs + timings.urbanMs;
     stage = "validation";

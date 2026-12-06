@@ -1,6 +1,6 @@
 import type { Point } from "../../types/primitives";
 import type { VectorPolygon } from "../../types/vector/generation";
-import { pointInPolygon } from "../geom";
+import { regionContains } from "./geometry/regions";
 
 /**
  * Standing water on natural relief (docs/plan/ce-meshless-natural-relief.md §4.2, P8i-2): the sea and lakes lie
@@ -51,8 +51,27 @@ export function vectorCoast(bodies: readonly StandingWater[], pads: readonly Vec
   });
   for (const pad of pads) addRing(pad.outer, -1);
   const reach = SHORE_RUN_MAX_METERS + CELL_METERS;
-  const bodyAt = (p: Point) =>
-    bodies.findIndex(w => w.polygons.some(g => pointInPolygon(p, g.outer) && !g.holes.some(h => pointInPolygon(p, h))));
+  // Indexed point-in-polygon tests with `pointInPolygon`'s answers: every height on the coast asks them, and a town's
+  // harbour pads and shores are many (docs/analytics/ce-meshless-fmg-20261205.md G).
+  const bodyTests = bodies.map(w => w.polygons.map(regionContains)),
+    padTests = pads.map(g => {
+      const contains = regionContains({ outer: g.outer, holes: [] }),
+        xs = g.outer.map(q => q[0]),
+        ys = g.outer.map(q => q[1]),
+        [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return (p: Point) => p[0] >= minX && p[0] <= maxX && p[1] >= minY && p[1] <= maxY && contains(p);
+    });
+  // A height asks for the water at a point and then shapes the ground there: the last point's body is kept.
+  let lastX = Number.NaN,
+    lastY = Number.NaN,
+    lastBody = -1;
+  const bodyAt = (p: Point) => {
+    if (p[0] === lastX && p[1] === lastY) return lastBody;
+    lastX = p[0];
+    lastY = p[1];
+    lastBody = bodyTests.findIndex(tests => tests.some(contains => contains(p)));
+    return lastBody;
+  };
   /** Per cell: the edges that may be nearest, or none past the reach, and the water body at its centre. */
   const cells = new Map<string, { edges: Edge[]; body: number }>();
   const segment = (p: Point, e: Edge) => {
@@ -82,7 +101,7 @@ export function vectorCoast(bodies: readonly StandingWater[], pads: readonly Vec
     return cell;
   };
 
-  const onPad = (p: Point) => pads.some(g => pointInPolygon(p, g.outer));
+  const onPad = (p: Point) => padTests.some(contains => contains(p));
   return {
     waterAt: p => {
       const cell = candidates(p),

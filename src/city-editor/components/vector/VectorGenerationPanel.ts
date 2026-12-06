@@ -22,6 +22,7 @@ import { vectorUrbanStages } from "../../generators/vector/validation/urban";
 import { renderVectorDocument } from "../../renderers/vector/documentSvg";
 import type { EditorLifetime } from "../../services/editorLifetime";
 import { parseIncomingPayload } from "../../services/io/incomingCity";
+import { landUseShown } from "../../services/landUseViewPreferences";
 import {
   prepareVectorGenerationWorker,
   startVectorGeneration,
@@ -223,7 +224,7 @@ export function createVectorGenerationPanel(
   updateStages(read());
   field("stage", stage);
   const draw = (doc: VectorCityDocument) => {
-    const svg = renderVectorDocument(doc, undefined, undefined, stage.value as VectorStage);
+    const svg = renderVectorDocument(landUseShown(doc), undefined, undefined, stage.value as VectorStage);
     svg.style.cssText = "width:100%;height:100%;min-height:300px";
     svg.dataset.generationPreview = String(!!pending);
     map.replaceChildren(svg);
@@ -308,9 +309,10 @@ export function createVectorGenerationPanel(
       (readEntryKey ? readEntryKey() === entry : JSON.stringify(peek()) === snapshot);
     let timings: VectorGenerationTimings | undefined;
     const source = sourceOverride ?? read();
+    // The open land is split afterwards, by the page (ce-meshless-deferred-land-use.md §4.2).
     job = start(
       source,
-      task,
+      task.kind === "skeleton" ? task : { ...task, landUse: false },
       undefined,
       progress => {
         if (!current()) return;

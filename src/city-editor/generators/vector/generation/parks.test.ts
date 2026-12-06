@@ -38,8 +38,9 @@ describe("park wards laid out by the mesh editor's park fabric (feature parity P
   it("turns each park ward into a lawn with no house, trees kept off the wall", () => {
     // A town whose parks include one planted with trees (the seed decides whether a park is large and clear of
     // the wall; seed p7c-f's parks are small esplanades along the wall since the interior is sized to be built out; p7c-c
-    // plants none since the ring branch roads were dropped, §8.25; p7c-a plants none since its watermills, P9g-4).
-    const doc = build("ellipse", "p7c-d"),
+    // plants none since the ring branch roads were dropped, §8.25; p7c-a plants none since its watermills, P9g-4;
+    // p7c-d plants none since a block whose outline folded when rounded is laid out, ce-meshless-fmg-20261205.md).
+    const doc = build("ellipse", "p7c-j"),
       parkBlocks = new Set(doc.urban!.districts.filter(d => d.ward === "park").map(d => streetBlockOf(d.id))),
       parks = doc.urban!.parks ?? [];
     expect(parkBlocks.size).toBeGreaterThan(0);

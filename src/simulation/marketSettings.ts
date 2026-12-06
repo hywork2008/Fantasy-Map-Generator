@@ -280,6 +280,9 @@ export type GrainChurchAlmsMode = (typeof GRAIN_CHURCH_ALMS_MODES)[number];
 /** `councils`: towns sell grain cheap from their treasuries in a dearth (grain-price-integration.md §10.7), a later and Flemish practice; `off`: none (England 1290-1320). */
 export const GRAIN_TOWN_RELIEF_MODES = ["councils", "off"] as const;
 export type GrainTownReliefMode = (typeof GRAIN_TOWN_RELIEF_MODES)[number];
+/** Where lords forbid hand querns to make the townspeople grind at their mills (grain-milling-methods.md §4.2). */
+export const HAND_QUERN_SUPPRESSION_MODES = ["off", "lordMills", "all"] as const;
+export type HandQuernSuppressionMode = (typeof HAND_QUERN_SUPPRESSION_MODES)[number];
 export const GRAIN_VILLAGE_LIMIT_MODES = ["exempt", "held"] as const;
 export type GrainVillageLimitMode = (typeof GRAIN_VILLAGE_LIMIT_MODES)[number];
 
@@ -504,6 +507,77 @@ export type MarketSettings = {
    * tolls ran from 1/32 in the south to 1/13 for northern villeins (Holt 1988). 0 is the earlier rule.
    */
   millMultureShare: number;
+  /**
+   * Flour sacks (50 kg, from 62.3 kg of grain) one mill grinds a month, a mill being one pair of stones
+   * (docs/plan/town-flour-share.md §2). Langdon (2004): a pair of stones ground 250-500 quarters a year in
+   * ordinary work, 73-146 sacks a month; 110 is the middle. 1 is the earlier rule (one recipe a month).
+   */
+  millSacksPerMonth: number;
+  /**
+   * Flour sacks a pair of stones is counted to grind a month when the towns' and villages' mills are planned
+   * (docs/plan/grain-milling-methods.md §14, option C). Langdon's lower rate, 250 quarters a year (73 sacks): the
+   * mills were built with slack, so the sources count more of them than full work would need. The monthly grinding
+   * still runs at `millSacksPerMonth`.
+   */
+  millPlanSacksPerMonth: number;
+  /**
+   * The least flux (`cells.fl`) of a brook that turns a village watermill, below the formed rivers'
+   * `MIN_FLUX_TO_FORM_RIVER` (30) that FMG draws (docs/plan/grain-milling-methods.md §18). A farm cell on or next to
+   * such a brook keeps one pair of stones on it. The village mills are not drawn, so the brooks need not be. 20:
+   * about 92% of the countryside's bread lives by water, and the map's watermills outnumber its windmills about
+   * 4.5 to 1 (sources: about 5). 30 or more: formed rivers only.
+   */
+  villageBrookMinFlux: number;
+  /**
+   * How far a town's or a market's yearly new mill plan may stray from the mills it has before they are rebuilt
+   * to it, as a share of its pairs of stones (docs/plan/grain-milling-methods.md §20). Within it the mills stand
+   * as built; a change of the planning settings replans every mill at once. 0: follow the plan every year.
+   */
+  millReplanTolerance: number;
+  /**
+   * Share of the bread they want that households grind at home on querns even where a mill grinds (§14, option A:
+   * to keep the multure and the walk; Langdon: querns ground about a fifth). Where querns are forbidden, this times
+   * `handQuernSuppressedShare`. The mills are planned and the flour bought for the rest.
+   */
+  homeQuernShare: number;
+  /**
+   * Share of the towns' staple, ale left out, the townspeople would eat as bread (docs/plan/grain-milling-methods.md
+   * §4.1, decision 1). Bread comes from the market's Flour first, then from grain ground at home on hand querns;
+   * what neither covers is eaten as pottage. 0.9: townspeople ate wheaten bread from the bakers (Dyer 2023).
+   * Replaces the earlier `townFlourShare`, read from it on older stored settings.
+   */
+  townBreadDietShare: number;
+  /** Grain one person grinds on a rotary hand quern in an hour, kg (§7.2; Peacock 2013: about 4 kg, coarse). */
+  handQuernKgPerHour: number;
+  /**
+   * Where hand querns are forbidden (§4.2, decision 11; §12.3 for the countryside): nowhere; towns with mills whose
+   * mill right a lord holds, and the countryside of markets whose centre's mill right a lord holds; or everywhere.
+   */
+  handQuernSuppression: HandQuernSuppressionMode;
+  /**
+   * Where querns are forbidden, the share of the households' quern grinding that goes on in secret (decision 11;
+   * St Albans kept some 80 querns): of their home share (§14) and of the bread the mills could not grind.
+   * 0.75 (grain-milling-methods.md §15): the ban takes a quarter of it, so the mills grind about 85% of the bread.
+   * To be driven later by how far the people follow their rulers' rules.
+   */
+  handQuernSuppressedShare: number;
+  /**
+   * Townspeople a town needs to build a windmill or a horse mill (docs/plan/grain-milling-methods.md §10.2,
+   * decision 3: the town's means at generation). Smaller towns keep a watermill where their river turns one and
+   * grind the rest on querns. Provisional. Read when the towns' mills are planned.
+   */
+  millMinTownPeople: number;
+  /**
+   * Months of the market towns' bread the mills grind ahead (docs/plan/grain-milling-methods.md §11): a market's
+   * Flour stock stops the mills at this many months of its towns' flour demand. 1: next month's bread. Earlier the
+   * cap was three months of the mills' own capacity, which kept mills grinding past what the towns ate.
+   */
+  flourStockDemandMonths: number;
+  /**
+   * The year's mean windmill utilization below which a town builds no windmill (§10.2, decision 3): calm inland
+   * basins and lee sides. Provisional. Read when the towns' mills are planned.
+   */
+  windmillMinMeanUtilization: number;
   /**
    * Share of an undetailed lord's purse its household spends each month at its seat town, split as the
    * Earl of Lancaster's household account of 1313-14 (docs/plan/lords-share.md §2.3). No source fixes
@@ -818,6 +892,18 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   craftSaleToll: 0.01,
   marketTollOwner: "marketOwner",
   millMultureShare: 0.0625,
+  millSacksPerMonth: 110,
+  millPlanSacksPerMonth: 73,
+  villageBrookMinFlux: 20,
+  millReplanTolerance: 0.15,
+  homeQuernShare: 0.2,
+  townBreadDietShare: 0.9,
+  handQuernKgPerHour: 4,
+  handQuernSuppression: "lordMills",
+  handQuernSuppressedShare: 0.75,
+  millMinTownPeople: 300,
+  flourStockDemandMonths: 1,
+  windmillMinMeanUtilization: 0.4,
   lordPurseMonthlySpend: 0.25,
   lordsRentIncomeShare: 0.16,
   harvestTithe: "on",
@@ -975,6 +1061,17 @@ export const MARKET_SETTING_LIMITS = {
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
   millMultureShare: { min: 0, max: 0.125, step: 0.0025 },
+  millSacksPerMonth: { min: 1, max: 300, step: 1 },
+  millPlanSacksPerMonth: { min: 1, max: 300, step: 1 },
+  villageBrookMinFlux: { min: 2, max: 30, step: 1 },
+  millReplanTolerance: { min: 0, max: 1, step: 0.05 },
+  homeQuernShare: { min: 0, max: 1, step: 0.05 },
+  townBreadDietShare: { min: 0, max: 1, step: 0.05 },
+  handQuernKgPerHour: { min: 2, max: 5, step: 0.5 },
+  handQuernSuppressedShare: { min: 0, max: 1, step: 0.05 },
+  millMinTownPeople: { min: 0, max: 5000, step: 50 },
+  flourStockDemandMonths: { min: 0.5, max: 6, step: 0.5 },
+  windmillMinMeanUtilization: { min: 0, max: 1, step: 0.05 },
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
@@ -1072,6 +1169,10 @@ const grainChurchAlmsMode = (value: unknown): GrainChurchAlmsMode =>
   GRAIN_CHURCH_ALMS_MODES.includes(value as GrainChurchAlmsMode)
     ? (value as GrainChurchAlmsMode)
     : DEFAULT_MARKET_SETTINGS.grainChurchAlms;
+const handQuernSuppressionMode = (value: unknown): HandQuernSuppressionMode =>
+  HAND_QUERN_SUPPRESSION_MODES.includes(value as HandQuernSuppressionMode)
+    ? (value as HandQuernSuppressionMode)
+    : DEFAULT_MARKET_SETTINGS.handQuernSuppression;
 const grainTownReliefMode = (value: unknown): GrainTownReliefMode =>
   GRAIN_TOWN_RELIEF_MODES.includes(value as GrainTownReliefMode)
     ? (value as GrainTownReliefMode)
@@ -1469,6 +1570,22 @@ function readMarketSettings(stored: string | null): MarketSettings {
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(parsed.marketTollOwner),
     millMultureShare: clamp("millMultureShare", parsed.millMultureShare),
+    millSacksPerMonth: clamp("millSacksPerMonth", parsed.millSacksPerMonth),
+    millPlanSacksPerMonth: clamp("millPlanSacksPerMonth", parsed.millPlanSacksPerMonth),
+    villageBrookMinFlux: clamp("villageBrookMinFlux", parsed.villageBrookMinFlux),
+    millReplanTolerance: clamp("millReplanTolerance", parsed.millReplanTolerance),
+    homeQuernShare: clamp("homeQuernShare", parsed.homeQuernShare),
+    // Stored settings from before grain-milling-methods.md P2 kept the town's bread as `townFlourShare`.
+    townBreadDietShare: clamp(
+      "townBreadDietShare",
+      parsed.townBreadDietShare ?? (parsed as { townFlourShare?: unknown }).townFlourShare
+    ),
+    handQuernKgPerHour: clamp("handQuernKgPerHour", parsed.handQuernKgPerHour),
+    handQuernSuppression: handQuernSuppressionMode(parsed.handQuernSuppression),
+    handQuernSuppressedShare: clamp("handQuernSuppressedShare", parsed.handQuernSuppressedShare),
+    millMinTownPeople: clamp("millMinTownPeople", parsed.millMinTownPeople),
+    flourStockDemandMonths: clamp("flourStockDemandMonths", parsed.flourStockDemandMonths),
+    windmillMinMeanUtilization: clamp("windmillMinMeanUtilization", parsed.windmillMinMeanUtilization),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", parsed.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
@@ -1667,6 +1784,18 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
     marketTollOwner: marketTollOwnerMode(next.marketTollOwner),
     millMultureShare: clamp("millMultureShare", next.millMultureShare),
+    millSacksPerMonth: clamp("millSacksPerMonth", next.millSacksPerMonth),
+    millPlanSacksPerMonth: clamp("millPlanSacksPerMonth", next.millPlanSacksPerMonth),
+    villageBrookMinFlux: clamp("villageBrookMinFlux", next.villageBrookMinFlux),
+    millReplanTolerance: clamp("millReplanTolerance", next.millReplanTolerance),
+    homeQuernShare: clamp("homeQuernShare", next.homeQuernShare),
+    townBreadDietShare: clamp("townBreadDietShare", next.townBreadDietShare),
+    handQuernKgPerHour: clamp("handQuernKgPerHour", next.handQuernKgPerHour),
+    handQuernSuppression: handQuernSuppressionMode(next.handQuernSuppression),
+    handQuernSuppressedShare: clamp("handQuernSuppressedShare", next.handQuernSuppressedShare),
+    millMinTownPeople: clamp("millMinTownPeople", next.millMinTownPeople),
+    flourStockDemandMonths: clamp("flourStockDemandMonths", next.flourStockDemandMonths),
+    windmillMinMeanUtilization: clamp("windmillMinMeanUtilization", next.windmillMinMeanUtilization),
     lordPurseMonthlySpend: clamp("lordPurseMonthlySpend", next.lordPurseMonthlySpend),
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(next.harvestTithe),

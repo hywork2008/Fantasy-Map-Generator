@@ -27,6 +27,8 @@ import { smoothCourse } from "./curvedRivers";
 import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 
 const copy = (p: readonly number[]): Point => [p[0], p[1]];
+/** The road CE lays from a port's centre to the shore its sea route leaves from, when no land road reaches it. */
+export const SHORE_ROAD_PREFIX = "fmg-shore-road:";
 export const siteDisk = (center: Point, radius: number): VectorPolygon => ({
   outer: Array.from(
     { length: 128 },
@@ -115,17 +117,29 @@ export function filletCourse(points: Point[], minRadius: number): Point[] {
 }
 /**
  * An imported road whose course folds its own width (an FMG road that turns back on itself near the town point) is
- * drawn with its corners rounded, as a carriageway would take them.
+ * drawn with its corners rounded, as a carriageway would take them. A course that still folds on a stub at its far end
+ * shorter than the road is wide (a branch FMG cut at the window's edge a step past a turn) loses the stub.
  */
 function importedRoad(id: string, points: Point[], width: number): VectorPath {
   const path = importedPath(id, "road", points, width);
   if (surfaceHolds(path)) return path;
-  const straightened = withoutSpikes(withoutRepeats(points).points);
-  for (const course of [straightened, filletCourse(straightened, width * 0.55)]) {
+  const straightened = withoutSpikes(withoutRepeats(points).points),
+    trimmed = withoutShortEnds(straightened, width);
+  for (const course of [straightened, filletCourse(straightened, width * 0.55), trimmed]) {
     const eased = importedPath(id, "road", course, width);
     if (surfaceHolds(eased)) return eased;
   }
   return path;
+}
+/**
+ * The course without the stub at its far end: a last segment shorter than `length` is cut off, so the course ends where
+ * it last turned (docs/analytics/ce-meshless-fmg-20261205.md B). The first point, the town's, is kept.
+ */
+export function withoutShortEnds(points: Point[], length: number): Point[] {
+  const out = points.map(copy);
+  while (out.length > 2 && Math.hypot(out.at(-1)![0] - out.at(-2)![0], out.at(-1)![1] - out.at(-2)![1]) < length)
+    out.pop();
+  return out;
 }
 /**
  * The course without its spikes: an inner vertex where it turns back by more than `maxTurnDegrees` is dropped (FMG
@@ -202,6 +216,69 @@ function seal(doc: VectorCityDocument, site: VectorSite): VectorCityDocument {
   assertVectorDocument(doc);
   return doc;
 }
+/** Points along a line at `count` even shares of its length. */
+function resampled(line: Point[], count: number): Point[] {
+  const lengths = [0];
+  for (let i = 1; i < line.length; i++)
+    lengths.push(lengths[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const total = lengths.at(-1)!;
+  return Array.from({ length: count }, (_, k) => {
+    const at = (total * k) / Math.max(1, count - 1);
+    let i = 1;
+    while (i < line.length - 1 && lengths[i] < at) i++;
+    const span = lengths[i] - lengths[i - 1] || 1,
+      t = Math.min(1, Math.max(0, (at - lengths[i - 1]) / span));
+    return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t];
+  });
+}
+
+/**
+ * The course of a surveyed river as its water runs: the middle of its two banks, the outline's stretches between the
+ * ends FMG cut it off at (`artificialCaps`), or between one such end and the river's own end (its source or mouth).
+ * FMG's course points are its cells' centres, and a river with no crossing in the town ran from them, up to hundreds
+ * of metres off its water (docs/analytics/ce-meshless-fmg-20261205.md E, the user's decision 2026-12-05). Undefined
+ * when the outline has no such ends (water wholly in the window) or more than two. Runs the way `along` runs.
+ */
+function surveyedCourse(
+  surveyed: {
+    rings: readonly (readonly (readonly number[])[])[];
+    artificialCaps?: readonly (readonly [number, number])[];
+  },
+  along: Point[]
+): Point[] | undefined {
+  const ring = surveyed.rings[0].map(copy),
+    n = ring.length,
+    caps = (surveyed.artificialCaps ?? [])
+      .filter(c => c[0] === 0)
+      .map(c => c[1])
+      .sort((a, b) => a - b),
+    at = (i: number) => ring[((i % n) + n) % n];
+  if (n < 6 || !caps.length || caps.length > 2) return undefined;
+  let left: Point[], right: Point[];
+  if (caps.length === 2) {
+    const [a, b] = caps;
+    left = Array.from({ length: b - a }, (_, k) => at(a + 1 + k));
+    right = Array.from({ length: n - (b - a) }, (_, k) => at(a - k));
+  } else {
+    // One cut end: the banks meet at the river's own end, halfway round the outline from the cut.
+    const cut = caps[0],
+      half = Math.floor(n / 2);
+    left = Array.from({ length: half }, (_, k) => at(cut + 1 + k));
+    right = Array.from({ length: n - half }, (_, k) => at(cut - k));
+  }
+  if (left.length < 2 || right.length < 2) return undefined;
+  const count = Math.max(left.length, right.length),
+    l = resampled(left, count),
+    r = resampled(right, count),
+    course = withoutRepeats(l.map((p, i): Point => [(p[0] + r[i][0]) / 2, (p[1] + r[i][1]) / 2])).points;
+  if (course.length < 2) return undefined;
+  const d = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  return d(course[0], along[0]) + d(course.at(-1)!, along.at(-1)!) >
+    d(course[0], along.at(-1)!) + d(course.at(-1)!, along[0])
+    ? course.reverse()
+    : course;
+}
+
 export function vectorInputFromDescriptor(
   descriptor: BurgSiteDescriptor,
   /** Draw unsurveyed rivers as smooth curves through their course points (a synthesized meshless site). */
@@ -305,7 +382,13 @@ export function vectorInputFromDescriptor(
       }
     } else
       for (let i = 0; i < river.segments.length; i++) {
-        const course = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters);
+        const drawn = withoutRepeats(river.segments[i].points, river.segments[i].widthsMeters),
+          // A river in one course takes the course of its surveyed water.
+          ownCourse =
+            surveyed?.rings.length && river.segments.length === 1 && drawn.points.length >= 2
+              ? surveyedCourse(surveyed, drawn.points)
+              : undefined,
+          course = ownCourse ? { points: ownCourse, widths: ownCourse.map(() => river.widthMeters) } : drawn;
         if (course.points.length < 2) continue;
         const trimmed = trimToWindow(course.points, course.widths, doc.frame.extentMeters / 2),
           smoothed =
@@ -324,8 +407,9 @@ export function vectorInputFromDescriptor(
             });
         });
         // A drawn course can bend tighter than its own width, which folds the channel's banks. Such a course is
-        // eased until its banks stay apart (an unsurveyed river only; surveyed banks are kept as given).
-        if (!surveyed?.rings.length)
+        // eased until its banks stay apart (an unsurveyed river, or the middle of surveyed banks; surveyed banks are
+        // kept as given).
+        if (!surveyed?.rings.length || ownCourse)
           for (const tolerance of [0, 2, 5, 10, 20]) {
             try {
               pathSurface(doc.paths[id]);
@@ -445,6 +529,20 @@ export function vectorInputFromDescriptor(
         doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
       }
     }
+  // A port no land road of FMG's reaches (13 Seras: only its sea route) has a road of its own from its centre down to
+  // the shore its sea route leaves from, as a town's way to its harbour: its wall takes a gate there and its streets
+  // and harbour hang on it (docs/analytics/ce-meshless-fmg-20261205.md, M).
+  const seaRoute = d.roads.findIndex(r => r.group === "searoutes" && r.path.length);
+  if (d.burg.port && seaRoute >= 0 && d.roads.every(r => r.group === "searoutes")) {
+    const road = d.roads[seaRoute],
+      id = `${SHORE_ROAD_PREFIX}${road.routeId}:${seaRoute}`,
+      water = site.water.filter(w => !w.riverPathId).flatMap(w => w.polygons),
+      course = [copy(site.center), ...road.path.map(copy)].filter(
+        (q, i, all) => !i || Math.hypot(q[0] - all[i - 1][0], q[1] - all[i - 1][1]) > 1
+      ),
+      cut = roadToFerryLanding(course, (fixed?.roadWidthMeters ?? 5) / 2, q => containsRegion(water, q), site.center);
+    if (cut && cut.length >= 2) doc.paths[id] = importedRoad(id, cut, fixed?.roadWidthMeters ?? 5);
+  }
   // A road over a river FMG crosses by ferry ends on the town bank, where its ferry lands (P5b-4).
   for (const river of d.rivers) {
     if (descriptorRiverCrossing(d, river).kind !== "ferry") continue;

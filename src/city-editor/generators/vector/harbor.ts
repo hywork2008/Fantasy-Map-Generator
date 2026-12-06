@@ -28,7 +28,8 @@ const inside = (p: VectorPolygon[], domain: VectorPolygon[], tolerance = 1e-5) =
   regionBoolean(p, domain, "difference").reduce((n, r) => n + regionArea(r), 0) < tolerance;
 /**
  * A shore's land is cut from the site's land by the polygon kernel, which rounds its coordinates: against the
- * navigation land it can stand out by a few hundred-thousandths of a square metre where a long coast is cut.
+ * navigation land it can stand out by a few hundred-thousandths of a square metre where a long coast is cut, and a
+ * quay laid along its edge can stand out of it as far.
  */
 const LAND_ROUNDING_M2 = 1e-3;
 
@@ -317,7 +318,8 @@ export function validateVectorHarbor(doc: VectorCityDocument): string[] {
         !polygon(s.polygon) ||
         !inside(
           [s.polygon],
-          p.lands.filter(l => l.id === s.landId).map(l => l.polygon)
+          p.lands.filter(l => l.id === s.landId).map(l => l.polygon),
+          LAND_ROUNDING_M2
         )
       )
         fail();

@@ -136,6 +136,8 @@ export interface RuralOccupationAllocation {
   readonly husbandryMonthlyWorkDays: Float32Array;
   /** Handcraft capacity reserved after existing occupations, in real worker-months per month. */
   readonly householdTextileWorkers: Float32Array;
+  /** Village millers at work, real headcount by farm cell (grain-milling-methods.md §19). Calendar path only. */
+  readonly villageMillerWorkers?: Float32Array;
   /** Peak common rural workload after allocated occupations, in population points. */
   readonly farmLaborRequired: Float32Array;
   /** Adults available for migration after the common monthly peak and safety margin. */
@@ -157,6 +159,8 @@ type RuralLaborPlan = Pick<
   "cropLaborDaysByMonth" | "minimumCropLaborDaysByMonth" | "farmLaborRequired" | "migratableAdults"
 > & {
   readonly reservedLaborExport?: Float32Array;
+  /** Village millers each farm cell keeps, real headcount (villageMills.ts getVillageMillersByCell). */
+  readonly villageMillers?: Float32Array;
 };
 
 function getHuntingSubsistenceClaim(availableAdults: number): number {
@@ -429,6 +433,7 @@ function allocateRuralOccupationsFromCalendar(
   const husbandryMonthlyWorkDays = new Float32Array(count * 12);
   const haymakingShortfallDays = new Float32Array(count * 12);
   const householdTextileWorkers = new Float32Array(count);
+  const villageMillerWorkers = new Float32Array(count);
   const farmLaborRequired = new Float32Array(count);
   const migratableAdults = new Float32Array(count);
   const seasonalLaborShortage = new Float32Array(count * 12);
@@ -476,6 +481,16 @@ function allocateRuralOccupationsFromCalendar(
       offField.cap[cellId * 12 + month] = residentAdults * Math.max(0, offFieldMonthlyDays - workDaysPerAdult[month]);
       offField.workdayCap[cellId * 12 + month] =
         residentAdults * Math.max(0, offFieldWorkdayDays - workDaysPerAdult[month]);
+    }
+    // The village millers turn their mills all year and do not go to the harvest (grain-milling-methods.md §19,
+    // option A): they are taken first and in full, up to the cell's adults. Field work then short of hands in a
+    // harvest month falls to the mutual aid and seasonal hires below.
+    const millers = Math.min(residentAdults, Math.max(0, laborPlan.villageMillers?.[cellId] ?? 0));
+    if (millers > 0) {
+      villageMillerWorkers[cellId] = millers;
+      addWorkerDays(desiredDays, millers, UNIFORM_MONTHLY_WEIGHTS);
+      addWorkerDays(currentDays, millers, UNIFORM_MONTHLY_WEIGHTS);
+      addWorkerDays(minimumDays, millers, UNIFORM_MONTHLY_WEIGHTS);
     }
     const huntingRequired = hasWildGameHabitat(cellId) ? getHuntingSubsistenceClaim(residentAdults) : 0;
     addWorkerDays(desiredDays, huntingRequired, UNIFORM_MONTHLY_WEIGHTS);
@@ -732,6 +747,7 @@ function allocateRuralOccupationsFromCalendar(
     husbandryRequiredWorkers,
     husbandryMonthlyWorkDays,
     householdTextileWorkers,
+    villageMillerWorkers,
     farmLaborRequired,
     migratableAdults,
     seasonalLaborShortage,

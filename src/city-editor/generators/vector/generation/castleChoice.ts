@@ -1,5 +1,5 @@
 import type { GenerationSettings } from "../../../types/generation";
-import type { VectorGenerationSettings } from "../../../types/vector/generation";
+import type { VectorGenerationSettings, VectorSite } from "../../../types/vector/generation";
 
 /**
  * A feature an FMG city has by its burg's flags, as the mesh editor's programme reads them (`siteToProgram`); a
@@ -67,3 +67,10 @@ export function vectorFortChoice(
 export const fortGarrison = (population: number) => Math.round(population * FORT_GARRISON_SHARE);
 /** The fort's people in the houses before its gate: the people the houses are built for. */
 export const fortHousehold = (population: number) => population - fortGarrison(population);
+
+/**
+ * Whether a fort keeps to its own bank (the user's decision 2026-12-05): an FMG fort with no crossing and no port. Its
+ * site, widened to hold its castle, takes no land across a river FMG never bridged, and it builds no bridge of its own.
+ */
+export const fortKeepsToItsBank = (fort: boolean, site: Pick<VectorSite, "crossings" | "descriptor"> | undefined) =>
+  fort && !!site?.descriptor && !site.crossings.length && !site.descriptor.burg.port;

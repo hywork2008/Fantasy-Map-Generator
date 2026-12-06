@@ -24,6 +24,7 @@ import { clearVectorGeometryCache } from "../../generators/vector/geometry/surfa
 import { element, line } from "../../renderers/svgPrimitives";
 import { renderVectorDocument, updateVectorSelection, vectorPathSvg } from "../../renderers/vector/documentSvg";
 import type { EditorLifetime } from "../../services/editorLifetime";
+import { landUseShown } from "../../services/landUseViewPreferences";
 import type { Point } from "../../types/primitives";
 import type { VectorCityDocument, VectorHandleMode, VectorPath, VectorPreset } from "../../types/vector/document";
 import { createVectorNetworkPanel } from "./VectorNetworkPanel";
@@ -194,7 +195,7 @@ export function createVectorWorkbench(
   function draw() {
     const shown = peek() as VectorCityDocument;
     const svg = renderVectorDocument(
-      shown,
+      landUseShown(shown),
       selectedId,
       selectedSegmentId || undefined,
       undefined,
@@ -630,6 +631,8 @@ export function createVectorWorkbench(
   scope.own(clearVectorGeometryCache);
   return {
     refresh,
+    /** Draws the current document again, keeping the path being drawn and the selection. */
+    redraw: draw,
     cancel,
     select(id: string) {
       if (!Object.hasOwn(peek().paths, id)) return;

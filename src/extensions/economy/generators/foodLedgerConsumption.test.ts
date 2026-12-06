@@ -14,10 +14,19 @@ vi.mock("../economyContext", () => ({
 }));
 
 vi.mock("./approachLedger", () => ({ recordCountrysideFlow: vi.fn() }));
+vi.mock("./goodsBalanceLedger", async importActual => ({
+  ...(await importActual<typeof import("./goodsBalanceLedger")>()),
+  recordGoodFlow: vi.fn()
+}));
 const purses: Record<string, number> = {};
 vi.mock("./rightsOwnership", async importActual => ({
   ...(await importActual<typeof import("./rightsOwnership")>()),
   getLordPurses: () => purses
+}));
+const millTowns = vi.hoisted(() => new Set<number>());
+vi.mock("./millCapacity", async importActual => ({
+  ...(await importActual<typeof import("./millCapacity")>()),
+  getMillTownIds: () => millTowns
 }));
 vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
@@ -250,6 +259,60 @@ describe("settleMonthlyFoodConsumption", () => {
     // outstanding debt first before anything reaches the merchant's own balance.
     expect(market.marketTreasury!.claims?.ruralGrain).toBe(0);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("feeds the towns' bread from the market's Flour first, paid like grain, then from querns, the rest as pottage", () => {
+    vi.mocked(getSimulationMonth).mockReturnValue(4);
+    vi.mocked(getEconomicMonth).mockReturnValue(4);
+    const grain = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
+    const flour = { i: 2, name: "Flour", tags: ["food"], value: 0.16, recipes: [{ 1: 0.134 }] } as any;
+    vi.mocked(getGoods).mockReturnValue([grain, flour]);
+    mockWorldContext.pack.burgs = [{ i: 1, market: 1, removed: false, population: 1000, foodReserve: 0 } as any];
+    setBurgMarketLedgers([{ burgId: 1, householdWealth: 1_000_000 }] as BurgMarketLedger[]);
+    const need = (1000 * getTownNeedLots(getGrainRation())) / 12;
+    // The market's flour covers a quarter of the need; the town would eat half of it as bread.
+    const flourStock = Math.round(((need * 0.25) / 0.134) * 100) / 100;
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: { 2: { stock: flourStock, price: 0.2 } },
+      foodLedger: makeLedger({ foodStockAge0: 1_000_000 }),
+      marketTreasury: { balance: 0 }
+    } as Market;
+    setMarket(market);
+    setMarketSettings({ townBreadDietShare: 0.5, handQuernSuppression: "off" });
+    try {
+      settleMonthlyFoodConsumption();
+    } finally {
+      setMarketSettings({
+        townBreadDietShare: DEFAULT_MARKET_SETTINGS.townBreadDietShare,
+        handQuernSuppression: DEFAULT_MARKET_SETTINGS.handQuernSuppression
+      });
+    }
+
+    const sacks = flourStock - market.goods[2].stock;
+    const consumption = market.foodLedger!.monthlyConsumption!;
+    // Flour is priced from the grain it is ground from, at the catalog ratio (0.16 against grain at 1).
+    expect(market.goods[2].price).toBeCloseTo(market.goods[1].price * 0.16, 4);
+    // A sack stands for the grain it was ground from, so the town needs no more food than before.
+    expect(sacks * 0.134).toBeCloseTo(need * 0.25, 0);
+    expect(consumption.urbanFlour).toBeCloseTo(need * 0.25, 0);
+    expect(consumption.urbanSupplied).toBeCloseTo(need, 0);
+    expect(1_000_000 - market.foodLedger!.foodStockAge0).toBeCloseTo(need * 0.75, 0);
+    // The bread the flour could not make, the households grind on querns from the grain they bought; the
+    // rest of the grain is pottage (grain-milling-methods.md §4.1, §4.2).
+    const diet = consumption.dietForms!;
+    expect(diet.townBreadWanted).toBeCloseTo(need * 0.5, 0);
+    expect(diet.townBreadFromQuerns).toBeCloseTo(need * 0.25, 0);
+    expect(diet.townBread).toBeCloseTo(need * 0.5, 0);
+    expect(diet.townPottage).toBeCloseTo(need * 0.5, 0);
+    expect(diet.townBreadShortfall).toBeCloseTo(0, 1);
+    expect(diet.townQuernHours).toBeGreaterThan(0);
+    expect(consumption.dietByBurg?.[1].millBread).toBeCloseTo(need * 0.25, 0);
+    // The households paid for the flour, and it reached the market as a staple sale.
+    expect(consumption.urbanPaid).toBeGreaterThan(sacks * market.goods[2].price - 0.01);
+    expect(market.marketTreasury!.balance).toBeCloseTo(consumption.urbanPaid, 1);
   });
 
   it("keeps urban retail revenue in the market's balance between quarter days", () => {

@@ -97,6 +97,8 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
         settings: {
           ...defaultGenerationSettings(),
           buildingPattern: "legacy" as const,
+          // CE opens with population facilities (its page defaults, which the handoff keeps), so the preview does too.
+          facilityLayout: "population" as const,
           ...structuredClone(share.settings),
           descriptor: share.descriptor,
           ...vectorHandoffSettings(share.descriptor, share.settings)
@@ -108,7 +110,8 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
       timings.input = performance.now() - inputStarted;
       if (disposed) return;
       const workerStarted = performance.now();
-      const job = startVectorGeneration(source, task, undefined, value => {
+      // The preview shows the town without its open land (ce-meshless-deferred-land-use.md §4.4).
+      const job = startVectorGeneration(source, { ...task, landUse: false }, undefined, value => {
         if (!disposed) setProgress(value);
       });
       cancel = job.cancel;

@@ -10,6 +10,18 @@
       "loadExample": "Load path example",
       "openDocument": "Open city document",
       "saveDocument": "Save meshless document",
+      "landUse": {
+        "title": "Farmland",
+        "mode": "Farmland is made",
+        "modes": {
+          "background": "In the background after the town",
+          "on-demand": "When added"
+        },
+        "add": "Add farmland",
+        "visible": "Show farmland",
+        "running": "Making farmland…",
+        "failed": "Could not make the farmland."
+      },
       "invalidDocument": "Cannot open this document. Check its format, geometry and connection references.",
       "returnToMesh": "Return to mesh editor",
       "modeSwitch": "Generation mode",

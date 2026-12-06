@@ -4,7 +4,7 @@ import { GATE_TOWER_SCALE } from "../../generators/passages";
 import { CASTLE_FEATURE_ID, castleCurtainInset } from "../../generators/vector/generation/castle";
 import { evaluateAnchor, pathIsClosed } from "../../generators/vector/geometry/curves";
 import { bridgeGeometry } from "../../generators/vector/geometry/network";
-import { containsRegion } from "../../generators/vector/geometry/regions";
+import { containsRegion, regionProbe } from "../../generators/vector/geometry/regions";
 import { offsetRing } from "../../generators/vector/geometry/routing";
 import { samplePath } from "../../generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
@@ -182,6 +182,9 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     water = [...waters.values()],
     defenseWalls = new Set(Object.values(doc.environment?.defenses ?? {}).flatMap(p => p.circuit.wallPathIds)),
     hidden = new Set(doc.environment?.hidden ?? []),
+    probes = water.map(regionProbe),
+    // Masonry standing in the water, or at its very edge, is founded on the bed.
+    wet = (p: Point) => probes.some(probe => probe.contains(p) || probe.near(p, WATER_FOUNDATION_REACH_METERS)),
     out: VectorStructureOwner[] = [];
   for (const wall of Object.values(doc.paths)) {
     // Bastioned defences draw their own works.
@@ -293,9 +296,11 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       parts.splice(0, parts.length, ...kept);
     }
     if (terrain.hasRelief) standOnRelief(parts, gates, ground);
-    else
+    else {
       for (const part of parts)
         if (part.centerline) part.baseElevationsMeters = part.centerline.map(() => part.baseElevationMeters);
+      foundInWater(parts, wet);
+    }
     out.push({
       owner: wall.id,
       kind: "wall",
@@ -369,6 +374,46 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
 /** How far beyond a castle's curtain line the town wall's stretch along it is taken away: half the town wall's
  * thickness, so the town wall ends against the castle's curtain. */
 const SHARED_CURTAIN_MARGIN_METERS = 2.5;
+
+/** Depth a wall standing in the water is founded to below the ground, under the flat site's water surface (1 m below
+ * the ground) to its bed: a wall run out into a river (`riverBankWall`) does not float on it. */
+const WATER_FOUNDATION_METERS = 3;
+/** Masonry this near the water is founded as in it: the bank's skirt falls away there. */
+const WATER_FOUNDATION_REACH_METERS = 1;
+/** Step at which a wall run is resampled where it goes into the water. */
+const WATER_FOUNDATION_STEP_METERS = 1;
+
+/**
+ * On a flat site, a town wall's parts that stand in the water are carried down to its bed: a curtain's footing drops
+ * where it leaves the bank (its walk stays level), and a tower in the water stands on a footing as deep.
+ */
+function foundInWater(parts: StructureMassing[], wet: (p: Point) => boolean): void {
+  for (const part of parts) {
+    if (part.centerline && part.baseElevationsMeters) {
+      const line = part.centerline,
+        base = part.baseElevationMeters;
+      if (!line.some(wet)) continue;
+      // Where the run goes into the water it is sampled finely, so the footing drops at the bank and not along the run.
+      const points: Point[] = [line[0]];
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1],
+          b = line[i];
+        if (wet(a) !== wet(b)) {
+          const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / WATER_FOUNDATION_STEP_METERS);
+          for (let k = 1; k < n; k++) points.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+        }
+        points.push(b);
+      }
+      part.centerline = points;
+      part.ribbonOffsets = undefined;
+      part.baseElevationsMeters = points.map(p => (wet(p) ? base - WATER_FOUNDATION_METERS : base));
+      part.topElevationsMeters = points.map(() => base + part.heightMeters);
+    } else if (part.footprint && !part.centerline && part.footprint.some(wet)) {
+      part.baseElevationMeters -= WATER_FOUNDATION_METERS;
+      part.heightMeters += WATER_FOUNDATION_METERS;
+    }
+  }
+}
 
 /**
  * The curtain a castle on the town wall shares with `wallId` (castle overhaul §4.2): the castle's whole curtain ring,

@@ -417,12 +417,16 @@ export function planHarborOnShores(site: HarborSite): HarborPlan {
     const strip = addSpace(shore, corridor(qA, qB, stripWidth), "quay");
     let midpoint: Point = [(qA[0] + qB[0]) / 2, (qA[1] + qB[1]) / 2];
     // A street coming down to the shore cuts the strip: the quay is the longest piece beside it, and its cart path
-    // starts from that piece's middle.
-    if (strip.length && !strip.some(p => pointInPolygon(midpoint, p))) {
+    // starts from that piece's middle. A river's bank quay can already hold the strip (the strip is then empty): its
+    // pieces on this shore's land are the quay, cut by the street or by the land's own convex parts.
+    const pieces = strip.length
+      ? strip
+      : plan.spaces.filter(s => s.kind === "quay" && s.faceId === shore.landId).map(s => s.polygon);
+    if (pieces.length && !pieces.some(p => pointInPolygon(midpoint, p))) {
       const along = (p: Point) =>
           ((p[0] - qA[0]) * (qB[0] - qA[0]) + (p[1] - qA[1]) * (qB[1] - qA[1])) /
           Math.max(1e-9, (qB[0] - qA[0]) ** 2 + (qB[1] - qA[1]) ** 2),
-        spans = strip.map(p => {
+        spans = pieces.map(p => {
           const t = p.map(along);
           return [Math.max(0, Math.min(...t)), Math.min(1, Math.max(...t))] as const;
         }),

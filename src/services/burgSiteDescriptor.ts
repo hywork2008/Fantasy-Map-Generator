@@ -4,7 +4,6 @@ import { STANDARD_BIOME_DEFINITIONS } from "../data/biomeCatalog";
 import { getCellClimateNormals } from "../generators/cellClimateNormals";
 import { getCellWindRose } from "../generators/cellWindClimate";
 import { getConstrainedNetworkConnections } from "../generators/constrainedLandNetwork";
-import { Rivers } from "../generators/river-generator";
 import { Routes } from "../generators/routes-generator";
 import { getStateBridgeSkewLimit } from "../generators/technologyProgress";
 import { initializeBurgMorphology } from "../runtime/worldRuntime";
@@ -79,9 +78,9 @@ import {
 } from "./convergingWorldRiverRoads";
 import { exportFixedBurgCrossings } from "./fixedBurgCrossings";
 import { RegionalRiverGeometry, regionalRiverGeometry } from "./regionalRiverGeometry";
-import { cutRiverAtCoast } from "./riverCoastCut";
 import { footprintTouchesWater } from "./riverPhysicalGeometry";
 import { resolveRiverRouteCrossings } from "./riverRouteCrossings";
+import { riverWidthProfile } from "./riverWidth";
 import { settlementGeometrySession } from "./settlementGeometrySession";
 import { nearestSettlementBank, SETTLEMENT_RIVER_SETTINGS, settlementRiverGeometry } from "./settlementRiverSite";
 import { clipPolylineToBox, clipWeightedPolylineToBox, type WeightedPoint } from "./sitePolylineGeometry";
@@ -692,17 +691,12 @@ function localRiverPoints(
   toLocal: (x: number, y: number) => [number, number],
   metersPerMapUnit: number
 ): WeightedPoint[] | null {
-  if (!river.cells?.length) return null;
-  const validPoints = river.points && river.points.length === river.cells.length ? river.points : null;
-  // Same river end as the physical geometry: at the drawn coast on maps with riverMouthAtCoast.
-  const meandered = cutRiverAtCoast(worldContext, river as River, Rivers.addMeandering(river.cells, validPoints));
-  if (meandered.length < 2) return null;
-  const banks = Rivers.getRiverBanks(meandered, river.widthFactor ?? 1, river.sourceWidth ?? 0.1);
-  return meandered.map(([x, y], index) => {
-    const [lx, ly] = toLocal(x, y);
-    const trueWidthMapUnits = Rivers.getWidth(banks.widths[index] / 2);
-    return { x: lx, y: ly, w: Math.max(rn(trueWidthMapUnits * metersPerMapUnit, 1), RIVER_MIN_WIDTH_M) };
-  });
+  return (
+    riverWidthProfile(river, metersPerMapUnit)?.map(({ x, y, w }) => {
+      const [lx, ly] = toLocal(x, y);
+      return { x: lx, y: ly, w: Math.max(rn(w, 1), RIVER_MIN_WIDTH_M) };
+    }) ?? null
+  );
 }
 
 /** Near bank plus a strip of water, centred on the unchanged town origin. */

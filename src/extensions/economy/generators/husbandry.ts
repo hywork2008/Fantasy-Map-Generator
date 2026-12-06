@@ -79,6 +79,7 @@ import {
   PASTORAL_HEADS_PER_RURAL_PERSON,
   PASTURE_FEED_UTILIZATION
 } from "./livestockHerdTargetPolicy";
+import { getHorseMillHorsesAtCell } from "./millCapacity";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 import { getWinterSlaughterWorkPlan } from "./winterSlaughter";
@@ -320,7 +321,9 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
   const targets: Record<string, number> = {};
   if (kept("Cattle"))
     targets.Cattle = draught * (1 - horseShare) * (1 + CATTLE_FOLLOWERS_PER_DRAUGHT_OX) + pastoralHeads("Cattle");
-  if (kept("Horses")) targets.Horses = draught * horseShare + pastoralHeads("Horses");
+  // The town's horse mills keep their own teams (grain-milling-methods.md §10.2, decision 6).
+  if (kept("Horses"))
+    targets.Horses = draught * horseShare + pastoralHeads("Horses") + getHorseMillHorsesAtCell(cellId);
   const smallStock = people * getSheepPerRuralPerson();
   const sheep = kept("Sheep") ? smallStock * (1 - goatShare) + pastoralHeads("Sheep") : 0;
   if (goatShare > 0) targets.Goats = smallStock * goatShare;

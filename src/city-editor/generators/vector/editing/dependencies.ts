@@ -2,7 +2,7 @@ import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/
 import type { VectorPolygon } from "../../../types/vector/generation";
 import { featureReservations } from "../environmentState";
 import { deriveVectorBlocks, generationFingerprint, reachablePaths } from "../generation/pipeline";
-import { generateVectorUrban } from "../generation/urban";
+import { generateVectorUrban, type VectorUrbanRun } from "../generation/urban";
 import { waterDistance } from "../generation/urbanPacking";
 import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
 import { evaluateAnchor } from "../geometry/curves";
@@ -101,7 +101,12 @@ function obstacles(doc: VectorCityDocument): VectorPolygon[] {
   ];
 }
 /** Recompute dependencies against both old and proposed geometry, then retain every unaffected placement verbatim. */
-export function reconcileVectorEdit(source: VectorCityDocument, candidate: VectorCityDocument): VectorEditResult {
+export function reconcileVectorEdit(
+  source: VectorCityDocument,
+  candidate: VectorCityDocument,
+  /** `landUse: false` leaves the rebuilt town's open land for later (ce-meshless-deferred-land-use.md §4.2). */
+  run?: Pick<VectorUrbanRun, "landUse">
+): VectorEditResult {
   assertVectorDocument(source);
   assertVectorDocument(candidate);
   for (const [id, plan] of Object.entries(source.environment?.defenses ?? {}))
@@ -380,33 +385,38 @@ export function reconcileVectorEdit(source: VectorCityDocument, candidate: Vecto
     .filter(n => n.anchors.length);
   doc.generation = { ...structuredClone(generation), inputRevision: doc.revision };
   assertVectorDocument(doc);
-  const result = generateVectorUrban(doc, previous.settings, {
-    retainedPlacements,
-    ownedPaths,
-    domain: previous.domain,
-    baseGeneration: generation,
-    baseConnections: baseline.connections,
-    baseContext: doc.context,
-    ...(source.fabric
-      ? {
-          fabricDetachedLines: Object.fromEntries(
-            [...Object.values(source.fabric.districts), ...Object.values(source.fabric.cells)]
-              .filter(r => r.detachedLines?.length)
-              .map(r => [r.id, r.detachedLines!])
-          ),
-          fabricCleared: Object.fromEntries(
-            Object.values(source.fabric.cells)
-              .filter(c => c.cleared?.length)
-              .map(c => [c.id, c.cleared!])
-          ),
-          // The town's own vacancy: lots beyond it (shanty, roadside) are built whatever the demand, and their draws
-          // say nothing about the lots left empty inside (P9e).
-          fabricDraw: Object.values(source.fabric.cells)
-            .filter(c => c.inside !== false)
-            .reduce((n, c) => c.houses.draws.reduce((m, d) => Math.max(m, d), n), -Infinity)
-        }
-      : {})
-  });
+  const result = generateVectorUrban(
+    doc,
+    previous.settings,
+    {
+      retainedPlacements,
+      ownedPaths,
+      domain: previous.domain,
+      baseGeneration: generation,
+      baseConnections: baseline.connections,
+      baseContext: doc.context,
+      ...(source.fabric
+        ? {
+            fabricDetachedLines: Object.fromEntries(
+              [...Object.values(source.fabric.districts), ...Object.values(source.fabric.cells)]
+                .filter(r => r.detachedLines?.length)
+                .map(r => [r.id, r.detachedLines!])
+            ),
+            fabricCleared: Object.fromEntries(
+              Object.values(source.fabric.cells)
+                .filter(c => c.cleared?.length)
+                .map(c => [c.id, c.cleared!])
+            ),
+            // The town's own vacancy: lots beyond it (shanty, roadside) are built whatever the demand, and their draws
+            // say nothing about the lots left empty inside (P9e).
+            fabricDraw: Object.values(source.fabric.cells)
+              .filter(c => c.inside !== false)
+              .reduce((n, c) => c.houses.draws.reduce((m, d) => Math.max(m, d), n), -Infinity)
+          }
+        : {})
+    },
+    run
+  );
   const changedSurfaces = [
     ...changedPaths.flatMap(id => [source.paths[id], doc.paths[id]].filter(p => !!p).map(pathSurface)),
     ...changedPlacements.flatMap(id => [source.placements[id], doc.placements[id]].filter(p => !!p).flatMap(parts))

@@ -12,6 +12,7 @@ vi.mock("../../hostCore", async importOriginal => ({
   })
 }));
 
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import { worldContext } from "../../hostCore";
 import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
@@ -33,7 +34,8 @@ describe("windmill utilization from the wind climate", () => {
     worldContext.graphHeight = 100;
     // A dry town (no river) so only the windmill grinds.
     worldContext.pack = {
-      burgs: [{}, { i: 1, cell: 0, market: 1, x: 0, y: 50 }],
+      // 30 townspeople: under one pair of stones' bread, so one windmill.
+      burgs: [{}, { i: 1, cell: 0, market: 1, x: 0, y: 50, population: 30 }],
       cells: { r: [0], fl: [0], h: [30], g: [0] }
     } as unknown as PackedGraph;
     worldContext.grid = { cells: { h: new Uint8Array([30]) } } as unknown as typeof grid;
@@ -42,10 +44,17 @@ describe("windmill utilization from the wind climate", () => {
       { i: 2, name: "Flour", tags: ["food"], value: 1.5, unit: "sack", recipes: [{ 1: 1 }] }
     ] as Good[]);
     setDamSites([]);
+    // Six months of the town's bread ahead, so the flour stock cap does not stop the mill.
+    setMarketSettings({ millSacksPerMonth: 1, millMinTownPeople: 0, flourStockDemandMonths: 6 });
   });
 
   afterEach(() => {
     Object.assign(worldContext, { pack, grid, options, mapCoordinates, graphHeight });
+    setMarketSettings({
+      millSacksPerMonth: DEFAULT_MARKET_SETTINGS.millSacksPerMonth,
+      millMinTownPeople: DEFAULT_MARKET_SETTINGS.millMinTownPeople,
+      flourStockDemandMonths: DEFAULT_MARKET_SETTINGS.flourStockDemandMonths
+    });
     clearEconomyContext();
   });
 

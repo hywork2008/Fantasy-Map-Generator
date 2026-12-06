@@ -11,8 +11,9 @@ import type { VectorGenerationSettings } from "../types/vector/generation";
 import type { VectorUrbanSettings } from "../types/vector/urban";
 export type VectorGenerationTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
-  | { kind: "urban"; settings: VectorUrbanSettings }
-  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings };
+  | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }
+  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean };
+// `landUse: false` leaves the open land for later (ce-meshless-deferred-land-use.md §4.2); omitted, it is split.
 export interface VectorGenerationRequest {
   id: number;
   inputRevision: number;

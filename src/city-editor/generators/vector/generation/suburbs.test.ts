@@ -193,8 +193,11 @@ describe("an FMG burg's growth along its approaches (urban morphology, feature p
               return hit.dist < 40 ? Math.hypot(q[0] - road.points[0][0], q[1] - road.points[0][1]) : 0;
             })
         );
-    // Past the land-use band's 90 m (rural: 30 m glacis and 60 m of ribbon) towards the grown approach's 530 m.
-    expect(reach(raiseVectorRibbonLand(doc, false).document)).toBeGreaterThan(300);
+    // The strip holds the dwellings the town builds beyond its wall, not the growth plan's whole reach
+    // (docs/analytics/ce-meshless-fmg-20261205.md): none, and it is the faubourg before the gate; many, and it runs
+    // past the land-use band's 90 m (rural: 30 m glacis and 60 m of ribbon) towards the grown approach's 530 m.
+    expect(reach(raiseVectorRibbonLand(doc, false).document)).toBeLessThan(150);
+    expect(reach(raiseVectorRibbonLand(doc, false, 600).document)).toBeGreaterThan(300);
   });
 });
 

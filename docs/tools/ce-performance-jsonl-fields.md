@@ -73,6 +73,7 @@
 | drawnHousing / targetDwellings | エディタが描く区画で、住宅数の調整と同じ数え方（住戸の収容数）で数えた住宅数と、目標住宅数。`housingCapacity` のある都市のみ。`housingFit.finalHouses` は調整側の値で、S2 以降は見積りのため描画と少しずれることがある |
 | ships / shipsNearPier | 生成された船の数と、そのうちエディタが描く桟橋から 15 m 以内にある数。船のない都市では出ない |
 | roadGroups / gates | 道路グループ数・門の数 |
+| diagnosticReasons | meshless の生成の診断のうち理由（`reason`）の付いたものを `"警告:理由"` ごとに数えたもの（例: `"castle-unplaced:outside-site": 1`）。理由の付いた診断が無い都市では空のオブジェクト |
 
 ### spatialMetrics
 

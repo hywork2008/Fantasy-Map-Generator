@@ -357,6 +357,8 @@ export function layoutMarketStalls(input: {
   reserveAccess: (route: Point[]) => void;
   plotFree?: (plot: Point[]) => boolean;
   accept: (stall: MarketStall) => boolean;
+  /** Hears why no layout was made: no free hub, an aisle with no way, or no stall. */
+  why?: (reason: string) => void;
 }): { hub: Point; accessPaths: Point[][]; stalls: MarketStall[] } | null {
   const { boundary } = input;
   const center = polygonCentroid(boundary);
@@ -380,12 +382,26 @@ export function layoutMarketStalls(input: {
         !overlapsSolid(square(point, 2.1)) &&
         !input.wet(square(point, 2.1))
     );
-  if (!hub || input.accessTargets.length > 128) return null;
+  if (!hub || input.accessTargets.length > 128) {
+    input.why?.(hub ? "too-many-entrances" : "no-hub");
+    return null;
+  }
+  const footprint = placementFootprint(PRODUCE, "high")!;
+  const halfU = footprint.halfX + PLOT_MARGIN;
+  const halfV = footprint.halfZ + PLOT_MARGIN;
+  // A small square (the smallest plaza tier, 18 m across) has no room for a row of stalls on each side of an aisle
+  // across its middle: it keeps the aisles of its streets alone and takes the few stalls that fit between them, their
+  // backs to its edge (the user's decision 2026-12-05).
+  const small = v1 - v0 < 2 * (EDGE_WALK + 2 * halfV + AISLE_WIDTH / 2);
+  // Its stalls stand back to its edge, the walk in front of them.
+  const edgeWalk = small ? 0.1 : EDGE_WALK;
   const edgeTargets: Point[] = [];
-  for (const [a, b] of [
-    [at(u0 - 1, 0), at(u1 + 1, 0)],
-    [at(0, v0 - 1), at(0, v1 + 1)]
-  ]) {
+  for (const [a, b] of small
+    ? []
+    : [
+        [at(u0 - 1, 0), at(u1 + 1, 0)],
+        [at(0, v0 - 1), at(0, v1 + 1)]
+      ]) {
     for (let i = 0; i < boundary.length; i++) {
       const hit = segmentSegmentHit(a, b, boundary[i], boundary[(i + 1) % boundary.length]);
       if (hit) edgeTargets.push([a[0] + (b[0] - a[0]) * hit.t, a[1] + (b[1] - a[1]) * hit.t]);
@@ -395,23 +411,33 @@ export function layoutMarketStalls(input: {
   for (const target of [...edgeTargets, ...input.accessTargets]) {
     if (Math.hypot(target[0] - hub[0], target[1] - hub[1]) < 0.1) continue;
     const route = accessRoute(target, hub, boundary, input.solids, input.clearAccess);
-    if (!route) return null;
+    if (!route) {
+      input.why?.("aisle-blocked");
+      return null;
+    }
     accessPaths.push(route);
     input.reserveAccess(route);
   }
-  const footprint = placementFootprint(PRODUCE, "high")!;
-  const halfU = footprint.halfX + PLOT_MARGIN;
-  const halfV = footprint.halfZ + PLOT_MARGIN;
   const step = halfU * 2 + 0.2;
   const columns = Math.min(32, Math.ceil((u1 - u0) / step));
-  const offsets = Array.from({ length: columns * 2 + 1 }, (_, i) => (i - columns) * step).sort(
-    (a, b) => Math.abs(a) - Math.abs(b) || a - b
-  );
+  // A small square's stalls slide along its sides to the gaps its street aisles leave, half a metre at a time. One
+  // with no room for an aisle before a stall holds none.
+  const offsets = small
+    ? v1 - v0 < 2 * halfV + AISLE_WIDTH
+      ? []
+      : Array.from({ length: Math.max(0, Math.floor((u1 - u0 - 2 * halfU) / 0.5)) + 1 }, (_, i) => u0 + halfU + i * 0.5)
+          .filter(x => x <= u1 - halfU)
+          .sort((a, b) => Math.abs(a) - Math.abs(b) || a - b)
+    : Array.from({ length: columns * 2 + 1 }, (_, i) => (i - columns) * step).sort(
+        (a, b) => Math.abs(a) - Math.abs(b) || a - b
+      );
+  // A small square too narrow for an aisle between two rows takes a row on one side.
+  const sides = small && v1 - v0 < 4 * halfV + AISLE_WIDTH ? [-1] : [-1, 1];
   const stalls: MarketStall[] = [];
   for (const x of offsets) {
-    for (const side of [-1, 1]) {
+    for (const side of sides) {
       if (stalls.length >= STALL_LIMIT) break;
-      const y = side < 0 ? v0 + halfV + EDGE_WALK : v1 - halfV - EDGE_WALK;
+      const y = side < 0 ? v0 + halfV + edgeWalk : v1 - halfV - edgeWalk;
       const facing = (Math.atan2(-side * v[0], -side * v[1]) * 180) / Math.PI;
       const position = at(x, y);
       const modelId = (input.port ? PORT_GOODS : PLAZA_GOODS)[stalls.length];
@@ -424,6 +450,7 @@ export function layoutMarketStalls(input: {
         )
       );
       if (!plot.every(point => pointInPolygon(point, boundary))) continue;
+      if (small && stalls.some(other => polygonOverlaps(plot, other.plot))) continue;
       if (input.reserved(plot)) continue;
       if (input.plotFree && !input.plotFree(plot)) continue;
       const stall: MarketStall = {
@@ -438,6 +465,7 @@ export function layoutMarketStalls(input: {
     }
     if (stalls.length >= STALL_LIMIT) break;
   }
+  if (!stalls.length) input.why?.("no-stall");
   return stalls.length ? { hub, accessPaths, stalls } : null;
 }
 

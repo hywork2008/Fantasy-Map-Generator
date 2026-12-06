@@ -142,18 +142,28 @@ export interface CorridorStation {
 }
 
 const CANDIDATE_CELL_METERS = 32;
-const candidateCells = new WeakMap<TerrainRiverCorridor, { reach: number; cells: Map<string, number[]> }>();
+const candidateCells = new WeakMap<
+  TerrainRiverCorridor,
+  { reach: number; widest: number; cells: Map<string, number[]> }
+>();
+/** The corridor's cached candidate cells, its reach and its widest water. */
+function candidateEntry(corridor: TerrainRiverCorridor) {
+  let entry = candidateCells.get(corridor);
+  if (!entry) {
+    const widest = Math.max(...corridor.widthsMeters);
+    entry = { reach: widest / 2 + bankReach(corridor) + 1, widest, cells: new Map() };
+    candidateCells.set(corridor, entry);
+  }
+  return entry;
+}
+
 /**
  * Segments that may be nearest to some point of a grid cell: those within the nearest one's distance from the cell's
  * centre plus the cell's diagonal. Computed per cell on first use, so a wide bank (a deep valley's sides run hundreds
  * of metres) costs a short scan per query, not one over every segment.
  */
 function cellCandidates(corridor: TerrainRiverCorridor, point: Point): { reach: number; segments: number[] } {
-  let entry = candidateCells.get(corridor);
-  if (!entry) {
-    entry = { reach: Math.max(...corridor.widthsMeters) / 2 + bankReach(corridor) + 1, cells: new Map() };
-    candidateCells.set(corridor, entry);
-  }
+  const entry = candidateEntry(corridor);
   const cx = Math.floor(point[0] / CANDIDATE_CELL_METERS),
     cy = Math.floor(point[1] / CANDIDATE_CELL_METERS),
     key = `${cx}:${cy}`;
@@ -234,7 +244,7 @@ export function corridorGround(corridor: TerrainRiverCorridor, natural: number, 
 export function corridorWaterAt(corridors: readonly TerrainRiverCorridor[], point: Point): number | null {
   let level: number | null = null;
   for (const corridor of corridors) {
-    const station = corridorStation(corridor, point, Math.max(...corridor.widthsMeters) / 2 + 0.05);
+    const station = corridorStation(corridor, point, candidateEntry(corridor).widest / 2 + 0.05);
     if (!station || station.distance > station.width / 2 + 0.05) continue;
     const surface = station.bed + station.depth;
     level = level === null ? surface : Math.min(level, surface);

@@ -22,7 +22,8 @@ import {
   vectorApproachBands,
   vectorGrowthBands
 } from "./approachBands";
-import { vectorAnchorStrips, vectorGrowthPlan, vectorGrowthRegionOf } from "./growthPlan";
+import { vectorAnchorStrips, vectorGrowthBudget, vectorGrowthPlan, vectorGrowthRegionOf } from "./growthPlan";
+import { vectorHousingHeights } from "./housingHeights";
 
 export { descriptorRoadIndex, openTownRing, type VectorGrowthBand, vectorApproachBands, vectorGrowthBands };
 
@@ -42,7 +43,7 @@ export function vectorSuburbanLots(
   /** Tannery yards: houses beyond the wall keep `TANNERY_HOUSE_CLEARANCE_METERS` from them and thin out to
    * `TANNERY_THINNING_METERS` (pre-acceptance U4). */
   stench: Point[][] = []
-): (cellId: string, polygon: Point[], residential: boolean) => boolean {
+): (cellId: string, polygon: Point[], residential: boolean, spare?: boolean) => boolean {
   const { bands, walls, ring: bandRing, open } = vectorApproachBands(doc);
   const outer = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
   if ((!outer && !open) || !bands.length) return () => true;
@@ -59,7 +60,7 @@ export function vectorSuburbanLots(
       containsRegion(outskirts, polygonCentroid(polygon)) &&
       !polygon.some(p => wallDistance(p) < glacisMeters);
   if (growth)
-    return (cellId, polygon, residential) => {
+    return (cellId, polygon, residential, spare) => {
       if (pointInPolygon(polygonCentroid(polygon), ring) || inOutskirts(polygon)) return true;
       // The shanty, and the houses the town needs beyond what its interior and the rows hold, keep only the glacis, as
       // on any other town: no one is left unhoused.
@@ -67,7 +68,7 @@ export function vectorSuburbanLots(
         const glacis = Math.min(...bands.map(b => b.clearance));
         return !polygon.some(p => wallDistance(p) < glacis);
       }
-      return !!vectorGrowthRegionOf(growth, polygon, wallDistance);
+      return !!vectorGrowthRegionOf(growth, polygon, wallDistance, !spare);
     };
   const ctx: SuburbanLotContext = {
     bands,
@@ -129,6 +130,13 @@ export const RIBBON_DWELLINGS_PER_METER = 0.85;
 /** Interior dwellings per m² of free land inside the wall, every lot built, at the measured 2.25 storeys
  * (gate-ribbon plan W2, measured on the W0 cases). */
 export const INTERIOR_DWELLINGS_PER_M2 = 0.016;
+/** Roadside land a growing approach lays out beyond the dwellings it is to hold, for the lots its gates, junctions
+ * and bridges cut away (docs/analytics/ce-meshless-fmg-20261205.md). */
+export const GROWTH_RIBBON_MARGIN = 2;
+/** The margin for the workshops beyond the town (facility mode) in place of `GROWTH_RIBBON_MARGIN`. */
+const WORKS_RIBBON_MARGIN = 8;
+/** Shortest strip a growing approach lays out: the faubourg before its gate. */
+const MIN_GROWTH_RIBBON_METERS = 40;
 /** Length of a strip next to the gate that may widen to a second row of plots. */
 const SECOND_ROW_METERS = 100;
 /** A strip this close to the river below the town is left to the yards that foul the water (tanneries). */
@@ -326,6 +334,15 @@ export function clipVectorDomainToWall(
       const c = polygonCentroid(piece.outer);
       return !crosses(c, site.center);
     });
+    // A wall opened on a river bank (`riverBankWall`) holds its own bank: the land across the river is the town's
+    // outskirts, not its interior (the user's decision 2026-12-05).
+    if (!site.water.some(w => !w.riverPathId)) {
+      const river = site.water.filter(w => w.riverPathId).flatMap(w => w.polygons);
+      if (river.length) {
+        const across = regionBoolean(inside, river, "difference").filter(p => !containsRegion([p], site.center));
+        if (across.length) inside = regionBoolean(inside, across, "difference");
+      }
+    }
   }
   let domain: VectorPolygon[];
   try {
@@ -405,21 +422,33 @@ export function vectorRibbonShortfall(
   facilities: VectorFacilityLand = NO_FACILITY_LAND,
   /** The wall holds a share of the town (P9h-3): its residential outskirts hold dwellings too. */
   outskirts = false
-): { dwellings: number; riverside: number } {
-  const site = doc.site;
-  if (!site || !outerWallRing(doc, true)) return { dwellings: 0, riverside: 0 };
+): { dwellings: number; riverside: number; works: number } {
+  const site = doc.site,
+    profile = site?.descriptor?.urbanMorphology,
+    walled = !!outerWallRing(doc, true);
+  if (!site || (!walled && !profile)) return { dwellings: 0, riverside: 0, works: 0 };
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
+    // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
+    // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
+    works = Math.ceil(facilities.outskirtsM2 * perM2),
+    riverside = Math.ceil(facilities.riversideM2 * perM2),
     // Burgage plots take their yards with them: the interior holds that many times fewer houses (`burgageLandFactor`).
-    interior =
-      (Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perM2 * 0.9) /
+    interiorAt = (perStorey: number) =>
+      (Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perStorey * 0.9) /
       burgageLandFactor(doc.context.requestedSettings ?? {});
-  // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
-  // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
-  return {
-    dwellings: Math.max(0, Math.ceil(required - interior)) + Math.ceil(facilities.outskirtsM2 * perM2),
-    riverside: Math.ceil(facilities.riversideM2 * perM2)
-  };
+  if (profile) {
+    // A town that grows by its growth plan (P9e-2) builds its outside budget beyond its land first, then fills its
+    // interior, raising its houses under growth pressure (P9e-3) before it builds beyond the budget
+    // (`placeVectorPerimeterHouses`): the roadside holds the budget and what the raised interior cannot
+    // (docs/analytics/ce-meshless-fmg-20261205.md). An open town's land is sized without its budget.
+    const { budget } = vectorGrowthBudget(profile, required, walled);
+    if (!walled) return { dwellings: budget + works, riverside, works };
+    const lift = Math.max(storeys, vectorHousingHeights(doc).pressureStoreys ?? 0),
+      raised = interiorAt(perM2 * (lift / storeys));
+    return { dwellings: budget + Math.max(0, Math.ceil(required - budget - raised)) + works, riverside, works };
+  }
+  return { dwellings: Math.max(0, Math.ceil(required - interiorAt(perM2))) + works, riverside, works };
 }
 
 export interface VectorFacilityLand {
@@ -447,11 +476,12 @@ export function vectorFacilityLand(
   period: string,
   port: boolean,
   facilityLayout: string | undefined,
-  culture: OpusWorkhomeCulture
+  culture: OpusWorkhomeCulture,
+  horseMills?: number
 ): VectorFacilityLand {
   if (facilityLayout !== "population" || !population) return NO_FACILITY_LAND;
   const land = { coreM2: 0, outskirtsM2: 0, riversideM2: 0 };
-  for (const r of buildPopulationFacilityRequests(population, { period, port, culture }).requests) {
+  for (const r of buildPopulationFacilityRequests(population, { period, port, culture, horseMills }).requests) {
     const m2 =
       r.asset.minimumSite.reduce((n, p) => n + regionArea({ outer: p.outer, holes: [] }), 0) * FACILITY_PARCEL_FACTOR;
     if (r.zone !== "outskirts") land.coreM2 += m2 * FACILITY_CORE_DISPLACEMENT;
@@ -490,7 +520,9 @@ export function raiseVectorRibbonLand(
   /** Dwellings' worth of riverside works for the strips beside the river below the town. */
   riverside = 0,
   /** The town's land runs on beyond its wall as residential outskirts (P9h-3): the strips start a seam beyond it. */
-  outskirts = false
+  outskirts = false,
+  /** Dwellings' worth of the workshops beyond the town (facility mode), counted in `shortfall` too. */
+  works = 0
 ): { document: VectorCityDocument; unplacedLength: number } {
   const site = doc.site;
   const none = { document: doc, unplacedLength: 0 };
@@ -533,48 +565,33 @@ export function raiseVectorRibbonLand(
   const below = bands.filter(b => downstream(b.points)),
     clean = takers.filter(b => !nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES))),
     banks = below.length ? below : clean.length ? clean : takers;
-  let unplacedLength = 0;
-  for (const band of bands) {
-    const k = takers.indexOf(band),
-      extra =
-        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + slack : 0) +
-        (riverside > 0 && banks.includes(band) ? riverside / banks.length / RIBBON_DWELLINGS_PER_METER : 0);
-    // A road by the tanners' bank keeps half its ribbon: its land would mostly stand empty (`vectorSuburbanLots`).
-    const wanted = band.length * (nearTanneries(band.points.slice(0, TANNERY_REACH_SAMPLES)) ? 0.5 : 1) + extra,
-      own = resampled(band.points, 5),
-      // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold. A band
-      // whose own road ends short of its ribbon runs on along the road that road joins.
-      { points: line, along } =
-        own.along.at(-1)! < band.clearance + wanted && chained.has(band.groupId)
-          ? resampled(chained.get(band.groupId)!, 5)
-          : own,
-      inFrame = (q: Point) =>
-        Math.abs(q[0]) <= half - RIBBON_HALF_METERS && Math.abs(q[1]) <= half - RIBBON_HALF_METERS,
-      kept = line.map((q, i) => along[i] >= band.clearance && along[i] <= band.clearance + wanted && inFrame(q)),
-      first = kept.indexOf(true),
-      last = first < 0 ? -1 : kept.indexOf(false, first) < 0 ? kept.length - 1 : kept.indexOf(false, first) - 1;
-    if (first < 0 || last - first < 1) continue;
-    // The ribbon ends where the frame first cuts the road: a piece beyond would stand apart from the town.
-    const run = line.slice(first, last + 1),
-      from = (i: number) => along[first + i] - along[first];
-    // A strip the frame cuts short takes some of the rest as a second row, but only in the faubourg before the
-    // gate: further out a medieval suburb is one row of plots on the road with yards and fields behind them.
-    const reach = from(run.length - 1),
-      doubled = extra > 0 && reach < wanted * 0.95 ? Math.min(reach, SECOND_ROW_METERS) : 0,
-      rows = doubled > 0 ? 2 : 1;
-    if (extra > 0 && reach + doubled < wanted * 0.95) unplacedLength += wanted - reach - doubled;
+  const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
+  /** Land no strip takes: the water, the reserved features, and the town's own land with its glacis or seam. */
+  const obstacles: VectorPolygon[] = [
+    ...allVectorWater(doc),
+    ...featureReservations(doc),
+    ...(open
+      ? // An open town's strips stand a seam apart from its own land, so its street blocks keep their outlines.
+        (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)])
+      : [
+          { outer: ring, holes: [] },
+          // The glacis along the whole wall, not only before the gates.
+          ...wallBerm(ring, glacis),
+          // Residential outskirts: a seam apart from the town's own land, as an open town's strips.
+          ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
+        ])
+  ];
+  /** A strip of land along `run`, `width` either side of it at each point. */
+  const stripOf = (run: Point[], width: (i: number) => number): VectorPolygon[] => {
+    const pieces: VectorPolygon[] = [];
     // One band either side of the road, offset from its eased line, so the strip bends with the road
     // (pre-acceptance U4); a bend too sharp for the band falls back to straight pieces along the road.
-    const curved = curvedRibbon(run, i => RIBBON_HALF_METERS * (rows === 2 && from(i) < doubled ? 2 : 1));
-    if (curved) {
-      strips.push(
-        ...curved.map(c => ({
-          outer: c.map(([x, y]): Point => [Math.max(-half, Math.min(half, x)), Math.max(-half, Math.min(half, y))]),
-          holes: []
-        }))
-      );
-      continue;
-    }
+    const curved = curvedRibbon(run, width);
+    if (curved)
+      return curved.map(c => ({
+        outer: c.map(([x, y]): Point => [Math.max(-half, Math.min(half, x)), Math.max(-half, Math.min(half, y))]),
+        holes: []
+      }));
     for (let i = 0; i + 1 < run.length; ) {
       let j = i + 1;
       while (j + 1 < run.length && nearestOnPolyline(run[j], [run[i], run[j + 1]]).dist < 3) j++;
@@ -582,13 +599,13 @@ export function raiseVectorRibbonLand(
         b = run[j],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (l >= 10) {
-        const w = RIBBON_HALF_METERS * (rows === 2 && from(i) < doubled ? 2 : 1),
+        const w = width(i),
           n: Point = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w],
           // Pieces overlap a little at the bends so the strip stays one piece.
           t: Point = [((b[0] - a[0]) / l) * 2, ((b[1] - a[1]) / l) * 2],
           a2: Point = [a[0] - t[0], a[1] - t[1]],
           b2: Point = [b[0] + t[0], b[1] + t[1]];
-        strips.push({
+        pieces.push({
           outer: (
             [
               [a2[0] + n[0], a2[1] + n[1]],
@@ -602,29 +619,111 @@ export function raiseVectorRibbonLand(
       }
       i = j;
     }
+    return pieces;
+  };
+  /** The land a strip along `run` holds once the water, the features and the town's own land are taken out. */
+  const usableM2 = (run: Point[]) => {
+    try {
+      return regionBoolean(
+        regionBoolean(
+          stripOf(run, () => RIBBON_HALF_METERS),
+          [],
+          "union"
+        ),
+        obstacles,
+        "difference"
+      ).reduce((n, r) => n + regionArea(r), 0);
+    } catch {
+      return Infinity;
+    }
+  };
+  let unplacedLength = 0;
+  for (const band of bands) {
+    const k = takers.indexOf(band),
+      extra =
+        (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total / RIBBON_DWELLINGS_PER_METER + slack : 0) +
+        (riverside > 0 && banks.includes(band) ? riverside / banks.length / RIBBON_DWELLINGS_PER_METER : 0);
+    // A road by the tanners' bank keeps half its ribbon: its land would mostly stand empty (`vectorSuburbanLots`).
+    const planned = band.length * (nearTanneries(band.points.slice(0, TANNERY_REACH_SAMPLES)) ? 0.5 : 1) + extra,
+      own = resampled(band.points, 5),
+      // Every 5 m along the road, measured along it from the gate, then the stretch the ribbon may hold. A band
+      // whose own road ends short of its ribbon runs on along the road that road joins.
+      { points: line, along } =
+        own.along.at(-1)! < band.clearance + planned && chained.has(band.groupId)
+          ? resampled(chained.get(band.groupId)!, 5)
+          : own,
+      inFrame = (q: Point) =>
+        Math.abs(q[0]) <= half - RIBBON_HALF_METERS && Math.abs(q[1]) <= half - RIBBON_HALF_METERS,
+      kept = line.map((q, i) => along[i] >= band.clearance && along[i] <= band.clearance + planned && inFrame(q)),
+      first = kept.indexOf(true),
+      last = first < 0 ? -1 : kept.indexOf(false, first) < 0 ? kept.length - 1 : kept.indexOf(false, first) - 1;
+    if (first < 0 || last - first < 1) continue;
+    // The ribbon ends where the frame first cuts the road: a piece beyond would stand apart from the town.
+    let run = line.slice(first, last + 1),
+      wanted = planned;
+    const from = (i: number) => along[first + i] - along[first];
+    /** Land a growing approach's dwellings lack on the strip the frame and the water leave it, in m². */
+    let landShort: number | undefined;
+    if (growth) {
+      // A growing approach (P9b) lays out the land its dwellings take, not its growth plan's full reach: the town's
+      // outside budget is in the shortfall already, and the rest of the reach stood empty beyond the last house
+      // (docs/analytics/ce-meshless-fmg-20261205.md). The strip is measured on the land it holds, water and
+      // features taken out, and keeps the barbican's reach beyond; the plan's reach stays the most it lays out.
+      const held =
+          (k >= 0 && shortfall > 0 ? (shortfall * weights[k]) / total : 0) +
+          (riverside > 0 && banks.includes(band) ? riverside / banks.length : 0),
+        // A workshop's yard fits the strip less closely than a row of houses: its share takes a wider margin.
+        yards = k >= 0 && shortfall > 0 ? (Math.min(works, shortfall) * weights[k]) / total : 0,
+        // Burgage plots take their yards with them (`burgageLandFactor`).
+        need =
+          ((held * GROWTH_RIBBON_MARGIN + yards * (WORKS_RIBBON_MARGIN - GROWTH_RIBBON_MARGIN)) *
+            burgageLandFactor(doc.context.requestedSettings ?? {})) /
+          INTERIOR_DWELLINGS_PER_M2,
+        tail = k >= 0 && shortfall > 0 ? slack : 0;
+      let lo = Math.max(
+          1,
+          from(run.length - 1) >= MIN_GROWTH_RIBBON_METERS
+            ? run.findIndex((_, i) => from(i) >= MIN_GROWTH_RIBBON_METERS)
+            : run.length - 1
+        ),
+        hi = run.length - 1;
+      const whole = usableM2(run.slice(0, hi + 1));
+      landShort = Math.max(
+        0,
+        (held * burgageLandFactor(doc.context.requestedSettings ?? {})) / INTERIOR_DWELLINGS_PER_M2 - whole
+      );
+      if (whole >= need) {
+        // The shortest strip, at least the faubourg, whose land holds them.
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (usableM2(run.slice(0, mid + 1)) >= need) hi = mid;
+          else lo = mid + 1;
+        }
+        const end = run.findIndex((_, i) => from(i) >= from(hi) + tail),
+          cut = end < 0 ? run.length - 1 : end;
+        run = run.slice(0, cut + 1);
+        wanted = from(cut);
+      }
+    }
+    // A strip the frame cuts short takes some of the rest as a second row, but only in the faubourg before the
+    // gate: further out a medieval suburb is one row of plots on the road with yards and fields behind them.
+    const reach = from(run.length - 1),
+      doubled = extra > 0 && reach < wanted * 0.95 ? Math.min(reach, SECOND_ROW_METERS) : 0,
+      rows = doubled > 0 ? 2 : 1;
+    // A growing approach falls short only when its land cannot hold its dwellings, the reach of its plan aside, by a
+    // step along the road or more. An open town houses them on its own land as before (its strips were never measured).
+    if (landShort !== undefined) {
+      const short = landShort / (2 * RIBBON_HALF_METERS);
+      if (!open && short >= 5) unplacedLength += short;
+    } else if (extra > 0 && reach + doubled < wanted * 0.95) unplacedLength += wanted - reach - doubled;
+    strips.push(...stripOf(run, i => RIBBON_HALF_METERS * (rows === 2 && from(i) < doubled ? 2 : 1)));
   }
   // The ways out to the anchors beyond the town (a cemetery, a religious house) draw houses round them (P9e-2).
   if (growth) strips.push(...vectorAnchorStrips(doc, RIBBON_HALF_METERS));
   if (!strips.length) return { ...none, unplacedLength };
-  const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
-  const land = regionBoolean(
-    regionBoolean(strips, [], "union"),
-    [
-      ...allVectorWater(doc),
-      ...featureReservations(doc),
-      ...(open
-        ? // An open town's strips stand a seam apart from its own land, so its street blocks keep their outlines.
-          (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)])
-        : [
-            { outer: ring, holes: [] },
-            // The glacis along the whole wall, not only before the gates.
-            ...wallBerm(ring, glacis),
-            // Residential outskirts: a seam apart from the town's own land, as an open town's strips.
-            ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
-          ])
-    ],
-    "difference"
-  ).filter(r => regionArea(r) > 200);
+  const land = regionBoolean(regionBoolean(strips, [], "union"), obstacles, "difference").filter(
+    r => regionArea(r) > 200
+  );
   if (!land.length) return { ...none, unplacedLength };
   const domain = regionBoolean(site.domain, land, "union");
   return domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true)))

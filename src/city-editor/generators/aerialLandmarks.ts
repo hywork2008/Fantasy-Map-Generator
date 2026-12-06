@@ -722,7 +722,13 @@ function placeWindmills(site: Site, input: AerialLandmarkInput, rng: Rng): Windm
  * Windmills just beyond the town edge (the walls' glacis when walled), on the highest free ground, apart from each
  * other and the gates, clear of water, roads, buildings and claimed ground. The caller has drawn the facing from `rng`.
  */
-export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPlan, rng: Rng): Windmill[] {
+export function placeWindmillsAroundTown(
+  site: AerialOpenSite,
+  plan: WindmillPlan,
+  rng: Rng,
+  /** Each candidate turned down, by its first failed test (`frame`: beyond the map's edge). Changes nothing placed. */
+  why?: (reason: string) => void
+): Windmill[] {
   const { count, towerMills, gates, facing } = plan;
   if (!count || site.town.length < 3) return [];
   const ring = [...site.town, site.town[0]];
@@ -752,7 +758,10 @@ export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPla
         ? rng.range(22, 90)
         : rng.range(25, 120);
     let center: Point = [at[0] + normal[0] * offset, at[1] + normal[1] * offset];
-    if (site.insideTown(center)) continue;
+    if (site.insideTown(center)) {
+      why?.("inside-town");
+      continue;
+    }
     // The seeded offset can land inside the glacis. Step out along the same normal.
     if (site.walled) {
       const body = (c: Point) => circle(c, 6, 8);
@@ -765,7 +774,10 @@ export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPla
           clear = true;
           break;
         }
-        if (!clear) continue;
+        if (!clear) {
+          why?.("glacis");
+          continue;
+        }
       }
     }
     candidates.push({
@@ -777,18 +789,41 @@ export function placeWindmillsAroundTown(site: AerialOpenSite, plan: WindmillPla
   const out: Windmill[] = [];
   for (const { center } of candidates) {
     if (out.length >= count) break;
-    if (out.some(m => Math.hypot(m.center[0] - center[0], m.center[1] - center[1]) < 34)) continue;
-    if (gates.some(g => Math.hypot(g[0] - center[0], g[1] - center[1]) < 45)) continue;
+    if (out.some(m => Math.hypot(m.center[0] - center[0], m.center[1] - center[1]) < 34)) {
+      why?.("spacing");
+      continue;
+    }
+    if (gates.some(g => Math.hypot(g[0] - center[0], g[1] - center[1]) < 45)) {
+      why?.("gate");
+      continue;
+    }
     const kind: Windmill["kind"] = towerMills && rng() < 0.45 ? "tower" : "post";
-    if (plan.accepts && !plan.accepts(center, kind)) continue;
     const sailLength = WINDMILL_SAIL_RADIUS_METERS[kind];
     const baseRadius = kind === "tower" ? 3.6 : 5;
     const sweep = circle(center, sailLength + 1.2, 12);
     const base = circle(center, baseRadius + 0.8, 10);
-    if (!site.inFrame(sweep, 6)) continue;
-    if (site.hitsWater(sweep, 2) || site.hitsRoutes(sweep, 2) || site.hitsBlocked(sweep)) continue;
-    if (site.buildingsIn(sweep, 2).length || site.hitsLanes(base)) continue;
-    if (site.farmsIn(base).length && rng() < 0.7) continue;
+    // The map's edge is tried before the wind: neither draws from `rng`, so the mills placed are the same.
+    const turned = !site.inFrame(sweep, 6)
+      ? "frame"
+      : plan.accepts && !plan.accepts(center, kind)
+        ? "wind"
+        : site.hitsWater(sweep, 2)
+          ? "water"
+          : site.hitsRoutes(sweep, 2)
+            ? "routes"
+            : site.hitsBlocked(sweep)
+              ? "blocked"
+              : site.buildingsIn(sweep, 2).length || site.hitsLanes(base)
+                ? "buildings"
+                : undefined;
+    if (turned) {
+      why?.(turned);
+      continue;
+    }
+    if (site.farmsIn(base).length && rng() < 0.7) {
+      why?.("farms");
+      continue;
+    }
     site.claim(sweep);
     out.push({
       id: `windmill-${out.length}`,
@@ -1176,10 +1211,25 @@ function placeGallows(site: Site, input: AerialLandmarkInput, rng: Rng): Gallows
  * The permanent gallows on a mound beside an approach road, 130-520 m beyond the town (best near 250 m), on high
  * ground and preferring a road fork, clear of water, roads, buildings and fields.
  */
-export function placeGallowsOnApproach(site: AerialOpenSite, rng: Rng): Gallows[] {
+export function placeGallowsOnApproach(
+  site: AerialOpenSite,
+  rng: Rng,
+  /**
+   * Why no mound was found: `frame` when no road runs out within the map to the gallows' distance (the map ends
+   * first), `no-approach` when no road leaves the town, else the test most mounds failed. Changes nothing placed.
+   */
+  why?: (reason: string) => void
+): Gallows[] {
   if (site.town.length < 3) return [];
   const approach = site.roads.filter(r => r.some(p => !site.insideTown(p) && site.townDistance(p) > 100));
-  if (!approach.length) return [];
+  if (!approach.length) {
+    why?.(site.roads.some(r => r.some(p => !site.insideTown(p))) ? "frame" : "no-approach");
+    return [];
+  }
+  const turned: Record<string, number> = {};
+  const turn = (reason: string) => {
+    turned[reason] = (turned[reason] ?? 0) + 1;
+  };
   // Road forks outside town draw the gallows: a crossroads is a traditional site.
   const ends = approach.flatMap(r => [r[0], r[r.length - 1]]);
   let best: { score: number; center: Point; foot: Point } | null = null;
@@ -1198,9 +1248,26 @@ export function placeGallowsOnApproach(site: AerialOpenSite, rng: Rng): Gallows[
           const off = rng.range(16, 24);
           const center: Point = [foot[0] - t[1] * off * side, foot[1] + t[0] * off * side];
           const mound = circle(center, 8, 12);
-          if (!site.inFrame(mound, 10)) continue;
-          if (site.hitsWater(mound, 3) || site.hitsRoutes(mound, 2.5) || site.hitsBlocked(mound)) continue;
-          if (site.buildingsIn(mound, 12).length || site.hitsLanes(mound)) continue;
+          if (!site.inFrame(mound, 10)) {
+            turn("frame");
+            continue;
+          }
+          if (site.hitsWater(mound, 3)) {
+            turn("water");
+            continue;
+          }
+          if (site.hitsRoutes(mound, 2.5)) {
+            turn("routes");
+            continue;
+          }
+          if (site.hitsBlocked(mound)) {
+            turn("blocked");
+            continue;
+          }
+          if (site.buildingsIn(mound, 12).length || site.hitsLanes(mound)) {
+            turn("buildings");
+            continue;
+          }
           const fork = ends.some(e => dist(e, foot) < 60) ? 1.2 : 0;
           const score =
             site.elevation(center) * 0.08 +
@@ -1213,7 +1280,12 @@ export function placeGallowsOnApproach(site: AerialOpenSite, rng: Rng): Gallows[
       }
     }
   }
-  if (!best) return [];
+  if (!best) {
+    // No foot of the gallows' distance on the roads the map shows: they run on beyond its edge.
+    const top = Object.entries(turned).sort((a, b) => b[1] - a[1])[0];
+    why?.(top?.[0] ?? "frame");
+    return [];
+  }
   const { center, foot } = best;
   const rot = rng.range(0, Math.PI * 2);
   const pillars = [0, 1, 2].map((k): Point => {

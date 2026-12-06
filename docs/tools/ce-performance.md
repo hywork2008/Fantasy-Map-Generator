@@ -2,6 +2,8 @@
 
 `ce:perf` は保存済み `.fmg` からCE用入力を取得し、都市を順次生成して工程別の所要時間を保存する。都市ID・完全一致の名前での絞り込み、入力一覧CSV、同じ入力の反復計測に対応する。AIモデルから通常のCLIコマンドとして実行できる。
 
+新しい地図で全都市を計測し、改善の対象を洗い出すまでの手順（地図の作成・集計・失敗の再現・前後比較・記録）は [ce-performance-improvement-prep.md](ce-performance-improvement-prep.md) にまとめてある。
+
 ## FMGを直接指定する
 
 ```sh
@@ -27,7 +29,7 @@ FMGから開くCEの都市は meshless エディタで生成される（P9k-1）
 ```sh
 # meshless（既定）。--render は meshless のSVG（serializeVectorSvg）を作り、--svg-dir で保存する
 npm run ce:perf -- "temp/world.fmg" temp/meshless.jsonl --warm --jobs 6
-# 旧来の mesh-first 生成を測る（--setting はこちらだけで使える）
+# 旧来の mesh-first 生成を測る（--setting は meshless では walledVillagePlots と facilityLayout だけ）
 npm run ce:perf -- "temp/world.fmg" temp/mesh.jsonl --engine mesh
 ```
 
@@ -61,8 +63,15 @@ npm run ce:perf -- temp/ce-inputs.csv temp/inner.jsonl --burg 1,2 --setting town
 | townWallDefensePolicy | legacy / closed |
 | innerWallState | standing / razed |
 | generationMethod | mesh-first / skeleton-first |
+| walledVillagePlots | burgage / burgage-dense（市壁のある村の区画様式。meshless でも使える） |
+| facilityLayout | population（人口に応じた施設を置く建物の生成。meshless の市街化の `medieval-facilities`。FMGから開いた都市の既定は施設なしの `medieval`。meshless でも使える） |
 
-`--setting` は複数指定できる。`--list` とは併用できない。`--engine mesh` のときだけ使える。
+`--setting` は複数指定できる。`--list` とは併用できない。meshless（既定）では `walledVillagePlots` と `facilityLayout` だけを使え、ほかは `--engine mesh` のときだけ使える。
+
+```sh
+# 施設モードで全都市を測る（記録例: docs/analytics/ce-meshless-fmg-20261205.md の施設モード）
+npm run ce:perf -- out/r0.jsonl.inputs.csv out/r1-fac.jsonl --warm --jobs 6 --setting facilityLayout=population
+```
 
 ## 暖機計測・並列計測・SVG書き出し
 

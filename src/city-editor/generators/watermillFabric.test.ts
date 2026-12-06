@@ -6,7 +6,7 @@ import type { CityDocument, Id, Point, RiverGroup } from "../types/document";
 import { createDocument } from "./document";
 import { polygonOverlaps } from "./fortifications";
 import { polygonArea } from "./geom";
-import { buildWatermillPlan, calculateWatermillCount } from "./watermillFabric";
+import { buildWatermillPlan, calculateWatermillCount, watermillStreamCapacity } from "./watermillFabric";
 
 /**
  * Creates a test document with a central flowing river.
@@ -53,6 +53,16 @@ function createRiverDocument(extentMeters = 600): CityDocument {
 }
 
 describe("watermillFabric", () => {
+  it("turns no wheel on a headwater brook and one for each mill's water on a wider stream", () => {
+    // docs/plan/watermill-stream-capacity.md: FMG's headwater brooks are surveyed 0.2-0.6 m wide.
+    expect(watermillStreamCapacity(0.3)).toBe(0);
+    expect(watermillStreamCapacity(0.7)).toBe(0);
+    expect(watermillStreamCapacity(1)).toBe(1);
+    expect(watermillStreamCapacity(2)).toBe(1);
+    expect(watermillStreamCapacity(3)).toBe(4);
+    expect(watermillStreamCapacity(20)).toBeGreaterThan(15);
+  });
+
   it("reserves a riverside mill site without covering an existing alley", () => {
     const doc = createRiverDocument();
     const original = buildWatermillPlan(doc, 500);

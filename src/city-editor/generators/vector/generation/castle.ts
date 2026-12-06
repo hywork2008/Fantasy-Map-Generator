@@ -64,6 +64,9 @@ const square = (center: Point, side: number, angle: number): VectorPolygon => {
   };
 };
 
+/** How far beyond its own half side a castle beside a settlement's centre stands from the centre, at most. */
+const BESIDE_REACH_METERS = 100;
+
 /**
  * Reserve the castle precinct before the streets are routed, by the mesh editor's siting rules on the site
  * instead of its cells: size by the town radius (small at 120 m or less, else standard, stepping down when it
@@ -77,7 +80,7 @@ export function reserveVectorCastle(
   /** Sites an earlier pass found cutting an approach off from the centre (`generateVectorSkeleton`). */
   avoid: VectorPolygon[] = [],
   /** `dryRun` only rates the best site on relief (`score`), reserving nothing: a castle apart is weighed against it. */
-  options: { dryRun?: boolean; score?: (score: number) => void } = {}
+  options: { dryRun?: boolean; score?: (score: number) => void; why?: (reason: string) => void } = {}
 ): boolean {
   const castle = settings.castle;
   if (!castle || !doc.site) return false;
@@ -130,9 +133,42 @@ export function reserveVectorCastle(
   };
   // On natural relief the castle reads the ground (docs/plan/ce-meshless-natural-relief.md §6.4): a stone castle
   // takes the most prominent site, a motte the low ground; both keep off ground too steep to build its court on.
+  /**
+   * An unwalled settlement whose own land holds no castle (a roadside village whose roads cross its small centre:
+   * docs/analytics/ce-meshless-fmg-20261205.md E, 2026-12-05): the castle stands beside its centre on the open
+   * ground between the roads, the land front last, touching the settlement's land, which grows to take it. The
+   * smallest castle first, as a village holds; a walled town's castle stays inside its wall.
+   */
+  const besideSite = () => {
+    if (walls.length) return undefined;
+    const half = doc.frame.extentMeters / 2;
+    for (const sz of [...sizes].reverse()) {
+      const side = Math.sqrt(TARGET_AREA[sz]);
+      for (let reach = side * 0.6; reach <= side * 0.6 + BESIDE_REACH_METERS; reach += 4)
+        for (const angle of angles) {
+          const site = square([hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach], side, angle);
+          if (site.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10)) continue;
+          if (!regionsOverlap([site], doc.site!.domain, 1)) continue;
+          if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
+          return site;
+        }
+    }
+    return undefined;
+  };
+  const standBeside = () => {
+    const site = besideSite();
+    if (!site) return false;
+    doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+    doc.site = { ...doc.site!, domain: regionBoolean(doc.site!.domain, [site], "union") };
+    return true;
+  };
   if (doc.environment?.relief) {
     const best = bestReliefSite();
-    if (!best) return false;
+    if (!best) {
+      if (!options.dryRun && standBeside()) return true;
+      options.why?.(misfitReason());
+      return false;
+    }
     if (!options.dryRun) doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...best.site };
     options.score?.(best.score);
     return true;
@@ -144,7 +180,42 @@ export function reserveVectorCastle(
         doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
         return true;
       }
+  if (standBeside()) return true;
+  options.why?.(misfitReason());
   return false;
+
+  /**
+   * Why no site fitted (docs/analytics/ce-meshless-fmg-20261205.md E): the check that refused the most candidates, each
+   * taken in the order `fits` makes them. Run only when none fitted.
+   */
+  function misfitReason(): string {
+    const kinds: [string, VectorPolygon[]][] = [
+        ["water", allVectorWater(doc)],
+        [
+          "reserved",
+          [
+            ...featureReservations(doc),
+            ...vectorOccupiedSites(doc, "reserved"),
+            ...Object.values(doc.regions).filter(r => r.kind === "reservation")
+          ]
+        ],
+        ["wall", walls.map(pathSurface)],
+        ["road", roads.map(pathSurface)],
+        ["avoid", avoid]
+      ],
+      tally = new Map<string, number>();
+    for (const position of [...new Set(positions)])
+      for (const sz of sizes)
+        for (const { site } of candidates(position, sz)) {
+          const reason = site.outer.some(p => !containsRegion(doc.site!.domain, p))
+            ? "outside-site"
+            : outerWall && site.outer.some(p => !pointInPolygon(p, outerWall))
+              ? "outside-wall"
+              : (kinds.find(([, regions]) => regionsOverlap([site], regions, 1e-5))?.[0] ?? "other");
+          tally.set(reason, (tally.get(reason) ?? 0) + 1);
+        }
+    return [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "no-candidate";
+  }
 }
 
 /**

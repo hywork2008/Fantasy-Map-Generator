@@ -6,6 +6,7 @@ import {
   getHuntingWorkers,
   getHusbandryWorkers,
   getMigratableAdults,
+  getVillageMillerWorkers,
   getViticultureWorkers,
   getWorldContext
 } from "../economyContext";
@@ -35,6 +36,7 @@ interface StateAccumulator {
   fishingWorkers: number;
   viticultureWorkers: number;
   husbandryWorkers: number;
+  millingWorkers: number;
   ruralSurplus: number;
   urbanPopulation: number;
   householdCare: number;
@@ -56,6 +58,7 @@ function emptyAccumulator(): StateAccumulator {
     fishingWorkers: 0,
     viticultureWorkers: 0,
     husbandryWorkers: 0,
+    millingWorkers: 0,
     ruralSurplus: 0,
     urbanPopulation: 0,
     householdCare: 0,
@@ -99,6 +102,7 @@ export function refreshStateEmploymentOverview(): void {
     const fishingWorkers = getFishingWorkers();
     const viticultureWorkers = getViticultureWorkers();
     const husbandryWorkers = getHusbandryWorkers();
+    const millerWorkers = getVillageMillerWorkers();
 
     for (const cellId of cells.i) {
       const stateId = cells.state[cellId];
@@ -113,6 +117,7 @@ export function refreshStateEmploymentOverview(): void {
       accumulator.fishingWorkers += fishingWorkers[cellId] ?? 0;
       accumulator.viticultureWorkers += viticultureWorkers[cellId] ?? 0;
       accumulator.husbandryWorkers += husbandryWorkers[cellId] ?? 0;
+      accumulator.millingWorkers += millerWorkers[cellId] ?? 0;
     }
   }
 
@@ -156,6 +161,7 @@ export function refreshStateEmploymentOverview(): void {
       fishingWorkers: rn(accumulator.fishingWorkers, 1),
       viticultureWorkers: rn(accumulator.viticultureWorkers, 1),
       husbandryWorkers: rn(accumulator.husbandryWorkers, 1),
+      millingWorkers: rn(accumulator.millingWorkers, 1),
       ruralSurplus: rn(accumulator.ruralSurplus, 1),
       urbanPopulation: rn(accumulator.urbanPopulation, 1),
       householdCare: rn(accumulator.householdCare, 1),

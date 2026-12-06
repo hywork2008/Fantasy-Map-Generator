@@ -37,4 +37,20 @@ describe("windmills and the gallows beyond the town (feature parity P6f)", () =>
     const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: d.burg.population });
     expect(city.environment?.landmarks).toEqual(marks);
   });
+
+  it("leaves the gallows beyond a map that ends before their distance, without a warning", () => {
+    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
+    d.economy = { ...d.economy!, mills: { wind: 0, water: 0 } };
+    d.burg.population = Math.max(d.burg.population, 6000);
+    const input = vectorInputFromDescriptor(d),
+      center = input.site!.center,
+      reach = Math.max(
+        ...input.site!.domain.flatMap(q => q.outer.map(p => Math.hypot(p[0] - center[0], p[1] - center[1])))
+      );
+    // The map ends some 60 m beyond the town, as an FMG town's handed-over frame does (390 m round a 140 m town).
+    input.frame = { ...input.frame, extentMeters: Math.ceil(2 * (reach + 60)) };
+    const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "w1" }).document;
+    expect(skeleton.environment?.landmarks?.gallows ?? []).toHaveLength(0);
+    expect(skeleton.generation!.diagnostics.map(x => x.code)).not.toContain("landmark-unplaced");
+  });
 });

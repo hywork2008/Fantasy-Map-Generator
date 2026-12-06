@@ -166,6 +166,28 @@ export interface PerimeterDistrictResult {
 }
 
 /** The ring in whole centimetres without repeated points, or undefined when that is not a simple polygon. */
+/** The record keeps the outline in whole centimetres, so the plan works on that outline. Rounding can fold a fine
+ * outline onto itself; a coarser simplification is tried before the block is given up. */
+function centimetreOutline(outer: Point[]): Point[] | undefined {
+  for (const tolerance of [0.05, 0.2, 0.5]) {
+    const ring = centimetreRing(simplifyFreehand([...outer, outer[0]], tolerance).slice(0, -1));
+    if (ring) return ring;
+  }
+  return undefined;
+}
+
+/** A block's outline rounded to centimetres and resolved into the simple pieces it pinches into; slivers dropped. */
+function pinchedPieces(outer: Point[]): Point[][] {
+  const rounded = outer.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
+  try {
+    return regionBoolean([{ outer: rounded, holes: [] }], [], "union")
+      .filter(p => !p.holes.length && regionArea(p) > 100)
+      .map(p => p.outer);
+  } catch {
+    return [];
+  }
+}
+
 function centimetreRing(points: Point[]): Point[] | undefined {
   const ring: Point[] = [];
   for (const p of points) {
@@ -353,22 +375,34 @@ export function perimeterJobs(
   const splitHoles = compactV2 ? withoutHolesNatural : withoutHoles;
   const jobs: PerimeterDistrictJob[] = [],
     districtIds = new Set<string>();
-  for (const sourceBlock of blocks.flatMap(splitHoles)) {
+  const claimId = (block: Pick<VectorBlock, "outer" | "holes" | "frontage">) => {
     // Blocks never coincide, but a collision must not merge two districts' random streams.
-    let districtId = vectorDistrictId(sourceBlock);
-    for (let n = 2; districtIds.has(districtId); n++) districtId = `${vectorDistrictId(sourceBlock)}:${n}`;
+    let districtId = vectorDistrictId(block);
+    for (let n = 2; districtIds.has(districtId); n++) districtId = `${vectorDistrictId(block)}:${n}`;
     districtIds.add(districtId);
+    return districtId;
+  };
+  for (const sourceBlock of blocks.flatMap(splitHoles)) {
+    const districtId = claimId(sourceBlock);
     // Every street block of the town is laid out, a main road at its edge or not: lanes run round every block, along
     // the river and the wall too, so each opens onto its neighbours (docs/plan/ce-outskirts-workshop-sizes.md §8.20).
     if (sourceBlock.holes.length) continue;
-    // The record keeps the outline in whole centimetres, so the plan works on that outline. Rounding can fold a
-    // fine outline onto itself; a coarser simplification is tried before the block is left without a district.
-    const outline = [0.05, 0.2, 0.5]
-      .map(tolerance =>
-        centimetreRing(simplifyFreehand([...sourceBlock.outer, sourceBlock.outer[0]], tolerance).slice(0, -1))
-      )
-      .find(ring => ring !== undefined);
-    if (outline) jobs.push({ districtId, outline });
+    const outline = centimetreOutline(sourceBlock.outer);
+    if (outline) {
+      jobs.push({ districtId, outline });
+      continue;
+    }
+    // An outline that folds onto itself at any simplification (pinched to a neck narrower than the rounding, say,
+    // beside reserved works) is laid out as the simple pieces the fold resolves into, the two sides of the neck,
+    // instead of left empty (docs/analytics/ce-meshless-fmg-20261205.md).
+    for (const piece of pinchedPieces(sourceBlock.outer)) {
+      const pieceOutline = centimetreOutline(piece);
+      if (pieceOutline)
+        jobs.push({
+          districtId: claimId({ outer: piece, holes: [], frontage: sourceBlock.frontage }),
+          outline: pieceOutline
+        });
+    }
   }
   markNeighbourEdges(jobs);
   markFacilitySides(doc, jobs);
@@ -1063,6 +1097,12 @@ function withoutRepeatedStreets<T extends { points: Point[] }>(streets: T[]): T[
   return kept;
 }
 
+/** Whether the record can keep a street block's outline at centimetre precision; one it cannot holds no house, and
+ * its lanes are not recorded (`placeVectorPerimeterHouses`). */
+export function recordableCellRing(ring: Point[]): boolean {
+  return !!packedRing(ring, roundedOrigin(ring));
+}
+
 /** Largest share of a lot that may be trimmed away where it overlaps an adopted neighbour. */
 const MAX_SLIVER_SHARE = 0.02;
 
@@ -1391,13 +1431,18 @@ export function placeVectorPerimeterHouses(
   alwaysBuilt: (cellId: string) => boolean = () => false,
   /** Whether a lot beyond the town keeps its house (P7a): as roadside ribbon first, then, while the ribbon leaves
    * people unhoused, as a residential suburb (the mesh editor's residential outskirts). */
-  keepsLot: (cellId: string, polygon: Point[], residential: boolean) => boolean = () => true,
+  keepsLot: (cellId: string, polygon: Point[], residential: boolean, spare?: boolean) => boolean = () => true,
   /** Street blocks a facility stands in: recorded even beyond the wall with no house, so its door keeps its line. */
   facilityCells: ReadonlySet<string> = new Set(),
   /** An FMG burg's growth beyond its town (P9e-2): the region a lot there belongs to, and each region's dwellings
    * left, spent as its houses are built. Its lots are built first, whatever the demand, up to the budget; the town
-   * then houses the rest. */
-  growth?: { region: (polygon: Point[]) => string | undefined; budget: Record<string, number> }
+   * then houses the rest. `spare` also takes the rows the plan leaves open at first; `reach` is how far a lot stands
+   * from the town. */
+  growth?: {
+    region: (polygon: Point[], spare?: boolean) => string | undefined;
+    budget: Record<string, number>;
+    reach: (polygon: Point[]) => number;
+  }
 ): { dwellings: number; houses: number } {
   // A detached line stays detached only where the plan drew the same line again; anything else is refused,
   // because the plan's new line would run beside or across the user's road.
@@ -1497,11 +1542,17 @@ export function placeVectorPerimeterHouses(
         ? samplePath(wall).map(s => Math.hypot(s.point[0] - centre[0], s.point[1] - centre[1]))
         : [doc.frame.extentMeters / 2])
     ),
+    // Beyond a wall every lot lies farther out than its reach: measured from the centre the roadside would be drawn
+    // in random order, its houses scattered along the whole ribbon. It is measured outward from the wall instead, so
+    // a suburb fills from its gate along the road, as it grew (docs/analytics/ce-meshless-fmg-20261205.md).
+    outward = Math.max(1, doc.frame.extentMeters / 2),
     rank = new Map(
       plan.houses.map(h => {
         const c = polygonCentroid(h.polygon),
-          d = Math.hypot(c[0] - centre[0], c[1] - centre[1]);
-        return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * Math.min(1, d / reach)] as const;
+          d = Math.hypot(c[0] - centre[0], c[1] - centre[1]),
+          beyondWall = !!wall && cells.has(h.cellId) && !cellInside(h.cellId),
+          spread = beyondWall ? Math.min(1, Math.max(0, d - reach) / outward) : Math.min(1, d / reach);
+        return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * spread] as const;
       })
     );
   /** Houses of the town that may rise under growth pressure, as adopted. */
@@ -1557,8 +1608,9 @@ export function placeVectorPerimeterHouses(
   const relief = doc.environment?.relief ? vectorTerrain(doc) : undefined;
   /** Farmsteads whose house stands: their outbuildings follow it. */
   const farmsteads = new Set<string>();
-  /** Adopts one house if its lot fits; `held` when it waits for the second pass. */
-  const adoptHouse = (house: (typeof plan.houses)[number], pass: number): void => {
+  /** Adopts one house if its lot fits; `held` when it waits for the second pass. `spare` builds a growth lot on a
+   * row its plan left open. */
+  const adoptHouse = (house: (typeof plan.houses)[number], pass: number, spare = false): void => {
     const origin = origins.get(house.cellId);
     // An outbuilding comes with its farmstead's house, drawn or not.
     if (
@@ -1573,7 +1625,7 @@ export function placeVectorPerimeterHouses(
     if (protectedIndex.search(boxOf(fit.polygon)).some(o => surfacesOverlap(lot, o.polygon))) return;
     let { ring, polygon } = fit,
       site = { outer: polygon, holes: [] };
-    if (!keepsLot(house.cellId, polygon, pass === 1)) {
+    if (!keepsLot(house.cellId, polygon, pass === 1, spare)) {
       if (!pass) held.push(house);
       return;
     }
@@ -1633,7 +1685,7 @@ export function placeVectorPerimeterHouses(
     // On relief a lot whose house would stand too high downhill, or on too steep ground, stays unbuilt (P8c).
     if (relief && !relief.buildable(polygon, best.to)) return;
     // A growth lot takes its region's budget; one past it waits for the second pass, as a lot the town may need.
-    const region = !pass && growth && budgeted(house) ? growth.region(polygon) : undefined;
+    const region = !pass && growth && budgeted(house) ? growth.region(polygon, spare) : undefined;
     if (!pass && growth && budgeted(house) && (!region || (growth.budget[region] ?? 0) < dwellings)) {
       held.push(house);
       return;
@@ -1664,11 +1716,29 @@ export function placeVectorPerimeterHouses(
     count++;
     if (house.farmstead && !house.outbuilding) farmsteads.add(house.farmstead);
   };
+  /** A region whose rows left its budget unspent builds the rows its plan left open, nearest the town first: the land
+   * beyond the wall was laid out for its whole budget (docs/analytics/ce-meshless-fmg-20261205.md, L). It comes right
+   * after the budget's own lots, before the town's; the lots it leaves wait for the second pass in their order. */
+  const spendBudget = () => {
+    if (!growth || !Object.values(growth.budget).some(n => n > 0)) return;
+    const waiting = held.splice(0),
+      index = new Map(waiting.map((h, i) => [h, i]));
+    for (const { house } of waiting
+      .map(house => ({ house, reach: growth.reach(house.polygon) }))
+      .sort((a, b) => a.reach - b.reach))
+      adoptHouse(house, 0, true);
+    held.sort((a, b) => index.get(a)! - index.get(b)!);
+  };
   for (let pass = 0; pass < 2; pass++) {
     // A town that cannot house its people raises its houses before it builds beyond itself (P9e-3).
     if (pass && capacity < required) capacity += liftUnderPressure(required - capacity);
     if (pass && capacity >= required) break;
+    let spent = !!pass;
     for (const house of pass ? held.splice(0) : order) {
+      if (!spent && beyond(house) >= 0) {
+        spent = true;
+        spendBudget();
+      }
       if (
         capacity >= required &&
         rank.get(house)! > keepDraw &&
@@ -1680,12 +1750,24 @@ export function placeVectorPerimeterHouses(
       }
       adoptHouse(house, pass);
     }
+    if (!spent) spendBudget();
   }
+  for (let added = 1; capacity < required && added > 0; capacity += added)
+    added = liftUnderPressure(required - capacity);
   for (const house of plan.houses)
     if (house.outbuilding && house.farmstead && farmsteads.has(house.farmstead)) adoptHouse(house, 1);
   const algorithm = vectorUrbanAlgorithm({ plotFabric: plan.plotFabric ?? plan.compactFabric }),
     districts: VectorFabric["districts"] = {},
     fabricCells: VectorFabric["cells"] = {};
+  // Districts and street blocks whose street or lane a facility's door opens onto stay in the record with that line,
+  // houses or none: a tanners' row or edge works beyond the wall is joined to its line before the houses.
+  const doorLines = new Set(
+    Object.values(doc.placements).flatMap(p =>
+      p.building?.kind === "facility"
+        ? p.building.entrances.flatMap(e => (e.fabricLine === undefined ? [] : [e.fabricLine.replace(/~[sl]\d+$/, "")]))
+        : []
+    )
+  );
   for (const district of plan.districts) {
     const origin = roundedOrigin(district.outline),
       outline = packPoints(district.outline, origin);
@@ -1696,6 +1778,7 @@ export function placeVectorPerimeterHouses(
         cells.has(c.id) &&
         (cellInside(c.id) ||
           facilityCells.has(c.id) ||
+          doorLines.has(c.id) ||
           !!adopted.get(c.id)?.length ||
           !!cleared[c.id]?.length ||
           !!detachedLines[c.id]?.length)
@@ -1703,7 +1786,8 @@ export function placeVectorPerimeterHouses(
     if (
       !kept.length &&
       !district.cells.some(c => cells.has(c.id) && cellInside(c.id)) &&
-      !detachedLines[district.id]?.length
+      !detachedLines[district.id]?.length &&
+      !doorLines.has(district.id)
     )
       continue;
     const record: Omit<VectorFabricDistrict, "hash"> = {

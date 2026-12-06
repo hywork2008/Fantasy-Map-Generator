@@ -18,6 +18,11 @@ const FULL_GRAIN_KG = (KCAL_PER_DAY * DAYS_PER_YEAR) / GRAIN_KCAL_PER_KG;
 /** About 313 kg: all food as grain, bread and the household's ale. */
 export const HISTORICAL_RURAL_GRAIN_NEED_KG =
   FULL_GRAIN_KG * ((1 - ALE_SHARE_OF_GRAIN_KCAL) / BREAD_RETENTION + ALE_SHARE_OF_GRAIN_KCAL / ALE_RETENTION);
+/** About 0.77: the bread grain's share of the country person's ration, the rest brewed (grain-milling-methods.md §4.1). */
+export const HISTORICAL_RURAL_STAPLE_SHARE =
+  (1 - ALE_SHARE_OF_GRAIN_KCAL) /
+  BREAD_RETENTION /
+  ((1 - ALE_SHARE_OF_GRAIN_KCAL) / BREAD_RETENTION + ALE_SHARE_OF_GRAIN_KCAL / ALE_RETENTION);
 /** About 242 kg: all food as grain, bread only. */
 export const HISTORICAL_TOWN_FULL_GRAIN_NEED_KG = (FULL_GRAIN_KG * (1 - ALE_SHARE_OF_GRAIN_KCAL)) / BREAD_RETENTION;
 

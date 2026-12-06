@@ -3,6 +3,7 @@ import type { GenerationSettings } from "../../../types/generation";
 import type { Point } from "../../../types/primitives";
 import type { VectorCityDocument } from "../../../types/vector/document";
 import type { VectorFabricDetachedLine } from "../../../types/vector/fabric";
+import type { VectorLandUse } from "../../../types/vector/landUse";
 import type { VectorStage, VectorUrbanSettings } from "../../../types/vector/urban";
 import { burgageLandFactor, isBurgageFabric } from "../../burgage/profiles";
 import { bvFacilityAsset } from "../../bvFacilityAsset";
@@ -10,7 +11,7 @@ import { isCompactV2Fabric } from "../../compactBlocks";
 import { facilityPlacementOrder, facilityUseOf } from "../../facilityUses";
 import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
+import { buildPopulationFacilityRequests, economyHorseMills } from "../../populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "../editing/fabricHouses";
 import { isDetachedFabricLinePath } from "../editing/fabricLines";
 import { rebuildRoadGraph } from "../editing/network";
@@ -115,6 +116,8 @@ export interface VectorUrbanRun {
   housingAttempts?: number;
   profile?: VectorUrbanProfile;
   timings?: GenerationTimingObserver;
+  /** False leaves the open land by use to `raiseVectorUrbanLandUse`, run after the town (ce-meshless-deferred-land-use.md). */
+  landUse?: boolean;
   progress?: (phase: "lanes" | "facilities" | "housing" | "validation", completed?: number, total?: number) => void;
   /** Each district request with its plans, in order; a worker hands them to the page to keep (async runs only). */
   planned?: (request: VectorUrbanDistrictRequest, results: PerimeterStreetPlan[] | PerimeterCellResult[]) => void;
@@ -149,6 +152,29 @@ export function generateVectorUrban(
   let step = steps.next();
   while (!step.done) step = steps.next(planPerimeterRequest(step.value));
   return step.value;
+}
+
+/**
+ * The open land by use of a town generated without it (`VectorUrbanRun.landUse: false`): the same land the urban pass
+ * would have split round the finished town (ce-meshless-deferred-land-use.md §3). Undefined for a document with no
+ * town, or no open land. The document is not changed.
+ */
+export function vectorUrbanLandUse(doc: VectorCityDocument): VectorLandUse | undefined {
+  if (!doc.urban) return undefined;
+  const { landUse: _old, ...environment } = doc.environment ?? { features: {}, hidden: [] },
+    bare = doc.environment ? { ...doc, environment } : doc;
+  return raiseVectorLandUse(bare, doc.urban.domain).environment?.landUse;
+}
+
+/** `doc` with the open land `vectorUrbanLandUse` split for it, or without any; its revision is kept (the land is the
+ * town's dressing, not an input of it). */
+export function withVectorLandUse(doc: VectorCityDocument, landUse: VectorLandUse | undefined): VectorCityDocument {
+  const { landUse: _old, ...environment } = doc.environment ?? { features: {}, hidden: [] };
+  return landUse
+    ? { ...doc, environment: { ...environment, landUse } }
+    : doc.environment
+      ? { ...doc, environment }
+      : doc;
 }
 
 /** Same result as `generateVectorUrban`; `plan` may compute the district plans anywhere, but must return them in
@@ -298,7 +324,8 @@ function* vectorUrbanSteps(
             period: doc.context.historicalPeriod,
             port: !!doc.site.descriptor?.burg.port,
             culture: vectorTownCulture(vectorTownProfile(doc)),
-            plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village"
+            plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village",
+            horseMills: economyHorseMills(doc.site.descriptor?.economy)
           })
             // The town's guildhall raised in its market place with the civic centre (plan W5c) is not placed again.
             .requests.filter(r => !(doc.placements[TOWN_GUILDHALL_ID] && r.id.endsWith(":guild:town")))
@@ -874,11 +901,12 @@ function* vectorUrbanSteps(
     wallLines = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(p => samplePath(p).map(q => q.point)),
+    wallDistance = (p: Point) => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)),
     growth = growthPlan && {
-      region: (polygon: Point[]) =>
-        vectorGrowthRegionOf(growthPlan, polygon, p => Math.min(...wallLines.map(w => nearestOnPolyline(p, w).dist)))
-          ?.id,
-      budget: growthBudget
+      region: (polygon: Point[], spare?: boolean) =>
+        vectorGrowthRegionOf(growthPlan, polygon, wallDistance, !spare, id => (growthBudget[id] ?? 0) > 0)?.id,
+      budget: growthBudget,
+      reach: (polygon: Point[]) => wallDistance(polygonCentroid(polygon))
     };
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric);
@@ -898,12 +926,12 @@ function* vectorUrbanSteps(
       id => wards.get(id)?.ward === "shanty" || (!compactV2 && ribbon && outsideBlocks.has(id)),
       // A park ward holds no house while the rest of the town houses the demand; its block becomes the park's
       // lawn (P7c). A town short of room builds on it in the second pass instead.
-      (id, polygon, residential) =>
+      (id, polygon, residential, spare) =>
         // A village's tofts are all homes; its green is its open space (ce-meshless-roadside-burgage-village.md V5).
         (residential || villageFabric || wards.get(id)?.ward !== "park") &&
         // The market ground inside the main gate of a town with approach commerce stays open (P9f).
         !inMarketFunnel(commercePlan, polygon) &&
-        suburbanLots(id, polygon, residential),
+        suburbanLots(id, polygon, residential, spare),
       facilityCells,
       growth
     );
@@ -995,10 +1023,12 @@ function* vectorUrbanSteps(
   timed("residual-land");
   doc.site = sourceSite;
   doc.context.targetPopulation = settings.population;
-  // The open land by use round the finished town and its suburbs (U5b).
-  const used = raiseVectorLandUse(doc, domain).environment?.landUse;
-  if (used) doc.environment = { features: {}, hidden: [], ...doc.environment, landUse: used };
-  timed("land-use");
+  // The open land by use round the finished town and its suburbs (U5b), unless the caller adds it later.
+  if (run?.landUse !== false) {
+    const used = raiseVectorLandUse(doc, domain).environment?.landUse;
+    if (used) doc.environment = { features: {}, hidden: [], ...doc.environment, landUse: used };
+    timed("land-use");
+  }
   doc.revision++;
   doc.generation = { ...doc.generation!, blocks, inputRevision: doc.revision };
   doc.urban = {

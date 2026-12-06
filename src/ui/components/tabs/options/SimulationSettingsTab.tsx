@@ -98,12 +98,14 @@ import {
   type GuildSurplusUseMode,
   getMarketGenerationSpacing,
   getMarketSettings,
+  HAND_QUERN_SUPPRESSION_MODES,
   HARVEST_TITHE_MODES,
   HARVEST_TITHE_PAYMENT_MODES,
   HAY_CATCH_UP_MODES,
   HAY_PAYMENT_MODES,
   HAY_PLAN_HERD_MODES,
   HAY_TRADE_MODES,
+  type HandQuernSuppressionMode,
   type HarvestTitheMode,
   type HarvestTithePaymentMode,
   type HayCatchUpMode,
@@ -2746,6 +2748,185 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.millMultureShare.step}
                 value={marketSettings.millMultureShare}
                 onChange={v => updateMarketSetting("millMultureShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millSacksPerMonthTip")}>
+            <td />
+            <td>{t("simulation.millSacksPerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millSacksPerMonth"
+                min={MARKET_SETTING_LIMITS.millSacksPerMonth.min}
+                max={MARKET_SETTING_LIMITS.millSacksPerMonth.max}
+                step={MARKET_SETTING_LIMITS.millSacksPerMonth.step}
+                value={marketSettings.millSacksPerMonth}
+                onChange={v => updateMarketSetting("millSacksPerMonth", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millPlanSacksPerMonthTip")}>
+            <td />
+            <td>{t("simulation.millPlanSacksPerMonth")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millPlanSacksPerMonth"
+                min={MARKET_SETTING_LIMITS.millPlanSacksPerMonth.min}
+                max={MARKET_SETTING_LIMITS.millPlanSacksPerMonth.max}
+                step={MARKET_SETTING_LIMITS.millPlanSacksPerMonth.step}
+                value={marketSettings.millPlanSacksPerMonth}
+                onChange={v => updateMarketSetting("millPlanSacksPerMonth", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.villageBrookMinFluxTip")}>
+            <td />
+            <td>{t("simulation.villageBrookMinFlux")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="villageBrookMinFlux"
+                min={MARKET_SETTING_LIMITS.villageBrookMinFlux.min}
+                max={MARKET_SETTING_LIMITS.villageBrookMinFlux.max}
+                step={MARKET_SETTING_LIMITS.villageBrookMinFlux.step}
+                value={marketSettings.villageBrookMinFlux}
+                onChange={v => updateMarketSetting("villageBrookMinFlux", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millReplanToleranceTip")}>
+            <td />
+            <td>{t("simulation.millReplanTolerance")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millReplanTolerance"
+                min={MARKET_SETTING_LIMITS.millReplanTolerance.min}
+                max={MARKET_SETTING_LIMITS.millReplanTolerance.max}
+                step={MARKET_SETTING_LIMITS.millReplanTolerance.step}
+                value={marketSettings.millReplanTolerance}
+                onChange={v => updateMarketSetting("millReplanTolerance", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.flourStockDemandMonthsTip")}>
+            <td />
+            <td>{t("simulation.flourStockDemandMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="flourStockDemandMonths"
+                min={MARKET_SETTING_LIMITS.flourStockDemandMonths.min}
+                max={MARKET_SETTING_LIMITS.flourStockDemandMonths.max}
+                step={MARKET_SETTING_LIMITS.flourStockDemandMonths.step}
+                value={marketSettings.flourStockDemandMonths}
+                onChange={v => updateMarketSetting("flourStockDemandMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townBreadDietShareTip")}>
+            <td />
+            <td>{t("simulation.townBreadDietShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townBreadDietShare"
+                min={MARKET_SETTING_LIMITS.townBreadDietShare.min}
+                max={MARKET_SETTING_LIMITS.townBreadDietShare.max}
+                step={MARKET_SETTING_LIMITS.townBreadDietShare.step}
+                value={marketSettings.townBreadDietShare}
+                onChange={v => updateMarketSetting("townBreadDietShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.handQuernKgPerHourTip")}>
+            <td />
+            <td>{t("simulation.handQuernKgPerHour")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="handQuernKgPerHour"
+                min={MARKET_SETTING_LIMITS.handQuernKgPerHour.min}
+                max={MARKET_SETTING_LIMITS.handQuernKgPerHour.max}
+                step={MARKET_SETTING_LIMITS.handQuernKgPerHour.step}
+                value={marketSettings.handQuernKgPerHour}
+                onChange={v => updateMarketSetting("handQuernKgPerHour", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.handQuernSuppressionTip")}>
+            <td />
+            <td>
+              <label htmlFor="handQuernSuppression">{t("simulation.handQuernSuppression")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="handQuernSuppression"
+                value={marketSettings.handQuernSuppression}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      handQuernSuppression: e.target.value as HandQuernSuppressionMode
+                    })
+                  )
+                }
+              >
+                {HAND_QUERN_SUPPRESSION_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.handQuernSuppression_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.homeQuernShareTip")}>
+            <td />
+            <td>{t("simulation.homeQuernShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="homeQuernShare"
+                min={MARKET_SETTING_LIMITS.homeQuernShare.min}
+                max={MARKET_SETTING_LIMITS.homeQuernShare.max}
+                step={MARKET_SETTING_LIMITS.homeQuernShare.step}
+                value={marketSettings.homeQuernShare}
+                onChange={v => updateMarketSetting("homeQuernShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.handQuernSuppressedShareTip")}>
+            <td />
+            <td>{t("simulation.handQuernSuppressedShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="handQuernSuppressedShare"
+                min={MARKET_SETTING_LIMITS.handQuernSuppressedShare.min}
+                max={MARKET_SETTING_LIMITS.handQuernSuppressedShare.max}
+                step={MARKET_SETTING_LIMITS.handQuernSuppressedShare.step}
+                value={marketSettings.handQuernSuppressedShare}
+                onChange={v => updateMarketSetting("handQuernSuppressedShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.millMinTownPeopleTip")}>
+            <td />
+            <td>{t("simulation.millMinTownPeople")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="millMinTownPeople"
+                min={MARKET_SETTING_LIMITS.millMinTownPeople.min}
+                max={MARKET_SETTING_LIMITS.millMinTownPeople.max}
+                step={MARKET_SETTING_LIMITS.millMinTownPeople.step}
+                value={marketSettings.millMinTownPeople}
+                onChange={v => updateMarketSetting("millMinTownPeople", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.windmillMinMeanUtilizationTip")}>
+            <td />
+            <td>{t("simulation.windmillMinMeanUtilization")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="windmillMinMeanUtilization"
+                min={MARKET_SETTING_LIMITS.windmillMinMeanUtilization.min}
+                max={MARKET_SETTING_LIMITS.windmillMinMeanUtilization.max}
+                step={MARKET_SETTING_LIMITS.windmillMinMeanUtilization.step}
+                value={marketSettings.windmillMinMeanUtilization}
+                onChange={v => updateMarketSetting("windmillMinMeanUtilization", v)}
               />
             </td>
           </tr>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { emptyFoodLedger } from "./foodProduction";
-import { drawStapleCropFood, getStapleCropInventory } from "./stapleCropInventory";
+import {
+  drawStapleCropFood,
+  drawTradeableStapleCrops,
+  getStapleCropInventory,
+  refreshLegacyFoodLedgerTotals
+} from "./stapleCropInventory";
 
 describe("drawStapleCropFood", () => {
   it("eats each age tier across its crops in proportion to their stock, oldest first", () => {
@@ -26,5 +31,24 @@ describe("drawStapleCropFood", () => {
     const left = Object.values(ledger.stapleCropInventories!).reduce((sum, inventory) => sum + inventory.age0, 0);
     expect(left).toBeCloseTo(8.99, 2);
     expect(drawStapleCropFood(ledger, 100)).toBeCloseTo(8.99, 2);
+  });
+});
+
+describe("drawTradeableStapleCrops", () => {
+  it("draws each crop's share of the exportable grain as it stood before any of them was drawn", () => {
+    const ledger = emptyFoodLedger();
+    getStapleCropInventory(ledger, 25).age1 = 100;
+    getStapleCropInventory(ledger, 26).age1 = 100;
+    refreshLegacyFoodLedgerTotals(ledger);
+    ledger.exportable = 100;
+
+    // 50 of each; one by one, the second crop's share would have shrunk to 33.33.
+    const draws = [
+      { goodId: 25, units: 50 },
+      { goodId: 26, units: 50 }
+    ];
+    expect(drawTradeableStapleCrops(ledger, draws)).toBe(100);
+    expect(ledger.stapleCropInventories![26].age1).toBeCloseTo(50, 2);
+    expect(ledger.exportable).toBe(0);
   });
 });

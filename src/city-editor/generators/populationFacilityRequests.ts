@@ -25,6 +25,7 @@ import {
 } from "../../buildings/medieval/opusWorkhomeProfiles";
 import { WORKHOME_FORMS } from "../../buildings/medieval/workhomeFormProfiles";
 import { WORKHOME_TRADES } from "../../buildings/medieval/workhomeTradeProfiles";
+import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
 import type { LandmarkAsset } from "../types/document";
 import type { BVFacilityRequest } from "./allocateBVFacilities";
 import { bvFacilityAsset } from "./bvFacilityAsset";
@@ -69,6 +70,15 @@ function placeholder(pool: string, width = 10, depth = 12): LandmarkAsset {
 }
 
 /**
+ * The horse mills the economy planned for a town (grain-milling-methods.md §16): its `mills.horse`, 0 where it
+ * planned mills but none turned by horses; undefined without an economy profile with mills, where the milling
+ * workshops keep their population count.
+ */
+export function economyHorseMills(economy: Pick<BurgSiteEconomy, "mills"> | undefined): number | undefined {
+  return economy?.mills ? (economy.mills.horse ?? 0) : undefined;
+}
+
+/**
  * The facilities a town of this size needs. `culture` sets its guild halls by its housing culture (plan
  * bv-workhome-facade-variation.md §6.1 W5a); without one, as the mesh editor still does, every guild has its hall.
  */
@@ -81,6 +91,9 @@ export function buildPopulationFacilityRequests(
     /** The town lays burgage plots: each butcher keeps his own shop in the Butcher Row, his slaughter shed behind it
      * (docs/plan/ce-town-trade-rear-works.md R3, §10.8), rather than a butchers' hall for several. */
     plots?: boolean;
+    /** The economy's horse mills for the town (`economy.mills.horse`, docs/plan/grain-milling-methods.md §16):
+     * given, the milling workshops are these, none where it is 0; absent (no economy), the population count. */
+    horseMills?: number;
   }
 ) {
   const demand = medievalTradeDemand(rows, population, {
@@ -121,7 +134,14 @@ export function buildPopulationFacilityRequests(
   for (const trade of demand.trades) {
     const per =
         options.plots && trade.pool === "butchery" ? BUTCHER_SHOP_HANDS : PRACTITIONERS_PER_FACILITY[trade.pool],
-      facilities = per ? (trade.workshops ? Math.max(1, Math.round(trade.practitioners / per)) : 0) : trade.workshops;
+      facilities =
+        trade.pool === "milling" && options.horseMills !== undefined
+          ? Math.max(0, Math.round(options.horseMills))
+          : per
+            ? trade.workshops
+              ? Math.max(1, Math.round(trade.practitioners / per))
+              : 0
+            : trade.workshops;
     if (!facilities) continue;
     const asset = cached(`workshop:${trade.pool}`, () => {
       const dry = WORKHOME_TRADES.find(t => t.id === trade.pool);

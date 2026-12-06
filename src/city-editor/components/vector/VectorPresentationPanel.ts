@@ -21,6 +21,7 @@ import type { EditorLifetime } from "../../services/editorLifetime";
 import { readForestViewPreferences, writeForestViewPreferences } from "../../services/forestViewPreferences";
 import { downloadVectorBlob, serializeVectorSvg, vectorGlb, vectorPng } from "../../services/io/vector/exports";
 import { type VectorRecipe, vectorRecipe, vectorShareUrl } from "../../services/io/vector/share";
+import { landUseShown } from "../../services/landUseViewPreferences";
 import type { ForestQualityPreference } from "../../types/contracts/forest";
 import type { SimplificationPreference } from "../../types/contracts/simplification";
 import type { VectorCityDocument } from "../../types/vector/document";
@@ -64,7 +65,9 @@ export function createVectorPresentationPanel(
   map: HTMLElement,
   host: HTMLElement,
   read: () => VectorCityDocument,
-  onSelect?: (id: string) => void
+  onSelect?: (id: string) => void,
+  /** Awaited before an export or a share: the town's open land being split (ce-meshless-deferred-land-use.md §4.2). */
+  beforeExport: () => Promise<void> = async () => {}
 ) {
   const box = document.createElement("fieldset"),
     legend = document.createElement("legend"),
@@ -284,7 +287,7 @@ export function createVectorPresentationPanel(
       if (sceneDoc !== displayed || sceneStage !== selected) {
         sceneDoc = displayed;
         sceneStage = selected;
-        scene.update(vectorRenderData(structuredClone(displayed), selected));
+        scene.update(vectorRenderData(structuredClone(landUseShown(displayed)), selected));
       }
       showStatus();
       return;
@@ -300,7 +303,7 @@ export function createVectorPresentationPanel(
       // editor (High, automatic LOD and automatic forest unless changed there).
       mounted = scene = mountVector3d(
         host,
-        vectorRenderData(structuredClone(doc), at),
+        vectorRenderData(structuredClone(landUseShown(doc)), at),
         onSelect,
         readModelQualityPreference(),
         {
@@ -336,7 +339,7 @@ export function createVectorPresentationPanel(
       scope.invalidate("vector-export");
       stopReplay();
       displayed = sceneDoc = doc;
-      scene.update(vectorRenderData(structuredClone(doc), at));
+      scene.update(vectorRenderData(structuredClone(landUseShown(doc)), at));
       showStatus();
       return;
     }
@@ -363,7 +366,7 @@ export function createVectorPresentationPanel(
   scope.listen(view, "change", () => void draw3d());
   scope.listen(stage, "change", () => {
     selected = stage.value as VectorStage;
-    const svg = renderVectorDocument(displayed, undefined, undefined, selected);
+    const svg = renderVectorDocument(landUseShown(displayed), undefined, undefined, selected);
     svg.style.cssText = "width:100%;height:100%;min-height:300px";
     map.replaceChildren(svg);
     void draw3d();
@@ -375,7 +378,7 @@ export function createVectorPresentationPanel(
     b.dataset.presentationAction = key;
     box.append(b);
     scope.listen(b, "click", () => {
-      void Promise.resolve()
+      void beforeExport()
         .then(action)
         .catch(() => {
           if (scope.active) status.textContent = text("failed");
@@ -385,7 +388,7 @@ export function createVectorPresentationPanel(
   };
   button("svg", () =>
     downloadVectorBlob(
-      new Blob([serializeVectorSvg(displayed, selected)], {
+      new Blob([serializeVectorSvg(landUseShown(displayed), selected)], {
         type: "image/svg+xml"
       }),
       "svg"
@@ -393,14 +396,14 @@ export function createVectorPresentationPanel(
   );
   button("png", async () => {
     const current = scope.ticket("vector-export"),
-      doc = structuredClone(displayed),
+      doc = structuredClone(landUseShown(displayed)),
       at = selected,
       blob = view.value === "3d" && scene ? await scene.png() : await vectorPng(doc, at);
     if (current()) downloadVectorBlob(blob, "png");
   });
   const glbButton = button("glb", async () => {
     const current = scope.ticket("vector-export"),
-      doc = structuredClone(displayed),
+      doc = structuredClone(landUseShown(displayed)),
       at = selected;
     status.textContent = text("loading");
     const blob = await vectorGlb(doc, at);
@@ -465,6 +468,11 @@ export function createVectorPresentationPanel(
     rendered,
     refresh() {
       rendered(read());
+    },
+    /** Draws the 3D view of the shown document again, after a display choice changed (its open land shown). */
+    redraw() {
+      sceneDoc = undefined;
+      void draw3d();
     },
     replay(recipe: VectorRecipe, commit: (doc: VectorCityDocument) => void) {
       stopReplay();

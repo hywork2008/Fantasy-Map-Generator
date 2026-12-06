@@ -3,6 +3,7 @@ import type { VectorEditResult } from "../../generators/vector/editing/dependenc
 import { assertVectorDocument } from "../../generators/vector/validation/document";
 import { renderVectorDocument } from "../../renderers/vector/documentSvg";
 import type { EditorLifetime } from "../../services/editorLifetime";
+import { landUseShown } from "../../services/landUseViewPreferences";
 import { startVectorEdit } from "../../services/vectorEditWorkerClient";
 import type { VectorCityDocument } from "../../types/vector/document";
 
@@ -65,7 +66,7 @@ export function createVectorEditPanel(
         invalidate();
         box.hidden = true;
         if (had) {
-          const svg = renderVectorDocument(read());
+          const svg = renderVectorDocument(landUseShown(read()));
           svg.style.cssText = "width:100%;height:100%;min-height:300px";
           map.replaceChildren(svg);
         }
@@ -132,7 +133,7 @@ export function createVectorEditPanel(
                 return li;
               })
             );
-            const svg = renderVectorDocument(result.document);
+            const svg = renderVectorDocument(landUseShown(result.document));
             svg.style.cssText = "width:100%;height:100%;min-height:300px";
             svg.dataset.dependencyPreview = "true";
             map.replaceChildren(svg);

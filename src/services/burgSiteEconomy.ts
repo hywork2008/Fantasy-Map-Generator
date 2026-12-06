@@ -58,12 +58,12 @@ export interface BurgSiteEconomy {
   /** Up to eight partners from the corridor ledger, busiest first. */
   tradePartners: SiteTradePartner[];
   /**
-   * Mills that grind grain. Wind is 0 or 1: `options.winds` is a direction, and
-   * post mills begin in the high medieval period. Water is the dam sites of this
-   * town's market, or one when the town cell is a formed river and no dam was counted.
+   * The town's grain mills the economy planned once from its bread and sites, pairs of stones each
+   * (docs/plan/grain-milling-methods.md §10): watermills up to what its rivers turn, windmills from
+   * the highMedieval period where the wind serves, horse mills (absent: none). Village mills are not here.
    * Absent on an older profile: City Editor keeps its population counts.
    */
-  mills?: { wind: number; water: number };
+  mills?: { wind: number; water: number; horse?: number };
   /**
    * Monthly harvest weights (12, January first) of each perennial crop under the burg's climate,
    * keyed by the perennial crop catalogue. City Editor times orchard fruit from them

@@ -171,37 +171,8 @@ export function vectorGrowthPlan(doc: VectorCityDocument): VectorGrowthPlan | un
   // The fairground: on the left of the heaviest major approach, 30% of its way out (at most 100 m).
   let fair: Point[] | undefined;
   if (profile.anchors.some(a => a.kind === "fair")) {
-    const road = regions
-      .filter(r => r.kind === "approachRibbon" && r.halfWidth === MAJOR_HALF_WIDTH)
-      .sort((a, b) => b.weight - a.weight)[0];
-    if (road) {
-      const target = road.start + Math.min(100, road.length * 0.3);
-      let walked = 0;
-      for (let i = 1; i < road.points.length; i++) {
-        const a = road.points[i - 1],
-          b = road.points[i],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (!l || walked + l < target) {
-          walked += l;
-          continue;
-        }
-        const tx = (b[0] - a[0]) / l,
-          ty = (b[1] - a[1]) / l,
-          c: Point = [
-            a[0] + tx * (target - walked) - ty * FAIR.offset,
-            a[1] + ty * (target - walked) + tx * FAIR.offset
-          ];
-        fair = (
-          [
-            [-FAIR.halfLength, -FAIR.halfDepth],
-            [FAIR.halfLength, -FAIR.halfDepth],
-            [FAIR.halfLength, FAIR.halfDepth],
-            [-FAIR.halfLength, FAIR.halfDepth]
-          ] as Point[]
-        ).map(([u, v]): Point => [c[0] + tx * u - ty * v, c[1] + ty * u + tx * v]);
-        break;
-      }
-    }
+    const road = majorApproaches(regions)[0];
+    if (road) fair = fairBeside(road.points, road.start + Math.min(100, road.length * 0.3), FAIR.offset);
   }
   return {
     walled,
@@ -224,18 +195,23 @@ export function vectorGrowthPlan(doc: VectorCityDocument): VectorGrowthPlan | un
 export function vectorGrowthRegionOf(
   plan: VectorGrowthPlan,
   polygon: Point[],
-  wallDistance: (p: Point) => number = () => Infinity
+  wallDistance: (p: Point) => number = () => Infinity,
+  /** The rows the plan leaves open at first (`thinned`); a region that has not spent its budget builds them too. */
+  thinned = true,
+  /** Regions with budget left: of regions laid along the same road, a lot joins one still building. */
+  open: (id: string) => boolean = () => true
 ): VectorGrowthRegion | undefined {
   if (plan.fair && polygonOverlaps(polygon, plan.fair)) return undefined;
   if (plan.openWedges.some(w => gapBelow(polygon, [w.points], w.halfWidth))) return undefined;
   const area = Math.abs(polygonArea(polygon));
   if (area < LOT_M2.min || area > LOT_M2.max) return undefined;
-  const region = plan.regions.find(r =>
-    polygon.every(p => {
-      const hit = polylineArc(p, r.points);
-      return hit.s >= r.start && hit.s <= r.start + r.length && hit.distance <= r.halfWidth;
-    })
-  );
+  const holding = plan.regions.filter(r =>
+      polygon.every(p => {
+        const hit = polylineArc(p, r.points);
+        return hit.s >= r.start && hit.s <= r.start + r.length && hit.distance <= r.halfWidth;
+      })
+    ),
+    region = holding.find(r => open(r.id)) ?? holding[0];
   if (!region) return undefined;
   if (region.kind === "approachRibbon") {
     if (frontageSkewDegrees(polygon, region.points) > 15) return undefined;
@@ -243,7 +219,9 @@ export function vectorGrowthRegionOf(
   }
   const s = polylineArc(polygonCentroid(polygon), region.points).s,
     progress = Math.min(1, Math.max(0, (s - region.start) / region.length));
-  return growthRandom(`row:${Math.floor(s / 35)}:${region.id}`) <= 0.85 - 0.55 * progress ? region : undefined;
+  return !thinned || growthRandom(`row:${Math.floor(s / 35)}:${region.id}`) <= 0.85 - 0.55 * progress
+    ? region
+    : undefined;
 }
 
 /** The record the urban stage keeps of the plan: its budget, each region's share and what it built, and the street
@@ -303,6 +281,45 @@ export function vectorAbsorbedBlocks(
   };
 }
 
+/** The major approaches of a growth plan, the heaviest first. */
+function majorApproaches(regions: VectorGrowthRegion[]): VectorGrowthRegion[] {
+  return regions
+    .filter(r => r.kind === "approachRibbon" && r.halfWidth === MAJOR_HALF_WIDTH)
+    .sort((a, b) => b.weight - a.weight);
+}
+
+/** The fairground's ground `along` metres out along a road, its middle `offset` metres to the road's left (to its
+ * right when negative). Undefined past the road's end. */
+function fairBeside(points: Point[], along: number, offset: number): Point[] | undefined {
+  let walked = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!l || walked + l < along) {
+      walked += l;
+      continue;
+    }
+    const tx = (b[0] - a[0]) / l,
+      ty = (b[1] - a[1]) / l,
+      c: Point = [a[0] + tx * (along - walked) - ty * offset, a[1] + ty * (along - walked) + tx * offset];
+    return (
+      [
+        [-FAIR.halfLength, -FAIR.halfDepth],
+        [FAIR.halfLength, -FAIR.halfDepth],
+        [FAIR.halfLength, FAIR.halfDepth],
+        [-FAIR.halfLength, FAIR.halfDepth]
+      ] as Point[]
+    ).map(([u, v]): Point => [c[0] + tx * u - ty * v, c[1] + ty * u + tx * v]);
+  }
+  return undefined;
+}
+
+/** Where the planned fairground is taken (`raiseVectorFair`), the ground tried beside the major approaches, the
+ * heaviest first: this far out past their clearance, either side, this far from the road. */
+const FAIR_ALONG_METERS = [30, 50, 70, 100, 130, 160];
+const FAIR_OFFSETS_METERS = [FAIR.offset, -FAIR.offset, FAIR.offset + 9, -FAIR.offset - 9];
+
 /** The fairground's feature id. */
 export const FAIR_FEATURE_ID = "feature:growth-fair";
 
@@ -311,56 +328,96 @@ export const FAIR_FEATURE_ID = "feature:growth-fair";
  * its busiest major approach, kept clear of houses. It is laid only where it stands clear of the water, the roads,
  * the placements and the reserved ground; the site takes its land.
  */
-export function raiseVectorFair(doc: VectorCityDocument): { document: VectorCityDocument; placed: boolean } {
+export function raiseVectorFair(doc: VectorCityDocument): {
+  document: VectorCityDocument;
+  placed: boolean;
+  /** Why the planned fairground was not laid, when no other ground was clear either (docs/analytics/ce-meshless-fmg-20261205.md E). */
+  reason?: string;
+} {
   const plan = vectorGrowthPlan(doc),
     site = doc.site;
   if (!plan?.fair || !site) return { document: doc, placed: false };
-  const boundary: VectorPolygon = {
-      outer: polygonArea(plan.fair) < 0 ? [...plan.fair].reverse() : plan.fair,
-      holes: []
-    },
-    roads = Object.values(doc.paths).filter(p => p.role === "road"),
-    blocked = [
-      ...allVectorWater(doc),
-      ...roads.map(pathSurface),
-      ...Object.values(doc.placements).map(p => p.site),
-      ...featureReservations(doc)
-    ];
-  if (regionsOverlap([boundary], blocked, 1e-5)) return { document: doc, placed: false };
-  const center = polygonCentroid(boundary.outer),
-    road = roads
-      .map(r => ({
-        r,
-        d: nearestOnPolyline(
-          center,
-          samplePath(r).map(s => s.point)
-        ).dist
-      }))
-      .sort((a, b) => a.d - b.d)[0]?.r;
-  if (!road) return { document: doc, placed: false };
-  const access = nearestRoadAnchor(road, center),
-    target = evaluateAnchor(road, access),
-    entrance = nearestOnPolyline(target, [...boundary.outer, boundary.outer[0]]).point,
-    domain = regionBoolean(site.domain, [boundary], "union");
-  if (!domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))))
-    return { document: doc, placed: false };
-  const environment = structuredClone(doc.environment ?? { features: {}, hidden: [] });
-  environment.features[FAIR_FEATURE_ID] = {
-    id: FAIR_FEATURE_ID,
-    kind: "market",
-    boundary,
-    access,
-    entrance,
-    connector: [entrance, target],
-    pathIds: [],
-    placementIds: [],
-    pieces: [
-      { id: `${FAIR_FEATURE_ID}:ground`, role: "ground", polygon: boundary, heightMeters: 0.02, color: "#d9cfba" }
+  const roads = Object.values(doc.paths).filter(p => p.role === "road"),
+    blockers: [string, VectorPolygon[]][] = [
+      ["water", allVectorWater(doc)],
+      ["road", roads.map(pathSurface)],
+      ["placement", Object.values(doc.placements).map(p => p.site)],
+      ["reserved", featureReservations(doc)]
     ],
-    settings: { density: 0, heightMeters: 1, activity: "closed", culture: "timber", moatWidthMeters: 0 },
-    editPolicy: "editable"
-  };
-  return { document: { ...doc, site: { ...site, domain }, environment }, placed: true };
+    half = doc.frame.extentMeters / 2 - 10;
+  // The planned ground first; where it is taken (a meshless town's approaches run past its forest, inns and water),
+  // the ground beside the major approaches (docs/analytics/ce-meshless-fmg-20261205.md E).
+  const grounds = [
+    plan.fair,
+    ...[
+      ...majorApproaches(plan.regions),
+      // A major approach on a causeway or along the water has no dry ground: the other approaches, the heaviest first.
+      ...plan.regions
+        .filter(r => r.kind === "approachRibbon" && r.halfWidth !== MAJOR_HALF_WIDTH)
+        .sort((a, b) => b.weight - a.weight)
+    ].flatMap(road =>
+      FAIR_ALONG_METERS.filter(d => d < road.length).flatMap(d =>
+        FAIR_OFFSETS_METERS.map(offset => fairBeside(road.points, road.start + d, offset))
+      )
+    )
+  ];
+  let reason: string | undefined;
+  for (const [index, ground] of grounds.entries()) {
+    if (!ground) continue;
+    const why = (r: string) => {
+      if (!index) reason = r;
+    };
+    if (index && ground.some(p => Math.abs(p[0]) > half || Math.abs(p[1]) > half)) continue;
+    const boundary: VectorPolygon = {
+        outer: polygonArea(ground) < 0 ? [...ground].reverse() : ground,
+        holes: []
+      },
+      hit = blockers.find(([, regions]) => regionsOverlap([boundary], regions, 1e-5));
+    if (hit) {
+      why(hit[0]);
+      continue;
+    }
+    const center = polygonCentroid(boundary.outer),
+      road = roads
+        .map(r => ({
+          r,
+          d: nearestOnPolyline(
+            center,
+            samplePath(r).map(s => s.point)
+          ).dist
+        }))
+        .sort((a, b) => a.d - b.d)[0]?.r;
+    if (!road) {
+      why("no-road");
+      continue;
+    }
+    const access = nearestRoadAnchor(road, center),
+      target = evaluateAnchor(road, access),
+      entrance = nearestOnPolyline(target, [...boundary.outer, boundary.outer[0]]).point,
+      domain = regionBoolean(site.domain, [boundary], "union");
+    if (!domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true)))) {
+      why("site");
+      continue;
+    }
+    const environment = structuredClone(doc.environment ?? { features: {}, hidden: [] });
+    environment.features[FAIR_FEATURE_ID] = {
+      id: FAIR_FEATURE_ID,
+      kind: "market",
+      boundary,
+      access,
+      entrance,
+      connector: [entrance, target],
+      pathIds: [],
+      placementIds: [],
+      pieces: [
+        { id: `${FAIR_FEATURE_ID}:ground`, role: "ground", polygon: boundary, heightMeters: 0.02, color: "#d9cfba" }
+      ],
+      settings: { density: 0, heightMeters: 1, activity: "closed", culture: "timber", moatWidthMeters: 0 },
+      editPolicy: "editable"
+    };
+    return { document: { ...doc, site: { ...site, domain }, environment }, placed: true };
+  }
+  return { document: doc, placed: false, ...(reason ? { reason } : {}) };
 }
 
 /** Land round the way out to each anchor of the growth plan beyond the town (P9e-2): a strip either side of it. */
