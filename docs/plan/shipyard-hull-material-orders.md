@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計（2026-12-06）。H0（計測）・H1・H1b・H2 済み、H3 は未実装 |
+| Status | 設計（2026-12-06）。H0（計測）・H1・H1b・H2・H3 済み。H4 は保留（D2） |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
 | 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
@@ -219,4 +219,26 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 - 帆布は3つの造船所を足した1.2単位でも荷の下限（`belowRiverCargoMinimum`）に届かなかった。H3 で扱う。
 - テスト: `strategicProcurement`・`strategicProduction`・`shipbuildingInitialStock`・`shipbuilding`・`extensionStateSlices`・`marketDebugCommands.node`・物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）、計147件が通った。
 
-次の作業: H3（§3.3、川の経路の下限に届かない時に、今の船体の残りまでまとめる量を増やす）。
+## 11. Phase H3 の結果（2026-12-06）
+
+| ファイル | 中身 |
+| --- | --- |
+| [strategicProcurement.ts](/src/extensions/economy/generators/strategicProcurement.ts) | `procureUnits()` に `riverTopUpUnits`（その調達で買ってよい量の合計）。川の経路の候補が荷の下限に届かない時は、下限の量（`getRiverCargoMinimumUnits()`、川船1隻の賃金 ÷ 1単位の運賃を0.01単位に切り上げ）まで増やす。上限は候補の使える量と `riverTopUpUnits` の残り。届かなければ今までどおり `belowRiverCargoMinimum`。`handleShipbuildingHullOutlook()` は `riverTopUpUnits` に「今の船体の残りの材料の合計 − 在庫 − 発注済み」を渡す |
+| [strategicProcurement.test.ts](/src/extensions/economy/generators/strategicProcurement.test.ts) | 今の船体の残りが下限より多ければ下限まで増やす（テストの世界に川船が無いので `noRiverBarge` で止まり、川船の不足を記録する）こと、少なければ増やさず `belowRiverCargoMinimum` のままのこと |
+
+- 下限に届くかの判定は今までどおり「運賃 × 量 < 賃金」で行い、切り上げた量は増やす時だけに使う（切り上げた量で判定すると、下限ちょうどの量が止まる）。
+- 冶金職の発注は `riverTopUpUnits` を渡さないので、今までどおり増やさない。
+
+確かめたこと（記録: [shipyard-hull-orders-20261206.md](../analytics/shipyard-hull-orders-20261206.md) §7）:
+
+- golden の地図（場面なし）は H2 と同じ数だった。帆布が下限に届かないのは量ではなく出どころの在庫のためで（どの市場も0.3単位ほど）、増やせる物が無い。
+- 帆布の不足を下限より小さくし、市場4に帆布を置いた場面では、H2 は2年で0件、H3 は3件・2.79単位届いた。最初の月は増やした量で川船を求め（`noRiverBarge`）、川船ができた後に出た。国の造船所の材料待ちは増えていない（186 → 183）。商会の造船所の帆布待ちは21日増えた（理由の見立ては記録 §7.2）。
+- テスト: `strategicProcurement`・`strategicProduction`・`caravans`・`merchantTransportAssets`・`marketDebugCommands.node`・物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）、計81件が通った。
+
+残ったこと（この設計の外）:
+
+- 止まった理由は、最後に見た候補の理由が残る。川船を待つ月が `belowRiverCargoMinimum` と記録されることがある。
+- 輸送中の発注は行き先の市場の生産を押し上げないので、運んでいる間に行き先の在庫が減ることがある（§7.2 の商会の造船所の帆布待ち）。
+- 商会の造船所（町35、市場2）は、どの Phase でもタールを待ち続けた（記録 §3 の6）。商会の造船所の材料は戦略調達の範囲外である。
+
+次の作業: この設計の H0〜H3 は終わった。H4（材料の置き場所）は D2 のとおり保留し、上の「残ったこと」で実害が確かめられた時に別の設計とする。

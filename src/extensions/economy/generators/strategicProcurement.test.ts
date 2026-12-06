@@ -34,6 +34,28 @@ function sloop(wood: number, overrides: Partial<Hull> = {}): Hull {
 
 const outlook = (...hulls: Hull[]): ShipbuildingHullMaterialOutlook => ({ source: "shipbuilding", hulls });
 
+/** Market 2 to market 1 overland, then down a river. */
+function mockLandRiverRoute(): void {
+  vi.spyOn(TradeAnimation, "findRoutePath").mockReturnValue({
+    segments: [
+      {
+        type: "land",
+        points: [
+          [0, 0],
+          [5, 0]
+        ]
+      },
+      {
+        type: "river",
+        points: [
+          [5, 0],
+          [10, 0]
+        ]
+      }
+    ]
+  } as unknown as ReturnType<typeof TradeAnimation.findRoutePath>);
+}
+
 function setupWorld({ treasury = 100, sourceStateId = 1 }: { treasury?: number; sourceStateId?: number } = {}): void {
   const destination: Market = { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0, price: 10 } } };
   const source: Market = { i: 2, centerBurgId: 2, color: "#222", goods: { 1: { stock: 1, price: 10 } } };
@@ -257,24 +279,7 @@ describe("StrategicProcurementModule", () => {
 
   it("holds a river shipment whose freight would not pay the wrights of a one-way barge", () => {
     setupWorld();
-    vi.spyOn(TradeAnimation, "findRoutePath").mockReturnValue({
-      segments: [
-        {
-          type: "land",
-          points: [
-            [0, 0],
-            [5, 0]
-          ]
-        },
-        {
-          type: "river",
-          points: [
-            [5, 0],
-            [10, 0]
-          ]
-        }
-      ]
-    } as unknown as ReturnType<typeof TradeAnimation.findRoutePath>);
+    mockLandRiverRoute();
     const wages = getRiverBargeWages(getMarkets()[1]);
     expect(wages).toBeGreaterThan(0);
 
@@ -283,6 +288,32 @@ describe("StrategicProcurementModule", () => {
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "belowRiverCargoMinimum" }]);
     expect(getMarkets()[1].goods[1].stock).toBe(1);
     expect(getCaravans()).toHaveLength(0);
+  });
+
+  it("raises a river shipment to the barge minimum out of what the hull on the slip still draws", () => {
+    setupWorld({ treasury: 100000 });
+    getMarkets()[1].goods[1].stock = 1000;
+    mockLandRiverRoute();
+    const shortfall = vi.spyOn(MerchantTransportAssets, "recordStrategicRiverShortfall");
+    // The next year of work draws 0.0002 Wood, too little for a barge; the hull still draws 1.
+    const hull = sloop(0, {
+      remainingWorkPoints: 10000,
+      remainingMaterials: { Wood: 1, Sails: 0, Ropes: 0, Tar: 0 }
+    });
+
+    procurement.handleShipbuildingHullOutlook(outlook(hull));
+    // Raised past the minimum, the shipment now waits only for a barge (this world has none).
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "noRiverBarge" }]);
+    const [, , cargoSlots] = shortfall.mock.calls[0];
+    expect(cargoSlots).toBeGreaterThan(0);
+
+    // A hull with less left than the minimum is not raised.
+    shortfall.mockClear();
+    procurement.handleShipbuildingHullOutlook(
+      outlook({ ...hull, remainingMaterials: { Wood: 0.01, Sails: 0, Ropes: 0, Tar: 0 } })
+    );
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "belowRiverCargoMinimum" }]);
+    expect(shortfall).not.toHaveBeenCalled();
   });
 
   it("asks for a barge without making a deal when a river route has no free barge", () => {

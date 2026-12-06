@@ -155,13 +155,17 @@ export class StrategicProcurementModule {
    * The monthly outlook of the State hulls on the slip (docs/plan/shipyard-hull-material-orders.md
    * §3.2). Per (State, destination market, material): the materials of the next `targetReserveDays`
    * of work at every yard there — the rest of the hull on the slip, then hulls of the same class —
-   * less the market's stock and what is already on order, bought once. Blocked shipbuilding orders
+   * less the market's stock and what is already on order, bought once. A river shipment too small
+   * to pay for its barge is raised, up to what the hulls on the slip still draw. Blocked shipbuilding orders
    * whose shortfall is gone, or whose yards are, are dropped.
    */
   handleShipbuildingHullOutlook(outlook: ShipbuildingHullMaterialOutlook): void {
     const { pack } = this.worldContext;
     const goods = getGoods();
-    const needs = new Map<string, { stateId: number; destination: Market; good: Good; units: number }>();
+    const needs = new Map<
+      string,
+      { stateId: number; destination: Market; good: Good; units: number; currentHullUnits: number }
+    >();
     for (const hull of outlook.hulls) {
       const state = pack.states[hull.stateId];
       const destination = getMarketById(hull.destinationMarketId);
@@ -178,18 +182,22 @@ export class StrategicProcurementModule {
         if (!(units > EPSILON)) continue;
         const key = this.getOrderKey(hull.stateId, destination.i, good.i, "shipbuilding");
         const need = needs.get(key);
-        if (need) need.units += units;
-        else needs.set(key, { stateId: hull.stateId, destination, good, units });
+        const currentHullUnits = hull.remainingMaterials[material];
+        if (need) {
+          need.units += units;
+          need.currentHullUnits += currentHullUnits;
+        } else needs.set(key, { stateId: hull.stateId, destination, good, units, currentHullUnits });
       }
     }
 
     const stillShort = new Set<string>();
-    for (const [key, { stateId, destination, good, units }] of needs) {
+    for (const [key, { stateId, destination, good, units, currentHullUnits }] of needs) {
       const policy = this.getOrCreatePolicy(stateId, [good.i]);
       this.refreshOpenOrderPriority(stateId, destination.i, good.i, "shipbuilding");
       if (!destination.goods[good.i]) destination.goods[good.i] = { stock: 0, price: good.value };
-      const assignedUnits = this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
-      const remainingUnits = units - destination.goods[good.i].stock - assignedUnits;
+      const onHand =
+        destination.goods[good.i].stock + this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
+      const remainingUnits = units - onHand;
       if (remainingUnits <= EPSILON) continue;
       const unmet = this.procureUnits({
         stateId,
@@ -197,7 +205,10 @@ export class StrategicProcurementModule {
         good,
         requestedUnits: remainingUnits,
         policy,
-        purpose: "shipbuilding"
+        purpose: "shipbuilding",
+        // A river shipment may grow to the barge minimum, but not past the hulls on the slip: the
+        // class of the hulls after them is not settled yet (§3.3).
+        riverTopUpUnits: Math.max(0, currentHullUnits - onHand)
       });
       if (unmet > EPSILON) stillShort.add(key);
     }
@@ -364,7 +375,8 @@ export class StrategicProcurementModule {
     good,
     requestedUnits,
     policy,
-    purpose
+    purpose,
+    riverTopUpUnits = 0
   }: {
     stateId: number;
     destination: Market;
@@ -372,6 +384,11 @@ export class StrategicProcurementModule {
     requestedUnits: number;
     policy: StrategicGoodsPolicy;
     purpose: ProcurementOrderPurpose;
+    /**
+     * How many units this call may buy in all when a river shipment is raised to the barge minimum
+     * (docs/plan/shipyard-hull-material-orders.md §3.3); 0 never raises one.
+     */
+    riverTopUpUnits?: number;
   }): number {
     let remainingUnits = requestedUnits;
 
@@ -392,10 +409,16 @@ export class StrategicProcurementModule {
     let remainingBlockedReason: ProcurementOrderBlockedReason | undefined;
     for (const candidate of ranked) {
       if (remainingUnits <= EPSILON) break;
-      const units = Math.min(remainingUnits, candidate.availableUnits);
+      let units = Math.min(remainingUnits, candidate.availableUnits);
       if (this.isBelowRiverCargoMinimum(candidate, units)) {
-        remainingBlockedReason = "belowRiverCargoMinimum";
-        continue;
+        const minimumUnits = this.getRiverCargoMinimumUnits(candidate);
+        // Ship more of what the hull will draw anyway, up to the barge minimum, if the hull needs it.
+        const allowedUnits = Math.min(candidate.availableUnits, riverTopUpUnits - (requestedUnits - remainingUnits));
+        if (minimumUnits > allowedUnits + EPSILON) {
+          remainingBlockedReason = "belowRiverCargoMinimum";
+          continue;
+        }
+        units = minimumUnits;
       }
       const order = this.createOrder({
         stateId,
@@ -843,10 +866,23 @@ export class StrategicProcurementModule {
    * river waits until its freight at least pays the wrights who build the barge.
    */
   private isBelowRiverCargoMinimum(candidate: CandidateWithRoute, units: number): boolean {
-    if (!candidate.route.segments.some(segment => segment.type === "river")) return false;
+    const source = this.getOneWayRiverSource(candidate);
+    return !!source && candidate.freightPerUnit * units + EPSILON < getRiverBargeWages(source);
+  }
+
+  /** The fewest units whose freight pays the barge, rounded up to the two decimals of market stock. */
+  private getRiverCargoMinimumUnits(candidate: CandidateWithRoute): number {
+    const source = this.getOneWayRiverSource(candidate);
+    if (!source) return 0;
+    if (!(candidate.freightPerUnit > 0)) return Number.POSITIVE_INFINITY;
+    return Math.ceil((getRiverBargeWages(source) / candidate.freightPerUnit) * 100 - EPSILON) / 100;
+  }
+
+  /** The dispatching market when the route has a river leg and its barges are built for one trip. */
+  private getOneWayRiverSource(candidate: CandidateWithRoute): Market | undefined {
+    if (!candidate.route.segments.some(segment => segment.type === "river")) return undefined;
     const source = getMarketById(candidate.sourceMarketId);
-    if (!source || !isOneWayRiverCraftEra(source.i)) return false;
-    return candidate.freightPerUnit * units + EPSILON < getRiverBargeWages(source);
+    return source && isOneWayRiverCraftEra(source.i) ? source : undefined;
   }
 
   private getBlockedReason(

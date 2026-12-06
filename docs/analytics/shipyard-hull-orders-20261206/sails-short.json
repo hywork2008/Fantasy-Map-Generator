@@ -1,0 +1,4 @@
+[
+  { "command": "debug.markets.setStock", "payload": { "marketId": 3, "good": "Sails", "units": 0.9 } },
+  { "command": "debug.markets.setStock", "payload": { "marketId": 4, "good": "Sails", "units": 20 } }
+]

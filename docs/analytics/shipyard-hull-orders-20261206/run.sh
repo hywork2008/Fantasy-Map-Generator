@@ -12,3 +12,9 @@ NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.m
 
 # H2 (§3.1, §3.2, §3.4): monthly hull material outlook, one order per (State, market, material).
 NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h2.json 730
+
+# H3 (§3.3): river shipments raised to the barge minimum, up to the hulls on the slip.
+NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h3.json 730
+# The same with Sails set to 0.9 at market 3 and 20 at market 4 after 30 days (a shortfall below the
+# minimum, and a supplier that has it). h2-sails.json was run with H2's strategicProcurement.ts.
+NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h3-sails.json 730 --at 30:$R/sails-short.json
