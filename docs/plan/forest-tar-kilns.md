@@ -43,30 +43,49 @@
 
 ## 3. 仕組み
 
-新しく `forestTarKilns.ts` を作る。`forestGlasshouses.ts` と同じ作りにし、月の決済の段（`MONTHLY_SETTLEMENT_STEPS`）の `settleForestGlasshouses` の直後に `settleForestTarKilns` を足す。新しい地図の生成時にも `generateEconomyAfterProduction`（`simulation.ts`）で `settleForestTarKilns` を呼び、最初の月の `Production.produce()` から窯の有無が反映されるようにする。
+新しく `forestTarKilns.ts` を作る。`forestGlasshouses.ts` と同じ作りにし、月の決済の段（`MONTHLY_SETTLEMENT_STEPS`）の `settleForestGlasshouses` の直後に `settleForestTarKilns` を足す。新しい地図の生成時にも `generateEconomyAfterProduction`（`simulation.ts`）で `settleForestGlasshouses` の直後に `settleForestTarKilns` を呼ぶ。どちらの場合も `Production.produce()` の後に動くので、窯の有無は次の月の `Production.produce()` から効く。生成時に呼ぶと、最初の月から効く。
+
+保存した地図を読み込んだ最初の月は、窯の帳簿（`market.forestTarKilns`）がまだ無いので、町の工房がタールを作る。1か月だけなので、そのままにする。
 
 ### 3.1 窯を焚ける所と人
 
-- 市場の陸のセルのうち、松のある森に住む農村の人。`pack.cells.canopy` のコードを `canopyKey()`（`biomeAttributes.ts`）で読み、`conifer` なら 1、`mixed` なら 0.5 とする。`broadleaf` と森でないセルでは焚かない。保存した地図に `pack.cells.canopy` が無い時は、`biomesData.keys?.[cells.biomeCode[cellId]]` から `canopyForKey` 相当の判定で補う。
-- 窯の数の上限は、松の森の農家の戸数（人数 ÷ 1戸の人数。農村家計の基準 `BEDDING_HOUSEHOLD_SIZE` = **5人**）× 1戸の年の量（`tarKilnBarrelsPerHousehold`、既定 **10樽**。17世紀の上限24樽と、地域全体の平均の間）÷ 12 とする。
+- 市場の陸のセルのうち、松のある森に住む農村の人。`pack.cells.canopy` のコードを `canopyKey()`（`biomeAttributes.ts`）で読み、`conifer` なら 1、`mixed` なら 0.5 とする。`broadleaf` と森でないセルでは焚かない。保存した地図に `pack.cells.canopy` が無い時は、`biomesData.keys?.[cells.biomeCode[cellId]]` を `canopyForKey`（`src/generators/biomeAttributes.ts`）で読んで補う。`canopyForKey` は今はファイルの中だけの関数なので、`export` して使う。
+- 窯の数の上限は、松の森の農家の戸数（人数 ÷ 1戸の人数）× 1戸の年の量（`tarKilnBarrelsPerHousehold`、既定 **10樽**。17世紀の上限24樽と、地域全体の平均の間）÷ 12 とする。
+- 1戸の人数は、`forestTarKilns.ts` に定数 `TAR_KILN_HOUSEHOLD_SIZE` = 5 として置く。布団の数を数える `BEDDING_HOUSEHOLD_SIZE`（5人、`textileHouseholdPolicy.ts`）とは値が同じだが、借りない。借りると、布団の側で値を変えた時に窯の上限まで変わる。
 - 1樽に必要な木材は `TAR_WOOD_PER_LOT`（`woodRecipeContracts.ts`、2.88 t ≈ 0.443 `Wood` 単位）を使う。月の伐採は、ガラス工房と同じく、セルの伐れる木の1%まで（`getFellableWood`、`harvestWood`）。
 
 ### 3.2 焼く量
 
-市場の在庫の目標まで焼く。目標は次の最も大きい値とする。
+市場の在庫の目標まで焼き、川船の材料の不足を足す。
 
-- 町の人口に応じた下限（`getCalibratedMonthlyLots` の1か月分、`Tar` の校正行 `0.002 × 0.6` 樽/人・年。造船発注の無い市場で初期在庫が 0 のまま綱が止まり、引き出しも 0 のままになる鶏と卵の停止を防ぐ）
-- 月の引き出しの平滑値（`monthlyDraw`）× 目標の月数（`tarKilnReserveMonths`、既定3か月）
-- 造船・川船・商人の未充足の発注の合計（`getStrategicProductionDemandByGood` ＋ `TransportAssetOrders.getMaterialDemandByGood` ＋ `market.merchantOrderLots`）
+```text
+目標 = max(下限, 引き出し × 目標の月数, 造船の発注の残り)
+焼く量 = max(0, 目標 − 在庫) + 川船の材料の不足
+```
 
-引き出しは、次の流れで Tar が市場から出た量として数える（ガラスの `recordGlassDraw` と同じく `goodsBalanceLedger.ts` の `recordGoodFlow` で `direction === "sink"` の `category` を拾う）。
+- **下限**: 町の人口に応じた `getCalibratedMonthlyLots` の1か月分（`Tar` の校正の行、1人年 `0.002 × 0.6` 樽。町の綱の下限のタール）。ガラス工房の `floor` と同じ。下限が無いと、造船の発注の無い市場で次のように止まる。
+  1. 在庫が0なので綱が作れない。
+  2. 引き出しが0のままになる。
+  3. 目標も0になり、窯が焚かない。
+- **引き出し**: 月の引き出しの平滑値（`monthlyDraw`）。目標の月数は `tarKilnReserveMonths`（既定3か月）。
+- **造船の発注の残り**: `getStrategicProductionDemandByGood` の `outstandingUnits`。発注の量から届いた量を引いた値で、市場の在庫は引いていない。そのため在庫と比べる目標に入れる。
+- **川船の材料の不足**: `TransportAssetOrders.getMaterialDemandByGood`。これは既に市場の在庫を引いた不足である。目標に入れて在庫をもう一度引くと、川船の分が少なく焼かれるので、目標と在庫の差に足す。
 
-- レシピの材料（綱）: `"recipeInput"`
-- 造船（`setStock` チャンネル `shipbuilding.materials`）: `"shipbuilding"`
-- 川船の材料（`setStock` チャンネル `transport.materials`）: `"marketInvestment"`
-- 輸出（産地市場が他市場や造船港へ出した分を補充するため）: `"exportDeparture"`・`"navyExport"`
+引き出しは、次の流れで Tar が市場から出た量として数える。ガラスの `recordGlassDraw` と同じく、`goodsBalanceLedger.ts` の `recordGoodFlow` で `direction === "sink"` の `category` を拾う。
 
-焼く量は、上限（§3.1）、伐れる木（`fellable / TAR_WOOD_PER_LOT`）、市場の金庫で払える量（`tarPrice > 0 ? marketTreasury.balance / tarPrice : 0`）の最も小さい値にする。`tarPrice <= 0` または `1e-4` 以下の微小量は焼かない。
+| 流れ | `category` | `setStock` のチャンネル |
+| --- | --- | --- |
+| レシピの材料（綱） | `"recipeInput"` | — |
+| 造船 | `"shipbuilding"` | `shipbuilding.materials` |
+| 川船の材料 | `"marketInvestment"` | `transport.materials` |
+| 市場の間の交易の出荷 | `"exportDeparture"` | — |
+
+次の2つは数えない。
+
+- **海軍輸出**（`"navyExport"`）: 外国の船が来航のたびに、市場の食料以外の在庫のうち値打ちの大きい品から10%（`EXPORT_STOCK_SHARE`、`navyTrade.ts`）を買う。余った在庫のはけ口で、補充すべき需要ではない。数えると、在庫が多いほど売れてまた焼く増産になる。
+- **商人の注文**（`market.merchantOrderLots`）: ほかの市場へ売るために、この市場で作ってほしい量である。それを焼いて出荷すると、出荷として引き出しに数えられ、目標の月数の分まで残る。そのため出荷だけを数え、注文は目標に入れない。注文は町の工房の空いた手間（`spareLabor`）から量を決めるので、窯の市場には合わない。
+
+焼く量は、上限（§3.1）、伐れる木（`fellable / TAR_WOOD_PER_LOT`）、市場の金庫で払える量（`tarPrice > 0 ? marketTreasury.balance / tarPrice : 0`）の最も小さい値にする。`tarPrice <= 0` の時と、`1e-4` 以下の量は焼かない。
 
 ### 3.3 お金と品
 
@@ -78,7 +97,14 @@
 
 窯のある市場（設定 `forestTarKilns === "on"` かつ、その月の上限 `capacityLots > 0` の市場。判定関数 `hasForestTarKilns(market)`）では、町の工房は Tar を作らない。
 
-ガラス工房の `hasForestGlasshouses` は `remainingCalibratedLots` の地元分を 0 にするだけだが、Tar は造船・川船の戦略需要（Phase 1b）、綱の材料自作（Phase 1a）、利益順位（Phase 2）の経路が残るため、`hasForestTarKilns(market)` が真の市場では町の工房の生産候補・材料自作候補・戦略需要（`getCombinedStrategicDemand`）から Tar を外す。窯の無い市場（松の森が無い、または `forestTarKilns === "off"`）では、町の工房が今のレシピ（`Wood`・`Resin`）で作る。`forestTarKilns` を `"off"` にした時は `capacityLots` も 0 に戻し、切替直後に町の工房が止まり続けないようにする。
+ガラス工房の `hasForestGlasshouses` は、町の校正の目標（`remainingCalibratedLots`）の地元分を0にするだけである。Tar ではそれだけでは止まらないので、`hasForestTarKilns(market)` が真の市場では、次の4か所で Tar を外す。
+
+1. **町の校正の目標**: `remainingCalibratedLots` の Tar を0にする。地元分だけでなく、そこに直に足される造船の発注（`procurementOrder`）と川船の材料（`transportMaterialDemand`）も含める（`production-generator.ts` の `ordered`）。
+2. **国の注文の段**（phase 1b）: `getCombinedStrategicDemand` から Tar を外す。造船の発注と川船の材料がここから町に回る。
+3. **材料を先に作る経路**（phase 1a）: 綱を作る時に、足りないタールを町が先に作ろうとする。その候補から Tar を外す。
+4. **利益の順位**（phase 2）: 値段が上がって順位で勝った時に作る。その候補から Tar を外す。
+
+窯の無い市場（松の森が無い、または `forestTarKilns === "off"`）では、町の工房が今のレシピ（`Wood`・`Resin`）で作る。`forestTarKilns` を `"off"` にした時は `capacityLots` も 0 に戻し、切替直後に町の工房が止まり続けないようにする。
 
 ### 3.5 設定
 
@@ -96,9 +122,9 @@
 
 | Phase | 内容 | 確かめること |
 | --- | --- | --- |
-| T1 | `forestTarKilns.ts`、月の決済の段と生成時呼び出し（`monthlySettlement.ts`・`simulation.ts`）、引き出しの記録と区分追加（`goodFlowTypes.ts`・`goodsAnnualBalance.ts`・`goodsBalanceLedger.ts`・`marketTypes.ts`）、`MarketSettings` 設定、町の工房を止める処理、単体テスト | 保存則のテスト（`stockMoves.node`、`moneyAccounts.node`） |
+| T1 | `forestTarKilns.ts`、`canopyForKey` の `export`、月の決済の段と生成時呼び出し（`monthlySettlement.ts`・`simulation.ts`）、引き出しの記録と区分追加（`goodFlowTypes.ts`・`goodsAnnualBalance.ts`・`goodsBalanceLedger.ts`・`marketTypes.ts`）、`MarketSettings` 設定、町の工房を止める処理、単体テスト | 保存則のテスト（`stockMoves.node`、`moneyAccounts.node`） |
 | T2 | golden の12か月と造船所の監査（730日） | 綱が前の量（年約149巻）に戻るか。造船所の Tar 待ち（H3 で国 183日）が減るか |
-| T3 | world-2101〜2104 の36か月（[town-demand-coverage.md](town-demand-coverage.md) §5 と同じ条件） | 校正の行（rows.py）、Tar・綱・木炭・木の流れ、農村の家計、輸出補充による過剰増産の有無 |
+| T3 | world-2101〜2104 の36か月（[town-demand-coverage.md](town-demand-coverage.md) §5 と同じ条件） | 校正の行（rows.py）、Tar・綱・木炭・木の流れ、農村の家計、出荷を補うことによる焼きすぎの有無、窯の無い市場で綱が足りるか |
 
 ## 5. 決めること
 
@@ -106,4 +132,4 @@
 2. **窯の木炭**: 既定では市場へ出さない。[20261201-balance.md](economy/20261201-balance.md) の案3A（木炭の値段で回収の割合を変える）を窯にも使うかを決める。今の町の工房のレシピは、炭を全て市場へ出している。
 3. **窯の無い市場**: 町の工房のまま作るか、交易で運ぶのを待つか。既定は町の工房のまま。
 4. **窯の手間**: ヴァイキング時代は1樽に約400時間かかった。近世のフィンランドの手間は見つかっていない。上限は戸数と1戸の量で決めるので、手間は持たない。
-5. **輸出の引き出し**: 既定は `"exportDeparture"`・`"navyExport"` を引き出しに含め、産地市場が輸出した分を補充する。T3 で過剰増産や在庫堆積が見られたら見直す。
+5. **輸出の引き出し**: 市場の間の交易の出荷（`"exportDeparture"`）だけを引き出しに数え、産地の市場が出荷した分を補う。海軍輸出と商人の注文は数えない（§3.2）。T3 で焼きすぎや在庫の積み上がりが見えたら見直す。
