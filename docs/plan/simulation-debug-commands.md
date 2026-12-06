@@ -1,0 +1,370 @@
+# シミュレーションのデバッグ命令の設計
+
+## 状態
+
+**設計中（2026-12-06）。** 実装はまだ無い。同日、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
+
+関連設計:
+
+- [技術ツリーの表示と誤った知識の設計](./technology-tree-and-erroneous-knowledge.md) — 水銀療法の材料（§3.12「残ったこと」）。この設計のきっかけ
+- [時間が進んだ後の再生成](./economy/regeneration-after-start.md) — 保存則を外す操作をまとめる God mode（§6）と、その印（§3.7）
+- [技術の維持と退行](./technology-maintenance-regression.md) — 「段階は下げない」という不変条件。デバッグ命令はこれを守らない（§3）
+- [Advance Time の経済処理](./economy/advance-time-economy-pipeline.md) — 在庫とお金の書き込みを台帳に出す関数（`stockMoves.ts`・`accounts.ts`）
+- [シミュレーション・コアの分離](./simulation-core-separation.md) — UI はコアを読み、命令（`dispatchExtensionCommand`）で書く
+
+---
+
+## 1. 要約
+
+確かめたい場面を、地図を作り直さずに、その場で組み立てられるようにする。そのために、世界の値を一つずつ直に変える命令（デバッグ命令）をそろえる。
+
+- **制限は掛けない。** 技術の段階を下げる、保存則を破って物を湧かせる、近さの条件を無視して鉱山を開く、といったことを全てできるようにする（§3、2026-12-06 決定）。ただし技術の前提のつながりだけは守る。欲しい技術を設定すると、その前提の技術も全て解放され、技術を下げると、それを前提とする技術も下がる（§3.2）。
+- **一度書くか、固定するか**を命令ごとに選べる。シミュレーションが毎月計算し直す値（鉱山の労働者など）は、固定しなければ次の計算で戻るためである。
+- 命令を並べた JSON を、ブラウザと `npm run sim` の両方から流せるようにし、同じ場面を何度でも作れるようにする（§6）。
+- 命令を使った地図には印を残し、計測の時に見分けられるようにする（§8）。
+
+最初の使い道は、辰砂の鉱山から梅毒の水銀療法までの流れを確かめること（§7）。
+
+---
+
+## 2. 背景
+
+水銀療法の材料（Phase 4）をブラウザで確かめた時、次のことが起きた（[technology-tree-and-erroneous-knowledge.md](./technology-tree-and-erroneous-knowledge.md) §3.12）。
+
+- 地図の辰砂の鉱床2つが道・川・港から遠く（近さ `accessibility` 0.35）、生成の時に鉱山が開かなかった。生成の時に開くのは0.5以上である。
+- 既存の探鉱の命令（`economy.mines.prospect`）で開いても、辰砂は鉱山の市場に溜まるだけで、ほかの市場へは運ばれなかった。
+- 薬学の人物が、3年の間に一人もいなかった。
+
+流れの一つ一つのつなぎ目を確かめるには、「ここに辰砂の鉱山がある」「この国は水銀療法を採用している」「この人物は梅毒にかかっている」という場面を直に作れれば早い。
+
+今の命令は、編集の画面が使う形（Goods・市場の編集、人物の装備など）と、探鉱のような世界全体の操作に限られる。また、技術の段階は判定で上がるだけで、外から変える方法はテスト用の `setTechnologyProgressForTests()` しか無い。段階を下げられないと、段階の違う場面を試すたびに地図を最初から作り直すことになる。
+
+---
+
+## 3. 方針
+
+### 3.1 制限を掛けない
+
+デバッグ命令では、次のことを守らない。
+
+| 普段守ること | デバッグ命令での扱い |
+| --- | --- |
+| 技術の段階は下げない（`advanceStage()`） | 下げられる。どの段階にも直に設定できる |
+| 物とお金の保存則 | 湧かせる・消すことができる。台帳には、普段とは別の出どころ `debug` として出す（§8） |
+| 鉱山は近さ0.35以上の発見済みの鉱床にだけ開く | どの鉱床にも開ける |
+| 調達は国庫と外国から買う方針の範囲で | 国庫と方針を無視できる |
+| 病気は乱数でかかる | 人物に直に付けられる |
+
+ただし、**データの形は壊さない。** 存在しない ID や、型に合わない値は受け付けない。命令の後の世界は、セーブの検査（`extensionStateSlices.ts` など）をそのまま通る。中身の辻褄（鉱床の無い所の鉱山、在庫と取引の記録の食い違いなど）は問わない。ただし技術の前提のつながりは守る（§3.2）。
+
+### 3.2 技術の前提のつながりは守る
+
+前提の技術を飛ばすことはできない（2026-12-06 決定）。前提より進んだ技術を持つセーブは普段の進行では生まれず、そのセーブで各システムがどう動くかを全て見直すことになるためである。
+
+守る規則は、普段の判定（`prerequisitesMet()`）と同じ「`locked` より上の技術は、前提の技術が全て `adopted` 以上」である。
+
+- **上げる時**: 欲しい技術を設定すると、前提の技術を、前提の前提までさかのぼって全て `adopted` 以上にする。すでに `adopted` / `diffused` の前提はそのまま。前提を一つずつ順に設定していってもよい。
+- **下げる時**: 技術を `adopted` より下げると、それを前提とする技術を、後の後までたどって全て `locked` にする。
+- 連鎖で変わった技術は、命令の結果に全て並べて返す。
+- 世界の設定で外れている技術（誤った知識の設定（`fmg-technology-erroneous-knowledge`）がオフの時の四体液説など）は、普段の判定と同じく、その時の技術グラフ（`getActiveTechnologyDefinitions()`）の上でたどる。
+
+### 3.3 一度書くか、固定するか
+
+シミュレーションが毎回計算し直す値がある。
+
+| 値 | 計算し直す所 |
+| --- | --- |
+| 鉱山の労働者（`MineOperation.workers`） | `basicEmployment.ts` が毎回上書きする。市場を移った鉱山（`reanchorOperations()`）は、0人なら要る人数を入れる |
+| 鉱山の採掘 | 市場の値が値の0.3倍以下（`EXTRACTION_UNSOLD_PRICE_RATIO`）なら止まる |
+| 国の人の交わり（`State.contactMobility`） | 毎年、時代と戦争から計算する |
+| 国の医療の教え（`State.medicalDoctrine`） | 毎年、技術と実践の割合から計算する |
+
+こうした値の命令には `pin`（固定）を持たせる。
+
+- `pin: false`（既定）: 一度書くだけ。次の計算で、普段の規則の値に戻る。
+- `pin: true`: 固定の印を保存する。計算し直す所はその値を使う。固定は `debug.unpin` で外す。
+
+固定の印の置き場所:
+
+- host の値（人の交わり、医療の教え）の印は、host のデバッグの状態（`SimulationContext.debug.pins`、§8）に持つ。
+- 拡張の値（鉱山の労働者、市場の値段）の印は、その拡張の slice の記録に省略可能な欄として持つ（例: `MineOperation.debugPin`）。拡張の slice の検査（`extensionStateSlices.ts`）に足す。
+- 値を書く所は全て印を見る。鉱山の労働者なら `basicEmployment.ts` と `reanchorOperations()` の両方である。
+
+印が無ければ普段どおり動くので、古いセーブはそのまま読める。
+
+### 3.4 乱数を引かない
+
+命令は、シミュレーションの乱数を引かない。値を選ぶ所（新しい鉱床の埋蔵量など）は、省略した時の既定値を決まった式で出す。命令の後も、時間を進めた時の乱数の並びは命令の前と変わらない。
+
+### 3.5 時間は進めない
+
+命令は世界の値を変えるだけで、日を進めない。年に一度の処理（`settleAnnualOnce`）を今すぐやり直したい時は、そのための命令を使う（§5.8）。
+
+---
+
+## 4. 命令の置き場所
+
+- 命令の名前は `debug.<対象>.<動作>` とする（例: `debug.mines.open`）。
+- 拡張の値を変える命令は、その拡張が自分の `extensionId` で登録する。拡張が無効なら命令も無い。
+    - Economy: `debug.mineral.*`・`debug.mines.*`・`debug.markets.*`・`debug.trade.*`・`debug.procurement.*`・`debug.economy.*`
+    - Characters: `debug.characters.*`
+- host の値（技術の段階、国・町）を変える命令は、新しく `extensionId: "debug"` で登録する。host には今、命令の置き場所が無いためである。拡張の有効・無効とは関わらず、いつでもある。
+- お金を動かす命令は、host には置かない。国庫を書く `setStateCash()` は Economy の `accounts.ts` にあり、`.treasury` への直の書き込みは `npm run lint:money-writes` が拒む。host が Economy の中を import すると、拡張の分離にも反する。国庫の命令は Economy の `debug.economy.setStateTreasury` とする（§5.5）。
+- 普段の画面からは呼ばない。ブラウザでは `window.fmg.extensionAPI.dispatchExtensionCommand()` と、§6 の流し込みから使う。
+
+---
+
+## 5. 命令の一覧
+
+引数の `good` は Good の名前か ID のどちらでも受ける。`year` を省いた時は、今のシミュレーションの年とする。
+
+### 5.1 技術（host、`extensionId: "debug"`）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.technology.setStage` | `stateId`、`technologyId`、`stage`（`locked`〜`diffused`）、`year?` | 国の技術の段階を直に決める。上げるのも下げるのもできる。前提の技術と後の技術は §3.2 の通りに連鎖して変わる |
+| `debug.technology.setDiffusion` | `stateId`、`technologyId`、`diffusion`（0〜1） | 広まり（`diffusion`）を決める。普段の進行と同じく `adopted` 以上の技術だけに書ける。ほかの段階では失敗する |
+| `debug.technology.setAbandonment` | `stateId`、`technologyId`、`abandonment`（0〜1） | 誤った知識を捨てた割合（`abandonment`）を決める。`validity` が `erroneous` / `wrongButUseful` で、`locked` より上の技術だけに書ける。ほかでは失敗する |
+| `debug.technology.setWorld` | `technologyId`、`stage` | すべての国に同じ段階を設定する。連鎖は国ごとに §3.2 の通り |
+
+段階を下げた時の扱い:
+
+- その段階より後の年（`demonstratedYear`・`adoptedYear` など）と、`supersededYear` を消す。`diffusion` は、`adopted` より下なら0にする。
+- 段階を設定した年は、`year` の値を、その段階に当たる年の欄に書く。
+- 置き換える知識（`supersededBy` の先）を、その `minimum` より下げた時は、置き換えられる側の `supersededYear` を消し、`abandonment` を0に戻す。置き換えがこの世界で起きなかったことにする。捨てた割合を残したい時は、続けて `debug.technology.setAbandonment` で書く。
+- 段階の結果としてすでにできた物（工場、兵科、Good の一覧）は、命令では取り除かない。次の年の普段の処理が、新しい段階に従って扱う。そこで取り除かれない物は残る（§11 の決めること1）。
+
+### 5.2 国・町（host、`extensionId: "debug"`）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.state.setContactMobility` | `stateId`、`value`、`pin?` | 人の交わりを決める |
+| `debug.state.setMedicalDoctrine` | `stateId`、`shares`（`bloodletting` など）、`pin?` | 医療の教えの割合を決める |
+| `debug.burg.setPopulation` | `burgId`、`population` | 町の人口を決める。Burg Editor と同じ更新の経路を通し、`pack.burgs` と `SimulationContext.burgs[id].population` などの写しを揃える（経路は D1 で特定する）。`npm run sim` からも同じことができる |
+
+国庫の命令は Economy に置く（§4、§5.5）。
+
+### 5.3 鉱床（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.mineral.addDeposit` | `cell`、`commodity`、`type?`、`richness?`、`depth?`、`reserveTons?`、`annualCapacityTons?`、`discovered?` | 鉱床を足し、その ID を返す。セルに鉱物の地区（`MineralDistrict`）が無ければ作る。省いた値は鉱物ごとの既定値から出す。近さ（`accessibility`）の既定は1 |
+| `debug.mineral.updateDeposit` | `depositId`、変える欄 | 豊かさ・埋蔵量・年の産出量・近さ（`accessibility`）などを変える |
+| `debug.mineral.discover` | `depositId` | 発見済みにする |
+| `debug.mineral.removeDeposit` | `depositId` | 鉱床と、その鉱山を取り除く |
+
+### 5.4 鉱山（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.mines.open` | `depositId`、`burgId?`、`marketId?` | 鉱床に鉱山を開き、その ID を返す。近さ・発見の条件を見ない。町と市場を省くと、普段の規則で最寄りを選ぶ |
+| `debug.mines.close` | `mineId` | 鉱山を止める（`active: false`） |
+| `debug.mines.update` | `mineId`、`workers?`、`drainage?`、`technology?`、`fuelAccess?`、`ignoreMarketPrice?`、`pin?` | 鉱山の値を決める。`ignoreMarketPrice` は、値崩れによる採掘の停止を外す |
+
+- `pin: true` の時、`workers` は `basicEmployment.ts` も `reanchorOperations()` も上書きしない。0人の固定もできる。
+- `ignoreMarketPrice` は、固定した時だけ意味を持つ。
+- **近さは産出にも掛かる。** 採掘の割合（`getMineExtractionFactor()`）は鉱床の `accessibility` を掛けるので、近さの低い既存の鉱床に `debug.mines.open` で鉱山を開いても、ほとんど掘れない。そうした鉱床で掘らせる時は、`debug.mineral.updateDeposit` で `accessibility` も上げる。`debug.mineral.addDeposit` で足す鉱床は、既定で1である。
+
+### 5.5 市場（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.markets.setStock` | `marketId`、`good`、`units`、`mode?`（`set` / `add`） | 在庫を決める、または足す。出どころ `debug` で台帳に出す |
+| `debug.markets.setPrice` | `marketId`、`good`、`price`、`pin?` | 値段を決める |
+| `debug.economy.setStateTreasury` | `stateId`、`amount`、`mode?`（`set` / `add`） | 国庫の額を決める、または足す。`setStateCash()` を出どころ `debug` で通す |
+
+主食（`stapleFood` / `stapleCrop`）の在庫の正本は市場の穀倉（`market.foodLedger`）で、`market.goods[id].stock` はその写しである。`debug.markets.setStock` は、主食なら `granaryMoves.ts` を通して穀倉を書き、写しも揃える。ほかの品は `stockMoves.ts` を通す。`market.goods[id].stock` だけを書くと、次の月の同期で戻り、在庫の検査に食い違い（`accountingGap`）が出るためである。
+
+### 5.6 運ぶ（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.procurement.order` | `stateId`、`destinationMarketId`、`good`、`units`、`sourceMarketId?`、`ignoreTreasury?`、`ignorePolicy?` | 戦略物資の調達（`StrategicProcurement`）に、新しい用途 `debug` で発注する。届く流れと、売り手の町への支払い（`postBurgCash`）は造船・冶金職の発注と同じ |
+| `debug.procurement.setPolicy` | `stateId`、`foreignProcurement` | 外国から買う方針（`domesticOnly` / `alliesAndNeutral` / `unrestricted`）を決める |
+| `debug.trade.dispatch` | `fromMarketId`、`toMarketId`、`good`、`units`、`mode?`（`caravan` / `instant`） | 荷を運ぶ。`caravan` は隊商を出して、経路の日数をかけて届ける。`instant` はすぐに在庫を移す |
+
+- **用途の値。** 発注の用途（`ProcurementOrderPurpose`、`strategicProcurementTypes.ts`）に `"debug"` を、取引の用途（`Deal.purpose`、`marketTypes.ts`）に `"debugProcurement"` を足す。
+- **`ignoreTreasury`。** 国庫が足りない分を、出どころ `debug` で国庫に足してから、普段どおり払う。国庫をマイナスにはしない。売り手の町は普段どおり受け取るので、お金の流れは台帳で辿れる。
+- **失敗の理由を返す。** 隊商は、経路が無い時だけでなく、次の時にも出ない（`Caravans.spawnStrategicProcurement()` が `null` を返す）。命令はどれで止まったかを返す。
+
+| 理由 | 止まる所 |
+| --- | --- |
+| `noRoute` | 経路が無い、または距離が0 |
+| `notDomestic` | 辺境（Frontier）の時、国内の組でない（`isDomesticTradePair`） |
+| `notPermitted` | 日数・温度で運べない品（`isGoodTradePermitted`） |
+| `noTransport` | 運ぶ手段が無い、足りない（`MerchantTransportAssets`） |
+| `noSupply` | 出どころの市場に在庫が無い |
+| `foreignPolicy` | 外国から買う方針で弾かれた（`ignorePolicy` で外せる） |
+
+`debug.trade.dispatch` も同じ理由を返す。在庫が足りない時は、`units` を出どころの在庫までに減らす（湧かせたい時は先に `debug.markets.setStock`）。
+
+### 5.7 人物（Characters）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.characters.setAffliction` | `characterId`、`kind`、`severity`、`sinceYear?`、`treatment?` | 病気を決める。人物の病気（`Character.affliction`）は一人に一つなので、前の病気は上書きされる |
+| `debug.characters.clearAffliction` | `characterId` | 病気を取り除く |
+| `debug.characters.setHealth` | `characterId`、`health` | 健康を決める |
+| `debug.characters.move` | `characterId`、`burgId` | 住む町を移す。`cell` と `state` を町に合わせる。国籍（`nationalityStateId`）は変えない。住む所の変化で、普段の転居と同じく失われる仕事の約束（`employmentCommitment`）は普段の転居の処理に従う（経路は D4 で特定する） |
+| `debug.characters.create` | `burgId`、`age?`、`sex?`、`specializations?` | 人物を作り、その ID を返す。名前などを選ぶ所は、シミュレーションの乱数ではなく、命令の記録の番号から作った別の種で選ぶ（§3.4） |
+
+専門（薬学 `learning.medicine.apothecary` など）は、既存の `setSpecializations` で付けられる。
+
+### 5.8 年の処理と読み出し
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.economy.rerunAnnual` | `gate`（`ANNUAL_GATE` のキー） | その年の処理の済みの印を外す。次の日の処理で、もう一度走る |
+| `debug.unpin` | `target`（命令の名前と ID） | §3.3 の固定を外す |
+| `debug.read` | `extensionId`、`slice` または `path`、`range?` | slice や `pack` の値を読んで返す。世界は変えないので、命令の記録（§8）には残さない。型付き配列と、千を超える配列は、長さ・最小・最大だけを返す。中身が要る時は `range`（始まりと長さ）で切って読む |
+| `debug.find` | `kind`、条件、`order?` | 条件に合う物の ID を一つ返す（§6.2）。世界は変えない |
+
+---
+
+## 6. 場面を流し込む
+
+命令を並べた JSON（以下、場面のファイル）を、順に流せるようにする。
+
+```json
+[
+  { "command": "debug.technology.setStage", "payload": { "stateId": 3, "technologyId": "mercurialTherapy", "stage": "adopted" } },
+  { "command": "debug.mineral.addDeposit", "payload": { "cell": 1234, "commodity": "cinnabar", "discovered": true }, "as": "cinnabar" },
+  { "command": "debug.mines.open", "payload": { "depositId": "$cinnabar" }, "as": "mine" },
+  { "command": "debug.mines.update", "payload": { "mineId": "$mine", "workers": 40, "ignoreMarketPrice": true, "pin": true } }
+]
+```
+
+- `extensionId` は、`command` の名前から決める（§4）。`debug.` で始まらない既存の命令（`setSpecializations`、`economy.mines.prospect` など）を呼ぶ時は、`extensionId` を書く。書いた時は、名前から決めない。
+- `as` を付けた命令は、返した ID をその名前で覚える。後の命令の引数の `"$名前"` を、その ID に置き換える。
+- 途中の命令が失敗したら、そこで止め、何番目の命令がなぜ失敗したかを返す。それまでの命令は元に戻さない。
+
+流し込む入口は二つある。
+
+| 入口 | 形 |
+| --- | --- |
+| ブラウザ | `window.fmg.debug.run(commands)` |
+| `npm run sim` | `--commands scenario.json`。地図を読んだ後に流す。場面のファイルが時間を進める段（§6.1）を持つ時は、その段で進める。`--days` などは、場面のファイルの後に足して進める |
+
+各段の結果（返した ID、`debug.read` で読んだ値、失敗の理由）は、ブラウザでは `run()` が配列で返し、`npm run sim` では `--command-results results.ndjson` に一段一行で書く。
+
+### 6.1 時間を進める段
+
+場面のファイルには、命令のほかに、時間を進める段を書ける。
+
+```json
+{ "advance": { "years": 1 } }
+```
+
+`days` / `months` / `years` のどれかを取る。普段の Advance Time と同じ経路で進め、乱数も普段どおり引く。これで、§7 のように「場面を作る → 1年進める → 運ぶ → 1年進める → 読む」を一つのファイルに書ける。
+
+### 6.2 地図の ID を条件で引く
+
+命令の引数は地図の ID（`stateId`・`burgId`・`cell`・`characterId`）なので、そのままでは別の地図に使えない。`debug.find` で条件から ID を引き、`as` で名前を付けて後の命令に渡す。
+
+| `kind` | 条件の例 |
+| --- | --- |
+| `state` | 町の数・人口の多い順、港を持つ、ほかの国と陸で隣り合う（`neighborOf`） |
+| `burg` | 国、港町、人口の下限、市場を持つ |
+| `cell` | 国、陸、鉱床が無い、町から道でつながる |
+| `market` | 町の属する市場、国 |
+| `character` | 住む町・国、生きている成人、病気が無い、専門 |
+
+- 選び方は決まった順（`order`、既定は ID の昇順）の最初の一つで、乱数は引かない。
+- 合う物が無い時は失敗する。人物なら、続けて `debug.characters.create` で作れる（`"optional": true` を付けた段は、失敗しても次へ進む）。
+
+これで、同じ場面のファイルを何枚もの地図で流し、結果を比べられる。
+
+---
+
+## 7. 例: 辰砂から水銀療法まで
+
+確かめたいことは、次の流れである。
+
+1. 辰砂の鉱山が辰砂を掘る。
+2. 辰砂が別の国の市場へ運ばれる。
+3. その国の薬種商が、梅毒の患者に辰砂で燻蒸する。
+4. 次の年、その国の水銀の手に入りやすさ（`mercuryAvailability`）が上がる。
+5. 薬学の人物の健康の上限が下がる。
+
+場面のファイルの中身:
+
+| # | 命令 | 目的 |
+| --- | --- | --- |
+| 0 | `debug.find`（国 A・国 B・国 B の港町・国 A の陸のセル・国 B の人物2人） | 場面に使う ID を引く（§6.2） |
+| 1 | `debug.technology.setStage`（国 A と B、`mercurialTherapy`、`adopted`） | 両国で水銀療法を実践させる。前提の四体液説（`humoralTheory`）と薬種調合術（`apothecaryCompounding`）、その前提も連鎖して上がる |
+| 2 | `debug.technology.setStage`（国 B、`germTheory`、`locked`） | 置き換える知識が無いことを確かにする。後のヒ素系化学療法（`arsenicalChemotherapy`）も連鎖して `locked` になる |
+| 3 | `debug.burg.setPopulation`（国 B の港町、人口を大きく） | 梅毒の圧力を上げる |
+| 4 | `debug.mineral.addDeposit`（国 A のセル、`cinnabar`、`discovered: true`） | 辰砂の鉱床を置く |
+| 5 | `debug.mines.open` と `debug.mines.update`（`workers`、`ignoreMarketPrice`、`pin: true`） | 掘り続けさせる |
+| 6 | `debug.procurement.setPolicy`（国 B、`alliesAndNeutral`） | 外国から買えるようにする |
+| 7 | `setSpecializations`（`extensionId: "characters"`、国 B の人物に薬学） | 曝露を見る人物を置く |
+| 8 | `debug.characters.setAffliction`（国 B の人物に `greatPox`） | 治療を受ける人物を置く |
+
+その後、時間を進める段（§6.1）を挟み、次のどちらかで辰砂を国 B へ運ぶ。
+
+- **商人の取引で運ばれるかを見る。** 何もしない。運ばれなければ、取引の側の課題（Phase 4 の「残ったこと」）がそのまま見える。
+- **運ばれた後を確かめる。** `debug.procurement.order`（国 B の市場へ辰砂）か `debug.trade.dispatch` で運ぶ。
+
+もう1年進めた後に、`debug.read` で次の値を読む。
+
+- 国 B の水銀療法の材料の記録（`mercurialTherapySupply`）の、材料の足りた患者の数（`suppliedPatients`）。
+- 国 B の `medicalDoctrine.mercurialTherapy`。
+- 人物の健康と、病気の治療の欄。
+
+---
+
+## 8. 記録と見分け
+
+- **置き場所。** host のデバッグの状態を、`SimulationContext` の省略可能な欄 `debug?: { log, pins }` に持つ。土地の利用（`landUse`）と同じ形の、host が持つ欄である。拡張の slice（`simulation.extensions.<id>`）には置かない。`extensionId: "debug"` は命令の名前の置き場所で、拡張ではないためである。D0 で、セーブの読み書きと、データの持ち主の一覧（`dataFieldOwnership.ts`）に足す。
+- **命令の記録。** 世界を変えた命令は、`debug.log` に年・日・命令の名前・引数を一行ずつ足す。拡張の命令も、host が拡張に渡す口（`SimulationExtensionAPI` に足す `appendDebugLog()`）で同じ記録に書く。`debug.read` と `debug.find` は世界を変えないので書かない。命令を使わない地図には、この欄は現れない。
+- **God mode の印を兼ねる。** [regeneration-after-start.md](./economy/regeneration-after-start.md) §3.7 の God mode の印と同じ役を持つ。God mode を実装する時は、この記録に合わせる。
+- **台帳。** 物とお金の増減は `stockMoves.ts`・`accounts.ts` を通し、出どころ `debug` で出す。保存則の検査（`stockMoves.node.test.ts` など）は、出どころ `debug` の分を外部との出入りとして数える。
+- **計測。** `npm run sim` は、`debug.log` のある地図を読んだ時、そのことを出力の頭に書く。
+- **設定オフの結果。** 命令を呼ばなければ何も変わらない。golden の一致（`goldenParity.node.test.ts`）は崩れない。
+
+---
+
+## 9. 検証
+
+- 命令ごとに、値が変わることと、形を壊す入力を拒むことのテスト。
+- `debug.technology.setStage` で上げると前提の技術が全て `adopted` 以上になり、下げると後の技術が `locked` になること。命令の後、全ての国の全ての技術で `prerequisitesMet()` の規則が成り立つこと。
+- 下げた後、時間を進めても例外が出ず、普段の判定でまた上がれること。
+- `pin` を付けた値が、計算し直す所で保たれ、`debug.unpin` の後に戻ること。
+- 命令が乱数を引かないこと（命令の前後で乱数の状態が同じ）。
+- 場面のファイル: `as` / `"$名前"` の置き換え、`extensionId` を書いた既存の命令、時間を進める段、途中の失敗の報告、`optional`。
+- `debug.find` が決まった順で同じ ID を返すこと。
+- `debug.markets.setStock` で主食を書いた後、次の月の同期で戻らず、在庫の検査に食い違いが出ないこと。
+- `debug.procurement.order` が、隊商の出ない理由（§5.6 の表）を返すこと。
+- 置き換える知識を下げた時、置き換えられる側の `supersededYear` と `abandonment` が消えること。
+- §7 の場面を Node で流し、1年後に国 B の `suppliedPatients` が0より大きくなること（運ぶのは `debug.procurement.order`）。
+
+---
+
+## 10. 実装の順番
+
+| Phase | 内容 | 依存 |
+| --- | --- | --- |
+| D0 | 枠組み。`extensionId: "debug"` の登録、`SimulationContext.debug`（セーブ・`dataFieldOwnership.ts`）、`appendDebugLog()`、出どころ `debug`、場面のファイル（`window.fmg.debug.run`、`npm run sim -- --commands`・`--command-results`、時間を進める段）、`debug.read`・`debug.find` | なし |
+| D1 | 技術（§5.1）と国・町（§5.2）。固定の印の仕組み | D0 |
+| D2 | 鉱床と鉱山（§5.3・§5.4） | D1（固定の印） |
+| D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由 | D0 |
+| D4 | 人物（§5.7。作る命令を含む）、年の処理のやり直し（§5.8） | D0 |
+| D5 | §7 の場面で、辰砂から水銀療法までを確かめる | D1〜D4 |
+
+D1 だけでも、技術の段階を変えて試す場面に使える。
+
+---
+
+## 11. 決めること
+
+1. **段階を下げた時、できた物を取り除くか。** 今の案（§5.1）は、命令では取り除かず、次の年の普段の処理に任せる。普段の処理が取り除かない物（工場、兵科など）は残る。取り除く指定（`removeDerived`）を足すかを、D1 の実装の時に、技術ごとにできた物の一覧を見て決める。
+2. **画面を作るか。** 今の案は、命令と場面のファイルだけで、画面を作らない。よく使う命令（技術の段階、在庫）を、技術ツリーの横の欄や市場の画面から呼べるようにするかを、D1〜D3 の後に決める。
+
+---
+
+## 12. 採らなかった案
+
+- **前提の技術を飛ばして上げる・下げる指定（`cascade: "none"`）。** 前提より進んだ技術を持つセーブは普段の進行では生まれず、そのセーブで各システムがどう動くかを全て見直すことになる。前提のつながりは常に連鎖させる（2026-12-06、ユーザーの決定）。
+- **普段の不変条件を守る、制限つきの命令。** 段階を下げられないと、段階の違う場面を試すたびに地図を最初から作り直すことになる。デバッグの用途では、全てのことを制限なくできるようにする（2026-12-06、ユーザーの決定）。
+- **在庫を足す命令だけで済ませる。** 運搬を飛ばせば水銀療法の効果は確かめられるが、鉱山から隊商までの流れは確かめられない。鉱山・運搬の命令も持ち、在庫の命令は近道として併せて持つ。
+- **確かめたい場面を含む地図を生成で作る。** 地図の生成は乱数で決まり、辰砂の鉱床の位置や、国の技術を狙って作れない。小さな地図（Map scope）は役に立つが、場面の細部は命令で作る。
