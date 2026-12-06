@@ -16,6 +16,7 @@ import {
   getStateHullMaterialOutlook,
   getStateNavalCrewCapacity,
   getStateTechPoints,
+  getYardMaterialOutlook,
   isStateAtWar,
   orderMerchantHull,
   runShipyardTick,
@@ -255,6 +256,63 @@ describe("shipyardQueue", () => {
     expect(outlook.remainingMaterials.Sails).toBeCloseTo(1, 9);
     expect(outlook.remainingMaterials.Ropes).toBeCloseTo(1, 9);
     expect(outlook.remainingMaterials.Tar).toBeCloseTo(0.5, 9);
+  });
+
+  describe("getYardMaterialOutlook (merchant-yard-material-supply.md §4)", () => {
+    it("counts a free city's yard whose first draw failed, up to three months of its work", () => {
+      const burgs = makeBurgs([{ i: 1, state: 0, market: 1 }]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5, loggingCellId: 9 }];
+      runShipyardTick(candidates, burgs, [], yearsFor(2.5), noSkill, () => ({
+        status: "insufficientMaterials",
+        missing: { Tar: 0.25 }
+      }));
+      expect(getQueueEntry(1)?.progress).toBe(0);
+
+      const [yard, ...others] = getYardMaterialOutlook(candidates, burgs);
+      expect(others).toEqual([]);
+      expect(yard).toMatchObject({ burgId: 1, stateId: 0, marketId: 1, timberCellId: 9 });
+      // Three months at the default rate: 7.5 of the sloop's 10 points.
+      expect(yard.workPoints).toBeCloseTo(DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4, 9);
+      expect(yard.materials.Ropes).toBeCloseTo((DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4) * 0.2, 9);
+    });
+
+    it("shares one window between a market's order and the yard's own queue, in that order", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 0, x: 0, y: 0, market: 1 },
+        { i: 2, state: 0, x: 100, y: 0, market: 7 }
+      ]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5, loggingCellId: 9 }];
+      orderMerchantHull(7, 2);
+      const runtime = getShipbuildingRuntimeState();
+      runtime.merchantHullOrders![7].build = {
+        shipClassId: "sloop",
+        owner: "market",
+        progress: 8,
+        pendingWorkPoints: 0
+      };
+      runtime.queues[1] = { shipClassId: "sloop", owner: "market", progress: 9, pendingWorkPoints: 0 };
+
+      // 2 points left on the order and 1 on the yard's own hull: 3 in all, not a window each.
+      const [yard] = getYardMaterialOutlook(candidates, burgs);
+      expect(yard.workPoints).toBeCloseTo(3, 9);
+      expect(yard.materials.Wood).toBeCloseTo(4.5, 9);
+    });
+
+    it("leaves out a state-owned hull and a yard with nothing laid down", () => {
+      const burgs = makeBurgs([
+        { i: 1, state: 1, capital: 1, market: 1 },
+        { i: 2, state: 1, market: 2 }
+      ]);
+      const candidates: ShipyardCandidate[] = [
+        { burgId: 1, forestRatio: 0.5, loggingCellId: 9 },
+        { burgId: 2, forestRatio: 0.5, loggingCellId: 9 }
+      ];
+      const runtime = getShipbuildingRuntimeState();
+      runtime.queues[1] = { shipClassId: "sloop", owner: "state", progress: 5, pendingWorkPoints: 0 };
+      runtime.queues[2] = { shipClassId: "sloop", owner: "market", progress: 0, pendingWorkPoints: 0 };
+
+      expect(getYardMaterialOutlook(candidates, burgs)).toEqual([]);
+    });
   });
 
   it("requests exactly one Sloop recipe over its full construction progress", () => {

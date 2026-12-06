@@ -165,6 +165,7 @@ import { MartialIndividualMastery } from "./generators/martialIndividualMastery"
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
+import { MerchantYardMaterials } from "./generators/merchantYardMaterials";
 import { MercurialTherapySupply } from "./generators/mercurialTherapySupply";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
@@ -1417,6 +1418,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       setCaravans([]);
       MerchantTransportAssets.clear();
       TransportAssetOrders.clear();
+      MerchantYardMaterials.clear();
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();
       clearMerchantHullOwnerships();
@@ -2072,6 +2074,8 @@ function register(api: SimulationExtensionAPI): () => void {
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingHullMaterialOutlook(detail)) return;
     StrategicProcurement.handleShipbuildingHullOutlook(detail);
+    // Hulls the State does not own become their market's material demand (merchant-yard-material-supply.md §4).
+    MerchantYardMaterials.update(detail.yards ?? []);
   });
 
   // New-map initial-stock warm-up only (§4.6). Unlike the reactive demand handler above, this

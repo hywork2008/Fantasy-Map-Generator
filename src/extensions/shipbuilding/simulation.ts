@@ -36,6 +36,7 @@ import {
   getInitialStateOwnedDemand,
   getStateHullMaterialOutlook,
   getStateNavyHullsCount,
+  getYardMaterialOutlook,
   isStateAtWar,
   orderMerchantHull,
   readdressMerchantHullOrders,
@@ -128,14 +129,17 @@ function requestShipbuildingMaterials(
 }
 
 /**
- * Monthly outlook of the state hulls' materials (docs/plan/shipyard-hull-material-orders.md §3.1).
+ * Monthly outlook of the state hulls' materials (docs/plan/shipyard-hull-material-orders.md §3.1),
+ * and of every yard's coming work on the hulls the State does not own
+ * (docs/plan/merchant-yard-material-supply.md §4).
  * Sent only when a calendar month begins — never on a new map (its initial stock covers the start)
  * nor on load (saved orders must not be re-placed and re-paid on every load).
  */
 function notifyHullMaterialOutlook(): void {
   const detail: ShipbuildingHullMaterialOutlook = {
     source: "shipbuilding",
-    hulls: getStateHullMaterialOutlook(_candidates, getWorldContext().pack.burgs)
+    hulls: getStateHullMaterialOutlook(_candidates, getWorldContext().pack.burgs),
+    yards: getYardMaterialOutlook(_candidates, getWorldContext().pack.burgs)
   };
   simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-hull-material-outlook", { detail }));
 }

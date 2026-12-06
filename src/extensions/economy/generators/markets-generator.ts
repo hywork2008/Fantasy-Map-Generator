@@ -172,6 +172,7 @@ import {
   MerchantTradeCapital
 } from "./merchantTradeCapital";
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
+import { MerchantYardMaterials } from "./merchantYardMaterials";
 import { getMercurialTherapyTradeDemand } from "./mercurialTherapySupply";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
@@ -752,6 +753,7 @@ export class MarketsModule {
     setDeals([]);
     MerchantTransportAssets.clear();
     TransportAssetOrders.clear();
+    MerchantYardMaterials.clear();
     // Market ids are regenerated together with territories, so a cohort tied to a
     // previous market map must not be reused for a different settlement network.
     setStrategicLaborMarkets([]);

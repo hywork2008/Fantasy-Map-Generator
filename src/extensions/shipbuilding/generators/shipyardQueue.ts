@@ -8,6 +8,7 @@ import {
   type ShipbuildingMaterialRequestResult,
   type ShipbuildingMaterials,
   type ShipbuildingStrategicProcurementDemand,
+  type ShipbuildingYardMaterialOutlook,
   type ShipGoodStock,
   type State
 } from "@/extensions/hostTypes";
@@ -631,6 +632,57 @@ export function getStateHullMaterialOutlook(
     });
   }
   return hulls;
+}
+
+/** A yard's outlook covers three months of its work (merchant-yard-material-supply.md §4.1). */
+const YARD_OUTLOOK_YEARS = 0.25;
+
+/**
+ * Every yard's next three months of work on hulls the State does not own, with their materials
+ * (docs/plan/merchant-yard-material-supply.md §4). The window is shared by the yard's work in the
+ * order it does it: a market's order, its own queue, its surplus queue. A hull counts once laid
+ * down (progress or banked points), so a yard whose first draw failed still asks for it. Free
+ * cities' yards are included; yards with no such hull on the slip are left out.
+ */
+export function getYardMaterialOutlook(
+  candidates: readonly ShipyardCandidate[],
+  burgs: readonly Burg[]
+): ShipbuildingYardMaterialOutlook[] {
+  const runtimeState = getShipbuildingRuntimeState();
+  const window = getShipyardBuildPointsPerYear() * YARD_OUTLOOK_YEARS;
+  const yards: ShipbuildingYardMaterialOutlook[] = [];
+  for (const candidate of candidates) {
+    const burg = burgs[candidate.burgId];
+    if (!burg || burg.removed || !burg.i || !burg.market) continue;
+    const queue = runtimeState.queues[candidate.burgId];
+    const entries = [
+      determineOwner(burg) === "market" ? findMerchantHullOrder(burg, candidates, burgs)?.build : undefined,
+      queue?.owner === "state" ? undefined : queue,
+      runtimeState.surplusQueues[candidate.burgId]
+    ];
+    let left = window;
+    const materials: Record<ShipbuildingMaterialId, number> = { Wood: 0, Sails: 0, Ropes: 0, Tar: 0 };
+    for (const entry of entries) {
+      if (!entry || left <= EPSILON || entry.progress + entry.pendingWorkPoints <= EPSILON) continue;
+      const shipClass = getShipClass(entry.shipClassId);
+      if (!shipClass) continue;
+      const points = Math.min(left, Math.max(0, shipClass.buildPointsRequired - entry.progress));
+      const drawn = getMaterialsForWork(shipClass, points);
+      for (const material of SHIPBUILDING_MATERIAL_IDS) materials[material] += drawn[material];
+      left -= points;
+    }
+    const workPoints = window - left;
+    if (workPoints <= EPSILON) continue;
+    yards.push({
+      burgId: burg.i,
+      stateId: burg.state ?? 0,
+      marketId: burg.market,
+      workPoints,
+      materials,
+      timberCellId: candidate.loggingCellId
+    });
+  }
+  return yards;
 }
 
 /**

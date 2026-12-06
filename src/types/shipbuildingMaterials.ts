@@ -164,6 +164,27 @@ export interface ShipbuildingHullOutlook {
 export interface ShipbuildingHullMaterialOutlook {
   source: "shipbuilding";
   hulls: readonly ShipbuildingHullOutlook[];
+  /** Every yard's coming work on hulls the State does not own (merchant-yard-material-supply.md §4). */
+  yards?: readonly ShipbuildingYardMaterialOutlook[];
+}
+
+/**
+ * One shipyard's next three months of work on the hulls on its slips that the State does not own
+ * (docs/plan/merchant-yard-material-supply.md §4.1-4.3): a market's order, the yard's own queue and
+ * its surplus queue, in the order the yard works them. Free cities' yards are included. Economy
+ * turns it into its market's material demand; nobody pays for it here.
+ */
+export interface ShipbuildingYardMaterialOutlook {
+  burgId: number;
+  /** The yard's State; 0 for a free city. */
+  stateId: number;
+  marketId: number;
+  /** Work points of the window spent on hulls on the slip (at most three months of the yard's work). */
+  workPoints: number;
+  /** Materials of those points. */
+  materials: ShipbuildingMaterials;
+  /** Woodland cell the yard fells first; its fellable Wood is taken off the Wood demand. */
+  timberCellId?: number;
 }
 
 export type ShipbuildingProcurementBlockedReason =
@@ -402,11 +423,30 @@ function isShipbuildingHullOutlook(value: unknown): value is ShipbuildingHullOut
   );
 }
 
+function isShipbuildingYardMaterialOutlook(value: unknown): value is ShipbuildingYardMaterialOutlook {
+  if (!value || typeof value !== "object") return false;
+  const yard = value as Partial<ShipbuildingYardMaterialOutlook>;
+  return (
+    Number.isInteger(yard.burgId) &&
+    Number.isInteger(yard.stateId) &&
+    (yard.stateId ?? -1) >= 0 &&
+    Number.isInteger(yard.marketId) &&
+    (yard.marketId ?? 0) > 0 &&
+    isNonNegative(yard.workPoints) &&
+    isMaterials(yard.materials) &&
+    (yard.timberCellId === undefined || Number.isInteger(yard.timberCellId))
+  );
+}
+
 export function isShipbuildingHullMaterialOutlook(value: unknown): value is ShipbuildingHullMaterialOutlook {
   if (!value || typeof value !== "object") return false;
   const outlook = value as Partial<ShipbuildingHullMaterialOutlook>;
   return (
-    outlook.source === "shipbuilding" && Array.isArray(outlook.hulls) && outlook.hulls.every(isShipbuildingHullOutlook)
+    outlook.source === "shipbuilding" &&
+    Array.isArray(outlook.hulls) &&
+    outlook.hulls.every(isShipbuildingHullOutlook) &&
+    (outlook.yards === undefined ||
+      (Array.isArray(outlook.yards) && outlook.yards.every(isShipbuildingYardMaterialOutlook)))
   );
 }
 

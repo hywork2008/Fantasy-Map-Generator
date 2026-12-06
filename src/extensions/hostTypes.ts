@@ -64,6 +64,7 @@ export {
   type ShipbuildingStateHullReservationRequest,
   type ShipbuildingStrategicProcurementDemand,
   type ShipbuildingSurplusShipRequest,
+  type ShipbuildingYardMaterialOutlook,
   type ShipGoodName,
   type ShipGoodStock
 } from "@/types/shipbuildingMaterials";
