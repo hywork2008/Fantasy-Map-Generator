@@ -37,6 +37,13 @@ import { createVectorNetworkPanel } from "./VectorNetworkPanel";
 const text = (key: string) => editorText(`cityEditor.vector.edit.${key}` as EditorMessageKey);
 type Tool = "select" | "polyline" | "freehand" | "bezier";
 
+export interface VectorMapObjectSelection {
+  id: string;
+  kind: string;
+  featureKind?: string;
+  pieceRole?: string;
+}
+
 /** Drafts never enter the ledger until a complete, validated gesture is accepted. */
 export function createVectorWorkbench(
   scope: EditorLifetime,
@@ -51,13 +58,16 @@ export function createVectorWorkbench(
   /** A generated house was chosen on the map, or `""` when the selection moved to a path. */
   onSelectHouse?: (id: string) => void,
   /** A fabric street or lane was chosen on the map. */
-  onSelectFabricLine?: (id: string) => void
+  onSelectFabricLine?: (id: string) => void,
+  /** A non-house map object (facility, plaza, church, monastery, park, bridge, region, etc.) was chosen or cleared. */
+  onSelectObject?: (selection: VectorMapObjectSelection | null) => void
 ) {
   const read = () => prepareVectorEdit(readCurrent());
   const replaceVectorPath = (doc: VectorCityDocument, path: VectorPath) =>
     readCurrent().urban ? replaceVectorPathCandidate(doc, path) : replaceRawVectorPath(doc, path);
   let selectedSegmentId = "";
   let selectedHouse = "";
+  let selectedObject = "";
   let selectedId = "",
     points: Point[] = [],
     handles: (Point | undefined)[] = [],
@@ -204,7 +214,8 @@ export function createVectorWorkbench(
       selectedId,
       selectedSegmentId || undefined,
       undefined,
-      selectedHouse || undefined
+      selectedHouse || undefined,
+      selectedObject || undefined
     );
     svg.setAttribute("aria-label", editorText("cityEditor.vector.preview"));
     svg.style.cssText = "width:100%;height:100%;min-height:300px;touch-action:none";
@@ -254,13 +265,27 @@ export function createVectorWorkbench(
     const svg = map.querySelector<SVGSVGElement>("svg");
     if (
       !svg ||
-      !updateVectorSelection(svg, peek(), selectedId, selectedSegmentId || undefined, selectedHouse || undefined)
+      !updateVectorSelection(
+        svg,
+        peek(),
+        selectedId,
+        selectedSegmentId || undefined,
+        selectedHouse || undefined,
+        selectedObject || undefined
+      )
     )
       draw();
   }
   /** Highlights a generated house; the path inspector stays as it is. */
   function selectHouse(id: string) {
     selectedHouse = fabricHouseInfo(peek().fabric, id) ? id : "";
+    if (selectedHouse) selectedObject = "";
+    showSelection();
+  }
+  /** Highlights a non-house map object (facility, plaza, church, monastery, park, etc.). */
+  function selectObject(id: string) {
+    selectedObject = id;
+    if (selectedObject) selectedHouse = "";
     showSelection();
   }
   function selectPath(id: string) {
@@ -278,6 +303,10 @@ export function createVectorWorkbench(
     if (selectedHouse) {
       selectedHouse = "";
       onSelectHouse?.("");
+    }
+    if (selectedObject) {
+      selectedObject = "";
+      onSelectObject?.(null);
     }
     selectedId = id;
     paths.value = id;
@@ -546,17 +575,72 @@ export function createVectorWorkbench(
           onSelectHouse?.(house);
           return;
         }
+        // Facilities, landmarks, plazas, churches, monasteries, parks, bridges, etc.
+        const landmarkArt = target.closest<SVGElement>("[data-vector-landmark-art]");
+        if (landmarkArt?.dataset.vectorLandmarkArt) {
+          const id = landmarkArt.dataset.vectorLandmarkArt;
+          selectObject(id);
+          onSelectObject?.({ id, kind: "placement" });
+          return;
+        }
+        const placementEl = target.closest<SVGElement>("[data-vector-placement]");
+        if (placementEl?.dataset.vectorPlacement) {
+          const id = placementEl.dataset.vectorPlacement;
+          selectObject(id);
+          onSelectObject?.({ id, kind: "placement" });
+          return;
+        }
+        const featureEl = target.closest<SVGElement>("[data-vector-feature]");
+        if (featureEl?.dataset.vectorFeature) {
+          const id = featureEl.dataset.vectorFeature;
+          selectObject(id);
+          onSelectObject?.({
+            id,
+            kind: "feature",
+            ...(featureEl.dataset.vectorFeatureKind ? { featureKind: featureEl.dataset.vectorFeatureKind } : {}),
+            ...(featureEl.dataset.vectorPieceRole ? { pieceRole: featureEl.dataset.vectorPieceRole } : {})
+          });
+          return;
+        }
+        const bridgeEl = target.closest<SVGElement>("[data-vector-bridge]");
+        if (bridgeEl?.dataset.vectorBridge) {
+          const id = bridgeEl.dataset.vectorBridge;
+          selectObject(id);
+          onSelectObject?.({ id, kind: "bridge" });
+          return;
+        }
+        const accessEl = target.closest<SVGElement>("[data-vector-access]");
+        if (accessEl?.dataset.vectorAccess) {
+          const id = accessEl.dataset.vectorAccess;
+          selectObject(id);
+          onSelectObject?.({ id, kind: "placement" });
+          return;
+        }
         // Fabric streets and lanes share one surface per owner; the line comes from the click point.
         const surfaceId = target.closest<SVGElement>("[data-vector-surface]")?.dataset.vectorSurface;
         if (surfaceId && /~[sl]$/.test(surfaceId) && onSelectFabricLine) {
           const line = nearestFabricLine(peek().fabric, position(event), 8);
           if (line?.id.startsWith(surfaceId)) {
+            if (selectedHouse || selectedObject) {
+              selectedHouse = "";
+              selectedObject = "";
+              showSelection();
+            }
             onSelectFabricLine(line.id);
             return;
           }
         }
         const hit = target.closest<SVGElement>("[data-vector-path],[data-vector-surface]");
-        if (hit) selectPath((hit.dataset.vectorPath ?? hit.dataset.vectorSurface)!);
+        if (hit) {
+          selectPath((hit.dataset.vectorPath ?? hit.dataset.vectorSurface)!);
+          return;
+        }
+        const regionEl = target.closest<SVGElement>("[data-vector-region]");
+        if (regionEl?.dataset.vectorRegion) {
+          const id = regionEl.dataset.vectorRegion;
+          selectObject(id);
+          onSelectObject?.({ id, kind: "region" });
+        }
         return;
       }
       scope.invalidate("import");
@@ -643,6 +727,7 @@ export function createVectorWorkbench(
       if (!Object.hasOwn(peek().paths, id)) return;
       selectPath(id);
     },
-    selectHouse
+    selectHouse,
+    selectObject
   };
 }

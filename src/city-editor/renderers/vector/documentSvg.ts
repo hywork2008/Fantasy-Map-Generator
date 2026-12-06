@@ -39,7 +39,8 @@ export function renderVectorDocument(
   selectedId?: string,
   selectedSegmentId?: string,
   stage: VectorStage = document.urban ? "housing" : "regions",
-  selectedHouseId?: string
+  selectedHouseId?: string,
+  selectedObjectId?: string
 ): SVGSVGElement {
   const data = vectorRenderData(document, stage),
     extent = data.extentMeters,
@@ -110,6 +111,10 @@ export function renderVectorDocument(
       attrs["stroke-width"] = ".3";
       if (surface.provisional) attrs["stroke-dasharray"] = "1 1";
     }
+    if (surface.kind === "feature") {
+      if (surface.featureKind) attrs["data-vector-feature-kind"] = surface.featureKind;
+      if (surface.pieceRole) attrs["data-vector-piece-role"] = surface.pieceRole;
+    }
     const drawn = element("path", attrs);
     svg.append(drawn);
     if (surface.kind === "feature" && ["farm", "forest", "landscape"].includes(surface.featureKind ?? ""))
@@ -161,7 +166,9 @@ export function renderVectorDocument(
       })
     );
   svg.dataset.vectorExtent = String(extent);
-  svg.append(vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId));
+  svg.append(
+    vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId, selectedObjectId, svg)
+  );
   const frameClipId = `ce-vector-frame-${sceneId}`,
     defs = element("defs", {}),
     clip = element("clipPath", { id: frameClipId });
@@ -180,6 +187,44 @@ export function renderVectorDocument(
   return svg;
 }
 
+function selectedObjectPaths(
+  document: Readonly<VectorCityDocument>,
+  selectedObjectId: string,
+  sourceSvg?: SVGSVGElement
+): string[] {
+  if (sourceSvg) {
+    const escaped = selectedObjectId.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const attrs = [
+      "data-vector-placement",
+      "data-vector-feature",
+      "data-vector-bridge",
+      "data-vector-region",
+      "data-vector-access"
+    ];
+    for (const attr of attrs) {
+      const matches = sourceSvg.querySelectorAll<SVGPathElement>(`path[${attr}="${escaped}"]`);
+      if (matches.length) {
+        const paths: string[] = [];
+        for (const el of matches) {
+          const d = el.getAttribute("d");
+          if (d) paths.push(d);
+        }
+        if (paths.length) return paths;
+      }
+    }
+  }
+  if (Object.hasOwn(document.placements, selectedObjectId)) {
+    const p = document.placements[selectedObjectId];
+    const polys = p.building?.footprint ?? p.display?.footprint ?? [p.site];
+    const d = polys
+      .flatMap(poly => [poly.outer, ...poly.holes])
+      .map(polygon)
+      .join(" ");
+    if (d) return [d];
+  }
+  return [];
+}
+
 /** Selection decorations live in their own layer, so changing the selection replaces only this layer:
  * no render data, validation or full SVG rebuild. Reads the document without changing it. */
 export function vectorSelectionLayer(
@@ -187,7 +232,9 @@ export function vectorSelectionLayer(
   extent: number,
   selectedId?: string,
   selectedSegmentId?: string,
-  selectedHouseId?: string
+  selectedHouseId?: string,
+  selectedObjectId?: string,
+  sourceSvg?: SVGSVGElement
 ): SVGGElement {
   const layer = element("g", { "data-vector-selection": "true" }) as SVGGElement;
   const house = selectedHouseId ? fabricHouseInfo(document.fabric, selectedHouseId) : undefined;
@@ -203,6 +250,19 @@ export function vectorSelectionLayer(
         "data-vector-selected-house": house.id
       })
     );
+  if (selectedObjectId)
+    for (const d of selectedObjectPaths(document, selectedObjectId, sourceSvg))
+      layer.append(
+        element("path", {
+          d,
+          fill: "none",
+          stroke: "#e48b32",
+          "stroke-width": "2",
+          "vector-effect": "non-scaling-stroke",
+          "pointer-events": "none",
+          "data-vector-selected-object": selectedObjectId
+        })
+      );
   const selected = selectedId && Object.hasOwn(document.paths, selectedId) ? document.paths[selectedId] : undefined;
   if (!selected) return layer;
   layer.append(
@@ -270,11 +330,14 @@ export function updateVectorSelection(
   document: Readonly<VectorCityDocument>,
   selectedId?: string,
   selectedSegmentId?: string,
-  selectedHouseId?: string
+  selectedHouseId?: string,
+  selectedObjectId?: string
 ): boolean {
   const old = svg.querySelector("[data-vector-selection]"),
     extent = Number(svg.dataset.vectorExtent);
   if (!old || !Number.isFinite(extent)) return false;
-  old.replaceWith(vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId));
+  old.replaceWith(
+    vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId, selectedObjectId, svg)
+  );
   return true;
 }

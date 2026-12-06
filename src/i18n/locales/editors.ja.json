@@ -686,7 +686,16 @@
         "lineTitle": "生成された街路・小路",
         "lineWidth": "幅 {{value0}} m、長さ {{value1}} m",
         "detachLine": "道として切り出す",
-        "lineDetached": "切り出しました。道として編集でき、元に戻すと記録へ戻ります。"
+        "lineDetached": "切り出しました。道として編集でき、元に戻すと記録へ戻ります。",
+        "objectTitle": "選択されたオブジェクト",
+        "objectName": "名称",
+        "objectKind": "種別",
+        "objectRole": "役割",
+        "objectParent": "所属",
+        "objectModel": "モデル",
+        "objectHeight": "高さ",
+        "objectArea": "面積 {{value0}} m²",
+        "objectPosition": "位置（東, 北） {{value0}}, {{value1}}"
       },
       "release": {
         "preview": "メッシュなし・試験運用。採用時は人口不足の集計と元文書の変換報告を確認してください。"

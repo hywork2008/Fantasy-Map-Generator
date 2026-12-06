@@ -333,6 +333,18 @@ export function mountVectorCityEditor(
   );
   layout.append(controls, viewport);
   root.append(layout);
+  const selectMapObject = (id: string, hint?: { kind?: string; featureKind?: string; pieceRole?: string }) => {
+    const doc = session.history.peek();
+    housePanel?.selectObject(id, hint);
+    placementPanel?.select(id);
+    objectPanel?.select(id);
+    if (shipPanel?.select(id)) return;
+    const feature = Object.values(doc.environment?.features ?? {}).find(
+      f => f.id === id || f.pieces.some(p => p.id === id)
+    );
+    if (feature) environmentPanel?.select(feature.id);
+    else if (doc.regions[id]) environmentPanel?.select(id);
+  };
   const presentation = createVectorPresentationPanel(
     scope,
     controls,
@@ -346,18 +358,14 @@ export function mountVectorCityEditor(
         workbench?.selectHouse(id);
         return;
       }
-      placementPanel?.select(id);
-      objectPanel?.select(id);
-      if (shipPanel?.select(id)) return;
       const pathId = doc.paths[id]
         ? id
         : (doc.connections.bridges[id]?.roadPathId ?? doc.connections.nodes[id]?.anchors[0]?.pathId);
       if (pathId) workbench?.select(pathId);
-      const feature = Object.values(doc.environment?.features ?? {}).find(
-        f => f.id === id || f.pieces.some(p => p.id === id)
-      );
-      if (feature) environmentPanel?.select(feature.id);
-      else if (doc.regions[id]) environmentPanel?.select(id);
+      if (!doc.paths[id]) {
+        workbench?.selectObject(id);
+        selectMapObject(id);
+      }
     },
     () => landUse.whenLandUseReady()
   );
@@ -657,7 +665,8 @@ export function mountVectorCityEditor(
     doc => presentation.rendered(doc),
     () => session.history.peek(),
     id => (id ? housePanel?.select(id) : housePanel?.clear()),
-    id => housePanel?.selectLine(id)
+    id => housePanel?.selectLine(id),
+    selection => (selection ? selectMapObject(selection.id, selection) : housePanel?.clear())
   );
   refresh();
   if (session.history.document.legacyCopy) {

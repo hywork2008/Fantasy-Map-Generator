@@ -686,7 +686,16 @@
         "lineTitle": "Generated street or lane",
         "lineWidth": "Width {{value0}} m, length {{value1}} m",
         "detachLine": "Detach as a road",
-        "lineDetached": "Detached. Edit it as a road; undo returns it to the records."
+        "lineDetached": "Detached. Edit it as a road; undo returns it to the records.",
+        "objectTitle": "Selected object",
+        "objectName": "Name",
+        "objectKind": "Kind",
+        "objectRole": "Role",
+        "objectParent": "Parent",
+        "objectModel": "Model",
+        "objectHeight": "Height",
+        "objectArea": "Area {{value0}} m²",
+        "objectPosition": "Position (east, north) {{value0}}, {{value1}}"
       },
       "release": {
         "preview": "Meshless preview. Review population shortages and source conversion notes before adopting a city."
