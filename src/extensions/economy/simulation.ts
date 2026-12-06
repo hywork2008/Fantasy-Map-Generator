@@ -184,6 +184,7 @@ import {
   migrateSyntheticAmmoniaGoods,
   migrateTallowByproduct,
   migrateTallowCandleGoods,
+  migrateTarredRopes,
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
@@ -441,7 +442,9 @@ const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
   migrateDyedWoolClothGoods,
   // Same plan §3.2: the town households' pewter, of tin and lead.
   migratePewterGood,
-  migrateMedievalArmourGoods
+  migrateMedievalArmourGoods,
+  // docs/plan/town-demand-coverage.md §7: hemp rope tarred, the coil at 6.
+  migrateTarredRopes
 ];
 
 /**

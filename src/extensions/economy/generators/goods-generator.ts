@@ -432,6 +432,19 @@ export const UNTAXED_SALT_BAG_VALUE = 0.04;
 /** Value of a wain of fresh Meat: 2.5 times grain's value per kilogram. */
 export const MEAT_WAIN_VALUE = 2.5;
 
+/**
+ * Hemp cordage is tarred (docs/plan/town-demand-coverage.md §7): the yarn is drawn through hot tar
+ * and keeps about a quarter of its weight of it (Encyclopaedia Britannica 1902, "Rope"). A 450 kg
+ * coil is then 360 kg of hemp (0.8 of a 465 kg wain, with the spinning waste) and 90 kg of tar
+ * (0.6 of a 144 kg barrel). The coil is the ships' cordage, so the reed recipe takes the same tar:
+ * untarred, it was the cheaper way and the towns made all their rope of reeds.
+ */
+export const ROPE_HEMP_PER_COIL = 0.8;
+export const ROPE_TAR_PER_COIL = 0.6;
+/** The coil's value: its hemp and tar (0.8 + 3) and the spinning the untarred coil paid (2). */
+export const TARRED_ROPE_VALUE = 6;
+const LEGACY_ROPE_VALUE = 3;
+
 export const GOODS_DATA: GoodData[] = [
   {
     name: "Wood",
@@ -1738,9 +1751,12 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["naval", "construction"],
     icon: "good-ropes",
     color: "#ba9773",
-    value: 3,
+    value: TARRED_ROPE_VALUE,
     chance: 0,
-    recipes: [{ Hemp: 1 }, { Reeds: 1 }],
+    recipes: [
+      { Hemp: ROPE_HEMP_PER_COIL, Tar: ROPE_TAR_PER_COIL },
+      { Reeds: 1, Tar: ROPE_TAR_PER_COIL }
+    ],
     unit: "coil",
     demandCoverage: { utilities: 1 }
   },
@@ -6340,4 +6356,32 @@ export function migrateLivestockFeedDemand(): boolean {
     return false;
   fodder.demandCoverage = {};
   return true;
+}
+
+/**
+ * Tars the hemp rope of catalogues saved before it (docs/plan/town-demand-coverage.md §7): the
+ * untouched one-wain hemp and one-bundle reed recipes get the tar, on this save's ids, and the shipped coil value 3
+ * becomes 6. A recipe or value a user changed stays.
+ */
+export function migrateTarredRopes(): boolean {
+  const goods = getGoods();
+  const ropes = goods.find(good => good.name === "Ropes");
+  const hemp = goods.find(good => good.name === "Hemp");
+  const tar = goods.find(good => good.name === "Tar");
+  const reeds = goods.find(good => good.name === "Reeds");
+  if (!ropes?.recipes || !hemp || !tar) return false;
+  let changed = false;
+  for (const recipe of ropes.recipes) {
+    const keys = Object.keys(recipe);
+    if (keys.length !== 1) continue;
+    if (recipe[hemp.i] === 1) recipe[hemp.i] = ROPE_HEMP_PER_COIL;
+    else if (!(reeds && recipe[reeds.i] === 1)) continue;
+    recipe[tar.i] = ROPE_TAR_PER_COIL;
+    changed = true;
+  }
+  if (ropes.value === LEGACY_ROPE_VALUE) {
+    ropes.value = TARRED_ROPE_VALUE;
+    changed = true;
+  }
+  return changed;
 }

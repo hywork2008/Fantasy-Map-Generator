@@ -47,6 +47,7 @@ import {
 import { drawCraftCredit, getCraftMonthlySpend, recordCraftIncome, recordCraftSpend } from "./craftCredit";
 import {
   calibratedReserveFactor,
+  consumerCoverageForCategory,
   domainShare,
   getAnnualLotsPerTownPerson,
   getCalibratedMonthlyLots,
@@ -745,7 +746,7 @@ export class ProductionModule {
     }
     for (const burg of sortedBurgs) {
       if (!burg.i || burg.removed || !burg.market) continue;
-      const demandTargets = getDemandTargets(burg.population || 0);
+      const demandTargets = this.scaleDemandTargets(getDemandTargets(burg.population || 0), index);
       // Clothing is consumed by the textile household ledger below, which includes rural residents
       // and avoids charging a city Burg treasury for the whole market's countryside.
       const clothingIndex = DEMAND_PRIORITY.indexOf("clothing");
@@ -766,6 +767,7 @@ export class ProductionModule {
   buildProductionIndex(goods: Good[]): ProductionIndex {
     const demandCoverageByGood = this.buildDemandCoverageByGood(goods);
     const demandGoodsByCategory = this.buildDemandGoodsByCategory(goods, demandCoverageByGood);
+    const demandTargetScale = this.buildDemandTargetScale(goods, demandCoverageByGood);
     const recipes = this.buildRecipesArray(goods);
     const recipesByOutput = this.buildRecipesByOutput(recipes);
     // Flour's only recipe consumes ledger Grain. settleMilling owns that conversion.
@@ -838,6 +840,7 @@ export class ProductionModule {
       goods,
       demandCoverageByGood,
       demandGoodsByCategory,
+      demandTargetScale,
       recipesByOutput,
       productiveGoods,
       priorityGoods,
@@ -855,7 +858,7 @@ export class ProductionModule {
   ): BurgProductionState {
     const population = rn(burg.population || 0, 2);
     const inventory: number[] = [];
-    const demandTargets = getDemandTargets(population);
+    const demandTargets = this.scaleDemandTargets(getDemandTargets(population), index);
     const demandCoverage = this.calculateDemandCoverage(inventory, index.demandCoverageByGood);
     const records: ProductionRecord[] = [];
     const smithingProgramByGood = new Map<string, SmithingProductProgram>();
@@ -2029,8 +2032,16 @@ export class ProductionModule {
     return minWorkersByGood;
   }
 
+  /**
+   * What each good covers of the towns' demand categories, read by their purchases and their crafts
+   * alike. Under calibration it is the calibrated coverage the market prices use
+   * (consumerCoverageForCategory, docs/plan/town-demand-coverage.md): a good another ledger
+   * accounts for (Sails by the shipwrights' orders, Arms by the military ledger, Boots by the
+   * household floor) is not also bought or made for a category.
+   */
   private buildDemandCoverageByGood(goods: Good[]): number[][] {
     const demandCoverageByGood: number[][] = [];
+    const applyCalibration = getEconomyCalibrationState().applyCalibration;
 
     for (const good of goods) {
       const coverage: number[] = Array(DEMAND_PRIORITY.length).fill(0);
@@ -2040,12 +2051,39 @@ export class ProductionModule {
         continue;
       }
       for (let category = 0; category < DEMAND_PRIORITY.length; category++) {
-        coverage[category] = good.demandCoverage?.[DEMAND_PRIORITY[category] as DemandCategory] || 0;
+        coverage[category] = consumerCoverageForCategory(
+          good,
+          DEMAND_PRIORITY[category] as DemandCategory,
+          applyCalibration
+        );
       }
       demandCoverageByGood[good.i] = coverage;
     }
 
     return demandCoverageByGood;
+  }
+
+  /**
+   * The share of each category's per-head target still left to the towns' category purchases: the
+   * calibrated coverage over the catalogue's. The goods another ledger accounts for take their part
+   * of the target with them, so it does not fall on the few goods left in the category (Tar alone in
+   * military, docs/plan/town-demand-coverage.md §4). 1 with calibration off.
+   */
+  private buildDemandTargetScale(goods: Good[], demandCoverageByGood: number[][]): number[] {
+    const calibrated = Array(DEMAND_PRIORITY.length).fill(0);
+    const catalogue = Array(DEMAND_PRIORITY.length).fill(0);
+    for (const good of goods) {
+      if (isTownSoapDemandGood(good)) continue;
+      for (let category = 0; category < DEMAND_PRIORITY.length; category++) {
+        catalogue[category] += good.demandCoverage?.[DEMAND_PRIORITY[category] as DemandCategory] || 0;
+        calibrated[category] += demandCoverageByGood[good.i]?.[category] || 0;
+      }
+    }
+    return catalogue.map((total, category) => (total > 0 ? Math.min(1, calibrated[category] / total) : 1));
+  }
+
+  private scaleDemandTargets(targets: number[], index: ProductionIndex): number[] {
+    return targets.map((target, category) => target * (index.demandTargetScale[category] ?? 1));
   }
 
   private buildDemandGoodsByCategory(goods: Good[], demandCoverageByGood: number[][]): DemandGoodCandidate[][] {
@@ -2192,6 +2230,31 @@ export class ProductionModule {
     // budget after every other category instead of by unit count.
     const luxuryIndex = isLuxuryValueDemandEnabled() ? DEMAND_PRIORITY.indexOf("luxury") : -1;
 
+    // A good calibrated per head (Preserved food, Candles) is bought for the categories up to that
+    // month's floor and no further: the cheapest left in a category otherwise took all that was made,
+    // as it took the shipwrights' Tar while Tar had a household row (docs/plan/town-demand-coverage.md §4).
+    const applyCalibration = getEconomyCalibrationState().applyCalibration;
+    const perHeadLeft = new Map<number, number>();
+    const perHeadCap = (good: Good): number => {
+      const known = perHeadLeft.get(good.i);
+      if (known !== undefined) return known;
+      const row = applyCalibration ? getGoodDemandCalibration(good.name) : undefined;
+      const cap = row?.provenances.includes("householdPerCapita")
+        ? getCalibratedMonthlyLots({
+            goodName: good.name,
+            laborPeopleBurg: laborPeople(
+              rn(burg.population || 0, 2),
+              Math.max(0, this.worldContext.populationRate ?? 0) || 1
+            ),
+            port: Boolean(burg.port),
+            capital: Boolean(burg.capital),
+            market
+          })
+        : Number.POSITIVE_INFINITY;
+      perHeadLeft.set(good.i, cap);
+      return cap;
+    };
+
     for (let categoryIndex = 0; categoryIndex < DEMAND_PRIORITY.length; categoryIndex++) {
       if (categoryIndex === luxuryIndex) continue;
       let shortage = Math.max(0, demandTargets[categoryIndex] - demandCoverage[categoryIndex]);
@@ -2218,9 +2281,11 @@ export class ProductionModule {
         const budget = Math.max(0, (burg.treasury || 0) - craftReserve);
         if (budget <= 0.01) break;
 
-        const units = shortage / candidate.coverageWeight;
+        const units = Math.min(shortage / candidate.coverageWeight, perHeadCap(candidate.good));
+        if (!(units > 0.001)) continue;
         const deal = Markets.buy({ burg, good: candidate.good, units, budget, flow: { category: "burgDemand" } });
         if (!deal) continue;
+        perHeadLeft.set(candidate.goodId, perHeadCap(candidate.good) - deal.units);
 
         records.push({ dealId: deal.i });
         const totalCost = deal.units * deal.price;
@@ -2828,6 +2893,8 @@ type ProductionIndex = {
   goods: Good[];
   demandCoverageByGood: number[][];
   demandGoodsByCategory: DemandGoodCandidate[][];
+  /** buildDemandTargetScale: the part of each category's per-head target the category purchases fill. */
+  demandTargetScale: number[];
   recipesByOutput: Recipe[][];
   productiveGoods: Good[];
   /**

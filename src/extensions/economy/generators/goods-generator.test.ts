@@ -63,6 +63,7 @@ import {
   migrateSoap1300,
   migrateStapleCropGoods,
   migrateSyntheticAmmoniaGoods,
+  migrateTarredRopes,
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
@@ -1719,6 +1720,24 @@ describe("GoodsModule", () => {
       { 900: 1000 / 5 / 120, [glass.i]: 0.129 }
     ]);
     expect(migrateMeadGood()).toBe(false);
+  });
+
+  it("tars a saved catalogue's untouched rope recipes and raises the shipped coil value", () => {
+    goodsModule.restoreDefaults();
+    const ropes = getGoods().find(good => good.name === "Ropes")!;
+    const hemp = getGoods().find(good => good.name === "Hemp")!.i;
+    const reeds = getGoods().find(good => good.name === "Reeds")!.i;
+    const tar = getGoods().find(good => good.name === "Tar")!.i;
+    ropes.recipes = [{ [hemp]: 1 }, { [reeds]: 1 }];
+    ropes.value = 3;
+
+    expect(migrateTarredRopes()).toBe(true);
+    expect(ropes.recipes).toEqual([
+      { [hemp]: 0.8, [tar]: 0.6 },
+      { [reeds]: 1, [tar]: 0.6 }
+    ]);
+    expect(ropes.value).toBe(6);
+    expect(migrateTarredRopes()).toBe(false);
   });
 
   it("upgrades legacy Wood-to-Coal fuel into Charcoal, Ash-to-Potash, and Slag without inventing stock", () => {

@@ -688,13 +688,16 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: null,
     inlandShare: 0,
     portShare: 0,
-    provenances: ["householdPerCapita", "strategicOrder"],
-    annualLotsPerPerson: 0.5 / 144,
-    fixtureLotsPerMonth: 2.604,
+    provenances: ["recipeDerived", "strategicOrder"],
+    // The tar of the towns' rope floor (Ropes 0.002 coils a person a year, 0.6 barrel a coil).
+    // Households are not a buyer: tar went to ships, whose orders add at runtime, and the farms
+    // that tarred boats, roofs and sheep made their own (docs/plan/town-demand-coverage.md §7).
+    annualLotsPerPerson: 0.002 * 0.6,
+    fixtureLotsPerMonth: 0.9,
     laborPointsPerLotAtDefaultRate: 0.0001,
-    residualWeight: 1,
+    residualWeight: 0,
     sources: [
-      "provisional: 0.5 kg a person a year for boats, carts, roofs and cordage, in 144 kg barrels; shipbuilding orders add at runtime",
+      "recipe-derived: the tar of 0.002 coils of rope a person a year at 0.6 barrel a coil (1902 Britannica, Rope: a quarter of the yarn's weight); shipbuilding orders add at runtime",
       "0.1 person-month a barrel: tending the kiln and casking, the wood being the forester's"
     ]
   }
