@@ -26,7 +26,12 @@ import { moveOwnedLivestock } from "./livestockLots";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Caravan, Market, MerchantLandAssetBalance, TransportAssetOrder } from "./marketTypes";
 import { getUncommittedTradeCapital } from "./merchantTradeCapital";
-import { computeLandFleetNeedCounts, MerchantTransportAssets, RIVER_BARGE_WOOD_UNITS } from "./merchantTransportAssets";
+import {
+  computeLandFleetNeedCounts,
+  MerchantTransportAssets,
+  RIVER_BARGE_ROPE_COILS,
+  RIVER_BARGE_WOOD_UNITS
+} from "./merchantTransportAssets";
 import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";
@@ -119,10 +124,10 @@ const BLUEPRINTS: readonly TransportAssetBlueprint[] = [
     id: "river-barge",
     outputAssetId: "river-barge",
     outputMode: "river",
-    // Plank-built and caulked; a raft-like one-way craft can be bound with withies and left
-    // unpitched, so rope and tar are used only where the market has them.
+    // Logs bound into a raft that floats its cargo downstream. Rope binds it where the market has
+    // some, withies elsewhere; the rope is tarred already and is taken back downstream.
     materialNames: { Wood: RIVER_BARGE_WOOD_UNITS },
-    optionalMaterialNames: { Ropes: 1, Tar: 1 },
+    optionalMaterialNames: { Ropes: RIVER_BARGE_ROPE_COILS },
     requiredWorkPoints: 6,
     requiredCraft: "woodworking",
     cargoCapacitySlots: RIVER_BARGE_TRANSPORT.cargoCapacitySlots
@@ -848,7 +853,10 @@ export class TransportAssetOrdersModule {
           (blueprint.draftAnimalHeads ?? 0) * newlyCompleted
         );
       } else {
-        MerchantTransportAssets.addAvailableRiverAssets(order.marketId, newlyCompleted);
+        const ropes = getGoods().find(good => good.name === "Ropes");
+        const reservedRope = ropes ? (order.reservedMaterials[ropes.i] ?? 0) : 0;
+        const ropeCoils = (reservedRope * newlyCompleted) / Math.max(1, order.quantity - order.completedQuantity);
+        MerchantTransportAssets.addAvailableRiverAssets(order.marketId, newlyCompleted, ropeCoils);
       }
       // Materials were reserved for the whole order; release each completed craft's share.
       const remainingQuantity = order.quantity - order.completedQuantity;

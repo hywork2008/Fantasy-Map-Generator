@@ -14,6 +14,8 @@ import type { TransportAllocation } from "./marketTypes";
 import {
   LAND_HIRE_SHARE,
   MerchantTransportAssets,
+  RIVER_BARGE_ROPE_COILS,
+  RIVER_BARGE_ROPE_RECOVERY_SHARE,
   RIVER_BARGE_SALVAGE_WOOD_SHARE,
   RIVER_BARGE_WOOD_UNITS
 } from "./merchantTransportAssets";
@@ -257,8 +259,8 @@ describe("merchant transport assets", () => {
     expect(totalAfter).toBeGreaterThan(baseline);
   });
 
-  const sendBargeDownstream = () => {
-    MerchantTransportAssets.addAvailableRiverAssets(1, 1);
+  const sendBargeDownstream = (ropeCoils = 0) => {
+    MerchantTransportAssets.addAvailableRiverAssets(1, 1, ropeCoils);
     const reservation = MerchantTransportAssets.reserve(1, 10, [RIVER_BARGE_ALLOCATION]);
     expect(reservation).not.toBeNull();
     MerchantTransportAssets.depart(reservation?.reservation.id ?? -1);
@@ -278,6 +280,21 @@ describe("merchant transport assets", () => {
     expect(bargesAt(2)).toBe(0);
     const destination = getMarkets().find(market => market.i === 2);
     expect(destination?.goods[1]?.stock).toBeCloseTo(RIVER_BARGE_WOOD_UNITS * RIVER_BARGE_SALVAGE_WOOD_SHARE);
+  });
+
+  it("takes back the rope a one-way barge was bound with, and none from a barge bound without it", () => {
+    setGoods([
+      { i: 1, name: "Wood", value: 1, tags: [] },
+      { i: 2, name: "Ropes", value: 6, tags: [] }
+    ] as unknown as Good[]);
+    sendBargeDownstream();
+    const destination = getMarkets().find(market => market.i === 2);
+    expect(destination?.goods[2]?.stock ?? 0).toBe(0);
+
+    sendBargeDownstream(RIVER_BARGE_ROPE_COILS);
+    expect(destination?.goods[2]?.stock).toBeCloseTo(RIVER_BARGE_ROPE_COILS * RIVER_BARGE_ROPE_RECOVERY_SHARE);
+    const ledger = getMerchantTransportLedgers().find(entry => entry.marketId === 1);
+    expect(ledger?.riverAssets[0].ropeCoils ?? 0).toBe(0);
   });
 
   it("moves an arrived river barge to the destination market once steam navigation is adopted", () => {

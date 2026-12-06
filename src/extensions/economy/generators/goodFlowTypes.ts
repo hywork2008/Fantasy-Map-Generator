@@ -44,6 +44,8 @@ export type GoodFlowCategory =
   | "hearthAsh"
   /** Glass from the market's forest glasshouses (forestGlasshouses.ts). */
   | "forestGlass"
+  /** Tar from the market's pine-forest kilns (forestTarKilns.ts). */
+  | "forestTar"
   /** Finished weapons stolen from an unsold market stock (armsTheft.ts). */
   | "theft"
   /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */

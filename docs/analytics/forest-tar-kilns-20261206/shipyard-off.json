@@ -1,0 +1,1190 @@
+{
+  "input": "tests/fixtures/sim-golden.fmg",
+  "inputSha256": "85b1f5d0a7fe7e4be9e0cf13f37bb490866a8acaacd733145226780747f5e440",
+  "commit": "b7c82d8c4",
+  "days": 730,
+  "scenarios": {},
+  "startDate": "1064-1-1",
+  "endDate": "1065-12-31",
+  "wallSeconds": 62.1,
+  "totals": {
+    "demandNotices": 23,
+    "reserveChecks": 0,
+    "attempts": 27,
+    "attemptedUnits": 14.28,
+    "attemptUnitsMin": 0.08000000000000007,
+    "attemptUnitsMax": 1.1300000000000001,
+    "spawnAttempts": {
+      "ok": 1
+    },
+    "dispatchedOrders": 1,
+    "dispatchedUnits": {
+      "Sails": 0.62
+    },
+    "blockedRecords": {
+      "foreignPolicy": 24,
+      "belowRiverCargoMinimum": 2
+    },
+    "deliveredOrders": 1,
+    "deliveredUnits": {
+      "Sails": 0.62
+    },
+    "lostOrders": 0,
+    "demandHandlerMs": 6.2,
+    "materialRequests": {
+      "state:insufficientMaterials": 462,
+      "market:insufficientMaterials": 793,
+      "state:fulfilled": 18,
+      "market:fulfilled": 6
+    },
+    "waitDays": {
+      "state": 462,
+      "market": 793
+    },
+    "missingMaterialDays": {
+      "state:Ropes": 183,
+      "state:Tar": 462,
+      "market:Ropes": 700,
+      "market:Tar": 793
+    },
+    "hullsCompleted": {},
+    "midBuildClassChanges": 0
+  },
+  "months": [
+    {
+      "month": "1064-01",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 0,
+      "attemptedUnits": 0,
+      "attemptUnitsMin": null,
+      "attemptUnitsMax": null,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {},
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.2,
+      "materialRequests": {},
+      "waitDays": {},
+      "missingMaterialDays": {},
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-02",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.3,
+      "attemptUnitsMin": 0.3000000000000001,
+      "attemptUnitsMax": 0.3000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.2,
+      "materialRequests": {},
+      "waitDays": {},
+      "missingMaterialDays": {},
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-03",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 0.73,
+      "attemptUnitsMin": 0.13000000000000012,
+      "attemptUnitsMax": 0.6000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 2
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.2,
+      "materialRequests": {},
+      "waitDays": {},
+      "missingMaterialDays": {},
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-04",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 1.73,
+      "attemptUnitsMin": 0.6000000000000001,
+      "attemptUnitsMax": 1.1300000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 2
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "state:insufficientMaterials": 90,
+        "market:insufficientMaterials": 60
+      },
+      "waitDays": {
+        "state": 87,
+        "market": 58
+      },
+      "missingMaterialDays": {
+        "state:Ropes": 87,
+        "state:Tar": 87,
+        "market:Ropes": 58,
+        "market:Tar": 58
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-05",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 1.73,
+      "attemptUnitsMin": 0.6000000000000001,
+      "attemptUnitsMax": 1.1300000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 2
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "state:insufficientMaterials": 93,
+        "market:insufficientMaterials": 62
+      },
+      "waitDays": {
+        "state": 93,
+        "market": 62
+      },
+      "missingMaterialDays": {
+        "state:Ropes": 93,
+        "state:Tar": 93,
+        "market:Ropes": 62,
+        "market:Tar": 62
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-06",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.53,
+      "attemptUnitsMin": 0.53,
+      "attemptUnitsMax": 0.53,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "state:fulfilled": 3,
+        "market:insufficientMaterials": 30,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "state": 3,
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "state:Ropes": 3,
+        "state:Tar": 3,
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-07",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.58,
+      "attemptUnitsMin": 0.5800000000000002,
+      "attemptUnitsMax": 0.5800000000000002,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 31
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-08",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.59,
+      "attemptUnitsMin": 0.5900000000000001,
+      "attemptUnitsMax": 0.5900000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 32,
+        "state:insufficientMaterials": 3
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-09",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.08,
+      "attemptUnitsMin": 0.08000000000000007,
+      "attemptUnitsMax": 0.08000000000000007,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "belowRiverCargoMinimum": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.2,
+      "materialRequests": {
+        "state:fulfilled": 3,
+        "market:insufficientMaterials": 30,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "state": 3,
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "state:Tar": 3,
+        "market:Ropes": 30,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-10",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.6,
+      "attemptUnitsMin": 0.6000000000000001,
+      "attemptUnitsMax": 0.6000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 31
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-11",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.81,
+      "attemptUnitsMin": 0.8100000000000002,
+      "attemptUnitsMax": 0.8100000000000002,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 30
+      },
+      "waitDays": {
+        "market": 30
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 30,
+        "market:Tar": 30
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1064-12",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.59,
+      "attemptUnitsMin": 0.5900000000000001,
+      "attemptUnitsMax": 0.5900000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 3,
+      "materialRequests": {
+        "state:insufficientMaterials": 93,
+        "market:insufficientMaterials": 62
+      },
+      "waitDays": {
+        "market": 61,
+        "state": 90
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 61,
+        "state:Tar": 90
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-01",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 0.92,
+      "attemptUnitsMin": 0.3300000000000002,
+      "attemptUnitsMax": 0.5900000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 2
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "state:insufficientMaterials": 93,
+        "market:insufficientMaterials": 62
+      },
+      "waitDays": {
+        "state": 93,
+        "market": 62
+      },
+      "missingMaterialDays": {
+        "state:Tar": 93,
+        "market:Ropes": 31,
+        "market:Tar": 62
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-02",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 0.36,
+      "attemptUnitsMin": 0.1100000000000001,
+      "attemptUnitsMax": 0.2500000000000002,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "belowRiverCargoMinimum": 1,
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.2,
+      "materialRequests": {
+        "state:fulfilled": 3,
+        "market:insufficientMaterials": 28,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "state": 3,
+        "market": 29
+      },
+      "missingMaterialDays": {
+        "state:Tar": 3,
+        "market:Ropes": 28,
+        "market:Tar": 29
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-03",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 0,
+      "attemptedUnits": 0,
+      "attemptUnitsMin": null,
+      "attemptUnitsMax": null,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {},
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0,
+      "materialRequests": {
+        "market:insufficientMaterials": 31
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-04",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 1.18,
+      "attemptUnitsMin": 0.5800000000000002,
+      "attemptUnitsMax": 0.6000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 2
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 30
+      },
+      "waitDays": {
+        "market": 30
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 30,
+        "market:Tar": 30
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-05",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 2,
+      "attemptedUnits": 0.51,
+      "attemptUnitsMin": 0.22999999999999998,
+      "attemptUnitsMax": 0.27999999999999997,
+      "spawnAttempts": {
+        "ok": 1
+      },
+      "dispatchedOrders": 1,
+      "dispatchedUnits": {
+        "Sails": 0.62
+      },
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.7,
+      "materialRequests": {
+        "market:insufficientMaterials": 31,
+        "state:fulfilled": 3,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-06",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.6,
+      "attemptUnitsMin": 0.6,
+      "attemptUnitsMax": 0.6,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 1,
+      "deliveredUnits": {
+        "Sails": 0.62
+      },
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 30
+      },
+      "waitDays": {
+        "market": 30
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 30,
+        "market:Tar": 30
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-07",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.6,
+      "attemptUnitsMin": 0.6,
+      "attemptUnitsMax": 0.6,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 31
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-08",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 0,
+      "attemptedUnits": 0,
+      "attemptUnitsMin": null,
+      "attemptUnitsMax": null,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {},
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0,
+      "materialRequests": {
+        "market:insufficientMaterials": 31,
+        "state:fulfilled": 3,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-09",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.6,
+      "attemptUnitsMin": 0.6000000000000001,
+      "attemptUnitsMax": 0.6000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 30
+      },
+      "waitDays": {
+        "market": 30
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 30,
+        "market:Tar": 30
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-10",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.64,
+      "attemptUnitsMin": 0.6400000000000001,
+      "attemptUnitsMax": 0.6400000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "market:insufficientMaterials": 31
+      },
+      "waitDays": {
+        "market": 31
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 31,
+        "market:Tar": 31
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-11",
+      "demandNotices": 1,
+      "reserveChecks": 0,
+      "attempts": 1,
+      "attemptedUnits": 0.6,
+      "attemptUnitsMin": 0.6000000000000001,
+      "attemptUnitsMax": 0.6000000000000001,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {
+        "foreignPolicy": 1
+      },
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0.1,
+      "materialRequests": {
+        "state:insufficientMaterials": 90,
+        "market:insufficientMaterials": 60
+      },
+      "waitDays": {
+        "market": 59,
+        "state": 87
+      },
+      "missingMaterialDays": {
+        "market:Ropes": 30,
+        "market:Tar": 59,
+        "state:Tar": 87
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    },
+    {
+      "month": "1065-12",
+      "demandNotices": 0,
+      "reserveChecks": 0,
+      "attempts": 0,
+      "attemptedUnits": 0,
+      "attemptUnitsMin": null,
+      "attemptUnitsMax": null,
+      "spawnAttempts": {},
+      "dispatchedOrders": 0,
+      "dispatchedUnits": {},
+      "blockedRecords": {},
+      "deliveredOrders": 0,
+      "deliveredUnits": {},
+      "lostOrders": 0,
+      "demandHandlerMs": 0,
+      "materialRequests": {
+        "state:fulfilled": 3,
+        "market:insufficientMaterials": 30,
+        "market:fulfilled": 1
+      },
+      "waitDays": {
+        "state": 3,
+        "market": 32
+      },
+      "missingMaterialDays": {
+        "state:Tar": 3,
+        "market:Ropes": 31,
+        "market:Tar": 32
+      },
+      "hullsCompleted": {},
+      "midBuildClassChanges": 0
+    }
+  ],
+  "stockByMonth": [
+    {
+      "month": "1064-01",
+      "markets": {
+        "3": {
+          "Wood": 6995.53,
+          "Sails": 1.92,
+          "Ropes": 3.54,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1064-02",
+      "markets": {
+        "3": {
+          "Wood": 6077.81,
+          "Sails": 1.92,
+          "Ropes": 1.07,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1064-03",
+      "markets": {
+        "3": {
+          "Wood": 6699.78,
+          "Sails": 1.92,
+          "Ropes": 0.07,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1064-04",
+      "markets": {
+        "3": {
+          "Wood": 7185.13,
+          "Sails": 1.92,
+          "Ropes": 0.07,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1064-05",
+      "markets": {
+        "3": {
+          "Wood": 7588.37,
+          "Sails": 1.92,
+          "Ropes": 2.91,
+          "Tar": 0.27
+        }
+      }
+    },
+    {
+      "month": "1064-06",
+      "markets": {
+        "3": {
+          "Wood": 7587.3,
+          "Sails": 1.52,
+          "Ropes": 0.62,
+          "Tar": 1.83
+        }
+      }
+    },
+    {
+      "month": "1064-07",
+      "markets": {
+        "3": {
+          "Wood": 7631.22,
+          "Sails": 1.52,
+          "Ropes": 2.61,
+          "Tar": 0.01
+        }
+      }
+    },
+    {
+      "month": "1064-08",
+      "markets": {
+        "3": {
+          "Wood": 7119.1,
+          "Sails": 1.52,
+          "Ropes": 1.65,
+          "Tar": 1.88
+        }
+      }
+    },
+    {
+      "month": "1064-09",
+      "markets": {
+        "3": {
+          "Wood": 6032.05,
+          "Sails": 1.28,
+          "Ropes": 1.39,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1064-10",
+      "markets": {
+        "3": {
+          "Wood": 6061.41,
+          "Sails": 1.33,
+          "Ropes": 0.39,
+          "Tar": 1.82
+        }
+      }
+    },
+    {
+      "month": "1064-11",
+      "markets": {
+        "3": {
+          "Wood": 4893.67,
+          "Sails": 1.34,
+          "Ropes": 2.3,
+          "Tar": 0.01
+        }
+      }
+    },
+    {
+      "month": "1064-12",
+      "markets": {
+        "3": {
+          "Wood": 5665.58,
+          "Sails": 1.34,
+          "Ropes": 0.87,
+          "Tar": 0.01
+        }
+      }
+    },
+    {
+      "month": "1065-01",
+      "markets": {
+        "3": {
+          "Wood": 6278.01,
+          "Sails": 1.35,
+          "Ropes": 3.92,
+          "Tar": 0.69
+        }
+      }
+    },
+    {
+      "month": "1065-02",
+      "markets": {
+        "3": {
+          "Wood": 6225.55,
+          "Sails": 1.37,
+          "Ropes": 1.34,
+          "Tar": 1.16
+        }
+      }
+    },
+    {
+      "month": "1065-03",
+      "markets": {
+        "3": {
+          "Wood": 6514.25,
+          "Sails": 1.37,
+          "Ropes": 0.62,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1065-04",
+      "markets": {
+        "3": {
+          "Wood": 6839.88,
+          "Sails": 1.37,
+          "Ropes": 3.01,
+          "Tar": 0.52
+        }
+      }
+    },
+    {
+      "month": "1065-05",
+      "markets": {
+        "3": {
+          "Wood": 7052.9,
+          "Sails": 1.12,
+          "Ropes": 2.6,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1065-06",
+      "markets": {
+        "3": {
+          "Wood": 7450.12,
+          "Sails": 1.74,
+          "Ropes": 2.63,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1065-07",
+      "markets": {
+        "3": {
+          "Wood": 6586.02,
+          "Sails": 1.74,
+          "Ropes": 2.88,
+          "Tar": 1.84
+        }
+      }
+    },
+    {
+      "month": "1065-08",
+      "markets": {
+        "3": {
+          "Wood": 6347.88,
+          "Sails": 1.34,
+          "Ropes": 1.56,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1065-09",
+      "markets": {
+        "3": {
+          "Wood": 5421.92,
+          "Sails": 1.34,
+          "Ropes": 0.56,
+          "Tar": 1.81
+        }
+      }
+    },
+    {
+      "month": "1065-10",
+      "markets": {
+        "3": {
+          "Wood": 5399.78,
+          "Sails": 1.34,
+          "Ropes": 1.77,
+          "Tar": 0
+        }
+      }
+    },
+    {
+      "month": "1065-11",
+      "markets": {
+        "3": {
+          "Wood": 4974.81,
+          "Sails": 1.34,
+          "Ropes": 0.77,
+          "Tar": 1.78
+        }
+      }
+    },
+    {
+      "month": "1065-12",
+      "markets": {
+        "3": {
+          "Wood": 4937.34,
+          "Sails": 0.94,
+          "Ropes": 0.37,
+          "Tar": 1.58
+        }
+      }
+    }
+  ],
+  "yards": [
+    {
+      "burgId": 3,
+      "stateId": 1,
+      "marketId": 3,
+      "owner": "state",
+      "waitDays": 154,
+      "waitReasons": {
+        "insufficientMaterials": 154
+      },
+      "midBuildClassChanges": [],
+      "hullsCompleted": {},
+      "classAtEnd": "galleon",
+      "progressAtEnd": 3,
+      "pendingAtEnd": 0.164,
+      "blockedAtEnd": null
+    },
+    {
+      "burgId": 4,
+      "stateId": 1,
+      "marketId": 3,
+      "owner": "state",
+      "waitDays": 154,
+      "waitReasons": {
+        "insufficientMaterials": 154
+      },
+      "midBuildClassChanges": [],
+      "hullsCompleted": {},
+      "classAtEnd": "galleon",
+      "progressAtEnd": 3,
+      "pendingAtEnd": 0.164,
+      "blockedAtEnd": null
+    },
+    {
+      "burgId": 15,
+      "stateId": 1,
+      "marketId": 3,
+      "owner": "state",
+      "waitDays": 154,
+      "waitReasons": {
+        "insufficientMaterials": 154
+      },
+      "midBuildClassChanges": [],
+      "hullsCompleted": {},
+      "classAtEnd": "galleon",
+      "progressAtEnd": 3,
+      "pendingAtEnd": 0.164,
+      "blockedAtEnd": null
+    },
+    {
+      "burgId": 35,
+      "stateId": 1,
+      "marketId": 2,
+      "owner": "market",
+      "waitDays": 639,
+      "waitReasons": {
+        "insufficientMaterials": 639
+      },
+      "midBuildClassChanges": [],
+      "hullsCompleted": {},
+      "classAtEnd": "galleon",
+      "progressAtEnd": 0,
+      "pendingAtEnd": 0.5,
+      "blockedAtEnd": "insufficientMaterials"
+    },
+    {
+      "burgId": 95,
+      "stateId": 1,
+      "marketId": 3,
+      "owner": "market",
+      "waitDays": 154,
+      "waitReasons": {
+        "insufficientMaterials": 154
+      },
+      "midBuildClassChanges": [],
+      "hullsCompleted": {},
+      "classAtEnd": "galleon",
+      "progressAtEnd": 3,
+      "pendingAtEnd": 0.164,
+      "blockedAtEnd": null
+    }
+  ],
+  "orders": [
+    {
+      "id": 52,
+      "stateId": 1,
+      "destinationMarketId": 3,
+      "good": "Sails",
+      "status": "fulfilled",
+      "blockedReason": null,
+      "requestedUnits": 0.62,
+      "fulfilledUnits": 0.62,
+      "sourceMarketId": 4,
+      "priorityCycles": 1
+    },
+    {
+      "id": 67,
+      "stateId": 1,
+      "destinationMarketId": 3,
+      "good": "Tar",
+      "status": "blocked",
+      "blockedReason": "foreignPolicy",
+      "requestedUnits": 0.6,
+      "fulfilledUnits": 0,
+      "sourceMarketId": null,
+      "priorityCycles": 1
+    }
+  ]
+}

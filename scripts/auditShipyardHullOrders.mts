@@ -8,6 +8,7 @@
  * Usage: tsx scripts/auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730] [--at <day>:<scenario.json>]...
  * --at runs a debug scenario (docs/plan/simulation-debug-commands.md §6, commands only) once <day>
  * days have been advanced (0 = right after loading); repeatable.
+ * FMG_SETTINGS='{"forestTarKilns":"off"}' sets market settings right after loading.
  */
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -21,6 +22,7 @@ import type { ProcurementOrder } from "../src/extensions/economy/generators/stra
 import { getShipbuildingRuntimeState } from "../src/extensions/shipbuilding/shipbuildingContext";
 import { getShipyardCandidates } from "../src/extensions/shipbuilding/simulation";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
+import { setMarketSettings } from "../src/simulation/marketSettings";
 import { simEvents } from "../src/simulation/events";
 
 const argv = process.argv.slice(2);
@@ -176,6 +178,7 @@ wrap(caravans, "spawnStrategicProcurementWithReason", (original, args) => {
 const host = createNodeSimulationHost();
 const fixture = readFileSync(input);
 await loadWorld(host, new Uint8Array(fixture.buffer, fixture.byteOffset, fixture.byteLength));
+if (process.env.FMG_SETTINGS) setMarketSettings(JSON.parse(process.env.FMG_SETTINGS));
 const sim = host.simulation;
 const monthKey = () => `${sim.currentYear}-${String(sim.currentMonth).padStart(2, "0")}`;
 const startDate = `${sim.currentYear}-${sim.currentMonth}-${sim.currentDay}`;

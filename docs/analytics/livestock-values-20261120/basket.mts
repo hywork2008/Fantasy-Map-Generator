@@ -64,7 +64,7 @@ if (process.env.LIVESTOCK_VALUES === "legacy")
   }
 const world = getWorldContext();
 const { pack } = world;
-const SOURCES = new Set(["ruralHarvest", "ruralCraft", "clearanceSupply", "mineSupply", "smelterSupply", "burgCraft", "forestGlass", "hearthAsh", "vesselSalvage"]);
+const SOURCES = new Set(["ruralHarvest", "ruralCraft", "clearanceSupply", "mineSupply", "smelterSupply", "burgCraft", "forestGlass", "forestTar", "hearthAsh", "vesselSalvage"]);
 const INTERMEDIATE = new Set(["recipeInput", "smelting", "livestockFeed"]);
 const marketById = new Map(getMarkets().filter(Boolean).map(m => [m.i, m]));
 const goodById = new Map(getGoods().map(g => [g.i, g]));
@@ -98,8 +98,16 @@ const cauldronStock = (): number => {
 // Wool by market (docs/analytics/wool-markets-20261119.md): every flow of wool, wool cloth and blankets.
 const WOOL_TRACKED = new Set(["Wool", "Wool Cloth", "Wool Blankets"]);
 let woolFlows: Record<number, Record<string, number>> = {};
+// Tar and its uses (docs/plan/forest-tar-kilns.md T3): every flow of these goods by direction and category, in units.
+const TAR_TRACKED = new Set(["Tar", "Ropes", "Charcoal", "Resin"]);
+let tarFlows: Record<string, number> = {};
 setGoodFlowObserver(flow => {
   if (!(flow.units > 0)) return;
+  const tarName = goodById.get(flow.goodId)?.name;
+  if (tarName && TAR_TRACKED.has(tarName)) {
+    const key = `${flow.direction === "source" ? "+" : flow.direction === "sink" ? "-" : "~"}${flow.category}:${tarName}`;
+    tarFlows[key] = (tarFlows[key] ?? 0) + flow.units;
+  }
   const trackedName = goodById.get(flow.goodId)?.name;
   if (trackedName && WOOL_TRACKED.has(trackedName) && flow.marketId != null) {
     const row = (woolFlows[flow.marketId] ??= {});
@@ -259,7 +267,7 @@ function medians() {
 let fiscalReportsSeen = getStateFiscalReportState().reports.length;
 const snaps: unknown[] = run.state?.snaps ?? [];
 for (let month = run.nextMonth; month <= months; month++) {
-  produced = 0; used = 0; byGood = {}; dyeUnits = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; stapleExports = {}; supplyUnits = {}; transferUnits = {};
+  produced = 0; used = 0; byGood = {}; dyeUnits = {}; used2 = {}; ruralIn = {}; woolFlows = {}; stapleImports = {}; stapleExports = {}; supplyUnits = {}; transferUnits = {}; tarFlows = {};
   cauldronBalance = {}; cauldronStartStock = cauldronStock();
   await advanceWorld(host, { months: 1 });
   const flows = recorder.flush();
@@ -385,6 +393,21 @@ for (let month = run.nextMonth; month <= months; month++) {
   snap.transferUnits = Object.fromEntries(Object.entries(transferUnits).map(([k, v]) => [k, Math.round(v * 10) / 10]));
   snap.supplyUnits = Object.fromEntries(Object.entries(supplyUnits).filter(([, v]) => Math.abs(v) > 0.05).map(([k, v]) => [k, Math.round(v * 10) / 10]));
   snap.mineral = mineralSnapshot();
+  snap.tarFlows = Object.fromEntries(Object.entries(tarFlows).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+  // Tar per market: stock, price and the forest kilns' ledger (forestTarKilns.ts).
+  {
+    const tar = getGoods().find(g => g.name === "Tar");
+    snap.tarMarkets = tar
+      ? getMarkets().filter(Boolean).map(m => ({
+          market: m.i,
+          stock: Math.round((m.goods[tar.i]?.stock ?? 0) * 100) / 100,
+          price: Math.round((m.goods[tar.i]?.price ?? 0) * 100) / 100,
+          kilnCapacity: Math.round(m.forestTarKilns?.capacityLots ?? 0),
+          kilnLots: Math.round((m.forestTarKilns?.lots ?? 0) * 100) / 100,
+          kilnDraw: Math.round((m.forestTarKilns?.monthlyDraw ?? 0) * 100) / 100
+        }))
+      : null;
+  }
   // The three iron goods per market: stock, price and the monthly demand the market sets (docs/analytics/iron-goods-20261129).
   snap.ironGoods = Object.fromEntries(["Horseshoes", "Nails", "Cauldrons"].map(name => {
     const good = getGoods().find(g => g.name === name);

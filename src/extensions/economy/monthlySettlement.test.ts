@@ -19,6 +19,7 @@ const MONTHLY_ORDER = [
   "settleMonthlyHeating",
   "spoilSummerHides",
   "settleForestGlasshouses",
+  "settleForestTarKilns",
   "MetallurgWork.fulfillFromMarkets",
   "MetallurgWork.settleMonthly",
   "requestMetallurgMaterials",

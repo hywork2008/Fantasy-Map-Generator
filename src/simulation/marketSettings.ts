@@ -168,6 +168,9 @@ export type ByproductPricingMode = (typeof BYPRODUCT_PRICING_MODES)[number];
 /** What demand a raw good's price is reckoned from (docs/plan/raw-good-processing-demand.md). */
 export const RAW_GOOD_DEMAND_MODES = ["withProcessingUse", "modelOnly"] as const;
 export const MERCHANT_PRODUCTION_ORDER_MODES = ["on", "off"] as const;
+/** Who burns a market's Tar: the farms of its pine forest, or only its town workshops (docs/plan/forest-tar-kilns.md). */
+export const FOREST_TAR_KILN_MODES = ["on", "off"] as const;
+export type ForestTarKilnMode = (typeof FOREST_TAR_KILN_MODES)[number];
 /** Who is paid a mine's royalty (docs/plan/lords-domain.md §4.3). */
 export const MINE_ROYALTY_OWNER_MODES = ["mineOwner", "stateForm"] as const;
 export type MineRoyaltyOwnerMode = (typeof MINE_ROYALTY_OWNER_MODES)[number];
@@ -546,6 +549,15 @@ export type MarketSettings = {
    */
   merchantProductionOrders: MerchantProductionOrderMode;
   /**
+   * `on`: the farms of a market's pine forest burn its Tar up to its stock target and its towns do
+   * not make it (docs/plan/forest-tar-kilns.md). `off`: the town workshops make it, as before.
+   */
+  forestTarKilns: ForestTarKilnMode;
+  /** Most barrels of tar one pine-forest farm household burns in a year. */
+  tarKilnBarrelsPerHousehold: number;
+  /** Months of the market's Tar draw the kilns keep in its stock. */
+  tarKilnReserveMonths: number;
+  /**
    * `mineOwner`: each mine's royalty goes to its owner, set per mine, by default the ruler, or the
    * lord of the land where the capital is smaller than the mine's town (docs/plan/lords-domain.md §4.3).
    * `stateForm`: the earlier rule, the state treasury (the town in a republic or union).
@@ -827,6 +839,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   regionalHouseMaxTradeDays: 25,
   majorHouseMaxTradeDays: 50,
   merchantProductionOrders: "on",
+  forestTarKilns: "on",
+  tarKilnBarrelsPerHousehold: 10,
+  tarKilnReserveMonths: 3,
   mineRoyaltyOwner: "mineOwner",
   merchantOrderShare: 1,
   merchantOrderLaborShare: 0.5,
@@ -998,6 +1013,8 @@ export const MARKET_SETTING_LIMITS = {
   fuelPriceElasticity: { min: 1, max: 20, step: 1 },
   guildSpendRate: { min: 0, max: 0.5, step: 0.01 },
   guildReserveMonths: { min: 0, max: 24, step: 1 },
+  tarKilnBarrelsPerHousehold: { min: 0, max: 120, step: 1 },
+  tarKilnReserveMonths: { min: 0, max: 12, step: 0.5 },
   ruralChandlersPerThousand: { min: 0, max: 5, step: 0.1 },
   wageSubsistenceMultiple: { min: 1.5, max: 16, step: 0.5 },
   cheeseMakingDaysPerMilkLot: { min: 1, max: 60, step: 1 },
@@ -1227,6 +1244,11 @@ const merchantProductionOrderMode = (value: unknown): MerchantProductionOrderMod
   MERCHANT_PRODUCTION_ORDER_MODES.includes(value as MerchantProductionOrderMode)
     ? (value as MerchantProductionOrderMode)
     : DEFAULT_MARKET_SETTINGS.merchantProductionOrders;
+
+const forestTarKilnMode = (value: unknown): ForestTarKilnMode =>
+  FOREST_TAR_KILN_MODES.includes(value as ForestTarKilnMode)
+    ? (value as ForestTarKilnMode)
+    : DEFAULT_MARKET_SETTINGS.forestTarKilns;
 
 const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
   RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
@@ -1478,6 +1500,9 @@ function readMarketSettings(stored: string | null): MarketSettings {
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(parsed.merchantProductionOrders),
+    forestTarKilns: forestTarKilnMode(parsed.forestTarKilns),
+    tarKilnBarrelsPerHousehold: clamp("tarKilnBarrelsPerHousehold", parsed.tarKilnBarrelsPerHousehold),
+    tarKilnReserveMonths: clamp("tarKilnReserveMonths", parsed.tarKilnReserveMonths),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(parsed.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", parsed.merchantOrderShare),
     merchantOrderLaborShare: clamp("merchantOrderLaborShare", parsed.merchantOrderLaborShare),
@@ -1676,6 +1701,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),
     merchantProductionOrders: merchantProductionOrderMode(next.merchantProductionOrders),
+    forestTarKilns: forestTarKilnMode(next.forestTarKilns),
+    tarKilnBarrelsPerHousehold: clamp("tarKilnBarrelsPerHousehold", next.tarKilnBarrelsPerHousehold),
+    tarKilnReserveMonths: clamp("tarKilnReserveMonths", next.tarKilnReserveMonths),
     mineRoyaltyOwner: mineRoyaltyOwnerMode(next.mineRoyaltyOwner),
     merchantOrderShare: clamp("merchantOrderShare", next.merchantOrderShare),
     merchantOrderLaborShare: clamp("merchantOrderLaborShare", next.merchantOrderLaborShare),
