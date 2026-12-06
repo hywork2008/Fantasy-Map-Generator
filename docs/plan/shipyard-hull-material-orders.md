@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計（2026-12-06）。未実装 |
+| Status | 設計（2026-12-06）。H0（計測）済み、H1 以降は未実装 |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
 | 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
@@ -147,3 +147,18 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 | H4 | 保留（D2: 材料置き場は H0〜H3 の計測で実害が出た場合のみ別設計として進める） |
 
 確かめること: H0 と同じ計測で、試みの数が減り、造船所の進みが落ちないこと（材料待ちの日数が増えないこと）。物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）が通ること。
+
+## 7. Phase H0 の結果（2026-12-06）
+
+記録: [shipyard-hull-orders-20261206.md](../analytics/shipyard-hull-orders-20261206.md)（計測のスクリプト [auditShipyardHullOrders.mts](/scripts/auditShipyardHullOrders.mts)、golden の地図を1日ずつ730日）。
+
+- 国の造船所は3つ（国1・市場3、ガレオン）。2年で需要の知らせ2,190回、試み（`procureUnits()`）906回、1回の量0.05〜0.4単位。**隊商を出そうとした回数は0**で、試みは全て隊商の前で止まった（帆布 `belowRiverCargoMinimum` 450、タール `foreignPolicy` 456）。発注・届いた量とも0。
+- 造船所の進みは各3.5点（4点まで進めるはず）。材料待ちは国の造船所で各61日（タール。市場3でタールが作られるまで）。完成した船体と、作っている途中の型の変化は0。
+- 止まった発注の `priorityCycles` は2年で2,097。
+
+§1 の数との違い:
+
+- 1回の量は日々の消費ではなく「造船所1つの1年分 − 在庫 − 発注済み」で、在庫0の時に0.4単位（帆布）。§1 の「0.01〜0.14単位」「1047回全て隊商が出なかった」は荷の下限（`belowRiverCargoMinimum`）を入れる前の数である。今の問題は「1つ分の目標が下限に届かない」ことで、§3.2 の同じ市場の造船所を足すこと（3つで1.2単位）がまず効く見込み。
+- この地図では H1（§3.5）と H1b の効き目は測れない（隊商の試みが無く、型も変わらない）。H1 は振る舞いが変わらないことの確認に使い、H1b は技術が進んで型が変わる地図を別に用意して確かめる。
+
+次の作業: H1（§3.5、隊商の側の無駄）。
