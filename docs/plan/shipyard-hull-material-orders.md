@@ -4,7 +4,7 @@
 | :--- | :--- |
 | Status | 設計（2026-12-06）。未実装 |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
-| 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。商会の造船所（`owner: "market"`）は扱わない |
+| 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
 ## 1. 問題
 
@@ -22,7 +22,9 @@
 
 ## 2. 方針
 
-1. **型は起工した時に決める。** 船の型を選び直すのは、船体を作り終えて次を起工する瞬間（`advanceQueueWithMaterials()` の `onComplete` 直後、または `progress` が 0 でまだ材料を1度も消費していない時）だけにする。`onComplete` 後に余った `availableWorkPoints` が同じ tick 内で次の船体の `pendingWorkPoints` に持ち越されるため、tick の終わりで `pendingWorkPoints === 0` を条件にしてはならない。作っている途中で技術が進んでも、その船体は起工した時の型で仕上げる。国の造船所だけでなく商会の造船所自身の列も同じ扱いとする（D4）。
+1. **型は起工した時に決める。** 船の型を選び直すのは、その船体の材料をまだ1度も市場から使っていない時（`progress === 0`）だけにする。`runShipyardTick()` の最後の `entry.shipClassId = targetClass.id` をこの条件の中に入れる。作っている途中で技術が進んでも、その船体は起工した時の型で仕上げる。国の造船所だけでなく商会の造船所自身の列も同じ扱いとする（D4）。
+   - `pendingWorkPoints === 0` を条件にしてはならない。溜めた点は0.5点に届くまで毎日増え、船体を作り終えた tick に余った点も次の船体へ持ち越される（`advanceQueueWithMaterials()`）ので、ほとんど0にならない。
+   - `progress === 0` の間に型が変わっても、溜めた点はそのまま使える。1点あたりの材料は型によらない（`getMaterialsForWork()`）ためである。`onComplete` の中で型を切り替える案は、ループの途中で `shipClass` を差し替える必要があり、採らない。
 2. **船体ごとの材料の表。** 起工した時に、その船体の材料の全量が決まる。残りの量は「全量 − 進んだ点の分」で、いつでも計算できる（溜めた点 `pendingWorkPoints` の分は、まだ市場から使っていないので残りに入る）。
 3. **月に1回、市場ごとにまとめて発注する。** 国・行き先の市場・品ごとに、そこで作っている国の造船所の分を足して、カレンダー月が変わる時（`context.calendarMonthsCrossed > 0`）に1回だけ発注する。冶金職（`requestMetallurgMaterials()`）と同じ月次の周期になる。
 4. **先の期間の分をまとめて買う。** 発注する量は、これからの一定の日数（先の期間）の仕事に要る材料から、行き先の市場の在庫と発注済みの量を引いた分とする。
@@ -60,7 +62,7 @@ interface ShipbuildingHullMaterialOutlook {
 
 - 知らせる時:
   - `shipbuilding.tick` で、カレンダー月が変わった時（`context.calendarMonthsCrossed > 0`）に1回（Fast-Forward で複数月進んだ時も1回）。
-  - 新しい地図の開始時は、初期在庫（`requestNewMapStock()`）の直後に1回。
+  - **新しい地図の開始時には知らせない。** 新しい地図の材料は初期在庫（`requestNewMapStock()`、[shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.6）が、国庫を使わず隊商も出さずに備える。生成の途中で発注すると、国庫の支出と隊商の出発が地図の生成に入り込む。最初の発注は、最初にカレンダー月が変わった時でよい。
   - **ロード直後（`fmg:world-loaded`）には知らせない。** セーブデータに既存の `ProcurementOrder` が保存されているため、ロードのたびに発注・国庫消費・`priorityCycles` の増加が起きるのを防ぐ。
 - Shipbuilding は状態を増やさない。残りの点と残りの量は造船所の列（`ShipyardQueueEntry` の `progress`・`pendingWorkPoints`）から毎回計算する。
 - 型を起工した時に決める（§2 の1）ので、今の船体の残りの量は作っている途中で増えない。
