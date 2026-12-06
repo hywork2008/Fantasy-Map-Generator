@@ -1150,6 +1150,33 @@ export type StrategicDispatchFailure = "noRoute" | "notDomestic" | "notPermitted
 /** A strategic caravan that did not leave for want of a free barge: where, and how much cargo. */
 export type StrategicRiverShortfall = { marketId: number; cargoSlots: number };
 
+/** What checkStrategicDispatch() found for a caravan that can leave. */
+type StrategicDispatchReady = {
+  slotsPerUnit: number;
+  cargoSlots: number;
+  dispatcherMarketId: number;
+  totalDistance: number;
+};
+export type StrategicDispatchCheck =
+  | { ready: StrategicDispatchReady }
+  | { reason: StrategicDispatchFailure; riverShortfall?: StrategicRiverShortfall };
+
+/** `noTransport`; on a river route whose dispatching market has no free barge, also the cargo that waits for one. */
+function strategicNoTransport(
+  ready: StrategicDispatchReady,
+  routeSegments: readonly TradeRouteSegment[]
+): { reason: "noTransport"; riverShortfall?: StrategicRiverShortfall } {
+  const { dispatcherMarketId, cargoSlots } = ready;
+  const waitsForBarge =
+    routeSegments.some(segment => segment.type === "river") &&
+    !MerchantTransportAssets.getAvailability(dispatcherMarketId).some(
+      asset => asset.assetId === "river-barge" && asset.available > 0
+    );
+  return waitsForBarge
+    ? { reason: "noTransport", riverShortfall: { marketId: dispatcherMarketId, cargoSlots } }
+    : { reason: "noTransport" };
+}
+
 export class CaravansModule {
   private ensureNextCaravanId(): number {
     // A finished caravan is removed from the live array. Using only that array
@@ -1187,6 +1214,55 @@ export class CaravansModule {
   }
 
   /**
+   * Whether a state-funded caravan could leave now, without touching the world: the same checks, in
+   * the same order, as spawnStrategicProcurementWithReason() makes before it books transport. Trade
+   * permission comes before transport, so a route that may not carry the good never asks for a barge.
+   */
+  checkStrategicDispatch(input: {
+    sourceMarketId: number;
+    destinationMarketId: number;
+    goodId: number;
+    units: number;
+    routeSegments: TradeRouteSegment[];
+  }): StrategicDispatchCheck {
+    const { routeSegments } = input;
+    const world = getWorldContext();
+    const originBurgId = resolveEndpointBurgId("market", input.sourceMarketId);
+    const destinationBurgId = resolveEndpointBurgId("market", input.destinationMarketId);
+    const originBurg = originBurgId !== null ? world.pack.burgs[originBurgId] : undefined;
+    const destinationBurg = destinationBurgId !== null ? world.pack.burgs[destinationBurgId] : undefined;
+    if (!originBurg || !destinationBurg) return { reason: "noRoute" };
+    if (!Markets.isDomesticTradePair(originBurg, destinationBurg)) return { reason: "notDomestic" };
+    const totalDistance = getRouteDistanceKm(routeSegments, world.distanceScale);
+    if (totalDistance <= 0) return { reason: "noRoute" };
+
+    const good = getGoods().find(candidate => candidate.i === input.goodId);
+    const durationDays = calculateRouteDurationDays(routeSegments, world.distanceScale);
+    const routeMaxTemperatureC = getRouteMaxTemperatureC(routeSegments, world.pack.cells?.g, world.grid.cells?.temp);
+    const refrigeratedTransport = isTechnologyStageAtLeast(
+      getTechnologyStage("mechanicalRefrigeration", originBurg.state ?? 0),
+      "adopted"
+    );
+    if (!good || !isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC, refrigeratedTransport))
+      return { reason: "notPermitted" };
+    const slotsPerUnit = getRouteCargoSlotsPerUnit(good, routeSegments);
+    const cargoSlots = input.units * slotsPerUnit;
+    const dispatcherMarketId = MerchantTransportAssets.getDispatcherMarketId({
+      seller: input.sourceMarketId,
+      sellerType: "market"
+    });
+    if (dispatcherMarketId === null) return { reason: "noTransport" };
+    const maxCapacitySlots = MerchantTransportAssets.getLargestAvailableRouteCapacity(
+      dispatcherMarketId,
+      routeSegments,
+      DEFAULT_DRAFT_ANIMAL_ID
+    );
+    const ready = { slotsPerUnit, cargoSlots, dispatcherMarketId, totalDistance };
+    if (cargoSlots > maxCapacitySlots) return strategicNoTransport(ready, routeSegments);
+    return { ready };
+  }
+
+  /**
    * Creates a state-funded procurement caravan from an already-priced Deal. Unlike generic deal
    * spawning, this path receives the route selected by procurement and says why no caravan left,
    * so a policy order is not silently left as an unshipped Deal. A caravan held back for want of a
@@ -1200,16 +1276,18 @@ export class CaravansModule {
       return { reason: "noRoute" };
     }
 
-    const world = getWorldContext();
-    const originBurgId = resolveEndpointBurgId(deal.sellerType, deal.seller);
-    const destinationBurgId = resolveEndpointBurgId(deal.buyerType, deal.buyer);
-    const originBurg = originBurgId !== null ? world.pack.burgs[originBurgId] : undefined;
-    const destinationBurg = destinationBurgId !== null ? world.pack.burgs[destinationBurgId] : undefined;
-    if (!originBurg || !destinationBurg) return { reason: "noRoute" };
-    if (!Markets.isDomesticTradePair(originBurg, destinationBurg)) return { reason: "notDomestic" };
-    const totalDistance = getRouteDistanceKm(routeSegments, world.distanceScale);
-    if (totalDistance <= 0) return { reason: "noRoute" };
+    // Transport is checked before the travel legs are baked: a caravan that cannot leave costs no route walk.
+    const check = this.checkStrategicDispatch({
+      sourceMarketId: deal.seller,
+      destinationMarketId: deal.buyer,
+      goodId: deal.good,
+      units: deal.units,
+      routeSegments
+    });
+    if (!("ready" in check)) return check;
+    const { slotsPerUnit, cargoSlots, dispatcherMarketId, totalDistance } = check.ready;
 
+    const world = getWorldContext();
     const bake = resolveBakeContext(getSimulationMonth());
     const travelLegs = bakeCaravanTravelLegs(
       routeSegments,
@@ -1221,32 +1299,6 @@ export class CaravansModule {
       bake.heightExponent,
       world
     );
-    const good = getGoods().find(candidate => candidate.i === deal.good);
-    const durationDays = calculateRouteDurationDays(routeSegments, world.distanceScale);
-    const routeMaxTemperatureC = getRouteMaxTemperatureC(routeSegments, world.pack.cells?.g, world.grid.cells?.temp);
-    const refrigeratedTransport = isTechnologyStageAtLeast(
-      getTechnologyStage("mechanicalRefrigeration", originBurg.state ?? 0),
-      "adopted"
-    );
-    if (!good || !isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC, refrigeratedTransport))
-      return { reason: "notPermitted" };
-    const slotsPerUnit = good ? getRouteCargoSlotsPerUnit(good, routeSegments) : 0;
-    const cargoSlots = deal.units * slotsPerUnit;
-    const dispatcherMarketId = MerchantTransportAssets.getDispatcherMarketId(deal);
-    if (dispatcherMarketId === null) return { reason: "noTransport" };
-    const maxCapacitySlots = MerchantTransportAssets.getLargestAvailableRouteCapacity(
-      dispatcherMarketId,
-      routeSegments,
-      DEFAULT_DRAFT_ANIMAL_ID
-    );
-    const noBarge = (): { reason: "noTransport"; riverShortfall?: StrategicRiverShortfall } =>
-      routeSegments.some(segment => segment.type === "river") &&
-      !MerchantTransportAssets.getAvailability(dispatcherMarketId).some(
-        asset => asset.assetId === "river-barge" && asset.available > 0
-      )
-        ? { reason: "noTransport", riverShortfall: { marketId: dispatcherMarketId, cargoSlots } }
-        : { reason: "noTransport" };
-    if (cargoSlots > maxCapacitySlots) return noBarge();
     // A drove walks: no cart to book.
     const transportAllocations =
       cargoSlots > UNIT_EPSILON || routeHasWater(routeSegments)
@@ -1257,7 +1309,8 @@ export class CaravansModule {
     const caravanId = this.ensureNextCaravanId();
     const itinerary = reservationItinerary(deal, routeSegments);
     const reservation = MerchantTransportAssets.reserve(dispatcherMarketId, caravanId, transportAllocations, itinerary);
-    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments)) return noBarge();
+    if (!canDepartWithTransportAssets(transportAllocations, reservation, routeSegments))
+      return strategicNoTransport(check.ready, routeSegments);
 
     const caravan: Caravan = {
       i: caravanId,
@@ -1271,7 +1324,7 @@ export class CaravansModule {
           dealId: deal.i,
           units: deal.units,
           value: deal.price * deal.units,
-          cargoSlotsPerUnit: good ? slotsPerUnit : undefined,
+          cargoSlotsPerUnit: slotsPerUnit,
           strategicProcurementOrderId: deal.strategicProcurementOrderId
         }
       ],

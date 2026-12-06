@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { worldContext } from "../../hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, getCaravans, getMarkets, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getCaravans, getDeals, getMarkets, initEconomyContext } from "../economyContext";
 import { Caravans } from "./caravans";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
+import { MerchantTransportAssets } from "./merchantTransportAssets";
 import { StrategicProcurementModule } from "./strategicProcurement";
 import { TradeAnimation } from "./trade-animation";
 import { getRiverBargeWages } from "./transportAssetOrders";
@@ -218,6 +219,33 @@ describe("StrategicProcurementModule", () => {
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "belowRiverCargoMinimum" }]);
     expect(getMarkets()[1].goods[1].stock).toBe(1);
     expect(getCaravans()).toHaveLength(0);
+  });
+
+  it("asks for a barge without making a deal when a river route has no free barge", () => {
+    setupWorld({ treasury: 100000 });
+    getMarkets()[1].goods[1].stock = 1000;
+    vi.spyOn(TradeAnimation, "findRoutePath").mockReturnValue({
+      segments: [
+        {
+          type: "river",
+          points: [
+            [0, 0],
+            [10, 0]
+          ]
+        }
+      ]
+    } as unknown as ReturnType<typeof TradeAnimation.findRoutePath>);
+    const spawn = vi.spyOn(Caravans, "spawnStrategicProcurementWithReason");
+    const shortfall = vi.spyOn(MerchantTransportAssets, "recordStrategicRiverShortfall");
+
+    procurement.handleShipbuildingDemand({ ...demand, annualMaterials: { ...demand.annualMaterials, Wood: 100 } });
+
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "noRiverBarge" }]);
+    expect(spawn).not.toHaveBeenCalled();
+    expect(shortfall).toHaveBeenCalledWith(2, "1:1:shipbuilding", expect.any(Number));
+    expect(getDeals()).toHaveLength(0);
+    expect(getCaravans()).toHaveLength(0);
+    expect(getMarkets()[1].goods[1].stock).toBe(1000);
   });
 
   it("records insufficient treasury without creating cargo or inventory", () => {

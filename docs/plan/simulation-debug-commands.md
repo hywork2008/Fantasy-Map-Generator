@@ -567,6 +567,8 @@ golden の地図を1年進め、普段の発注で隊商が出なかった時の
 
 勧める順: 1と2（振る舞いが変わらないか、変わっても理由が正しくなるだけ）、次に3。
 
+1と2は [shipyard-hull-material-orders.md](shipyard-hull-material-orders.md) §8（Phase H1、2026-12-06）で入れた（`checkStrategicDispatch()`）。
+
 そのほかに見つかったこと:
 
 - 止まった発注の記録は、需要が満たされても残る（帆布の0.05単位の例）。前からの動きである。

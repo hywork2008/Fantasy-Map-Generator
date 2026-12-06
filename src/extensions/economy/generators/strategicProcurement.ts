@@ -405,16 +405,30 @@ export class StrategicProcurementModule {
         continue;
       }
 
-      const deal = this.createDeal({
-        source,
-        destination,
-        good,
+      // A caravan that could not leave (a river leg with no free barge, most often) makes no deal.
+      // The order is still discarded rather than never made, so order ids run as before.
+      const ready = Caravans.checkStrategicDispatch({
+        sourceMarketId: source.i,
+        destinationMarketId: destination.i,
+        goodId: good.i,
         units,
-        landedUnitPrice: candidate.landedUnitPrice,
-        order,
-        purpose
+        routeSegments: candidate.route.segments
       });
-      const spawned = Caravans.spawnStrategicProcurementWithReason(deal, candidate.route.segments);
+      const spawned =
+        "ready" in ready
+          ? Caravans.spawnStrategicProcurementWithReason(
+              this.createDeal({
+                source,
+                destination,
+                good,
+                units,
+                landedUnitPrice: candidate.landedUnitPrice,
+                order,
+                purpose
+              }),
+              candidate.route.segments
+            )
+          : ready;
       if (!("caravan" in spawned)) {
         // Ask the dispatching market for a barge, as trade cargo that found none does.
         if (spawned.riverShortfall)
@@ -423,7 +437,7 @@ export class StrategicProcurementModule {
             `${destination.i}:${good.i}:${purpose}`,
             spawned.riverShortfall.cargoSlots
           );
-        getDeals().pop();
+        if ("ready" in ready) getDeals().pop();
         this.discardOrder(order.id);
         remainingBlockedReason = spawned.riverShortfall ? "noRiverBarge" : "noRoute";
         continue;

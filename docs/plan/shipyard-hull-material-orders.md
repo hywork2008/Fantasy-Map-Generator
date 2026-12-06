@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計（2026-12-06）。H0（計測）済み、H1 以降は未実装 |
+| Status | 設計（2026-12-06）。H0（計測）・H1 済み、H1b 以降は未実装 |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
 | 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
@@ -161,4 +161,22 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 - 1回の量は日々の消費ではなく「造船所1つの1年分 − 在庫 − 発注済み」で、在庫0の時に0.4単位（帆布）。§1 の「0.01〜0.14単位」「1047回全て隊商が出なかった」は荷の下限（`belowRiverCargoMinimum`）を入れる前の数である。今の問題は「1つ分の目標が下限に届かない」ことで、§3.2 の同じ市場の造船所を足すこと（3つで1.2単位）がまず効く見込み。
 - この地図では H1（§3.5）と H1b の効き目は測れない（隊商の試みが無く、型も変わらない）。H1 は振る舞いが変わらないことの確認に使い、H1b は技術が進んで型が変わる地図を別に用意して確かめる。
 
-次の作業: H1（§3.5、隊商の側の無駄）。
+## 8. Phase H1 の結果（2026-12-06）
+
+| ファイル | 中身 |
+| --- | --- |
+| [caravans.ts](/src/extensions/economy/generators/caravans.ts) | 出発できるかを世界を変えずに判定する `checkStrategicDispatch()` を切り出した。判定の順は今までと同じで、取引可否（`isDomesticTradePair()`・`isGoodTradePermitted()`）の後に輸送手段の容量を見る。`spawnStrategicProcurementWithReason()` はこの判定を通してから経路の移動を計算する（`bakeCaravanTravelLegs()`） |
+| [strategicProcurement.ts](/src/extensions/economy/generators/strategicProcurement.ts) | `procureUnits()` は取引を作る前に `checkStrategicDispatch()` を呼ぶ。出られなければ取引を作らず、川船が無い時は不足を記録して `noRiverBarge`、それ以外は今までどおり `noRoute` とする |
+| [strategicProcurement.test.ts](/src/extensions/economy/generators/strategicProcurement.test.ts) | 川の経路で川船が無い時、取引も隊商も作らず、隊商の出発処理を呼ばずに、川船の不足を記録して `noRiverBarge` になること |
+
+設計（§3.5）から変えたこと:
+
+- **発注は作ってから捨てる。** §3.5 は「取引と発注を作らずに」としたが、発注は今までどおり作ってから捨てる（`discardOrder()`）。国庫の不足（`insufficientTreasury`）や出どころの在庫不足と同じ扱いで、発注の番号（`nextStrategicProcurementOrderId`）の進み方が変わらず、セーブの中身が H1 の前と同じになる。作らないのは取引（`Deal`）と隊商の出発処理である。
+
+確かめたこと:
+
+- `strategicProcurement`・`caravans`・`merchantTransportAssets` のテスト（60件）、物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）、`marketDebugCommands.node` が通った。
+- golden の地図を730日進めた結果のハッシュ（`npm run sim -- --hash`）は H1 の前と同じだった。ただし H0 のとおり、この地図では隊商まで行く試みが無いので、効き目はこの地図では出ない。川船の無い経路を実際に通る確認は、発注の量が荷の下限を越える H2・H3 の計測で行う。
+- `npm run test:sim-golden -- --env node` は day-0 から golden と違った。H1 の前のコミットでも同じで、golden ファイルが古いためである（この Phase では更新していない）。
+
+次の作業: H1b（造船所の型を起工した時に決める、§2 の1・D4）。比べるには、技術が進んで型が変わる地図を用意する（§7）。
