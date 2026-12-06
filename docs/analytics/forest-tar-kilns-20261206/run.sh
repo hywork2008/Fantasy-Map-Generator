@@ -13,3 +13,18 @@ for mode in off on; do
     npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $D/shipyard-$mode.json 730 > $R/shipyard-$mode.log 2>&1
 done
 python3 $D/summary.py $D/flows-off.json $D/flows-on.json
+
+# T3: world-2101..2104, 36 months, as town-demand-coverage-20261206 (basket.mts records tarFlows and tarMarkets).
+M=docs/analytics/raw/normal-weather-20261128/maps
+P=docs/analytics/livestock-values-20261120/basket.mts
+for mode in off on; do
+  for s in 2101 2102 2103 2104; do
+    FMG_SETTINGS="{\"harvestVariability\":0,\"forestTarKilns\":\"$mode\"}" FMG_CONFLICT_AUTONOMY=peace FMG_CARAVAN_RAIDS=off \
+      NODE_OPTIONS=--max-old-space-size=3072 nohup npx tsx $P $M/world-$s.fmg $R/$mode-$s.json 36 > $R/$mode-$s.log 2>&1 &
+  done
+  wait
+done
+python3 $D/compare.py $R/off-2101.json $R/on-2101.json $R/off-2102.json $R/on-2102.json \
+  $R/off-2103.json $R/on-2103.json $R/off-2104.json $R/on-2104.json > $D/compare.md
+python3 docs/analytics/normal-weather-20261128/rows.py $R/off-2101.json $R/on-2101.json $R/off-2102.json $R/on-2102.json \
+  $R/off-2103.json $R/on-2103.json $R/off-2104.json $R/on-2104.json > $D/rows.txt
