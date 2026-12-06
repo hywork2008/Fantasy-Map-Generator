@@ -5,7 +5,9 @@
  * spawn failures), the units ordered and delivered, and the yards' progress (finished hulls, days
  * waiting for materials, hull-class changes in mid-build). It only wraps functions to count calls;
  * the simulation runs unchanged.
- * Usage: tsx scripts/auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730]
+ * Usage: tsx scripts/auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730] [--at <day>:<scenario.json>]...
+ * --at runs a debug scenario (docs/plan/simulation-debug-commands.md §6, commands only) once <day>
+ * days have been advanced (0 = right after loading); repeatable.
  */
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -21,10 +23,25 @@ import { getShipyardCandidates } from "../src/extensions/shipbuilding/simulation
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
 import { simEvents } from "../src/simulation/events";
 
-const [input, output, length = "730"] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const scenarios = new Map<number, string>();
+for (let index = argv.indexOf("--at"); index >= 0; index = argv.indexOf("--at")) {
+  const [day, file] = (argv[index + 1] ?? "").split(/:(.*)/s);
+  if (!file || !Number.isSafeInteger(Number(day))) throw new Error("--at needs <day>:<scenario.json>");
+  scenarios.set(Number(day), file);
+  argv.splice(index, 2);
+}
+const [input, output, length = "730"] = argv;
 const days = Number(length);
 if (!input || !output || !Number.isSafeInteger(days) || days < 1)
-  throw new Error("Usage: auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730]");
+  throw new Error("Usage: auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730] [--at <day>:<scenario.json>]");
+const runScenario = async (day: number) => {
+  const file = scenarios.get(day);
+  if (!file) return;
+  const scenario = await host.runDebugScenario(JSON.parse(readFileSync(file, "utf8")));
+  if (!scenario.ok) throw new Error(`scenario ${file} failed: ${JSON.stringify(scenario.results.filter(r => !r.ok))}`);
+  log(`day ${day}: ran ${file}`);
+};
 
 const MATERIALS = ["Wood", "Sails", "Ropes", "Tar"];
 const log = (message: string) => console.error(`[shipyard-audit] ${message}`);
@@ -159,6 +176,7 @@ const monthKey = () => `${sim.currentYear}-${String(sim.currentMonth).padStart(2
 const startDate = `${sim.currentYear}-${sim.currentMonth}-${sim.currentDay}`;
 row = newMonth(monthKey());
 months.push(row);
+await runScenario(0);
 
 simEvents.addEventListener("fmg:shipbuilding-materials-requested", event => {
   const detail = (event as CustomEvent).detail;
@@ -218,6 +236,7 @@ const stockByMonth: { month: string; markets: Record<number, Record<string, numb
 let nextHullId = getShipbuildingRuntimeState().nextHullId;
 const started = performance.now();
 for (let day = 1; day <= days; day++) {
+  if (day > 1) await runScenario(day - 1);
   await advanceWorld(host, { days: 1 });
   const key = monthKey();
   if (key !== row.month) {
@@ -349,6 +368,7 @@ const result = {
   inputSha256: createHash("sha256").update(fixture).digest("hex"),
   commit,
   days,
+  scenarios: Object.fromEntries(scenarios),
   startDate,
   endDate: `${sim.currentYear}-${sim.currentMonth}-${sim.currentDay}`,
   wallSeconds: round((performance.now() - started) / 1000, 1),

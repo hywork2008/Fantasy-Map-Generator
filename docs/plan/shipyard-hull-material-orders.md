@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計（2026-12-06）。H0（計測）・H1 済み、H1b 以降は未実装 |
+| Status | 設計（2026-12-06）。H0（計測）・H1・H1b 済み、H2 以降は未実装 |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
 | 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
@@ -179,4 +179,20 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 - golden の地図を730日進めた結果のハッシュ（`npm run sim -- --hash`）は H1 の前と同じだった。ただし H0 のとおり、この地図では隊商まで行く試みが無いので、効き目はこの地図では出ない。川船の無い経路を実際に通る確認は、発注の量が荷の下限を越える H2・H3 の計測で行う。
 - `npm run test:sim-golden -- --env node` は day-0 から golden と違った。H1 の前のコミットでも同じで、golden ファイルが古いためである（この Phase では更新していない）。
 
-次の作業: H1b（造船所の型を起工した時に決める、§2 の1・D4）。比べるには、技術が進んで型が変わる地図を用意する（§7）。
+## 9. Phase H1b の結果（2026-12-06）
+
+| ファイル | 中身 |
+| --- | --- |
+| [shipyardQueue.ts](/src/extensions/shipbuilding/generators/shipyardQueue.ts) | `runShipyardTick()` の最後の `entry.shipClassId = targetClass.id` を、船体がまだ材料を使っていない時（`entry.progress` が0）だけにした。国の造船所・商会の造船所自身の列の両方（D4） |
+| [shipyardQueue.test.ts](/src/extensions/shipbuilding/generators/shipyardQueue.test.ts) | 作りかけのスループは上の型が選べるようになってもスループのまま仕上がり、次の船体から新しい型になること |
+
+- 船体を作り終えた tick に余った点は、次の船体の `pendingWorkPoints` に入り、`progress` は0のまま（材料は0.5点ごとにしか使わず、余りは0.5点に満たない）。そのため、完成した tick の終わりにも型を選び直せる。
+
+確かめたこと（記録: [shipyard-hull-orders-20261206.md](../analytics/shipyard-hull-orders-20261206.md) §5）:
+
+- golden の地図で、国1の外洋船体（`oceanGoingHulls`）を始めに `known` へ下げ、365日後に `adopted` へ上げて6年進めた。前は366日目に作りかけのスループ（1.5点）4隻分がガレオンに変わり、6年で完成した船体は0隻。後は型の変化が0回で、6年目にスループ4隻（国3・商会1）が完成し、続けてガレオンを起工した。
+- 需要の知らせ、調達の試み（906回）、材料待ちの日数は前と同じだった（1点あたりの材料は型によらない）。
+- 型の変わらない golden の地図（730日）の結果のハッシュは H1 の後と同じ。`shipbuilding` のテスト（98件）、物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）が通った。
+- `shipbuilding` のテストには、変更前から未処理のエラーが出る（船体完成のイベントを軍事の `refreshFleetCapacity()` がテストの空の世界で受け取る。変更前19件、足したテストの分で20件）。この Phase では直していない。
+
+次の作業: H2（§3.1・§3.2・§3.4、カレンダー月に1回、市場ごとにまとめた発注と不要な `blocked` の掃除）。

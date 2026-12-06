@@ -680,8 +680,10 @@ export function runShipyardTick(
         portCapacityByBurg.get(burgId)
       );
     }
-    // Re-evaluate the target class for the next hull — tech may have advanced.
-    entry.shipClassId = targetClass.id;
+    // The class is fixed when the keel is laid: a hull that has drawn materials keeps its class to
+    // the end, so its whole bill of materials is known from the start. Points banked in
+    // `pendingWorkPoints` draw nothing yet and buy the same materials per point in every class.
+    if (entry.progress <= EPSILON) entry.shipClassId = targetClass.id;
   }
 }
 

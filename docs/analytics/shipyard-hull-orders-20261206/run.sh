@@ -4,3 +4,8 @@
 # except the timings).
 R=docs/analytics/shipyard-hull-orders-20261206
 NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h0.json 730
+
+# H1b (§2 item 1): the same map with oceanGoingHulls lowered to "known" for State 1 at the start
+# (sloops are laid down) and raised to "adopted" after 365 days (galleons unlock mid-build), six years.
+# h1b-before.json was run at b92e1f318 (before H1b), h1b-after.json with H1b.
+NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h1b-after.json 2190 --at 0:$R/lower-hulls.json --at 365:$R/raise-hulls.json

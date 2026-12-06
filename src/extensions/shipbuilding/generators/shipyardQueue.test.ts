@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
 import type { Burg, State } from "../../hostTypes";
+import { getShipbuildingRuntimeState } from "../shipbuildingContext";
 import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {
@@ -276,6 +277,23 @@ describe("shipyardQueue", () => {
 
     expect(getStateTechPoints(1)).toBe(60);
     expect(getQueueEntry(1)?.shipClassId).toBe("caravel");
+  });
+
+  it("finishes a hull in the class it was laid down in and builds the next one in the newer class", () => {
+    const burgs = makeBurgs([{ i: 1, state: 1, capital: 1 }]);
+    const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
+
+    runShipyardTick(candidates, burgs, [], 0.5, noSkill); // 1 point of a sloop
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "sloop", progress: 1 });
+
+    unlockOceanGoingHulls(1, "demonstrated");
+    getShipbuildingRuntimeState().stateTechPoints[1] = 60; // caravel unlocked
+    runShipyardTick(candidates, burgs, [], 0.25, noSkill);
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "sloop", progress: 1.5 });
+
+    runShipyardTick(candidates, burgs, [], 4.25, noSkill); // the sloop's last 8.5 points
+    expect(getCompletedHulls("state", 1, "sloop")).toBe(1);
+    expect(getQueueEntry(1)).toMatchObject({ shipClassId: "caravel", progress: 0 });
   });
 
   it("turns only a market queue's unused capacity into a port-limited generic ship stock", () => {

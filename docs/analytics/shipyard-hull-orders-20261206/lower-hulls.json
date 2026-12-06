@@ -1,0 +1,1 @@
+[{ "command": "debug.technology.setStage", "payload": { "stateId": 1, "technologyId": "oceanGoingHulls", "stage": "known" } }]
