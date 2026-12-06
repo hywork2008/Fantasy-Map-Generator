@@ -1,5 +1,5 @@
 /**
- * Shipyard material procurement audit (docs/plan/shipyard-hull-material-orders.md §6, H0).
+ * Shipyard material procurement audit (docs/plan/shipyard-hull-material-orders.md §6, H0 onwards).
  * Advances a world one day at a time and counts, per month: the State yards' demand notices,
  * shipbuilding procurement attempts and their outcomes (dispatched, blocked by reason, caravan
  * spawn failures), the units ordered and delivered, and the yards' progress (finished hulls, days
@@ -52,8 +52,9 @@ const add = (record: Record<string, number>, key: string, value = 1) => {
 
 interface MonthRow {
   month: string;
+  /** Demand notices before H2 (daily, per State yard); monthly hull material outlooks from H2. */
   demandNotices: number;
-  /** procureToReserve calls (one per notice and material). */
+  /** procureToReserve calls before H2 (one per notice and material); 0 from H2. */
   reserveChecks: number;
   /** procureUnits calls for shipbuilding: the reserve fell short and candidates were searched. */
   attempts: number;
@@ -107,12 +108,14 @@ const isShipbuilding = (order: ProcurementOrder) => (order.purpose ?? "shipbuild
 // --- wrappers (counting only) -------------------------------------------------------------------
 type AnyFn = (...args: any[]) => any;
 const sp = StrategicProcurement as unknown as Record<string, AnyFn>;
+// Methods missing from the code being measured (renamed in a later phase) are skipped.
 const wrap = (target: Record<string, AnyFn>, name: string, around: (original: AnyFn, args: any[]) => any) => {
+  if (typeof target[name] !== "function") return;
   const original = target[name].bind(target);
   target[name] = (...args: any[]) => around(original, args);
 };
 
-wrap(sp, "handleShipbuildingDemand", (original, args) => {
+const countDemand = (original: AnyFn, args: any[]) => {
   row.demandNotices++;
   const started = performance.now();
   try {
@@ -120,7 +123,9 @@ wrap(sp, "handleShipbuildingDemand", (original, args) => {
   } finally {
     row.demandHandlerMs += performance.now() - started;
   }
-});
+};
+wrap(sp, "handleShipbuildingDemand", countDemand);
+wrap(sp, "handleShipbuildingHullOutlook", countDemand);
 wrap(sp, "procureToReserve", (original, args) => {
   row.reserveChecks++;
   return original(...args);

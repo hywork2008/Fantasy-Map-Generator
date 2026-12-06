@@ -1,7 +1,7 @@
 import {
   SHIPBUILDING_MATERIAL_IDS,
-  type ShipbuildingProcurementStatus,
-  type ShipbuildingStrategicProcurementDemand
+  type ShipbuildingHullMaterialOutlook,
+  type ShipbuildingProcurementStatus
 } from "../../hostTypes";
 import { rn } from "../../hostUtils";
 import {
@@ -151,28 +151,69 @@ export class StrategicProcurementModule {
     setNextStrategicProcurementOrderId(0);
   }
 
-  handleShipbuildingDemand(demand: ShipbuildingStrategicProcurementDemand): void {
+  /**
+   * The monthly outlook of the State hulls on the slip (docs/plan/shipyard-hull-material-orders.md
+   * §3.2). Per (State, destination market, material): the materials of the next `targetReserveDays`
+   * of work at every yard there — the rest of the hull on the slip, then hulls of the same class —
+   * less the market's stock and what is already on order, bought once. Blocked shipbuilding orders
+   * whose shortfall is gone, or whose yards are, are dropped.
+   */
+  handleShipbuildingHullOutlook(outlook: ShipbuildingHullMaterialOutlook): void {
     const { pack } = this.worldContext;
     const goods = getGoods();
-    const state = pack.states[demand.stateId];
-    const destination = getMarketById(demand.destinationMarketId);
-    if (!state || state.removed || !destination) return;
-
-    const materialGoodIds = Object.entries(demand.annualMaterials)
-      .map(([name, annualDemand]) => {
-        const good = goods.find(candidate => candidate.name === name);
-        return good && annualDemand > 0 ? good.i : undefined;
-      })
-      .filter((goodId): goodId is number => goodId !== undefined);
-    const policy = this.getOrCreatePolicy(demand.stateId, materialGoodIds);
-
-    for (const [name, annualDemand] of Object.entries(demand.annualMaterials)) {
-      if (!(annualDemand > 0)) continue;
-      const good = goods.find(candidate => candidate.name === name);
-      if (!good || !policy.goodIds.includes(good.i)) continue;
-      this.refreshOpenOrderPriority(demand.stateId, demand.destinationMarketId, good.i, "shipbuilding");
-      this.procureToReserve({ stateId: demand.stateId, destination, good, annualDemand, policy });
+    const needs = new Map<string, { stateId: number; destination: Market; good: Good; units: number }>();
+    for (const hull of outlook.hulls) {
+      const state = pack.states[hull.stateId];
+      const destination = getMarketById(hull.destinationMarketId);
+      if (!state || state.removed || !destination) continue;
+      const policy = this.getOrCreatePolicy(hull.stateId, []);
+      const work = (hull.workPointsPerYear * policy.targetReserveDays) / 365;
+      const currentShare = hull.remainingWorkPoints > EPSILON ? Math.min(1, work / hull.remainingWorkPoints) : 0;
+      const nextWork = hull.hullWorkPoints > EPSILON ? Math.max(0, work - hull.remainingWorkPoints) : 0;
+      for (const material of SHIPBUILDING_MATERIAL_IDS) {
+        const good = goods.find(candidate => candidate.name === material);
+        if (!good) continue;
+        const nextHulls = nextWork > 0 ? (nextWork * hull.hullMaterials[material]) / hull.hullWorkPoints : 0;
+        const units = hull.remainingMaterials[material] * currentShare + nextHulls;
+        if (!(units > EPSILON)) continue;
+        const key = this.getOrderKey(hull.stateId, destination.i, good.i, "shipbuilding");
+        const need = needs.get(key);
+        if (need) need.units += units;
+        else needs.set(key, { stateId: hull.stateId, destination, good, units });
+      }
     }
+
+    const stillShort = new Set<string>();
+    for (const [key, { stateId, destination, good, units }] of needs) {
+      const policy = this.getOrCreatePolicy(stateId, [good.i]);
+      this.refreshOpenOrderPriority(stateId, destination.i, good.i, "shipbuilding");
+      if (!destination.goods[good.i]) destination.goods[good.i] = { stock: 0, price: good.value };
+      const assignedUnits = this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
+      const remainingUnits = units - destination.goods[good.i].stock - assignedUnits;
+      if (remainingUnits <= EPSILON) continue;
+      const unmet = this.procureUnits({
+        stateId,
+        destination,
+        good,
+        requestedUnits: remainingUnits,
+        policy,
+        purpose: "shipbuilding"
+      });
+      if (unmet > EPSILON) stillShort.add(key);
+    }
+    this.pruneBlockedShipbuildingOrders(stillShort);
+  }
+
+  /** Drops blocked shipbuilding orders whose (State, market, material) is not short after this month's outlook. */
+  private pruneBlockedShipbuildingOrders(stillShort: ReadonlySet<string>): void {
+    const orders = this.getOrders();
+    const kept = orders.filter(
+      order =>
+        !hasPurpose(order, "shipbuilding") ||
+        order.status !== "blocked" ||
+        stillShort.has(this.getOrderKey(order.stateId, order.destinationMarketId, order.goodId, "shipbuilding"))
+    );
+    if (kept.length !== orders.length) setStrategicProcurementOrders(kept);
   }
 
   /**
@@ -277,29 +318,6 @@ export class StrategicProcurementModule {
     }
   }
 
-  private procureToReserve({
-    stateId,
-    destination,
-    good,
-    annualDemand,
-    policy
-  }: {
-    stateId: number;
-    destination: Market;
-    good: Good;
-    annualDemand: number;
-    policy: StrategicGoodsPolicy;
-  }): void {
-    if (!destination.goods[good.i]) destination.goods[good.i] = { stock: 0, price: good.value };
-    const destinationStock = destination.goods[good.i].stock;
-    const targetStock = annualDemand * (policy.targetReserveDays / 365);
-    const assignedUnits = this.getAssignedUnits(stateId, destination.i, good.i, "shipbuilding");
-    const remainingUnits = targetStock - destinationStock - assignedUnits;
-    if (remainingUnits <= EPSILON) return;
-
-    this.procureUnits({ stateId, destination, good, requestedUnits: remainingUnits, policy, purpose: "shipbuilding" });
-  }
-
   private procureExactUnits({
     stateId,
     destination,
@@ -354,7 +372,7 @@ export class StrategicProcurementModule {
     requestedUnits: number;
     policy: StrategicGoodsPolicy;
     purpose: ProcurementOrderPurpose;
-  }): void {
+  }): number {
     let remainingUnits = requestedUnits;
 
     const candidates = this.buildCandidates(destination, good, policy);
@@ -368,7 +386,7 @@ export class StrategicProcurementModule {
         reason: this.getBlockedReason(candidates, policy.foreignProcurement),
         purpose
       });
-      return;
+      return remainingUnits;
     }
 
     let remainingBlockedReason: ProcurementOrderBlockedReason | undefined;
@@ -465,6 +483,7 @@ export class StrategicProcurementModule {
         purpose
       });
     }
+    return Math.max(0, remainingUnits);
   }
 
   /**

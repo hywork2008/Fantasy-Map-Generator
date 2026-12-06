@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
+import type { Burg, ExtensionAPI, PackedGraph, ShipbuildingHullMaterialOutlook, State } from "../../hostTypes";
 import { clearEconomyContext, getCaravans, getDeals, getMarkets, initEconomyContext } from "../economyContext";
 import { Caravans } from "./caravans";
 import type { Good } from "./goods-generator";
@@ -10,12 +10,29 @@ import { StrategicProcurementModule } from "./strategicProcurement";
 import { TradeAnimation } from "./trade-animation";
 import { getRiverBargeWages } from "./transportAssetOrders";
 
-const demand = {
-  source: "shipbuilding" as const,
-  stateId: 1,
-  destinationMarketId: 1,
-  annualMaterials: { Wood: 0.4, Sails: 0, Ropes: 0, Tar: 0 }
-};
+type Hull = ShipbuildingHullMaterialOutlook["hulls"][number];
+
+/**
+ * A State sloop at burg 1 for market 1 whose next year of work (2 of its 10 points) draws `wood`
+ * Wood and nothing else.
+ */
+function sloop(wood: number, overrides: Partial<Hull> = {}): Hull {
+  const materials = { Wood: wood * 5, Sails: 0, Ropes: 0, Tar: 0 };
+  return {
+    burgId: 1,
+    stateId: 1,
+    destinationMarketId: 1,
+    shipClassId: "sloop",
+    remainingWorkPoints: 10,
+    hullWorkPoints: 10,
+    remainingMaterials: materials,
+    hullMaterials: materials,
+    workPointsPerYear: 2,
+    ...overrides
+  };
+}
+
+const outlook = (...hulls: Hull[]): ShipbuildingHullMaterialOutlook => ({ source: "shipbuilding", hulls });
 
 function setupWorld({ treasury = 100, sourceStateId = 1 }: { treasury?: number; sourceStateId?: number } = {}): void {
   const destination: Market = { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0, price: 10 } } };
@@ -85,7 +102,7 @@ describe("StrategicProcurementModule", () => {
   it("pays the state treasury, removes only supplier surplus, and fulfills stock only when its Caravan arrives", () => {
     setupWorld();
 
-    procurement.handleShipbuildingDemand(demand);
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
 
     const order = procurement.getOrders()[0];
     expect(order).toMatchObject({
@@ -126,21 +143,68 @@ describe("StrategicProcurementModule", () => {
     );
   });
 
-  it("does not create duplicate active orders for repeated demand signals", () => {
+  it("does not create duplicate active orders for repeated monthly outlooks", () => {
     setupWorld();
 
-    procurement.handleShipbuildingDemand(demand);
-    procurement.handleShipbuildingDemand(demand);
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
 
     expect(procurement.getOrders()).toHaveLength(1);
     expect(getCaravans()).toHaveLength(1);
     expect(procurement.getOrders()[0].priorityCycles).toBe(2);
   });
 
+  it("buys once for every State yard sharing a market", () => {
+    setupWorld();
+
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.2), sloop(0.2, { burgId: 3 })));
+
+    expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 0.4, status: "inTransit" }]);
+    expect(getCaravans()).toHaveLength(1);
+  });
+
+  it("counts the hulls that follow the one on the slip as the same class", () => {
+    setupWorld({ treasury: 1000 });
+    getMarkets()[1].goods[1].stock = 100;
+
+    // One point left of a 10-point hull (1.5 Wood), then one point of the next hull (1.5 Wood).
+    procurement.handleShipbuildingHullOutlook(
+      outlook(
+        sloop(0, {
+          remainingWorkPoints: 1,
+          remainingMaterials: { Wood: 1.5, Sails: 0, Ropes: 0, Tar: 0 },
+          hullMaterials: { Wood: 15, Sails: 0, Ropes: 0, Tar: 0 }
+        })
+      )
+    );
+
+    // The amount is the point here, whether or not this small world has the carts for it.
+    expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 3 }]);
+  });
+
+  it("drops blocked shipbuilding orders once the market holds enough or the yard is gone", () => {
+    setupWorld({ sourceStateId: 2 });
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "foreignPolicy" }]);
+
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
+    expect(procurement.getOrders()).toMatchObject([{ status: "blocked", priorityCycles: 2 }]);
+
+    getMarkets()[0].goods[1].stock = 0.4;
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
+    expect(procurement.getOrders()).toHaveLength(0);
+
+    getMarkets()[0].goods[1].stock = 0;
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
+    expect(procurement.getOrders()).toHaveLength(1);
+    procurement.handleShipbuildingHullOutlook(outlook());
+    expect(procurement.getOrders()).toHaveLength(0);
+  });
+
   it("keeps Metallurg shortages in a separate procurement order from shipbuilding", () => {
     setupWorld();
 
-    procurement.handleShipbuildingDemand(demand);
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
     procurement.handleMetallurgMaterialDemand({
       stateId: 1,
       destinationMarketId: 1,
@@ -184,7 +248,7 @@ describe("StrategicProcurementModule", () => {
   it("records a foreign-policy block when only an Enemy source can supply the material", () => {
     setupWorld({ sourceStateId: 2 });
 
-    procurement.handleShipbuildingDemand(demand);
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
 
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "foreignPolicy" }]);
     expect(getMarkets()[1].goods[1].stock).toBe(1);
@@ -215,7 +279,7 @@ describe("StrategicProcurementModule", () => {
     expect(wages).toBeGreaterThan(0);
 
     // A tiny request: its freight is far below the wages, so nothing is ordered and no stock moves.
-    procurement.handleShipbuildingDemand({ ...demand, annualMaterials: { ...demand.annualMaterials, Wood: 0.0001 } });
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.0001)));
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "belowRiverCargoMinimum" }]);
     expect(getMarkets()[1].goods[1].stock).toBe(1);
     expect(getCaravans()).toHaveLength(0);
@@ -238,7 +302,7 @@ describe("StrategicProcurementModule", () => {
     const spawn = vi.spyOn(Caravans, "spawnStrategicProcurementWithReason");
     const shortfall = vi.spyOn(MerchantTransportAssets, "recordStrategicRiverShortfall");
 
-    procurement.handleShipbuildingDemand({ ...demand, annualMaterials: { ...demand.annualMaterials, Wood: 100 } });
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(100)));
 
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "noRiverBarge" }]);
     expect(spawn).not.toHaveBeenCalled();
@@ -251,7 +315,7 @@ describe("StrategicProcurementModule", () => {
   it("records insufficient treasury without creating cargo or inventory", () => {
     setupWorld({ treasury: 3 });
 
-    procurement.handleShipbuildingDemand(demand);
+    procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
 
     expect(procurement.getOrders()).toMatchObject([{ status: "blocked", blockedReason: "insufficientTreasury" }]);
     expect(worldContext.pack.states[1].treasury).toBe(3);

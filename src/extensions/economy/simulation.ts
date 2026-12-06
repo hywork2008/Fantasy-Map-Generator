@@ -23,12 +23,12 @@ import {
   setFrontierSpendingPayee
 } from "../hostCore";
 import {
+  isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullsSnapshot,
   isShipbuildingProcurementStatusRequest,
   isShipbuildingShipGoodStockRequest,
-  isShipbuildingStrategicProcurementDemand,
   isShipbuildingSurplusShipRequest
 } from "../hostTypes";
 import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
@@ -2234,13 +2234,13 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:shipbuilding-merchant-hulls-unavailable", () => MerchantTransportAssets.setWaterAssetModeActive(false));
   MerchantTransportAssets.requestMerchantHullSnapshot();
 
-  // Shipbuilding only signals demand. Economy owns policy, payment, Deal, Caravan,
-  // and delivery lifecycle after this extension boundary.
-  on("fmg:shipbuilding-strategic-procurement-demand", e => {
+  // Shipbuilding only reports its hulls, once a calendar month. Economy owns policy, payment, Deal,
+  // Caravan, and delivery lifecycle after this extension boundary.
+  on("fmg:shipbuilding-hull-material-outlook", e => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
-    if (!isShipbuildingStrategicProcurementDemand(detail)) return;
-    StrategicProcurement.handleShipbuildingDemand(detail);
+    if (!isShipbuildingHullMaterialOutlook(detail)) return;
+    StrategicProcurement.handleShipbuildingHullOutlook(detail);
   });
 
   // New-map initial-stock warm-up only (§4.6). Unlike the reactive demand handler above, this

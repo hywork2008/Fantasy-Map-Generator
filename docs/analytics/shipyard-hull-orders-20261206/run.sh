@@ -9,3 +9,6 @@ NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.m
 # (sloops are laid down) and raised to "adopted" after 365 days (galleons unlock mid-build), six years.
 # h1b-before.json was run at b92e1f318 (before H1b), h1b-after.json with H1b.
 NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h1b-after.json 2190 --at 0:$R/lower-hulls.json --at 365:$R/raise-hulls.json
+
+# H2 (§3.1, §3.2, §3.4): monthly hull material outlook, one order per (State, market, material).
+NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditShipyardHullOrders.mts tests/fixtures/sim-golden.fmg $R/h2.json 730

@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計（2026-12-06）。H0（計測）・H1・H1b 済み、H2 以降は未実装 |
+| Status | 設計（2026-12-06）。H0（計測）・H1・H1b・H2 済み、H3 は未実装 |
 | 関係 | [shipbuilding-industrial-policy.md](shipbuilding-industrial-policy.md) §4.2（戦略調達の需要と注文）、[shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（材料の消費）、[simulation-debug-commands.md](simulation-debug-commands.md) §16（川の区間のある経路の調査） |
 | 範囲 | 国の造船所（`owner: "state"`）の材料の戦略調達。船の型を起工した時に決める直し方（§2 の1）だけは、同じ処理を通る商会の造船所（`owner: "market"`）自身の列にも効かせる（D4）。商会の造船所の材料の調達は扱わない |
 
@@ -195,4 +195,28 @@ golden の地図の例: スループを作る造船所1つの帆布の残りは�
 - 型の変わらない golden の地図（730日）の結果のハッシュは H1 の後と同じ。`shipbuilding` のテスト（98件）、物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）が通った。
 - `shipbuilding` のテストには、変更前から未処理のエラーが出る（船体完成のイベントを軍事の `refreshFleetCapacity()` がテストの空の世界で受け取る。変更前19件、足したテストの分で20件）。この Phase では直していない。
 
-次の作業: H2（§3.1・§3.2・§3.4、カレンダー月に1回、市場ごとにまとめた発注と不要な `blocked` の掃除）。
+## 10. Phase H2 の結果（2026-12-06）
+
+| ファイル | 中身 |
+| --- | --- |
+| [shipbuildingMaterials.ts](/src/types/shipbuildingMaterials.ts)・[hostTypes.ts](/src/extensions/hostTypes.ts) | 見通しの型 `ShipbuildingHullMaterialOutlook`（船体ごとに `ShipbuildingHullOutlook`）と検査 `isShipbuildingHullMaterialOutlook()`。`ShipbuildingStrategicProcurementDemand` は初期在庫（`fmg:shipbuilding-initial-stock-request`）だけが使う |
+| [shipyardQueue.ts](/src/extensions/shipbuilding/generators/shipyardQueue.ts) | `runShipyardTick()` から毎日の需要の知らせ（引数 `notifyStrategicProcurementDemand`）を外した。国の造船所の列から見通しを作る `getStateHullMaterialOutlook()` |
+| [simulation.ts（Shipbuilding）](/src/extensions/shipbuilding/simulation.ts) | `shipbuilding.tick` は、造船所の1日を進めた後、`context.calendarMonthsCrossed > 0` の時に1回 `fmg:shipbuilding-hull-material-outlook` を送る。新しい地図の開始時とロード直後には送らない |
+| [strategicProcurement.ts](/src/extensions/economy/generators/strategicProcurement.ts) | `handleShipbuildingHullOutlook()`（§3.2 の式で（国・市場・品）ごとに先の `targetReserveDays` 日の量を足し、在庫と発注済みを引いて1回だけ調達）。調達の後も不足が残らなかった組と、見通しに無くなった組の止まった造船用の発注を消す（`pruneBlockedShipbuildingOrders()`）。`procureUnits()` は満たせなかった量を返す。`handleShipbuildingDemand()`・`procureToReserve()` は外した |
+| [simulation.ts（Economy）](/src/extensions/economy/simulation.ts) | 受け口を `fmg:shipbuilding-hull-material-outlook` に替えた |
+| テスト | 見通しの中身（国の造船所だけ、残りの点と材料）、同じ市場の造船所を足して1回で買うこと、次の船体の分を数えること、満たされた組と無くなった組の止まった発注を消すこと |
+
+設計から変えたこと・決めたこと:
+
+- **止まった発注を残すのは、その月の調達の後もまだ足りない組だけ。** §3.2 の「発注する量が0以下の組」に加え、調達で全量を出せた組の古い止まった発注も消す。
+- 見通しを送るのは、造船所の1日の仕事（材料を使う）の後。その日に使った分を引いた残りで数える。
+- 計測のスクリプト（[auditShipyardHullOrders.mts](/scripts/auditShipyardHullOrders.mts)）は、無くなった関数を包まずに飛ばし、見通しの処理の回数を「知らせ」として数える。
+
+確かめたこと（記録: [shipyard-hull-orders-20261206.md](../analytics/shipyard-hull-orders-20261206.md) §6）:
+
+- golden の地図の2年で、試みは906回から20回、需要の処理の時間は47 msから2 msに減った。材料待ちの日数（国183）と造船所の進み（各3.5点）は H0 と同じ。
+- `priorityCycles` は月に1回だけ増え、満たされた組の止まった発注が消える。そのため、H0 で上限に張り付いていたタールの生産の押し上げが無くなり、市場3のタールの在庫は4前後から0.2〜1に下がった。造船所の材料待ちは増えていない。
+- 帆布は3つの造船所を足した1.2単位でも荷の下限（`belowRiverCargoMinimum`）に届かなかった。H3 で扱う。
+- テスト: `strategicProcurement`・`strategicProduction`・`shipbuildingInitialStock`・`shipbuilding`・`extensionStateSlices`・`marketDebugCommands.node`・物とお金の収支の検査（`stockMoves.node`・`moneyAccounts.node`）、計147件が通った。
+
+次の作業: H3（§3.3、川の経路の下限に届かない時に、今の船体の残りまでまとめる量を増やす）。
