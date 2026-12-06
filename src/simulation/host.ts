@@ -26,6 +26,7 @@ import { getEffectiveSkill, registerSkillModifier } from "../services/skillModif
 import { optionsStore } from "../state/optionsStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "../types/extension-api";
 import { type DebugScenarioStep, runDebugScenario } from "./debug/debugScenario";
+import { registerHostDebugCommands } from "./debug/hostDebugCommands";
 import { installDeterministicMath } from "./deterministicMath";
 import { simEvents } from "./events";
 import {
@@ -158,7 +159,11 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
   const mapReadyTasks = options.mapReadyTasks ?? hostTasks!;
   const notifyAnnotations = options.onMapAnnotationsChanged ?? (() => {});
   const registrations: { id: string; unregister: () => void }[] = [];
-  const unregisterCoreTasks = [mapReadyTasks.register(dualPortPlacementTask)];
+  const unregisterCoreTasks = [
+    mapReadyTasks.register(dualPortPlacementTask),
+    // Host debug commands exist whatever extensions are enabled (simulation-debug-commands.md §4).
+    registerHostDebugCommands(command => worldRuntime.registerExtensionCommand(command))
+  ];
 
   const api: SimulationExtensionAPI = {
     races: raceService,

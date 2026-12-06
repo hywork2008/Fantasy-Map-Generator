@@ -420,6 +420,25 @@ function validateCharactersSlice(slice: Record<string, unknown>): void {
   }
 }
 
+/** `MineOperation.debugPin` (docs/plan/simulation-debug-commands.md §3.3): optional flags only. */
+function validateMineDebugPins(mines: unknown): void {
+  if (!Array.isArray(mines)) return;
+  for (const [index, mine] of mines.entries()) {
+    const pin = (mine as { debugPin?: unknown } | null)?.debugPin;
+    if (pin === undefined) continue;
+    if (
+      typeof pin !== "object" ||
+      pin === null ||
+      Array.isArray(pin) ||
+      Object.entries(pin).some(
+        ([key, value]) => !["workers", "ignoreMarketPrice", "anchor"].includes(key) || typeof value !== "boolean"
+      )
+    ) {
+      throw new Error(`Archive simulation.extensions.economy.mineOperations[${index}].debugPin is invalid`);
+    }
+  }
+}
+
 function validateEconomySlice(slice: Record<string, unknown>, world: WorldContext): void {
   if (slice.personalCash !== undefined) validatePersonalCash(slice.personalCash);
   for (const field of [
@@ -502,6 +521,7 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
     assertOptionalArrayField(slice, field, "economy");
   }
   validateTechnologyHints(slice.technologyHints);
+  validateMineDebugPins(slice.mineOperations);
   if (slice.cullCooldowns !== undefined) {
     if (typeof slice.cullCooldowns !== "object" || slice.cullCooldowns === null || Array.isArray(slice.cullCooldowns)) {
       throw new Error("Archive simulation.extensions.economy.cullCooldowns must be a record");

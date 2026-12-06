@@ -150,4 +150,18 @@ export interface MineOperation {
    * read, when the state-form default is set (rightsOwnership.ts `getMineOwner`).
    */
   owner?: RightOwner;
+  /**
+   * Values a debug command pinned (docs/plan/simulation-debug-commands.md §3.3, §5.4). Absent on
+   * every mine no debug command touched, so such worlds run and save as before.
+   */
+  debugPin?: MineDebugPin;
+}
+
+export interface MineDebugPin {
+  /** Crew kept as is: the annual employment reconcile and re-anchoring leave `workers` alone. */
+  workers?: boolean;
+  /** Extraction goes on when the market sits at its price floor (`EXTRACTION_UNSOLD_PRICE_RATIO`). */
+  ignoreMarketPrice?: boolean;
+  /** The town and market `debug.mines.open` was given; re-anchoring leaves them alone. */
+  anchor?: boolean;
 }

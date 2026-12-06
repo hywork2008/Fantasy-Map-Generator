@@ -35,6 +35,7 @@ import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
+import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
   ANNUAL_GATE,
   clearAnnualGateYear,
@@ -471,6 +472,7 @@ let _unregisterSettlementsRebuildCommand: (() => void) | null = null;
 /** The economy cleared while Tools rebuilds the towns, the States or the population (settlements.rebuild). */
 let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
+let _unregisterMineDebugCommands: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
 let _unregisterJobsResignCommand: (() => void) | null = null;
@@ -1197,6 +1199,8 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       return { changed: true };
     }
   });
+  // docs/plan/simulation-debug-commands.md §5.3, §5.4.
+  _unregisterMineDebugCommands = registerMineDebugCommands(command => api.registerExtensionCommand(command));
   _unregisterMineProspectingCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "mines.prospect",
@@ -2837,6 +2841,8 @@ function register(api: SimulationExtensionAPI): () => void {
     pendingSettlementsInitialization = null;
     _unregisterMineProspectingCommand?.();
     _unregisterMineProspectingCommand = null;
+    _unregisterMineDebugCommands?.();
+    _unregisterMineDebugCommands = null;
     _unregisterJobsApplyCommand?.();
     _unregisterJobsApplyCommand = null;
     _unregisterJobsResignCommand?.();

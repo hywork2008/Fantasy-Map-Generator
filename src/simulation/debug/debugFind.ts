@@ -33,17 +33,43 @@ export function registerDebugFinder(kind: string, finder: DebugFinder): () => vo
   };
 }
 
+/** Whether thing `id` meets the condition's value; throws on a value of the wrong type. */
+export type DebugFindCondition = (id: number, value: unknown) => boolean;
+
+const conditions = new Map<string, Map<string, DebugFindCondition>>();
+
+/**
+ * Adds condition `key` to another owner's kind, e.g. Economy's `hasDeposit` on the host's
+ * `cell` (§6.2). Applied after the kind's own conditions; returns the unregister function.
+ */
+export function registerDebugFindCondition(kind: string, key: string, condition: DebugFindCondition): () => void {
+  const forKind = conditions.get(kind) ?? new Map<string, DebugFindCondition>();
+  if (forKind.has(key)) throw new Error(`debug.find: condition ${kind}.${key} is already registered`);
+  forKind.set(key, condition);
+  conditions.set(kind, forKind);
+  return () => {
+    if (forKind.get(key) === condition) forKind.delete(key);
+  };
+}
+
 /** The first matching id, or an error when nothing matches. */
 export function debugFind(request: DebugFindRequest): { id: number } {
   const finder = finders.get(request?.kind) ?? HOST_FINDERS[request?.kind];
   if (!finder) throw new Error(`debug.find: unknown kind ${request?.kind}`);
   const where = request.where ?? {};
-  for (const key of Object.keys(where)) {
-    if (!finder.keys.includes(key)) throw new Error(`debug.find: ${request.kind} has no condition ${key}`);
+  const extra = conditions.get(request.kind);
+  const own: Record<string, unknown> = {};
+  const added: [DebugFindCondition, unknown][] = [];
+  for (const [key, value] of Object.entries(where)) {
+    if (finder.keys.includes(key)) own[key] = value;
+    else if (extra?.has(key)) added.push([extra.get(key)!, value]);
+    else throw new Error(`debug.find: ${request.kind} has no condition ${key}`);
   }
   const order = request.order ?? finder.orders[0];
   if (!finder.orders.includes(order)) throw new Error(`debug.find: ${request.kind} cannot be ordered by ${order}`);
-  const [id] = finder.find(where, order);
+  const id = finder
+    .find(own, order)
+    .find(candidate => added.every(([condition, value]) => condition(candidate, value)));
   if (id === undefined) throw new Error(`debug.find: no ${request.kind} matches ${JSON.stringify(where)}`);
   return { id };
 }

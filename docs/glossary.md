@@ -67,3 +67,4 @@
 | `debug.*`（`defineDebugCommand()`） | デバッグ命令 | デバッグ API、debug コマンド | 世界の値を一つずつ直に変える命令。普段の不変条件（段階を下げない、保存則など）を守らない。技術の前提のつながりだけは守る |
 | `runDebugScenario()` | 場面のファイル | シナリオ、場面 | デバッグ命令と時間を進める段を並べた JSON。`window.fmg.debug.run()` と `npm run sim -- --commands` で流す |
 | `SimulationContext.debug` | 命令の記録 | debugLog、God mode の印 | 世界を変えたデバッグ命令の一覧。地図と一緒に保存し、計測の時にその地図を見分ける |
+| `SimulationContext.debug.pins`（`pin: true`） | 固定の印 | pin、固定 | デバッグ命令で書いた値を、毎年・毎月の計算し直しで戻さないための印。`debug.unpin` で外す。host の値は `debug.pins` に、拡張の値はその拡張の slice に持つ |

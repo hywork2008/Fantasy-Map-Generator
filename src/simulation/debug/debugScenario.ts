@@ -48,6 +48,7 @@ export const DEBUG_COMMAND_OWNERS: Readonly<Record<string, string>> = {
   technology: DEBUG_EXTENSION_ID,
   state: DEBUG_EXTENSION_ID,
   burg: DEBUG_EXTENSION_ID,
+  unpin: DEBUG_EXTENSION_ID,
   mineral: "economy",
   mines: "economy",
   markets: "economy",

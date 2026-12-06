@@ -880,12 +880,16 @@ function writeStateMedicalDoctrines(
     if (!enabled || !liveStateIds.has(state.i)) {
       if (state.medicalDoctrine !== undefined) delete state.medicalDoctrine;
       if (state.contactMobility !== undefined) delete state.contactMobility;
-      continue;
+    } else {
+      const signals = signalsByState.get(state.i);
+      state.medicalDoctrine = getStateMedicalDoctrine(state.i, signals);
+      // Characters multiply this by their town's size for the great-pox pressure (§6.3).
+      state.contactMobility = stateContactMobility(state.i, signals?.atWar ?? false);
     }
-    const signals = signalsByState.get(state.i);
-    state.medicalDoctrine = getStateMedicalDoctrine(state.i, signals);
-    // Characters multiply this by their town's size for the great-pox pressure (§6.3).
-    state.contactMobility = stateContactMobility(state.i, signals?.atWar ?? false);
+    // Debug pins win over the recalculation (docs/plan/simulation-debug-commands.md §3.3).
+    const pins = liveStateIds.has(state.i) ? simulationContext.debug?.pins?.states?.[state.i] : undefined;
+    if (pins?.medicalDoctrine) state.medicalDoctrine = { ...pins.medicalDoctrine };
+    if (pins?.contactMobility !== undefined) state.contactMobility = pins.contactMobility;
   }
 }
 

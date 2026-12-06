@@ -2,7 +2,7 @@
 
 ## 状態
 
-**実装中。** Phase D0（枠組み）は実装済み（2026-12-06、§13）。D1 以降はまだ。2026-12-06 に、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
+**実装中。** Phase D0（枠組み）・D1（host の命令）・D2（鉱床と鉱山）は実装済み（2026-12-06、§13〜§15）。D3 以降はまだ。2026-12-06 に、外部のレビュー（Gemini）の指摘をコードで確かめて反映した（国庫の命令を Economy へ移す、デバッグの状態の置き場所、時間を進める段と結果の出力、`debug.find`、病気は一人に一つ、主食の穀倉、鉱床の近さ、調達の失敗の理由、既存の命令の `extensionId`、置き換えの取り消しなど）。
 
 関連設計:
 
@@ -81,13 +81,13 @@
 
 こうした値の命令には `pin`（固定）を持たせる。
 
-- `pin: false`（既定）: 一度書くだけ。次の計算で、普段の規則の値に戻る。
+- `pin: false`（既定）: 一度書くだけ。次の計算で、普段の規則の値に戻る。同じ値に前の固定があれば外す。
 - `pin: true`: 固定の印を保存する。計算し直す所はその値を使う。固定は `debug.unpin` で外す。
 
 固定の印の置き場所:
 
 - host の値（人の交わり、医療の教え）の印は、host のデバッグの状態（`SimulationContext.debug.pins`、§8）に持つ。
-- 拡張の値（鉱山の労働者、市場の値段）の印は、その拡張の slice の記録に省略可能な欄として持つ（例: `MineOperation.debugPin`）。拡張の slice の検査（`extensionStateSlices.ts`）に足す。
+- 拡張の値（鉱山の労働者、市場の値段）の印は、その拡張の slice の記録に省略可能な欄として持つ（例: `MineOperation.debugPin`）。拡張の slice の検査（`extensionStateSlices.ts`）に足す。拡張は、印を外す処理を host の `registerDebugUnpinHandler()` で、固定する命令の名前ごとに登録する（`debug.unpin` が呼ぶ）。
 - 値を書く所は全て印を見る。鉱山の労働者なら `basicEmployment.ts` と `reanchorOperations()` の両方である。
 
 印が無ければ普段どおり動くので、古いセーブはそのまま読める。
@@ -123,14 +123,14 @@
 | 命令 | 引数 | すること |
 | --- | --- | --- |
 | `debug.technology.setStage` | `stateId`、`technologyId`、`stage`（`locked`〜`diffused`）、`year?` | 国の技術の段階を直に決める。上げるのも下げるのもできる。前提の技術と後の技術は §3.2 の通りに連鎖して変わる |
-| `debug.technology.setDiffusion` | `stateId`、`technologyId`、`diffusion`（0〜1） | 広まり（`diffusion`）を決める。普段の進行と同じく `adopted` 以上の技術だけに書ける。ほかの段階では失敗する |
+| `debug.technology.setDiffusion` | `stateId`、`technologyId`、`diffusion`（0〜1） | 広まり（`diffusion`）を決める。普段の進行と同じく `adopted` 以上の技術だけに書ける。ほかの段階では失敗する。段階は普段の規則に合わせ、1なら `diffused`、1未満なら `adopted` にする（連鎖は起きない） |
 | `debug.technology.setAbandonment` | `stateId`、`technologyId`、`abandonment`（0〜1） | 誤った知識を捨てた割合（`abandonment`）を決める。`validity` が `erroneous` / `wrongButUseful` で、`locked` より上の技術だけに書ける。ほかでは失敗する |
 | `debug.technology.setWorld` | `technologyId`、`stage` | すべての国に同じ段階を設定する。連鎖は国ごとに §3.2 の通り |
 
 段階を下げた時の扱い:
 
-- その段階より後の年（`demonstratedYear`・`adoptedYear` など）と、`supersededYear` を消す。`diffusion` は、`adopted` より下なら0にする。
-- 段階を設定した年は、`year` の値を、その段階に当たる年の欄に書く。
+- その段階より後の年（`demonstratedYear`・`adoptedYear` など）と、`supersededYear` を消す。`locked` にした時は `abandonment` も消す。`diffusion` は、`diffused` なら1、それ以外（`adopted` に入り直した時を含む）は0にする。
+- 段階を設定した年は、`year` の値を、その段階に当たる年の欄に書く（`diffused` は `adoptedYear`）。それより前の段階の年の欄が空なら、同じ年で埋める。
 - 置き換える知識（`supersededBy` の先）を、その `minimum` より下げた時は、置き換えられる側の `supersededYear` を消し、`abandonment` を0に戻す。置き換えがこの世界で起きなかったことにする。捨てた割合を残したい時は、続けて `debug.technology.setAbandonment` で書く。
 - 段階の結果としてすでにできた物（工場、兵科、Good の一覧）は、命令では取り除かない。次の年の普段の処理が、新しい段階に従って扱う。そこで取り除かれない物は残る（§11 の決めること1）。
 
@@ -140,7 +140,7 @@
 | --- | --- | --- |
 | `debug.state.setContactMobility` | `stateId`、`value`、`pin?` | 人の交わりを決める |
 | `debug.state.setMedicalDoctrine` | `stateId`、`shares`（`bloodletting` など）、`pin?` | 医療の教えの割合を決める |
-| `debug.burg.setPopulation` | `burgId`、`population` | 町の人口を決める。Burg Editor と同じ更新の経路を通し、`pack.burgs` と `SimulationContext.burgs[id].population` などの写しを揃える（経路は D1 で特定する）。`npm run sim` からも同じことができる |
+| `debug.burg.setPopulation` | `burgId`、`population` | 町の人口を決める。Burg Editor と同じ経路（`burgEditorActions.changePopulation`）で、`burg.population` を書いて人口構成（`demographics`）を町の種類の割合で作り直す。`pack.burgs[].population` は `SimulationContext.burgs[id].population` の写し（getter/setter、`simulationBurgState.ts`）なので、両方が揃う。`population` は `pack.burgs[].population` の単位（`debug.read` で見える値）で、人数ではない。結果に人数（`people`）も返す |
 
 国庫の命令は Economy に置く（§4、§5.5）。
 
@@ -148,21 +148,24 @@
 
 | 命令 | 引数 | すること |
 | --- | --- | --- |
-| `debug.mineral.addDeposit` | `cell`、`commodity`、`type?`、`richness?`、`depth?`、`reserveTons?`、`annualCapacityTons?`、`discovered?` | 鉱床を足し、その ID を返す。セルに鉱物の地区（`MineralDistrict`）が無ければ作る。省いた値は鉱物ごとの既定値から出す。近さ（`accessibility`）の既定は1 |
+| `debug.mineral.addDeposit` | `cell`、`commodity`、`type?`、`richness?`、`depth?`、`reserveTons?`、`annualCapacityTons?`、`accessibility?`、`discovered?` | 鉱床を足し、その ID を返す。セルに鉱物の地区（`MineralDistrict`）が無ければ作る。省いた値は鉱物ごとの既定値から出す（`getDebugDepositDefaults()`。生成の地区の型と産出量の表を使い、豊かさの既定は3、深さは豊かさから生成と同じ規則、寿命は155年）。共に出る鉱物（辰砂なら無し、鉛なら銀・銅）も生成と同じく足す。`reserveTons`・`annualCapacityTons` は主の鉱物に掛かる。近さの既定は1、`discovered` の既定は `false` |
 | `debug.mineral.updateDeposit` | `depositId`、変える欄 | 豊かさ・埋蔵量・年の産出量・近さ（`accessibility`）などを変える |
 | `debug.mineral.discover` | `depositId` | 発見済みにする |
-| `debug.mineral.removeDeposit` | `depositId` | 鉱床と、その鉱山を取り除く |
+| `debug.mineral.removeDeposit` | `depositId` | 鉱床を取り除き、空になった地区も除く。鉱山は記録を残して止める（`active: false`）。鉱山の ID は配列の長さから振られ（`createOperation`）、蒸気機関の設置などが鉱山の ID を持つためである。製錬所は作り直す |
 
 ### 5.4 鉱山（Economy）
 
 | 命令 | 引数 | すること |
 | --- | --- | --- |
-| `debug.mines.open` | `depositId`、`burgId?`、`marketId?` | 鉱床に鉱山を開き、その ID を返す。近さ・発見の条件を見ない。町と市場を省くと、普段の規則で最寄りを選ぶ |
+| `debug.mines.open` | `depositId`、`burgId?`、`marketId?` | 鉱床に鉱山を開き、その ID を返す。近さ・発見の条件を見ない。市場を省くと鉱床のセルを覆う市場、町を省くとその市場の最寄りの町を選ぶ。町か市場を書いた時は、印 `anchor` を付け、`reanchorOperations()` が市場を戻さないようにする（外すのは `debug.unpin` の `command: "debug.mines.open"`）。止まった鉱山のある鉱床では、新しく開かずにその鉱山を動かす。製錬所は作り直す |
 | `debug.mines.close` | `mineId` | 鉱山を止める（`active: false`） |
 | `debug.mines.update` | `mineId`、`workers?`、`drainage?`、`technology?`、`fuelAccess?`、`ignoreMarketPrice?`、`pin?` | 鉱山の値を決める。`ignoreMarketPrice` は、値崩れによる採掘の停止を外す |
 
 - `pin: true` の時、`workers` は `basicEmployment.ts` も `reanchorOperations()` も上書きしない。0人の固定もできる。
-- `ignoreMarketPrice` は、固定した時だけ意味を持つ。
+- `ignoreMarketPrice` は、固定した時だけ意味を持つ。`pin: true` の無い `ignoreMarketPrice` は失敗にする。`pin: false` は `workers` と `ignoreMarketPrice` の印を外す。
+- 固定した鉱山は、年の雇用の割り当て（`reconcileAnnualBasicEmploymentWorkers()`）から外れ、市場の成人を使わない。
+- 印は `MineOperation.debugPin`（`workers`・`ignoreMarketPrice`・`anchor`、どれも真偽値）に持つ。
+- **近さは探鉱で書き直されることがある。** 鉱山の無い発見済みの鉱床は、半年ごとの探鉱（`openDiscoveredAccessibleOperations()`）で近さを道・川・港から計算し直し、0.35以上なら鉱山が開く。既存の探鉱の命令（`economy.mines.prospect`）は、鉱山のある鉱床も含めて計算し直す。近さを保ちたい鉱床には、先に `debug.mines.open` で鉱山を開く。
 - **近さは産出にも掛かる。** 採掘の割合（`getMineExtractionFactor()`）は鉱床の `accessibility` を掛けるので、近さの低い既存の鉱床に `debug.mines.open` で鉱山を開いても、ほとんど掘れない。そうした鉱床で掘らせる時は、`debug.mineral.updateDeposit` で `accessibility` も上げる。`debug.mineral.addDeposit` で足す鉱床は、既定で1である。
 
 ### 5.5 市場（Economy）
@@ -215,7 +218,7 @@
 | 命令 | 引数 | すること |
 | --- | --- | --- |
 | `debug.economy.rerunAnnual` | `gate`（`ANNUAL_GATE` のキー） | その年の処理の済みの印を外す。次の日の処理で、もう一度走る |
-| `debug.unpin` | `target`（命令の名前と ID） | §3.3 の固定を外す |
+| `debug.unpin` | `command`（固定した命令の名前）、`id`（国の ID など、その命令の対象） | §3.3 の固定を外す。値は次の計算で普段の規則に戻る。host が `extensionId: "debug"` で持つ |
 | `debug.read` | `extensionId`、`slice` または `path`、`range?` | slice や `pack` の値を読んで返す。`path` は `pack`・`world`・`simulation` から始め、区切りごとに `$名前` を書ける（`pack.burgs.$port.name`）。無い値は失敗にする。世界は変えないので、命令の記録（§8）には残さない。型付き配列と、千を超える配列は、長さ・最小・最大だけを返す。中身が要る時は `range`（始まりと長さ）で切って読む |
 | `debug.find` | `kind`、`where`、`order?` | 条件に合う物の ID を一つ返す（§6.2）。世界は変えない |
 
@@ -267,11 +270,13 @@
 | --- | --- | --- | --- |
 | `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn` | `id`、`population`（多い順）、`area`（広い順） | host（D0） |
 | `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn` | `id`、`population`（多い順） | host（D0） |
-| `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn` | `id` | host（D0） |
+| `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn`。Economy が `hasDeposit` を足す | `id` | host（D0）・Economy（D2） |
+| `deposit` | `commodity`、`primary`、`state`、`discovered`、`exhausted`、`hasMine`、`minAccessibility`、`notIn` | `id`、`richness`（豊かな順） | Economy（D2） |
+| `mine` | `commodity`、`state`、`active`、`market`、`burg`、`notIn` | `id` | Economy（D2） |
 | `market` | `state`、`burg`、`notIn` | `id` | host（D0） |
 | `character` | 住む町・国、生きている成人、病気が無い、専門 | — | Characters（D4） |
 
-- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。鉱床の無いセルを探す条件なども、D2 で Economy が足す。
+- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。ほかの持ち主の種類に条件を足す時は `registerDebugFindCondition()` を使う（Economy の `cell` の `hasDeposit`）。
 - 知らない条件の名前は失敗にする（書き違いで全てに合うことを防ぐ）。
 - 選び方は決まった順（`order`、既定は ID の昇順）の最初の一つで、乱数は引かない。
 - 合う物が無い時は失敗する。人物なら、続けて `debug.characters.create` で作れる（`"optional": true` を付けた段は、失敗しても次へ進む）。
@@ -349,8 +354,8 @@
 | Phase | 内容 | 依存 |
 | --- | --- | --- |
 | D0 | 枠組み。`SimulationContext.debug`（セーブ・`dataFieldOwnership.ts`）、`defineDebugCommand()`、出どころ `debug` の定数、場面のファイル（`window.fmg.debug.run`、`npm run sim -- --commands`・`--command-results`、時間を進める段）、`debug.read`・`debug.find`。**済み（2026-12-06、§13）** | なし |
-| D1 | host の命令の登録（`extensionId: "debug"`）、技術（§5.1）と国・町（§5.2）。固定の印の仕組み | D0 |
-| D2 | 鉱床と鉱山（§5.3・§5.4） | D1（固定の印） |
+| D1 | host の命令の登録（`extensionId: "debug"`）、技術（§5.1）と国・町（§5.2）。固定の印の仕組み。**済み（2026-12-06、§14）** | D0 |
+| D2 | 鉱床と鉱山（§5.3・§5.4）。**済み（2026-12-06、§15）** | D1（固定の印） |
 | D3 | 市場・国庫と運搬（§5.5・§5.6）、調達の用途 `debug` と失敗の理由。保存則の検査が出どころ `debug` を外部との出入りとして数えること（最初に物とお金を湧かせる Phase） | D0 |
 | D4 | 人物（§5.7。作る命令を含む）、年の処理のやり直し（§5.8） | D0 |
 | D5 | §7 の場面で、辰砂から水銀療法までを確かめる | D1〜D4 |
@@ -361,7 +366,7 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 
 ## 11. 決めること
 
-1. **段階を下げた時、できた物を取り除くか。** 今の案（§5.1）は、命令では取り除かず、次の年の普段の処理に任せる。普段の処理が取り除かない物（工場、兵科など）は残る。取り除く指定（`removeDerived`）を足すかを、D1 の実装の時に、技術ごとにできた物の一覧を見て決める。
+1. **段階を下げた時、できた物を取り除くか。** 今の案（§5.1）は、命令では取り除かず、次の年の普段の処理に任せる。普段の処理が取り除かない物（工場、兵科など）は残る。D1 では取り除く指定（`removeDerived`）を足さなかった（§14）。できた物の多く（工場・鉱山の設備など）は拡張の slice にあり、host の命令からは触れないためである。要る時は、拡張ごとの取り除く命令（D2 以降）として足すかを決める。
 2. **画面を作るか。** 今の案は、命令と場面のファイルだけで、画面を作らない。よく使う命令（技術の段階、在庫）を、技術ツリーの横の欄や市場の画面から呼べるようにするかを、D1〜D3 の後に決める。
 
 ---
@@ -404,3 +409,66 @@ D1 だけでも、技術の段階を変えて試す場面に使える。
 - **`npm run sim -- --commands`**: 港を持つ国 → その港町 → その市場を探し、3日進めて、`pack.burgs.$port` を読めた。
 - **ブラウザ**（新しい地図、Economy と Characters あり）: `window.fmg.debug.run()` で港町を探し、1日進めて、`pack.burgs.$port.name` を読めた。まだ無い `debug.mines.open` は「登録されていない」で止まり、失敗の理由が返った。
 - テスト（[debug.test.ts](/src/simulation/debug/debug.test.ts)）: 変化のあった命令だけの記録、名前の検査、セーブの検査、読み出しの縮め方と `range` と無い値、検索の条件・順・知らない条件・合う物の無い時・拡張の登録、場面の名前の置き換え・持ち主・`optional`・止まり方・進める段の検査。
+
+---
+
+## 14. Phase D1 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [debugTechnology.ts](/src/simulation/debug/debugTechnology.ts) | `debug.technology.setStage`・`setWorld`・`setDiffusion`・`setAbandonment`。§3.2 の連鎖（前提を `adopted` へ、後の技術を `locked` へ）と、置き換える知識を下げた時の `supersededYear`・`abandonment` の消去 |
+| [hostDebugCommands.ts](/src/simulation/debug/hostDebugCommands.ts) | `debug.state.setContactMobility`・`setMedicalDoctrine`・`debug.burg.setPopulation`・`debug.unpin` と、host の命令の登録 `registerHostDebugCommands()` |
+| [debugState.ts](/src/simulation/debug/debugState.ts) | 固定の印 `SimulationContext.debug.pins.states[id]`（`contactMobility`・`medicalDoctrine`）、`setStateDebugPin()`、印を外す処理の登録 `registerDebugUnpinHandler()`、セーブの検査 |
+| [host.ts](/src/simulation/host.ts) | `createSimulationHost()` で host の命令を登録し、`dispose()` で外す |
+| [technologyProgress.ts](/src/generators/technologyProgress.ts) | `writeStateMedicalDoctrines()` が、固定の印のある国では印の値を書く |
+| [debugScenario.ts](/src/simulation/debug/debugScenario.ts) | `debug.unpin` の持ち主を `debug` に |
+
+設計から変えたこと・決めたこと:
+
+- **固定は誤った知識の設定に関わらず効く。** 誤った知識の設定（`fmg-technology-erroneous-knowledge`、新しい地図では `on`）が `off` の世界では、年の処理は人の交わりと医療の教えを消すが、固定した値は書く。人の交わりがあると、Characters は梅毒の判定を始める（§3.1 の「制限は掛けない」）。
+- **`debug.unpin` の結果の topic は host の分だけ。** 拡張の値の固定を外す時の topic は、D2 で拡張の印を足す時に決める。
+- **段階を下げた時にできた物は取り除かない**（§11 の1）。
+
+確かめたこと:
+
+- **前提の規則は、普段の世界でも全ては成り立っていない。** golden の地図は、読み込んだ時点で国1・2に17件の違反がある（`cornedPowder` が `blackPowder` 無しで上がっているなど）。開始時の段階の設定（`seedTechnologyStartProfile()`）が、火薬の伝統・海の補正（`applyGunpowderTraditionBias()`・`applyMaritimeStartBias()`）や時代の先端で、前提を見ずに段階を置くためである。誤った知識の設定を後からオンにした時も同じことが起きる（国2の `mercurialTherapy` が `apothecaryCompounding` 無しで置かれた）。§9 の「全ての国の全ての技術で成り立つこと」は、命令が新しい違反を増やさないことで確かめた。開始時の違反を直すかは別に決める。
+- **Node**（[hostDebugCommands.node.test.ts](/src/simulation/debug/hostDebugCommands.node.test.ts)、golden の地図）: 水銀療法を上げると四体液説・薬種調合術が `adopted` 以上になる。細菌説を `locked` にするとヒ素系化学療法も `locked` になり、水銀療法の `supersededYear`・`abandonment` が消える。前提の無い段階・無い技術・Neutrals は拒む。乱数の状態は命令の前後で同じ。`basicMetallurgy` を全ての国で `known` に下げて1年進めても例外は無く、違反も増えない。固定した人の交わりは年の処理の後も、セーブと読み込みの後も残り、`debug.unpin` の後の年の処理で戻る。固定しない医療の教えは年の処理で戻る。町の人口は `SimulationContext.burgs` と人口構成に届く。
+- **`npm run sim -- --commands`**: 人口の多い国で `overseasTradingPosts` を `adopted` にすると `fleetLogistics` も連鎖して上がり、人の交わり0.8の固定が1年後も残った。
+
+---
+
+## 15. Phase D2 の結果（2026-12-06）
+
+作ったもの:
+
+| ファイル | 中身 |
+| --- | --- |
+| [mineDebugCommands.ts](/src/extensions/economy/debug/mineDebugCommands.ts) | `debug.mineral.addDeposit`・`updateDeposit`・`discover`・`removeDeposit`、`debug.mines.open`・`close`・`update`。印を外す処理（`debug.mines.update`・`debug.mines.open`）と、`debug.find` の `deposit`・`mine`・`cell` の `hasDeposit` |
+| [mineralResources.ts](/src/extensions/economy/generators/mineralResources.ts) | 産出量の表を `BASE_ANNUAL_CAPACITY_TONS` として関数の外へ出し、`getDebugDepositDefaults()` を足した。生成の結果は変わらない |
+| [mineralResourcesTypes.ts](/src/extensions/economy/generators/mineralResourcesTypes.ts) | `MineOperation.debugPin`（`MineDebugPin`） |
+| [mineOperations.ts](/src/extensions/economy/generators/mineOperations.ts) | `openForDebug()`。`reanchorOperations()` は `anchor` の鉱山を動かさず、`workers` の固定を書き換えない。`produceMonth()` は `ignoreMarketPrice` の鉱山で値崩れの停止を外す |
+| [basicEmployment.ts](/src/extensions/economy/generators/basicEmployment.ts) | 労働者を固定した鉱山を割り当てから外す |
+| [extensionStateSlices.ts](/src/runtime/extensionStateSlices.ts) | `debugPin` のセーブの検査 |
+| [debugFind.ts](/src/simulation/debug/debugFind.ts) | `registerDebugFindCondition()`（ほかの持ち主の種類に条件を足す） |
+| [simulation.ts](/src/extensions/economy/simulation.ts) | Economy の登録と外し |
+
+設計から変えたこと:
+
+- **`debug.mineral.removeDeposit` は鉱山を消さず止める**（§5.3）。鉱山の ID は配列の長さ+1で振られ、蒸気機関の設置（`SteamInstallation.mineOperationId`）や研究の記録が鉱山の ID を持つ。鉱山を配列から抜くと、次に開く鉱山と ID が重なる。命令が足す鉱床・地区・鉱山の ID は、最大の ID+1 とした。
+- **市場を書いて開いた鉱山には印 `anchor` を付ける**（§5.4）。付けないと、次の再配置（`reanchorOperations()`、探鉱の周期と月の決済で走る）で、鉱床のセルを覆う市場へ戻るためである。
+- **`debug.find` に、拡張が条件を足す口を作った**（§6.2）。`cell` は host の種類なので、Economy は `registerDebugFinder()` ではなく `registerDebugFindCondition()` で `hasDeposit` を足す。
+
+残ったこと:
+
+- 取り除いた鉱床の鉱山に製錬所の在庫（`heldIngots`）があれば、製錬所を作り直す時に消える。物を消すので、台帳に出すかは D3 で保存則の検査に出どころ `debug` を組み込む時に決める。
+- `debug.read` の `path` で配列を辿る時、区切りは ID ではなく配列の位置である（鉱山12は `mineOperations.11`）。`as` で受けた ID をそのまま `path` に書けない。ID で引く書き方を足すかは、D5 で §7 の場面を書く時に決める。
+
+確かめたこと:
+
+- **Node**（[mineDebugCommands.node.test.ts](/src/extensions/economy/debug/mineDebugCommands.node.test.ts)、golden の地図）: 人口の多い国の、町も鉱床も無いセルに鉄の鉱床を足し、鉱山を開いて労働者40人・`ignoreMarketPrice` で固定した。命令は乱数を引かない。1年後も40人のままで、埋蔵量が減った。セーブと読み込みの後も印は残り、`debug.unpin` の後の年の割り当てで人数が変わった。市場を書いて開いた石炭の鉱山は、2か月後も同じ市場にあった。鉱床を取り除くと、鉱山は止まった記録として残った。`pin` の無い `ignoreMarketPrice` と、知らない鉱物は拒んだ。
+- 既存のテスト（`basicEmployment`・`mineOperations`・`mineralResources`・`smelterOperations`・`extensionStateSlices`・`debug.test.ts`）は変わらず通った。
+- **`npm run sim -- --commands`**: §7 の前半。人口の多い国のセルに辰砂の鉱床（発見済み）を足し、鉱山を開いて固定すると、1年で辰砂を約6トン掘った（年の産出量15トン × 採掘の割合。燃料0.65・排水0.75が効く）。埋蔵量は2325トンから2319トンへ減り、市場4に届いた。
+
+次の作業: D3（市場・国庫と運搬、§5.5・§5.6）。出どころ `debug` を保存則の検査に組み込み、取り除いた鉱床の製錬所の在庫の扱いも決める。
